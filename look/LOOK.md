@@ -70,6 +70,8 @@ Each lamp has a soft ball of lit air round it about 1 m wide.
 - On a wide screen he stands left of the middle and the lane runs away right of the middle. On an upright phone he is in the middle.
 - On all fours, close up, he should fill 55 to 65% of the picture height. The concept pictures go up to 85%.
 - An upright phone never sees less than 46 degrees across.
+- On an upright screen the horizon is at the middle, not 60% down, so that he is large and there is less sky.
+- A side wall or the carriage pulls the eye nearer; he himself stops short of the carriage. A person between the eye and him, or right by the eye, is faded out.
 
 ### The wolf
 
@@ -155,7 +157,7 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 | | low (phones) | mid | high |
 |---|---|---|---|
 | Pixels drawn, most | 0.62 M | 1.3 M | 2.1 M |
-| Multisampling | none | 4x | 4x |
+| Stair steps smoothed by | a filter in the last pass | 4x multisampling | 4x multisampling |
 | Shadow map | 1024, 1 look | 1536, 9 looks | 2048, 9 looks |
 | Mirror, share of the size | 0.33 | 0.45 | 0.5 |
 | Lamps per picture | 8 | 12 | 16 |
@@ -213,7 +215,9 @@ draw(pass, frame)        solid things; pass is 'shadow', 'mirror' or 'scene'
 drawSky(pass, frame)     after the solid things; 'mirror' or 'scene'
 drawRain(frame)          scene only; premultiplied blend is on, depth write and culling are off
 lamps                    [{ x, y, z, r, g, b, radius, flicker, halo }], colour linear times strength, any number
-collide(x, z, radius)    -> [x, z] inside the lane; the camera uses the x of it too
+collide(x, z, radius)    -> [x, z] inside the lane and out of people and the carriage
+wall(x, z, radius)       -> the same for walls alone; the camera uses the x of it
+farEnd                   -> the z he cannot pass, short of the carriage
 ground(x, z)             -> height
 center(z), halfWidth(z)
 start                    { x, z, heading } where the wolf begins

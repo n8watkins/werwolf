@@ -185,6 +185,18 @@
   }
 
   // ---- Shaders ----------------------------------------------------------------------------------------
+  /* Light that goes with the viewer, for him alone, so that he stands off the wall behind him wherever he is:
+   * rim is a cold line along his back and head from the moon's side, fill a weak shaping light from the upper
+   * right of the eye. */
+  const VIEWLIGHT = `
+    void viewLight(vec3 P, vec3 N, out vec3 rim, out vec3 fill) {
+      vec3 V = normalize(uCam.xyz - P), R = normalize(cross(vec3(0., 1., 0.), V));
+      float edge = pow(1. - clamp(dot(N, V), 0., 1.), 2.2);
+      rim = uMoonCol.rgb * edge * smoothstep(-.05, .85, dot(N, normalize(vec3(0., 1., 0.) - V * .4 + uMoonDir.xyz * .5)));
+      float f = clamp(dot(N, normalize(R * .85 + vec3(0., .55, 0.) + V * .2)), 0., 1.);
+      fill = vec3(.48, .43, .43) * f * f;
+    }
+  `;
   const SKIN = `
     uniform vec4 uBone[64];
     uniform float uBreath;
@@ -219,7 +231,7 @@
     /* Value noise that is long along the hair. */
     float streak(vec3 p, vec3 flow, float fine, float longer) { vec3 q = p - flow * dot(p, flow) * (1. - 1. / longer); return vnoise(q / fine); }
   `;
-  const BODY_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${PATTERN}
+  const BODY_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${PATTERN} ${VIEWLIGHT}
     in vec3 vP, vN, vRest, vFlow, vRFlow; in vec4 vM; out vec4 o;
     void main() {
       clipMirror(vP);
@@ -240,12 +252,14 @@
       } else {
         s.N = N; s.albedo = vec3(.09, .018, .016); s.rough = .2; s.f0 = .03; s.rim = .1; s.ao *= .6;
       }
-      o = vec4(shade(s), 1.);
+      vec3 rim, fill; viewLight(vP, s.N, rim, fill);
+      o = vec4(shade(s) + (s.albedo * fill * 3.6 + rim * .13) * s.ao, 1.);
     }`;
 
   /* Fur is lit where its vertices are: many layers over the same pixels must stay cheap. */
   const FURLIGHT = `
     out vec3 vDiff, vMoon, vSpec, vRim, vMoonX, vGlint;
+    ${VIEWLIGHT}
     void furLight(vec3 P, vec3 N, vec3 T) {
       vec3 V = normalize(uCam.xyz - P), M = uMoonDir.xyz;
       vDiff = mix(uGndAmb.rgb, uSkyAmb.rgb, N.y * .5 + .5) * 1.7; // the cold fill keeps his side from going to a black hole
@@ -268,6 +282,8 @@
         vGlint += dull * pow(sqrt(max(1. - h * h, 0.)), 260.) * clamp(nl + .35, 0., 1.) * .20;
         vRim += E * edge * (.25 + pow(max(dot(-V, l), 0.), 2.)) * clamp(nl * .8 + .55, 0., 1.) * .45;
       }
+      vec3 rim, fill; viewLight(P, N, rim, fill);
+      vRim += rim * .09; vDiff += fill * 2.6;
     }`;
   const FUR_TINT = `
     in vec3 vDiff, vMoon, vSpec, vRim, vMoonX, vGlint;
@@ -337,7 +353,7 @@
       // a lock of several hairs that part toward the tip
       float a = vnoise(vec3(x * (2.2 + t * .8) + r * 57., t * 1.4, r * 13.));
       float cover = clamp((a - mix(.08, .55, t)) * 4. + .5, 0., 1.) * (1. - smoothstep(.55, 1., abs(x))) * (1. - smoothstep(.85, 1., t));
-      if (cover < (uCover > .5 ? .45 : .06)) discard;
+      if (cover < (uCover > .5 ? .34 : .06)) discard;
       o = vec4(furColor(vP, normalize(vN), .2 + .7 * t, vAo, a * .5 + r * .3 - .08) * .92, cover);
     }`;
 
@@ -367,10 +383,12 @@
         vec3 L; vec3 E = lampAt(i, P, L);
         c += E * albedo * (clamp((dot(N, L) + .3) / 1.3, 0., 1.) + edge * max(dot(-V, L), 0.) * 1.2) * deep;
       }
+      vec3 rim, fill; viewLight(P, N, rim, fill);
+      c += (albedo * fill * 2.0 + rim * .04) * ao;
       if (uMoonDir.w > .5) c = haze(c, P);
       return c;
     }`;
-  const WRAP_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${CLOTH_SHADE}
+  const WRAP_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${VIEWLIGHT} ${CLOTH_SHADE}
     in vec3 vP, vN, vRest; in vec3 vM; out vec4 o;
     void main() {
       clipMirror(vP);
@@ -386,7 +404,7 @@
     layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aU;
     out vec3 vP, vN; out vec4 vU;
     void main() { vP = aPos; vN = aNor; vU = aU; gl_Position = uViewProj * vec4(aPos, 1.); }`;
-  const RAG_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${CLOTH_SHADE}
+  const RAG_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${VIEWLIGHT} ${CLOTH_SHADE}
     in vec3 vP, vN; in vec4 vU; out vec4 o;
     void main() {
       clipMirror(vP);
@@ -820,7 +838,7 @@
       card.coarse.draw(q.shells);
     }
     const h = use(card.strand);
-    gl.uniform1f(h.u.uWide, scene ? 1 / Math.sqrt(share) : 2.2); gl.uniform1f(h.u.uCover, soft ? 0 : 1);
+    gl.uniform1f(h.u.uWide, scene ? (soft ? 1 : 1.35) / Math.sqrt(share) : 2.2); gl.uniform1f(h.u.uCover, soft ? 0 : 1);
     gl.disable(gl.CULL_FACE);
     const whole = card.strands.count;
     card.strands.count = Math.floor(data.strands.count * (scene ? share : 0.25)) * 24; // the strands are shuffled: a part is an even share
@@ -859,9 +877,17 @@
     }
     turnRate += (turned / Math.max(dt, 1e-3) - turnRate) * (1 - Math.exp(-6 * dt));
     const nx = state.x + Math.sin(state.heading) * state.speed * dt, nz = state.z - Math.cos(state.heading) * state.speed * dt;
-    const [cx, cz] = street.collide(nx, nz, 0.45);
+    let [cx, cz] = street.collide(nx, nz, 0.45);
+    // a second look at chest and rump, so that nobody stands inside him: on two legs he is short from front to back
+    for (const reach of [lerp(0.62, 0.2, up), lerp(-0.45, -0.15, up)]) {
+      const px = cx + Math.sin(state.heading) * reach, pz = cz - Math.cos(state.heading) * reach, [ox, oz] = street.collide(px, pz, 0.27);
+      cx += ox - px; cz += oz - pz;
+    }
+    [cx, cz] = street.collide(cx, cz, 0.45);
     const vel = [(cx - state.x) / Math.max(dt, 1e-3), 0, (cz - state.z) / Math.max(dt, 1e-3)];
     state.x = cx; state.z = cz;
+    // stopped by a wall or a person, he stops striding; sliding along one, he keeps the pace he really makes
+    const made = Math.hypot(vel[0], vel[2]); if (made < state.speed * 0.6) state.speed = made + 0.02;
     runK += (clamp((state.speed - lerp(1.6, 1.5, up)) / 3.2, 0, 1) - runK) * (1 - Math.exp(-5 * dt));
     pant += ((runK > 0.5 ? 1 : 0.12) - pant) * (1 - Math.exp(-(runK > 0.5 ? 0.8 : 0.18) * dt));
     stepLimbs(dt, vel);

@@ -8,36 +8,41 @@
   html, body { margin: 0; height: 100%; background: #07090d; overflow: hidden; overscroll-behavior: none; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   canvas:active { cursor: grabbing; }
-  body { font: 13px/1.4 Georgia, "Times New Roman", serif; color: #cfc8bc; -webkit-user-select: none; user-select: none; }
-  #modes, #acts { position: fixed; display: flex; gap: 8px; right: max(12px, env(safe-area-inset-right)); }
-  #modes { bottom: max(12px, env(safe-area-inset-bottom)); }
-  #acts { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px); }
+  body { font: 13px/1.4 Georgia, "Times New Roman", serif; color: #cfc8bc; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* one quiet row: the views and the picture step; what drives him sits above it while he is driven */
+  #modes, #acts { position: fixed; display: flex; gap: 6px; right: max(10px, env(safe-area-inset-right)); }
+  #modes { bottom: max(10px, env(safe-area-inset-bottom)); }
+  #acts { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 46px); }
   body:not([data-mode="walk"]) .drive { display: none; }
-  button { white-space: nowrap; font: inherit; color: inherit; background: rgba(12, 14, 20, .6); border: 1px solid rgba(207, 200, 188, .35); border-radius: 22px; min-height: 44px; padding: 0 16px; cursor: pointer; }
-  button[aria-pressed="true"] { background: rgba(207, 200, 188, .85); color: #14110f; }
-  #help { position: fixed; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); margin: 0; text-shadow: 0 1px 2px #000; opacity: .75; pointer-events: none; }
+  button { white-space: nowrap; font: inherit; font-size: 12px; color: rgba(207, 200, 188, .72); background: rgba(8, 10, 15, .5); border: 1px solid rgba(207, 200, 188, .16); border-radius: 20px; min-height: 40px; min-width: 52px; padding: 0 13px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (hover: hover) { button:hover { color: #e6dfd2; } }
+  button[aria-pressed="true"] { color: #e6dfd2; border-color: rgba(207, 200, 188, .55); }
+  .short { display: none; }
+  #help { position: fixed; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); margin: 0; font-size: 12px; text-shadow: 0 1px 2px #000; opacity: .7; pointer-events: none; transition: opacity 1.2s; }
+  #help.gone { opacity: 0; }
   body[data-mode="walk"] .lookhelp, body:not([data-mode="walk"]) .walkhelp { display: none; }
   .note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; white-space: pre-wrap; background: #07090d; }
   .note[hidden] { display: none; }
   .touch { display: none; }
   @media (pointer: coarse) { span.touch { display: inline; } button.touch { display: inline-block; } .keys { display: none; } }
-  /* a narrow upright phone: the three views fill the width */
-  @media (max-width: 480px) { #modes { left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); } #modes button { flex: 1 0 auto; padding: 0 10px; } #modes #same { flex: 3 0 auto; } }
+  /* a phone, either way up */
+  @media (max-width: 480px), (max-height: 420px) { .long { display: none; } .short { display: inline; } }
 </style>
 </head>
 <body>
-<canvas id="view"></canvas>
+<canvas id="view" aria-label="A lane in the rain at night, with a wolf"></canvas>
 <p id="help"><span class="walkhelp"><span class="keys">WASD walk, Shift run, Space rise or drop, drag to look, wheel to come closer</span><span class="touch">Left thumb walks (push far to run), right thumb looks</span></span><span class="lookhelp"><span class="keys">Drag to look round him, wheel to come closer</span><span class="touch">Drag to look round him, pinch to come closer</span></span></p>
 <div id="acts">
   <button id="run" type="button" class="drive touch" aria-pressed="false">Run</button>
   <button id="rise" type="button" class="drive" aria-pressed="false">Rise</button>
-  <button id="quality" type="button">Picture</button>
 </div>
 <div id="modes">
   <button id="look" type="button" aria-pressed="false">Look</button>
   <button id="walk" type="button" aria-pressed="false">Walk</button>
-  <button id="same" type="button" aria-pressed="true">Same view as my picture</button>
+  <button id="same" type="button" aria-pressed="true" aria-label="Same view as my picture"><span class="long">Same view as my picture</span><span class="short">My picture</span></button>
+  <button id="quality" type="button">Detail</button>
 </div>
+<div id="loading" class="note">Building the lane...</div>
 <div id="lost" class="note" hidden>The picture was lost. Waiting for the graphics card...</div>
 <div id="error" class="note" hidden></div>
 <script src="js/gl.js"></script>
@@ -46,6 +51,11 @@
 <script src="js/wolf_mesh.js"></script>
 <script src="js/wolf.js"></script>
 <script src="js/main.js"></script>
-<script>LOOK.start(document.getElementById('view'));</script>
+<script>
+  // two pictures' grace, so that the words are on screen before the building takes the page
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    try { LOOK.start(document.getElementById('view')); } finally { document.getElementById('loading').hidden = true; }
+  }); });
+</script>
 </body>
 </html>

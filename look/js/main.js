@@ -11,7 +11,8 @@
     high: { name: 'high', pixels: 2.1e6, samples: 4, shadow: 2048, softShadow: 1, mirror: 0.5, lamps: 16, shells: 28, rain: 6000, bloom: 6, ms: 16.7 },
   };
   const WET = 1.0, RAIN = 1.0;
-  const VFOV = 46, HFOV_MIN = 46, VFOV_MAX = 74, SHIFT = 0.2; // the lens: LOOK.md, "Camera"
+  const VFOV = 46, HFOV_MIN = 46, VFOV_MAX = 74; // the lens: LOOK.md, "Camera"
+  const SHIFT = 0.2, SHIFT_TALL = 0.0; // how far below the middle the horizon lies: less on an upright screen, or half of it is sky
 
   // ---- Passes -------------------------------------------------------------
   const FOG_FS = () => `${L.FRAME} ${L.NOISE} ${L.SKY}
@@ -40,12 +41,28 @@
       for (int i = 0; i < 4; i++) { vec2 k = vec2(i & 1, i >> 1) * 2. - 1.; c += texture(uPic, vUV + k * uTexel).rgb + texture(uPic, vUV + vec2(k.x * (i < 2 ? 1.4 : 0.), k.y * (i < 2 ? 0. : 1.4)) * uTexel).rgb * 2.; }
       o = vec4(c / 16., 1.);
     }`;
-  const FINAL_FS = `uniform sampler2D uPic, uBloom; uniform float uTime, uExposure; in vec2 vUV; out vec4 o;
+  const FINAL_FS = `uniform sampler2D uPic, uBloom; uniform float uTime, uExposure, uSmooth; in vec2 vUV; out vec4 o;
     vec3 aces(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+    vec3 tone(vec3 x) { return pow(aces(x * uExposure), vec3(1. / 2.2)); }
+    float luma(vec3 x) { return dot(x, vec3(.2126, .7152, .0722)); }
     float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     void main() {
-      vec3 c = texture(uPic, vUV).rgb + texture(uBloom, vUV).rgb * .09;
-      c = pow(aces(c * uExposure), vec3(1. / 2.2));
+      vec3 glow = texture(uBloom, vUV).rgb * .09;
+      vec3 c = tone(texture(uPic, vUV).rgb + glow);
+      // no multisampling on the low step: smooth the stair steps here, along the edge (FXAA, the short form)
+      if (uSmooth > 0.) {
+        vec2 t = 1. / vec2(textureSize(uPic, 0));
+        float nw = luma(tone(texture(uPic, vUV + vec2(-.5, -.5) * t).rgb + glow)), ne = luma(tone(texture(uPic, vUV + vec2(.5, -.5) * t).rgb + glow));
+        float sw = luma(tone(texture(uPic, vUV + vec2(-.5, .5) * t).rgb + glow)), se = luma(tone(texture(uPic, vUV + vec2(.5, .5) * t).rgb + glow));
+        float mid = luma(c), lo = min(mid, min(min(nw, ne), min(sw, se))), hi = max(mid, max(max(nw, ne), max(sw, se)));
+        if (hi - lo > max(.03, hi * .12)) {
+          vec2 dir = vec2((sw + se) - (nw + ne), (nw + sw) - (ne + se));
+          dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + max((nw + ne + sw + se) * .03, .008)), -6., 6.) * t;
+          vec3 near_ = .5 * (tone(texture(uPic, vUV - dir / 6.).rgb + glow) + tone(texture(uPic, vUV + dir / 6.).rgb + glow));
+          vec3 wide = .5 * near_ + .25 * (tone(texture(uPic, vUV - dir * .5).rgb + glow) + tone(texture(uPic, vUV + dir * .5).rgb + glow));
+          float l = luma(wide); c = (l < lo || l > hi) ? near_ : wide;
+        }
+      }
       float l = dot(c, vec3(.2126, .7152, .0722));
       c += mix(vec3(.004, -.003, -.005), vec3(-.006, .000, .010), smoothstep(.06, .40, l)) * (1. - smoothstep(.55, .9, l)); // blacks a touch warm, middle tones cold
       vec2 e = vUV - .5; c *= 1. - .42 * smoothstep(.20, .62, dot(e, e) * 1.25);
@@ -56,8 +73,8 @@
   /* The opening view, set to match the night picture of the cobbled lane: the eye low, beside and a little
    * behind him. One set for a wide screen, one for an upright one. */
   const HERO = {
-    wide: { wolf: { x: -0.5, z: 0.35, heading: 0.70 }, cam: { yaw: -0.14, pitch: 0, dist: 2.42, side: 0.66, lift: -0.13 } },
-    tall: { wolf: { x: -0.25, z: 0.35, heading: 0.82 }, cam: { yaw: -0.10, pitch: 0.02, dist: 2.95, side: 0, lift: 0 } },
+    wide: { wolf: { x: -0.5, z: 0.35, heading: 0.88 }, cam: { yaw: -0.14, pitch: 0, dist: 2.2, side: 0.66, lift: -0.13 } },
+    tall: { wolf: { x: -0.13, z: 0.35, heading: 0.95 }, cam: { yaw: -0.08, pitch: 0.06, dist: 2.45, side: 0, lift: -0.06 } },
   };
   const FOLLOW = { pitch: 0.05, dist: 3.4, side: 0.8, lift: 0.12 }; // behind him while he is driven
 
@@ -66,7 +83,7 @@
     const forced = QUALITY[params.get('q')] ? params.get('q') : null;
     const coarse = matchMedia('(pointer: coarse)').matches;
     let q = QUALITY[forced || (coarse ? 'low' : 'high')];
-    let G = null, lost = false, targets = null, progs = null, sizeKey = '', paused = false, time = 0, last = 0, slow = 0, frames = 0, spent = 0;
+    let G = null, lost = false, targets = null, progs = null, sizeKey = '', paused = false, time = 0, last = 0, slow = 0, frames = 0, spent = 0, pull = 1;
     const street = LOOK.street, wolf = LOOK.wolf;
     const cam = { yaw: 0, pitch: 0, dist: 3, side: 0, lift: 0, eye: [0, 1.1, 4], at: [0, 1, 0], follow: false };
     let mode = 'same';
@@ -118,14 +135,17 @@
       for (let i = 0; i < 3; i++) cam.at[i] += (want[i] - cam.at[i]) * e;
       const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
       let dist = cam.dist * (aspect < 1 ? 1.12 : 1);
-      // pull in if a side wall is in the way (only x: the ends of the lane stop him, not the camera)
+      // pull in if a side wall or the carriage is in the way: at once, and out again gently. People are not walls: the street fades them.
+      let free = 1;
       for (let s = 0.2; s <= 1.0001; s += 0.05) {
-        const x = cam.at[0] - fw[0] * cp * dist * s, z = cam.at[2] - fw[2] * cp * dist * s, c = street.collide(x, z, 0.25);
-        if (Math.abs(c[0] - x) > 0.02) { dist *= Math.max(0.2, s - 0.05); break; }
+        const x = cam.at[0] - fw[0] * cp * dist * s, z = cam.at[2] - fw[2] * cp * dist * s;
+        if (Math.abs(street.wall(x, z, 0.25)[0] - x) > 0.02 || z < street.farEnd - 1.4) { free = Math.max(0.2, s - 0.05); break; }
       }
+      pull = snap || free < pull ? free : pull + (free - pull) * (1 - Math.exp(-3 * dt));
+      dist *= pull;
       cam.eye = [cam.at[0] - fw[0] * cp * dist, Math.max(0.3, cam.at[1] + sp * dist), cam.at[2] - fw[2] * cp * dist];
       const look = [cam.eye[0] + fw[0] * cp, cam.eye[1] - sp, cam.eye[2] + fw[2] * cp];
-      const view = M.look(cam.eye, look, [0, 1, 0]), proj = M.persp(lens(aspect), aspect, 0.1, 300, SHIFT);
+      const view = M.look(cam.eye, look, [0, 1, 0]), proj = M.persp(lens(aspect), aspect, 0.1, 300, aspect < 1 ? SHIFT_TALL : SHIFT);
       return { view, proj, viewProj: M.mul(proj, view) };
     }
     function shadowMatrix(focus) {
@@ -145,7 +165,7 @@
       const shadowMat = shadowMatrix(wolf.focus());
       const lamps = L.pick(street.lamps, cam.at, q.lamps, time);
       const base = { shadowMat, lamps, time, wet: WET, rain: RAIN, shadowSize: targets.shadow.w, softShadow: q.softShadow };
-      const frame = { G, gl, quality: q, time, dt, camera: { eye: cam.eye.slice(), yaw: cam.yaw, pitch: cam.pitch, viewProj: c.viewProj, view: c.view, proj: c.proj } };
+      const frame = { G, gl, quality: q, time, dt, focus: wolf.focus(), camera: { eye: cam.eye.slice(), yaw: cam.yaw, pitch: cam.pitch, viewProj: c.viewProj, view: c.view, proj: c.proj } };
       const upload = (viewProj, eye, pass, tw, th) => L.upload(G, Object.assign({ viewProj, invViewProj: M.invert(viewProj), eye, pass, w: tw, h: th }, base));
 
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
@@ -193,17 +213,24 @@
       gl.disable(gl.BLEND);
       // 7. tone curve, grade, grain
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); progs.final.use(); G.bind(3, targets.fog.color); G.bind(4, src.color);
-      gl.uniform1i(progs.final.u.uPic, 3); gl.uniform1i(progs.final.u.uBloom, 4); gl.uniform1f(progs.final.u.uTime, time); gl.uniform1f(progs.final.u.uExposure, 1.0); G.full();
+      gl.uniform1i(progs.final.u.uPic, 3); gl.uniform1i(progs.final.u.uBloom, 4); gl.uniform1f(progs.final.u.uTime, time); gl.uniform1f(progs.final.u.uExposure, 1.0); gl.uniform1f(progs.final.u.uSmooth, q.samples ? 0 : 1); G.full();
     }
 
     // ---- Input --------------------------------------------------------------
     const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, drag = new Map(), pad = { was: false };
     function turnCamera(dx, dy) { if (!dx && !dy) return; cam.yaw += dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.12, 0.75); if (dy) cam.follow = false; if (mode === 'same') setMode('look'); }
     const press = (id, on) => { const b = document.getElementById(id); if (b) b.setAttribute('aria-pressed', on); };
+    /* The line of help is shown for a few seconds, then leaves the picture alone. */
+    let helpTimer = 0;
+    function showHelp() {
+      const el = document.getElementById('help'); if (!el) return;
+      el.classList.remove('gone'); clearTimeout(helpTimer); helpTimer = setTimeout(() => el.classList.add('gone'), 5000);
+    }
     /* 'look': he stays, the viewer goes round him. 'walk': the viewer drives him. 'same': the opening view again. */
     function setMode(m) {
       mode = m;
       for (const n of ['look', 'walk', 'same']) press(n, n === m);
+      if (document.body.dataset.mode !== m) showHelp();
       document.body.dataset.mode = m;
       cam.follow = m === 'walk';
       if (m !== 'walk') { ask.run = false; press('run', false); keys.clear(); stick.id = null; }
@@ -219,6 +246,8 @@
     }
     function rise() { if (mode !== 'walk') setMode('walk'); ask.upright = !ask.upright; press('rise', ask.upright); }
     addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // the browser's own
+      if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return; // Space presses a button that has the focus
       if (/^(Arrow|Space|Key[WASD]|Shift)/.test(e.code)) e.preventDefault();
       if ((e.code === 'Space' || e.code === 'KeyR') && !e.repeat) rise();
       if (/^(Arrow|Key[WASD])/.test(e.code) && mode !== 'walk') setMode('walk');
@@ -241,18 +270,24 @@
       turnCamera(e.clientX - p[0], e.clientY - p[1]); p[0] = e.clientX; p[1] = e.clientY;
     });
     const up = (e) => { if (e.pointerId === stick.id) stick.id = null; drag.delete(e.pointerId); };
-    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
     function zoom(k) { cam.follow = false; cam.dist = clamp(cam.dist * k, 1.9, 7); if (mode === 'same') setMode('look'); }
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    /* A page inside another page may be refused the gamepads: then there are none. */
+    let noPads = !navigator.getGamepads;
+    function gamepad() {
+      if (noPads) return null;
+      try { return [...navigator.getGamepads()].find(Boolean) || null; } catch (e) { noPads = true; return null; }
+    }
     /* What the wolf is told: a direction on the ground (world axes, length 0..1), run, upright, where the camera looks. */
     function input(dt) {
       let x = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
       let y = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
       let run = keys.has('ShiftLeft') || keys.has('ShiftRight') || ask.run;
       if (stick.id !== null) { x += stick.x; y -= stick.y; if (Math.hypot(stick.x, stick.y) > 1.35) run = true; }
-      const gp = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean);
+      const gp = gamepad();
       if (gp) {
         const dz = (v) => (Math.abs(v) > 0.16 ? v : 0);
         x += dz(gp.axes[0] || 0); y -= dz(gp.axes[1] || 0);
@@ -281,7 +316,7 @@
     }
     function setQuality(name) {
       if (!QUALITY[name] || lost) return; q = QUALITY[name]; slow = 0; sizeKey = ''; // modules read frame.quality; nothing is built again
-      const b = document.getElementById('quality'); if (b) b.textContent = 'Picture: ' + name;
+      const b = document.getElementById('quality'); if (b) b.textContent = 'Detail: ' + name;
     }
 
     try {
@@ -297,7 +332,7 @@
     bind('rise', rise);
     bind('run', () => { if (mode !== 'walk') setMode('walk'); ask.run = !ask.run; press('run', ask.run); });
     bind('quality', () => setQuality({ low: 'mid', mid: 'high', high: 'low' }[q.name]));
-    const qb = document.getElementById('quality'); if (qb) qb.textContent = 'Picture: ' + q.name;
+    const qb = document.getElementById('quality'); if (qb) qb.textContent = 'Detail: ' + q.name;
 
     setMode('same');
     // turned to the other shape of screen while still on the opening view: compose it again

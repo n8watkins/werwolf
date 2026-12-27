@@ -11,15 +11,20 @@
   const center = (z) => (z < BEND_AT ? (z - BEND_AT) * (z - BEND_AT) * BEND : 0);
   const halfWidth = () => 2.55; // beyond it lies the raised walk, where the barrels stand
   const ground = () => 0;
-  function collide(x, z, r) {
-    let zz = Math.min(7.5, Math.max(-30, z));
+  const FAR_END = -24.4; // he stops short of the carriage's shafts: it closes the lane, and the eye never has to go through it
+  function wall_(x, z, r) {
+    let zz = Math.min(7.5, Math.max(FAR_END, z));
     const c = center(zz), h = halfWidth(zz) - r;
     let xx = Math.min(c + h, Math.max(c - h, x));
     // round the tavern's bay, and round people
     if (zz > BAY.z0 - r && zz < BAY.z1 + r) xx = Math.min(xx, BAY.x0 + Math.max(0, zz - BAY.z0) - r * 0.8);
-    for (const [px, pz] of folk) {
-      const dx = xx - px, dz = zz - pz, d = Math.hypot(dx, dz), min = r + 0.3;
-      if (d < min && d > 1e-4) { xx = px + (dx / d) * min; zz = pz + (dz / d) * min; }
+    return [xx, zz];
+  }
+  function collide(x, z, r) {
+    let [xx, zz] = wall_(x, z, r);
+    for (const [px, pz, size] of folk) {
+      const dx = xx - px, dz = zz - pz, d = Math.hypot(dx, dz), min = r + size;
+      if (d < min && d > 1e-4) [xx, zz] = wall_(px + (dx / d) * min, pz + (dz / d) * min, r);
     }
     return [xx, zz];
   }
@@ -40,7 +45,10 @@
     stave: [0.085, 0.048, 0.026], sack: [0.075, 0.055, 0.035], red: [0.040, 0.007, 0.006], coach: [0.020, 0.010, 0.010], figure: [0.016, 0.014, 0.016],
   };
   const X0 = [0, 0, 0, 1];
-  function vert(p, n, col, mat, uv, x) { out.p.push(p[0], p[1], p[2]); out.n.push(n[0], n[1], n[2]); out.c.push(col[0], col[1], col[2], mat); out.u.push(uv[0], uv[1]); out.x.push(x[0], x[1], x[2], x[3]); }
+  /* Whose a vertex is: [x, z, 1] of the person it belongs to, so that all of them can be faded at once. */
+  const NOBODY = [0, 0, 0];
+  let owner = NOBODY;
+  function vert(p, n, col, mat, uv, x) { out.p.push(p[0], p[1], p[2]); out.n.push(n[0], n[1], n[2]); out.c.push(col[0], col[1], col[2], mat); out.u.push(uv[0], uv[1]); out.x.push(x[0], x[1], x[2], x[3]); out.f.push(owner[0], owner[1], owner[2]); }
   function tri(a, b, c, col, mat, ua, ub, uc, x) {
     const n = norm(cross(sub(b, a), sub(c, a)));
     vert(a, n, col, mat, ua, x); vert(b, n, col, mat, ub, x); vert(c, n, col, mat, uc, x);
@@ -541,18 +549,19 @@
   const folk = []; // where people stand, for whoever walks into them
   /* A walker's own light: a small lantern held low. */
   function held(x, z, side) {
-    const hx = x + side * 0.33, hz = z + 0.15;
+    const hx = x + side * 0.33, hz = z + 0.15; owner = [x, z, 1];
     lathe([hx, 0.56, hz], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 6), MAT.glow);
     rod([hx, 0.66, hz], [x + side * 0.27, 0.80, hz - 0.02], 0.007, C.iron, MAT.iron); // hung from his hand by its ring
     for (const k of [-1, 1]) rod([hx + k * 0.052, 0.51, hz], [hx + k * 0.062, 0.63, hz], 0.007, C.iron, MAT.iron);
     lathe([hx, 0.62, hz], [[0.075, 0], [0.001, 0.05]], 6, C.iron, MAT.iron);
     lamp(hx + side * 0.05, 0.66, hz + 0.08, L.PAL.lamp, 0.9, 4.0, 0.14, 0.45);
+    owner = NOBODY;
   }
   let kinds = null; // made once: a lost context builds the street again, not the people
   const crowd = []; // who stands where, filled by person()
   function figures() {
     kinds = kinds || KINDS.map((o) => nets(parts(o)));
-    const p = [], n = [], c = [], u = [], x = [], idx = [];
+    const p = [], n = [], c = [], u = [], x = [], own = [], idx = [];
     for (const who of crowd) {
       const m = kinds[who.kind], base = p.length / 3, cs = Math.cos(who.turn), sn = Math.sin(who.turn), s = who.s;
       const tone = [null, [0.012, 0.008, 0.006], [0.085, 0.048, 0.030], [0.001, 0.001, 0.001]];
@@ -562,22 +571,24 @@
         n.push(nn[0] * cs - nn[2] * sn, nn[1], nn[0] * sn + nn[2] * cs);
         c.push(col[0], col[1], col[2], MAT.figure); u.push(q[0] + q[2], q[1]);
         x.push(who.sway[0], who.sway[1], who.sway[2], m.K[i] === 3 ? 0.05 : m.AO[i]);
+        own.push(who.x, who.z, 1);
       }
       for (const i of m.F) idx.push(base + i);
     }
     const f = (a) => new Float32Array(a);
-    return G.mesh({ attribs: [{ loc: 0, size: 3, data: f(p) }, { loc: 1, size: 3, data: f(n) }, { loc: 2, size: 4, data: f(c) }, { loc: 3, size: 2, data: f(u) }, { loc: 4, size: 4, data: f(x) }], index: new Uint32Array(idx) });
+    return G.mesh({ attribs: [{ loc: 0, size: 3, data: f(p) }, { loc: 1, size: 3, data: f(n) }, { loc: 2, size: 4, data: f(c) }, { loc: 3, size: 2, data: f(u) }, { loc: 4, size: 4, data: f(x) }, { loc: 5, size: 3, data: f(own) }], index: new Uint32Array(idx) });
   }
   function person(x, z, s, turn) {
     const dye = [C.figure, [0.030, 0.020, 0.013], [0.022, 0.022, 0.016], [0.028, 0.013, 0.011]][Math.floor(rnd() * 4)];
     const col = dye.map((v) => v * span(0.7, 1.3)), sway = [0, 0.005, span(0, 6), 1];
     const kind = crowd.length % KINDS.length;
-    folk.push([x, z]); crowd.push({ x, z, s, turn, kind, col, sway });
+    folk.push([x, z, 0.3]); crowd.push({ x, z, s, turn, kind, col, sway });
     const cs = Math.cos(turn), sn = Math.sin(turn), at = (r, y, f) => [x + (r * cs - f * sn) * s, y * s, z + (r * sn + f * cs) * s];
-    if (KINDS[kind].staff) rod(at(0.31, 0.02, 0.44), at(0.262, 1.42, 0.31), 0.019, C.plank, MAT.plank);
+    if (KINDS[kind].staff) { owner = [x, z, 1]; rod(at(0.31, 0.02, 0.44), at(0.262, 1.42, 0.31), 0.019, C.plank, MAT.plank); owner = NOBODY; }
   }
   function carriage(x, z, yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw), at = (a, y, b) => [x + a * c - b * s, y, z + a * s + b * c];
+    for (const b of [-0.75, 0.2, 1.1]) { const p = at(0, 0, b); folk.push([p[0], p[2], 0.85]); } // solid, like the people
     const slabC = (a, y, b, hx, hy, hz, col, mat) => { const p = at(a, y, b); box(p[0], p[1], p[2], hx, hy, hz, yaw, col, mat); };
     slabC(0, 0.95, 0, 0.66, 0.14, 1.0, C.coach, MAT.plank); slabC(0, 1.55, 0, 0.74, 0.5, 1.12, C.coach, MAT.plank);
     for (let i = 0; i < 10; i++) { // a hooped roof of tarred leather
@@ -797,7 +808,7 @@
 
   // ---- Everything, in one go ---------------------------------------------------------------------
   function build() {
-    out = { p: [], n: [], c: [], u: [], x: [] }; seed = 11; folk.length = 0; crowd.length = 0; lamps.length = 0; drips.length = 0; fumes.length = 0;
+    out = { p: [], n: [], c: [], u: [], x: [], f: [] }; seed = 11; folk.length = 0; crowd.length = 0; lamps.length = 0; drips.length = 0; fumes.length = 0;
     // nearest things first, so that what hides others is drawn before what it hides
     tavern();
     tavernBay();
@@ -849,11 +860,13 @@
     banner(-2.32, 3.5, -9.2, C.red);
     banner(center(-18) - 2.3, 3.7, -18, [0.045, 0.029, 0.009]);
     carriage(center(-27.5) + 0.7, -27.5, -0.28);
-    lathe([center(-25.5) + 1.5, 0.82, -25.4], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 5), MAT.glow);
-    lamp(center(-25.5) + 1.45, 0.85, -25.2, L.PAL.lamp, 0.9, 4, 0.14, 0.5);
+    owner = [center(-25.5) + 0.4, -25.5, 1]; // the lantern that one holds
+    lathe([center(-25.5) + 0.07, 0.82, -25.4], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 5), MAT.glow);
+    owner = NOBODY;
+    lamp(center(-25.5) + 0.02, 0.85, -25.2, L.PAL.lamp, 0.9, 4, 0.14, 0.5);
     // by the walls, out of his way: the middle of the lane is his and the camera's
     person(center(-12.2) - 1.95, -12.2, 0.96, 1.2); person(center(-17) + 2.0, -17, 1.0, -1.0); person(center(-17.8) + 2.15, -17.8, 0.9, 0.2);
-    person(center(-22.5) - 1.95, -22.5, 1.0, 0.3); person(center(-23.2) - 1.55, -23.2, 0.92, -0.4); person(center(-25.5) + 1.85, -25.5, 1.02, -0.2);
+    person(center(-22.5) - 1.95, -22.5, 1.0, 0.3); person(center(-23.2) - 1.55, -23.2, 0.92, -0.4); person(center(-25.5) + 0.4, -25.5, 1.02, -0.2);
     // going home in the wet
     person(center(-24.5) - 0.9, -24.5, 1.0, 0.2); person(center(-26) - 1.35, -26, 0.93, -0.2); person(center(-29) + 0.9, -29, 0.97, 0.3);
     person(-1.72, -9.3, 1.02, 0.15); held(-1.72, -9.3, 1); person(-2.0, -10.2, 0.92, -0.3); person(1.85, -12.2, 1.0, 0.4);
@@ -865,7 +878,7 @@
     church();
     for (let i = 0; i < 46; i++) { const x = span(-42, 44), zz = -span(44, 76); if (Math.abs(x + 1) < 6 && zz < -55) continue; farHouse(x, zz, span(3, 7.5), span(1.8, 3.4), rnd() < 0.55 ? 1 : 0); }
     for (let i = 0; i < 12; i++) { const x = span(-50, 50), zz = -span(84, 110), h = span(12, 24); if (Math.abs(x) < 14) continue; box(x, h / 2, zz, 1.2, h / 2, 1.2, 0, C.stone, MAT.stone); spire(x, h, zz, 1.5, span(4, 9), C.slate); }
-    const a = (k) => new Float32Array(out[k]), d = { p: a('p'), n: a('n'), c: a('c'), u: a('u'), x: a('x') };
+    const a = (k) => new Float32Array(out[k]), d = { p: a('p'), n: a('n'), c: a('c'), u: a('u'), x: a('x'), f: a('f') };
     out = null; return d;
   }
   /* The ground: a ribbon under the whole lane, following the bend. */
@@ -880,8 +893,9 @@
 
   // ---- Shaders -----------------------------------------------------------------------------------
   const VS = () => `${L.FRAME}
-    layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU; layout(location=4) in vec4 aX;
-    out vec3 vP; out vec3 vN; out vec4 vC; out vec2 vU; out vec4 vX;
+    layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU; layout(location=4) in vec4 aX; layout(location=5) in vec3 aF;
+    uniform vec3 uHide; // where the wolf is: whoever stands between him and the eye is faded out
+    out vec3 vP; out vec3 vN; out vec4 vC; out vec2 vU; out vec4 vX; out float vGone;
     void main() {
       vec3 p = aP; int m = int(aC.a + .5);
       // things that hang or stand and move: x the height they hang from, y how far, z their own time
@@ -890,11 +904,17 @@
         float w = sin(uCam.w * 1.3 + aX.z) + .45 * sin(uCam.w * 3.1 + aX.z * 2. + p.x * 4.);
         if (m == 14) p.x += w * aX.y * k; else p.z += w * aX.y * k;
       }
+      vGone = 0.;
+      if (aF.z > .5) {
+        vec2 a = uCam.xz, b = uHide.xz, ab = b - a, q = aF.xy - a;
+        float t = clamp(dot(q, ab) / max(dot(ab, ab), 1e-3), 0., 1.), off = length(q - ab * t);
+        vGone = max(smoothstep(2.1, 1.6, length(q)), smoothstep(1.25, .85, off) * smoothstep(.97, .85, t));
+      }
       vP = p; vN = aN; vC = aC; vU = aU; vX = aX; gl_Position = uViewProj * vec4(p, 1.);
     }`;
   const FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE}
     uniform sampler2D uPlaster, uWood, uStone;
-    in vec3 vP; in vec3 vN; in vec4 vC; in vec2 vU; in vec4 vX; out vec4 o;
+    in vec3 vP; in vec3 vN; in vec4 vC; in vec2 vU; in vec4 vX; in float vGone; out vec4 o;
 
     /* A baked surface: rg the lean of it, b how sunk (0 deep), a a tone. Leans N by the screen's own measure of uv. */
     vec3 bump(vec3 N, vec4 t, float k) {
@@ -996,6 +1016,7 @@
 
     void main() {
       clipMirror(vP);
+      if (vGone > 0. && vGone > hash12(gl_FragCoord.xy)) discard;
       int m = int(vC.a + .5); vec3 V = normalize(uCam.xyz - vP);
       vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; // thin things are seen from either side
       if (m == 6) { float f = .92 + .08 * sin(uCam.w * 13. + vP.x * 7.) * sin(uCam.w * 7.7 + vP.z * 3.); o = vec4(vC.rgb * f, 1.); return; }
@@ -1310,10 +1331,11 @@
       float d = length(p - uCam.xyz);
       // near drops are seen as longer strokes than far ones
       float len = (.09 + .18 * h.y) * mix(1.3, .5, smoothstep(2., 13., d));
-      vec3 v = p + fall * (k.y - .5) * len + across * (k.x - .5) * (.0019 + .00022 * d);
+      float thin = .0019 + .00022 * d, wide = max(thin, d * 1.1 * uRes.w); // never thinner than a pixel, or it breaks into dots
+      vec3 v = p + fall * (k.y - .5) * len + across * (k.x - .5) * wide;
       vec3 lit = lampsOn(p); vK = k;
       vC = uHorizon.rgb * .20 + uMoonCol.rgb * .02 + lit * 1.7;
-      vA = (.08 + .15 * h.z * h.z) * (.45 + .55 * clamp(dot(lit, vec3(.9)), 0., 1.)) * smoothstep(.9, 3.5, d) * (1. - .5 * smoothstep(9., 16., d)) * uWet.y * step(0., v.y);
+      vA = (.08 + .15 * h.z * h.z) * (.45 + .55 * clamp(dot(lit, vec3(.9)), 0., 1.)) * smoothstep(.9, 3.5, d) * (1. - .5 * smoothstep(9., 16., d)) * uWet.y * step(0., v.y) * sqrt(thin / wide);
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const RAIN_FS = 'in float vA; in vec2 vK; in vec3 vC; out vec4 o; void main() { float a = vA * sin(3.14159 * vK.y) * (1. - abs(vK.x * 2. - 1.) * .6); o = vec4(vC * a, a * .2); }';
@@ -1371,7 +1393,7 @@
   function init(ctx) {
     G = ctx.G; gl = ctx.gl;
     const d = build();
-    mesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: d.p }, { loc: 1, size: 3, data: d.n }, { loc: 2, size: 4, data: d.c }, { loc: 3, size: 2, data: d.u }, { loc: 4, size: 4, data: d.x }] });
+    mesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: d.p }, { loc: 1, size: 3, data: d.n }, { loc: 2, size: 4, data: d.c }, { loc: 3, size: 2, data: d.u }, { loc: 4, size: 4, data: d.x }, { loc: 5, size: 3, data: d.f }] });
     folkMesh = figures();
     floorMesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: floor_() }] });
     dripMesh = G.mesh({ attribs: [{ loc: 1, size: 1, data: new Float32Array(4) }, { loc: 0, size: 4, data: new Float32Array(drips), divisor: 1 }] }); // four corners, one drop each
@@ -1391,8 +1413,9 @@
     if (aniso) for (const k in tex) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tex[k]); gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
   }
   /* pass: 'shadow', 'mirror' or 'scene'. */
-  function draw(pass) {
+  function draw(pass, frame) {
     const p = pass === 'shadow' ? prog.depth : prog.lit; p.use();
+    if (p.u.uHide) gl.uniform3fv(p.u.uHide, frame.focus);
     if (pass !== 'shadow') {
       G.bind(3, tex.plaster); G.bind(4, tex.wood); G.bind(5, tex.stone);
       gl.uniform1i(p.u.uPlaster, 3); gl.uniform1i(p.u.uWood, 4); gl.uniform1i(p.u.uStone, 5);
@@ -1413,7 +1436,7 @@
   }
 
   LOOK.street = {
-    lamps, center, halfWidth, ground, collide,
+    lamps, center, halfWidth, ground, collide, wall: wall_, farEnd: FAR_END,
     start: { x: -0.35, z: 0, heading: 0.42 },
     door: { x: -2.6, z: -5.2, facing: Math.PI / 2 }, carriage: { x: center(-27.5) + 0.7, z: -27.5 },
     init, draw, drawSky, drawRain, update() {},
