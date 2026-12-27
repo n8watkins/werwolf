@@ -32,6 +32,12 @@ test('the far drawing reads the wide shadow map wherever that still reaches, or 
   for (const q of ['low', 'mid', 'high']) { const far = programs(q).made.map(([, f]) => f).filter((f) => f.includes('#define PLAIN')); assert.equal(far.length, 1); assert.ok(/uniform sampler2DShadow uShadowFar/.test(far[0]) && /#ifdef PLAIN[^#]*textureLod\(uShadowFar/.test(far[0]), q); }
 });
 
+test('the wide shadow map knows the real shapes round you and plain boxes only far off, or half the market stalls stand there without a shadow', () => {
+  const tri = (n, x) => { const f = new Float32Array(n * 18), b = new Int8Array(f.buffer); for (let i = 0; i < n * 3; i++) { f.set([x + [0, 90, 0][i % 3], 0, [0, 0, 90][i % 3]], i * 6); b[i * 24 + 13] = 127; b[i * 24 + 15] = 1; } return b; };
+  const shadows = (x) => { const { G } = programs('mid'); G.setWorld([{ data: tri(1, x), n: 3, far: { data: tri(5, x), n: 15 } }]); G.clear(); G.camera([0, 60, 200], [0, 0, 0], 1, 100, 60); G.draw(copy(WW.moodOf(state('day'))), [0, 0, 0]); return G.counts.shadow; };
+  assert.ok(shadows(900) < 3, 'its real shape: ' + shadows(900)); assert.equal(shadows(2300), 5, 'its plain boxes');
+});
+
 test('every quality darkens the foot of walls, or the picture gets paler when the game turns it down', () => {
   const f = programs('low').made.map(([, t]) => t).find((t) => t.includes('dirt at the foot of walls')), to = f.slice(f.indexOf('vec4 x = texture(uTex, vec3(vT'), f.indexOf('dirt at the foot of walls')); assert.equal(to.match(/#if/g).length, to.match(/#endif/g).length, 'it depends on the quality');
 });
@@ -43,7 +49,7 @@ test('the map of dark corners is made once when the world comes, and again when 
 });
 
 // ---- The light (js/mood.js) ------------------------------------------------------------
-const state = (mode, more) => Object.assign({ mode, time: 10, player: { x: 8000, y: 6000, z: 0 }, people: [], guards: [], bosses: [], animals: [], strays: [], night: mode === 'night' ? { t: 150, length: 420, weather: { kind: 'fog', k: 0, flash: 0 } } : undefined }, more), copy = (o) => JSON.parse(JSON.stringify(o));
+const state = (mode, more) => Object.assign({ mode, time: 10, player: { x: 8000, y: 6000, z: 0, px: 8000, py: 6000, pz: 0, form: 'man', size: 0 }, people: [], guards: [], bosses: [], animals: [], strays: [], night: mode === 'night' ? { t: 150, length: 420, weather: { kind: 'fog', k: 0, flash: 0 } } : undefined }, more), copy = (o) => JSON.parse(JSON.stringify(o));
 /* Seconds go by, a tenth at a time. */
 const pass = (s, seconds, each) => { let L; for (let i = 0; i < Math.round(seconds * 10); i++) { s.time += 0.1; L = WW.moodOf(s); if (each) each(L); } return L; };
 
@@ -76,13 +82,19 @@ test('only wet ground is drawn with the programs for rain: nobody waits for them
 });
 
 test('a dark spot lies under everybody near, moves with them between two steps, and fades far away', () => {
-  const at = (x, more) => Object.assign({ x: 8000 + x, y: 6000, z: 0, px: 8000 + x - 4, py: 6000, pz: 0, r: 12, mode: 'walk' }, more), spots = (l, a) => copy(WW.moodOf(state('day', { people: l }), a).feet);
+  const at = (x, more) => Object.assign({ x: 8000 + x, y: 6000, z: 0, px: 8000 + x - 4, py: 6000, pz: 0, r: 12, mode: 'walk' }, more), spots = (l, a) => copy(WW.moodOf(state('day', { people: l }), a).feet).slice(1); // the first is your own
   const [q] = spots([at(100)], 0.5); assert.equal(q.x, 8098); assert.ok(q.r > 20 && q.k > 0.4); assert.equal(spots([at(100)])[0].x, 8100); assert.equal(spots([at(100, { mode: 'gone' }), at(100, { mode: 'in' }), at(100, { sunk: 1 }), at(2000)]).length, 0); assert.ok(spots([at(990)])[0].k < 0.02, 'nearly gone before it is left out');
 });
 
 test('the spot stays on the floor and pales as somebody is lifted, thrown or takes wing, and never goes from one moment to the next', () => {
   const geo = WW.geo; geo.use({ W: 12000, H: 12000, parts: [geo.part({ kind: 'box', x: 8000, y: 6000, hw: 100, hd: 100, base: 0, top: 200 })], ground: () => 0, water: () => null });
-  const spot = (x, z, more) => copy(WW.moodOf(state('day', { people: [Object.assign({ x, y: 6000, z, px: x, py: 6000, pz: z, r: 12, mode: 'down' }, more)] })).feet)[0], flat = spot(8300, 0).k;
+  const spot = (x, z, more) => copy(WW.moodOf(state('day', { people: [Object.assign({ x, y: 6000, z, px: x, py: 6000, pz: z, r: 12, mode: 'down' }, more)] })).feet)[1], flat = spot(8300, 0).k;
   assert.equal(spot(8300, 0, { held: 1, dragged: 1 }).k, flat, 'dragged along the ground he keeps his'); let last = flat; for (let z = 5; z <= 80; z += 5) { const q = spot(8300, z, { held: 1 }), k = q ? q.k : 0; if (q) assert.equal(q.z, 0, 'it lies on the ground, not at his feet'); assert.ok(k <= last && last - k < 0.05, z + ' up: ' + last + ' to ' + k); last = k; } assert.equal(last, 0, 'too high for one');
   for (const mode of ['fly', 'up', 'land', 'idle']) assert.equal(spot(8300, 0, { mode }).z, 0, mode); assert.equal(spot(8000, 200).z, 200, 'on a roof it lies on the roof'); assert.equal(spot(8000, 230).z, 200, 'and a leap from there is over the roof');
+});
+
+test('your own spot is as wide as you are: the man, the wolf, the grown wolf, and smoothly from one to the other', () => {
+  const mine = (more) => { const s = state('day'); Object.assign(s.player, more); return copy(WW.moodOf(s).feet)[0]; }, man = mine(), wolf = mine({ form: 'wolf' }), big = mine({ form: 'wolf', size: WW.CONFIG.wolf.scale.length - 1 });
+  assert.ok(wolf.r > man.r * 1.4 && big.r > wolf.r * 1.4, [man.r, wolf.r, big.r].join(' ')); let last = man.r; for (let k = 0; k <= 1.001; k += 0.05) { const r = mine({ state: 'change', form: 'wolf', change: k }).r; assert.ok(Math.abs(r - last) < 1.5, k + ': ' + last + ' to ' + r); last = r; }
+  assert.equal(mine({ form: 'wolf', x: 8300, px: 8300, z: 90, pz: 90 }), undefined, 'none in the middle of a high leap');
 });

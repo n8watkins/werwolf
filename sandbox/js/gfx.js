@@ -440,9 +440,8 @@
       },
       draw(L, centre) {
         if (gl.isContextLost() || !P.sky) return; time = (performance.now() / 1000) % 2000; stats.calls = stats.tris = stats.shadow = 0; const W = canvas.width, H = canvas.height, sd = L.sun, E = G.eye;
-        // In the shade too feet touch the ground: a soft dark spot under everybody, yours fades as you leave the ground
-        lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true); }
-        if (WW.geo && WW.geo.world) { const f = WW.geo.floorAt(centre[0], centre[2], centre[1] + 6), k = 1 - Math.abs(centre[1] - f) / 70; if (k > 0) G.sprite(centre[0], f + 2, centre[2], 30, DARK, 0.5 * k, 0, true); } pack();
+        // In the shade too feet touch the ground: a soft dark spot under you and everybody near
+        lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true); } pack();
         // ---- Shadows. The fine map follows you a whole pixel at a time so that edges hold still; the wide one is kept until you have moved
         const v = M.look(sd, [0, 0, 0], Math.abs(sd[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0]), fl = Math.hypot(G.fwd[0], G.fwd[2]) || 1, ahead = Z.rn * 0.5; v[12] = v[13] = v[14] = 0;
         const place = (to, x, y, z, R, size) => { const t = (2 * R) / size, X = Math.round((v[0] * x + v[4] * y + v[8] * z) / t) * t, Y = Math.round((v[1] * x + v[5] * y + v[9] * z) / t) * t, D = v[2] * x + v[6] * y + v[10] * z; M.mul(M.ortho(X - R, X + R, Y - R, Y + R, -D - 3200, -D + 3200), v, to); return [X, Y, R]; };
@@ -509,10 +508,10 @@
         if (!plain) { let n = 0, key = 0; for (let i = 0; i < lampN; i++) if (away(q, spot[i].x, spot[i].y, spot[i].z) < spot[i].r) { pick[n++] = i; key |= 1 << i; } if (key !== p.key) lit(p, n); p.key = key; } // told only when other lamps reach this square than the last one
         const k = q.d > Z.thin ? m.big : m.all; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.tris += k / 3; }
     }
-    /* Draws one shadow map: only what can fall inside its square, and into the fine one, made anew for every picture, only what throws a shadow you can see. */
+    /* Draws one shadow map: only what can fall inside its square, and into the fine one, made anew for every picture, only what throws a shadow you can see. The wide one takes plain boxes for what is far off, but not before: they leave out market stalls and the like, whose shadows would then be torn off where the fine map ends. */
     function cast(map, to, at, v, moving, S) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, map.fb); gl.viewport(0, 0, map.size, map.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.dMesh.p); gl.uniformMatrix4fv(P.dMesh.u.uTo, false, to);
-      for (const q of chunks) { const x = v[0] * q.cx + v[4] * q.cy + v[8] * q.cz - at[0], y = v[1] * q.cx + v[5] * q.cy + v[9] * q.cz - at[1], a = Math.abs(v[0]) * q.hx + Math.abs(v[4]) * q.hy + Math.abs(v[8]) * q.hz, b = Math.abs(v[1]) * q.hx + Math.abs(v[5]) * q.hy + Math.abs(v[9]) * q.hz; if (Math.abs(x) > at[2] + a || Math.abs(y) > at[2] + b || (moving && !casts(q, S))) continue; const m = moving || !q.f ? q.m : q.f, k = moving ? m.all : m.big; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.shadow += k / 3; }
+      for (const q of chunks) { const x = v[0] * q.cx + v[4] * q.cy + v[8] * q.cz - at[0], y = v[1] * q.cx + v[5] * q.cy + v[9] * q.cz - at[1], a = Math.abs(v[0]) * q.hx + Math.abs(v[4]) * q.hy + Math.abs(v[8]) * q.hz, b = Math.abs(v[1]) * q.hx + Math.abs(v[5]) * q.hy + Math.abs(v[9]) * q.hz; if (Math.abs(x) > at[2] + a || Math.abs(y) > at[2] + b || (moving && !casts(q, S))) continue; const m = moving || !q.f || x * x + y * y < at[2] * at[2] * 0.36 ? q.m : q.f, k = moving ? m.all : m.big; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.shadow += k / 3; }
       if (!moving) return; const t = stats.tris; gl.useProgram(P.dCap.p); gl.uniformMatrix4fv(P.dCap.u.uTo, false, to); some(B.full); some(B.mid); some(B.low); if (B.box.n) { gl.disable(gl.CULL_FACE); gl.useProgram(P.dBox.p); gl.uniformMatrix4fv(P.dBox.u.uTo, false, to); some(B.box); gl.enable(gl.CULL_FACE); } stats.shadow += stats.tris - t; stats.tris = t;
     }
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = {}; if (G.onLost) G.onLost(); });
