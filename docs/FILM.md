@@ -2,16 +2,19 @@
 
 90 seconds, lit by one light at a time.
 
-**Decided on 27 December 2026:** the film is an ink comic. Hard black, rain, paper white, and red as the only colour.
-The first try, flat lamplit outlines (shots 5 and 9 on `claude/film`), is rejected and no more shots are made in it.
-The story and the list of shots below still stand. "The look" and "Making it" describe the rejected try until the first ink picture is approved.
-No new film work before the owner has seen one single ink picture and said yes to it.
+**Where it stands on 27 December 2026:**
+- The first try, flat lamplit outlines (shots 5 and 9 on `claude/film`), is rejected. No more shots are made in it.
+- The owner wants the film much more realistic and alive.
+- **The transformation is only ever seen as a shadow.** Nobody sees the body change. This replaces the half face in shot 9.
+- Next is one realistic test shot, the shadow, described below. The ink comic (hard black, rain, paper white, red as the only colour) is the second choice if the test does not convince.
+- The story and the list of shots still stand. "The look" and "Making it" describe the rejected try and are written anew after the test.
+
 The people and the world are in [WORLD.md](WORLD.md), its care rules apply to every outline here.
 
 ## The idea
 Whoever holds the light holds the power.
 First it is the family's small fire. Then the steward's lantern makes the fire look like nothing. Then they leave and take the light with them, and only the moon is left.
-Nobody has a face, with one exception: shot 9, half man and half wolf.
+The change from man to wolf is never shown, only its shadow on the wall.
 The wolf says two words in the whole film, and they are Tom's own: "Please, sir."
 
 ## The look
@@ -32,12 +35,22 @@ The wolf says two words in the whole film, and they are Tom's own: "Please, sir.
 | 6 | 8 | Gervase does not get off his horse. He looks at the boy as one looks at a calf. Wat lets go of the skirt and walks to the carriage by himself. The camera stays with Agnes. The horse on its string falls in the mud. | Gervase: "There. You're not afraid any more." Agnes: "Wat!" The boy stops for one breath, then climbs in. |
 | 7 | 8 | Tom reaches for the carriage. A ringed hand strikes him, seen as a shadow on the wall. Gervase cuts his own palm and presses it on Tom's brow. | Gervase, to his friends: "Watch this." One heartbeat starts, Tom's. |
 | 8 | 5 | The carriage takes the light with it. Tom's hand finds the horse in the mud. | Wheels, further and further away. Once, small: a notch being cut. |
-| 9 | 9 | Midnight. An arm sweeps three bowls off the table. Tom at the shutter. The only face: one half a tired man in the last of the fire, the other half the wolf in the moon. Same eyes, one scar across both. | Only the cold side speaks, Tom's own voice, lower and full of contempt: "Please, sir." |
+| 9 | 9 | Midnight. An arm sweeps three bowls off the table and the lantern rolls across the floor. On the wall, only his shadow: a man, and with every swing of the light a little less of one. See "The shadow". | Only the shadow speaks, Tom's own voice, lower and full of contempt: "Please, sir." |
 | 10 | 4 | He pushes himself out into the moonlight and pulls the door shut. | Tom: "Agnes. Bar the door." The bar drops. |
 | 11 | 9 | A strip of moonlight under the door with two feet in it. A knee comes down. Two hands. Something broad fills the strip. Then it is empty. Agnes takes the bread knife. The door comes in. Black. | Agnes: "Tom?" A bowl spins and lies still. |
 | 12 | 6 | A shape goes over the city wall. A long lane with three lanterns. One after the other goes out. | Paws on stone, rain, a breath that breaks off for each lantern. No scream. |
 | 13 | 2 | Black. The title. | Rain. |
 | 14 | 4 | Eyelids open. Grey morning and real colour for the first time. A dirty hand on wet stones, the horse beside it. The last picture is taken from the game. | A high ringing, voices as if under water. |
+
+## The shadow
+Six seconds, one camera that does not move.
+- A rough lime-washed wall with a crooked beam, uneven and stained. A table edge with one bowl at the side of the picture. Smoke in the air, a wet floor that gives back a little of the light.
+- The lantern lies on the floor and still swings on its ring. Its light goes over the wall and away again, four times, slower each time.
+- The first time the shadow is a man on his knees with bent shoulders. The second time his back is too high and his fingers are too long. The third time the jaw pushes forward and the shoulders are wide. The fourth time it is the wolf, quite still, and he turns his head toward us.
+- The change happens in the dark between two swings. The shadow itself is never seen to melt or stretch like rubber.
+- He does not grow. The shadow gets bigger only because he comes nearer to the lamp.
+- Of himself one sees at most a dark, blurred shoulder at the edge of the picture.
+- Then the flame drowns, and a strip of moonlight under the door is all that is left. This leads into shots 10 and 11.
 
 ## Making it
 - Its own folder `film/` with its own `package.json`. The game itself stays without any dependency, and gets one finished film file.
