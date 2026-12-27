@@ -35,9 +35,9 @@
   function sign(G, m) {
     const e = G.eye, d = hypot(e[0] - m.x, e[1] - m.z, e[2] - m.y), R = max(m.r * 1.15, d * (m.kind === 'floor' ? 0.05 : 0.036)), w = max(1.3, d * 0.0034), k = m.k; // far off it is bigger, or nobody would see it
     if (m.kind === 'floor') { // lies on what is there; past the end of a roof it goes on level with it
-      const f = (x, y) => geo.floorAt(x, y, m.z + 12), c = f(m.x, m.y), z = abs(c - m.z) < 40 ? c : m.z, slope = (x, y) => { const a = f(m.x + x, m.y + y) - z, b = z - f(m.x - x, m.y - y), A = abs(a) < 12, B = abs(b) < 12; return (A && B ? (a + b) / 2 : A ? a : B ? b : 0) / 9; }, gx = slope(9, 0), gy = slope(0, 9);
+      const f = (x, y) => geo.floorAt(x, y, m.z + 12), c = f(m.x, m.y), z = abs(c - m.z) < 40 ? c : m.z, slope = (x, y) => { if (m.level) return 0; const a = f(m.x + x, m.y + y) - z, b = z - f(m.x - x, m.y - y), A = abs(a) < 12, B = abs(b) < 12; return (A && B ? (a + b) / 2 : A ? a : B ? b : 0) / 9; }, gx = slope(9, 0), gy = slope(0, 9);
       const ex = (e[0] - m.x) / d, ey = (e[2] - m.y) / d, face = max(0.16, abs((e[1] - z) / d - ex * gx - ey * gy) / hypot(1, gx, gy)), long = min(1, hypot(ex, ey)), wide = (u, v) => 1 + (min(3.2, 1 / face) - 1) * 0.7 * abs(u * ex + v * ey) * long; // how squarely he looks at the ground there
-      ring(G, (u, v) => { const x = m.x + u, y = m.y + v, plane = z + u * gx + v * gy, h = f(x, y); return over(e, x, (abs(h - plane) < 9 ? h : plane) + 1, y); }, R, w, INK, k, wide); return;
+      ring(G, (u, v) => { const x = m.x + u, y = m.y + v, plane = z + u * gx + v * gy, h = f(x, y); return over(e, x, (!m.level && abs(h - plane) < 9 ? h : plane) + 1, y); }, R, w, INK, k, wide); return;
     }
     const [nx, ny] = m.n;
     if (m.kind === 'edge') { // u along the edge, v down the front of it, above 0 on the top
@@ -57,7 +57,15 @@
     for (let i = from; i < Q.length - 1; i++) { const a = S[i], b = S[i + 1]; if (a + b <= 0) continue; for (const [w, q, j] of [[0.0042, DARK, 0.5], [0.0015, c, 1]]) { const [p0, p1, r0, r1] = [at(i, -w), at(i + 1, -w), at(i, w), at(i + 1, w)]; four(G, p0, p1, r0, r1, ink(q, a * j), ink(q, b * j)); } }
   }
 
+  /* A ridge or a wall in front of the ring does not take it away: there it shows through, fainter. (The upright signs do not: they would seem to be on that wall.)
+   * It is the same ring once more, pulled toward the eye until it is just in front of what hides it: in the picture that is the same place and the same size.
+   * It stays beyond him, or it would look like a belt round him. */
+  function through(G, m, me, dt) {
+    const e = G.eye, x = m.x - e[0], y = m.z + 8 - e[1], z = m.y - e[2], hit = geo.ray(e[0], e[2], e[1], e[0] + x * 0.96, e[2] + z * 0.96, e[1] + y * 0.96); if (hit < 1) m.near = min(hit * 0.9, max(hit * 0.55, (hypot(me.x - e[0], me.z + m.tall / 2 - e[1], me.y - e[2]) + m.tall * 0.6) / (hypot(x, y, z) || 1))); m.hid = clamp((m.hid || 0) + (hit < 1 ? 1 : -1) * dt * 9, 0, 1); if (m.hid <= 0) return;
+    const to = (p) => p.map((v, i) => e[i] + (v - e[i]) * m.near), thin = (c) => ink(c, c[3] * m.hid * 0.7); sign({ eye: e, tri: (p, q, r, cp, cq, cr) => G.tri(to(p), to(q), to(r), thin(cp), thin(cq), thin(cr)) }, { ...m, level: true }); // level: on the far slope of a roof it would be seen from the edge, a mere line
+  }
+
   /* Before G.draw, once a picture. me is where he is drawn, alpha how far that is between the last two steps. */
-  function draw(G, s, me, dt, alpha) { follow(s, me, dt, alpha === undefined ? 1 : alpha); if (!G.eye) return; for (const m of marks) line(G, m, me); for (const m of marks) sign(G, m); }
+  function draw(G, s, me, dt, alpha) { follow(s, me, dt, alpha === undefined ? 1 : alpha); if (!G.eye) return; for (const m of marks) line(G, m, me); for (const m of marks) { sign(G, m); if (m.kind === 'floor') through(G, m, me, clamp(dt, 0.002, 0.08)); } }
   WW.aim = { draw, get marks() { return marks; } };
 })(typeof window === 'undefined' ? globalThis : window);
