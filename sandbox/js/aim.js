@@ -12,7 +12,7 @@
     const run = p.arc === a && a && a.kind === 'floor', dx = last ? me.x - last[0] : 0, dy = last ? me.y - last[1] : 0; last = [me.x, me.y]; let now = null;
     if (a) {
       const b = a.from || a.end, k = hypot(a.end[0] - b[0], a.end[1] - b[1]) < FAR ? alpha : 1, x = lerp(b[0], a.end[0], k), y = lerp(b[1], a.end[1], k), z = a.end[2]; for (const m of marks) if (m.kind === a.kind) { if (m.run && run && hypot(dx, dy) < 60) { m.x += dx; m.y += dy; } if (!now && hypot(x - m.x, y - m.y) < FAR && abs(z - m.z) < 40) now = m; }
-      if (!now) { now = { kind: a.kind, x, y, z, vx: 0, vy: 0, k: 0.45, n: a.n }; marks.push(now); } const g = exp(-24 * t), rx = x - now.x - now.vx * t, ry = y - now.y - now.vy * t, h = (1 - g) * (1 - g); // catches up without falling behind
+      if (!now) { now = { kind: a.kind, x, y, z, vx: 0, vy: 0, k: marks.length ? 0.05 : 0.45, n: a.n }; marks.push(now); } const g = exp(-24 * t), rx = x - now.x - now.vx * t, ry = y - now.y - now.vy * t, h = (1 - g) * (1 - g); // catches up without falling behind
       now.x += now.vx * t + rx * (1 - g * g); now.y += now.vy * t + ry * (1 - g * g); now.vx = run ? now.vx + (h * rx) / t : 0; now.vy = run ? now.vy + (h * ry) / t : 0; now.run = run; now.z = z; now.r = p.r; now.tall = p.tall; now.n = a.n; now.pts = a.pts; now.from = p.arc === a; now.dx = me.x - p.x; now.dy = me.y - p.y;
     }
     for (const m of marks) m.k = m === now ? min(1, m.k + t * 9) : m.k - t * 9; marks = marks.filter((m) => m.k > 0); if (marks.length > 4) marks.splice(0, marks.length - 4);

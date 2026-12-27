@@ -19,7 +19,7 @@
       c.x += (me.x - c.x) * e(26); c.y += (me.y - c.y) * e(26); const top = p.state === 'pull' && p.grab ? Math.max(me.z, p.grab.z) : me.z; c.z += (top - c.z) * e(p.ground || wall ? 9 : 6.5); // while he pulls himself up it is over the edge before he is
       c.h += (wantH - c.h) * e(3); c.dist += (wantD - c.dist) * e(2.2);
       c.quiet += dt;
-      if (follow && c.quiet > 0.9 && speed > 40 && !wall) { // swings in behind, unless you are coming toward it
+      if (follow && c.quiet > 0.9 && speed > 40 && !wall && !p.leap) { // swings in behind, unless you are coming toward it. Not on a leap: the key he holds would point another way and pull him off the mark
         const d = wrap(p.heading - c.yaw); if (Math.abs(d) < 2.2) c.yaw = wrap(c.yaw + d * e(K.follow * clamp(speed / 160, 0.3, 1.3))); if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8);
       }
       const rush = w * sprint; c.fov += (K.fov + K.runFov * rush - c.fov) * e(5);

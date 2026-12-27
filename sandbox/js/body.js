@@ -154,9 +154,9 @@
   const rips = (p) => p.jumped > 0 && p.combo >= 2 && p.known.includes('uproot') && p.fury >= WW.MOVES.uproot.cost;
   /* Which way the leap will go (a) and how far the stick is pushed (m). From standing he stays where he is and turns to where the stick points. On the run
    * he keeps running, and the stick points the leap a little to the side of that. Neither ever jumps, so that the mark on the ground can be followed. */
-  function gather(p, inp, m) { const v = hypot(p.vx, p.vy), still = v < 60; p.gather = { a: m > 0.1 && still ? atan2(inp.y, inp.x) : v > 5 ? atan2(p.vy, p.vx) : p.heading, m, still, bend: 0, next: 0, hold: null, rest: 0 }; }
+  function gather(p, inp, m) { const v = hypot(p.vx, p.vy), still = v < 60; p.gather = { a: m > 0.1 && still ? atan2(inp.y, inp.x) : v > 5 ? atan2(p.vy, p.vx) : p.heading, m, still, bend: 0, next: 0, hold: null, rest: 0, was: null, stick: m > 0.1 ? atan2(inp.y, inp.x) : null }; p.gather.was = p.gather.stick; } // was: where the stick pointed a step ago. That is what he held on to when he lets go
   function swing(p, inp, m) {
-    const g = p.gather, v = hypot(p.vx, p.vy); if (v < 30) g.still = true; g.m = near(g.m, m, 20 * DT); const run = v > 5 ? atan2(p.vy, p.vx) : p.heading, to = m > 0.1 ? atan2(inp.y, inp.x) : g.still ? g.a : run;
+    const g = p.gather, v = hypot(p.vx, p.vy); g.was = g.stick; g.stick = m > 0.1 ? atan2(inp.y, inp.x) : null; if (v < 30) g.still = true; g.m = near(g.m, m, 20 * DT); const run = v > 5 ? atan2(p.vy, p.vx) : p.heading, to = m > 0.1 ? atan2(inp.y, inp.x) : g.still ? g.a : run;
     g.a = g.still ? wrap(g.a + clamp(wrap(to - g.a), -14 * DT, 14 * DT)) : wrap(run + clamp(near(wrap(g.a - run), clamp(wrap(to - run), -J.swing, J.swing), 6 * DT), -J.swing, J.swing));
   }
   /* What is just ahead of him: 'low' for something his paws would take, 'wall' for a wall, or nothing. The leap would be lost there. */
@@ -166,7 +166,7 @@
   }
   /* Off he goes. p.leap keeps where it comes down (end, kind, n, pts) and which way the stick pointed (a), for the way through the air and for the mark. */
   function leap(s, p, m, inp, wolf) {
-    if (!p.arc) mark(p, wolf); const k = p.charge < 0.02 ? 0 : p.charge, l = p.arc, ia = atan2(inp.y, inp.x); p.vx = l.vx; p.vy = l.vy; p.vz = l.vz; p.speed = hypot(p.vx, p.vy); p.leap = { z: l.kind === 'edge' ? l.end[2] : null, a: m > 0.1 && abs(wrap(ia - l.a)) < 1.2 ? ia : p.speed > 60 ? l.a : null, off: 0, end: l.end, kind: l.kind, n: l.n, pts: l.pts };
+    if (!p.arc) mark(p, wolf); const k = p.charge < 0.02 ? 0 : p.charge, l = p.arc, ia = atan2(inp.y, inp.x), g = p.gather, a = g.was === null ? l.a : g.was; p.vx = l.vx; p.vy = l.vy; p.vz = l.vz; p.speed = hypot(p.vx, p.vy); p.leap = { z: l.kind === 'edge' ? l.end[2] : null, a: m > 0.1 && abs(wrap(ia - a)) < 1.2 ? ia : g.was !== null || p.speed > 60 ? a : null, off: 0, end: l.end, kind: l.kind, n: l.n, pts: l.pts };
     p.wait = max(p.wait, T.wait); p.ground = false; p.coyote = p.jumpT = p.charge = 0; p.arc = p.gather = null; p.airFrom = p.z; p.launch = l.launch; emit(s, 'jump', { high: k });
   }
   /* The leap he would make now. When it falls short of an edge it is bent a little: [to the side, faster, higher], the smallest change first. An edge above him
@@ -179,7 +179,7 @@
     const plain = go([0, 1, 1]), end = plain.end[2], old = g.hold; g.bend = 0; g.hold = null; if (k < J.help || v < 60 || (plain.kind === 'floor' && end > p.z + 40)) return plain; const take = (l, b) => { g.hold = keep(l.edge); g.bend = b; return l; };
     const soon = g.still ? p : { ...p, x: p.x + p.vx * 0.15, y: p.y + p.vy * 0.15 }, better = (l, a) => { const e = l.edge; return e && abs(a) < aside(p, e) && e.z > end + 40 && (e.z > p.z + 40 || (e.z > p.z - J.drop && !e.h.key && e.z - geo.world.ground(e.x, e.y) > 110)) && (g.still || bend(soon, g.a, e, v, min(vz + (wolf ? 80 : 20), wolf ? J.high : J.manHigh))); }; // not one he is about to run past
     if (old) { const e = again(old), b = e && bend(p, g.a, e, v, vz), l = b && go(b); if (l && l.edge && l.edge.h === e.h) return take(l, 1); if (l && l.kind === 'floor' && l.end[2] > e.z - geo.STEP) { g.hold = old; g.bend = 1; return l; } g.rest = 9; } if (plain.edge) return take(plain, 0); // up on it is as good as hanging from it
-    if (g.rest > 0) { g.rest--; return plain; } for (let i = 0; i < 3; i++) { const b = BEND[(g.next = (g.next + 1) % BEND.length)], l = go(b); if (better(l, b[0])) return take(l, 1); } return plain;
+    if (g.rest > 0) { g.rest--; return plain; } for (let i = 0; i < 3; i++) { const b = BEND[(g.next = (g.next + 1) % BEND.length)], l = go(b); if (!better(l, b[0])) continue; const c = bend(p, g.a, l.edge, v, vz), q = c && go(c); if (q && q.edge && q.edge.h === l.edge.h) return take(q, 1); } return plain; // only one he can keep: an edge that is there for one step would flash
   }
   /* The smallest bend that brings his paws to the edge e where the way he aims (a) crosses it, or null when it would take more than a little. */
   function bend(p, a, e, v, vz) {
