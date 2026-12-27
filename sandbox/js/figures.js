@@ -211,7 +211,7 @@
     // ---- In the jaws ------------------------------------------------------------------
     const JAWS = [0, 0, 0], VICTIM = (WW.parts.victim = { id: 0, x: 0, h: 0, y: 0 }), WET = [0.13, 0.018, 0.015]; // victim: where the teeth belong on whoever is in them, for wolf.js
     /* Where the wolf's teeth were drawn last, or null. */
-    function mouth(s) { const r = wolf.beast; if (s.player.form !== 'wolf' || r.fresh) return null; if (r.mouth && r.mouth[0]) { JAWS[0] = r.mouth[0]; JAWS[1] = r.mouth[1]; JAWS[2] = r.mouth[2]; } else { const k = wolf.P.vis; pt(r.D, 0, -1.8 * k, 15 * k, JAWS, 0); } return JAWS; }
+    function mouth(s) { const r = wolf.beast; if (s.player.form !== 'wolf' || r.fresh) return null; if (r.mouth && r.mouth[0]) { JAWS[0] = r.mouth[0]; JAWS[1] = r.mouth[1]; JAWS[2] = r.mouth[2]; } else pt(r.D, 0, -1.8, 15, JAWS, 0); return JAWS; }
     /* The same, where they will be by the time the wolf is drawn, which is after his victim. */
     function teeth(s, d) { const J = mouth(s), j = d.j; if (!J) { d.j = null; return null; } if (!j) { d.j = [J[0], J[1], J[2]]; return J; } const same = j[0] === J[0] && j[1] === J[1] && j[2] === J[2], e = same || hypot(J[0] - j[0], J[1] - j[1], J[2] - j[2]) > 26 ? 0 : 1; for (let i = 0; i < 3; i++) { const v = J[i]; J[i] += (v - j[i]) * e; j[i] = v; } return J; }
     /* What the jaws are doing to him just now. near: how sure it is that the drawn jaws are on him. jerk: how far the shake or the rip has got. sway: how far to the side. */
@@ -219,7 +219,7 @@
     function grasp(s, o, at, d) {
       const p = s.player, a = p.attack, ch = a && a.chomp && a.id === o.id ? a : null, t0 = ch ? ch.at || 0 : 0, u = ch ? clamp((ch.t - t0) / (ch.end - t0 || 1.6), 0, 1) || 0 : 0, J = teeth(s, d), g = GRIP, pinned = !!ch && ch.beat === 'clamp', torn = !!ch && ch.beat === 'rip';
       const jerk = ch ? (pinned ? 0 : torn ? (u - 0.72) / 0.28 : (u - 0.35) / 0.37) : a && a.k === 'shake' && a.t > a.wind && a.t < a.over ? (a.t - a.wind) / (a.over - a.wind) : 0; g.J = J; g.near = J ? 1 - sm(16, 38, hypot(J[0] - at.x, J[1] - at.z - 9, J[2] - at.y)) : 0; g.ch = ch; g.pinned = pinned; g.torn = torn; g.jerk = jerk;
-      g.sway = torn ? 0 : sin(jerk * (ch ? 2.5 : 1.5) * TAU) * (12 + p.size) * sm(0, 0.12, jerk) * d.side; d.life = g.life = torn ? 0.15 : ch && !pinned ? lerp(0.8, 0.3, jerk) : pinned ? 0.1 + 0.9 * sm(0.02, 0.2, d.t) : 0.7; return g;
+      g.sway = torn ? 0 : sin(jerk * (ch ? 2.5 : 1.5) * TAU) * 12 * sm(0, 0.12, jerk) * d.side; d.life = g.life = torn ? 0.15 : ch && !pinned ? lerp(0.8, 0.3, jerk) : pinned ? 0.1 + 0.9 * sm(0.02, 0.2, d.t) : 0.7; return g;
     }
     /* The jaws pull the shoulder to here, quickly but never at a jump. */
     function haul(d, x, h, y, dt) { const { to, pull } = d, l = hypot(x - to[0], h - to[1], y - to[2]), e = min(1, (820 * dt + 1e-6) / (l || 1)); to[0] += (x - to[0]) * e; to[1] += (h - to[1]) * e; to[2] += (y - to[2]) * e; pull[0] = 4 + 14 * sm(0, 0.05, d.t) + 150 * sm(0.14, 0.4, d.t); }

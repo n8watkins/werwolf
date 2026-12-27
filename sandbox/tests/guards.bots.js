@@ -3,7 +3,7 @@ if (!globalThis.WW || !WW.mod || !WW.mod.guards) for (const f of ['config', 'geo
 const { geo, sim } = WW; if (!geo.world || !geo.world.houses) WW.buildWorld(7); const { hypot, atan2, cos, sin, PI, max } = Math;
 /* An empty street with these guards in it, all of them awake or all of them unaware. */
 function arena(seed, kinds, o) {
-  const q = o || {}, s = sim.newGame(seed, { form: 'wolf' }), p = s.player; s.people = []; s.carts = []; s.animals = []; s.bosses = []; geo.moving = []; p.size = q.size || 0; WW.become(s, 'wolf'); p.hp = WW.maxHp(p); p.hunger = 0; const all = s.guards; s.guards = [];
+  const q = o || {}, s = sim.newGame(seed, { form: 'wolf' }), p = s.player; s.people = []; s.carts = []; s.animals = []; s.bosses = []; geo.moving = []; p.might = q.might || 0; p.hp = WW.maxHp(p); p.hunger = 0; const all = s.guards; s.guards = [];
   if (q.at) { p.x = p.px = q.at[0]; p.y = p.py = q.at[1]; }
   kinds.forEach((k, i) => { const g = all.find((v) => v.kind === k && !s.guards.includes(v)), a = q.a === undefined ? (i / kinds.length) * 2 * PI + 0.3 : q.a + i * 0.25, f = geo.push(p.x + cos(a) * (q.r || 230), p.y + sin(a) * (q.r || 230), 11, 0, 70); g.x = g.px = f.x; g.y = g.py = f.y; g.z = g.pz = 0; g.mine = 1; g.post = null; g.mode = 'patrol'; g.to = 10; g.heading = atan2(p.y - g.y, p.x - g.x); g.path = null; if (!q.calm) { g.mode = 'chase'; g.aware = 100; g.lostT = 0; g.rest = 0.4 + i * 0.3; g.last = { x: p.x, y: p.y, z: 0, vx: 0, vy: 0, t: 0 }; } s.guards.push(g); }); return s;
 }
@@ -42,5 +42,5 @@ if (require.main === module && process.argv[2] === 'escape') {
 } else if (require.main === module) {
   const G = +(process.argv[2] || 40), show = (name, r) => console.log(name.padEnd(46), 'wins', String(Math.round(r.win * 100)).padStart(3) + '%', ' health left', Math.round(r.hp * 100) + '%', ' takes', r.t.toFixed(1) + 's', ' hurt', r.n.hurt.toFixed(1), 'perfect', r.n.perfect.toFixed(1), 'clang', r.n.clang.toFixed(1), 'broken', r.n.broken.toFixed(1), 'alarm', r.n.alarm.toFixed(1));
   const B = 'bill', one = [B], two = [B, B], mix = [B, B, 'bow', B], cap = ['captain', B, B, 'bow'];
-  for (const [name, bot] of [['clicker', clicker], ['dodger', dodger], ['biter', biter]]) for (const size of [0, 2]) for (const [k, l] of [['one bill', one], ['one captain', ['captain']], ['one crossbow', ['bow']], ['two bills', two], ['three bills', [B, B, B]], ['bills and a crossbow, 4', mix], ['captain and three, 4', cap], ['six', [B, B, B, 'bow', 'captain', 'lantern']]]) { if (size && l.length < 4) continue; show(name + (size ? ', grown' : ', small') + ': ' + k, rate(l, bot, G, { size })); }
+  for (const [name, bot] of [['clicker', clicker], ['dodger', dodger], ['biter', biter]]) for (const might of [0, 2]) for (const [k, l] of [['one bill', one], ['one captain', ['captain']], ['one crossbow', ['bow']], ['two bills', two], ['three bills', [B, B, B]], ['bills and a crossbow, 4', mix], ['captain and three, 4', cap], ['six', [B, B, B, 'bow', 'captain', 'lantern']]]) { if (might && l.length < 4) continue; show(name + (might ? ', strong' : ', weak') + ': ' + k, rate(l, bot, G, { might })); }
 }

@@ -11,7 +11,7 @@
   const LEAST = [0.55, 0.5], HEAVY = 0.85;   // no warning is shorter: phase 1, phase 2, and heavy blows
 
   /* shape: what it covers on the ground. wind: seconds of warning. reach: how far from him (a disc ahead of him: its size), always plus the wolf's own body. half: angle to each side. wide: half the width of a line.
-   * step: how far he comes forward in the last moment. after: how long it stands open. big: only against a wolf of this size or more. */
+   * step: how far he comes forward in the last moment. after: how long it stands open. big: only against a wolf this strong or stronger. */
   WW.BOSS = {
     knight: { name: 'The Black Knight', at: 'keep', hp: 1150, r: 16, tall: 84, high: 72, walk: 88, run: 185, turn: 2.3, arena: 390, see: 420, poise: 190, half: 0.5, moves: [
       { k: 'sweep', shape: 'arc', key: 'dodge', wind: 0.72, reach: 104, half: 1.4, dmg: 25, push: 300, after: 0.35, step: 40 },
@@ -33,8 +33,8 @@
       { k: 'shoot', shape: 'line', key: 'dodge', wind: 0.78, reach: 620, wide: 6, dmg: 14, push: 90, after: 0.4, fly: 1050 },
       { k: 'whistle', wind: 0.6, reach: 0, dmg: 0, push: 0, after: 0.3 }] },
   };
-  /* How hard they fight by the size of the wolf when the fight begins: health, harm, and the time between two blows. mood: how much of the harm there is right after he has hurt you, and after twelve seconds in which he has not.
-   * For a wolf in a rage: how much health he has then, and how often it ducks a blow by itself (night.js), so that watching is an even bet at any size. */
+  /* How hard they fight by how strong the wolf is when the fight begins: health, harm, and the time between two blows. mood: how much of the harm there is right after he has hurt you, and after twelve seconds in which he has not.
+   * For a wolf in a rage: how much health he has then, and how often it ducks a blow by itself (night.js), so that watching is an even bet at any strength. */
   WW.BOSS.knight.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.56, 1.7, 1.9], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65], rage: [1, 1.3, 1.5, 1.9], own: [0.48, 0.42, 0.37, 0.33] };
   WW.BOSS.bear.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.4, 1.55, 1.7], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65], rage: [0.9, 1.1, 1.35, 1.7], own: [0.5, 0.47, 0.41, 0.34] };
   WW.BOSS.hunter.match = { hp: [1, 1.4, 1.8, 2.3], harm: [1.6, 1.85, 2.1, 2.25], rest: [1, 0.85, 0.75, 0.65], mood: [0.7, 1.5], rage: [0.9, 1.15, 1.4, 1.8], own: [0.45, 0.39, 0.36, 0.37] };
@@ -124,8 +124,8 @@
   }
   /* Seconds until he may strike again: long after he has hurt you, short when he has not touched you for a while. */
   const pause = (s, o) => (0.4 + WW.rnd(s) * 0.6) * WW.BOSS[o.kind].match.rest[o.big] * (1.6 - 1.1 * o.sore / 12);
-  /* The bigger the wolf, the more it takes. Settled once, when the fight begins. */
-  function match(o, B, p) { const k = o.hp / o.max; o.big = clamp(p.size | 0, 0, 3); o.max = Math.round(B.hp * WW.BOSS[o.kind].match[p.rage ? 'rage' : 'hp'][o.big]); o.hp = o.was = o.max * k; }
+  /* The stronger the wolf, the more it takes. Settled once, when the fight begins. */
+  function match(o, B, p) { const k = o.hp / o.max; o.big = clamp(p.might | 0, 0, 3); o.max = Math.round(B.hp * WW.BOSS[o.kind].match[p.rage ? 'rage' : 'hp'][o.big]); o.hp = o.was = o.max * k; }
 
   /* From the wind-up through the blow to the opening after it. */
   function strike(s, o, B, p, d, a) {

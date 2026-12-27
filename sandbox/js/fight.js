@@ -5,7 +5,7 @@
   /* The numbers of this file. */
   const N = {
     flinch: 0.12, firm: 2, down: 1.9, broken: 1.3, reel: 1, // seconds: stopped by a claw, how long after that no claw stops his blow, knocked down, guard broken, stumbling back
-    set: [0.5, 0.52, 0.55, 0.6],      // this close to landing, a claw no longer stops his blow; against a big wolf they stand firmer
+    set: [0.5, 0.52, 0.55, 0.6],      // this close to landing, a claw no longer stops his blow; against a strong wolf they stand firmer
     raise: 0.2, front: 1.15, stay: 0.45, // a guard stops nothing before it has been up and seen this long; how far round it covers him; how long it stays up after a parry
     wide: 1.8, dazed: 1.25,            // how much harder it hits a man whose guard is broken or whose blow you dodged, and one who only stumbles
     tired: 14,                         // how fast the harm that makes him stagger is forgotten, a second
@@ -53,12 +53,12 @@
       }
     }
     if (t.group === 'boss' && t.block > 0 && !q.heavy && abs(wrap(a + PI - t.heading)) < 1.3) { t.block = 0.25; emit(s, 'clang', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); return; } // the knight's guard: go round him, or bite
-    if (B && B.poise && !un && !q.down && !q.raw && !broke && !(t.open > 0) && t.mode !== 'down') { t.poise = (t.poise || 0) + raw; if (t.poise >= (B.poise[p.size] || B.poise)) reel = true; } // harm adds up until he stumbles
+    if (B && B.poise && !un && !q.down && !q.raw && !broke && !(t.open > 0) && t.mode !== 'down') { t.poise = (t.poise || 0) + raw; if (t.poise >= (B.poise[p.might] || B.poise)) reel = true; } // harm adds up until he stumbles
     if (t.group === 'person' && !t.maim && t.mode !== 'down' && !q.heavy && !q.fall && !q.quiet && k !== 'bite' && t.hp - n <= 0) { // the first claw never kills one of the townspeople who still stands: he goes down, and crawls. Whoever lies there already is finished by it. Whatever would have thrown him flat kills him at once
       t.maim = 1; t.hp = 1; t.hurt = 0.25; t.kx = cos(a) * 200; t.ky = sin(a) * 200; t.wind = t.stagger = 0; t.path = null; t.mode = 'down'; t.t = 0; s.stains.push({ x: t.x, y: t.y, z: t.z || 0, r: 9, t: 60 });
       emit(s, 'hit', { x: t.x, y: t.y, z: (t.z || 0) + 45, n, who: 'person', heavy: false, down: true, id: t.id }); emit(s, 'down', { x: t.x, y: t.y, z: t.z || 0, id: t.id, who: 'person' }); emit(s, 'maim', { x: t.x, y: t.y, z: (t.z || 0) + 20, id: t.id }); noise(s, t.x, t.y, 620, 'scream', t.id); return;
     }
-    const tough = g && t.mode === 'attack' && !q.heavy && !reel && !(t.open > 0) && (t.firm > 0 || t.kind === 'captain' || t.wind < N.set[p.size]); // set on his blow: only a bite or a dodge helps now
+    const tough = g && t.mode === 'attack' && !q.heavy && !reel && !(t.open > 0) && (t.firm > 0 || t.kind === 'captain' || t.wind < N.set[p.might]); // set on his blow: only a bite or a dodge helps now
     t.hp -= n; t.hurt = 0.25; const push = tough ? 60 : q.down ? 290 : reel ? 250 : 170; t.kx = cos(a) * push; t.ky = sin(a) * push;
     if (g && q.down && !tough && !broke && (k === 'drop' || k === 'slam' || k === 'uproot' || !k && s.fx.some((f) => f.k === 'land'))) t.ripe = N.ripe; // you came down on him
     emit(s, 'hit', { x: t.x, y: t.y, z: (t.z || 0) + 45, n, who: t.group, heavy: !!q.heavy, down: !!q.down, id: t.id }); noise(s, t.x, t.y, un ? 130 : 420, 'fight', 'player');
@@ -75,10 +75,10 @@
     if ((p.state === 'climb' || p.state === 'hang') && !q.light) { p.state = 'free'; p.climb = null; p.airFrom = p.z; } if (from && !q.light) { const a = atan2(p.y - from.y, p.x - from.x), k = q.push || 120; p.vx = cos(a) * k; p.vy = sin(a) * k; if (q.stun) p.speed = 0; }
     emit(s, 'hurt', { n, ax: from ? from.x : undefined, ay: from ? from.y : undefined, x: from ? from.x : p.x, y: from ? from.y : p.y, z: p.z + 40 }); if (p.hp <= 0) { p.hp = 0; WW.finish(s, 'dead'); s.over.by = from ? from.name || from.kind : ''; } return true;
   };
-  const food = (s) => { const p = s.player; let b = null, bd = 1e9; for (const g of all(s)) for (const o of g) if (o.hp <= 0 && o.mode === 'dead' && !o.air && abs(o.x - p.x) < 90 && abs(o.y - p.y) < 90) { const d = hypot(o.x - p.x, o.y - p.y) - o.r; if (d < N.eat + max(0, p.r - C.wolf.r) && abs((o.z || 0) - p.z) < 50 && d < bd) { bd = d; b = o; } } return b; };
+  const food = (s) => { const p = s.player; let b = null, bd = 1e9; for (const g of all(s)) for (const o of g) if (o.hp <= 0 && o.mode === 'dead' && !o.air && abs(o.x - p.x) < 90 && abs(o.y - p.y) < 90) { const d = hypot(o.x - p.x, o.y - p.y) - o.r; if (d < N.eat && abs((o.z || 0) - p.z) < 50 && d < bd) { bd = d; b = o; } } return b; };
   WW.food = food; WW.worth = (o) => (o.group === 'person' ? 'person' : o.group === 'guard' ? 'guard' : o.group === 'boss' ? 'boss' : o.kind);
   /* Whoever is down can be eaten where he lies: a guard, or one of the townspeople you have clawed. */
-  function fallen(s) { const p = s.player; let b = null, bd = N.eat + 14 + max(0, p.r - C.wolf.r); for (const l of [s.guards, s.people]) for (const o of l) if ((l === s.guards || o.maim) && helpless(o)) { const d = hypot(o.x - p.x, o.y - p.y) - o.r; if (d < bd && abs((o.z || 0) - p.z) < 50) { bd = d; b = o; } } return b; }
+  function fallen(s) { const p = s.player; let b = null, bd = N.eat + 14; for (const l of [s.guards, s.people]) for (const o of l) if ((l === s.guards || o.maim) && helpless(o)) { const d = hypot(o.x - p.x, o.y - p.y) - o.r; if (d < bd && abs((o.z || 0) - p.z) < 50) { bd = d; b = o; } } return b; }
 
   /* Through the air after a throw or a fall. A thrown man bowls over up to three others on his way. */
   function fly(s, o) {

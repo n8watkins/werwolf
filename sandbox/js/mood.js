@@ -59,7 +59,7 @@
     const q = L.feet[spots] || (L.feet[spots] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); spots++; q.x = x; q.y = y; q.z = f; q.r = r * 2.1 + 3; q.k = dark * k;
   }
   function feet(s, a) {
-    const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0; spots = 0; spot(p, a, C.man.r + (C.wolf.r * C.wolf.scale[p.size || 0] - C.man.r) * w, 0.5);
+    const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0; spots = 0; spot(p, a, C.man.r + (C.wolf.r - C.man.r) * w, 0.5);
     for (const l of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (l) for (let i = 0; i < l.length; i++) {
       const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || o.mode === 'gone' || o.mode === 'in' || o.sunk) continue;
       const flat = o.mode === 'dead' || o.mode === 'down'; spot(o, a, (o.r || 10) * (flat ? 1.24 : 1), (flat ? 0.36 : 0.46) * Math.min(1, (REACH - d) / 350));
