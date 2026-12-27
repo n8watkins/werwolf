@@ -155,18 +155,6 @@ The strongest wolf gets `s.deed {id: 'bell', x, y, z, k, done, bell}`: hold E on
 
 **Not stuck.** `main.js` turns fingers into the input of a step. A direction still held when a meal begins counts for nothing for 0.25 s, then it ends the meal, on keys, pad and touch alike (a stick or thumb pushed halfway is enough); Space during a meal counts as a dodge. When a panel closes, the ways still held go on. A press shorter than a picture is kept for the next step (`taps`). `s.prev` is what the fingers held, not what a rage made of it, so a key that is still down when control comes back is not a new press. The slow motion of the dodge lesson says that it is one, comes twice at most (`slowed` in `werwolf-learnt`, set back only by "Teach me again"; one broken off counts too) and never with a boss or more than two guards near. While `p.tired` the stamina bar says "Winded: no running yet"; the white mark on it is where that ends.
 
-## The lane: what is ready for `js/lane.js`
-
-`WW.lane.start(seed)` returns the new state, with `s.lane` set. `?lane` in the address and the button "The lane" both call it with seed 7; the button is hidden while the file is missing. While `s.lane` is set `sim.step` runs `lane`, `body`, `fight`, `moves` and then `WW.mod.lane.late(s, inp)`; night, crowd, watch, bosses and animals stand still. Changing shape and the time of day by the buttons is off.
-
-- `s.tip` is emptied before `late`, so only what the lane sets there is shown. The first word of its text stands on the touch button.
-- `s.lane.word = {text}` is written in the middle, without a name. A talk (`s.talk`) looks as it does everywhere.
-- No clock, no map, no lessons, no mark for eating. `s.lane.phase === 'end'` opens the last page.
-- The text of a tip starts with the word for the button: "Knock back", "Close his eyes". It may not be empty.
-- Carts are solid where they stand in `s.carts`, also when the lane moves them. A new carriage needs a `key` of its own.
-- From `phase === 'end'` on he takes no input. Whoever kills him is named on the last page.
-- Sounds by event: `knock` (one event is the double knock; `in` is the answer from indoors, `hand` a slap with the flat hand), `paw`, `heave`, `lids`, `word`, `asleep`, `heartstop`. His heart is heard from where `s.lane.man` is, faster as his `afraid` goes from 0 to 1. A sleeper's heart goes on, so set `afraid` back to 0 with `asleep`; it stops with `heartstop`, with his `hp` or when his mode is `gone`. The street goes quiet while `s.player.against` is set, so take it away before the lane ends. His own steps and his own heart are silent then: only `paw` is heard.
-
 ## Who lives here (`names.js`)
 `WW.names.make(seed, {homes: [{door, village}], stalls})` gives the whole town, always the same for the same seed. It is never saved.
 `folk[]` is `{id, name, first, sex, age, kind, look, home, kin, as, house, trade, village}`: `id` from 100000 up, `home` the number of a door or null, `kin` the ids of his people, `as` what each of them is to him.
@@ -220,6 +208,18 @@ Also `o.carry` ('lantern' or null), `o.afraid` (his heart goes faster), `o.maim`
 For the wolf's body only `s.player.against` `{id, k, head, swing}` matters, and it is null outside the fight: `k` 0..1 through the step back that is on its way, `head` 0..1 how far the head is down toward the body, `swing` 0..1 through a swing of the head round to it.
 
 **Events:** `knock {by: man|answer|tom|wolf, weak, slap}` (`answer` is the girl, from indoors), `heave {swing}`, `paw {n}`, `word`, `asleep {id}`, `heartstop {id}`, `lids {id}`, and of the old ones `bell`, `grabbed {quiet}`, `growl`, `shut`.
+
+## The lane: what is ready for `js/lane.js`
+
+`WW.lane.start(seed)` returns the new state, with `s.lane` set. `?lane` in the address and the button "The lane" both call it with seed 7; the button is hidden while the file is missing. While `s.lane` is set `sim.step` runs `lane`, `body`, `fight`, `moves` and then `WW.mod.lane.late(s, inp)`; night, crowd, watch, bosses and animals stand still. Changing shape and the time of day by the buttons is off.
+
+- `s.tip` is emptied before `late`, so only what the lane sets there is shown. The first word of its text stands on the touch button.
+- `s.lane.word = {text}` is written in the middle, without a name. A talk (`s.talk`) looks as it does everywhere.
+- No clock, no map, no lessons, no mark for eating. `s.lane.phase === 'end'` opens the last page.
+- The text of a tip starts with the word for the button: "Knock back", "Close his eyes". It may not be empty.
+- Carts are solid where they stand in `s.carts`, also when the lane moves them. A new carriage needs a `key` of its own.
+- From `phase === 'end'` on he takes no input. Whoever kills him is named on the last page.
+- Sounds by event: `knock` (one event is the double knock; `in` is the answer from indoors, `hand` a slap with the flat hand), `paw`, `heave`, `lids`, `word`, `asleep`, `heartstop`. His heart is heard from where `s.lane.man` is, faster as his `afraid` goes from 0 to 1. A sleeper's heart goes on, so set `afraid` back to 0 with `asleep`; it stops with `heartstop`, with his `hp` or when his mode is `gone`. The street goes quiet while `s.player.against` is set, so take it away before the lane ends. His own steps and his own heart are silent then: only `paw` is heard.
 
 ## Running it
 `node --test tests/*.test.js` is every rule (about a minute). `node tests/real.js` and `node tests/screen.real.js key|storage|sizes|pad|phone|upright` play the page with real input.

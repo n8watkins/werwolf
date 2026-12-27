@@ -31,7 +31,7 @@ test('through every door, in and out, as man and as wolf: the camera goes with h
     let k0 = 130; while (k0 > 60 && !geo.clear(...at(k0, slant * k0), 18, 0, 60)) k0 -= 10; // a yard may be small
     const inside = at(-60, slant * -40), outside = at(k0, slant * k0), pts = way === 'in' ? [outside, at(30, slant * 10), at(-30, 0), inside] : [inside, at(-30, 0), at(30, slant * 10), outside];
     stand(s, ...pts[0], atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0])); if (how === 'upright') p.stance = 1; p.low = how === 'four legs' || how === 'wolf runs' ? 1 : 0;
-    const c = WW.makeCamera(); c.snap(s); for (let k = 0; k < 90; k++) c.update(s, me(p), 1 / 60, true);
+    const c = WW.makeCamera(); c.snap(s); c.update(s, me(p), 1 / 60, true); c.yaw = p.heading; for (let k = 0; k < 90; k++) c.update(s, me(p), 1 / 60, true); // it is behind him, as it is when one walks there
     let k = 1, last = c.eye, was = [p.x, p.y], name = `${how}, ${way} by door ${i} of the ${r.id}, slant ${slant}`;
     for (let t = 0; k < pts.length; t++) {
       assert.ok(t < 900, 'stuck: ' + name); const [x, y] = pts[k]; if (far(x - p.x, y - p.y) < 14) { k++; continue; }
