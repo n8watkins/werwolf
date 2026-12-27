@@ -279,7 +279,7 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return steward(hiding(w));
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return alley(steward(hiding(w)));
   };
 
   // ---- Rooms
@@ -314,6 +314,17 @@
     const spot = (u, v) => { const [x, y] = at(u, v); return { x, y, a: atan2(-h.out[1], -h.out[0]) }; }; w.spots.steward = spot(INSIDE.steward.doors[0][0], h.hd + 62); w.spots.kitchen = spot(ku + du + 10, kv + hd + 50); w.places.push({ name: 'at the steward’s house', x: h.x, y: h.y, r: 190 });
     const kept = w.hides.map((q) => (q.part === undefined ? null : w.parts[q.part])); w.parts = w.parts.filter((p) => !gone.has(p)).concat(made); w.hides.forEach((q, i) => { if (kept[i]) q.part = w.parts.indexOf(kept[i]); }); geo.use(w);
     const next = [...w.houses, ...w.wings].filter((q) => q !== h && !q.room && hypot(q.x - h.x, q.y - h.y) < 420); for (const q of next) for (const p of q.solid) delete p.ledges; ledges(w, next); return w; // the neighbours have other room to climb now
+  }
+
+  /* Lantern Alley, by LANE.md, in the same town: Perkin the lantern mender lives in the low house halfway along it. In front of it a step of two stones, beside the door a shutter that is never opened, and a low bench under it, no deeper than what people walking by leave free: a wider one narrows the whole alley for them.
+   * The far end stays empty, a closed carriage waits there. u is how far out from the middle of his house, v along its front with the east at -v. */
+  const PERKIN = { seed: 7, house: 876, step: [[16.5, 20, 5], [9.5, 17, 10]], bench: [-39, 14], shutter: [-38, 12, 34, 62], stand: [91, 6], carriage: [9560, 6830, -0.186] };
+  function alley(w) {
+    const Q = PERKIN; if (w.seed !== Q.seed) return w; const h = w.houses[Q.house], add = (o) => w.parts.push(geo.part(o)), at = (u, v) => geo.at(h, u, v), a = atan2(h.out[1], h.out[0]), spot = (u, v, o) => { const [x, y] = at(u, v); return Object.assign({ x, y, a }, o); }, U = h.hw;
+    for (const [deep, half, top] of Q.step) add({ kind: 'doorstep', ...spot(U + deep, h.doorT), hw: deep, hd: half, a: h.a, top, low: true }); const [bv, bl] = Q.bench; add({ kind: 'bench', ...spot(U + 4.5, bv), a: h.a + PI / 2, hw: bl, hd: 4, top: 13, low: true });
+    w.dress.push({ k: 'perkin', x: h.x, y: h.y, a: h.a, h: 80, u: U, lean: h.lean, shutter: Q.shutter }); const [cx, cy, ca] = Q.carriage, [sv, , z0, z1] = Q.shutter;
+    w.spots.perkin = spot(Q.stand[0], Q.stand[1], { house: Q.house, seat: spot(U + 17, h.doorT, { z: Q.step[1][2] }), bench: spot(U + 4.5, bv, { z: 13 }), shutter: spot(U, sv, { z: (z0 + z1) / 2 }), carriage: { x: cx, y: cy, a: ca } });
+    for (const [x, y] of [[8860, 6936], [9280, 6884]]) w.places.push({ name: 'in Lantern Alley', x, y, r: 240 }); geo.use(w); return w;
   }
 
   // ---- The village outside the walls
