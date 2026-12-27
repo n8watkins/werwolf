@@ -43,7 +43,7 @@
     hopped: 0.08,                      // a hop gets this far before a blow can come out of it
   };
   const FINISH = { shred: 0, reap: 1, uproot: 2 }; // the size at which each is learned
-  const scale = (p) => C.wolf.scale[p.size], harder = (p) => (1 + p.size * 0.25) * (p.rage ? 1.15 : 1); // out of his mind he strikes harder: he tears in bouts, and does not get more blows in by quick claws as you do
+  const scale = (p) => C.wolf.scale[p.size], harder = (p) => (1 + p.size * 0.3) * (p.rage ? 1.15 : 1); // out of his mind he strikes harder: he tears in bouts, and does not get more blows in by quick claws as you do
   const has = (p, k) => p.known.includes(k) && p.fury >= MOVES[k].cost && !p.rage;
 
   /* Who you mean: near, in front of where you push or look, and rather a guard than a bystander. */
