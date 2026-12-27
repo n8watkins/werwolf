@@ -153,6 +153,11 @@ The strongest wolf gets `s.deed {id: 'bell', x, y, z, k, done, bell}`: hold E on
 `placed` is a boy of whom they say that he is in service, `paid` the husband of whom his wife was told that he has paid.
 `at(id)` and `of(door)` find them. The watch has names of its own in `guards.js`, and no last name is in both lists.
 
+## What people say (`talks.js`)
+`WW.talks.pick(tags, facts, used, told, luck)` gives `{id, lines}` or null. `TAGS` lists every word a talk may ask for (trade, place, hour, what he knows), `MARKS` every `{mark}` a line may have.
+What weighs most comes first: his own dead, last night, somebody hurt, the man who has paid, the boy in service, what he saw. Then the more exact a talk fits, the more often it comes.
+Every new line has to pass the care rules in `docs/WORLD.md`, and the test looks for the worst of what they forbid.
+
 ## The crowd: what the next owner should know
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
 Whoever leaves a table has `o.sated` and takes no seat for 150 s.
