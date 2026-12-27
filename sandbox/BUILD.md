@@ -162,11 +162,16 @@ Every new line has to pass the care rules in `docs/WORLD.md`, and the test looks
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
 Whoever leaves a table has `o.sated` and takes no seat for 150 s.
 The tavern and the village have people only while the player is near them, so the town keeps all of its own.
-**Open.** Nobody has a name, a home or kin, and one object becomes somebody else after a while (`become` gives it a new id). The dead are taken away after 100 s (`upkeep`). Room lamps do not flicker. The guests say what everybody says, nothing about the tavern. In his home there is nobody.
+**Who it is.** `become` throws the dice as before, and `cast` then looks for a real person out of `names.js`: the owner of that place, somebody of that house, of that family or of the village, else anybody of that kind who is free. Free is whoever is not dead (tonight in `s.dead`, last night in `s.before` if somebody hands it on), not brought in hurt (`s.town.hurt`), not about already and not up on a cart. `o.id`, `name`, `home`, `kin`, `kind` and `look` are that person's.
+A stall, the counter of the tavern, the steps of the cross and the work before a door belong to somebody (`heirs`). If he is dead the place stays empty. A cart has a man too (`c.man`).
+**Talking.** `talking` runs after everybody has moved, because `moves.js` clears `s.tip`. `mind` turns what somebody is and knows into the words of `talks.js`. Two talks a person, one more if he has lost somebody since. `attend` keeps him where he is. While `s.talk` is set `voices` is silent.
+**Missing.** `missed(s)` is everybody in `s.dead` who has a name, was never found and is gone for 45 s. His people come out of their door to look for him (`looks`) and ask by name, others talk about him. `&` in a line is that name, lines with it are left out when there is none.
+**Memory of the night** is in `s.town`, see `fresh1`. Whoever saw him change is in `knew` and runs from the man until morning. The dead lie where they fell, only `fight.js` clears them away when there are too many.
+**Open.** Room lamps do not flicker. In his home there is nobody.
 **Traps.**
 - `WW.rnd(s)` is shared with guards, bosses, night and animals. One roll more or fewer moves everything after it, and tests of others hang on single games. Keep 5 rolls in `person` and 4 in `become`, let `s.next` count on, and use `luck(s)` for words and dice of your own for lists.
 - No memory in the module for decisions: a saved game has to go on the same.
-- Many tests make people by hand, without a name, home or kin. Wood folk and the speaker (id -1) are in no list either. Every read has to cope with that.
+- Many tests make people by hand, without a name, home or kin. Wood folk have a name but no home and no kin, and the speaker behind a shutter (id -1) has nothing. Every read has to cope with that.
 - The wood folk's `home` is a point `[x, y]` (`wood.js`, read twice in `crowd.js`), everybody else's is the number of a door.
 - Numbers of doors shift whenever houses change. None of them in a test, none kept from one night to the next.
 - `found` on a body is 0 or 1 (`fight.js`, `guards.js`), on a line of `s.dead` it is a time or null. `o.t` of a body is not its age.

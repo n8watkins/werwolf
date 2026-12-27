@@ -116,14 +116,14 @@
     ['watch-names', 'watch', 'I know every door in this street, and who is behind it.', 'There are some I don’t knock at any more.', 'Go in now. The bell has gone.'],
     ['watch-light', 'watch', 'No light, no name, and out after the bell. That’s a fine.', 'I haven’t seen you. Walk close to the wall.'],
     ['watch-carriage', 'watch', 'We were told to look at the wall when that carriage passes.', 'So I look at the wall.', 'I have a boy of my own. I look at the wall.'],
-    ['night-fine', 'night !tavern !village !watch !drunk', 'You should not be out. The bell has gone.', 'If one of us is caught, the whole street pays.', 'Quick now, before somebody opens a shutter.'],
+    ['night-fine', 'night !tavern !village !away !watch !drunk', 'You should not be out. The bell has gone.', 'If one of us is caught, the whole street pays.', 'Quick now, before somebody opens a shutter.'],
     ['night-water', 'night woman !tavern !beggar', 'I only came out for water. We were dry.', 'I sang on the way there. I didn’t dare to on the way back.', 'Will you stand here until I’m at my door?'],
     ['night-step', 'night !tavern', 'Is there somebody behind you?', 'No. I thought I heard one more step than there were feet.', 'Good night, then.'],
     ['night-work', 'night man !monk !beggar !drunk !watch !tavern', 'I start before it’s light. I have to walk in the dark.', 'If I’m late, they take the whole day off me.', 'So I walk, and I don’t look round.'],
     ['night-kin', 'night kin !village', '{kin} is sitting up for me. My {kinas}.', 'We agreed on a knock. Three, and then one.', 'I won’t tell you more. Forgive me. I don’t know you.'],
     ['night-rain', 'night rain', 'It’s worse when it rains. You hear nothing else.', 'I walk in the middle, where the water runs.', 'By the doors it could be standing anywhere.'],
     // ---- By day ------------------------------------------------------------------------------------------
-    ['day-farmer', 'day !village', 'You’re from outside the walls. I can tell by the shoes.', 'Be out of the gate before the bell.', 'They won’t open it again for you.'],
+    ['day-farmer', 'day !village !away', 'You’re from outside the walls. I can tell by the shoes.', 'Be out of the gate before the bell.', 'They won’t open it again for you.'],
     ['day-boy', 'day !village', 'You look in at every door. Who is it?', 'A child?', 'No. Now you say it, I haven’t seen one for weeks.'],
     ['day-sleep', 'day', 'Nobody sleeps. Look at their faces.', 'You lie there and you listen to the roof.', 'Then it’s light, and you go to work.'],
     ['day-crier', 'day', 'The crier read out whom we should fear.', 'Last month it was the thieves. Now it’s whoever walks at night.', 'He reads what they hand him.'],
@@ -133,6 +133,11 @@
     ['day-service', 'day !village !monk', 'My sister’s girl was to go into service. A good house.', 'Her mother hid her with us, and told them she had run off.', 'I should not have told you that. Forget it.'],
     ['day-church', 'church', 'I light one for each of them. I’m at eleven.', 'It’s dear, so many candles.', 'I can’t leave one out.'],
     ['day-gate', 'gate', 'I watch who goes out in the morning and who comes in at dusk.', 'It should be the same number.', 'It hasn’t been since Michaelmas.'],
+    // ---- In the wood -------------------------------------------------------------------------------------------
+    ['wood-clamp', 'wood', 'The clamp must not go out. Three days yet.', 'So I sit up with it. Then I’d hear it anyway.', 'It walks round us. It never comes to the fire.'],
+    ['wood-tracks', 'wood', 'Look at the ground there. By the ditch.', 'It goes on four feet up to the water. And on two from there.', 'I have swept it over. I don’t want to see it.'],
+    ['wood-dues', 'wood', 'Every sack I burn, the manor takes one in five.', 'Now they send nobody to fetch it.', 'They’re afraid of the road. They still write it down.'],
+    ['wood-hares', 'wood', 'You never saw me here.', 'I set twelve snares. Something had been at all twelve.', 'It didn’t eat them. It only looked.'],
     // ---- Anybody, at any hour -------------------------------------------------------------------------------
     ['any-stick', '!monk', 'My father owed, and I owe the same again.', 'I have never once seen the other half of that stick.', 'It’s safe with him, the steward says.'],
     ['any-kin', 'kin', 'I have {kin} to think of. My {kinas}.', 'So I keep my head down and I pay.', 'You would do the same.'],
@@ -146,12 +151,12 @@
   ];
   /* The words a talk can ask for. Whoever calls pick() uses these and no others. */
   const TAGS = ['porter', 'carter', 'smith', 'monk', 'beggar', 'drunk', 'baker', 'fishwife', 'merchant', 'wife', 'man', 'woman', 'old', 'seller', 'keeper', 'watch', 'docker', // who he is
-    'day', 'night', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', // when and where: `warned` is a street that has seen the wolf
+    'day', 'night', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
     'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid']; // what he knows: one of his is dead, or only gone; somebody else found dead
   /* {mark} in a line: the fact it stands for. {he} {him} {his} are whoever the talk is about. */
   const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3'];
   /* What weighs most on him comes first. */
-  const FIRST = ['kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body'];
+  const FIRST = ['kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood'];
   const need = TALKS.map((t) => t[1].split(' ').filter(Boolean)), fits = (n, tags) => n.every((w) => (w[0] === '!' ? !tags.includes(w.slice(1)) : w.split('|').some((v) => tags.includes(v))));
   const PRONOUN = { m: ['he', 'him', 'his'], f: ['she', 'her', 'her'] };
   /* Whom {he} means in this talk: one of theirs, last night's dead, or tonight's. */
