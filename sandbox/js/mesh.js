@@ -67,9 +67,9 @@ quad(p, q, r, t, col, mat, hint, em) { // flat ones share a normal; bent ones ge
       },
       /* The edge of a pitched roof, where paws take hold: a pale worn strip on top, a board in front and its underside. It ends `o` past the wall, no further,
        * because the hold is at the wall. thick: how deep the board hangs. hide: which of the four sides nobody sees, numbered like the walls of a pane. */
-      brim(hw, hd, eave, rise, o, thick, pale, front, mat, hide) {
+      brim(hw, hd, eave, rise, o, thick, pale, front, mat, hide, straw) { // straw: the roof itself is seen from below as well, so the board needs no underside
         const sl = rise / hd, lo = eave - sl * o, U = hw + o, V = hd + o, r = eave + rise, dark = WW.dim(front, 0.6), up = 0.5, w = 4;
-        for (const k of [0, 1]) { if (hide && hide[k]) continue; const s = k ? -1 : 1; m.quad([-U, lo + up, s * V], [U, lo + up, s * V], [U, eave + sl * w + up, s * (hd - w)], [-U, eave + sl * w + up, s * (hd - w)], pale, mat, [0, 1, s]); m.quad([-U, lo - thick, s * V], [U, lo - thick, s * V], [U, lo + up, s * V], [-U, lo + up, s * V], front, mat, [0, 0, s]); m.quad([-U, lo - thick, s * (hd - 0.5)], [U, lo - thick, s * (hd - 0.5)], [U, lo - thick, s * V], [-U, lo - thick, s * V], dark, mat, [0, -1, 0]); }
+        for (const k of [0, 1]) { if (hide && hide[k]) continue; const s = k ? -1 : 1; m.quad([-U, lo + up, s * V], [U, lo + up, s * V], [U, eave + sl * w + up, s * (hd - w)], [-U, eave + sl * w + up, s * (hd - w)], pale, mat, [0, 1, s]); m.quad([-U, lo - thick, s * V], [U, lo - thick, s * V], [U, lo + up, s * V], [-U, lo + up, s * V], front, mat, [0, 0, s]); if (!straw) m.quad([-U, lo - thick, s * (hd - 0.5)], [U, lo - thick, s * (hd - 0.5)], [U, lo - thick, s * V], [-U, lo - thick, s * V], dark, mat, [0, -1, 0]); }
         for (const k of [2, 3]) { if (hide && hide[k]) continue; const s = k === 3 ? -1 : 1; for (const q of [-1, 1]) { m.quad([s * U, lo + up, q * V], [s * U, r + up, 0], [s * (hw - w), r + up, 0], [s * (hw - w), lo + up, q * V], pale, mat, [0, 1, q]); m.quad([s * U, lo - thick, q * V], [s * U, lo + up, q * V], [s * U, r + up, 0], [s * U, r - thick - 1, 0], front, mat, [s, 0, 0]); } }
       },
       /* A roof falling to all four sides; with run === hd it comes to a point on a square. */
