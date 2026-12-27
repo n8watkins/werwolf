@@ -50,13 +50,14 @@
     const f = s.night.weather && sky.storm > 0 && !WW.still ? s.night.weather.flash : 0; if (f > 0) for (let i = 0; i < 3; i++) { L.sky[i] += 0.9 * f; L.fog[i] += 0.25 * f; } // WW.still: the player asked for less motion, so no flashes
   }
 
-  /* A soft dark spot under everybody near who stands on something. In the shade nothing else ties their feet to the ground. `a` is how far the picture is between two steps. */
-  const REACH = 1000, AIR = { gone: 1, in: 1, fly: 1, up: 1, land: 1 }; // AIR: not here, on the wing or on a trunk
+  /* A soft dark spot on the floor under everybody near. In the shade nothing else ties their feet to the ground. It pales as somebody leaves the floor, by a leap, on the wing or in the wolf's hand, just as your own does. `a` is how far the picture is between two steps. */
+  const REACH = 1000, LIFT = 70; // LIFT: this high above the floor nothing is left of it
   function feet(s, a) {
-    const F = L.feet, p = s.player; let n = 0;
+    const F = L.feet, p = s.player, geo = WW.geo && WW.geo.world ? WW.geo : null; let n = 0;
     for (const l of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (l) for (let i = 0; i < l.length; i++) {
-      const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || AIR[o.mode] || o.held || o.sunk) continue; const flat = o.mode === 'dead' || o.mode === 'down', q = F[n] || (F[n] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); n++;
-      q.x = o.px + (o.x - o.px) * a; q.y = o.py + (o.y - o.py) * a; q.z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a; q.r = (o.r || 10) * (flat ? 2.6 : 2.1) + 3; q.k = (flat ? 0.36 : 0.46) * Math.min(1, (REACH - d) / 350);
+      const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || o.mode === 'gone' || o.mode === 'in' || o.sunk) continue;
+      const x = o.px + (o.x - o.px) * a, y = o.py + (o.y - o.py) * a, z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a, f = geo ? geo.floorAt(x, y, z) : 0, k = 1 - Math.max(0, z - f) / LIFT; if (k <= 0) continue;
+      const flat = o.mode === 'dead' || o.mode === 'down', q = F[n] || (F[n] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); n++; q.x = x; q.y = y; q.z = f; q.r = (o.r || 10) * (flat ? 2.6 : 2.1) + 3; q.k = (flat ? 0.36 : 0.46) * k * Math.min(1, (REACH - d) / 350);
     }
     F.length = n;
   }

@@ -28,6 +28,14 @@ test('the map of dark corners is read in second halves only, by everything that 
   for (const q of ['low', 'mid', 'high']) { const { made } = programs(q), read = made.filter(([, f]) => f.includes('uDim')); for (const [v] of made) assert.ok(!v.includes('uDim'), 'a first half reads it'); assert.ok(read.length >= 6, q + ': near and far ground, melting trees, bodies, boxes: ' + read.length); assert.ok(read.some(([, f]) => f.includes('#define PLAIN')), q + ': the far one too, or there is an edge where it takes over'); }
 });
 
+test('the far drawing reads the wide shadow map wherever that still reaches, or shadows end in a straight line that jumps as you run', () => {
+  for (const q of ['low', 'mid', 'high']) { const far = programs(q).made.map(([, f]) => f).filter((f) => f.includes('#define PLAIN')); assert.equal(far.length, 1); assert.ok(/uniform sampler2DShadow uShadowFar/.test(far[0]) && /#ifdef PLAIN[^#]*textureLod\(uShadowFar/.test(far[0]), q); }
+});
+
+test('every quality darkens the foot of walls, or the picture gets paler when the game turns it down', () => {
+  const f = programs('low').made.map(([, t]) => t).find((t) => t.includes('dirt at the foot of walls')), to = f.slice(f.indexOf('vec4 x = texture(uTex, vec3(vT'), f.indexOf('dirt at the foot of walls')); assert.equal(to.match(/#if/g).length, to.match(/#endif/g).length, 'it depends on the quality');
+});
+
 test('the map of dark corners is made once when the world comes, and again when the browser had lost the picture', () => {
   const { G, listen, ran } = programs(), made = () => ran.filter((f) => /uniform sampler2D uPic; uniform vec2 uBox/.test(f)).length, evened = () => ran.filter((f) => f.includes('ivec2 p = ivec2(gl_FragCoord.xy), top')).length, list = [{ data: new Int8Array(72), n: 3, x: 0, y: 0, z: 0, r: 1 }];
   assert.equal(made(), 0, 'nothing to look at yet'); G.setWorld(list); assert.equal(made(), 1); assert.equal(evened(), 1, 'and smoothed, or narrow alleys get stripes'); G.setQuality('low'); G.setQuality('high'); assert.equal(made(), 1, 'another quality keeps it');
@@ -67,7 +75,14 @@ test('only wet ground is drawn with the programs for rain: nobody waits for them
   wet(0.3, 1); done = false; G.setQuality('low'); assert.deepEqual(wet(0.3, 1), [true], 'another quality in the middle of the rain keeps the ground wet'); listen.webglcontextlost({ preventDefault() {} }); listen.webglcontextrestored(); assert.deepEqual(wet(0.3, 1), [true], 'and so does a lost picture');
 });
 
-test('a dark spot lies under everybody near who stands on something, moves with them between two steps, and fades far away', () => {
+test('a dark spot lies under everybody near, moves with them between two steps, and fades far away', () => {
   const at = (x, more) => Object.assign({ x: 8000 + x, y: 6000, z: 0, px: 8000 + x - 4, py: 6000, pz: 0, r: 12, mode: 'walk' }, more), spots = (l, a) => copy(WW.moodOf(state('day', { people: l }), a).feet);
-  const [q] = spots([at(100)], 0.5); assert.equal(q.x, 8098); assert.ok(q.r > 20 && q.k > 0.4); assert.equal(spots([at(100)])[0].x, 8100); assert.equal(spots([at(100, { mode: 'gone' }), at(100, { mode: 'fly' }), at(100, { mode: 'in' }), at(100, { held: true }), at(2000)]).length, 0); assert.ok(spots([at(990)])[0].k < 0.02, 'nearly gone before it is left out');
+  const [q] = spots([at(100)], 0.5); assert.equal(q.x, 8098); assert.ok(q.r > 20 && q.k > 0.4); assert.equal(spots([at(100)])[0].x, 8100); assert.equal(spots([at(100, { mode: 'gone' }), at(100, { mode: 'in' }), at(100, { sunk: 1 }), at(2000)]).length, 0); assert.ok(spots([at(990)])[0].k < 0.02, 'nearly gone before it is left out');
+});
+
+test('the spot stays on the floor and pales as somebody is lifted, thrown or takes wing, and never goes from one moment to the next', () => {
+  const geo = WW.geo; geo.use({ W: 12000, H: 12000, parts: [geo.part({ kind: 'box', x: 8000, y: 6000, hw: 100, hd: 100, base: 0, top: 200 })], ground: () => 0, water: () => null });
+  const spot = (x, z, more) => copy(WW.moodOf(state('day', { people: [Object.assign({ x, y: 6000, z, px: x, py: 6000, pz: z, r: 12, mode: 'down' }, more)] })).feet)[0], flat = spot(8300, 0).k;
+  assert.equal(spot(8300, 0, { held: 1, dragged: 1 }).k, flat, 'dragged along the ground he keeps his'); let last = flat; for (let z = 5; z <= 80; z += 5) { const q = spot(8300, z, { held: 1 }), k = q ? q.k : 0; if (q) assert.equal(q.z, 0, 'it lies on the ground, not at his feet'); assert.ok(k <= last && last - k < 0.05, z + ' up: ' + last + ' to ' + k); last = k; } assert.equal(last, 0, 'too high for one');
+  for (const mode of ['fly', 'up', 'land', 'idle']) assert.equal(spot(8300, 0, { mode }).z, 0, mode); assert.equal(spot(8000, 200).z, 200, 'on a roof it lies on the roof'); assert.equal(spot(8000, 230).z, 200, 'and a leap from there is over the roof');
 });

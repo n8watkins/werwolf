@@ -135,8 +135,10 @@
       vec3 F = normalize(vN), N = F, c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #ifdef PLAIN
         c *= .96; if (vM.y == 9) c = mix(c, uFog.rgb * .8, .45); vec2 q = open(vP, N.xz * 14.);
-        vec3 L = above(N.y) * q.x + uSunC.rgb * max(dot(N, S), 0.) * .92 * q.y;
-        o = show(air(pale(c) * L + vC.rgb * em, vP, -V, d));
+        float nl = max(dot(N, S), 0.), s = q.y; vec3 f = (uSF * vec4(vP + N * (1.15 - nl) * uRim.w * 2.6, 1.)).xyz; vec2 g = abs(f.xy - .5); float k = max(g.x, g.y);
+        if (k < .495) s = mix(textureLod(uShadowFar, f, 0.), q.y, smoothstep(.42, .49, k)); // the wide map reaches further than this program begins: with only the guess, shadows would end in a straight line and jump as you run
+        vec3 L = above(N.y) * q.x + uSunC.rgb * nl * .92 * s; float h = 0.; if (vM.x > 3 && vM.x < 7) { h = max(dot(N, normalize(S + V)), 0.); h *= h; h *= h; h *= h; h *= h * h * .16 * s; } // roofs and paving shine near you, so here too
+        o = show(air(pale(c) * L + uSunC.rgb * h + vC.rgb * em, vP, -V, d));
       #else
         vec4 x = texture(uTex, vec3(vT, float(vM.x))); float spec = 0.;
         #if BUMP
@@ -156,9 +158,7 @@
         #if BUMP
           if (vM.y != 7 && vM.y != 5) { bool flatly = abs(F.y) > .985 || vM.y == 1; vec3 T = flatly ? vec3(1., 0., 0.) : normalize(vec3(-F.z, 0., F.x)), B = flatly ? vec3(0., 0., 1.) : cross(T, F); vec2 bm = x.gb - .5; N = normalize(F + (T * bm.x + B * bm.y) * 1.5); }
         #endif
-        #if BUMP
-          if (vP.y < 46. && (vM.y == 2 || vM.y == 4)) c *= 1. - (F.y > .7 ? .22 : .38) * min(1., .92 - vP.y * .02); // dirt at the foot of walls
-        #endif
+        if (vP.y < 46. && (vM.y == 2 || vM.y == 4)) c *= 1. - (F.y > .7 ? .22 : .38) * min(1., .92 - vP.y * .02); // dirt at the foot of walls
         vec2 q = open(vP, F.xz * 14.); float nl = dot(N, S), leaf = vM.y == 7 ? .35 : 0., s = shade(vP, F, max(dot(F, S), leaf), q.y);
         float by = max(0., 1. - d / 1200.); vec3 L = above(N.y) * (q.x + q.x * uLand.w * by * by) + uSunC.rgb * max((nl + leaf) / (1. + leaf), 0.) * s;
         if (vM.x == 5 || vM.x == 6 || vM.x == 4) { float h = max(dot(N, normalize(S + V)), 0.); h *= h; h *= h; h *= h; spec = h * h * h * (x.a * .5 + .1) * s; }
@@ -317,7 +317,7 @@
     }
     function programs() {
       const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = LIGHT + AIR + DIM, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, lit + F_MESH, L), cut: begin(V_MESH, lit + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
-      const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DArray uTex;' + AIR + DIM + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
+      const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DShadow uShadowFar; uniform sampler2DArray uTex;' + AIR + DIM + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
       if (T) for (const k in T) P[k] = finish(T[k]); if (S) { for (const k in S) S[k] = finish(S[k]); S.later = { rain: begin(V_MESH, lit + F_MESH, L + '#define WET\n'), rainCut: begin(V_MESH, lit + F_MESH, L + '#define WET\n#define CUT\n') }; P[key] = S; } P.rain = P.rainCut = null; Object.assign(P, P[key]); if (U[184] + U[185] > 0) soaked(true);
     }
     /* The ground in the rain has programs of its own: they do more, and dry ground should not pay for it. The browser gets them ready while you already play; `now` waits for them. */
