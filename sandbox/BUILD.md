@@ -106,6 +106,10 @@ The biggest wolf gets `s.deed {id: 'bell', text, x, y, z, k, done, bell}`: hold 
 
 **Marks.** `s.ring {x, y, z, r, ready, hold, why}`: white is wait, gold is leap, `why: 'high'` is out of reach (dim, "climb"). A boss may set `o.tell.key` to `dodge`, `jump` or `go`: the ring over it then shows that key. When `s.over.why` is `dawn`, main.js shows five seconds of morning before the results.
 
+**What the figures read.** Guards: `act` 'ready', 'circle', 'brace', 'cover', 'order' or '', `block` above 0 (guard raised), `reel` of `reelOf` (seconds of a stagger left), `rise` 0..1 (getting up), `held`, `air`, `bitten`. Every field may be missing. What somebody had in his hands lies beside him when he goes down and comes back when he gets up.
+**The wood's trees.** `draw_wood.js` draws the common trees itself, near and far; `draw.js` still gets the whole list, for the shade and litter under them. A chunk may name `near`: how far away its light version may take over (`gfx.js` does not read it yet).
+`tests/figures.look.js` and `tests/beasts.look.js` paint every pose on sheets, `tests/wood.far.js` compares near and far trees.
+
 **Sound.** A new event name needs a line in ON in js/audio.js; tests/senses.audio.test.js lists the ones without a sound and fails from four on.
 **Events added to `s.fx`:** door shut gasp spill bump stone clack fetched whoa neigh bark yelp, alarm quiet order shoot throw thud broken perfect grabbed poke giveup help dropkill, thunder midnight stagger phase net trap trip tired, hunt huntend rare hoot snort, goal chain chainlost, fed (`left`: meals until it grows).
 **Storeys** of a house each stick out a hair more than the one below, so a climber's claws pass on to the upper one instead of hanging at the joint.
