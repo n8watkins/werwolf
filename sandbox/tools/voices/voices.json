@@ -4,7 +4,7 @@
     { "id": "townsman", "tab": "Man", "name": "Townsman", "pick": 1, "tip": "Pick one." },
     { "id": "drunk", "tab": "Drunk", "name": "Old drunk", "pick": 1, "tip": "Pick one." },
     { "id": "monk", "tab": "Monk", "name": "Monk or preacher", "pick": 1, "tip": "Pick one." },
-    { "id": "guard", "tab": "Guard", "name": "Guard", "pick": 2, "tip": "Pick two. You hear them most, often both at once." },
+    { "id": "guard", "tab": "Guard", "name": "Guard", "pick": 2, "tip": "Pick two. 1 and 2 are the easiest to tell apart." },
     { "id": "captain", "tab": "Captain", "name": "Captain of the watch", "pick": 1, "tip": "Pick one." }
   ],
   "voices": [
@@ -24,7 +24,7 @@
       "says": "She told me not to say anything, so you never heard it from me. He came home with blood on his sleeve. All over it!",
       "lines": {
         "passing": "Did you hear it last night? It went right over our roof.",
-        "alarm": "Oh God. Behind you. Behind you!",
+        "alarm": "Behind you! Oh God, run! Run!",
         "low": "I don't sleep any more. I just lie there and listen."
       }
     },

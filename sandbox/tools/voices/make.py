@@ -15,7 +15,7 @@ A = argparse.ArgumentParser()
 A.add_argument("step", choices=["design", "clone"])
 A.add_argument("--model", required=True); A.add_argument("--out", required=True)
 A.add_argument("--voices", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "voices.json"))
-A.add_argument("--only", default="", help="names to make, by their beginning, with commas: guard_1,monk")
+A.add_argument("--only", default="", help="parts of the names to make, with commas: guard_1,monk or alarm")
 A.add_argument("--takes", type=int, default=2); A.add_argument("--first", type=int, default=1, help="number of the first take, for more takes of bad ones")
 A.add_argument("--minutes", type=float, default=8); A.add_argument("--threads", type=int, default=3)
 A.add_argument("--like", choices=["speech", "voice"], default="speech", help="clone: go on speaking as in the clip, or take only the sound of the voice")
@@ -25,7 +25,7 @@ raw = os.path.join(a.out, "raw"); os.makedirs(raw, exist_ok=True)
 os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(a.out, "cache")); os.environ.setdefault("HF_HOME", os.path.join(a.out, "cache"))
 cast = json.load(open(a.voices, encoding="utf-8"))["voices"]
 only = [x for x in a.only.split(",") if x]
-wanted = lambda name: not only or any(name.startswith(x) for x in only)
+wanted = lambda name: not only or any(x in name for x in only)
 path = lambda name, take: os.path.join(raw, f"{name}.{take}.wav")
 takes = range(a.first, a.first + a.takes)
 

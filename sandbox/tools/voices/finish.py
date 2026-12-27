@@ -24,9 +24,9 @@ def words(t):
     t = t.lower().replace("’", "'").replace("-", " ")
     for x, y in SAME.items(): t = re.sub(r"\b%s\b" % x, y, t)
     return re.findall(r"[a-z0-9']+", t)
-SAME = {"alright": "all right", "ya": "you", "20": "twenty", "30": "thirty", "12": "twelve", "bow men": "bowmen"}  # spelt in another way, said the same
+SAME = {"alright": "all right", "ya": "you", "20": "twenty", "30": "thirty", "12": "twelve", "bow men": "bowmen", "anymore": "any more", "till": "until"}  # spelt in another way, said the same
 def wrong(said, heard):  # how many words differ, as a share of the line
-    p, q = words(said), words(heard); d = list(range(len(q) + 1))
+    p, q = [[x.replace("'", "") for x in words(t)] for t in (said, heard)]; d = list(range(len(q) + 1))
     for i, x in enumerate(p, 1):
         last, d[0] = d[0], i
         for j, y in enumerate(q, 1): last, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, last + (x != y))
@@ -50,12 +50,12 @@ def measure(f, text, heard, woman):
     s = np.abs(librosa.stft(cut, n_fft=1024)) ** 2; k = int(1000 / (RATE / 1024)); m["bright"] = round(float(10 * np.log10(s[k:].sum() / s[1:k].sum())), 1)
     bad = []
     if m["wrong"] > 0.15: bad.append("words")
-    if m["end"] > -18: bad.append("cut off")
+    if m["end"] > -25: bad.append("cut off")
     if m["clipped"] > 8: bad.append("clipped")
     if m["hole"] > 1.1: bad.append("hole")
     if not 6 <= m["perSecond"] <= 21: bad.append("pace")
-    if woman and m["pitch"] < 140 or not woman and m["pitch"] > 210: bad.append("pitch")  # a frightened man may go up to that
-    m["bad"] = bad; m["score"] = round(10 * len(bad) + 12 * m["wrong"] + max(0, m["hole"] - 0.5) * 3, 2)
+    if woman and m["pitch"] < 140 or not woman and m["pitch"] > (330 if "-alarm." in f else 210): bad.append("pitch")  # a man who shouts in fear goes far up
+    m["bad"] = bad; m["score"] = round(10 * len(bad) + 12 * m["wrong"] + max(0, m["hole"] - 0.5) * 3 + max(0, m["end"] + 40) / 10, 2)
     return m, cut
 
 def write(cut, name):
@@ -87,13 +87,17 @@ for v in json.load(open(a.voices, encoding="utf-8"))["voices"]:
             if "pitch" not in m: continue
             if "-" not in name: m["score"] = round(m["score"] + near(m, v["pitch"]) / 2, 2)  # the voice described, not only a voice
             if (name, int(t)) in notes and "like" in notes[name, int(t)]:
-                q = notes[name, int(t)]; m["like"], m["other"] = q["like"], q["other"]; m["score"] = round(m["score"] + (1 - q["like"]) * 6, 2)
+                q = notes[name, int(t)]; m["like"], m["other"] = q["like"], q["other"]; m["score"] = round(m["score"] + max(0, 0.985 - q["like"]) * 100 + max(0, 0.006 - q["like"] + q["other"]) * 400, 2)  # 0.985 is what a good line has, and 0.006 more than for any other voice
                 if q["like"] < q["other"]: m["bad"].append("voice"); m["score"] += 5
-            if name.endswith("-alarm") and talk: m["lift"] = round(12 * np.log2(max(m["pitch"], 1) / max(talk["pitch"], 1)) + (m["bright"] - talk["bright"]) / 2, 1); m["score"] = round(m["score"] - min(8, m["lift"]) / 2, 2)
-            if name.endswith("-low"): m["score"] = round(m["score"] + m["pitch"] / 100 + m["bright"] / 10, 2)
+            if talk: m["score"] = round(m["score"] + max(0, m["seconds"] - 4.1) * 4, 2)  # a shout across a street is over in four seconds
+            if talk:  # lift: how raised the voice is against its own design clip, in semitones, with the brightness as half a semitone a dB
+                m["lift"] = x = round(12 * np.log2(max(m["pitch"], 1) / max(talk["pitch"], 1)) + (m["bright"] - talk["bright"]) / 2, 1)
+                m["score"] = round(m["score"] + {"passing": max(0, abs(x) - 2), "alarm": max(0, 7 - m["range"]) - min(9, x), "low": max(0, x + 1)}[name.split("-")[1]] / 2, 2)
         best = str(force.get(name) or min(all_, key=lambda k: all_[k]["score"])); m = all_[best]
-        if name.endswith("-passing"): talk = m
-        if "-" not in name: chosen[name] = int(best)
+        if "-" not in name: talk = m; chosen[name] = int(best); lift = {}
+        else:
+            lift[name.split("-")[1]] = m["lift"]
+            if name.endswith("-low") and "alarm" in lift and not lift["alarm"] > max(lift.get("passing", -9), lift["low"]) + 1.5: redo.append(v["id"] + "-alarm")  # sounds no more frightened than the rest
         if m["bad"]: redo.append(name)
         done = write(sound[best], name) if sound[best] is not None else {}
         report[name] = {"text": text, "take": best, **done, **{k: m[k] for k in m if k != "score"}, "takes": all_}
