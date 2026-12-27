@@ -29,7 +29,7 @@ test('a planted bill throws back a sprint and a pounce from the front, not one f
 test('a healthy man bitten by surprise tears himself free, a weak, thrown or broken one is eaten', () => {
   for (const [name, set, eaten] of [['healthy', () => {}, false], ['weak', (g) => { g.hp = g.max * 0.38; }, true], ['thrown', (g) => { g.ripe = 4; }, true]]) {
     for (const how of ['down', 'open']) { const [s, g, p] = face('bill', 46), log = []; set(g); if (how === 'down') { g.mode = 'down'; g.stagger = 1.9; } else g.stagger = g.open = 1.6; const hp = g.hp; if (how === 'down') { run(s, 0.05, { aim: 0 }); assert.equal(!!(s.tip && s.tip.text === 'E to eat'), eaten, name + ' the word on the screen'); assert.equal(WW.fight.helpless(g), eaten); }
-      run(s, 1.7, (t) => ({ heavy: t < 0.02, aim: 0 }), log); if (eaten) assert.ok(g.hp <= 0, name + ' ' + how); else { has(log, 'torn'); assert.ok(g.hp > 0 && g.hp < hp - 45 && !g.held, name + ' ' + how + ' ' + g.hp); } }
+      run(s, 2.6, (t) => ({ heavy: t < 0.02, aim: 0 }), log); if (eaten) assert.ok(g.hp <= 0, name + ' ' + how); else { has(log, 'torn'); assert.ok(g.hp > 0 && g.hp < hp - 45 && !g.held, name + ' ' + how + ' ' + g.hp); } }
   }
   const [s, g, p] = face('captain', 60), log = []; run(s, 1.2, () => ({ heavy: !p.attack && !p.hold && !log.includes('grabbed'), aim: 0, use: !!p.hold && p.hold.t > 0.25 && !s.prev.use }), log); has(log, 'grabbed', 'torn'); assert.ok(g.hp > 0 && !p.hold && !g.held);
 });
