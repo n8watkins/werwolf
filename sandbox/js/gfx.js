@@ -382,7 +382,7 @@
     }
     function upload() {
       for (const q of chunks) for (const m of [q.m, q.f]) if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); } const glow = [];
-      chunks = source.filter((q) => q.n > 0).map((q) => { const m = shape(q.data, glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); return { m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], d: 0 }; }); order = chunks.slice(); farAt = null;
+      chunks = source.filter((q) => q.n > 0).map((q) => { const m = shape(q.data, glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); return { m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], near: q.near || 1e9, d: 0 }; }); order = chunks.slice(); farAt = null;
       // a soft halo in front of every lit window
       if (halo) { gl.deleteVertexArray(halo.vao); gl.deleteBuffer(halo.b); halo = null; } if (glow.length) { const a = new Float32Array(glow.length * 12); glow.forEach((g, i) => a.set([g[4] / g[3], g[5] / g[3], g[6] / g[3], 42, 1, 0.62, 0.28, 0.42, 3, 0, 0, 0], i * 12)); const k = { size: 12 }; kindVao(k, geo.spr, [[0, 2]]); halo = { vao: k.vao, b: buffer(gl.ARRAY_BUFFER, a), n: glow.length }; gl.bindVertexArray(k.vao); gl.bindBuffer(gl.ARRAY_BUFFER, halo.b); INST[12].forEach((l, i) => gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 48, i * 16)); gl.bindVertexArray(null); }
       corners();
@@ -504,7 +504,7 @@
       if (P.later) soaked(false); const rain = P.rain && (U[184] + U[185] > 0 || warm > 0); if (warm > 0) warm--;
       const E = G.eye, C = G.cut, lim = Math.min(G.far, Z.view); for (const q of chunks) q.d = inPicture(q) ? away(q, E[0], E[1], E[2]) : 1e9;
       for (let i = 1; i < order.length; i++) { const q = order[i]; let j = i - 1; while (j >= 0 && order[j].d > q.d) { order[j + 1] = order[j]; j--; } order[j + 1] = q; } // nearly in order already
-      let now = null; for (const q of order) { if (q.d > lim) break; const plain = q.d > Z.plain, m = q.f && q.d > Z.thin ? q.f : q.m, melt = !plain && m.leaf && C[3] > 0 && (q.d < 120 || away(q, C[0], C[1], C[2]) < 40 || away(q, (E[0] + C[0]) / 2, (E[1] + C[1]) / 2, (E[2] + C[2]) / 2) < 200), p = plain ? P.plain : melt ? (rain ? P.rainCut : P.cut) : rain ? P.rain : P.mesh; if (p !== now) { gl.useProgram(p.p); now = p; p.key = -1; }
+      let now = null; for (const q of order) { if (q.d > lim) break; const plain = q.d > Z.plain, m = q.f && (q.d > Z.thin || q.d > q.near) ? q.f : q.m, melt = !plain && m.leaf && C[3] > 0 && (q.d < 120 || away(q, C[0], C[1], C[2]) < 40 || away(q, (E[0] + C[0]) / 2, (E[1] + C[1]) / 2, (E[2] + C[2]) / 2) < 200), p = plain ? P.plain : melt ? (rain ? P.rainCut : P.cut) : rain ? P.rain : P.mesh; if (p !== now) { gl.useProgram(p.p); now = p; p.key = -1; }
         if (!plain) { let n = 0, key = 0; for (let i = 0; i < lampN; i++) if (away(q, spot[i].x, spot[i].y, spot[i].z) < spot[i].r) { pick[n++] = i; key |= 1 << i; } if (key !== p.key) lit(p, n); p.key = key; } // told only when other lamps reach this square than the last one
         const k = q.d > Z.thin ? m.big : m.all; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.tris += k / 3; }
     }

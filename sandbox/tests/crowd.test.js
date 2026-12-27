@@ -172,3 +172,8 @@ test('whoever was hidden away is missed, and nobody says he is dead', () => {
 test('a line comes back only when all the others have been heard, even at the well', () => {
   const s = game('day', 'man', M.x - 330, M.y + 190), l = listen(s, 90).filter((q) => q.job === 'well').map((q) => q.text); for (let i = 0; i < l.length; i++) assert.ok(!l.slice(max(0, i - 5), i).includes(l[i]), l[i]);
 });
+test('somebody dragged off by the leg with E says so, as well as screaming', () => {
+  const said = new Set(), LINES = ['Let go!', 'It’s got my leg!', 'No! No!', 'Help! Help me!']; let dragged = 0; for (const seed of [1, 2, 3, 4]) { const s = sim.newGame(seed, { mode: 'night', form: 'man' }), p = s.player; put(p, 8600, 6005); run(s, 5); s.guards = []; WW.become(s, 'wolf'); const o = s.people.filter((q) => q.mode === 'walk' && !q.wild).sort((a, b) => hypot(a.x - p.x, a.y - p.y) - hypot(b.x - p.x, b.y - p.y))[0]; put(o, 8640, 6005); Object.assign(o, { hp: 1, maim: 1, mode: 'down', t: 0 }); p.heading = 0; p.vx = p.vy = p.speed = 0;
+    run(s, 1.5, () => { p.hunger = 0; }); for (let i = 0; i < 600; i++) { p.hunger = 0; p.hp = WW.maxHp(p); sim.step(s, { use: true, x: i > 40 ? -1 : 0, y: 0, aim: Math.PI }); if (p.drag && p.drag.id === o.id) { dragged++; for (const q of s.said) if (q.id === o.id) said.add(q.text); } } }
+  assert.ok(dragged > 600, 'dragged for ' + dragged / 60 + ' s'); assert.ok(LINES.filter((l) => said.has(l)).length > 1, 'said ' + [...said].join(' | '));
+});

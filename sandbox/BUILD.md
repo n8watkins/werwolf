@@ -9,7 +9,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 
 | Owner | Files |
 |---|---|
-| PC, movement | `js/body.js`, `js/camera.js`, `js/config.js`, `tests/body.test.js` |
+| PC, movement | `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
 | PC, skeleton | `js/beast.js`, `js/wolf.js`, `tests/wolf.test.js`, `tests/bodies_film.js` |
 | PC, attacks | `js/moves.js`, `tests/moves.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
@@ -58,7 +58,7 @@ A press claws at once; still holding when that claw ends starts the charge, so a
 
 **Hopping and circling.** `p.state` is `dodge` during a hop.
 `p.hop` is `{side, ahead, n, z}`: side and ahead are -1..1 seen from the body, n counts hops in the chain, z is how high the hop is now (already part of `p.z`).
-`p.again` is the hop pressed for next, `p.lungeT` the seconds left to lunge back in after a hop back.
+`p.dodgeT` and `p.dodgeA` are a dodge pressed too early and its direction (`body.js`), `p.lungeT` the seconds left to lunge back in after a hop back.
 `p.foe` is the id of the enemy the wolf keeps facing, or 0; `p.strafe` is -1..1, sideways steps while circling.
 
 **Climbing.** `p.climb` is `{id, nx, ny, n, k, far}`: n counts the claws set so far, k 0..1 is how far the moving one has come.
@@ -71,7 +71,7 @@ A press claws at once; still holding when that claw ends starts the charge, so a
 Hanging still is `p.state` `hang`, with the same `grab` point.
 A leap that will reach an edge sets `p.reach` `{x, y, z, t}`, so the arms go out before the paws arrive.
 
-**Charged jump.** `p.charge` 0..1 as before. `p.arc` is null or `{pts: [[x, y, z]...], end, from, kind, n, edge, v, a, vx, vy, vz, launch}` from the first step of the press: the way of the leap, where it ends, where it ended a step ago, what he comes to (`floor`, `edge` or `wall`), which way that faces, how fast over the ground and which way it goes. Letting go makes this very leap. In the air `p.leap` is null or `{z, a, off, end, kind, n, pts}`. `p.gather` is how he aims and `p.jumpT` a remembered jump press; both belong to `body.js`. `aim.js` draws the mark: `WW.aim.draw(G, s, me, dt, alpha)`. Event `spent {x, y, z}`: a dodge he had no stamina for.
+**Charged jump.** `p.charge` 0..1 as before. `p.arc` is null or `{pts: [[x, y, z]...], end, from, kind, n, edge, v, a, vx, vy, vz, launch}` from the first step of the press: the way of the leap, where it ends, where it ended a step ago, what he comes to (`floor`, `edge` or `wall`), which way that faces, how fast over the ground and which way it goes. Letting go makes this very leap. In the air `p.leap` is null or `{z, a, off, end, kind, n, pts}`. `p.gather` is how he aims and `p.jumpT` a remembered jump press; a key still held stays remembered until the leap. Both belong to `body.js`. `aim.js` draws the mark: `WW.aim.draw(G, s, me, dt, alpha)`. Event `spent {x, y, z}`: a dodge he had no stamina for.
 
 **Charged attack.** `p.power` 0..1 while it builds and `p.level` 0..3.
 Letting go starts `lunge` (1), `spin` (2) or `slam` (3).

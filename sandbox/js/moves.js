@@ -2,7 +2,7 @@
  * Harm itself is WW.hurt in fight.js. p.attack is { k, n, v, t, wind, over, end, hit, id }; the names are listed in BUILD.md and the skeleton follows them.
  * s.mark is the id of whoever a blow would go to now, and s.tip {key, text, act} is the one obvious thing to press, or null. */
 (function (root) {
-  const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { wrap, clamp, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, sign, sqrt, PI } = Math, F = C.fight, G = C.jump.gravity, { emit, noise } = WW.sim, { all, up, byId, guardHot, blind, helpless, food, fallen, bite } = WW.fight, live = [];
+  const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { wrap, clamp, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, sign, sqrt, PI } = Math, F = C.fight, G = C.jump.gravity, { emit, noise } = WW.sim, { all, up, byId, guardHot, blind, helpless, edible, food, fallen, bite } = WW.fight, live = [];
   /* Every attack. Seconds: it lands between wind and over and is done at end. reach is past the wolf's own body (times its size), arc is each side of the nose.
    * hits: how many it can hurt. down: knocks off the feet. heavy: breaks a block. body: how it carries the wolf. cost: fury a finisher spends. */
   const move = (wind, over, end, dmg, reach, arc, hits, down, heavy, body, more) => Object.assign({ wind, over, end, dmg, reach, arc, hits, down, heavy, body }, more);
@@ -350,7 +350,7 @@
       p.hold = null; p.heading = g; o.held = 0; o.bitten = 0; const to = atan2(p.y + sin(g) * 200 - o.y, p.x + cos(g) * 200 - o.x); // he flies from where he is, across the line you aimed along
       o.air = { vx: cos(to) * N.throwV, vy: sin(to) * N.throwV, vz: N.throwUp, from: p.z, own: 1 }; start(s, 'throw', { hit: true, id: o.id }); emit(s, 'throw', { x: o.x, y: o.y, z: o.z, id: o.id, who: o.group, by: 'player' }); return;
     }
-    if (press && h.t > 0.2 && p.ground) { p.hold = null; o.held = 0; o.bitten = 0; o.z = geo.floorAt(o.x, o.y, p.z + 4); stoop(s, o); }
+    if (press && h.t > 0.2 && p.ground) { if (o.un) o.ripe = 1; p.hold = null; o.held = 0; o.bitten = 0; o.z = geo.floorAt(o.x, o.y, p.z + 4); stoop(s, o); }
   }
 
   // ---- Whoever lies there: eaten, or dragged off by the leg ------------------------
@@ -443,7 +443,7 @@
     if (p.next) { s.tip = tip(p.next.key, p.next.text, 'attack'); return; }
     if (p.ground && !p.rage) { const o = lying(s); if (o && !o.stash) { s.tip = p.learnt.eat && !p.learnt.drag && !apart(o) ? TIP.drag : TIP.eat; return; } } if (!p.ground && t && p.z - (t.z || 0) > 60 && t.group === 'guard') { s.tip = TIP.drop; return; }
     if (foe && p.ground && p.hp < WW.maxHp(p) * 0.3) { s.tip = TIP.up; return; } const g = p.ground && prey(s); if (g && g.group === 'guard' && blind(g)) { s.tip = TIP.take; return; }
-    if (t && hypot(t.x - p.x, t.y - p.y) < 130 && t.group !== 'animal') s.tip = t.group === 'guard' && (t.open > 0 || helpless(t)) ? TIP.finish : (t.wear > 0 && t.block > 0) || (t.kind === 'captain' && guardHot(t)) ? TIP.breaks : TIP.claw;
+    if (t && hypot(t.x - p.x, t.y - p.y) < 130 && t.group !== 'animal') s.tip = t.group === 'guard' && edible(t) ? TIP.finish : (t.wear > 0 && t.block > 0) || (t.kind === 'captain' && guardHot(t)) ? TIP.breaks : TIP.claw;
   }
   function init(s) {
     const p = s.player, fields = { attack: null, hold: null, buffer: 0, combo: 0, comboT: 0, fury: 0, next: null, known: ['shred'], power: 0, level: 0, charging: 0, aside: 0, lungeT: 0, jumped: 0, way: 1, last: 0, jaws: 0, rear: 0, sprint: 0, hop: null, swipe: 3, brew: 0, idle: 9, drag: null, pick: null, ask: 0, tuck: null, cap: 9999 };

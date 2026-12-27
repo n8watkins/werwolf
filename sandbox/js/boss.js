@@ -90,7 +90,7 @@
   function mark(s, o, p) {
     const M = o.move; if (!M.shape) { o.tell = null; return; } const a = o.heading, c = cos(a), n = sin(a), d = hypot(p.x - o.x, p.y - o.y); o.lead = M.step ? clamp(d - o.r - p.r - 8, 0, M.step) : 0;
     const T = { shape: M.shape, x: o.x + c * (o.lead + (M.ahead || 0)), y: o.y + n * (o.lead + (M.ahead || 0)), a, half: M.shape === 'arc' ? M.half : M.shape === 'disc' ? PI : 0, r: M.reach + p.r, w: 0, k: o.k, key: M.key };
-    if (M.shape === 'line') { T.w = 2 * (M.wide + p.r); T.x = o.x; T.y = o.y; T.r = M.dash ? lane(o, a, M.reach) : M.fly ? M.reach * geo.ray(o.x, o.y, o.z + 46, o.x + c * M.reach, o.y + n * M.reach, o.z + 46) : M.reach + o.lead + p.r; } o.tell = T;
+    if (M.shape === 'line') { T.w = 2 * (M.wide + p.r); T.x = o.x; T.y = o.y; T.r = M.dash ? lane(o, a, M.reach) : M.fly ? M.reach * geo.ray(o.x, o.y, o.z + 46, o.x + c * M.reach, o.y + n * M.reach, o.z + 46 + (p.z - o.z) * M.reach / max(60, d)) : M.reach + o.lead + p.r; } o.tell = T;
   }
   /* How far it can run that way, and what stops it: o.end is 'wall', 'edge' (the end of its chain, or of its ground) or ''. */
   function lane(o, a, len) {
@@ -137,7 +137,7 @@
       if (t) t.k = 1; emit(s, 'strike', { id: o.id, kind: M.k, x: o.x, y: o.y, z: 60, boss: true }); if (M.k !== 'shove' && M.k !== 'hurl') o.swings++;
       if (M.dash) { o.dash = M.reach / M.dash; o.ran = 0; noise(s, o.x, o.y, 400, 'crash', o.id); return; } let hit = false;
       if (M.k === 'net') throwNet(s, o, p); else if (M.fly) shoot(s, o, p); else if (M.k === 'whistle') callHounds(s, o);
-      else if (t && within(t, p.x, p.y) && level(o, p, high) && (M.wave || bare(o, p))) hit = harm(s, o, M.dmg, o, M);
+      else if (t && within(t, p.x, p.y) && level(o, p, high) && bare(o, p)) hit = harm(s, o, M.dmg, o, M);
       if (M.wave) { o.wave = { x: t.x, y: t.y, r: 20, to: M.wave, hit }; emit(s, 'crash', { x: t.x, y: t.y, z: o.z, r: M.wave, boss: true }); noise(s, o.x, o.y, 500, 'crash', o.id); }
       o.tell = null; o.after = o.openOf = hit ? max(PROUD, M.after) : M.after; o.open = true; if (hit) o.then = null; return;
     }
@@ -157,7 +157,7 @@
   /* A blow into the ground runs outward. In the air it passes under you. */
   function ripple(s, o, p) {
     const w = o.wave; w.r += WAVE * DT; if (w.r > w.to) { o.wave = null; if (o.tell && o.tell.shape === 'ring') o.tell = null; return; } const d = hypot(p.x - w.x, p.y - w.y), low = p.z - geo.world.ground(p.x, p.y) < 16; if (!(o.due > 0)) o.tell = { shape: 'ring', x: w.x, y: w.y, a: 0, half: PI, r: w.r, w: RING, k: w.r / w.to, key: 'jump' };
-    if (w.hit || !low || !geo.sees(w.x, w.y, o.z + 30, p.x, p.y, p.z + 30)) return; if (d > w.r && d < w.to + 10) o.soon = min(o.soon, max(0, d - w.r - RING / 2) / WAVE); if (abs(d - w.r) < RING / 2) { w.hit = true; if (harm(s, o, 9, { x: w.x, y: w.y, name: o.name }, { push: 260 })) emit(s, 'trip', { x: p.x, y: p.y, z: p.z }); }
+    if (w.hit || !low || !bare(o, p) || !geo.sees(w.x, w.y, o.z + 30, p.x, p.y, p.z + 30)) return; if (d > w.r && d < w.to + 10) o.soon = min(o.soon, max(0, d - w.r - RING / 2) / WAVE); if (abs(d - w.r) < RING / 2) { w.hit = true; if (harm(s, o, 9, { x: w.x, y: w.y, name: o.name }, { push: 260 })) emit(s, 'trip', { x: p.x, y: p.y, z: p.z }); }
   }
   /* You are up somewhere he cannot reach: he comes out from under you, and the knight throws stones, and the bear roars until you fall. Nobody is worn down from a wall. */
   function beyond(s, o, B, p, d, a) {

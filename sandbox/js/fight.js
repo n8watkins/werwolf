@@ -68,10 +68,10 @@
     if ((p.state === 'climb' || p.state === 'hang') && !q.light) { p.state = 'free'; p.climb = null; p.airFrom = p.z; } if (from && !q.light) { const a = atan2(p.y - from.y, p.x - from.x), k = q.push || 120; p.vx = cos(a) * k; p.vy = sin(a) * k; if (q.stun) p.speed = 0; }
     emit(s, 'hurt', { n, ax: from ? from.x : undefined, ay: from ? from.y : undefined, x: from ? from.x : p.x, y: from ? from.y : p.y, z: p.z + 40 }); if (p.hp <= 0) { p.hp = 0; WW.finish(s, 'dead'); s.over.by = from ? from.name || from.kind : ''; } return true;
   };
-  const food = (s) => { const p = s.player; let b = null, bd = 1e9; for (const g of all(s)) for (const o of g) if (o.hp <= 0 && o.mode === 'dead' && !o.air && abs(o.x - p.x) < 90 && abs(o.y - p.y) < 90) { const d = hypot(o.x - p.x, o.y - p.y) - o.r; if (d < N.eat && abs((o.z || 0) - p.z) < 50 && d < bd) { bd = d; b = o; } } return b; };
+  const food = (s) => { const p = s.player; let b = null, bd = 1e9; for (const g of all(s)) for (const o of g) if (o.hp <= 0 && o.mode === 'dead' && !o.air && abs(o.x - p.x) < 90 && abs(o.y - p.y) < 90) { const d = hypot(o.x - p.x, o.y - p.y) - o.r; if (d < N.eat + max(0, p.r - C.wolf.r) && abs((o.z || 0) - p.z) < 50 && d < bd) { bd = d; b = o; } } return b; };
   WW.food = food; WW.worth = (o) => (o.group === 'person' ? 'person' : o.group === 'guard' ? 'guard' : o.group === 'boss' ? 'boss' : o.kind);
   /* Whoever is down can be eaten where he lies: a guard, or one of the townspeople you have clawed. */
-  function fallen(s) { const p = s.player; let b = null, bd = N.eat + 14; for (const l of [s.guards, s.people]) for (const o of l) if ((l === s.guards || o.maim) && helpless(o)) { const d = hypot(o.x - p.x, o.y - p.y) - o.r; if (d < bd && abs((o.z || 0) - p.z) < 50) { bd = d; b = o; } } return b; }
+  function fallen(s) { const p = s.player; let b = null, bd = N.eat + 14 + max(0, p.r - C.wolf.r); for (const l of [s.guards, s.people]) for (const o of l) if ((l === s.guards || o.maim) && helpless(o)) { const d = hypot(o.x - p.x, o.y - p.y) - o.r; if (d < bd && abs((o.z || 0) - p.z) < 50) { bd = d; b = o; } } return b; }
 
   /* Through the air after a throw or a fall. A thrown man bowls over up to three others on his way. */
   function fly(s, o) {
@@ -86,7 +86,7 @@
   /* A healthy man is bitten hard, and then he is loose again: out of the jaws he falls, out of the paws he stumbles away. */
   function tear(s, o, jaws) {
     const p = s.player, n = N.tear * (o.open > 0 ? N.wide : 1); if (!jaws) { o.mode = 'chase'; o.stagger = 0; } o.open = 0; WW.hurt(s, o, n, { heavy: true, fall: true, raw: true }); o.held = 0; if (!jaws) o.bitten = 0; emit(s, 'torn', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id }); if (o.hp <= 0) return;
-    if (!jaws) { p.attack = null; o.stagger = 0.75; o.z = geo.floorAt(o.x, o.y, (o.z || 0) + 4); } const a = atan2(o.y - p.y, o.x - p.x); o.kx = cos(a) * 260; o.ky = sin(a) * 260;
+    if (!jaws) { p.attack = p.eat = null; o.stagger = 0.75; o.z = geo.floorAt(o.x, o.y, (o.z || 0) + 4); } const a = atan2(o.y - p.y, o.x - p.x); o.kx = cos(a) * 260; o.ky = sin(a) * 260;
   }
   /* How long he takes over somebody, and how much of him is gone already: a meal that was broken off goes on where it stopped (o.eaten, 0 to 1). */
   const meal = (o) => { const total = N.meal[o.group === 'boss' ? 3 : o.group !== 'animal' || o.r > 15 ? 2 : o.r < 8 ? 0 : 1]; return { id: o.id, t: (o.eaten || 0) * total, total, on: 0 }; };

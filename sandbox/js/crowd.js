@@ -327,7 +327,7 @@
   function aside(s, o, dt) { for (const c of s.carts) { if (abs(c.hx - o.x) > 460 || abs(c.hy - o.y) > 460 || c.v < 8 && (c.wait < 1 || o.stuck > 1) /* or each waits for the other */ || !inWay(c, o, 60 + c.v * 1.6, 41)) continue; const k = way > 0 || (way === 0 && o.id % 2) ? 1 : -1, a = c.ha + (k * PI) / 2, v = c.v > 120 ? K.run : K.walk * 1.7; const x = o.x + cos(a) * v * dt, y = o.y + sin(a) * v * dt, q = geo.push(x, y, o.r, o.z, o.tall), gain = hypot(q.x - o.x, q.y - o.y); o.x = q.x; o.y = q.y; o.speed = v; face(o, a, dt, 9); if (gain < v * dt * 0.2) o.speed = 0; return true; } return false; }
 
   function human(s, o, dt) {
-    o.t += dt; if (o.mode === 'dead' || o.mode === 'gone' || o.mode === 'in' || o.held || o.air) return; const p = s.player, d = hypot(p.x - o.x, p.y - o.y), close = dt < 0.02;
+    o.t += dt; if (o.mode === 'dead' || o.mode === 'gone' || o.mode === 'in' || (o.held && !o.dragged) || o.air) return; const p = s.player, d = hypot(p.x - o.x, p.y - o.y), close = dt < 0.02;
     if (o.dragged) { o.mode = o.act = 'down'; o.t = o.speed = 0; call(s, o, true, HURT.drag); return; } if (o.maim > 0) { crawl(s, o, dt, d); return; }
     if (o.mode === 'down') { o.speed = 0; o.act = 'down'; o.stagger = 0; if (o.t > 1.8) { o.mode = 'walk'; o.act = 'walk'; if (o.bumped) { o.bumped = false; o.plan = 'street'; onStreet(s, o); } else fright(s, o, 0, p.x, p.y); } return; }
     if (close && rammed(s, o, d)) return; if (o.stagger > 0) { o.stagger -= dt; o.speed = 0; if (o.stagger <= 0) { o.mode = 'walk'; fright(s, o, 0, p.x, p.y); } return; }

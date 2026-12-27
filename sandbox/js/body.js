@@ -111,7 +111,7 @@
   /* A quick low hop. He keeps facing his foe. Each one in a row costs more, so that two or three empty him. */
   function hop(s, p, a) {
     const n = p.hopT > 0 ? p.chain + 1 : 1, cost = T.dodge + T.chain * (n - 1); if (p.stamina < (n > 1 ? cost : 8)) return false; const foe = p.foe ? find(s, p.foe) : null, b = foe ? atan2(foe.y - p.y, foe.x - p.x) : p.heading, off = wrap(a - b);
-    spend(p, cost); p.chain = n; p.state = 'dodge'; p.t = 0; p.safe = H.safe; p.attack = p.eat = null; p.charge = p.sprint = p.brake = 0; p.arc = p.gather = null; p.hop = { side: sin(off), ahead: cos(off), n, z: 0 }; p.vx = cos(a) * H.speed; p.vy = sin(a) * H.speed; p.speed = H.speed; emit(s, 'dodge'); emit(s, 'hop', { n, x: p.x, y: p.y, z: p.z }); return true;
+    spend(p, cost); p.chain = n; p.state = 'dodge'; p.t = 0; p.safe = max(p.safe, H.safe); p.attack = p.eat = null; p.charge = p.sprint = p.brake = 0; p.arc = p.gather = null; p.hop = { side: sin(off), ahead: cos(off), n, z: 0 }; p.vx = cos(a) * H.speed; p.vy = sin(a) * H.speed; p.speed = H.speed; emit(s, 'dodge'); emit(s, 'hop', { n, x: p.x, y: p.y, z: p.z }); return true;
   }
   function hopping(s, p, inp, m) {
     if (!p.hop) p.hop = { side: 0, ahead: 0, n: 1, z: 0 }; p.hopT = H.chain; p.safe = max(p.safe, 0.05); const foe = p.foe ? find(s, p.foe) : null; if (foe) p.heading = wrap(p.heading + clamp(wrap(atan2(foe.y - p.y, foe.x - p.x) - p.heading), -14 * DT, 14 * DT));
@@ -134,8 +134,10 @@
   }
   /* Lets go of whatever he holds. A jump is no longer his to make. */
   function fall(p, vx, vy) { p.state = 'free'; p.climb = p.grab = p.reach = p.leap = null; p.coyote = p.jumpT = 0; p.ground = false; p.vx = vx; p.vy = vy; p.vz = 0; p.airFrom = p.z; p.launch = 200; p.speed = hypot(vx, vy); }
+  /* Flat along a wall he fits under an arch he is too tall for upright: coming off it he stays down, or it shoves him aside. */
+  function duck(p) { if (p.form === 'wolf' && !geo.clear(p.x, p.y, p.r * 0.7, p.z, height(p))) p.low = 1; }
   /* C at a wall: lets go, and does not catch hold again at once. */
-  function letGo(s, p, c) { fall(p, c.nx * 40, c.ny * 40); p.deaf = 0.4; emit(s, 'drop'); }
+  function letGo(s, p, c) { fall(p, c.nx * 40, c.ny * 40); duck(p); p.deaf = 0.4; emit(s, 'drop'); }
 
   // ---- Jumping --------------------------------------------------------------------
   /* A tap hops. Holding crouches and puts stamina into a high leap, and shows from the first moment where it would land; letting go springs.
@@ -312,7 +314,7 @@
   function claws(s, p, c, vz, far) { ease(p); p.state = 'climb'; p.t = 0; p.climb = { id: c.id, nx: c.nx, ny: c.ny, k: 0, n: 0, far }; p.vz = vz; p.ground = false; p.charge = p.press = p.coyote = 0; p.arc = p.leap = p.grab = null; emit(s, 'grab', { x: p.x, y: p.y, z: p.z + 50 }); }
   /* Off the wall: away from it, up it, or sideways. Returns true when he jumped. */
   function kickOff(s, p, inp, c, up, side, hang) {
-    if (!inp.jump || s.prev.jump) return false; const { nx, ny } = c, away = up < -0.3 || (abs(side) < 0.4 && !hang && up < 0.3), k = p.stamina > 12; if (away) fall(p, nx * 330, ny * 330); else fall(p, -ny * side * 300 + nx * 12, nx * side * 300 + ny * 12); p.vz = away ? 330 : k ? 430 : 250; if (away) p.heading = atan2(ny, nx); p.launch = 380; p.deaf = 0.12; spend(p, 10); emit(s, 'jump', { high: 0.3 }); return true;
+    if (!inp.jump || s.prev.jump) return false; const { nx, ny } = c, away = up < -0.3 || (abs(side) < 0.4 && !hang && up < 0.3), k = p.stamina > 12; if (away) fall(p, nx * 330, ny * 330); else fall(p, -ny * side * 300 + nx * 12, nx * side * 300 + ny * 12); duck(p); p.vz = away ? 330 : k ? 430 : 250; if (away) p.heading = atan2(ny, nx); p.launch = 380; p.deaf = 0.12; spend(p, 10); emit(s, 'jump', { high: 0.3 }); return true;
   }
   /* The wall within reach of the body that the claws take. Of all the sides he touches it is the one he pushes into (w), and he keeps
    * the one he has (c) when it makes little difference. `alike` is how nearly it must face the same way, unless he pushes into it. */
