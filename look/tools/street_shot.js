@@ -11,6 +11,8 @@ const VIEWS = {
   ground: { at: [0.3, -2, 0], cam: { yaw: 0.25, pitch: 0.5, dist: 3.2, side: 0 } },
   end: { at: [0.6, -20, 0.2], cam: { yaw: 0.14, pitch: 0.0, dist: 3.0, side: 0.5 } },
   back: { at: [0, -5, 3.14], cam: { yaw: 3.14, pitch: 0.0, dist: 3.4, side: 0.6 } },
+  folk: { at: [0.3, -6.3, 0], cam: { yaw: -0.64, pitch: 0.02, dist: -1.1, side: 0 } },
+  sky: { at: [0.3, -6, 0.0], cam: { yaw: -0.02, pitch: -0.42, dist: 3.0, side: 0 } },
 };
 
 const out = path.resolve(process.argv[2] || '.'), names = process.argv[3] ? process.argv[3].split(',') : Object.keys(VIEWS);

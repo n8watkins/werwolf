@@ -403,19 +403,104 @@
       quad(a, b, c, d, col, MAT.cloth, uv, sway);
     }
   }
-  /* Someone hooded in a long cloak, far enough off to be a shape. The cloth hangs in folds. */
-  function cloak(x, z, rings, col, sway, turn) {
-    const sides = 22, cs = Math.cos(turn), sn = Math.sin(turn), at = (i, k) => {
-      const [r, y, deep, fold] = rings[k], a = (i / sides) * 6.2832, f = 1 + fold * Math.sin(a * 6 + x * 9) + fold * 0.5 * Math.sin(a * 11 + z);
-      const cx = Math.cos(a) * r * f, cz = Math.sin(a) * r * deep * f;
-      const lo = rings[Math.max(0, k - 1)], hi = rings[Math.min(rings.length - 1, k + 1)], dr = hi[0] - lo[0], dy = hi[1] - lo[1];
-      const g = 1 + 6 * fold * Math.cos(a * 6 + x * 9), nx = Math.cos(a) + Math.sin(a) * (g - 1) * 0.35, nz = Math.sin(a) / deep - Math.cos(a) * (g - 1) * 0.35;
-      return { p: [x + cx * cs - cz * sn, y, z + cx * sn + cz * cs], n: norm([(nx * cs - nz * sn) * dy, -dr, (nx * sn + nz * cs) * dy]) };
+  /* People are made as the wolf's body is (tools/wolf_bake.js): a distance field of cloth and limbs, turned into
+   * triangles by surface nets. Four kinds, made once when the page starts; every person is one of them, moved and
+   * turned. Figure space: x right, y up, z forward. Parts: 0 cloak, 1 boot, 2 hand, 3 the dark inside the hood. */
+  const smin = (a, b, k) => { const t = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - t * t * k * 0.25; };
+  /* a round cone from a (radius ra) to b (radius rb); sz below 1 flattens it front to back */
+  const cone = (p, a, ra, b, rb, sz) => {
+    const k = sz || 1, px = p[0] - a[0], py = p[1] - a[1], pz = (p[2] - a[2]) / k, dx = b[0] - a[0], dy = b[1] - a[1], dz = (b[2] - a[2]) / k;
+    const t = Math.min(1, Math.max(0, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz || 1)));
+    return (Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - (ra + (rb - ra) * t)) * Math.min(1, k);
+  };
+  const oval = (p, c, r) => { const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2], k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / r[0], y / r[1], z / r[2]); return k1 < 1e-9 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1; };
+  /* o: stoop (how far head and shoulders hang forward), step, hem height, flare of the skirt, what is carried */
+  const KINDS = [
+    { stoop: 0.07, step: 0.04, hem: 0.15, flare: 0.33, seed: 1 },
+    { stoop: 0.11, step: 0.16, hem: 0.29, flare: 0.31, seed: 2 },
+    { stoop: 0.19, step: 0.08, hem: 0.18, flare: 0.36, seed: 3, staff: true },
+    { stoop: 0.16, step: 0.12, hem: 0.23, flare: 0.33, seed: 4, bundle: true },
+  ];
+  function parts(o) {
+    const t = o.stoop, head = [0, 1.585 - t * 0.45, 0.04 + t * 1.15], chest = [0, 1.31 - t * 0.12, t * 0.45];
+    const open = [head[0], head[1] - 0.04, head[2] + 0.135];
+    const boots = (p) => {
+      let d = 9;
+      for (const k of [-1, 1]) {
+        const f = k * o.step, ankle = [k * 0.115, 0.085, f];
+        d = Math.min(d, cone(p, [k * 0.095, 0.62, f * 0.45], 0.082, [k * 0.115, 0.30, f * 0.8], 0.068), cone(p, [k * 0.115, 0.30, f * 0.8], 0.072, ankle, 0.05), cone(p, [k * 0.115, 0.058, f - 0.03], 0.064, [k * 0.14, 0.032, f + 0.17], 0.034));
+      }
+      return Math.max(d, -p[1]); // flat soles
     };
-    for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < sides; i++) {
-      const a = at(i, k), b = at(i, k + 1), c = at(i + 1, k + 1), d = at(i + 1, k);
-      for (const v of [a, b, c, a, c, d]) vert(v.p, v.n, col, MAT.figure, [0, v.p[1]], sway);
+    const hands = (p) => Math.min(oval(p, [-0.265, 0.80 - t * 0.2, 0.11 + t * 0.4], [0.034, 0.058, 0.04]), oval(p, [0.265, o.staff ? 0.98 : 0.80 - t * 0.2, o.staff ? 0.33 : 0.11 + t * 0.4], [0.034, 0.058, 0.04]));
+    const cloth = (p) => {
+      const ang = Math.atan2(p[0], p[2] - t * 0.2), low = Math.min(1, Math.max(0, (1.15 - p[1]) / 0.8));
+      // the skirt, in deep folds that open toward the hem
+      let d = cone(p, [0, 1.05, t * 0.22], 0.195, [0, o.hem - 0.14, t * 0.06], o.flare, 0.72);
+      d -= low * (0.030 * Math.sin(ang * 7 + o.seed * 2.1) + 0.014 * Math.sin(ang * 13 + p[1] * 3 + o.seed));
+      d = smin(d, cone(p, [0, 1.0, t * 0.24], 0.165, chest, 0.19, 0.72), 0.08);
+      d = smin(d, oval(p, [0, chest[1] + 0.085, chest[2] - 0.015], [0.265, 0.115, 0.165]), 0.08); // shoulders
+      d = smin(d, oval(p, [0, chest[1] + 0.09, chest[2] - 0.085], [0.17, 0.17, 0.125]), 0.07);    // the bowed back
+      // the mantle over the shoulders, its lower edge cut in points
+      const mantle = Math.max(oval(p, [0, chest[1] + 0.02, chest[2] - 0.02], [0.325, 0.25, 0.225]), chest[1] - 0.14 + 0.075 * Math.abs(Math.sin(ang * 4.5 + o.seed)) + 0.02 * Math.sin(ang * 11) - p[1]);
+      d = smin(d, mantle, 0.014);
+      for (const k of [-1, 1]) { // arms in wide sleeves
+        const shoulder = [k * 0.215, chest[1] + 0.085, chest[2]], elbow = [k * 0.305, 1.065 - t * 0.15, 0.0 + t * 0.2];
+        const staffArm = o.staff && k > 0, wrist = [k * 0.265, staffArm ? 1.0 : 0.87 - t * 0.2, staffArm ? 0.3 : 0.09 + t * 0.4];
+        d = smin(d, Math.min(cone(p, shoulder, 0.082, elbow, 0.062), cone(p, elbow, 0.064, wrist, 0.052)), 0.028);
+      }
+      d = Math.max(d, o.hem + 0.055 * Math.sin(ang * 5 + o.seed * 3) + 0.04 * Math.abs(Math.sin(ang * 11.5 + o.seed)) - 0.02 - p[1]); // ragged hem
+      // the hood: a deep cowl with a peak over the face and a tail that falls behind
+      let h = oval(p, head, [0.135, 0.16, 0.165]);
+      h = smin(h, cone(p, [head[0], head[1] + 0.07, head[2]], 0.09, [head[0], head[1] + 0.085, head[2] + 0.13], 0.018), 0.05);
+      h = smin(h, cone(p, [head[0], head[1] + 0.02, head[2] - 0.06], 0.095, [head[0], head[1] - 0.17, head[2] - 0.22], 0.015), 0.06);
+      h = smin(h, cone(p, [head[0], head[1] - 0.06, head[2] - 0.03], 0.11, [0, chest[1] + 0.08, chest[2]], 0.20, 0.8), 0.07);
+      d = smin(d, h, 0.035);
+      if (o.bundle) d = smin(d, smin(oval(p, [0.05, chest[1] + 0.03, chest[2] - 0.25], [0.19, 0.17, 0.15]), oval(p, [-0.1, chest[1] - 0.1, chest[2] - 0.2], [0.13, 0.13, 0.12]), 0.04), 0.02);
+      return Math.max(d, -oval(p, open, [0.084, 0.125, 0.125]));
+    };
+    const field = (p) => Math.min(cloth(p), boots(p), hands(p));
+    const part = (p) => {
+      const c = cloth(p), b = boots(p), h = hands(p);
+      if (b < c && b < h) return 1;
+      if (h < c) return 2;
+      return oval(p, open, [0.094, 0.135, 0.135]) < 0.008 && oval(p, head, [0.122, 0.148, 0.150]) < 0.002 ? 3 : 0;
+    };
+    return { field, part };
+  }
+  /* Surface nets over the field in a box, with the normal and the shade of each point. */
+  function nets({ field, part }) {
+    const cell = 0.026, lo = [-0.48, -0.02, -0.50], hi = [0.48, 1.80, 0.60], n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / cell) + 1);
+    const at = (x, y, z) => x + n[0] * (y + n[1] * z), pos = (x, y, z) => [lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell];
+    const val = new Float32Array(n[0] * n[1] * n[2]);
+    for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) val[at(x, y, z)] = field(pos(x, y, z));
+    const vid = new Int32Array(val.length).fill(-1), P = [], N = [], K = [], AO = [], F = [];
+    for (let z = 0; z < n[2] - 1; z++) for (let y = 0; y < n[1] - 1; y++) for (let x = 0; x < n[0] - 1; x++) {
+      const v = []; let inside = 0;
+      for (let i = 0; i < 8; i++) { v.push(val[at(x + (i & 1), y + ((i >> 1) & 1), z + (i >> 2))]); if (v[i] < 0) inside++; }
+      if (!inside || inside === 8) continue;
+      const sum = [0, 0, 0]; let m = 0;
+      for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) {
+        if (i & bit) continue; const j = i | bit; if ((v[i] < 0) === (v[j] < 0)) continue;
+        const t = v[i] / (v[i] - v[j]); m++;
+        for (let k = 0; k < 3; k++) sum[k] += ((i >> k) & 1) + t * (((j >> k) & 1) - ((i >> k) & 1));
+      }
+      const p = pos(x + sum[0] / m, y + sum[1] / m, z + sum[2] / m), e = 0.006;
+      const nn = norm([0, 1, 2].map((i) => { const a = p.slice(), b = p.slice(); a[i] += e; b[i] -= e; return field(a) - field(b); }));
+      let open = 0; for (const [d, w] of [[0.03, 0.4], [0.08, 0.35], [0.17, 0.25]]) open += w * Math.min(1, Math.max(0, field([p[0] + nn[0] * d, p[1] + nn[1] * d, p[2] + nn[2] * d]) / d));
+      vid[at(x, y, z)] = P.length; P.push(p); N.push(nn); K.push(part(p)); AO.push(0.25 + 0.75 * open);
     }
+    const axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (let z = 1; z < n[2] - 1; z++) for (let y = 1; y < n[1] - 1; y++) for (let x = 1; x < n[0] - 1; x++) for (let a = 0; a < 3; a++) {
+      const d = axes[a], v0 = val[at(x, y, z)], v1 = val[at(x + d[0], y + d[1], z + d[2])];
+      if ((v0 < 0) === (v1 < 0)) continue;
+      const u = axes[(a + 1) % 3], w = axes[(a + 2) % 3];
+      const q = [[1, 1], [0, 1], [0, 0], [1, 0]].map(([i, j]) => vid[at(x - u[0] * i - w[0] * j, y - u[1] * i - w[1] * j, z - u[2] * i - w[2] * j)]);
+      if (q.some((i) => i < 0)) continue;
+      if (v0 >= 0) q.reverse();
+      F.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    }
+    return { P, N, K, AO, F };
   }
   const folk = []; // where people stand, for whoever walks into them
   /* A walker's own light: a small lantern held low. */
@@ -425,23 +510,33 @@
     rod([hx, 0.92, z], [x + side * 0.22, 1.1, z], 0.012, C.iron, MAT.iron);
     lamp(hx + side * 0.05, 0.9, z + 0.08, L.PAL.lamp, 1.1, 4.5, 0.14, 0.45);
   }
-  function person(x, z, s, turn) {
-    const dye = [C.figure, [0.040, 0.024, 0.014], [0.028, 0.026, 0.016], [0.034, 0.012, 0.010]][Math.floor(rnd() * 4)];
-    const col = dye.map((v) => v * span(0.7, 1.3)), sway = [0, 0.006, span(0, 6), 1];
-    const R = (list) => list.map(([r, y, deep, fold]) => [r * s * 1.22, y * s, deep, fold]);
-    folk.push([x, z]);
-    const cs = Math.cos(turn), sn = Math.sin(turn), dim = (k) => col.map((v) => v * k), kind = Math.abs(Math.floor(x * 7.3 + z * 3.1)) % 3;
-    const at = (r, y, f) => [x + (r * cs - f * sn) * s, y * s, z + (r * sn + f * cs) * s];
-    cloak(x, z, R([[0.30, 0.20, 0.70, 0.22], [0.27, 0.42, 0.66, 0.20], [0.20, 0.86, 0.62, 0.13], [0.185, 1.08, 0.62, 0.08], [0.21, 1.30, 0.55, 0.03], [0.12, 1.48, 0.7, 0]]), col, sway, turn);
-    cloak(x, z, R([[0.285, 1.06 + 0.06 * kind, 0.68, 0.16], [0.27, 1.24, 0.60, 0.09], [0.235, 1.40, 0.56, 0.03], [0.13, 1.50, 0.72, 0], [0.07, 1.55, 0.9, 0]]), dim(0.8), sway, turn);
-    const lean = at(0, 0, 0.05);
-    cloak(lean[0], lean[2], R([[0.075, 1.46, 0.9, 0.03], [0.115, 1.55, 1.1, 0.07], [0.128, 1.63, 1.15, 0.05], [0.10, 1.71, 1.2, 0.02], [0.055, 1.77, 1.35, 0], [0.004, 1.80, 1.2, 0]]), dim(0.65), sway, turn);
-    for (const k of [-1, 1]) {
-      rod(at(k * 0.09, 0.40, 0), at(k * 0.11, 0.07, k * 0.08), 0.055 * s, C.iron, MAT.figure, sway); // a step taken
-      const foot = at(k * 0.11, 0.045, k * 0.08 + 0.05); box(foot[0], foot[1], foot[2], 0.06, 0.045, 0.11, turn, C.iron, MAT.figure, sway);
+  let kinds = null; // made once: a lost context builds the street again, not the people
+  const crowd = []; // who stands where, filled by person()
+  function figures() {
+    kinds = kinds || KINDS.map((o) => nets(parts(o)));
+    const p = [], n = [], c = [], u = [], x = [], idx = [];
+    for (const who of crowd) {
+      const m = kinds[who.kind], base = p.length / 3, cs = Math.cos(who.turn), sn = Math.sin(who.turn), s = who.s;
+      const tone = [null, [0.012, 0.008, 0.006], [0.085, 0.048, 0.030], [0.001, 0.001, 0.001]];
+      for (let i = 0; i < m.P.length; i++) {
+        const q = m.P[i], nn = m.N[i], col = tone[m.K[i]] || who.col;
+        p.push(who.x + (q[0] * cs - q[2] * sn) * s, q[1] * s, who.z + (q[0] * sn + q[2] * cs) * s);
+        n.push(nn[0] * cs - nn[2] * sn, nn[1], nn[0] * sn + nn[2] * cs);
+        c.push(col[0], col[1], col[2], MAT.figure); u.push(q[0] + q[2], q[1]);
+        x.push(who.sway[0], who.sway[1], who.sway[2], m.K[i] === 3 ? 0.05 : m.AO[i]);
+      }
+      for (const i of m.F) idx.push(base + i);
     }
-    if (kind === 1) rod(at(0.34, 0.02, 0.16), at(0.29, 1.34, 0.05), 0.022, C.plank, MAT.figure, sway); // a staff
-    else if (kind === 2) sack(...at(-0.12, 1.02, -0.22), 0.62 * s);                                        // a sack on the back
+    const f = (a) => new Float32Array(a);
+    return G.mesh({ attribs: [{ loc: 0, size: 3, data: f(p) }, { loc: 1, size: 3, data: f(n) }, { loc: 2, size: 4, data: f(c) }, { loc: 3, size: 2, data: f(u) }, { loc: 4, size: 4, data: f(x) }], index: new Uint32Array(idx) });
+  }
+  function person(x, z, s, turn) {
+    const dye = [C.figure, [0.030, 0.020, 0.013], [0.022, 0.022, 0.016], [0.028, 0.013, 0.011]][Math.floor(rnd() * 4)];
+    const col = dye.map((v) => v * span(0.7, 1.3)), sway = [0, 0.005, span(0, 6), 1];
+    const kind = crowd.length % KINDS.length;
+    folk.push([x, z]); crowd.push({ x, z, s, turn, kind, col, sway });
+    const cs = Math.cos(turn), sn = Math.sin(turn), at = (r, y, f) => [x + (r * cs - f * sn) * s, y * s, z + (r * sn + f * cs) * s];
+    if (KINDS[kind].staff) rod(at(0.31, 0.02, 0.44), at(0.262, 1.42, 0.31), 0.019, C.plank, MAT.plank);
   }
   function carriage(x, z, yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw), at = (a, y, b) => [x + a * c - b * s, y, z + a * s + b * c];
@@ -579,7 +674,7 @@
 
   // ---- Everything, in one go ---------------------------------------------------------------------
   function build() {
-    out = { p: [], n: [], c: [], u: [], x: [] }; seed = 11; folk.length = 0; lamps.length = 0; drips.length = 0; fumes.length = 0;
+    out = { p: [], n: [], c: [], u: [], x: [] }; seed = 11; folk.length = 0; crowd.length = 0; lamps.length = 0; drips.length = 0; fumes.length = 0;
     // nearest things first, so that what hides others is drawn before what it hides
     tavern();
     tavernBay();
@@ -633,12 +728,13 @@
     carriage(center(-27.5) + 0.7, -27.5, -0.28);
     lathe([center(-25.5) + 1.5, 0.82, -25.4], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 5), MAT.glow);
     lamp(center(-25.5) + 1.45, 0.85, -25.2, L.PAL.lamp, 0.9, 4, 0.14, 0.5);
-    person(center(-12.2) - 2.1, -12.2, 0.96, 1.2); person(center(-17) + 2.05, -17, 1.0, -1.0); person(center(-17.8) + 2.2, -17.8, 0.9, 0.2);
-    person(center(-22.5) - 2.0, -22.5, 1.0, 0.3); person(center(-23.2) - 1.55, -23.2, 0.92, -0.4); person(center(-25.5) + 1.85, -25.5, 1.02, -0.2);
-    // out in the middle of the lane, going home in the wet
-    person(-0.75, -9.6, 1.02, 0.15); held(-0.75, -9.6, 1); person(-1.3, -10.3, 0.92, -0.3); person(0.95, -12.4, 1.0, 0.4);
-    person(center(-19) - 0.2, -19, 0.98, 0.1); person(center(-20.2) + 0.45, -20.2, 0.9, -0.2); held(center(-20.2) + 0.45, -20.2, 1); person(1.55, -7.4, 0.97, -0.7);
-    person(center(-15.8) - 2.05, -15.8, 1.0, 0.5); person(center(-30.5) - 1.3, -30.5, 1.0, 0); person(center(-32) + 0.2, -32, 0.95, 0.6);
+    // by the walls, out of his way: the middle of the lane is his and the camera's
+    person(center(-12.2) - 1.95, -12.2, 0.96, 1.2); person(center(-17) + 2.0, -17, 1.0, -1.0); person(center(-17.8) + 2.15, -17.8, 0.9, 0.2);
+    person(center(-22.5) - 1.95, -22.5, 1.0, 0.3); person(center(-23.2) - 1.55, -23.2, 0.92, -0.4); person(center(-25.5) + 1.85, -25.5, 1.02, -0.2);
+    // going home in the wet
+    person(-1.72, -9.3, 1.02, 0.15); held(-1.72, -9.3, 1); person(-2.0, -10.2, 0.92, -0.3); person(1.85, -12.2, 1.0, 0.4);
+    person(center(-19) - 1.6, -19, 0.98, 0.1); person(center(-20.2) + 1.65, -20.2, 0.9, -0.2); held(center(-20.2) + 1.65, -20.2, -1); person(1.9, -8.6, 0.97, -0.7);
+    person(center(-15.8) - 1.9, -15.8, 1.0, 0.5); person(center(-30.5) - 1.3, -30.5, 1.0, 0); person(center(-32) + 0.2, -32, 0.95, 0.6);
     // straw and grit along the walls
     for (let i = 0; i < 700; i++) { const zz = span(-22, 6), s = rnd() < 0.5 ? -1 : 1, x = center(zz) + s * span(1.9, 2.55), a = span(0, 6.28), l = span(0.03, 0.09); rod([x, 0.006, zz], [x + Math.cos(a) * l, 0.009, zz + Math.sin(a) * l], 0.0025, [0.16, 0.11, 0.045], MAT.cloth); }
 
@@ -843,7 +939,7 @@
         if (m == 3) s.albedo *= .7;
       } else if (m == 7) { float n = texture(uNoise, vec2(vP.x + vP.z, vP.y) * 2.3).g; s.albedo *= .6 + n; s.albedo = mix(s.albedo, vec3(.05, .018, .006), smoothstep(.55, .75, n) * .6); s.rough = .32; s.f0 = .22; }
       else if (m == 9) { float weave = .85 + .3 * texture(uNoise, vU * 3.7).a; s.albedo *= weave * (.55 + .9 * texture(uNoise, vU * .9).r); s.rough = .8; }
-      else if (m == 14) { s.albedo *= .7 + .6 * texture(uNoise, vec2(vP.x * 2., vP.y * 1.3)).r; s.rough = .65; s.rim = .18; s.ao = .9; }
+      else if (m == 14) { s.albedo *= .55 + .9 * texture(uNoise, vec2(vP.x * 2., vP.y * 1.3)).r; s.rough = .68; s.rim = .035; }
       else if (m == 10) { // the painted sign: a red hound in a ring on old ochre
         vec2 p = vU - vec2(0., -.01); float r = length(p);
         float ring = smoothstep(.022, .012, abs(r - .215));
@@ -862,7 +958,7 @@
       s.f0 *= smoothstep(.02, .3, dot(s.N, V)); if (dot(s.N, V) < .2) s.rough = max(s.rough, .5);
       vec3 c = shade(s);
       // the edge of things catches the cold sky
-      float e = pow(1. - max(dot(s.N, V), 0.), 4.); c += skyBase(reflect(-V, s.N)) * e * wet * .10 * s.ao;
+      float e = m == 14 ? 0. : pow(1. - max(dot(s.N, V), 0.), 4.); c += skyBase(reflect(-V, s.N)) * e * wet * .10 * s.ao; // not on people: it made them glow round the edge
       o = vec4(c, 1.);
     }`;
 
@@ -1116,13 +1212,14 @@
   const FUME_FS = `uniform sampler2D uNoise; in float vA; in vec2 vK; in vec3 vC; in float vS; out vec4 o;
     void main() { float r = length(vK * 2. - 1.), n = texture(uNoise, vK * .33 + vS * .137).r + texture(uNoise, vK * .9 - vS * .21).g * .5; float a = vA * smoothstep(1., .15, r) * smoothstep(.45, 1.0, n); o = vec4(vC * a, a); }`;
 
-  let gl = null, G = null, mesh = null, floorMesh = null, dripMesh = null, fumeMesh = null, tex = null, prog = null;
+  let gl = null, G = null, mesh = null, folkMesh = null, floorMesh = null, dripMesh = null, fumeMesh = null, tex = null, prog = null;
   const PUFFS = 14;
 
   function init(ctx) {
     G = ctx.G; gl = ctx.gl;
     const d = build();
     mesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: d.p }, { loc: 1, size: 3, data: d.n }, { loc: 2, size: 4, data: d.c }, { loc: 3, size: 2, data: d.u }, { loc: 4, size: 4, data: d.x }] });
+    folkMesh = figures();
     floorMesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: floor_() }] });
     dripMesh = G.mesh({ attribs: [{ loc: 1, size: 1, data: new Float32Array(4) }, { loc: 0, size: 4, data: new Float32Array(drips), divisor: 1 }] }); // four corners, one drop each
     // smoke at the chimneys, and mist lying in the far part of the lane
@@ -1147,7 +1244,7 @@
       G.bind(3, tex.plaster); G.bind(4, tex.wood); G.bind(5, tex.stone);
       gl.uniform1i(p.u.uPlaster, 3); gl.uniform1i(p.u.uWood, 4); gl.uniform1i(p.u.uStone, 5);
     }
-    gl.disable(gl.CULL_FACE); mesh.draw(); gl.enable(gl.CULL_FACE);
+    gl.disable(gl.CULL_FACE); mesh.draw(); folkMesh.draw(); gl.enable(gl.CULL_FACE);
     if (pass === 'scene') { // last, so that only the stones which show are shaded
       const g = prog.ground; g.use(); G.bind(6, tex.cobble); gl.uniform1i(g.u.uCobble, 6); gl.uniform1i(g.u.uReflect, 1);
       gl.disable(gl.CULL_FACE); floorMesh.draw(); gl.enable(gl.CULL_FACE);
