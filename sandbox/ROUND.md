@@ -107,7 +107,7 @@ In this order, each pushed by itself:
 4. **Lantern Alley as a place.** Perkin's step, his shutter and a bench by his door, and room for the closed carriage at the far end, at the coordinates in `LANE.md`. The way over the low north roofs stays open. New: `spots.perkin`.
 5. **Room in the picture budget.** 49.7 of 50 MB are used, and the new look will need some of it. Bring it down to 40 MB or less, with no difference one can see from the street or from a roof, and with every climbing hold where it is. Say what was saved where.
 6. **Ways into rooms.** `geo.route` with heights, so that a guard or a guest can walk to an upstairs room and back, with a test. Then hand thread a the call it needs in `sim.js` and `guards.js`.
-7. **After the owner has said yes to the new look:** houses, streets and windows in it, one quarter after the other. Not before. Without the yes, stop after 6 and say so.
+7. **The new look.** The owner has said yes to the direction on 27 December 2026: dark, wet, lit by windows, as in the preview on `claude/look`. The order is the wolf first, then the town street by street. Wait with the houses until the PC has pushed the first street of the game in it and a note here on how it is built. Stop after 6 until then and say so.
 
 Once your rooms are pushed, `js/crowd.js` and its test go to thread c. Hand it over with a clean test run, and write in `BUILD.md` what is open in it.
 Names, talking and what happens to the dead are thread c's now.
@@ -122,10 +122,14 @@ Work on the branch `claude/people`, made from `claude/feel`. In this order, each
 5. **What a street has seen.** After an attack fewer people are out until dawn, and those who are walk in twos and look round.
 
 ## Thread d
-Work on the branch `claude/film`, made from `claude/feel`. All of it is in `docs/FILM.md`.
-1. The folder `film/` with Remotion, the outlines, the light and the sound list. First only shots 5 and 9, 18 seconds. Push the code and one small finished file of them (under 6 MB) in `film/out/`.
-2. Then stop. The owner looks at them. Nothing else before his yes.
-If the machine cannot get the browser that Remotion needs, say so in the first lines of your report instead of building around it.
+Work on the branch `claude/film`. The story and the shots are in `docs/FILM.md`.
+Shots 5 and 9 as lamplit outlines are done, and the owner has rejected that style. The film becomes an ink comic.
+1. **One single picture, 1920x1080, as a PNG under 3 MB in `film/out/ink-1.png`:** the end of shot 5. Tom kneels, Osbert holds the lantern over him, its light stops on the boy, who holds his mother's skirt.
+   - The measure is the ink comic picture the owner puts into your chat. Never commit that picture, the repository is public.
+   - Hard black areas, brush lines that swell and thin out, hatching that follows the form, rough paper white, rain or smoke as scratched lines. Red only once, or not at all.
+   - People are real bodies: weight, hands, folds, faces half in shadow. Flat paper figures are what failed. It helps to build the figures as simple solid forms with one lamp first (distance fields, worked out offline), and to ink that: black where the light does not reach, hatching along the form at the edge of the light, brush lines where forms end.
+   - The care rules of `docs/WORLD.md` hold. The boy is never hurt.
+2. Then stop and show it. No film, no second picture before the owner's yes.
 
 ## PC
 1. Nobody grows any more: one height, and strength that shows in fur, shoulders, scars and eyes.
@@ -134,4 +138,4 @@ If the machine cannot get the browser that Remotion needs, say so in the first l
 4. Head and prey: slow heavy throws of the head, each a little different, and a limp body that follows the jaws late and drags on the ground. A meal in pulls. A body that shows what was done to it, under torn cloth.
 5. The camera and the light in rooms, once the first room is there.
 6. Perkin's lane, `js/lane.js`, by `LANE.md`.
-7. A preview of the new look, on a page of its own. The game's look changes only after the owner's yes.
+7. The new look. The direction is approved (27 December 2026). First the preview on `claude/look` comes closer to the owner's picture, the wolf before all. Then the PC brings that way of drawing into the game with one street, and thread b goes on from there.
