@@ -13,7 +13,7 @@
 
     c.update = function (s, me, dt, follow) {
       const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), sc = C.wolf.scale[p.size], speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull', sprint = WW.still ? 0 : p.sprint || 0; // whoever wants it still gets no pulling back and widening on the run
-      const wantH = lerp(K.manHeight, K.wolfHeight * sc * lerp(1, 0.8, p.low), w), wantD = lerp(K.man, lerp(K.wolf, K.run, sprint) * sc ** 0.35, w) /* only a little further off, or a grown wolf would look no bigger */ * (p.eat ? 0.75 : 1) * (1 - 0.12 * p.charge);
+      const wantH = lerp(K.manHeight, K.wolfHeight * sc * lerp(1, 0.8, p.low), w) + K.peek * lerp(0.6, 1, w) * clamp(p.charge * 3, 0, 1) /* while he gathers it rises a little: over his back you see where he will land. Not for a tap */, wantD = lerp(K.man, lerp(K.wolf, K.run, sprint) * sc ** 0.35, w) /* only a little further off, or a grown wolf would look no bigger */ * (p.eat ? 0.75 : 1) * (1 - 0.12 * p.charge);
       if (!c.ready) { c.x = me.x; c.y = me.y; c.z = me.z; c.h = wantH; c.dist = c.room = wantD; c.ready = true; }
       // Sideways it keeps up; upward it is a little late, so that a jump reads as a jump
       c.x += (me.x - c.x) * e(26); c.y += (me.y - c.y) * e(26); const top = p.state === 'pull' && p.grab ? Math.max(me.z, p.grab.z) : me.z; c.z += (top - c.z) * e(p.ground || wall ? 9 : 6.5); // while he pulls himself up it is over the edge before he is
@@ -23,14 +23,14 @@
         const d = wrap(p.heading - c.yaw); if (Math.abs(d) < 2.2) c.yaw = wrap(c.yaw + d * e(K.follow * clamp(speed / 160, 0.3, 1.3))); if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8);
       }
       const rush = w * sprint; c.fov += (K.fov + K.runFov * rush - c.fov) * e(5);
-      // The point over his head that it looks from is never inside a wall or a roof: it goes the shortest way out, up or back, and returns softly
-      const out = (k, n) => !geo.solid(c.x - cos(c.yaw) * k, c.y - sin(c.yaw) * k, c.z + c.h + n, 7); let [back, rise] = [c.back * exp(-5 * dt), c.rise * exp(-5 * dt)]; if (back < 0.5) back = 0; if (rise < 0.5) rise = 0;
-      if (!out(back, rise)) for (let d = 0; d <= 120; d += 6) { if (out(back + d, rise)) { back += d; break; } if (out(back, rise + d)) { rise += d; break; } } c.back = Math.min(back, 120); c.rise = Math.min(rise, 120);
+      // The point over his head that it looks from is never inside a wall or a roof: it goes the shortest way out, back, up or (with a wall behind him) forward, and returns softly
+      const out = (k, n) => !geo.solid(c.x - cos(c.yaw) * k, c.y - sin(c.yaw) * k, c.z + c.h + n, 7); let [back, rise] = [c.back * exp(-5 * dt), c.rise * exp(-5 * dt)]; if (Math.abs(back) < 0.5) back = 0; if (rise < 0.5) rise = 0;
+      if (!out(back, rise)) for (let d = 0; d <= 120; d += 6) { const way = [[back + d, rise], [back, rise + d], [back - d, rise]].find(([k, n]) => Math.abs(k) <= 120 && n <= 120 && out(k, n)); if (way) { [back, rise] = way; break; } } c.back = back; c.rise = rise;
       const px = c.x - cos(c.yaw) * c.back, pz = c.z + c.h + c.rise, py = c.y - sin(c.yaw) * c.back;
       // Looking up it sinks no lower than just over the ground he stands on. From there it slides in close behind him and only the point it looks at goes on rising
       const far = lerp(c.dist, Math.min(c.dist, K.close * sc ** 0.35), smooth(0.1, K.up, -c.pitch)), sink = (pitch) => Math.max(pitch, -asin(clamp((c.h - 12) / far, 0, 1)));
       const way = (pitch) => [-cos(c.yaw) * cos(pitch), sin(pitch), -sin(c.yaw) * cos(pitch)], bad = (q, d, x, y) => geo.solid(px + x + q[0] * d, py + y + q[2] * d, pz + q[1] * d, 7);
-      const reach = (pitch, x = 0, y = 0) => { const q = way(pitch); for (let d = 12; d <= far; d += 5) if (bad(q, d, x, y)) { let a = d - 5, b = d; for (let i = 0; i < 3; i++) { const m = (a + b) / 2; if (bad(q, m, x, y)) b = m; else a = m; } return Math.max(16, a); } return far; };
+      const reach = (pitch, x = 0, y = 0) => { const q = way(pitch); for (let d = 2; d <= far; d += 5) if (bad(q, d, x, y)) { let a = d - 5, b = d; for (let i = 0; i < 3; i++) { const m = (a + b) / 2; if (bad(q, m, x, y)) b = m; else a = m; } return Math.max(1, a); } return far; }; // with a wall right behind his head it stays at his head, where he is faded out anyway, and not in the wall
       // The same, but no further than he can be seen from: both his sides, with no corner of a roof in front of him
       const side = (q, d, k) => geo.ray(px + q[0] * d, py + q[2] * d, pz + q[1] * d, me.x - sin(c.yaw) * k, me.y + cos(c.yaw) * k, me.z + 14) === 1 || (geo.met && (geo.met.thin || geo.met.kind === 'tree')), wide = p.r + 24 /* the eaves stick out */, sight = (pitch) => { const q = way(pitch); let d = reach(pitch); while (d > 90 && !(side(q, d, wide) && side(q, d, -wide))) d -= 8; return d; };
       // With its back to a wall it goes up a little and looks over your shoulder, never straight down
