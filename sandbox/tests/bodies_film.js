@@ -7,18 +7,18 @@ const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => (x < 0 ? 0 : x > 1 ? 1 :
 
 // ---- Playing a take ----------------------------------------------------------
 /* A take is { secs, parts, opt, start(s), inp(t, s), after(p, t, s), rules }. after writes on the player when the rules are done; with rules: false it is all there is.
- * each(t, p, s) is called once a step, with the body drawn. */
+ * each(t, p, s) is called with the body drawn: once a step, or sub times a step with the place between two steps, as on a fast screen. */
 function play(o, each) {
-  const s = flat(o.parts, o.opt); if (o.start) o.start(s); F.reset();
+  const s = flat(o.parts, o.opt), n = o.sub || 1, was = [0, 0, 0]; if (o.start) o.start(s); F.reset();
   for (let i = 0; i <= o.secs * 60 + 0.5; i++) {
-    const t = i / 60, p = s.player; if (o.rules === false) { s.frame++; s.time += DT; s.fx.length = 0; p.t += DT; } else sim.step(s, o.inp ? o.inp(t, s) : {});
-    if (o.after) o.after(p, t, s); G.clear(); F.player(s, { x: p.x, y: p.y, z: p.z }, DT, 0); if (each) each(t, p, s, () => { for (const q of s.people) if (q.mode !== 'gone') F.person(s, q, { x: q.x, y: q.y, z: q.z }, DT, false, 0); });
+    const t = i / 60, p = s.player; was[0] = p.x; was[1] = p.y; was[2] = p.z; if (o.rules === false) { s.frame++; s.time += DT; s.fx.length = 0; p.t += DT; } else sim.step(s, o.inp ? o.inp(t, s) : {});
+    if (o.after) o.after(p, t, s); for (let j = 1; j <= n; j++) { const q = j / n; G.clear(); F.player(s, { x: lerp(was[0], p.x, q), y: lerp(was[1], p.y, q), z: lerp(was[2], p.z, q) }, DT / n, 0); if (each) each(t + (q - 1) * DT, p, s, () => { for (const q of s.people) if (q.mode !== 'gone') F.person(s, q, { x: q.x, y: q.y, z: q.z }, DT, false, 0); }); }
   }
   return s;
 }
 /* Somebody to bite, on his feet or dead. */
-/* On all fours unless it stands up: stands in for body.js until that does it. */
 const man = (o) => ({ id: 900, group: 'person', kind: 'porter', look: 12, x: 2040, y: 2000, z: 0, r: 10, tall: 66, heading: PI, hp: 10, mode: 'walk', t: 0, speed: 0, ...o }), dead = (o) => man({ hp: 0, mode: 'dead', heading: 1.5, ...o });
+/* On all fours unless it stands up: stands in for body.js until that does it. */
 const fours = (up) => { let low = 1; return (p, t) => { if (p.form !== 'wolf' || p.state === 'climb' || p.state === 'hang' || p.state === 'change') { low = p.low; return; } low = near(low, up && up(t) ? 0 : 1, DT * 5); if (p.stance === undefined || up) p.low = low; }; };
 /* A leap that catches the edge of a wall at x = 2100, and goes over it. hang: seconds it stays hanging, along: and goes sideways. low: a short wall, run at. */
 const PH = ['catch', 'swing', 'kick', 'chest', 'legs'];
@@ -39,15 +39,15 @@ function grab(o) {
     } };
 }
 /* One blow after another, each timed by its own numbers: wind, over, end. */
-const ACT = { claw: [0.07, 0.16, 0.3], claw2: [0.12, 0.22, 0.46], lunge: [0.12, 0.36, 0.62], spin: [0.14, 0.46, 0.74], slam: [0.3, 0.42, 0.8], bite: [0.16, 0.28, 0.5], shake: [0.15, 0.85, 1.1], throw: [0.22, 0.36, 0.62], pounce: [0.05, 0.5, 0.62], drop: [0.1, 0.5, 0.75], back: [0.12, 0.26, 0.5], shred: [0.12, 0.72, 1.0], reap: [0.2, 0.4, 0.75], uproot: [0.24, 0.4, 0.8] };
-const REARS = new Set(['claw', 'spin', 'slam', 'throw', 'shred', 'reap', 'uproot']), GO = { lunge: 330, pounce: 420, claw: 60, bite: 90 };
+const ACT = { claw: [0.07, 0.16, 0.29], claw2: [0.07, 0.16, 0.42], lunge: [0.08, 0.4, 0.6], spin: [0.12, 0.48, 0.72], slam: [0.5, 0.8, 1.1], bite: [0.18, 0.3, 0.6], shake: [0.12, 0.4, 0.5], throw: [0, 0.09, 0.42], pounce: [0.05, 1.5, 1.6], drop: [0.05, 1.5, 1.6], back: [0.1, 0.2, 0.44], shred: [0.08, 0.68, 0.95], reap: [0.22, 0.4, 0.7], uproot: [0.1, 0.95, 1.25] }; // the seconds of js/moves.js
+const REARS = new Set(['slam', 'shred', 'uproot']), GO = { lunge: 330, pounce: 420, slam: 160, claw: 60, bite: 90 }, UP = { spin: 240, slam: 290, pounce: 225, uproot: 460 }; // which stand him up, how fast they carry him and how fast up
 function blows(list, o) {
   const q = o || {}, gap = q.gap === undefined ? 0.35 : q.gap, plan = []; let t0 = 0.4; for (const e of list) { const [k, n] = Array.isArray(e) ? e : [e, 0], T = ACT[k === 'claw' && n === 2 ? 'claw2' : k]; plan.push({ k, n, t0, T }); t0 += T[2] + gap; }
   let rear = 0; return { rules: false, plan, secs: t0 + 0.1, start(s) { s.player.size = q.size || 0; WW.become(s, 'wolf'); if (q.foe) s.people = [q.foe]; }, after(p, t, s) {
-    const a = plan.find((b) => t >= b.t0 - 1e-6 && t < b.t0 + b.T[2]); p.vz = 0; p.ground = true; p.z = 0; p.stance = 0; p.power = 0; p.level = 0; let v = 0;
+    const a = plan.find((b) => !b.done && t >= b.t0 - 1e-6 && t < b.t0 + b.T[2]); p.vz = 0; p.ground = true; p.z = 0; p.stance = 0; p.power = 0; p.level = 0; let v = 0; if (plan[0] && plan[0].k === 'drop' && t < plan[0].t0) { p.z = 150; p.ground = false; }
     if (a) {
       const u = t - a.t0, f = a.T[1]; if (!p.attack || p.attack.on !== a.t0) p.attack = { k: a.k, n: a.n, t: 0, wind: a.T[0], over: f, end: a.T[2], hit: false, id: 0, on: a.t0 }; p.attack.t = u; if (q.foe) p.attack.id = q.foe.id; if (u > a.T[0] * 0.5 && u < f) v = GO[a.k] || 0;
-      if (u < f && (a.k === 'pounce' || a.k === 'drop')) { p.ground = false; if (a.k === 'pounce') { p.z = 500 * u * (f - u); p.vz = 500 * (f - 2 * u); } else { p.z = 150 * (1 - (u * u) / (f * f)); p.vz = (-300 * u) / (f * f); } }
+      const w = u - (a.k === 'uproot' ? a.T[0] : 0), g0 = UP[a.k]; if (g0 && w > 0) { p.vz = g0 - 1000 * w; p.z = g0 * w - 500 * w * w; if (a.k === 'uproot' && u > 0.56) { const y = u - 0.56; p.vz = -320 - 1000 * y; p.z = 105.8 - 320 * y - 500 * y * y; } p.ground = p.z <= 0; p.z = max(0, p.z); if (p.ground) { p.vz = 0; if (a.k === 'pounce') a.done = true; v = 0; } } if (a.k === 'drop') { p.z = max(0, 150 - 500 * u * u); p.ground = p.z === 0; p.vz = p.ground ? 0 : -1000 * u; if (p.ground) p.attack.hit = true; if (p.ground && u > 0.65) a.done = true; } if (a.done) p.attack = null;
     } else { p.attack = null; const b = q.power && plan.find((c) => t < c.t0); if (b && b.t0 - t < q.power) { p.power = 1 - (b.t0 - t) / q.power; p.level = floor(p.power * 3.01); } }
     rear = near(rear, a && REARS.has(a.k) ? 1 : 0, DT * (a ? 14 : 4)); p.rear = rear; p.low = 1 - rear; const o = q.foe; if (o && v && o.x - p.x < 39) v = 0; p.speed = v; p.vx = v; p.x += v * DT; if (q.hold) { p.hold = { id: o.id, t }; o.mode = 'down'; o.x = p.x + 26; o.y = p.y + 34; o.z = p.z + 26; o.heading = -PI / 2; }
   } };
