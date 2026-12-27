@@ -6,6 +6,14 @@
   const WEST = 6200, EAST = 15750, NORTH = 520, QUAY = 10860, WOOD = 5400;
   const BOARD = 300, SQUARES = 400, NX = 41, NY = 31; // the longest board from roof to roof; squares for looking things up
   WW.LAND = { WEST, EAST, NORTH, QUAY, WOOD };
+  /* The village outside the west wall, between the mill and the wood. The ground is level from x0 on, between y0 and y1. ways: its street from the farm down to the chapel, and a lane out to the fields.
+   * cottages: [which way, how far along it, side, step back from it, wide, deep, height of the wall, height of the roof above that, how crooked it stands]. */
+  const VILLAGE = {
+    x0: 5130, y0: 7240, x1: 5860, y1: 9330, x: 5500, y: 8190, r: 1150, wide: [104, 100],
+    ways: [[[5745, 6560], [5738, 7160], [5650, 7640], [5540, 8040], [5500, 8190], [5470, 8440], [5425, 8820], [5440, 9060], [5492, 9165]], [[5500, 8190], [5290, 8235], [5070, 8345]]],
+    cottages: [[0, 885, -1, 18, 186, 124, 88, 88, 0.03], [0, 1130, 1, 16, 150, 108, 74, 80, -0.05], [0, 1250, -1, 22, 168, 116, 79, 84, 0.06], [0, 1375, 1, 24, 176, 114, 72, 82, 0.05], [1, 150, -1, 16, 148, 108, 71, 78, -0.05], [1, 232, 1, 18, 160, 112, 76, 80, 0.06], [0, 1880, 1, 18, 158, 116, 77, 84, -0.04], [0, 2110, -1, 20, 232, 172, 102, 104, 0.02], [0, 2120, 1, 20, 170, 112, 70, 82, 0.06], [0, 2410, -1, 16, 156, 118, 76, 86, -0.06], [0, 2345, 1, 26, 150, 106, 72, 78, 0.03]],
+    home: 7, mill: 0,
+  };
   /* What gets built where. floors: how likely one, two, three... storeys are. */
   const KIND = {
     rich: { floors: [0, 0.1, 0.42, 0.36, 0.12], sty: ['plaster', 'lime', 'ochre', 'rose', 'red', 'stone'], tile: 0.92, wide: [120, 235], deep: [200, 310], jet: 0.8, shop: 0.6, end: 0.6, chimney: 0.85 },
@@ -23,8 +31,8 @@
     const add = (o) => { const p = geo.part(o); w.parts.push(p); return p; }, dress = (k, o) => w.dress.push(Object.assign({ k }, o)), place = (name, x, y, r) => w.places.push({ name, x, y, r });
 
     // ---- The lie of the land: flat in town, hills, a stream and a pond in the wood
-    const streamX = (y) => 3350 + 420 * sin(y / 1300 + 0.6) + 130 * sin(y / 470), POND = { x: 1450, y: 3300, r: 430 }, CLEAR = { x: 1900, y: 7300, r: 620 };
-    const flat = (x, y) => min(smooth(130, 520, abs(x - streamX(y))), smooth(POND.r, POND.r + 420, hypot(x - POND.x, y - POND.y)), 0.25 + 0.75 * smooth(CLEAR.r, CLEAR.r + 500, hypot(x - CLEAR.x, y - CLEAR.y)));
+    const streamX = (y) => 3350 + 420 * sin(y / 1300 + 0.6) + 130 * sin(y / 470), POND = { x: 1450, y: 3300, r: 430 }, CLEAR = { x: 1900, y: 7300, r: 620 }, V = VILLAGE;
+    const flat = (x, y) => min(smooth(130, 520, abs(x - streamX(y))), smooth(POND.r, POND.r + 420, hypot(x - POND.x, y - POND.y)), 0.25 + 0.75 * smooth(CLEAR.r, CLEAR.r + 500, hypot(x - CLEAR.x, y - CLEAR.y)), smooth(0, 380, hypot(max(0, V.x0 - x), max(0, V.y0 - y, y - V.y1))));
     w.fords = [2350, 6890, 9400];
     w.ground = (x, y) => {
       if (y > QUAY) return -100 * (x > WEST ? smooth(QUAY, QUAY + 22, y) : smooth(QUAY, QUAY + 70, y));
@@ -260,10 +268,50 @@
     for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI; add({ kind: 'stone', x: CLEAR.x + cos(a) * 330, y: CLEAR.y + sin(a) * 330, hw: 22, hd: 13, a: a + PI / 2, base: -10, top: w.ground(CLEAR.x + cos(a) * 330, CLEAR.y + sin(a) * 330) + R(90, 130), climb: true }); }
 
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
-    if (WW.dressWood) WW.dressWood(w);
+    if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
     const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return hiding(w);
   };
+
+  // ---- The village outside the walls
+  /* A place `t` along a line of points, `side` to the left of it: [x, y, the way it runs]. */
+  const along = (l, t, side) => { for (let i = 1; ; i++) { const [a, b] = l[i - 1], [c, d] = l[i], L = hypot(c - a, d - b); if (t > L && i < l.length - 1) { t -= L; continue; } const u = (c - a) / L, v = (d - b) / L; return [a + u * t + v * side, b + v * t - u * side, atan2(v, u)]; } };
+  const beside = (l, x, y) => { let q = 1e9; for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1], dx = l[i][0] - a, dy = l[i][1] - b, k = clamp(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy), 0, 1); q = min(q, hypot(x - a - dx * k, y - b - dy * k)); } return q; };
+  /* Comes after the wood, on a finished town and with its own dice, so that nothing else moves: it clears its ground and puts everything on the end of the lists. */
+  function village(w) {
+    const V = VILLAGE, rnd = WW.dice(w.seed * 57 + 3), R = (a, b) => a + (b - a) * rnd(), N = w.streets.nodes, W = w.wood, made = [], add = (o) => { const p = geo.part(o); made.push(p); return p; }, hides = [], dress = (k, o) => w.dress.push(Object.assign({ k }, o));
+    const field = { x: 5000, y: 8790, hw: 128, hd: 400 }, out = (x, y, m) => (x > V.x0 - 40 - m && x < V.x1 + 40 && y > V.y0 - 40 - m && y < V.y1 + m) || (abs(x - field.x) < field.hw + 40 + m && abs(y - field.y) < field.hd + 40 + m) || V.ways.some((l, i) => beside(l, x, y) < V.wide[i] / 2 + 14 + m);
+    w.village = { x: V.x, y: V.y, ways: V.ways, inside: (x, y) => out(x, y, 0), cottages: [] };
+
+    // Nothing of the wood is left standing here
+    const kept = w.hides.map((h) => (h.part === undefined ? null : w.parts[h.part])), WILD = { tree: 1, rock: 1, boulder: 1, log: 1 };
+    w.trees = w.trees.filter((t) => !out(t.x, t.y, t.crown * 0.6)); w.parts = w.parts.filter((p) => !(WILD[p.kind] && out(p.x, p.y, p.kind === 'tree' ? 0 : p.r))); const stand = new Set(w.trees.map((t) => t.x + ',' + t.y)); w.parts = w.parts.filter((p) => p.kind !== 'tree' || stand.has(p.x + ',' + p.y));
+    w.hides.forEach((h, i) => { if (kept[i]) h.part = w.parts.indexOf(kept[i]); }); w.hides = w.hides.filter((h) => !(/bush|fern/.test(h.kind) && out(h.x, h.y, h.r))); if (W) { W.ferns = W.ferns.filter((f) => !out(f[0], f[1], f[2])); W.burrows = W.burrows.filter((b) => !out(b[0], b[1], 60)); W.logs = W.logs.filter((l) => !out(l.x, l.y, hypot(l.hw, l.hd))); }
+
+    // The street, which leaves the west road at the farm, and the lane to the fields
+    const from = N.findIndex((n) => n.x === 5650 && n.y === 6080), at = new Map(); V.ways.forEach((l, k) => { let last = k ? undefined : from; for (const [x, y] of l) { const q = x + ',' + y; if (!at.has(q)) at.set(q, N.push({ x, y }) - 1); const n = at.get(q); if (last !== undefined) w.streets.edges.push({ a: last, b: n, w: V.wide[k], name: k ? 'the field lane' : 'the village street', village: true }); last = n; } });
+
+    // Cottages: one room of mud and sticks under old thatch, and none of them straight
+    const cottage = ([way, t, side, gap, wide, deep, eave, rise, turn]) => {
+      const [x, y, run] = along(V.ways[way], t, side * (V.wide[way] / 2 + gap + deep / 2)), o = run + (side * PI) / 2 + turn, ox = cos(o), oy = sin(o), a = atan2(-ox, oy), hw = wide / 2, hd = deep / 2, h = w.houses.length, d = R(-0.16, 0.16) * wide, fx = x + ox * hd - oy * d, fy = y + oy * hd + ox * d;
+      const solid = add({ kind: 'house', h, x, y, a, hw, hd, top: eave, roof: 'gable', rise, climb: true, level: 0 }), q = { h, x, y, a, hw, hd, c: cos(a), s: sin(a), r: hypot(hw, hd), end: false, floors: 1, g: eave, fh: 80, eave, rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: eave, cut: 0 }], sty: 'mud', tile: false, door: [fx + ox * 16, fy + oy * 16], doorT: -d, out: [ox, oy], front: 0, wide, deep, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: rnd(), seed: (rnd() * 1e6) | 0, solid: [solid], gallery: false, hid: [0, 0, 0, 0], village: true };
+      w.houses.push(q); w.village.cottages.push(h); return q;
+    };
+    const C = V.cottages.map(cottage), back = (h, u, o) => [h.x - h.out[0] * (h.deep / 2 + o) - h.out[1] * u, h.y - h.out[1] * (h.deep / 2 + o) + h.out[0] * u]; w.village.home = C[V.home].h; C[V.home].home = true; C[V.mill].mill = true;
+    { const h = C[V.home]; w.spots.home = { x: h.door[0] + h.out[0] * 32, y: h.door[1] + h.out[1] * 32, a: atan2(h.out[1], h.out[0]) }; w.spots.village = { x: V.x, y: V.y }; }
+
+    // The well on the green, the chapel with its graves, and what stands about between the cottages
+    const [wx, wy] = along(V.ways[0], 1700, 118); add({ kind: 'well', x: wx, y: wy, hw: 26, round: true, top: 32, low: true });
+    { const x = 5662, y = 9172; add({ kind: 'chapel', x, y, hw: 112, hd: 58, a: 0.02, top: 118, roof: 'gable', rise: 78, climb: true }); add({ kind: 'bellcote', x: x - 88, y: y - 2, hw: 10, hd: 17, a: 0.02, base: 168, top: 236, roof: 'gable', rise: 14, climb: true }); for (let i = 0; i < 9; i++) add({ kind: 'grave', x: x - 96 + i * 26 + R(-7, 7), y: y + (i % 2 ? 104 : -100) + R(-12, 12), hw: 9, hd: 3, a: PI / 2 + R(-0.25, 0.25), top: R(16, 26), low: true }); }
+    const rail = (x, y, hw, a) => add({ kind: 'fence', x, y, a, hw, hd: 3, top: 38, low: true });
+    for (const [i, u, o, hw, hd] of [[2, 6, 74, 78, 56], [9, -4, 72, 74, 54]]) { const h = C[i], [x, y] = back(h, u, o), c = h.c, s = h.s; for (const k of [-1, 1]) rail(x + c * hw * k, y + s * hw * k, hd, h.a + PI / 2); rail(x + s * hd, y - c * hd, hw, h.a); rail(x - s * hd - c * 30, y + c * hd - s * 30, hw - 30, h.a); dress('mire', { x, y, a: h.a, hw: hw - 4, hd: hd - 4 }); add({ kind: 'shed', x: x + s * (hd - 24) + c * (hw - 42), y: y - c * (hd - 24) + s * (hw - 42), a: h.a + PI, hw: 32, hd: 18, top: 34, roof: 'lean', rise: 14, climb: true }); } // two pens, open at one corner
+    for (const i of [4, 5, 8]) { const h = C[i], [x, y] = back(h, (i % 2 ? 1 : -1) * h.wide * 0.18, 17); add({ kind: 'logs', x, y, a: h.a, hw: 34, hd: 14, top: 28, low: true }); }
+    for (const [i, u] of [[10, -20], [6, -30], [0, 36]]) { const h = C[i], [x, y] = back(h, u, 44), p = add({ kind: 'hay', x, y, a: h.a, hw: 40, hd: 32, top: R(44, 52), soft: true, low: true, old: true }); hides.push([p, { x, y, r: 54, kind: 'hay' }]); }
+    for (const [x, y, h, crown] of [[5212, 8036, 128, 66], [5752, 8330, 140, 70], [5298, 9138, 120, 62]]) { add({ kind: 'tree', x, y, hw: 9, round: true, base: -20, top: h, climb: true }); w.trees.push({ x, y, r: 9, h, crown, kind: 'fruit', z: 0 }); }
+    dress('field', { ...field, a: 0, n: 15, m: 3, poor: true }); dress('field', { x: 6032, y: 7820, hw: 86, hd: 470, a: 0, n: 18, m: 1, poor: true });
+    w.parts.push(...made); for (const [p, h] of hides) { h.part = w.parts.indexOf(p); w.hides.push(h); }
+    for (const [i, r] of [[V.mill, 230], [6, 220]]) { const h = C[i]; w.lamps.push({ x: h.door[0] + h.out[1] * 30, y: h.door[1] - h.out[0] * 30, z: 60, r }); } w.places.unshift({ name: 'by the chapel', x: 5640, y: 9170, r: 260 }); w.places.push({ name: 'in the village', x: V.x, y: V.y, r: V.r });
+  }
 
   // ---- Places to hide a body, near where people walk
   /* The next one is at most `alley` away along an alley and `wide` along any other street, and two stand at least `apart`. */
@@ -274,7 +322,7 @@
   function hiding(w) {
     const rnd = WW.dice(w.seed * 131 + 29), N = w.streets.nodes, at = N.map(() => []), marks = [], cells = new Map(), key = (x, y) => ((x / 400) | 0) * 100 + ((y / 400) | 0);
     for (const e of w.streets.edges) { // the streets inside the walls, with a mark every 60 along each
-      if (/wood|west road|the bridge/.test(e.name)) continue; const a = N[e.a], b = N[e.b], L = hypot(b.x - a.x, b.y - a.y), q = { a: e.a, b: e.b, w: e.w, x: a.x, y: a.y, L, c: (b.x - a.x) / L, s: (b.y - a.y) / L, alley: e.w < 100, m: [] }; at[e.a].push(q); at[e.b].push(q);
+      if (e.village || /wood|west road|the bridge/.test(e.name)) continue; const a = N[e.a], b = N[e.b], L = hypot(b.x - a.x, b.y - a.y), q = { a: e.a, b: e.b, w: e.w, x: a.x, y: a.y, L, c: (b.x - a.x) / L, s: (b.y - a.y) / L, alley: e.w < 100, m: [] }; at[e.a].push(q); at[e.b].push(q);
       for (let t = 0; t <= L; t += 60) { const m = { q, t, x: a.x + q.c * t, y: a.y + q.s * t, near: false, n: 0 }; q.m.push(m); marks.push(m); } for (let i = ((min(a.x, b.x) / 400) | 0) - 1; i <= ((max(a.x, b.x) / 400) | 0) + 1; i++) for (let j = ((min(a.y, b.y) / 400) | 0) - 1; j <= ((max(a.y, b.y) / 400) | 0) + 1; j++) { const k = i * 100 + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(q); }
     }
     /* The nearest street: t along it, d from its middle, off from its edge. */
@@ -284,7 +332,7 @@
     /* Every mark that has a place near enough in o, from the middle of the street it is reached from and round the corners. */
     const spread = (o, f) => { const best = new Map(), see = (m, d) => { if (d <= (m.q.alley ? REACH.alley : REACH.wide)) f(m); }, go = (n, d) => { if (d > REACH.wide || best.get(n) <= d) return; best.set(n, d); for (const q of at[n]) { const fwd = q.a === n; for (const m of q.m) see(m, d + (fwd ? m.t : q.L - m.t)); go(fwd ? q.b : q.a, d + q.L); } }; for (const m of o.q.m) see(m, abs(m.t - o.t) + o.d); go(o.q.a, o.d + o.t); go(o.q.b, o.d + o.q.L - o.t); };
     let stamp = 0; const gain = (o) => { let n = 0; stamp++; spread(o, (m) => { if (m.n !== stamp) { m.n = stamp; if (!m.near) n += m.q.alley ? 1 : 0.4; } }); return n; }, serve = (o) => spread(o, (m) => { m.near = true; });
-    const dress = w.dress.filter((d) => d.k === 'garden' || d.k === 'hides' || d.k === 'poles'), spots = Object.values(w.spots), front = w.houses.filter((h) => h.y < QUAY), old = w.hides.filter((h) => h.x > WEST && h.y < QUAY);
+    const dress = w.dress.filter((d) => d.k === 'garden' || d.k === 'hides' || d.k === 'poles'), spots = Object.values(w.spots), front = w.houses.filter((h) => h.y < QUAY && !h.village), old = w.hides.filter((h) => h.x > WEST && h.y < QUAY);
     /* Room for it, and doors, lamps, streets and the way past left alone. */
     const fits = (o, K) => {
       const c = cos(o.a), s = sin(o.a), P = (u, v) => [o.x + u * c - v * s, o.y + u * s + v * c], open = (u, v, r) => geo.clear(...P(u, v), r, 0, 70); if (o.x < WEST + 90 || o.x > EAST - 90 || o.y < NORTH + 90 || o.y > QUAY - 190 || !open(0, 0, K.hd - 1) || [-55, 0, 55].some((u) => !open(u, -K.hd - 29, K.flat ? 20 : 27))) return false; // room in front for the biggest wolf to walk past with somebody behind him
@@ -342,7 +390,7 @@
       const get = rows.map(() => []), up = rows.map(() => []); rows.forEach((r, i) => { for (const l of r.l) if (stand(r.p, l.f, l, l.z) || (i && get[i - 1].some((q) => near(q, l, rows[i - 1].off - r.off)))) get[i].push(l); });
       for (let i = rows.length - 1; i >= 0; i--) up[i] = get[i].filter((l) => last(rows[i], l) || (i < rows.length - 1 && up[i + 1].some((q) => near(l, q, rows[i].off - rows[i + 1].off)))); let n = 0; rows.forEach((r, i) => { for (const l of up[i]) { (r.p.ledges = r.p.ledges || []).push(l); n++; } }); return n;
     };
-    const bars = new Set(); for (const h of [...w.houses, ...w.wings]) { h.held = [0, 0, 0, 0]; for (let k = 0; k < 4; k++) { // k counts the walls as the drawing does; the side of the part is k ^ 2
+    const bars = new Set(); for (const h of [...w.houses, ...w.wings]) { h.held = [0, 0, 0, 0]; if (h.village) continue; /* low enough to jump up to */ for (let k = 0; k < 4; k++) { // k counts the walls as the drawing does; the side of the part is k ^ 2
       const f = k ^ 2, end = k > 1 && h.roof === 'gable', top = h.solid[h.solid.length - 1], front = k === h.front, zs = []; for (let i = front && h.gallery ? 2 : 1; i < h.floors; i++) zs.push(h.g + (i - 1) * h.fh + 3); if (end || h.floors === 1) zs.push(h.eave - 6);
       const rows = zs.map((z) => { const p = h.solid.find((q) => q.base < z - 2 && q.top >= z), tilt = h.lean && h.front >= 0 ? h.lean * z : 0, [u, v] = geo.local(h, p.x, p.y); return { p, off: f < 2 ? v : u, l: open(p, f, z, 5 + (front ? tilt : 0)) }; });
       h.held[k] = keep(rows, (r, l) => { for (let i = 0; i < 9; i++) { const t = lerp(l.a, l.b, i / 8), z = end ? geo.topAt(top, 0, clamp(t + r.off - (f < 2 ? geo.local(h, top.x, top.y)[1] : 0), -top.hd, top.hd)) : h.eave; if (z - l.z <= NEXT && geo.clear(...spot(r.p, f, t, l.out + ROOM + 1), ROOM, z - 46, 40)) return true; } return false; }) ? 1 : 0; }
