@@ -56,7 +56,7 @@
     const F = L.feet, p = s.player, geo = WW.geo && WW.geo.world ? WW.geo : null; let n = 0;
     for (const l of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (l) for (let i = 0; i < l.length; i++) {
       const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || o.mode === 'gone' || o.mode === 'in' || o.sunk) continue;
-      const x = o.px + (o.x - o.px) * a, y = o.py + (o.y - o.py) * a, z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a, f = geo ? geo.floorAt(x, y, z) : 0, k = 1 - Math.max(0, z - f) / LIFT; if (k <= 0) continue;
+      const x = o.px + (o.x - o.px) * a, y = o.py + (o.y - o.py) * a, z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a, g = geo ? geo.world.ground(x, y) : 0, f = geo && z > g + 1 ? geo.floorAt(x, y, z) : g, k = 1 - Math.max(0, z - f) / LIFT; if (k <= 0) continue; // most stand on the bare ground: only for the others it is worth asking what is below
       const flat = o.mode === 'dead' || o.mode === 'down', q = F[n] || (F[n] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); n++; q.x = x; q.y = y; q.z = f; q.r = (o.r || 10) * (flat ? 2.6 : 2.1) + 3; q.k = (flat ? 0.36 : 0.46) * k * Math.min(1, (REACH - d) / 350);
     }
     F.length = n;

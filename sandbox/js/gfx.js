@@ -135,10 +135,12 @@
       vec3 F = normalize(vN), N = F, c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #ifdef PLAIN
         c *= .96; if (vM.y == 9) c = mix(c, uFog.rgb * .8, .45); vec2 q = open(vP, N.xz * 14.);
-        float nl = max(dot(N, S), 0.), s = q.y; vec3 f = (uSF * vec4(vP + N * (1.15 - nl) * uRim.w * 2.6, 1.)).xyz; vec2 g = abs(f.xy - .5); float k = max(g.x, g.y);
-        if (k < .495) s = mix(textureLod(uShadowFar, f, 0.), q.y, smoothstep(.42, .49, k)); // the wide map reaches further than this program begins: with only the guess, shadows would end in a straight line and jump as you run
-        vec3 L = above(N.y) * q.x + uSunC.rgb * nl * .92 * s; float h = 0.; if (vM.x > 3 && vM.x < 7) { h = max(dot(N, normalize(S + V)), 0.); h *= h; h *= h; h *= h; h *= h * h * .16 * s; } // roofs and paving shine near you, so here too
-        o = show(air(pale(c) * L + uSunC.rgb * h + vC.rgb * em, vP, -V, d));
+        float nl = dot(N, S); vec3 L = above(N.y) * q.x, R = vec3(0.);
+        if (nl > 0.) { // the wide shadow map reaches further than this program begins: with only the guess, shadows would end in a straight line and jump as you run
+          vec3 f = (uSF * vec4(vP + N * (1.15 - nl) * uRim.w * 2.6, 1.)).xyz; vec2 g = abs(f.xy - .5); float s = q.y, k = max(g.x, g.y); if (k < .495) s = mix(textureLod(uShadowFar, f, 0.), s, smoothstep(.42, .49, k)); L += uSunC.rgb * nl * .92 * s;
+          if (vM.x > 3 && vM.x < 7) { float h = max(dot(N, normalize(S + V)), 0.); h *= h; h *= h; h *= h; R = uSunC.rgb * (h * h * h * .16 * s); } // roofs and paving shine near you, so here too
+        }
+        o = show(air(pale(c) * L + R + vC.rgb * em, vP, -V, d));
       #else
         vec4 x = texture(uTex, vec3(vT, float(vM.x))); float spec = 0.;
         #if BUMP
