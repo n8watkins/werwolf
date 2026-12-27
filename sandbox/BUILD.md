@@ -5,6 +5,7 @@ Third-person browser game. You are a werewolf in a walled quarter of London in 1
 ## Two places, no collisions
 The PC builds the player. The cloud builds the world around the player.
 Every file has one owner, and nobody edits a file they do not own: write down what you need changed and where, and the coordinator passes it on.
+`ROUND.md` says who owns what and who builds what in the round that is going on now. Where it differs from the table below, `ROUND.md` wins.
 
 | Owner | Files |
 |---|---|
