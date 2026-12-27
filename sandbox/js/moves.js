@@ -37,7 +37,7 @@
     whip: 0.18, more: 1.5, rip: 0.72,  // one whip of the shaking, how much longer holding the button keeps it going, and the part of a chomp after which he rips
     tap: 0.18, ask: 0.25, lies: 66,    // E held this long drags instead of eating; a press of E is remembered this long; how near somebody lies
     leg: 38, haul: 300, turned: 2.1, loose: 4.5, // the length of a leg, how fast a body is pulled at most, how far round to the side the head drags, and how long until a living guard kicks himself free
-    mark: 64, tuck: 90, hidden: 40,    // dragged this far he leaves a small mark; how fast he is pushed into a hiding place; and the points for it
+    mark: 64, beside: 70, sling: 300, hidden: 40, // dragged this far he leaves a small mark; how near a hiding place is near enough, how fast he is slung in, and the points for it
     chain: 0.7, aside: 0.55, again: 0.35, // a combo stays open; a finisher after a side hop; a lunge back in after a hop back
     top: 800,                          // nothing carries him faster
     hopped: 0.08,                      // a hop gets this far before a blow can come out of it
@@ -376,9 +376,9 @@
   /* Pulling him along. The living pull against it and cry out, and one that is stuck somewhere holds the wolf back. */
   function dragging(s, inp) {
     const p = s.player, d = p.drag, o = byId(s, d.id); if (!o || !o.dragged || o.mode === 'gone') { p.drag = null; return; } const live = o.hp > 0, g = o.group === 'guard'; d.t += DT; d.air = p.ground ? 0 : d.air + DT;
-    if (!inp.use || p.buffer > 0 || p.state !== 'free' || d.air > 0.12 || d.tight > 45 || p.form !== 'wolf' || p.rage || p.stun > 0 || (live && g && d.t > N.loose)) { letgo(s); return; } if (d.t > 0.8) p.learnt.drag = 1;
+    const made = p.state !== 'free' || d.air > 0.25 || p.form !== 'wolf' || p.rage || p.stun > 0; if (made || !inp.use || p.buffer > 0 || d.tight > 45 || (live && g && d.t > N.loose)) { letgo(s, !made && !inp.use); return; } if (d.t > 0.8) p.learnt.drag = 1;
     const b = d.bend[0] || o, off = p.vx * (b.x - p.x) + p.vy * (b.y - p.y) < 0; slow(p, F.drag * (g ? 0.88 : 1) * (live ? 0.82 + 0.18 * sin(d.t * 8.5) : 1) * (off ? clamp(1.5 - d.tight / 10, 0, 1) : 1));
-    reach(p, d, o); trail(p, d, o); o.kx = o.ky = 0; o.speed = 0;
+    reach(p, d, o); trail(p, d, o); o.kx = o.ky = 0; o.speed = 0; o.t = min(o.t, 20); // the dead are cleared away after a while, but not out of his jaws
     if (live) { o.mode = 'down'; o.t = 0; o.stagger = 0.8; o.aware = 0; if ((d.cry -= DT) <= 0) { d.n++; d.cry = 1 + 0.6 * ((d.n * 0.618) % 1); noise(s, o.x, o.y, g ? 380 : 460, g ? 'fight' : 'scream', g ? 'player' : o.id); emit(s, 'scream', { x: o.x, y: o.y, z: o.z + 10, id: o.id }); } }
     if (d.gone > d.mark) { d.n++; d.mark = d.gone + N.mark * (0.7 + 0.6 * ((d.n * 0.618) % 1)); s.stains.push({ x: o.x, y: o.y, z: o.z, r: 4 + (d.n % 3), t: 30, a: 0.35 }); } // a small faint mark now and then
   }
@@ -390,20 +390,29 @@
     if (k > 0) { const q = geo.push(o.x + ((n.x - o.x) / long) * k, o.y + ((n.y - o.y) / long) * k, o.r, o.z, 24), dx = q.x - o.x, dy = q.y - o.y, f = min(1, (N.top * DT) / (hypot(dx, dy) || 1)); o.x += dx * f; o.y += dy * f; } d.tight = max(0, hypot(n.x - o.x, n.y - o.y) + rest - d.rope); d.gone += hypot(o.x - x0, o.y - y0);
     const z = geo.floorAt(o.x, o.y, o.z), a = atan2(o.y - g.y, o.x - g.x); if (o.z > z + 1) { d.fall += G * DT; o.z = max(z, o.z - d.fall * DT); } else { d.fall = 0; o.z = min(z, o.z + 240 * DT); } if (hypot(o.x - g.x, o.y - g.y) > 8) o.heading = wrap(o.heading + clamp(wrap(a - o.heading), -9 * DT, 9 * DT)); // his head away from the wolf
   }
-  function letgo(s) {
-    const p = s.player, d = p.drag; if (!d) return; p.drag = null; const o = byId(s, d.id); if (!o) return; o.held = o.dragged = 0; o.grip = null; if (o.hp > 0) { o.mode = 'down'; o.t = 0; o.stagger = 0.9; } emit(s, 'letgo', { x: o.x, y: o.y, z: o.z, id: o.id }); if (o.hp <= 0) hide(s, o);
+  /* own: he opened his jaws by himself, and was not made to. */
+  function letgo(s, own) {
+    const p = s.player, d = p.drag; if (!d) return; p.drag = null; const o = byId(s, d.id); if (!o) return; o.held = o.dragged = 0; o.grip = null; if (o.hp > 0) { o.mode = 'down'; o.t = 0; o.stagger = 0.9; } const h = o.hp <= 0 && cover(o, own ? N.beside : 0); emit(s, 'letgo', { x: o.x, y: o.y, z: o.z, id: o.id, hidden: !!h }); if (h) hide(s, o, h, own);
   }
-  /* A place where nobody looks. A hay cart is none: it drives away. */
-  const cover = (o, more) => geo.world.hides.find((h) => !h.cart && hypot(h.x - o.x, h.y - o.y) < h.r + more && abs((o.z || 0) - geo.world.ground(h.x, h.y)) < 60);
-  /* Let go of in there he is pushed right in, and nobody will find him. Paid for once. */
-  function hide(s, o) { const p = s.player, h = cover(o, 0); if (!h) return; o.stash = 1; p.tuck = { id: o.id, x: h.x, y: h.y, r: h.r * 0.25 }; if (!o.hid) { o.hid = 1; WW.points(s, 'hidden', N.hidden, o.x, o.y, o.z + 50, 'Well hidden'); } }
-  function tucking(s, k) { const p = s.player, o = byId(s, k.id), d = o ? hypot(k.x - o.x, k.y - o.y) - k.r : 0; if (!o || !o.stash || d < 0.5) { p.tuck = null; return; } const v = min(d, N.tuck * DT) / (d + k.r); o.x += (k.x - o.x) * v; o.y += (k.y - o.y) * v; }
+  /* The nearest place where nobody looks. A hay cart is none: it drives away. */
+  function cover(o, more) {
+    let b = null, bd = more; for (const h of geo.world.hides) { if (h.cart || abs(h.x - o.x) > h.r + more || abs(h.y - o.y) > h.r + more) continue; const d = hypot(h.x - o.x, h.y - o.y) - h.r, z = geo.world.ground(h.x, h.y); if (d < bd && abs((o.z || 0) - z) < 60 && geo.sees(o.x, o.y, z + 75, h.x, h.y, z + 75)) { bd = d; b = h; } } return b;
+  }
+  /* In there, or close beside it, he slings him right in with a jerk of the head, and nobody will find him. Hay is thick: once he lies in it (sunk) nothing of him is to be seen. Paid for once. */
+  function hide(s, o, h, own) {
+    const p = s.player, dx = h.x - o.x, dy = h.y - o.y, d = hypot(dx, dy) || 1, k = max(0, d - h.r * 0.25) / d, x = o.x + dx * k, y = o.y + dy * k, z = o.z || 0; o.stash = 1; p.tuck = { id: o.id, t: 0, secs: clamp((d * k) / N.sling, 0.12, 0.45), from: [o.x, o.y, z], to: [x, y, h.kind === 'hay' ? geo.world.ground(x, y) : geo.floorAt(x, y, z + 20)], up: min(46, d * k * 0.5), hay: h.kind === 'hay' ? 1 : 0 };
+    if (own && d * k > 20 && !p.attack) start(s, 'throw', { hit: true, id: o.id }); if (!o.hid) { o.hid = 1; WW.points(s, 'hidden', N.hidden, x, y, z + 60, 'Well hidden'); }
+  }
+  function tucking(s, k) {
+    const p = s.player, o = byId(s, k.id); if (!o || !o.stash) { p.tuck = null; return; } k.t = min(1, k.t + DT / k.secs); const [x, y, z] = k.from, [X, Y, Z] = k.to, t = k.t; o.x = x + (X - x) * t; o.y = y + (Y - y) * t; o.z = z + (Z - z) * t + k.up * 4 * t * (1 - t);
+    if (p.attack && p.attack.k === 'throw') p.heading = wrap(p.heading + clamp(wrap(atan2(Y - p.y, X - p.x) - p.heading), -14 * DT, 14 * DT)); if (t === 1) { o.z = Z; if (k.hay) o.sunk = 1; p.tuck = null; }
+  }
 
   // ---- What to press now --------------------------------------------------------
-  const tip = (key, text, act) => ({ key, text, act }), TIP = { dodge: tip('Q', 'Q to dodge', 'dodge'), toss: tip('Click', 'Click to throw, E to eat', 'attack'), held: tip('Click', 'Click to shake, move to throw', 'attack'), eat: tip('E', 'E to eat', 'use'), chomped: tip('E', 'E to eat him', 'use'), take: tip('E', 'E to grab him', 'use'), shake: tip('Hold', 'Hold the bite: shake him', 'heavy'), drag: tip('Hold E', 'Hold E: drag him', 'drag'), let: tip('E', 'Let go of E to drop him', 'drag'), cover: tip('E', 'Let go of E: hidden here', 'drag'), finish: tip('Right click', 'Right click to finish him', 'heavy'), breaks: tip('Right click', 'Right click bites through', 'heavy'), drop: tip('Click', 'Click to drop on him', 'attack'), claw: tip('Click', 'Click to claw', 'attack'), wolf: tip('T', 'T to become the wolf', 'change'), up: tip('Run at a wall', 'Run at a wall to climb away', 'run'),
-    charge: [tip('Hold', 'Keep holding', 'attack'), tip('Let go', 'Let go to lunge', 'attack'), tip('Let go', 'Let go to spin', 'attack'), tip('Let go', 'Let go to slam', 'attack')], into: { hay: tip('E', 'Hide him in the hay', 'drag'), bush: tip('E', 'Hide him in the bushes', 'drag'), reeds: tip('E', 'Hide him in the reeds', 'drag') } };
+  const tip = (key, text, act) => ({ key, text, act }), TIP = { dodge: tip('Q', 'Q to dodge', 'dodge'), toss: tip('Click', 'Click to throw, E to eat', 'attack'), held: tip('Click', 'Click to shake, move to throw', 'attack'), eat: tip('E', 'E to eat', 'use'), chomped: tip('E', 'E to eat him', 'use'), take: tip('E', 'E to grab him', 'use'), shake: tip('Hold Right click', 'Hold the bite: shake him', 'heavy'), drag: tip('Hold E', 'Hold E: drag him', 'drag'), let: tip('Let go', 'Let go to drop him', 'drag'), cover: tip('Let go', 'Let go: hidden here', 'drag'), finish: tip('Right click', 'Right click to finish him', 'heavy'), breaks: tip('Right click', 'Right click bites through', 'heavy'), drop: tip('Click', 'Click to drop on him', 'attack'), claw: tip('Click', 'Click to claw', 'attack'), wolf: tip('T', 'T to become the wolf', 'change'), up: tip('Run at a wall', 'Run at a wall to climb away', 'run'),
+    charge: [tip('Hold', 'Keep holding', 'attack'), tip('Let go', 'Let go to lunge', 'attack'), tip('Let go', 'Let go to spin', 'attack'), tip('Let go', 'Let go to slam', 'attack')], into: { hay: tip('', 'Hide him in the hay', 'drag'), bush: tip('', 'Hide him in the bushes', 'drag'), reeds: tip('', 'Hide him in the reeds', 'drag'), fern: tip('', 'Hide him in the ferns', 'drag') } };
   /* What there is to say with somebody by the leg: where he could be hidden, and, the first time, how to let go. */
-  function dragTip(s, p) { const o = byId(s, p.drag.id), dead = o && o.hp <= 0, h = dead && cover(o, 380); return !h ? (p.learnt.drag ? null : TIP.let) : hypot(h.x - o.x, h.y - o.y) < h.r ? TIP.cover : TIP.into[h.kind] || TIP.into.hay; }
+  function dragTip(s, p) { const o = byId(s, p.drag.id), dead = o && o.hp <= 0, h = dead && cover(o, 380); return !h ? (p.learnt.drag ? null : TIP.let) : hypot(h.x - o.x, h.y - o.y) < h.r + N.beside ? TIP.cover : TIP.into[h.kind] || TIP.into.bush; }
   function teach(s, inp) {
     const p = s.player, wolf = p.form === 'wolf'; s.tip = null; s.mark = 0; if (s.over || p.state === 'change' || p.eat) return; let foe = 0;
     for (const l of [s.guards, s.bosses]) for (const o of l) { if (o.hp <= 0 || abs(o.x - p.x) > 700 || abs(o.y - p.y) > 700) continue; const d = hypot(o.x - p.x, o.y - p.y); if (guardHot(o)) foe++; if (o.wind > 0 && o.wind < 0.6 && (o.mode === 'attack' || o.mode === 'strike') && d < (o.move === 'shot' ? 700 : o.move === 'stone' ? 0 : 150 + o.r) && abs((o.z || 0) - p.z) < (o.move === 'shot' ? 900 : 80)) { s.tip = TIP.dodge; } }
