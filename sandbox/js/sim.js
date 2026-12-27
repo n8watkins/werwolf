@@ -3,7 +3,7 @@
 (function (root) {
   const WW = (root.WW = root.WW || {}), C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, dist } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, exp } = Math;
   WW.mod = WW.mod || {};
-  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals'], VERSION = 14;
+  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals'], VERSION = 15;
   const emit = (s, k, o) => { s.fx.push(Object.assign({ k }, o)); };
 
   function newGame(seed, opt) {

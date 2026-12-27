@@ -20,7 +20,7 @@
       c.h += (wantH - c.h) * e(3); c.dist += (wantD - c.dist) * e(2.2);
       c.quiet += dt;
       if (follow && c.quiet > 0.9 && speed > 40 && !wall) { // swings in behind, unless you are coming toward it
-        const d = wrap(p.heading - c.yaw); if (Math.abs(d) < 2.2) c.yaw = wrap(c.yaw + d * e(K.follow * clamp(speed / 160, 0.3, 1.3))); if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8);
+        const d = wrap((p.glide ? Math.atan2(p.vy, p.vx) : p.heading) - c.yaw); if (Math.abs(d) < 2.2) c.yaw = wrap(c.yaw + d * e(K.follow * clamp(speed / 160, 0.3, 1.3) * (p.glide ? 0.5 : 1))); // sliding round a corner he is seen a little from the side: it goes the way he goes, not the way he looks if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8);
       }
       const rush = w * sprint; c.fov += (K.fov + K.runFov * rush - c.fov) * e(5);
       // The point over his head that it looks from is never inside a wall or a roof: it goes the shortest way out, back, up or (with a wall behind him) forward, and returns softly
