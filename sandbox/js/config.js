@@ -3,19 +3,24 @@
   const WW = (root.WW = root.WW || {});
   WW.CONFIG = {
     night: { length: 420, warn: 60 },
-    man: { r: 10, tall: 68, walk: 112, run: 215, accel: 1500, stop: 1900, turn: 14, hp: 60 },
+    man: { r: 10, tall: 68, walk: 112, run: 215, tired: 165, accel: 1500, stop: 1900, turn: 14, hp: 60 },
     wolf: {
       r: 17, tall: 80, low: 46,            // upright, and on all fours
-      walk: 130, trot: 225, run: 460,      // upright, on all fours, and flat out with Shift
+      walk: 130, trot: 225, run: 460, tired: 320, // upright, on all fours, flat out with Shift, and what is left of that when he is out of breath
       accel: 1150, push: 1500, burst: 2600, // building speed, the first push off from standing, and off the hind legs into a sprint
       coast: 900, brake: 1450,             // letting go, and sitting down into a stop
       turn: 11, turnRun: 2.7,              // radians a second at a walk or trot, and flat out
-      side: 150, circle: 300, notice: 420, // stepping sideways round a foe, how near he must be for that, and from where he is watched
+      side: 200, circle: 180, face: 300, notice: 420, // stepping sideways round a foe, how near he must be for that, from where a standing wolf turns to him, and from where he is watched
       stand: 4.5, bump: 0.7,               // how fast it gets up or down (1 = a second), and the speed kept after running somebody over
       hp: [100, 130, 165, 215], scale: [1, 1.18, 1.36, 1.55], grow: [0, 2, 6, 14], // four sizes, by growth points: a person or a guard eaten is two
     },
     stamina: { max: 100, run: 11, burst: 4, runMan: 13, climb: 6, leap: 38, dodge: 18, chain: 8, back: 26, wait: 0.55, tired: 22 },
-    jump: { gravity: 1000, hop: 330, high: 760, manHop: 235, manHigh: 330, charge: 0.75, tap: 0.13, coyote: 0.11, air: 520, ahead: [230, 340], help: 0.3 }, // ahead: how far forward a charged leap from standing goes; help: from this charge on it bends toward an edge
+    jump: { gravity: 1000, hop: 330, high: 760, manHop: 235, manHigh: 330, charge: 0.75, tap: 0.13, air: 520,
+      early: 0.15, coyote: 0.15,           // seconds: a press this long before he lands counts, and one this long after he ran off an edge
+      ahead: [150, 340], manAhead: [110, 180], // how fast a leap from standing goes forward, a tap and a full charge
+      swing: 0.6,                          // radians: how far beside his run the stick can point a leap
+      help: 0.3, drop: 120,                // from this charge on a leap bends toward an edge, and how far below his feet that edge may be
+    },
     climb: {
       up: 140, side: 90, down: 190, claw: 0.32, // speeds in a wall, and the time one claw takes
       step: 62, manStep: 40,               // climbed over straight from the ground: fences, carts
@@ -26,7 +31,7 @@
       leap: 0.8, man: 1.2, pull: 0.8,      // a running leap carries him over quicker, a man is slower; pull is the length of the whole
       speed: 840,                          // nothing on an edge moves faster than this
     },
-    hop: { time: 0.26, rest: 0.07, speed: 500, high: 9, safe: 0.24, chain: 0.5 }, // a quick hop: in the air, on the ground after it, and how soon the next one counts as the same chain
+    hop: { time: 0.26, rest: 0.07, speed: 500, high: 9, safe: 0.24, chain: 0.5, keep: 0.25 }, // a quick hop: in the air, on the ground after it, how soon the next one counts as the same chain, and how long a press is remembered
     fight: { claw: [22, 22, 40], wind: 0.07, hit: 0.09, rest: [0.13, 0.13, 0.26], reach: 46, arc: 1.25, seek: 190, heavy: 60, heavyWind: 0.32, pounce: 45, dodge: 0.3, dodgeSpeed: 560 },
     eat: { person: 45, guard: 55, boss: 100, cow: 40, deer: 40, boar: 45, hare: 16, bird: 14, squirrel: 9, owl: 18, time: 1.5 },
     hunger: { start: 30, rate: 0.5, warn: 70, rage: 100, after: 35, heal: 0.55 },
