@@ -187,6 +187,8 @@
   WW.makeFigures = function (G) {
     const mem = {}, looks = {}, A = buf(), B2 = buf(), pit = new WW.BeastPose({ size: 1.25, seed: 9 }), tint = [0, 0, 0], X6 = new Float64Array(6), FA = frame(), FN = frame(), FE = frame(), FP = frame(), FT = frame(), LEG = new Float64Array(15);
     /* Draws a body. mid: from some way off the small parts are left out. flash: 0 to 1 toward `to`, when hurt. */
+    /* Over the last fifth of a meal a body goes under, with everything that lies about it: for that long all its shapes are drawn lower. */
+    const sunk = (draw) => (s, o, at, ...q) => { if (!(o.eaten > 0.8 && o.hp <= 0)) return draw(s, o, at, ...q); const { cap, box, sprite } = G, u = 34 * sm(0.8, 1, o.eaten); G.cap = (x, h, y, a, b, c, ...r) => cap.call(G, x, h - u, y, a, b - u, c, ...r); G.box = (x, h, y, ...r) => box.call(G, x, h - u, y, ...r); G.sprite = (x, h, y, ...r) => sprite.call(G, x, h - u, y, ...r); draw(s, o, at, ...q); G.cap = cap; G.box = box; G.sprite = sprite; };
     function emit(b, c, rim, fade, glow, mid, flash, to) { for (let i = 0; i < N; i++) { const k = i * 8, r = b[k + 3], q = b[k + 7]; if ((r < 0.09 && q < 0.09) || (mid && SMALL[i])) continue; let col = c[i]; if (flash) { for (let j = 0; j < 3; j++) tint[j] = col[j] + (to[j] - col[j]) * flash; col = tint; } G.cap(b[k], b[k + 1], b[k + 2], b[k + 4], b[k + 5], b[k + 6], r, q, col, i === EYE[0] || i === EYE[1] ? glow || 0 : 0, 0, rim, fade || 0); } }
     /* A cone between a point of frame p and a point of frame q. */
     function cone(p, r0, u0, f0, ra, q, r1, u1, f1, rb, c, em, rim) { pt(p, r0, u0, f0, X6, 0); pt(q, r1, u1, f1, X6, 3); if (FLOOR > -1e8) { X6[1] = max(X6[1], FLOOR + ra * 0.7); X6[4] = max(X6[4], FLOOR + rb * 0.7); } G.cap(X6[0], X6[1], X6[2], X6[3], X6[4], X6[5], ra, rb, c, em || 0, 0, rim || 0, 0); }
@@ -847,6 +849,6 @@
     }
 
     const wolf = WW.makeWolf(G, emit); // the player: see wolf.js
-    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
+    return { person: sunk(person), guard: sunk(guard), boss: sunk(boss), animal: sunk(animal), cart, player: wolf.player, P: wolf.P, beast: wolf.beast, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
   };
 })(window);

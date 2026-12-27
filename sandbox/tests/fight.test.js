@@ -53,3 +53,25 @@ test('a man knocked down gets up over the last half second, and a mate stands be
   const up = rise.filter((v) => v > 0); assert.ok(up.length >= 26 && up.length <= 32, up.length + ' steps'); assert.ok(up.every((v, i) => !i || v >= up[i - 1]) && up[up.length - 1] > 0.9 && rise[10] === 0); assert.equal(a.rise, 0); assert.equal(a.mode, 'chase'); assert.ok(cover > 50 && between > 30, cover + ' ' + between);
 });
 test('clicking does not save you: a claw stops his blow once, not twice in a row', () => { const [s, g, p] = face('bill', 60), log = []; g.mode = 'attack'; g.wind = g.full = 0.55; g.move = 'swing'; claw(s, g, 22); assert.ok(g.mode === 'chase' && !g.wind && g.firm > 1, 'the first one stops him'); g.stagger = 0; g.mode = 'attack'; g.wind = g.full = 0.55; claw(s, g, 22); assert.ok(g.mode === 'attack' && g.wind > 0.5, 'the second one does not'); claw(s, g, 60, { heavy: true }); assert.notEqual(g.mode, 'attack', 'a bite does'); void p; void log; });
+
+// ---- Townspeople and meals
+/* One of the townspeople d east of you, in the open street, with nobody else about. */
+const folk = (d) => { const s = B.arena(4, [], {}), o = sim.newGame(4, { form: 'wolf' }).people.find((q) => q.mode !== 'in'), p = s.player; put(p, 8600, 6005, 0, 0); put(o, 8600 + (d || 50), 6005, 0, 0); Object.assign(o, { mode: 'walk', t: 0, maim: 0, eaten: 0 }); s.people = [o]; return [s, o, p]; };
+test('the first claw never kills one of the townspeople: he goes down and cries out, the second blow finishes him', () => {
+  const [s, o] = folk(); let l = claw(s, o, 60); has(l, 'hit', 'down', 'maim'); assert.ok(!l.includes('kill')); assert.deepEqual([o.hp, o.maim, o.mode], [1, 1, 'down']); l = claw(s, o, 22); has(l, 'kill'); assert.equal(o.mode, 'dead');
+});
+test('whatever would have thrown him flat still kills at once, and so do a bite and a fall', () => {
+  for (const q of [{ heavy: true }, { heavy: true, down: true }, { fall: true, raw: true }]) { const [s, o] = folk(); claw(s, o, 60, q); assert.equal(o.mode, 'dead', JSON.stringify(q)); } const [s, o] = folk(), log = []; run(s, 2.6, (t) => ({ heavy: t === 0 }), log); has(log, 'chomp', 'kill'); assert.ok(o.hp <= 0 && !o.maim);
+});
+test('somebody who lies there wounded can be eaten where he lies', () => { const [s, o, p] = folk(); claw(s, o); assert.ok(WW.fight.helpless(o)); o.mode = 'crawl'; assert.ok(WW.fight.helpless(o)); o.mode = 'down'; run(s, 0.1, { use: true }); run(s, 0.1, {}); /* a tap: holding it would drag him */ assert.ok(p.eat && p.eat.id === o.id); assert.equal(o.mode, 'dead'); });
+test('a claw finishes whoever lies there already, hurt or only knocked over', () => { const [s, o] = folk(); o.mode = 'down'; const l = claw(s, o, 22); has(l, 'kill'); assert.equal(o.hp, 0); });
+test('a meal takes about 3 seconds for a person, 1.2 for a small animal and 5 for a great one', () => {
+  const T = (q) => WW.fight.meal(q).total; assert.deepEqual([T({ group: 'person', r: 10 }), T({ group: 'guard', r: 11 }), T({ group: 'animal', r: 6 }), T({ group: 'boss', r: 30 })], [3, 3, 1.2, 5]); assert.ok(T({ group: 'animal', r: 14 }) > 1.2 && T({ group: 'animal', r: 14 }) < 3);
+  const [s, o, p] = folk(); o.hp = 0; o.mode = 'dead'; run(s, 0.05, { use: true }); assert.ok(p.eat); let t = 0; const size = p.growth; while (p.eat && t < 9) { sim.step(s, {}); t += 1 / 60; } assert.ok(abs(t - 3) < 0.1, 'took ' + t); assert.equal(o.mode, 'gone'); assert.ok(p.growth > size);
+});
+test('a meal that was broken off goes on where it stopped', () => {
+  const [s, o, p] = folk(); o.hp = 0; o.mode = 'dead'; run(s, 0.05, { use: true }); run(s, 1.5, {}); run(s, 0.1, { x: -1, y: 0 }); assert.equal(p.eat, null); const had = o.eaten; assert.ok(had > 0.45 && had < 0.6, 'eaten ' + had); assert.equal(o.mode, 'dead'); assert.equal(p.growth, 0, 'and a broken-off meal gives nothing yet');
+  run(s, 0.5, {}); assert.equal(o.eaten, had, 'nothing goes by itself'); put(p, o.x - 40, o.y, 0, 0); run(s, 0.05, { use: true }); assert.ok(p.eat && p.eat.t / p.eat.total >= had); let t = 0; while (p.eat && t < 9) { sim.step(s, {}); t += 1 / 60; } assert.ok(t < 3 * (1 - had) + 0.1, 'the rest took ' + t); assert.equal(o.mode, 'gone');
+});
+test('a direction still held when a meal begins does not end it at once, but it does after a quarter of a second', () => { const [s, o, p] = folk(); o.hp = 0; o.mode = 'dead'; o.eaten = 0.5; run(s, 0.05, { use: true }); assert.ok(p.eat); run(s, 0.12, { x: 1, y: 0 }); assert.ok(p.eat, 'still at it'); run(s, 0.2, { x: 1, y: 0 }); assert.equal(p.eat, null); });
+test('a dodge ends a meal at once, a direction still held only after a quarter of a second', () => { for (const [inp, n] of [[{ dodge: true, x: 0, y: 1 }, 2], [{ x: 0, y: 1 }, 15]]) { const [s, o, p] = folk(40); o.hp = 0; o.mode = 'dead'; o.t = 0; p.eat = WW.fight.meal(o); let i = 0; while (p.eat && i < 60) { sim.step(s, inp); i++; } assert.ok(i >= n - 1 && i <= n + 2, JSON.stringify(inp) + ' after ' + i + ' steps'); assert.ok(o.eaten < 0.2 && o.mode === 'dead', 'the rest is left'); } });

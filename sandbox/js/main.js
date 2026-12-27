@@ -13,7 +13,8 @@
   if (less.addEventListener) less.addEventListener('change', () => apply(true));
   let s = fresh();
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
-  const held = new Set(), taps = { attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false, bite: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, bite: false, on: false };
+  // held: keys that count now. down: keys a finger is on, also while a panel is up. taps: pressed since the last step, so that a press shorter than a picture is not lost
+  const held = new Set(), down = new Set(), taps = { jump: false, use: false, drop: false, attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false, bite: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, bite: false, on: false };
 
   function resize() { view.inset = null; view.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); }
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
@@ -54,7 +55,7 @@
 
   // ---- Keys -------------------------------------------------------------------
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; const open = panelOpen(), k = e.code, b = e.target && e.target.tagName;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; const open = panelOpen(), k = e.code, b = e.target && e.target.tagName; down.add(k);
     if (!open && (k in MOVE || k in LOOK || GO.includes(k) || k === 'Tab')) e.preventDefault();
     if (e.repeat && !(open && shown === 'pause')) return;
     audio.start(); if (!touchOn) device('key');
@@ -68,13 +69,15 @@
       if (k === 'KeyN' && (shown === 'title' || shown === 'end')) { advance('day'); return; }
       if (GO.includes(k)) { if (b === 'BUTTON' && k !== 'KeyE') return; e.preventDefault(); advance(); } return;
     }
-    held.add(k);
+    held.add(k); if (k === 'Space') taps.jump = true; if (k === 'KeyE') taps.use = true; if (k === 'KeyC') taps.drop = true;
     if (k === 'KeyF') taps.howl = true; if (k === 'KeyR') taps.rush = true; if (k === 'KeyX') taps.stance = true; if (k === 'KeyQ') taps.dodge = true; if (k === 'KeyT') taps.change = true; if (k === 'KeyN') swap();
   });
-  addEventListener('keyup', (e) => held.delete(e.code));
-  const away = () => { letGo(); if (started && playing() && !paused) setPaused(true); };
+  addEventListener('keyup', (e) => { held.delete(e.code); down.delete(e.code); });
+  const away = () => { letGo(); down.clear(); if (started && playing() && !paused) setPaused(true); };
   addEventListener('pagehide', () => diary('left')); addEventListener('blur', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
-  function letGo() { held.clear(); for (const k in hold) hold[k] = false; for (const b of document.querySelectorAll('#touch button')) b.classList.remove('on', 'lock'); stick.id = looker.id = null; stick.dx = stick.dy = 0; }
+  /* A panel comes up: nothing stays pressed but the run button on touch, which stays on until it is tapped. When the panel is gone, goOn() takes up the ways still held, so nobody has to press them anew. */
+  const goOn = () => { for (const k of down) if (k in MOVE || k in LOOK || k === 'ShiftLeft' || k === 'ShiftRight') held.add(k); };
+  function letGo() { held.clear(); for (const k in taps) taps[k] = false; for (const k in hold) if (k !== 'run') hold[k] = false; for (const b of document.querySelectorAll('#touch button')) b.classList.remove('on'); stick.id = looker.id = null; stick.dx = stick.dy = 0; }
   function setPaused(v) { if (!playing()) return; paused = v; letGo(); if (v) release(); }
 
   // ---- Gamepad: looked at once a picture, and only once there is one ------------
@@ -95,13 +98,15 @@
   // ---- Touch: left thumb walks, right thumb looks, buttons for the rest. Run stays on until it is tapped again --------
   let touchOn = false;
   function useTouch() { if (touchOn) return; touchOn = true; device('touch'); view.touch = true; view.stick = stick; $('touch').hidden = panelOpen(); document.body.classList.add('touch'); $('top').append($('hint')); view.inset = null; }
+  function thumb(t) { if (t.clientX < innerWidth * 0.42 && stick.id === null) Object.assign(stick, { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0 }); else if (looker.id === null) Object.assign(looker, { id: t.identifier, x: t.clientX, y: t.clientY }); }
   canvas.addEventListener('touchstart', (e) => {
     e.preventDefault(); useTouch(); audio.start(); if (sunrise()) lit = true; if (panelOpen()) return;
-    for (const t of e.changedTouches) if (t.clientX < innerWidth * 0.42 && stick.id === null) Object.assign(stick, { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0 }); else if (looker.id === null) Object.assign(looker, { id: t.identifier, x: t.clientX, y: t.clientY });
+    for (const t of e.changedTouches) thumb(t);
   }, { passive: false });
   canvas.addEventListener('touchmove', (e) => {
-    e.preventDefault();
+    e.preventDefault(); if (panelOpen()) return;
     for (const t of e.changedTouches) {
+      if (t.identifier !== stick.id && t.identifier !== looker.id) thumb(t); // it was on the glass before the panel came: it goes on from where it is
       if (t.identifier === stick.id) { let x = (t.clientX - stick.x) / 54, y = (t.clientY - stick.y) / 54; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } stick.dx = m < 0.18 ? 0 : x; stick.dy = m < 0.18 ? 0 : y; }
       else if (t.identifier === looker.id) { look((t.clientX - looker.x) * 0.0062, (t.clientY - looker.y) * 0.0044); looker.x = t.clientX; looker.y = t.clientY; }
     }
@@ -109,7 +114,7 @@
   const lift = (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.id = null; stick.dx = stick.dy = 0; } if (t.identifier === looker.id) looker.id = null; } };
   canvas.addEventListener('touchend', lift); canvas.addEventListener('touchcancel', lift);
   for (const b of document.querySelectorAll('#touch button')) {
-    const k = b.dataset.k, on = (e) => { e.preventDefault(); audio.start(); b.classList.add('on'); if (k === 'pause') setPaused(true); else if (k === 'run') { hold.run = !hold.run; b.classList.toggle('lock', hold.run); } else if (k in hold) hold[k] = true; else { taps[k] = true; if (k === 'attack') hold.claw = true; if (k === 'heavy') hold.bite = true; } }, off = (e) => { e.preventDefault(); b.classList.remove('on'); if (k in hold && k !== 'run') hold[k] = false; if (k === 'attack') hold.claw = false; if (k === 'heavy') hold.bite = false; };
+    const k = b.dataset.k, on = (e) => { e.preventDefault(); audio.start(); b.classList.add('on'); if (k === 'pause') setPaused(true); else if (k === 'run') { hold.run = !hold.run; b.classList.toggle('lock', hold.run); } else if (k in hold) { hold[k] = true; if (k in taps) taps[k] = true; } else { taps[k] = true; if (k === 'attack') hold.claw = true; if (k === 'heavy') hold.bite = true; } }, off = (e) => { e.preventDefault(); b.classList.remove('on'); if (k in hold && k !== 'run') hold[k] = false; if (k === 'attack') hold.claw = false; if (k === 'heavy') hold.bite = false; };
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('touchcancel', off);
   }
   if (coarse) useTouch();
@@ -171,15 +176,18 @@
   function panels() {
     const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : s.over && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
     if ((tall || view.lost) && started && !paused && playing()) setPaused(true);
-    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && want !== 'end'; if (want === 'end') results(); for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want) release(); shown = want; panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
+    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && want !== 'end'; if (want === 'end') results(); for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want) release(); else goOn(); shown = want; panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
 
-  let chew = 0; // 1: a meal has begun with a direction still held down, which counts for nothing until it is let go. Pressed anew it ends the meal, as it should
+  let chew = 0; // seconds since the meal began. A direction still held then counts for nothing for the first MEAL of them, so that running up to a body does not end the meal; after that it ends it, like one pressed anew
+  const MEAL = 0.25;
+  /* Where the player looks: from the camera's eye, pitch up is positive. */
+  const looking = () => { const e = cam.eye, a = cam.at, x = a[0] - e[0], z = a[1] - e[1], y = a[2] - e[2], d = Math.hypot(x, y); return d > 1 ? { yaw: Math.atan2(y, x), pitch: Math.atan2(z, d), x: e[0], y: e[2], z: e[1] } : { yaw: cam.yaw, pitch: 0 }; };
   function input() {
     if (bot) return bot(s);
     let side = stick.dx + pad.x, ahead = -stick.dy - pad.y; for (const k of held) if (MOVE[k]) { side += MOVE[k][0]; ahead += MOVE[k][1]; }
-    let [x, y] = cam.steer(side, ahead); const still = !side && !ahead; chew = !s.player.eat ? 0 : still ? 2 : chew || 1; if (chew === 1 && !taps.dodge) x = y = 0; const h = (a, b) => held.has(a) || held.has(b);
-    return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run || pad.run, jump: h('Space') || hold.jump || pad.jump, use: h('KeyE') || hold.use || pad.use, drop: h('KeyC') || hold.drop || pad.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge, change: taps.change, stance: taps.stance, howl: taps.howl, rush: taps.rush, claw: hold.claw || pad.claw, bite: hold.bite || pad.bite, aim: still ? cam.yaw : Math.atan2(y, x) };
+    let [x, y] = cam.steer(side, ahead); const still = !side && !ahead, eat = !!s.player.eat; const push = Math.hypot(x, y); if (eat && chew < MEAL && !taps.dodge && !taps.jump) x = y = 0; else if (eat && push > 0.25 && push < 0.6) { x *= 0.6 / push; y *= 0.6 / push; } /* a stick pushed halfway means to go as well; a resting thumb does not */ chew = eat ? chew + sim.DT : 0; const h = (a, b) => held.has(a) || held.has(b);
+    return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run || pad.run, jump: h('Space') || hold.jump || pad.jump || taps.jump, use: h('KeyE') || hold.use || pad.use || taps.use, drop: h('KeyC') || hold.drop || pad.drop || taps.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge || (eat && taps.jump), change: taps.change, stance: taps.stance, howl: taps.howl, rush: taps.rush, claw: hold.claw || pad.claw, bite: hold.bite || pad.bite, aim: still ? cam.yaw : Math.atan2(y, x), look: looking() };
   }
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {
