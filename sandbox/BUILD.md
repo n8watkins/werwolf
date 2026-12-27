@@ -160,6 +160,25 @@ The tavern and the village have people only while the player is near them, so th
 - Far away people move in jumps and without walls. Two men who carry something have to be tied to each other.
 - At most 1 ms a step. Choose people twice a second in `census`, or eight at a time as in `direct`.
 
+## Perkin's lane: what drawing and sound read
+`js/lane.js` holds the rules of `LANE.md`, everything is plain data, and nothing in it draws or sounds.
+`WW.lane.start(seed)` makes the game, `WW.lane.TUNE` has every number, `WW.lane.WORDS` every line.
+`node tests/lane.bots.js` plays the piece with scripted players and prints what became of each.
+
+**The man** is in `s.people` with `s.lane.man` as his id: `lane: 1`, `name: 'Perkin'`, `job: 'mender'`.
+`o.act` is what he does, `o.since` since when (`s.time`), `o.k` runs 0..1 through it where it has a length (knock, listen, strike, aside, jaws) and is 0 otherwise.
+`o.heading` and `o.face` are where he looks.
+The acts are `mend talk knock listen walk bar strike aside flee in down crawl tap jaws sleep dead` and in the morning `yawn throat sit slap stand`.
+Also `o.carry` ('lantern' or null), `o.afraid` (his heart goes faster), `o.maim`, `o.asleep`, `o.sheet` (1 in the morning: covered).
+
+**The piece** is `s.lane`: `phase` (day bell night against morning end) and `t` seconds in it, `shutter {x, y, z}`, `lantern {x, y, z}` or null (where his lantern stands when he has let go of it), `rear` (seconds the wolf still stands up to frighten), `jaws` and `choke` (seconds in the jaws; slack from 2.5, dead at 4.5), `word {text, t}` or null (the wolf's voice, without a name), `left` (seconds since the carriage drove off, 0 before), `end` (how the night went), `shut` (his eyes are closed), `answered`, `pieces`.
+`s.talk` is `{id, name, lines, i, t}`: `name` is '' while he has not given it, and for the two voices in the carriage (`id` 0), whose lines go on by themselves.
+
+**The fight** is `s.lane.against` `{part: draw|hold|won|lost, t, k, n, need, slack, turn}`: `n` of `need` steps back, `slack` 0..1 is how near he is to losing himself.
+For the wolf's body only `s.player.against` `{id, k, head, swing}` matters, and it is null outside the fight: `k` 0..1 through the step back that is on its way, `head` 0..1 how far the head is down toward the body, `swing` 0..1 through a swing of the head round to it.
+
+**Events:** `knock {by: man|answer|tom|wolf, weak, slap}` (`answer` is the girl, from indoors), `heave {swing}`, `paw {n}`, `word`, `asleep {id}`, `heartstop {id}`, `lids {id}`, and of the old ones `bell`, `grabbed {quiet}`, `growl`, `shut`.
+
 ## Running it
 `node --test tests/*.test.js` is every rule (about a minute). `node tests/real.js` and `node tests/screen.real.js key|storage|sizes|pad|phone|upright` play the page with real input.
 `WIN_SCRATCH=/mnt/c/<folder> node tests/windows.js` plays it in a hidden Chrome on Windows, from WSL.
