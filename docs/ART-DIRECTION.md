@@ -1,0 +1,5 @@
+# Art direction
+Cinematic stylized 3D realism: Warwick release cinematic influence, not engraved or painterly. Believable wet cobbles, timber houses, warm tavern interiors, Gothic skyline, cold rainy nights. Keep the same oak, awning, market and church landmarks in human and wolf views.
+Wolf: athletic upright biped stance, elongated arms, angular fur, powerful shoulders; can run on all fours. Five proposed forms: human, awakening, hunter, alpha, monstrosity. Final roughly 12 feet, enormous forearms and silhouette, almost no surviving clothing; height provisional. Greater power and visibility tradeoff proposed.
+Predator vision: desaturated world, dark human silhouettes, red eyes and pulsing hearts, airborne crimson scent like steam; never a physical blood trail. Rain/wind distort scent. Visible tavern patrons retain ordinary activities.
+Guard concepts: organized wealthy-district watch versus independent poor-district bounty hunters. Additional specialist archetypes exploratory, not approved requirements.
