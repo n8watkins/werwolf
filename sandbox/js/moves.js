@@ -88,8 +88,8 @@
   function learn(s, inp, lost) {
     const p = s.player, h = p.state === 'dodge' ? p.hop : null, side = h && abs(h.side) >= 0.5 && abs(h.side) >= abs(h.ahead), a = p.attack;
     p.known = Object.keys(FINISH).filter((k) => p.size >= FINISH[k]);
-    p.comboT = max(0, p.comboT - DT); p.aside = max(0, p.aside - DT); p.again = max(0, p.again - DT); p.jumped = max(0, p.jumped - DT); if (p.comboT === 0 && !a) p.combo = 0;
-    if (side && p.combo >= 2) { p.aside = N.aside; p.comboT = max(p.comboT, N.aside); p.way = sign(h.side); } else if (h && !side) { p.combo = 0; if (h.ahead < -0.5) p.again = N.again; }
+    p.comboT = max(0, p.comboT - DT); p.aside = max(0, p.aside - DT); p.lungeT = max(0, p.lungeT - DT); p.jumped = max(0, p.jumped - DT); if (p.comboT === 0 && !a) p.combo = 0;
+    if (side && p.combo >= 2) { p.aside = N.aside; p.comboT = max(p.comboT, N.aside); p.way = sign(h.side); } else if (h && !side) { if (p.t === 0) p.combo = 0; if (h.ahead < -0.5) p.lungeT = N.again; } // only the hop's first step breaks it: a perfect dodge opens it again right after
     if (inp.jump && !s.prev.jump && p.combo >= 2) p.jumped = 0.45;
     if (lost > 0 || p.stun > 0 || p.form !== 'wolf') { p.combo = 0; p.comboT = 0; p.aside = 0; p.jumped = 0; if (a && a.k === 'claw') a.held = a.third = false; }
   }
@@ -125,11 +125,11 @@
     if (hop) {
       const side = abs(hop.side) >= 0.5 && abs(hop.side) >= abs(hop.ahead);
       if (!wantBite && side) { face(); start(s, 'claw', { n: hop.side > 0 ? 1 : 0, id, held: false, hop: 'side' }); return; }
-      if (!wantBite && hop.ahead < -0.5) { p.again = 0; lunge(s, t, aim); return; }
+      if (!wantBite && hop.ahead < -0.5) { p.lungeT = 0; lunge(s, t, aim); return; }
       face(); start(s, 'bite', { id, hop: 'ahead' }); return;
     }
     if (wantBite) { face(); start(s, 'bite', { id }); return; }
-    if (p.again > 0) { p.again = 0; lunge(s, target(s, MOVES.lunge.look, aim, 1.1), aim); return; }
+    if (p.lungeT > 0) { p.lungeT = 0; lunge(s, target(s, MOVES.lunge.look, aim, 1.1), aim); return; }
     if ((p.speed > 300 || p.sprint > 0.6) && (!t || d > 70)) { face(); pounce(s, 'pounce', t); return; }
     const b = behind(s, m, aim); if (b) { start(s, 'back', { id: b.id, to: atan2(b.y - p.y, b.x - p.x) }); emit(s, 'back', { id: b.id, x: p.x, y: p.y, z: p.z + 40 }); return; }
     face(); const n = min(2, p.combo); start(s, 'claw', { n, id, held: !!inp.claw, third: n === 2 });
@@ -203,6 +203,7 @@
     if (drop) emit(s, 'dropkill', { x: l[0].x, y: l[0].y, z: l[0].z || 0, id: l[0].id });
     for (let j = 0; j < l.length && j < M.hits; j++) { const o = l[j]; if (j && o.group === 'person' && l[0].group === 'guard') continue; harm(s, o, drop ? (o.group === 'boss' ? 90 : N.kill) : n * (j ? 0.6 : 1), { down: M.down && !(a.k === 'claw' && j), heavy: M.heavy, fall: drop }, M.fury || MOVES.claw.fury); }
     p.last = l[0].id;
+    if (a.k === 'claw') { p.combo = a.n === 2 ? 0 : min(2, p.combo + 1); p.comboT = a.n === 2 ? 0 : N.chain; } // counted as it lands: a hop out of the recovery keeps it
   }
   /* The slam lands when his paws do. A miss leaves him open. */
   function slamming(s, p, a, M) {
@@ -234,7 +235,8 @@
   }
   function finish(s, p, a, inp) {
     p.attack = null; p.speed = min(p.speed, 200);
-    if (a.k !== 'claw') return; if (a.hit) { p.combo = a.n === 2 ? 0 : p.combo + 1; p.comboT = a.n === 2 ? 0 : N.chain; }
+    if (p.combo && (a.k === 'claw' && a.hit || a.k === 'lunge' && p.combo >= 2)) p.comboT = N.chain; // the chain waits from the end of the blow; lunging back in keeps it open
+    if (a.k !== 'claw') return;
     if (!a.held || !inp.claw || p.rage || !p.ground || p.state !== 'free') return;
     if (a.third && has(p, 'shred') && finisher(s, 'shred')) return;
     p.charging = DT; p.power = 0; p.level = 0;
@@ -309,7 +311,7 @@
     if (t && hypot(t.x - p.x, t.y - p.y) < 130 && t.group !== 'animal') s.tip = t.group === 'guard' && (t.open > 0 || helpless(t)) ? TIP.finish : (t.wear > 0 && t.block > 0) || (t.kind === 'captain' && guardHot(t)) ? TIP.breaks : TIP.claw;
   }
   function init(s) {
-    const p = s.player, fields = { attack: null, hold: null, buffer: 0, combo: 0, comboT: 0, fury: 0, next: null, known: ['shred'], power: 0, level: 0, charging: 0, aside: 0, again: 0, jumped: 0, way: 1, last: 0, jaws: 0, rear: 0, sprint: 0, hop: null };
+    const p = s.player, fields = { attack: null, hold: null, buffer: 0, combo: 0, comboT: 0, fury: 0, next: null, known: ['shred'], power: 0, level: 0, charging: 0, aside: 0, lungeT: 0, jumped: 0, way: 1, last: 0, jaws: 0, rear: 0, sprint: 0, hop: null };
     for (const k in fields) if (p[k] === undefined) p[k] = fields[k]; p.hpWas = p.hp;
   }
   WW.moves = { release }; WW.mod.moves = { init, step };
