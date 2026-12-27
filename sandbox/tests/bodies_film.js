@@ -5,9 +5,9 @@
 const { WW, geo, sim, G, flat, shot } = require('./bodies_pic.js'), F = WW.makeFigures(G), RIG = F.beast, dir = __dirname + '/../shots/', PI = Math.PI, DT = 1 / 60, { sin, cos, min, max, abs, floor } = Math;
 const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), near = (a, b, t) => a + max(-t, min(t, b - a)), PARTS = WW.parts.NAMES;
 
-/* See-through triangles, which only the trail of the claws uses: kept apart from the body, and drawn as thin lines. */
-G.tris = []; G.tri = (a, b, c, ca, cb, cc) => { G.tris.push([[...a], [...b], [...c], [ca[3], cb[3], cc[3]]]); }; const wipe = G.clear; G.clear = () => { wipe.call(G); G.tris = []; };
-const glass = () => G.tris.flatMap(([a, b, c, e]) => [0, 0.25, 0.5, 0.75, 1].map((t) => { const p = [0, 1, 2].map((j) => a[j] + (b[j] - a[j]) * t), q = e[0] + (e[1] - e[0]) * t, w = Math.max(q, e[2]) * 0.8 + 0.1; return [...p, ...c, 0.3, 0.3, [w, w, w * 0.95], 1, Math.max(q, e[2])]; }).filter((l) => l[10] > 0.12).map((l) => l.slice(0, 10)));
+/* See-through triangles, which only the trail of the claws uses: kept apart from the body, and the pale ones drawn as thin lines. */
+G.tris = []; G.tri = (a, b, c, ca, cb, cc) => { G.tris.push([[...a], [...b], [...c], [ca[3], cb[3], cc[3]], ca[0] > 0.5]); }; const wipe = G.clear; G.clear = () => { wipe.call(G); G.tris = []; };
+const glass = () => G.tris.filter((t) => t[4]).flatMap(([a, b, c, e]) => [0, 0.25, 0.5, 0.75, 1].map((t) => { const p = [0, 1, 2].map((j) => a[j] + (b[j] - a[j]) * t), q = e[0] + (e[1] - e[0]) * t, w = Math.max(q, e[2]) * 0.8 + 0.1; return [...p, ...c, 0.3, 0.3, [w, w, w * 0.95], 1, Math.max(q, e[2])]; }).filter((l) => l[10] > 0.12).map((l) => l.slice(0, 10)));
 
 // ---- Playing a take ----------------------------------------------------------
 /* A take is { secs, parts, opt, start(s), inp(t, s), after(p, t, s), rules }. after writes on the player when the rules are done; with rules: false it is all there is.

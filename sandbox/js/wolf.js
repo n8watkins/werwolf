@@ -72,9 +72,9 @@
       const red = p.rage || p.rush > 0; if (red) eyeC(c, ANGRY); const full = w0 === 1 ? RIG.full : 0, snap = w0 === 1 ? RIG.snap : 0; /* the sign of a full charge: a glint runs over his back and his eyes light up */ emit(b, c, w0 * 0.9 + 1.3 * snap * snap, fade, 5 * w0 + 3 * full + 5 * snap, false, p.hurt > 0 ? min(0.4, p.hurt * 1.2) : 0, RED); if (red) eyeC(c, FUR0); if (w0 === 1) claws(dt, p, me, fade); return P;
     }
     const ANGRY = hex('#ff4a26'), FUR0 = FUR[EYE[0]], eyeC = (c, v) => { c[EYE[0]] = c[EYE[1]] = v; };
-    /* Three pale crescents behind the claws, so that a blow can be read: a sharp edge outside, nothing inside. They hang in the air along the way the claws went, come along with him for the most part, and are gone LAST seconds after the claws have passed.
+    /* Three pale crescents behind the claws, so that a blow can be read: a sharp edge outside, nothing inside, and under each a dark one a little further out, because pale on pale stone is not seen. They hang in the air along the way the claws went, come along with him for the most part, and are gone LAST seconds after the claws have passed.
      * One trail for each paw: where the claws were and which way the arm pointed, the newest first, no closer together than GAP. */
-    const LAST = 0.17, GAP = 1 / 80, MANY = 18, LONG = 7, trail = [0, 1].map(() => ({ q: new Float64Array(MANY * LONG), n: 0, since: 0, up: 0, on: false })), at = new Float64Array(MANY * 3 * 8), va = [0, 0, 0], vb = [0, 0, 0], vc = [0, 0, 0], vd = [0, 0, 0], ca = [0, 0, 0, 0], cb = [0, 0, 0, 0], cc = [0, 0, 0, 0], cd = [0, 0, 0, 0], away = [0, 0, 0];
+    const LAST = 0.17, GAP = 1 / 80, MANY = 18, LONG = 7, trail = [0, 1].map(() => ({ q: new Float64Array(MANY * LONG), n: 0, since: 0, up: 0, on: false })), at = new Float64Array(MANY * 3 * 8), va = [0, 0, 0], vb = [0, 0, 0], vc = [0, 0, 0], vd = [0, 0, 0], ca = [0, 0, 0, 0], cb = [0, 0, 0, 0], cc = [0, 0, 0, 0], cd = [0, 0, 0, 0], away = [0, 0, 0], SHADE = [0.03, 0.03, 0.05];
     function claws(dt, p, me, fade) {
       const R = RIG, tab = p.attack && R.tab, live = !!(tab && tab.hands && !tab.prey && R.tau > 0.92 && R.tau < 2.2), gx = (me.x - away[0]) * 0.82, gh = (me.z - away[1]) * 0.82, gy = (me.y - away[2]) * 0.82; away[0] = me.x; away[1] = me.z; away[2] = me.y;
       for (let i = 0; i < 2; i++) {
@@ -91,9 +91,9 @@
       for (let i = 0; i < m; i++) { // across: at right angles to the way of the claws and to the arm, turned a little along the arm so that it is never seen edge on
         const o = i * 8, a = max(0, i - 1) * 8, b = min(m - 1, i + 1) * 8, tx = at[a] - at[b], th = at[a + 1] - at[b + 1], ty = at[a + 2] - at[b + 2], rx = at[o + 3], rh = at[o + 4], ry = at[o + 5]; let x = th * ry - ty * rh, h = ty * rx - tx * ry, y = tx * rh - th * rx; const l = hypot(x, h, y) || 1, r = 0.45 / (hypot(rx, rh, ry) || 1); at[o + 3] = (x / l) * up + rx * r; at[o + 4] = (h / l) * up + rh * r; at[o + 5] = (y / l) * up + ry * r;
       }
-      for (let g = -1; g < 2; g++) for (let i = 0; i < m; i++) {
-        const o = i * 8, u = i / (m - 1), fat = Math.sqrt(sin(PI * min(1, 0.06 + 0.94 * (1 - u) ** 0.8))), life = clamp(1 - at[o + 6] / LAST, 0, 1), s = g * 5.6 * k * (0.62 + 0.38 * sin(PI * u)), w = (g ? 4.6 : 6) * k * fat * (0.35 + 0.65 * life), e = strength * life * (g ? 0.62 : 0.85) * min(1, 0.25 + u * 5);
-        for (let j = 0; j < 3; j++) { const c = at[o + j], d = at[o + 3 + j]; vc[j] = c + d * (s + w * 0.5); vd[j] = c + d * (s - w * 0.5); cc[j] = CLAW[j]; cd[j] = CLAW[j]; } cc[3] = e; cd[3] = e * 0.06;
+      for (const ink of [SHADE, CLAW]) for (let g = -1; g < 2; g++) for (let i = 0; i < m; i++) {
+        const o = i * 8, u = i / (m - 1), fat = Math.sqrt(sin(PI * min(1, 0.06 + 0.94 * (1 - u) ** 0.8))), life = clamp(1 - at[o + 6] / LAST, 0, 1), s = g * 5.6 * k * (0.62 + 0.38 * sin(PI * u)), w = (g ? 4.6 : 6) * k * fat * (0.35 + 0.65 * life), dark = ink === SHADE, out = dark ? 1.3 * k * fat : 0, e = strength * life * (g ? 0.62 : 0.85) * min(1, 0.25 + u * 5) * (dark ? 0.8 : 1);
+        for (let j = 0; j < 3; j++) { const c = at[o + j], d = at[o + 3 + j]; vc[j] = c + d * (s + w * 0.5 + out); vd[j] = c + d * (s - w * 0.5); cc[j] = cd[j] = ink[j]; } cc[3] = e; cd[3] = e * 0.06;
         if (i) { G.tri(va, vb, vc, ca, cb, cc); G.tri(vb, vd, vc, cb, cd, cc); } for (let j = 0; j < 3; j++) { va[j] = vc[j]; vb[j] = vd[j]; } for (let j = 0; j < 4; j++) { ca[j] = cc[j]; cb[j] = cd[j]; }
       }
     }
