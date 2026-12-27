@@ -226,12 +226,15 @@
     /* Once nothing moves any more it costs nothing any more. */
     function rest(d, dt, held) { let v = 0; for (let i = 0; i < 21; i++) v = max(v, abs(d.v[i])); d.calm = held || v > 9 ? 0 : d.calm + dt; if (d.calm > 0.4) { d.asleep = true; d.v.fill(0); } }
     const HANG = [FH, FC, FD], FROM = [frame(), frame(), frame()];
+    /* Takes up the weights of somebody who lies already, without throwing him: lying, some of them start a little inside the ground. */
+    function place(d, at, m) { under(d, at, geo.floorAt(at.x, at.y, at.z + 2)); for (let i = 0; i < 40; i++) { fall(d, 1 / 240, ROUND, m.k, limbs, m.k, m.broad); d.v.fill(0); } }
     /* Somebody bitten, and his body afterwards. A chomp has three beats: pinned on the ground, shaken, torn loose. b is the body as it would stand; what comes back is the body to draw. */
     function limp(s, o, at, dt, m, b) {
       let d = m.doll; const p = s.player, alive = o.hp > 0, held = !!o.bitten && alive, tow = !held && !!o.dragged && !!o.grip, hand = !held && !tow && !!o.held && alive, air = !held && !tow && !hand && !!o.air && alive, has = held || hand || tow || air, eaten = p.eat && p.eat.id === o.id, spent = !alive && o.eaten > 0; if (!has && !eaten && !spent && !(d && d.on)) return null; if (!d) d = m.doll = doll(); if (d.on && hypot(at.x - d.x, at.y - d.y) > 70) d.on = false;
       const k = m.k, t = s.time, ca = cos(p.heading), sa = sin(p.heading), { to, pull, p: q, want } = d;
       if (has && (!d.on || d.life <= 0)) { if (!d.on) { slump(d, b, m); d.w = 1; } d.life = 1; d.t = 0; d.spin = PI / 2; d.high = air ? 30 * m.k : 0; d.torn = false; d.asleep = false; d.prone = cos(m.a - p.heading) > 0.2; d.side = o.id % 2 ? 1 : -1; d.lay = { x: at.x, y: at.y, z: geo.floorAt(at.x, at.y, at.z), a: m.a }; } if ((eaten || spent) && !d.on) { // eaten at where he lay; seen again later, he lies as he was left
-        slump(d, b, m); d.w = 1; d.life = 0; d.t = 0; d.torn = false; d.asleep = false; d.prone = false; d.side = o.id % 2 ? 1 : -1; d.lay = { x: at.x, y: at.y, z: geo.floorAt(at.x, at.y, at.z), a: m.a }; if (!eaten) { under(d, at, d.lay.z); for (let i = 0; i < 80; i++) fall(d, 1 / 60, ROUND, k, limbs, k, m.broad); d.asleep = true; d.v.fill(0); }
+        slump(d, b, m); d.w = 1; d.life = 0; d.t = 0; d.torn = false; d.asleep = false; d.prone = FC[10] < 0 /* on his face, and so he stays */; d.side = o.id % 2 ? 1 : -1; d.lay = { x: at.x, y: at.y, z: geo.floorAt(at.x, at.y, at.z), a: m.a }; place(d, at, m);
+        if (!eaten) { for (let i = 0; i < 80; i++) fall(d, 1 / 60, ROUND, k, limbs, k, m.broad); d.asleep = true; d.v.fill(0); }
       }
       if (!d.on) return null; if (has && d.w < 1) d.w = min(1, d.w + dt / 0.16); // caught again while he was getting up
       d.x = at.x; d.y = at.y; d.t += dt; const z = geo.floorAt(at.x, at.y, at.z + 2), up = d.prone ? -1 : 1; pull.fill(0); if (eaten || tow || o.stash && hypot(at.x - d.lay.x, at.y - d.lay.y) > 1) { d.asleep = false; d.lay.x = at.x; d.lay.y = at.y; }
