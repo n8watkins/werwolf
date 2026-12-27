@@ -1,0 +1,302 @@
+/* The page: camera, input, time, quality step and the passes. Knows the street and the wolf only through
+ * the contract in LOOK.md. */
+(function (root) {
+  const LOOK = root.LOOK, { M, v: V } = LOOK.gl, L = LOOK.light;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+  /* pixels: most that are drawn. lamps: lights per frame. shells: fur layers. rain: drops. */
+  const QUALITY = {
+    low: { name: 'low', pixels: 0.62e6, samples: 0, shadow: 1024, softShadow: 0, mirror: 0.33, lamps: 8, shells: 10, rain: 1600, bloom: 4, ms: 33.4 },
+    mid: { name: 'mid', pixels: 1.3e6, samples: 4, shadow: 1536, softShadow: 1, mirror: 0.45, lamps: 12, shells: 20, rain: 3500, bloom: 5, ms: 16.7 },
+    high: { name: 'high', pixels: 2.1e6, samples: 4, shadow: 2048, softShadow: 1, mirror: 0.5, lamps: 16, shells: 28, rain: 6000, bloom: 6, ms: 16.7 },
+  };
+  const WET = 1.0, RAIN = 1.0;
+  const VFOV = 46, HFOV_MIN = 46, VFOV_MAX = 74, SHIFT = 0.2; // the lens: LOOK.md, "Camera"
+
+  // ---- Passes -------------------------------------------------------------
+  const FOG_FS = () => `${L.FRAME} ${L.NOISE} ${L.SKY}
+    uniform sampler2D uColor, uDepth; in vec2 vUV; out vec4 o;
+    void main() {
+      vec3 c = texture(uColor, vUV).rgb; float z = texture(uDepth, vUV).r;
+      vec4 q = uInvViewProj * vec4(vec3(vUV, z) * 2. - 1., 1.); vec3 P = q.xyz / q.w, ray = P - uCam.xyz; float D = length(ray); vec3 d = ray / max(D, 1e-4);
+      if (z < .99999) c = haze(c, P); else D = 90.;
+      // light scattered in the wet air around each lamp: the integral of 1/r^2 along the ray
+      for (int i = 0; i < int(uWet.z); i++) {
+        vec3 to = uLampPos[i].xyz - uCam.xyz; float t = dot(to, d), h = sqrt(max(dot(to, to) - t * t, .02)), R = uLampPos[i].w;
+        float s = (atan((D - t) / h) + atan(t / h)) / h, w = clamp(1. - h / R, 0., 1.);
+        c += uLampCol[i].rgb * (s * w * w * w * uLampCol[i].w * .0016);
+      }
+      o = vec4(c, 1.);
+    }`;
+  const DOWN_FS = `uniform sampler2D uPic; uniform vec2 uTexel; uniform float uCut; in vec2 vUV; out vec4 o;
+    void main() {
+      vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec2 k = vec2(i & 1, i >> 1) * 2. - 1.; c += texture(uPic, vUV + k * uTexel).rgb; } c *= .25;
+      if (uCut > 0.) { float l = max(c.r, max(c.g, c.b)); c *= clamp((l - uCut) / max(l, 1e-4), 0., 1.) * min(1., 8. / max(l, 1e-4)); }
+      o = vec4(c, 1.);
+    }`;
+  const UP_FS = `uniform sampler2D uPic; uniform vec2 uTexel; in vec2 vUV; out vec4 o;
+    void main() {
+      vec3 c = texture(uPic, vUV).rgb * 4.;
+      for (int i = 0; i < 4; i++) { vec2 k = vec2(i & 1, i >> 1) * 2. - 1.; c += texture(uPic, vUV + k * uTexel).rgb + texture(uPic, vUV + vec2(k.x * (i < 2 ? 1.4 : 0.), k.y * (i < 2 ? 0. : 1.4)) * uTexel).rgb * 2.; }
+      o = vec4(c / 16., 1.);
+    }`;
+  const FINAL_FS = `uniform sampler2D uPic, uBloom; uniform float uTime, uExposure; in vec2 vUV; out vec4 o;
+    vec3 aces(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+    float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    void main() {
+      vec3 c = texture(uPic, vUV).rgb + texture(uBloom, vUV).rgb * .09;
+      c = pow(aces(c * uExposure), vec3(1. / 2.2));
+      float l = dot(c, vec3(.2126, .7152, .0722));
+      c += mix(vec3(.004, -.003, -.005), vec3(-.006, .000, .010), smoothstep(.06, .40, l)) * (1. - smoothstep(.55, .9, l)); // blacks a touch warm, middle tones cold
+      vec2 e = vUV - .5; c *= 1. - .42 * smoothstep(.20, .62, dot(e, e) * 1.25);
+      float g = h(gl_FragCoord.xy + fract(uTime * 7.3) * 517.) + h(gl_FragCoord.xy * 1.7 + fract(uTime * 3.1) * 233.) - 1.;
+      o = vec4(c + g * (.022 - .012 * l), 1.);
+    }`;
+
+  function start(canvas) {
+    const params = new URLSearchParams(location.search);
+    const forced = QUALITY[params.get('q')] ? params.get('q') : null;
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    let q = QUALITY[forced || (coarse ? 'low' : 'high')];
+    let G = null, lost = false, targets = null, progs = null, sizeKey = '', paused = false, time = 0, last = 0, slow = 0, frames = 0, spent = 0;
+    const street = LOOK.street, wolf = LOOK.wolf;
+    const cam = { yaw: 0.02, pitch: 0.035, dist: 3.4, side: 0.9, eye: [0, 1.1, 4], at: [0, 1, 0], idle: 9 };
+    const ask = { upright: false, run: false }; // what the buttons have set
+    const fail = (e) => { const el = document.getElementById('error'); if (el) { el.textContent = String(e.message || e); el.hidden = false; } throw e; };
+
+    // ---- Everything that lives on the card --------------------------------
+    function build() {
+      const ctx = { G, gl: G.gl };
+      L.init(G);
+      progs = {
+        fog: G.program('fog', G.FULL_VS, FOG_FS()), down: G.program('down', G.FULL_VS, DOWN_FS), up: G.program('up', G.FULL_VS, UP_FS), final: G.program('final', G.FULL_VS, FINAL_FS),
+      };
+      street.init(ctx); wolf.init(ctx);
+      targets = null; sizeKey = '';
+    }
+    function sizes() {
+      const cw = canvas.clientWidth || 1, ch = canvas.clientHeight || 1, dpr = Math.min(root.devicePixelRatio || 1, 2);
+      const k = Math.min(1, Math.sqrt(q.pixels / (cw * dpr * ch * dpr)));
+      const w = Math.max(2, Math.round(cw * dpr * k)), h = Math.max(2, Math.round(ch * dpr * k)), key = w + 'x' + h + q.name;
+      if (key === sizeKey) return;
+      sizeKey = key; canvas.width = w; canvas.height = h;
+      if (targets) for (const t of [targets.shadow, targets.mirror, targets.draw, targets.scene, targets.fog, ...targets.bloom, ...targets.back]) t && t.free();
+      const mw = Math.max(2, Math.round(w * q.mirror)), mh = Math.max(2, Math.round(h * q.mirror));
+      const bloom = [], back = [];
+      for (let i = 0, bw = w >> 1, bh = h >> 1; i < q.bloom && bw > 3 && bh > 3; i++, bw >>= 1, bh >>= 1) { bloom.push(G.target(bw, bh, { color: 'hdr' })); back.push(G.target(bw, bh, { color: 'hdr' })); }
+      targets = {
+        shadow: G.target(q.shadow, q.shadow, { depth: 'shadow' }),
+        mirror: G.target(mw, mh, { color: 'hdr', depth: 'buffer', mips: true }),
+        draw: q.samples ? G.target(w, h, { color: 'hdr', depth: 'buffer', samples: q.samples }) : null,
+        scene: G.target(w, h, { color: 'hdr', depth: 'texture' }),
+        fog: G.target(w, h, { color: 'hdr' }),
+        bloom, back,
+      };
+    }
+
+    // ---- Camera -------------------------------------------------------------
+    function lens(aspect) {
+      const need = 2 * Math.atan(Math.tan((HFOV_MIN * Math.PI) / 360) / aspect);
+      return Math.min((VFOV_MAX * Math.PI) / 180, Math.max((VFOV * Math.PI) / 180, need));
+    }
+    function placeCamera(dt, snap) {
+      const f = wolf.focus(), aspect = canvas.width / canvas.height;
+      const fw = [Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)], rt = [Math.cos(cam.yaw), 0, Math.sin(cam.yaw)];
+      const side = cam.side * clamp((aspect - 0.5) / 1.2, 0, 1); // upright phone: he stays in the middle
+      const want = [f[0] + rt[0] * side, f[1], f[2] + rt[2] * side];
+      const e = snap ? 1 : 1 - Math.exp(-10 * dt);
+      for (let i = 0; i < 3; i++) cam.at[i] += (want[i] - cam.at[i]) * e;
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      let dist = cam.dist * (aspect < 1 ? 1.12 : 1);
+      // pull in if a side wall is in the way (only x: the ends of the lane stop him, not the camera)
+      for (let s = 0.2; s <= 1.0001; s += 0.05) {
+        const x = cam.at[0] - fw[0] * cp * dist * s, z = cam.at[2] - fw[2] * cp * dist * s, c = street.collide(x, z, 0.25);
+        if (Math.abs(c[0] - x) > 0.02) { dist *= Math.max(0.2, s - 0.05); break; }
+      }
+      cam.eye = [cam.at[0] - fw[0] * cp * dist, Math.max(0.3, cam.at[1] + sp * dist), cam.at[2] - fw[2] * cp * dist];
+      const look = [cam.eye[0] + fw[0] * cp, cam.eye[1] - sp, cam.eye[2] + fw[2] * cp];
+      const view = M.look(cam.eye, look, [0, 1, 0]), proj = M.persp(lens(aspect), aspect, 0.1, 300, SHIFT);
+      return { view, proj, viewProj: M.mul(proj, view) };
+    }
+    function shadowMatrix(focus) {
+      const d = L.PAL.moonDir, half = 14, ahead = [focus[0] + Math.sin(cam.yaw) * 7, 0, focus[2] - Math.cos(cam.yaw) * 7];
+      const view = M.look([d[0] * 60, d[1] * 60, d[2] * 60], [0, 0, 0], [0, 1, 0]);
+      // snapped to whole texels, or shadow edges crawl as he walks
+      const texel = (2 * half) / targets.shadow.w, sx = view[0] * ahead[0] + view[4] * ahead[1] + view[8] * ahead[2], sy = view[1] * ahead[0] + view[5] * ahead[1] + view[9] * ahead[2];
+      view[12] -= Math.round(sx / texel) * texel; view[13] -= Math.round(sy / texel) * texel;
+      return M.mul(M.ortho(-half, half, -half, half, 10, 140), view);
+    }
+
+    // ---- One picture --------------------------------------------------------
+    function render(dt) {
+      if (lost) return;
+      sizes();
+      const gl = G.gl, w = canvas.width, h = canvas.height, c = placeCamera(dt, dt === 0);
+      const shadowMat = shadowMatrix(wolf.focus());
+      const lamps = L.pick(street.lamps, cam.at, q.lamps, time);
+      const base = { shadowMat, lamps, time, wet: WET, rain: RAIN, shadowSize: targets.shadow.w, softShadow: q.softShadow };
+      const frame = { G, gl, quality: q, time, dt, camera: { eye: cam.eye.slice(), yaw: cam.yaw, pitch: cam.pitch, viewProj: c.viewProj, view: c.view, proj: c.proj } };
+      const upload = (viewProj, eye, pass, tw, th) => L.upload(G, Object.assign({ viewProj, invViewProj: M.invert(viewProj), eye, pass, w: tw, h: th }, base));
+
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
+      // 1. the moon's shadow
+      G.bind(0, null); G.bind(1, L.black());
+      upload(shadowMat, cam.eye, 2, targets.shadow.w, targets.shadow.h);
+      targets.shadow.bind(); gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
+      street.draw('shadow', frame); wolf.draw('shadow', frame);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      G.bind(0, targets.shadow.depth);
+      // 2. the mirror under the street, before the scene because the ground reads it
+      const mirrored = M.mul(c.viewProj, [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+      upload(mirrored, [cam.eye[0], -cam.eye[1], cam.eye[2]], 1, targets.mirror.w, targets.mirror.h);
+      targets.mirror.bind(); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.frontFace(gl.CW);
+      street.draw('mirror', frame); wolf.draw('mirror', frame); street.drawSky('mirror', frame);
+      gl.frontFace(gl.CCW);
+      G.bind(7, targets.mirror.color); gl.generateMipmap(gl.TEXTURE_2D); G.bind(7, null);
+      // 3. the scene, in half floats
+      G.bind(1, targets.mirror.color);
+      upload(c.viewProj, cam.eye, 0, w, h);
+      const out = targets.draw || targets.scene;
+      out.bind(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      street.draw('scene', frame); wolf.draw('scene', frame); street.drawSky('scene', frame);
+      // 4. rain, over the solid things and behind the haze
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+      street.drawRain(frame);
+      gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
+      if (targets.draw) targets.draw.resolve(targets.scene);
+      // 5. haze and lamp halos
+      targets.fog.bind(); progs.fog.use(); G.bind(3, targets.scene.color); G.bind(4, targets.scene.depth);
+      gl.uniform1i(progs.fog.u.uColor, 3); gl.uniform1i(progs.fog.u.uDepth, 4); G.full();
+      // 6. bloom: halve down, add back up
+      let src = targets.fog;
+      progs.down.use(); gl.uniform1i(progs.down.u.uPic, 3);
+      targets.bloom.forEach((t, i) => { t.bind(); G.bind(3, src.color); gl.uniform2f(progs.down.u.uTexel, 0.5 / src.w, 0.5 / src.h); gl.uniform1f(progs.down.u.uCut, i ? 0 : 0.75); G.full(); src = t; });
+      progs.up.use(); gl.uniform1i(progs.up.u.uPic, 3);
+      for (let i = targets.bloom.length - 2; i >= 0; i--) {
+        targets.back[i].bind(); gl.disable(gl.BLEND); G.bind(3, src.color); gl.uniform2f(progs.up.u.uTexel, 1 / src.w, 1 / src.h); G.full();
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); G.bind(3, targets.bloom[i].color); gl.uniform2f(progs.up.u.uTexel, 0.5 / targets.bloom[i].w, 0.5 / targets.bloom[i].h); G.full();
+        src = targets.back[i];
+      }
+      gl.disable(gl.BLEND);
+      // 7. tone curve, grade, grain
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); progs.final.use(); G.bind(3, targets.fog.color); G.bind(4, src.color);
+      gl.uniform1i(progs.final.u.uPic, 3); gl.uniform1i(progs.final.u.uBloom, 4); gl.uniform1f(progs.final.u.uTime, time); gl.uniform1f(progs.final.u.uExposure, 1.0); G.full();
+    }
+
+    // ---- Input --------------------------------------------------------------
+    const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, drag = new Map(), pad = { was: false };
+    function turnCamera(dx, dy) { cam.yaw += dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.12, 0.75); cam.idle = 0; }
+    function rise() { ask.upright = !ask.upright; const b = document.getElementById('rise'); if (b) b.setAttribute('aria-pressed', ask.upright); }
+    addEventListener('keydown', (e) => {
+      if (/^(Arrow|Space|Key[WASD]|Shift)/.test(e.code)) e.preventDefault();
+      if ((e.code === 'Space' || e.code === 'KeyR') && !e.repeat) rise();
+      keys.add(e.code);
+    });
+    addEventListener('keyup', (e) => keys.delete(e.code));
+    addEventListener('blur', () => { keys.clear(); stick.id = null; drag.clear(); });
+    canvas.addEventListener('pointerdown', (e) => {
+      try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* a pointer that is already gone */ }
+      if (e.pointerType !== 'mouse' && e.clientX < canvas.clientWidth * 0.45 && stick.id === null) Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 });
+      else drag.set(e.pointerId, [e.clientX, e.clientY]);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId === stick.id) { stick.x = (e.clientX - stick.x0) / 60; stick.y = (e.clientY - stick.y0) / 60; return; }
+      const p = drag.get(e.pointerId); if (!p) return;
+      turnCamera(e.clientX - p[0], e.clientY - p[1]); p[0] = e.clientX; p[1] = e.clientY;
+    });
+    const up = (e) => { if (e.pointerId === stick.id) stick.id = null; drag.delete(e.pointerId); };
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.001), 2.2, 7); }, { passive: false });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    /* What the wolf is told: a direction on the ground (world axes, length 0..1), run, upright, where the camera looks. */
+    function input(dt) {
+      let x = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+      let y = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+      let run = keys.has('ShiftLeft') || keys.has('ShiftRight') || ask.run;
+      if (stick.id !== null) { x += stick.x; y -= stick.y; if (Math.hypot(stick.x, stick.y) > 1.35) run = true; }
+      const gp = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean);
+      if (gp) {
+        const dz = (v) => (Math.abs(v) > 0.16 ? v : 0);
+        x += dz(gp.axes[0] || 0); y -= dz(gp.axes[1] || 0);
+        turnCamera(dz(gp.axes[2] || 0) * dt * 450, dz(gp.axes[3] || 0) * dt * 300);
+        const b = !!(gp.buttons[3] && gp.buttons[3].pressed) || !!(gp.buttons[0] && gp.buttons[0].pressed); if (b && !pad.was) rise(); pad.was = b;
+        if ((gp.buttons[7] && gp.buttons[7].pressed) || (gp.buttons[5] && gp.buttons[5].pressed)) run = true;
+      }
+      const len = Math.hypot(x, y), amount = Math.min(1, len), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
+      const move = len > 0.05 ? [((s * y + c * x) / len) * amount, ((-c * y + s * x) / len) * amount] : [0, 0];
+      return { move, run, upright: ask.upright, camYaw: cam.yaw };
+    }
+    function step(dt, inp) { time += dt; cam.idle += dt; wolf.update(dt, inp, street); street.update(dt, time); }
+
+    function loop(now) {
+      requestAnimationFrame(loop);
+      if (paused || lost || document.hidden) { last = 0; return; }
+      const real = last ? now - last : 16.7, dt = Math.min(0.05, real / 1000); last = now;
+      try { step(dt, input(dt)); render(dt); } catch (e) { paused = true; fail(e); }
+      // too slow for two seconds: one step down, never back up, or it would swing to and fro
+      frames++; spent += real;
+      if (spent > 2000) {
+        slow = spent / frames > q.ms * 1.3 ? slow + 1 : 0; frames = 0; spent = 0;
+        if (slow >= 2 && !forced && q.name !== 'low') setQuality(q.name === 'high' ? 'mid' : 'low');
+      }
+    }
+    function setQuality(name) {
+      if (!QUALITY[name] || lost) return; q = QUALITY[name]; slow = 0; sizeKey = ''; // modules read frame.quality; nothing is built again
+      const b = document.getElementById('quality'); if (b) b.textContent = 'Picture: ' + name;
+    }
+
+    try {
+      G = LOOK.gl.make(canvas, {
+        lost: () => { lost = true; const el = document.getElementById('lost'); if (el) el.hidden = false; },
+        restored: () => { lost = false; G.forget(); build(); const el = document.getElementById('lost'); if (el) el.hidden = true; },
+      });
+      build();
+    } catch (e) { fail(e); }
+
+    const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', (e) => { fn(el); e.currentTarget.blur(); }); };
+    bind('rise', rise);
+    bind('run', (el) => { ask.run = !ask.run; el.setAttribute('aria-pressed', ask.run); });
+    bind('quality', () => setQuality({ low: 'mid', mid: 'high', high: 'low' }[q.name]));
+    const qb = document.getElementById('quality'); if (qb) qb.textContent = 'Picture: ' + q.name;
+
+    wolf.place(street.start.x, street.start.z, street.start.heading);
+    render(0);
+    requestAnimationFrame(loop);
+
+    /* For tools/shot.js: still time, a set camera, and measures. */
+    LOOK.app = {
+      pause() { paused = true; },
+      play() { paused = false; },
+      set(o) { for (const k of ['yaw', 'pitch', 'dist', 'side']) if (o[k] !== undefined) cam[k] = o[k]; if (o.upright !== undefined) ask.upright = !!o.upright; },
+      quality: setQuality,
+      /* Start again from the beginning, then `seconds` of play with this input, in steps of 1/60. */
+      reset() { time = 0; ask.upright = false; ask.run = false; wolf.place(street.start.x, street.start.z, street.start.heading); },
+      advance(seconds, inp) {
+        for (let i = 0; i < Math.round(seconds * 60); i++) step(1 / 60, Object.assign({ move: [0, 0], run: false, upright: ask.upright, camYaw: cam.yaw }, inp));
+      },
+      draw() { render(0); },
+      /* Milliseconds per picture, card and processor together: n pictures, then one pixel read back to wait for the card. */
+      bench(n) {
+        const gl = G.gl, px = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        render(0); wait(); const t = performance.now();
+        for (let i = 0; i < n; i++) { time += 1 / 60; render(1 / 60); }
+        wait(); return (performance.now() - t) / n;
+      },
+      /* Brightness of the picture on screen (0..255): percentiles 1, 10, 50, 90, 99. */
+      levels() {
+        const gl = G.gl, w = canvas.width, h = canvas.height, px = new Uint8Array(w * h * 4);
+        render(0); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const hist = new Uint32Array(256);
+        for (let i = 0; i < px.length; i += 4) hist[Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2])]++;
+        return [0.01, 0.1, 0.5, 0.9, 0.99].map((p) => { let n = 0, v = 0; while (v < 255 && (n += hist[v]) < p * w * h) v++; return v; });
+      },
+      info() { const gl = G.gl, d = gl.getExtension('WEBGL_debug_renderer_info'); return { card: d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown', width: canvas.width, height: canvas.height, quality: q.name, error: gl.getError(), eye: cam.eye.map((v) => +v.toFixed(2)) }; },
+    };
+  }
+
+  LOOK.start = start;
+  LOOK.QUALITY = QUALITY;
+})(window);

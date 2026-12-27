@@ -1,0 +1,266 @@
+# The look: one lane at night in the rain
+
+A preview page of its own (`index.html`), apart from the game in `../sandbox`.
+Raw WebGL 2, plain JavaScript, no libraries, no build step, no downloaded files.
+It opens from disk or as an uploaded page: relative paths only, no server, no outside scripts.
+Everything is made by code, or by a script in `tools/` whose output is committed.
+
+## The target in numbers
+
+The numbers come from the owner's concept pictures, which are not in this repository.
+Colours are averages of sampled areas, as they should come out on screen.
+Proportions and the lens were judged by eye and are good to about a tenth.
+
+### Colours
+
+| What | Value |
+|---|---|
+| Sky, high | `#2c3d51` |
+| Sky near the moon | `#748eaf`, the disc `#cedce7` to `#f1f4f6` |
+| Sky and haze low down | `#364152` to `#57606a` |
+| Church tower in the haze | `#2f3847` (a little darker than the sky behind it) |
+| Roof, near | `#1c1c21`, wet edge `#465369` to `#748eb0` |
+| Wet stone out of the light | `#171212` to `#343138` |
+| Wet stone reflecting sky or moon | `#41404c`, glints `#c5d8ec` |
+| Wet stone reflecting a lamp | `#e8a774`, glints `#fce1b4` |
+| Timber and walls, near, unlit | `#0b0909` to `#1b1212`, lit side `#3a2b2c` to `#683b28` |
+| Window, glass | `#f9c889`, core `#fdf4d9` |
+| Window, the room around | `#442215` to `#634841` |
+| Lantern | `#f9d494`, core `#faf9e9`, halo `#5e4f53` |
+| Fur in shade | `#0d0b0c` to `#1c171c` |
+| Fur in cold light | `#3a3949` to `#68666c` |
+| Fur rim from a warm lamp | `#7a4936`, strongest `#d7976c` |
+| Claws | `#120e0e`, lit edge `#cfaba0` |
+| Cloth | `#211516`, lit `#56362f` to `#8f4c2f` |
+| People far off | `#1b1a1e` to `#3c363c` |
+
+### Brightness of the whole picture (0 to 255)
+
+| Percentile | 1% | 10% | 50% | 90% | 99% |
+|---|---|---|---|---|---|
+| Concept night pictures | 3 to 6 | 8 to 13 | 31 to 35 | 78 to 105 | 158 to 212 |
+
+`tools/shot.js` prints these five numbers for every view.
+Aim for a median of 28 to 40 and a 99th percentile above 160.
+
+### Light
+
+- The warm lights are the key light: lanterns and windows, small, bright, low (1.2 to 2.8 m).
+- The moon is the second light: cold, from ahead and a little right, 23 degrees up, so it rims his back and lays a road of shine toward the viewer.
+- The sky fills the shade, dim and blue. The wet street throws a little warm light back up.
+- There is no other light. A thing with no lamp near it is nearly black and reads as a shape against something brighter.
+
+### Haze by distance
+
+| Distance | Share of haze |
+|---|---|
+| 3 m | none |
+| 10 m | about 15 to 25% |
+| 25 m | about 40 to 55% |
+| 80 m (church) | about 90%, a flat shape one step darker than the sky |
+
+Haze is thicker below 1.6 m.
+Each lamp has a soft ball of lit air round it about 1 m wide.
+
+### Camera
+
+- Vertical angle of view 46 degrees at 16:9 (about 74 degrees across, a 28 mm lens).
+- The horizon sits 60% down the picture, by lens shift, so upright lines stay upright.
+- The eye is low: about 1.1 m, under a man's head.
+- On a wide screen he stands left of the middle and the lane runs away right of the middle. On an upright phone he is in the middle.
+- On all fours, close up, he should fill 55 to 65% of the picture height. The concept pictures go up to 85%.
+- An upright phone never sees less than 46 degrees across.
+
+### The wolf
+
+One size for ever, about 2.0 m upright. He fits through a door. He never grows.
+
+| Measure | Upright | On all fours |
+|---|---|---|
+| Top of ears or mane | 2.00 m | mane crest 1.40 m |
+| Shoulder joint | 1.62 m | 1.05 m |
+| Elbow | 1.15 m | 0.55 m |
+| Claw tips / hand on ground | 0.65 m | 0 |
+| Waist (cloth belt) | 1.12 m | back 1.05 m |
+| Hip joint | 0.98 m | 0.85 m |
+| Knee (points forward) | 0.55 m | 0.50 m |
+| Hock (points back) | 0.24 m | 0.27 m |
+| Head centre | 1.82 m | 1.00 m |
+
+- Shoulders 0.70 m across with the arm muscle, waist 0.32 m, hips 0.40 m.
+- Arm: upper 0.50 m, forearm 0.55 m, hand with claws 0.30 m. Longer than the legs look.
+- Leg: thigh 0.46 m, shin 0.44 m, hock to toes 0.30 m, toes 0.16 m. He stands on his toes.
+- Neck short and thick, thrust forward. The head hangs below the line of the mane when he is on all fours.
+- Muzzle 0.24 m from brow to nose, head 0.42 m long, ears 0.16 m, pointed.
+- Eyes small, amber, the only thing on him that glows.
+- Mane: long wet clumps (8 to 14 cm) from the skull over the hump to mid back, standing up and back. It makes the outline.
+- Elsewhere short fur (2 to 4 cm) that hangs in points below forearms, belly and thighs. Muzzle, hands and feet almost bare.
+- Torn cloth at the hips: a dark red-brown belt and ragged strips down to the knee, plus rags of a pale shirt over one shoulder.
+- On all fours: hips lower than the shoulders, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
+- On two legs: stooped, head forward of the chest, arms hanging a little out from the body, knees bent. Never a man standing straight.
+
+### Left out, though the pictures show it
+
+No growing, no blood on the ground, no bars or meters, no glowing hearts or red trails.
+
+## The five things that make the look, strongest first
+
+### 1. Wet cobbles that mirror the lamps
+
+- A real mirror: the scene is drawn a second time, upside down under the ground, into a half-size picture with mips.
+- The ground reads it at its own place on the screen, pushed by the stone's lean, blurred by roughness and smeared up and down the picture (`light.MIRROR`), which gives the long streaks under lanterns.
+- Cobbles are a baked picture: lean, height and a shade per stone. Joints are low, dark and full of water.
+- Puddles come from slow noise: flat, darker, nearly a perfect mirror, with rings where drops land.
+- Lamps and moon also put sharp GGX highlights on the stones.
+
+### 2. Few warm lights in a blue-black night
+
+- Linear light in half floats, one tone curve (ACES), black left black.
+- Lamps fall off by the square of distance inside a fixed reach, so each makes a pool with dark between.
+- Windows are both a bright surface and a lamp in the list, so their light lands on the street.
+- Bloom from a mip chain round everything brighter than the tone curve's shoulder.
+- Cold moon with a shadow map; warm bounce from below.
+
+### 3. Air with depth
+
+- A full-picture pass reads depth: haze by distance and height in the colour of the sky behind, so each row of houses is paler than the one in front.
+- The same pass adds the lit air round each lamp by the closed formula for light scattered along the view ray.
+- Rain is streaks that fall round the camera and are lit by the lamps, so they show in a lamp's ball and vanish in the dark.
+- Low steam or mist near the ground and from a chimney, a few soft sprites at most.
+
+### 4. Crooked shapes against a lighter sky
+
+- Nothing is straight: upper floors jetty out, walls lean a few degrees, ridges sag, eaves differ, timbers are uneven and slightly bent.
+- Steep roofs with rows of wet slates whose lower edges catch the moon.
+- Windows with small leaded panes, warm and uneven, with people as dark shapes behind them that move a little.
+- A church tower with pinnacles and a lit rose window under a large moon with a face, clouds round it.
+- Near clutter at the sides frames the picture: barrels with hoops, a cart wheel, a hanging sign, a lantern on a bracket, a banner.
+
+### 5. A heavy wolf with fur
+
+- One skinned body mesh, made by code with smooth joints, not separate tubes.
+- Shell fur: the body drawn again in layers pushed out along the normal, each layer keeping only the hair that reaches it, hair combed back and hanging down. The number of layers is `quality.shells`.
+- Long mane, elbow and belly tufts as curved cards or strands on top, because shells cannot make a long outline.
+- Fur light: Kajiya-Kay along the hair direction, a strong rim where a lamp or the moon is behind him, wet tips that glint, dark roots.
+- Cloth as ragged strips with torn edges cut out in the shader, hanging by their own simple physics.
+
+## Quality steps
+
+| | low (phones) | mid | high |
+|---|---|---|---|
+| Pixels drawn, most | 0.62 M | 1.3 M | 2.1 M |
+| Multisampling | none | 4x | 4x |
+| Shadow map | 1024, 1 look | 1536, 9 looks | 2048, 9 looks |
+| Mirror, share of the size | 0.33 | 0.45 | 0.5 |
+| Lamps per picture | 8 | 12 | 16 |
+| Fur layers | 10 | 20 | 28 |
+| Rain drops | 1600 | 3500 | 6000 |
+| Bloom levels | 4 | 5 | 6 |
+| Time per picture | 33 ms | 16 ms | 16 ms |
+
+A touch screen starts on low, everything else on high.
+If pictures take more than 1.3 times the budget for four seconds, it goes one step down and never back up.
+`?q=low`, `mid` or `high` fixes the step, and the button on the page changes it.
+Changing the step builds no programs again: modules read `frame.quality` every picture.
+
+## The passes, in order
+
+1. Shadow: everything solid, from the moon, into a depth picture.
+2. Mirror: everything solid and the sky, from under the ground, half size, then mips.
+3. Scene: solid things, then the sky behind them, into half floats (multisampled).
+4. Rain, over them.
+5. Haze and lamp halos, from colour and depth.
+6. Bloom.
+7. Tone curve, grade, vignette, grain, to the screen.
+
+The mirror comes before the scene, not after, because the ground reads it while it is drawn.
+
+## The contract between the files
+
+| File | Owns |
+|---|---|
+| `js/gl.js` | context, programs, meshes, render targets, baking, matrices, lost context |
+| `js/light.js` | palette, moon, per-frame block, lamp picking, shadow, mirror lookup, haze, shared noise, the shading function |
+| `js/main.js` | camera, input, time, quality step, the passes |
+| `js/street.js` | the world: geometry, materials, wetness, windows, the list of lamps, rain, sky, moon, far skyline, what one bumps into |
+| `js/wolf.js` | the wolf: body, fur, cloth, pose, movement |
+| `index.html` | canvas, buttons, script order |
+| `tools/shot.js` | pictures, time per picture, brightness |
+
+Street and wolf draw only through what `gl.js` and `light.js` give them.
+Neither keeps a card handle anywhere but in what `init` makes, because after a lost context `init` is called again and every old handle is dead (do not delete the old ones).
+
+### Units
+
+Metres, y up.
+The lane runs toward -z and bends right.
+A heading `h` means forward `(sin h, 0, -cos h)`: 0 looks down the lane.
+
+### `LOOK.street`
+
+```
+init({ G, gl })          build everything on the card
+update(dt, time)
+draw(pass, frame)        solid things; pass is 'shadow', 'mirror' or 'scene'
+drawSky(pass, frame)     after the solid things; 'mirror' or 'scene'
+drawRain(frame)          scene only; premultiplied blend is on, depth write and culling are off
+lamps                    [{ x, y, z, r, g, b, radius, flicker, halo }], colour linear times strength, any number
+collide(x, z, radius)    -> [x, z] inside the lane; the camera uses the x of it too
+ground(x, z)             -> height
+center(z), halfWidth(z)
+start                    { x, z, heading } where the wolf begins
+door, carriage           places for the first story scene
+```
+
+The first story scene happens here: the poor lantern mender's door with a step and a shutter (left, about 5 m in), and a closed carriage at the far end.
+The lane should be closed or lost in haze at both ends, since the viewer can turn round.
+
+### `LOOK.wolf`
+
+```
+init({ G, gl })
+place(x, z, heading)     put him down, at rest, pose reset (may be called before anything else moves)
+update(dt, input, street)
+draw(pass, frame)        'shadow', 'mirror' or 'scene'; fur layers in the scene pass only
+focus()                  -> [x, y, z] for the camera to look at, smooth
+state                    { x, z, heading, speed, upright 0..1, ... }
+```
+
+`input` is `{ move: [x, z] (world axes, length 0..1), run: bool, upright: bool, camYaw }`.
+The wolf stands and breathes, turns his head, walks and runs on all fours and rises on two legs when `upright` is set.
+
+### `frame`
+
+`{ G, gl, quality, time, dt, camera: { eye, yaw, pitch, view, proj, viewProj } }`.
+
+### Shaders
+
+- `G.program(name, vs, fs, defines)` adds `#version` and precision.
+- Start every program that needs the frame with `LOOK.light.FRAME`. Then `NOISE`, then `SURFACE` (fragment only), in that order.
+- Place vertices with `uViewProj`. In the shadow pass it is the moon's matrix, so one vertex program serves all passes.
+- Shadow pass: use a depth-only program (`LOOK.light.DEPTH_FS`). Never a program that reads `uShadow` while drawing into it.
+- No vertex program may read a shadow map: Windows cannot build it and the screen turns white.
+- First line of every solid fragment: `clipMirror(P)`.
+- The ground is not drawn into the mirror (`clipMirror` drops everything below 12 mm) and only the ground calls `mirrorAt` (`LOOK.light.MIRROR`), only when `uMoonDir.w < .5`.
+- Solid things return linear light with no haze: `shade(Surf)` does moon, shadow, sky, lamps and rim, and adds haze by itself in the mirror only.
+- For fur or anything with its own highlight, use `lampAt(i, P, L)`, `lampCount()`, `moonShadow(P, N)` and `uMoonDir`, `uMoonCol`, `uSkyAmb`, `uGndAmb`.
+- Glowing things write values above 1 (a lantern about 5 to 9): bloom does the rest.
+- Texture units: 0 shadow, 1 mirror, 2 noise (`uShadow`, `uReflect`, `uNoise`, set for you). Use 3 to 6 for your own. 7 is for making textures.
+- Culling is on (back faces, counter-clockwise front, flipped for you in the mirror). Turn it on again if you turn it off. Leave blend and depth state as you found them.
+
+## What is taken from the game
+
+- `sandbox/js/gfx.js`: the matrix functions, the way programs are built, rings where drops land, the rule about shadow maps. Its forward lamps, corner map and baked surface pictures suit a whole town from above, not one lane up close, so they are not used.
+- `sandbox/js/mood.js`: nothing; it blends light over a whole day, and here it is always the same night.
+- `sandbox/js/wolf.js` and `beast.js`: the ideas of paws that stay where they are put, a stride measured in distance, two-bone limbs with a pole, and poses followed on springs. The code is tied to the game's rules and units (40 to a metre), so the preview's wolf has its own skeleton in metres.
+
+## Trying it
+
+```
+node look/tools/shot.js <folder> [hero,two,side,run,near,far,phone,phone-low]
+```
+
+It needs Playwright on `NODE_PATH`, and draws on the graphics card through Xvfb.
+Run it under the machine's limits, as the game's browser tests are run.
+It has been tried only in Chromium on a fast desktop card.
+Times on a middling laptop or phone, and drawing through Direct3D on Windows, are not yet measured.
