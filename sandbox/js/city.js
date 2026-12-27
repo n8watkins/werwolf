@@ -9,10 +9,16 @@
   /* The village outside the west wall, between the mill and the wood. The ground is level from x0 on, between y0 and y1. ways: its street from the farm down to the chapel, and a lane out to the fields.
    * cottages: [which way, how far along it, side, step back from it, wide, deep, height of the wall, height of the roof above that, how crooked it stands]. */
   const VILLAGE = {
-    x0: 5130, y0: 7240, x1: 5860, y1: 9330, x: 5500, y: 8190, r: 1150, wide: [104, 100],
+    x0: 5130, y0: 7240, x1: 5860, y1: 9330, x: 5500, y: 8190, wide: [104, 100],
     ways: [[[5745, 6560], [5738, 7160], [5650, 7640], [5540, 8040], [5500, 8190], [5470, 8440], [5425, 8820], [5440, 9060], [5492, 9165]], [[5500, 8190], [5290, 8235], [5070, 8345]]],
     cottages: [[0, 885, -1, 18, 186, 124, 88, 88, 0.03], [0, 1130, 1, 16, 150, 108, 74, 80, -0.05], [0, 1250, -1, 22, 168, 116, 79, 84, 0.06], [0, 1375, 1, 24, 176, 114, 72, 82, 0.05], [1, 150, -1, 16, 148, 108, 71, 78, -0.05], [1, 232, 1, 18, 160, 112, 76, 80, 0.06], [0, 1880, 1, 18, 158, 116, 77, 84, -0.04], [0, 2110, -1, 20, 232, 172, 102, 104, 0.02], [0, 2120, 1, 20, 170, 112, 70, 82, 0.06], [0, 2410, -1, 16, 156, 118, 76, 86, -0.06], [0, 2345, 1, 26, 150, 106, 72, 78, 0.03]],
-    home: 7, mill: 0,
+    home: 7, mill: 0, tavern: { x: 5440, y: 6395, out: -1.872, r: 215 }, // on the west road, just before the village street leaves it
+  };
+  /* The houses one can walk into. hw, hd: half of the room inside. doors: [how far along the long side, 1 the front and -1 the back, width]. put: what stands in it, [kind, u, v, hw, hd, height].
+   * lamps: the hearth first, then candles, [u, v, z, r]. The wolf has to get round in there on all fours and upright: nowhere less than 52 between two things, the doors 92 high, the lid at 114. */
+  const THICK = 14, LID = 114, HEAD = 92, OVER = 10, INSIDE = {
+    home: { name: 'his home', hw: 105, hd: 75, rise: 112, doors: [[-25, 1, 60], [20, -1, 56]], lamps: [[72, -49, 26, 260], [92, 66, 40, 90]], put: [['hearth', 91, -49, 14, 26, LID], ['bed', -65, -56, 40, 19, 22], ['chest', -85, 64, 20, 11, 24], ['table', 79, 60, 26, 15, 30], ['bench', 79, 36, 24, 7, 18]] },
+    tavern: { name: 'the tavern', hw: 115, hd: 105, rise: 145, doors: [[0, 1, 60], [-10, -1, 56]], lamps: [[-82, 0, 26, 330], [-87, -75, 40, 130], [-87, 75, 40, 130], [87, 75, 40, 130], [49, -90, 44, 120]], put: [['hearth', -101, 0, 14, 30, LID], ...[[-87, -75], [-87, 75], [87, 75]].flatMap(([u, v]) => [['table', u, v, 28, 14, 30], ['bench', u, v - 21, 26, 7, 18], ['bench', u, v + 21, 26, 7, 18]]), ['counter', 49, -60, 10, 45, 34], ['barrel', 74, -93, 11, 11, 34], ['barrel', 99, -93, 11, 11, 34]] },
   };
   /* What gets built where. floors: how likely one, two, three... storeys are. */
   const KIND = {
@@ -32,7 +38,7 @@
 
     // ---- The lie of the land: flat in town, hills, a stream and a pond in the wood
     const streamX = (y) => 3350 + 420 * sin(y / 1300 + 0.6) + 130 * sin(y / 470), POND = { x: 1450, y: 3300, r: 430 }, CLEAR = { x: 1900, y: 7300, r: 620 }, V = VILLAGE;
-    const flat = (x, y) => min(smooth(130, 520, abs(x - streamX(y))), smooth(POND.r, POND.r + 420, hypot(x - POND.x, y - POND.y)), 0.25 + 0.75 * smooth(CLEAR.r, CLEAR.r + 500, hypot(x - CLEAR.x, y - CLEAR.y)), smooth(0, 380, hypot(max(0, V.x0 - x), max(0, V.y0 - y, y - V.y1))));
+    const flat = (x, y) => min(smooth(130, 520, abs(x - streamX(y))), smooth(POND.r, POND.r + 420, hypot(x - POND.x, y - POND.y)), 0.25 + 0.75 * smooth(CLEAR.r, CLEAR.r + 500, hypot(x - CLEAR.x, y - CLEAR.y)), smooth(0, 380, hypot(max(0, V.x0 - x), max(0, V.y0 - y, y - V.y1))), smooth(V.tavern.r, V.tavern.r + 260, hypot(x - V.tavern.x, y - V.tavern.y)));
     w.fords = [2350, 6890, 9400];
     w.ground = (x, y) => {
       if (y > QUAY) return -100 * (x > WEST ? smooth(QUAY, QUAY + 22, y) : smooth(QUAY, QUAY + 70, y));
@@ -280,7 +286,7 @@
   /* Comes after the wood, on a finished town and with its own dice, so that nothing else moves: it clears its ground and puts everything on the end of the lists. */
   function village(w) {
     const V = VILLAGE, rnd = WW.dice(w.seed * 57 + 3), R = (a, b) => a + (b - a) * rnd(), N = w.streets.nodes, W = w.wood, made = [], add = (o) => { const p = geo.part(o); made.push(p); return p; }, hides = [], dress = (k, o) => w.dress.push(Object.assign({ k }, o));
-    const field = { x: 5000, y: 8790, hw: 128, hd: 400 }, out = (x, y, m) => (x > V.x0 - 40 - m && x < V.x1 + 40 && y > V.y0 - 40 - m && y < V.y1 + m) || (abs(x - field.x) < field.hw + 40 + m && abs(y - field.y) < field.hd + 40 + m) || V.ways.some((l, i) => beside(l, x, y) < V.wide[i] / 2 + 14 + m);
+    const field = { x: 5000, y: 8790, hw: 128, hd: 400 }, out = (x, y, m) => (x > V.x0 - 40 - m && x < V.x1 + 40 && y > V.y0 - 40 - m && y < V.y1 + m) || (abs(x - field.x) < field.hw + 40 + m && abs(y - field.y) < field.hd + 40 + m) || hypot(x - V.tavern.x, y - V.tavern.y) < V.tavern.r + m || V.ways.some((l, i) => beside(l, x, y) < V.wide[i] / 2 + 14 + m);
     w.village = { x: V.x, y: V.y, ways: V.ways, inside: (x, y) => out(x, y, 0), cottages: [] };
 
     // Nothing of the wood is left standing here
@@ -291,14 +297,30 @@
     // The street, which leaves the west road at the farm, and the lane to the fields
     const from = N.findIndex((n) => n.x === 5650 && n.y === 6080), at = new Map(); V.ways.forEach((l, k) => { let last = k ? undefined : from; for (const [x, y] of l) { const q = x + ',' + y; if (!at.has(q)) at.set(q, N.push({ x, y }) - 1); const n = at.get(q); if (last !== undefined) w.streets.edges.push({ a: last, b: n, w: V.wide[k], name: k ? 'the field lane' : 'the village street', village: true }); last = n; } });
 
-    // Cottages: one room of mud and sticks under old thatch, and none of them straight
-    const cottage = ([way, t, side, gap, wide, deep, eave, rise, turn]) => {
-      const [x, y, run] = along(V.ways[way], t, side * (V.wide[way] / 2 + gap + deep / 2)), o = run + (side * PI) / 2 + turn, ox = cos(o), oy = sin(o), a = atan2(-ox, oy), hw = wide / 2, hd = deep / 2, h = w.houses.length, d = R(-0.16, 0.16) * wide, fx = x + ox * hd - oy * d, fy = y + oy * hd + ox * d;
-      const solid = add({ kind: 'house', h, x, y, a, hw, hd, top: eave, roof: 'gable', rise, climb: true, level: 0 }), q = { h, x, y, a, hw, hd, c: cos(a), s: sin(a), r: hypot(hw, hd), end: false, floors: 1, g: eave, fh: 80, eave, rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: eave, cut: 0 }], sty: 'mud', tile: false, door: [fx + ox * 16, fy + oy * 16], doorT: -d, out: [ox, oy], front: 0, wide, deep, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: rnd(), seed: (rnd() * 1e6) | 0, solid: [solid], gallery: false, hid: [0, 0, 0, 0], village: true };
-      w.houses.push(q); w.village.cottages.push(h); return q;
+    // Cottages: one room of mud and sticks under old thatch, and none of them straight. Whoever knows the room inside (`id`) gets walls to walk between instead of a block
+    const build = (x, y, o, wide, deep, eave, rise, d, id) => {
+      const ox = cos(o), oy = sin(o), a = atan2(-ox, oy), hw = wide / 2, hd = deep / 2, h = w.houses.length, fx = x + ox * hd - oy * d, fy = y + oy * hd + ox * d;
+      const q = { h, x, y, a, hw, hd, c: cos(a), s: sin(a), r: hypot(hw, hd), end: false, floors: 1, g: eave, fh: 80, eave, rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: eave, cut: 0 }], sty: 'mud', tile: false, door: [fx + ox * 16, fy + oy * 16], doorT: -d, out: [ox, oy], front: 0, wide, deep, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: rnd(), seed: (rnd() * 1e6) | 0, solid: [], gallery: false, hid: [0, 0, 0, 0], village: true };
+      if (id) furnish(q, id); else q.solid.push(add({ kind: 'house', h, x, y, a, hw, hd, top: eave, roof: 'gable', rise, climb: true, level: 0 })); w.houses.push(q); w.village.cottages.push(h); return q;
     };
+    /* Walls with a door in front and one behind, a lid that carries the roof, and what stands inside. All of them ordinary parts. */
+    const furnish = (h, id) => {
+      const I = INSIDE[id], T = THICK / 2, at = (u, v) => [h.x + u * h.c - v * h.s, h.y + u * h.s + v * h.c], part = (kind, u, v, hw, hd, base, top, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, hw, hd, a: h.a, base, top, room: id }, o)); }, doors = [];
+      for (const [u, k, wide] of I.doors) { const v = k * (I.hd + T), l = u - wide / 2, r = u + wide / 2, [x, y] = at(u, v); h.solid.push(part('roomwall', (l - I.hw) / 2, v, (l + I.hw) / 2, T, 0, LID), part('roomwall', (r + I.hw) / 2, v, (I.hw - r) / 2, T, 0, LID)); part('roomlintel', u, v, wide / 2, T, HEAD, LID, { thin: true }); doors.push({ x, y, a: atan2(k * h.c, -k * h.s), w: wide, open: true }); }
+      for (const k of [-1, 1]) h.solid.push(part('roomwall', k * (I.hw + T), 0, I.hd + THICK, T, 0, LID, { a: h.a + PI / 2 })); h.solid.push(part('roomroof', 0, 0, h.hw + OVER, h.hd + OVER, LID, LID + 8, { roof: 'gable', rise: I.rise, lid: true, h: h.h }));
+      for (const [kind, u, v, hw, hd, top] of I.put) part(kind, u, v, hw, hd, 0, top, { low: top < 40, soft: kind === 'bed', round: kind === 'barrel', face: -sign(u) });
+      h.room = id; h.inside = Object.assign({ lid: LID, head: HEAD, over: OVER }, I); w.rooms.push({ id, kind: id, name: I.name, x: h.x, y: h.y, a: h.a, hw: I.hw, hd: I.hd, floor: 0, ceil: LID, doors, lamps: I.lamps.map(([u, v, z, r]) => { const [x, y] = at(u, v); return { x, y, z, r }; }) });
+    };
+    w.rooms = []; const of = (id) => [2 * (INSIDE[id].hw + THICK), 2 * (INSIDE[id].hd + THICK), LID, INSIDE[id].rise];
+    const cottage = ([way, t, side, gap, wide, deep, eave, rise, turn], i) => { const id = i === V.home ? 'home' : '', d = R(-0.16, 0.16) * wide; if (id) [wide, deep, eave, rise] = of(id); const [x, y, run] = along(V.ways[way], t, side * (V.wide[way] / 2 + gap + deep / 2)); return build(x, y, run + (side * PI) / 2 + turn, wide, deep, eave, rise, id ? -INSIDE[id].doors[0][0] : d, id); };
     const C = V.cottages.map(cottage), back = (h, u, o) => [h.x - h.out[0] * (h.deep / 2 + o) - h.out[1] * u, h.y - h.out[1] * (h.deep / 2 + o) + h.out[0] * u]; w.village.home = C[V.home].h; C[V.home].home = true; C[V.mill].mill = true;
     { const h = C[V.home]; w.spots.home = { x: h.door[0] + h.out[0] * 32, y: h.door[1] + h.out[1] * 32, a: atan2(h.out[1], h.out[0]) }; w.spots.village = { x: V.x, y: V.y }; }
+
+    // The tavern: a lamp by the door, a bench along the wall, empty barrels, and the wood for its fire behind
+    { const q = V.tavern, h = build(q.x, q.y, q.out, ...of('tavern'), 0, 'tavern'), front = (u, o) => [h.x + h.out[0] * (h.hd + o) + h.c * u, h.y + h.out[1] * (h.hd + o) + h.s * u], put = (kind, [x, y], o) => add(Object.assign({ kind, x, y, a: h.a }, o)); w.village.tavern = h.h; w.spots.tavern = { x: h.door[0] + h.out[0] * 40, y: h.door[1] + h.out[1] * 40, a: atan2(-h.out[1], -h.out[0]) };
+      { const [x, y] = geo.at(h, h.inside.put[0][1], h.inside.put[0][2]); add({ kind: 'chimney', x, y, a: h.a, hw: 13, hd: 13, base: LID + 60, top: LID + h.rise + 34, climb: true }); }
+      put('bench', front(-84, 11), { hw: 28, hd: 7, top: 18, low: true }); put('barrel', front(108, 16), { hw: 11, round: true, top: 32, low: true }); put('barrel', front(132, 22), { hw: 11, round: true, top: 32, low: true }); const [x, y] = back(h, 78, 17); add({ kind: 'logs', x, y, a: h.a, hw: 34, hd: 14, top: 28, low: true });
+      const [lx, ly] = front(-48, 20); w.lamps.push({ x: lx, y: ly, z: 60, r: 260 }); w.places.push({ name: 'at the tavern', x: h.x, y: h.y, r: 230 }); }
 
     // The well on the green, the chapel with its graves, and what stands about between the cottages
     const [wx, wy] = along(V.ways[0], 1700, 118); add({ kind: 'well', x: wx, y: wy, hw: 26, round: true, top: 32, low: true });
@@ -310,7 +332,7 @@
     for (const [x, y, h, crown] of [[5212, 8036, 128, 66], [5752, 8330, 140, 70], [5298, 9138, 120, 62]]) { add({ kind: 'tree', x, y, hw: 9, round: true, base: -20, top: h, climb: true }); w.trees.push({ x, y, r: 9, h, crown, kind: 'fruit', z: 0 }); }
     dress('field', { ...field, a: 0, n: 15, m: 3, poor: true }); dress('field', { x: 6032, y: 7820, hw: 86, hd: 470, a: 0, n: 18, m: 1, poor: true });
     w.parts.push(...made); for (const [p, h] of hides) { h.part = w.parts.indexOf(p); w.hides.push(h); }
-    for (const [i, r] of [[V.mill, 230], [6, 220]]) { const h = C[i]; w.lamps.push({ x: h.door[0] + h.out[1] * 30, y: h.door[1] - h.out[0] * 30, z: 60, r }); } w.places.unshift({ name: 'by the chapel', x: 5640, y: 9170, r: 260 }); w.places.push({ name: 'in the village', x: V.x, y: V.y, r: V.r });
+    for (const [i, r] of [[V.mill, 230], [6, 220]]) { const h = C[i]; w.lamps.push({ x: h.door[0] + h.out[1] * 30, y: h.door[1] - h.out[0] * 30, z: 60, r }); } w.places.unshift({ name: 'by the chapel', x: 5640, y: 9170, r: 260 }); w.places.push({ name: 'in the village', x: 5480, y: 7760, r: 690 }, { name: 'in the village', x: 5400, y: 8760, r: 780 }, { name: 'on the west road', x: 5790, y: 6300, r: 390 });
   }
 
   // ---- Places to hide a body, near where people walk
