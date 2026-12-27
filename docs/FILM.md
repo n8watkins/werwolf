@@ -6,7 +6,7 @@
 - The first try, flat lamplit outlines (shots 5 and 9 on `claude/film`), is rejected. No more shots are made in it.
 - The owner wants the film much more realistic and alive.
 - **The transformation is only ever seen as a shadow.** Nobody sees the body change. This replaces the half face in shot 9.
-- Next is one realistic test shot, the shadow, described below. The ink comic (hard black, rain, paper white, red as the only colour) is the second choice if the test does not convince.
+- Next is one test shot, "The shadow" below, made twice: as an ink comic (hard black, paper white, red as the only colour) and realistic. The owner picks.
 - The story and the list of shots still stand. "The look" and "Making it" describe the rejected try and are written anew after the test.
 
 The people and the world are in [WORLD.md](WORLD.md), its care rules apply to every outline here.
