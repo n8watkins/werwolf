@@ -34,7 +34,7 @@
     fresh: 0.35,                       // a press at a sprint leaps when the last blow is this long ago; before that it claws on the run
     hard: 8,                           // losing this much at once ends a charge or a chomp
     chomp: 2, snack: 0.9, weak: 0.3, reel: 0.25, // a chomp on a person and on an animal, how little health counts as nearly dead, and how long he must still be reeling: more than a claw does
-    whip: 0.46, more: 1.5, shaken: 0.3, rip: 0.72, small: [0.3, 0.86], // one throw of the shaking, how much longer holding the button keeps it going, the parts of a chomp after which he shakes and after which he rips, and both for an animal, whose chomp is short
+    whip: 0.46, more: 1.5, shaken: 0.3, rip: 0.72, small: [0.25, 0.72], // one throw of the shaking, how much longer holding the button keeps it going, the parts of a chomp after which he shakes and after which he rips, and both for an animal, whose chomp is short
     lands: 0.62,                       // the part of a throw at which the body gets to the other side
     tap: 0.18, ask: 0.25, lies: 66,    // E held this long drags instead of eating; a press of E is remembered this long; how near somebody lies
     over: 0.8, high: 45,               // he keeps his hold when he drops off something, unless he falls longer than this, or the body stays up on the edge as long, this high above him
