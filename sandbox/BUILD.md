@@ -3,21 +3,28 @@
 Third-person browser game. You are a werewolf in a walled quarter of London in 1247. Plain JavaScript, raw WebGL 2, no libraries, no build step, no downloaded files. Open `index.html` to play. `node --test tests/*.test.js` runs the rules without a browser.
 
 ## Two places, no collisions
-| | The computer | The cloud |
-|---|---|---|
-| Good at | a real graphics card, a real mouse, how it feels | long parallel building, automated tests |
-| Owns | `js/config.js`, `js/body.js`, `js/camera.js`, `tests/body.test.js` | every other file |
-| Branch | `claude/feel` | `claude/third-person` |
+The PC builds the player. The cloud builds the world around the player.
+Every file has one owner, and nobody edits a file they do not own: write down what you need changed and where, and the coordinator passes it on.
 
-Never edit a file the other side owns: write down what you need changed and where. Merge the cloud branch into the computer's branch before starting, and the other way round when a round is finished.
+| Owner | Files |
+|---|---|
+| PC, movement | `js/body.js`, `js/camera.js`, `js/config.js`, `tests/body.test.js` |
+| PC, skeleton | `js/beast.js`, `js/wolf.js`, `tests/wolf.test.js`, `tests/bodies_film.js` |
+| PC, attacks | `js/moves.js`, `tests/moves.test.js` |
+| Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
+| Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/figures.js`, their tests |
+| Cloud, screen and sound | `js/view.js`, `js/main.js`, `index.html`, `js/gfx.js`, `js/mood.js`, `js/audio.js` |
+
+PC work lands in `claude/feel`, cloud work in `claude/third-person`.
+They meet by pull request at the end of a round.
 
 ## Units and axes
 40 units = 1 m. Rules use x east, y SOUTH, z up. Drawing uses (x, height, y). A heading `a` points along (cos a, sin a). One step is 1/60 s. A man is 68 tall, the wolf 80 upright (times 1, 1.14, 1.3 as it grows).
 
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
-- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, score, hunger, rage), `body.js` (the player's movement), `fight.js`, `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`. Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, crowd, guards, boss, animals.
-- `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `figures.js` everything alive, and carts. `camera.js`. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, score, hunger, rage), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`. Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals.
+- `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `figures.js` people, guards, bosses, animals and carts. `wolf.js` the player. `camera.js`. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 
 ## The world (`geo.world`, also `WW.world`)
 `parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null).
@@ -27,13 +34,54 @@ Never edit a file the other side owns: write down what you need changed and wher
 `mode` 'night'|'day', `night {t, length}`, `over` null|{why: 'dawn'|'dead', t, by}, `score {points, chain, chainT, best, counts}`, `player`, `people[]`, `guards[]`, `bosses[]`, `carts[]`, `animals[]`, `bolts[]`, `said[] {id, text, t}`, `noises[]`, `stains[]`, `fx[]` (what happened in this step), `rng` (use `WW.rnd(s)`, never Math.random in rules).
 Everyone: `id, group: person|guard|boss|animal, kind, look, x, y, z, px, py, pz, r, tall, heading, hp, mode, t, speed`. `mode` 'dead' can be eaten, 'gone' is removed, 'in' is indoors.
 Player: `form` man|wolf, `state` free|dodge|climb|hang|pull|change, `ground, low` (1 on all fours), `turn` (rad/s), `brake` (0..1 sitting back into a stop), `charge` (0..1 held jump), `crouch, climb {nx, ny}, stamina, tired, hp, hurt, stun, attack {k: claw|heavy|pounce, t, n: 0..2 which claw}, eat {id, t, total}, hunger, rage {t, boss}, size 0..2, hidden, on, wet, seen`.
-Input: `x, y` (world axes), held `run, jump, use, drop`, pressed `attack, heavy, dodge, change`, `aim`.
+Input: `x, y` (world axes), held `run, jump, use, drop, claw`, pressed `attack, heavy, dodge, change, stance, howl, rush`, `aim`.
 Guard: `aware` 0..100 (the bar), modes post|patrol|wary|search|chase|attack|back|down, `wind` (seconds until the blow lands), `rest`, `last {x,y}` where they think you are.
 Harm: `WW.hurt(s, target, n, {down, heavy})`, `WW.hurtPlayer(s, n, from, {push, stun})`. `WW.points(s, what, n, x, y, z, label)`, `WW.feed(s, what)`, `sim.noise(s, x, y, r, kind, by)`, `sim.say(s, who, text)`, `sim.sight`, `sim.walk`, `sim.go`, `sim.pace` (far away people move less often).
 Events in `s.fx` (`{k, x, y, z, ...}`): jump land skid grab up drop dodge splash hurt change changed swing hit clang kill bite eat score grow scream spotted windup strike losing lost boss crash snatch flap scurry hungry rage calm bell dawn dead miss.
 
+## The wolf: names the PC builders share
+Rules write these on `s.player` (`p`), the skeleton and the screen only read them.
+All of it is plain data.
+A builder may add a field, but may not rename or repurpose one.
+
+**Stance.**
+`p.stance` is 0 on all fours (the default) or 1 upright by choice; `inp.stance` switches it.
+`p.low` runs smoothly from 0 to 1 and stays the one number for how far down the wolf is.
+Attacks that rise on the hind legs set `p.rear` (0..1), and `low` follows it.
+
+**Holding attack.** `inp.attack` is the press, `inp.claw` is true for as long as the button is down.
+A press claws at once; still holding when that claw ends starts the charge, so a tap is never late.
+
+**Hopping and circling.** `p.state` is `dodge` during a hop.
+`p.hop` is `{side, ahead, n}`: side and ahead are -1..1 seen from the body, n counts hops in the chain.
+`p.foe` is the id of the enemy the wolf keeps facing, or 0; `p.strafe` is -1..1, sideways steps while circling.
+
+**Going over an edge.** `p.state` is `pull` and `p.grab` is `{phase, t, x, y, z, nx, ny, low}`.
+`phase` is one of `catch`, `swing`, `kick`, `chest`, `legs`, in that order, and `t` runs 0..1 within each.
+(x, y, z) is the point on the real edge between the two paws; n points out of the wall; `low` marks a short wall.
+Hanging still is `p.state` `hang`, with the same `grab` point.
+A leap that will reach an edge sets `p.reach` `{x, y, z, t}`, so the arms go out before the paws arrive.
+
+**Charged jump.** `p.charge` 0..1 as before. `p.arc` is null or `{pts: [[x, y, z]...], edge}` while charging: where the leap would land, and whether that is an edge.
+
+**Charged attack.** `p.power` 0..1 while it builds and `p.level` 0..3.
+Letting go starts `lunge` (1), `spin` (2) or `slam` (3).
+
+**Attacks.** `p.attack` is `{k, n, t, wind, over, end, hit, id}`: it lands between `wind` and `over` and is finished at `end`, all in seconds.
+The skeleton times itself by those numbers and never by its own.
+`k` is one of: `claw` (n 0 left, 1 right, 2 both), `lunge`, `spin`, `slam`, `bite`, `shake`, `throw`, `pounce`, `drop`, `back`, `shred`, `reap`, `uproot`.
+Until the attacks builder replaces it, `heavy` still means the old big bite.
+
+**Claw combos.** `p.fury` 0..100 is the meter, `p.combo` the presses so far, `p.next` null or `{key, text}` for the button to show next, `p.known` the finishers learned.
+
+**Abilities.** `p.howl` and `p.rush` count down in seconds; `inp.howl` is F, `inp.rush` is R. `p.sprint` 0..1 is how far into a sprint; `p.stalk` 0..1 is C.
+
+**Events added to `s.fx`:** `stance hop catch kick over charge level howl rush combo shake back slam`.
+
+**Keys.** Click claw, hold click charge, right click bite, Shift sprint, Space jump (hold: charged), Q and a direction hop, E use and carry, C stalk, X stand up or drop down, F howl, R blood rush, T change shape, N day or night.
+
 ## What the player asked for
-A city region to explore, not one street. Walk on hind legs, sprint on all fours with Shift. No sliding: paws grip, legs relate to the turn and the speed, stopping looks like a dog sitting back into it. Climb any wall, grab edges, go over roofs. No double jump: hold Space to put stamina into a high leap. Clear attacks with instructions on screen. Fight and eat guards. Buildings of many heights. Carts, crowds, life. Escape over roofs while guards with a bar over their heads search and lose you. A real wood with squirrels, owls and birds to catch in the air, as a small mini game. Change shape whenever you like from the top right. A timer to dawn, a score, a visible hunger; if you do not eat you lose control, run off and fight a random boss, and may die. Always third person, never from above. Scent: not now.
+A city region to explore, not one street. On all fours by default, up on the hind legs to fight or by choice. No sliding: paws grip, legs relate to the turn and the speed, stopping looks like a dog sitting back into it. Climb any wall, grab edges, go over roofs. No double jump: hold Space to put stamina into a high leap. Clear attacks with instructions on screen. Fight and eat guards. Buildings of many heights. Carts, crowds, life. Escape over roofs while guards with a bar over their heads search and lose you. A real wood with squirrels, owls and birds to catch in the air, as a small mini game. Change shape whenever you like from the top right. A timer to dawn, a score, a visible hunger; if you do not eat you lose control, run off and fight a random boss, and may die. Always third person, never from above. Scent: not now.
 
 ## Taste
 Greybox: plain shapes, good light. People may be eaten: little blood, nothing detailed, no children, the unclothed farmer never shown. No names or assets from other games. Words on screen short and plain.

@@ -57,23 +57,6 @@
   }
 
   // ---- The wolf's fur over its skeleton ---------------------------------------------
-  function fur(b, R, k) {
-    const { H, C: Q, N: K, D, J } = R, e = R.ear, jw = R.jaw * 0.95, z = 1 - 0.1 * R.low;
-    seg(b, I.pelvis, H, 0, 0, -3 * k, 6.6 * k, H, 0, 0, 7 * k, 6.7 * k); seg(b, I.belly, H, 0, -1 * k, 5 * k, 6.3 * k, Q, 0, -2 * k, 4 * k, 8 * k); seg(b, I.ribs, Q, 0, -2 * k, 3 * k, 8.6 * k, Q, 0, -3 * k, 14 * k, 10.6 * k); seg(b, I.hackle, Q, 0, 3 * k, 1 * k, 6.6 * k, Q, 0, 4.6 * k, 15 * k, 8.8 * k);
-    seg(b, I.yoke, Q, -7.6 * z * k, 0.5 * k, 15 * k, 7.6 * k, Q, 7.6 * z * k, 0.5 * k, 15 * k, 7.6 * k); seg(b, I.neck, Q, 0, 1.5 * k, 17 * k, 9 * k, K, 0, 0.5 * k, 9 * k, 6.4 * k); seg(b, I.cowl, Q, 0, 6 * k, 14 * k, 7.6 * k, D, 0, 3.6 * k, -1.5 * k, 5.2 * k);
-    seg(b, I.skull, D, 0, 1.8 * k, 2.6 * k, 5.4 * k, D, 0, 1.3 * k, 7 * k, 4.2 * k); seg(b, I.cap, D, 0, 4.2 * k, 1 * k, 3.7 * k, D, 0, 3.3 * k, 6 * k, 3 * k); seg(b, I.muzzle, D, 0, -0.2 * k, 9 * k, 3.1 * k, D, 0, -1 * k, 17.6 * k, 2 * k); seg(b, I.nose, D, 0, -0.1 * k, 19 * k, 1.3 * k, D, 0, -0.1 * k, 19.5 * k, 1.1 * k);
-    const cj = cos(jw), sj = sin(jw); seg(b, I.jaw, D, 0, -3.2 * k, 6 * k, 2.6 * k, D, 0, (-3.2 - 10.5 * sj) * k, (6 + 10.5 * cj) * k, 1.4 * k);
-    for (let i = 0; i < 2; i++) {
-      const s = i ? 1 : -1, L = J[i], A = J[i + 2]; seg(b, EAR[i], D, 3.2 * s * k, 5 * k, 2 * k, 2.3 * k, D, (4.8 + e * 0.8) * s * k, (13.5 - e * 4) * k, (1 - e * 7) * k, 0.35 * k); seg(b, EYE[i], D, 2.5 * s * k, 2.9 * k, 9.4 * k, 0.75 * k, D, 2.4 * s * k, 2.8 * k, 10 * k, 0.75 * k); seg(b, CHEEK[i], D, 3.4 * s * k, -1 * k, 3.4 * k, 3.7 * k, K, 4.2 * s * k, -3 * k, 5 * k, 4.6 * k);
-      bone(b, THIGH[i], L, 0, 3, 7 * k, 3.7 * k); bone(b, SHIN[i], L, 3, 6, 4 * k, 2.3 * k); bone(b, META[i], L, 6, 9, 2.3 * k, 2.2 * k); bone(b, TOE[i], L, 9, 12, 2.9 * k, 2.1 * k);
-      const o = DELT[i] * 8; bone(b, DELT[i], A, 0, 3, 6.6 * k * z, 4.4 * k); for (let j = 4; j < 7; j++) b[o + j] = b[o + j - 4] + (b[o + j] - b[o + j - 4]) * 0.5; bone(b, UARM[i], A, 0, 3, 5.4 * k * z, 3.7 * k); bone(b, FARM[i], A, 3, 6, 4 * k, 2.4 * k); bone(b, HAND[i], A, 6, 9, 2.4 * k, 2.9 * k);
-      // three claws, spread when the hand is free
-      const dx = A[12] - A[9], dh = A[13] - A[10], dy = A[14] - A[11], lx = Q[3], lh = Q[4], ly = Q[5], open = R.feet[i + 2].free ? 1 : 0.35, len = 0.75 + open * 1.1, sp = (1.5 + open) * k;
-      for (let c = 0; c < 3; c++) { const g = (c === 0 ? C1 : c === 1 ? C2 : C3)[i] * 8, v = (c - 1) * sp, u = v * (1 + open * 0.5); b[g] = A[9] + lx * v * 0.8 + dx * 0.4; b[g + 1] = A[10] + lh * v * 0.8 + dh * 0.4; b[g + 2] = A[11] + ly * v * 0.8 + dy * 0.4; b[g + 3] = 1.7 * k; b[g + 4] = A[9] + lx * u + dx * (0.6 + len); b[g + 5] = A[10] + lh * u + dh * (0.6 + len) - open * 0.8 * k; b[g + 6] = A[11] + ly * u + dy * (0.6 + len); b[g + 7] = 0.2 * k; }
-    }
-    const t = R.tail; for (let i = 0; i < 3; i++) { const o = I['tail' + (i + 1)] * 8; for (let j = 0; j < 3; j++) { b[o + j] = t[i * 3 + j]; b[o + 4 + j] = t[i * 3 + 3 + j]; } b[o + 3] = [2.4, 3.6, 3.8][i] * k; b[o + 7] = [3.6, 3.8, 0.9][i] * k; }
-    b[I.cloth * 8 + 3] = b[I.cloth * 8 + 7] = 0.05; for (let j = 0; j < 3; j++) b[I.cloth * 8 + j] = b[I.cloth * 8 + 4 + j] = H[j]; return b;
-  }
   /* The pit bear, hung on the older skeleton in beast.js. */
   function bear(b, B, t) {
     const s = B.size * M, v = [0, 0, 0], at = (i, e, n, x, y, f, r) => { B.point(n, x, y, f, v); const o = i * 8 + e * 4; b[o] = v[0] * M; b[o + 1] = v[1] * M; b[o + 2] = v[2] * M; b[o + 3] = r * s; }, p = (i, n, x, y, f, r, m, x1, y1, f1, r1) => { at(i, 0, n, x, y, f, r); at(i, 1, m, x1, y1, f1, r1); };
@@ -90,8 +73,7 @@
   const paint = (def, over) => { const o = NAMES.map(() => def); for (const k in over) for (const n of NAMES) if (n === k || n.slice(0, -1) === k) o[I[n]] = over[k]; return o; };
   const skin = hex('#d3a27d'), eye = hex('#1b1410'), leather = hex('#3a2c20'), pale = hex('#8f8778');
   function dress(shirt, hose, head, face, boots, more) { return paint(shirt, Object.assign({ skull: face || skin, muzzle: face || skin, nose: face || skin, jaw: face || skin, ear: face || skin, cheek: face || skin, neck: face || skin, eye, hand: face || skin, thigh: hose, shin: hose, meta: boots || leather, toe: boots || leather, cap: head, cowl: head, tail: hose }, more)); }
-  const FUR = paint(hex('#2c2d33'), { ribs: hex('#2b2c31'), belly: hex('#34353b'), hackle: hex('#1b1c20'), cowl: hex('#1d1e22'), yoke: hex('#232429'), delt: hex('#222328'), cap: hex('#202126'), tail: hex('#232429'), uarm: hex('#27282d'), farm: hex('#212226'), hand: hex('#1a1b1f'), thigh: hex('#27282d'), shin: hex('#212226'), meta: hex('#1c1d21'), toe: hex('#1a1b1f'), muzzle: hex('#37383e'), jaw: hex('#45464c'), cheek: hex('#393a40'), nose: hex('#0a0a0c'), eye: hex('#ffd75e'), ear: hex('#1f2024'), c1: pale, c2: pale, c3: pale });
-  const FARMER = dress(hex('#b8792a'), hex('#54483a'), hex('#51371f')), BEAR = paint(hex('#4a3322'), { muzzle: hex('#7a5a3c'), jaw: hex('#6a4e34'), nose: hex('#0a0a0c'), eye: hex('#1b1410'), hand: hex('#2e2016'), toe: hex('#2e2016'), meta: hex('#35251a'), hackle: hex('#3d2a1c'), farm: hex('#3b281b'), c1: pale, c2: pale, c3: pale });
+  const BEAR = paint(hex('#4a3322'), { muzzle: hex('#7a5a3c'), jaw: hex('#6a4e34'), nose: hex('#0a0a0c'), eye: hex('#1b1410'), hand: hex('#2e2016'), toe: hex('#2e2016'), meta: hex('#35251a'), hackle: hex('#3d2a1c'), farm: hex('#3b281b'), c1: pale, c2: pale, c3: pale });
   const HATS = ['#e6dfcf', '#5e503e', '#2a2320', '#4b4f66', '#ddd3c0', '#7a4a2a', '#51371f', '#3c4a34'], TOPS = ['#cdbb94', '#6f5f49', '#4f4440', '#3c4056', '#9c4c3a', '#46698f', '#b8792a', '#5a6b46', '#7d5a78', '#a8763e', '#8a3a2c', '#64707c'], LEGS = ['#7a6b58', '#544839', '#3b3430', '#33364a', '#7d3c2e', '#5b5347'], SKIN = ['#d3a27d', '#c48e68', '#e0b48f', '#a8744e', '#8a5a3c'], HAIR = ['#51371f', '#2a1c12', '#8a6a3a', '#6e6a66', '#a34f22'];
   const straw = hex('#c9a94a'), wicker = hex('#a07c46'), sacking = hex('#b9a883'), wood = hex('#5b4630'), steel = hex('#8e959e'), bread = hex('#c48a45'), iron = hex('#4d5058'), glint = hex('#ffb070'), flame = hex('#ffc665');
   const LOOKS = { // what the trades wear and carry
@@ -108,9 +90,10 @@
   const WATCH = { c: dress(hex('#7c3329'), hex('#3d3a38'), hex('#7d838c'), null, null, { farm: hex('#6a6e76'), cowl: hex('#5a5e66'), delt: hex('#7d838c') }), broad: 1.16, hem: 19 }, BOW = { c: dress(hex('#31506b'), hex('#3d3a38'), hex('#7d838c'), null, null, { cowl: hex('#5a5e66') }), broad: 1.06, hem: 20 };
   const KNIGHT = dress(hex('#23252b'), hex('#1b1c20'), hex('#2f323a'), hex('#2f323a'), hex('#1b1c20'), { eye: hex('#ff5a2c'), cloth: hex('#191a1f'), yoke: hex('#34373f'), delt: hex('#3b3f48') }), HUNTER = dress(hex('#3f4a30'), hex('#4a3a28'), hex('#5a4630'), hex('#b98a64'), null, { cowl: hex('#6b5a44'), jaw: hex('#4a3a2c'), yoke: hex('#6b5a44') });
 
+  WW.parts = { NAMES, N, I, EAR, EYE, CHEEK, UARM, FARM, HAND, THIGH, SHIN, META, TOE, DELT, C1, C2, C3, buf, seg, bone, paint, dress, man, memo, arm, ease }; // shared with wolf.js
+
   WW.makeFigures = function (G) {
-    const mem = {}, looks = {}, A = buf(), B1 = buf(), B2 = buf(), RIG = new WW.WolfRig(), pit = new WW.BeastPose({ size: 1.25, seed: 9 }), tint = [0, 0, 0], X6 = new Float64Array(6), FA = frame(), FN = frame(), FE = frame(), FP = frame(), FT = frame(), LEG = new Float64Array(15);
-    const SPRING = { k: 'pounce', n: 0, t: 0.1 }, P = { spring: 0, a: 0, vis: 1, speed: 0, last: null, change: 0, howl: 0, eat: 0, food: null, was: '', trail: new Float64Array(3 * 8 * 2), tn: 0 };
+    const mem = {}, looks = {}, A = buf(), B2 = buf(), pit = new WW.BeastPose({ size: 1.25, seed: 9 }), tint = [0, 0, 0], X6 = new Float64Array(6), FA = frame(), FN = frame(), FE = frame(), FP = frame(), FT = frame(), LEG = new Float64Array(15);
     /* Draws a body. mid: from some way off the small parts are left out. flash: 0 to 1 toward `to`, when hurt. */
     function emit(b, c, rim, fade, glow, mid, flash, to) { for (let i = 0; i < N; i++) { const k = i * 8, r = b[k + 3], q = b[k + 7]; if ((r < 0.09 && q < 0.09) || (mid && SMALL[i])) continue; let col = c[i]; if (flash) { for (let j = 0; j < 3; j++) tint[j] = col[j] + (to[j] - col[j]) * flash; col = tint; } G.cap(b[k], b[k + 1], b[k + 2], b[k + 4], b[k + 5], b[k + 6], r, q, col, i === EYE[0] || i === EYE[1] ? glow || 0 : 0, 0, rim, fade || 0); } }
     /* A cone between a point of frame p and a point of frame q. */
@@ -266,40 +249,7 @@
       cone(FN, 0, K.r * 0.9, 18, 3.6, FE, 0, 3.4, K.up * 0.55, 2.6, K.d); cone(FE, 0, 3.2, K.up * 0.55, 2.6, FT, 0, 4.4, 0, 2, K.d); for (let i = -1; i < 2; i += 2) { cone(FT, i * 2.6, 4.4, 1, 1.7, FT, i * (3 + (c.fright > 0 ? 1 : 0)), 11, c.fright > 0 ? -3 : 1, 0.4, hc); cone(FN, i * 7, -9, 22, 2, FN, i * 6, 9, 20, 2, leather); cone(FC, i * 14, 32, 54, 1.5, FC, i * 13, 39, 124, 1.2, oak); } cone(FT, 0, -1.2, K.head - 2, 3.4, FT, 0, -1.4, K.head + 0.5, 3, K.d); cone(FA, 0, 9, 12, 4.6, FA, 0, 9.4, 15, 4.6, leather); const wag = sin(t * 1.7) * 3; cone(FA, 0, 6, -11, 2, FA, wag, -4, -15, 2.6, K.d); cone(FA, wag, -4, -15, 2.6, FA, wag * 1.8, -22, -14, 1, K.d);
     }
 
-    // ---- The player: man, wolf, or somewhere between ---------------------------------------
-    const ACT = { x: 0, y: 0, z: 0, a: 0, k: 1, speed: 0, turn: 0, moved: 0, go: [0, 0, 0], mode: 'ground', low: 0, brake: 0, charge: 0, crouch: 0, vz: 0, atk: null, wd: 17, edge: 0, ex: 0, ey: 0, t: 0, change: 0, howl: 0, stun: 0, side: 0, look: 0, ride: null }, RIDE = [0, 0], me2 = memo(0, 0); let eaten = null;
-    const morph = NAMES.map((n) => (/^(pelvis|belly|ribs|hackle|yoke|thigh|shin|meta|toe|delt)/.test(n) ? [0.05, 0.70] : /^(uarm|farm|hand|cowl|neck)/.test(n) ? [0.16, 0.80] : /^c\d/.test(n) ? [0.55, 0.92] : /^tail/.test(n) ? [0.45, 0.95] : [0.32, 0.95])), blendC = NAMES.map(() => [0, 0, 0]);
-    let zNow = 0; const floorAt = (x, y) => geo.floorAt(x, y, zNow + 16), low3 = (x, y) => { const f = geo.floorAt(x, y, zNow + 16); return f < zNow - 26 ? zNow - 26 : f; }; // a paw over an edge does not reach for the street
-    function player(s, me, dt, fade) {
-      const p = s.player, w0 = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, now = s.time, sc = C.wolf.scale[p.size]; let jumped = false;
-      if (!P.last || hypot(P.last[0] - me.x, P.last[1] - me.y) > 90) { P.last = [me.x, me.y, me.z]; RIG.reset(); P.a = p.heading; P.speed = 0; P.vis = sc; me2.fresh = true; me2.v = 0; me2.x = me.x; me2.y = me.y; jumped = true; P.tn = 0; } zNow = me.z;
-      const cart = p.on && geo.moving && p.ground ? geo.moving.find((q) => q.key === p.on) : null, rx = cart ? (cart.vx || 0) * dt : 0, ry = cart ? (cart.vy || 0) * dt : 0, dx = me.x - P.last[0] - rx, dy = me.y - P.last[1] - ry, dz = me.z - P.last[2], moved = hypot(dx, dy); P.last[0] = me.x; P.last[1] = me.y; P.last[2] = me.z; if (dt > 0) { P.speed += (moved / dt - P.speed) * (1 - exp(-30 * dt)); P.vis += (sc - P.vis) * (1 - exp(-3 * dt)); }
-      // the body turns the way it goes, a little later than the rules do when they turn at once
-      let want = p.heading; if (p.state === 'dodge' && p.t < 0.2) want = P.a; if (p.eat) { if (P.eat !== p.eat.id) { P.eat = p.eat.id; eaten = null; for (const g of [s.people, s.guards, s.animals, s.bosses]) for (const o of g) if (o.id === P.eat) eaten = o; } if (eaten && hypot(eaten.x - p.x, eaten.y - p.y) > 5) want = atan2(eaten.y - p.y, eaten.x - p.x); } else P.eat = 0; const da = wrap(want - P.a), sharp = p.attack || p.state !== 'free' || p.eat; P.a = dt > 0 ? wrap(P.a + da * (1 - exp(-(sharp ? 24 : abs(da) > 0.35 ? 26 : 70) * dt))) : P.a;
-      if (p.state === 'change' && p.to === 'wolf') P.was = 'wolf'; else if (P.was) { if (p.form === 'wolf') P.howl = 0.75; P.was = ''; } P.howl = max(0, P.howl - dt * (P.speed > 30 || p.attack || !p.ground ? 5 : 1)); const dead = s.over && s.over.why === 'dead';
-      if (w0 > 0) {
-        const wall = p.state === 'climb', hang = p.state === 'hang', q = ACT, c = p.climb; q.x = me.x; q.y = me.y; q.z = me.z; q.a = P.a; q.k = P.vis; q.speed = P.speed; q.turn = p.turn; q.moved = moved; q.low = p.low; q.brake = p.brake; q.charge = p.charge; q.crouch = p.crouch; q.vz = p.vz; q.atk = p.attack; q.stun = p.stun; q.howl = sm(0, 0.35, P.howl); q.side = 0; q.wd = p.r; q.look = P.speed < 20 && !p.attack ? sin(now * 0.7) * 0.35 * sin(now * 0.23) : 0; q.change = p.change;
-        q.ride = cart ? RIDE : null; RIDE[0] = rx; RIDE[1] = ry; q.mode = dead ? 'dead' : p.state === 'change' ? 'change' : wall ? 'wall' : hang ? 'hang' : p.state === 'pull' ? 'pull' : p.state === 'dodge' ? 'dodge' : p.eat ? 'eat' : !p.ground ? 'air' : 'ground';
-        if (p.attack && p.attack.k === 'pounce') P.spring = 0.24; P.spring = max(0, P.spring - dt); if (q.mode === 'ground' && P.spring > 0) { const u = P.spring / 0.24; q.mode = 'air'; q.vz = 120 - 240 * (1 - u); q.z += sin(PI * u) * 10 * P.vis; q.atk = q.atk || SPRING; } // a pounce leaves the ground even when there is nobody to land on
-        if (q.mode === 'dodge') q.side = sin(wrap(atan2(p.vy, p.vx) - P.a)); if ((wall || hang) && c) { const v = hypot(p.vx, p.vy, p.vz); q.a = P.a; q.speed = v; q.moved = hypot(moved, dz); q.go[0] = v > 1 ? p.vx / v : 0; q.go[1] = v > 1 ? p.vz / v : 0; q.go[2] = v > 1 ? p.vy / v : 0; const h = geo.world.parts[c.id]; q.edge = h ? geo.topOf(h, p.x, p.y) : me.z + 58; q.side = (-sin(P.a) * p.vx + cos(P.a) * p.vy) / C.climb.side; q.turn = 0; }
-        if (q.mode === 'pull' && c) { const d = hypot(c.x1 - c.x0, c.y1 - c.y0) - p.r * 0.9 - 4; q.ex = c.x0 - c.nx * (d + 2); q.ey = c.y0 - c.ny * (d + 2); q.edge = c.z1; q.t = clamp(p.t / C.climb.pull, 0, 1); q.wd = d; q.speed = 0; }
-        RIG.solve(q, dt, low3); fur(B1, RIG, P.vis);
-      }
-      if (w0 < 1) {
-        const m = me2, c = p.state === 'change' ? p.change : 0, pull = p.state === 'pull', air = !p.ground && !pull, pain = c > 0 ? sin(now * 23) * 0.08 * sin(PI * c) : 0; if (jumped) m.fresh = true; m.v = P.speed; m.len = m.v < 60 ? lerp(34, 56, clamp(m.v / 45, 0, 1)) : lerp(56, 112, clamp((m.v - 60) / 130, 0, 1)); m.ph = (m.ph + moved / m.len) % 1; m.x = me.x; m.y = me.y; m.z = me.z; m.a = P.a; m.t = now; m.hem = 23; m.hair = 3.6; if (dead) m.v = 0;
-        arm(m, 0, 1, -21.5, 2, 1); arm(m, 1, 1, -21.5, 2, 1); let lean = 0.04, crouch = max(p.stun > 0 ? 0.7 : 0, p.crouch * 0.75, p.charge * 0.7), nod = 0; if (p.charge > 0.02) { lean = 0.32 * p.charge; arm(m, 0, 5, -14, -13); arm(m, 1, 5, -14, -13); }
-        if (air) { const up = p.vz > 40; crouch = up ? 0.12 : 0.42; arm(m, 0, 6, up ? 8 : -4, up ? 10 : 11); arm(m, 1, 6, up ? 5 : -2, up ? 13 : 9); m.v = 30; m.ph = 0.2; } if (pull) { const u = clamp(p.t / C.climb.pull, 0, 1); arm(m, 0, 3, lerp(17, -14, u), 14); arm(m, 1, 3, lerp(17, -14, u), 14); lean = 0.45 * u; crouch = 0.7 * u; } if (c > 0) { const h = sin(PI * min(1, c * 1.3)); arm(m, 0, -4, -9 + pain * 30, 12); arm(m, 1, -4, -7 - pain * 30, 12); lean = 0.95 * h + pain; crouch = 0.75 * h; nod = 0.5 * h; } if (p.stun > 0) lean = -0.2;
-        ease(m, 'fall', dead ? -PI / 2 : 0, 7, dt); m.roll = clamp(p.turn * m.v * 0.0006, -0.2, 0.2) * (air ? 0 : 1); ease(m, 'lean', lean, 13, dt); ease(m, 'crouch', crouch, 15, dt); ease(m, 'nod', nod, 10, dt); m.turn = clamp(p.turn * 0.07, -0.5, 0.5); m.gape = c > 0.1 ? 1 : 0; man(A, m, dt, 14); m.v = P.speed;
-      }
-      let b = w0 === 0 ? A : B1, c = w0 === 0 ? FARMER : FUR; if (w0 > 0 && w0 < 1) { b = B2; c = blendC; for (let i = 0; i < N; i++) { const z = morph[i], k = sm(z[0], z[1], w0), o = i * 8, puls = 1 + 0.06 * sin(now * 11 + i * 1.3) * sin(PI * w0), kc = sm(z[0] + 0.05, z[1], w0); for (let j = 0; j < 8; j++) B2[o + j] = lerp(A[o + j], B1[o + j], k) * (j % 4 === 3 ? puls : 1); for (let j = 0; j < 3; j++) blendC[i][j] = lerp(FARMER[i][j], FUR[i][j], kc); } }
-      if (p.rage) { eyeC(c, ANGRY); } emit(b, c, w0 * 0.9, fade, 5 * w0, false, p.hurt > 0 ? min(0.4, p.hurt * 1.2) : 0, RED); if (p.rage) eyeC(c, FUR0); if (w0 === 1) claws(dt, p, fade); return P;
-    }
-    const ANGRY = hex('#ff4a26'), FUR0 = FUR[EYE[0]], eyeC = (c, v) => { c[EYE[0]] = c[EYE[1]] = v; };
-    /* Pale traces behind the claws while they swing, so that a blow can be read. */
-    function claws(dt, p, fade) {
-      const R = RIG, T = P.trail, on = R.atk && ((R.kind === 'claw' && R.at > 0.05 && R.at < 0.20) || (R.kind === 'slam' && R.at > 0.08 && R.at < 0.21)); if (!on) { P.tn = 0; return; } if (dt > 0) { for (let i = 47; i >= 6; i--) T[i] = T[i - 6]; for (let i = 0; i < 2; i++) { const J = R.J[i + 2]; for (let j = 0; j < 3; j++) T[i * 3 + j] = J[12 + j]; } P.tn = min(8, P.tn + 1); }
-      for (let i = 0; i < 2; i++) { if (R.kind === 'claw' && (i ? 1 : -1) !== R.side) continue; for (let n = 0; n + 1 < P.tn; n++) { const a = n * 6 + i * 3, w = 1 - n / 7; for (let g = -1; g < 2; g++) { const h = g * 3.4 * P.vis; G.cap(T[a], T[a + 1] + h, T[a + 2], T[a + 6], T[a + 7] + h, T[a + 8], 1.15 * w * P.vis, 0.95 * (w - 0.14) * P.vis, hex2.white, 0.55 * w, 0, 0, max(fade || 0, 0.25)); } } }
-    }
-    return { person, guard, boss, animal, cart, player, P, beast: RIG, reset() { P.last = null; for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
+    const wolf = WW.makeWolf(G, emit); // the player: see wolf.js
+    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
   };
 })(window);

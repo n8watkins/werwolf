@@ -8,7 +8,7 @@
   const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf' }, o)), best = { get v() { try { return +localStorage.getItem('werwolf-best') || 0; } catch (e) { return best.x || 0; } }, set v(n) { best.x = n; try { localStorage.setItem('werwolf-best', n); } catch (e) { /* kept only while the page is open */ } } };
   let s = fresh();
   let started = false, paused = false, freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, hintT = 0;
-  const held = new Set(), taps = { attack: false, heavy: false, dodge: false, change: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false };
+  const held = new Set(), taps = { attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false };
 
   function resize() { view.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); }
   addEventListener('resize', resize); resize();
@@ -31,7 +31,8 @@
     cam.look(dx * C.camera.mouse, dy * C.camera.mouse * 0.8);
   });
   document.addEventListener('mouseleave', () => { mouse.on = false; });
-  canvas.addEventListener('mousedown', (e) => { if (touchOn || panelOpen()) return; if (e.button === 0) taps.attack = true; else if (e.button === 2) taps.heavy = true; });
+  canvas.addEventListener('mousedown', (e) => { if (touchOn || panelOpen()) return; if (e.button === 0) taps.attack = hold.claw = true; else if (e.button === 2) taps.heavy = true; });
+  addEventListener('mouseup', (e) => { if (e.button === 0) hold.claw = false; });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('click', () => { audio.start(); if (!panelOpen()) capture(); });
 
@@ -46,7 +47,7 @@
     if (e.code === 'Escape') { if (started && performance.now() - lostLockAt > 300) setPaused(!paused); return; }
     if (GO.includes(e.code) && panelOpen()) { if (e.target && e.target.tagName === 'BUTTON' && e.code !== 'KeyE') return; advance(); return; }
     held.add(e.code);
-    if (e.code === 'KeyF') taps.attack = true; if (e.code === 'KeyR') taps.heavy = true; if (e.code === 'KeyQ') taps.dodge = true; if (e.code === 'KeyT') taps.change = true; if (e.code === 'KeyN') swap();
+    if (e.code === 'KeyF') taps.howl = true; if (e.code === 'KeyR') taps.rush = true; if (e.code === 'KeyX') taps.stance = true; if (e.code === 'KeyQ') taps.dodge = true; if (e.code === 'KeyT') taps.change = true; if (e.code === 'KeyN') swap();
   });
   addEventListener('keyup', (e) => held.delete(e.code));
   const away = () => { letGo(); if (started && playing()) setPaused(true); };
@@ -106,7 +107,7 @@
     if (bot) return bot(s);
     let side = stick.dx, ahead = -stick.dy; for (const k of held) if (MOVE[k]) { side += MOVE[k][0]; ahead += MOVE[k][1]; }
     const [x, y] = cam.steer(side, ahead), still = !side && !ahead;
-    const h = (...k) => k.some((c) => held.has(c)); return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run, jump: h('Space') || hold.jump, use: h('KeyE') || hold.use, drop: h('KeyC') || hold.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge, change: taps.change, aim: still ? cam.yaw : Math.atan2(y, x) };
+    const h = (...k) => k.some((c) => held.has(c)); return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run, jump: h('Space') || hold.jump, use: h('KeyE') || hold.use, drop: h('KeyC') || hold.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge, change: taps.change, stance: taps.stance, howl: taps.howl, rush: taps.rush, claw: hold.claw, aim: still ? cam.yaw : Math.atan2(y, x) };
   }
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {

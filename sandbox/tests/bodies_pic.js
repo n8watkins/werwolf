@@ -1,12 +1,12 @@
 /* Pictures of bodies without a browser: runs the rules, calls figures.js with a stand-in for the graphics, and paints the shapes.
  * require('./bodies_pic.js') -> { WW, flat, G, shot(frames, file, {cols, w, h, scale}) }; a frame is { caps, cam: {x, z, y, yaw}, label }. */
 const zlib = require('zlib'), fs = require('fs'); globalThis.window = globalThis;
-for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'crowd', 'guards', 'boss', 'animals', 'gfx', 'beast', 'figures']) require('../js/' + f + '.js');
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'gfx', 'beast', 'figures', 'wolf']) require('../js/' + f + '.js');
 const WW = globalThis.WW, { geo, sim } = WW;
 const G = { low: false, list: [], nl: 0, nc: 0, clear() { G.list = []; G.nl = G.nc = 0; }, cap(ax, ay, az, bx, by, bz, ra, rb, c, em) { G.low ? G.nl++ : G.nc++; G.list.push([ax, ay, az, bx, by, bz, ra, rb, c, em || 0]); },
   box(x, y, z, X, Y, Z, c, em) { G.nc++; for (let i = -1; i < 2; i += 2) { const L = Math.hypot(...X), t = Math.min(Math.hypot(...Y), Math.hypot(...Z)) / 2 || 0.5; G.list.push([x - X[0] / 2, y - X[1] / 2, z - X[2] / 2, x + X[0] / 2, y + X[1] / 2, z + X[2] / 2, t, t, c, em || 0]); if (L) break; } }, sprite() {} };
 const ALL = Object.assign({}, WW.mod), town = () => Object.assign(WW.mod, ALL);
-const flat = (parts, o) => { for (const k in WW.mod) if (k !== 'body' && k !== 'fight') delete WW.mod[k]; const w = WW.newWorld(1); w.parts = (parts || []).map(geo.part); w.spots.start = { x: 2000, y: 2000, a: 0 }; geo.use(w); return sim.newGame(1, Object.assign({ form: 'wolf' }, o)); };
+const flat = (parts, o) => { for (const k in WW.mod) if (k !== 'body' && k !== 'fight' && k !== 'moves') delete WW.mod[k]; const w = WW.newWorld(1); w.parts = (parts || []).map(geo.part); w.spots.start = { x: 2000, y: 2000, a: 0 }; geo.use(w); return sim.newGame(1, Object.assign({ form: 'wolf' }, o)); };
 /* One picture. yaw: where the camera looks, as a heading. Boxes of the world may be given as solid rectangles. */
 function paint(img, W, ox, oy, w, h, fr, sc) {
   const zb = new Float32Array(w * h).fill(-1e9), a = fr.cam.yaw, fx = Math.cos(a), fy = Math.sin(a), rx = -fy, ry = fx, tilt = fr.cam.tilt || 0.12, ct = Math.cos(tilt), st = Math.sin(tilt), cy = h * (fr.cam.v || 0.82), cx = w * (fr.cam.u || 0.5);
