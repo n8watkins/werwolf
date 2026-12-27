@@ -337,11 +337,13 @@
       if (o.base <= p.z + 8 || o.base >= z + p.tall * 0.8) continue; const [u, v] = geo.local(o, x, y), du = abs(u) - o.hw, dv = abs(v) - o.hd, d = o.round ? hypot(u, v) - o.hw : du > 0 || dv > 0 ? hypot(max(0, du), max(0, dv)) : max(du, dv); if (p.r - d > most) { most = p.r - d; best = o; }
     } return best;
   }
-  /* The way round it along its underside: out or to the side, whichever is shorter, or null. */
+  /* The way round it along its underside: out or to the side, whichever is shorter, or null. To the side it goes past everything that joins on to it,
+   * or he would go back and forth where a stair meets its landing. */
   function round(p, c, h) {
-    const W = geo.world.parts[c.id], out = (x, y) => { const [u, v] = geo.local(h, p.x, p.y), a = x * h.c + y * h.s, b = y * h.c - x * h.s, r = p.r + 0.5; if (h.round) return reach(h, p.x, p.y, x, y) + r; return min(a ? (sign(a) * (h.hw + r) - u) / a : 1e9, b ? (sign(b) * (h.hd + r) - v) / b : 1e9); }; let best = null;
+    const W = geo.world.parts[c.id], out = (h, px, py, x, y) => { const [u, v] = geo.local(h, px, py), a = x * h.c + y * h.s, b = y * h.c - x * h.s, r = p.r + 0.5; if (h.round) return reach(h, px, py, x, y) + r; return min(a ? (sign(a) * (h.hw + r) - u) / a : 1e9, b ? (sign(b) * (h.hd + r) - v) / b : 1e9); }; let best = null;
     for (const [x, y, side] of [[c.nx, c.ny, 0], [-c.ny, c.nx, 1], [c.ny, -c.nx, 1]]) {
-      const t = out(x, y); if (t > 100 || (best && t >= best.t) || (side && (!W || reach(W, p.x, p.y, x, y) < t - p.r * 0.4)) || geo.push(p.x + x * t, p.y + y * t, p.r - 3, p.z, h.base - p.z - 0.1).hits.length) continue;
+      let t = out(h, p.x, p.y, x, y); if (side) for (let o = h; t < 240 && (o = lid(p, p.x + x * t, p.y + y * t, p.z + 2)); ) t += max(1, out(o, p.x + x * t, p.y + y * t, x, y));
+      if (t > (side ? 240 : 100) || (best && t >= best.t) || (side && (!W || reach(W, p.x, p.y, x, y) < t - p.r * 0.4)) || geo.push(p.x + x * t, p.y + y * t, p.r - 3, p.z, h.base - p.z - 0.1).hits.length) continue;
       const deck = !side && !climbs(h) ? seek(p, p.x + x * t, p.y + y * t, max(p.z, h.base - p.tall * 0.8 - 1), -x, -y, grasp(p), 0.35) : null; if (side || climbs(h) || (deck && deck.h === h)) best = { x, y, t, v: side ? 150 : 240, deck };
     }
     return best;
