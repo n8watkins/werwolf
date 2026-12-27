@@ -1,23 +1,194 @@
-/* The clock, the score, hunger, and what happens when you do not eat. */
+/* The clock, the score, the three goals of the night, hunger, and what happens when you do not eat.
+ *
+ * One minute is one hour: it starts at ten in the evening and ends at five. s.night.part says where you are in it:
+ * 'quiet' (few guards), 'dark' (after midnight, many more), 'bells' (from the first bell, when everything counts double).
+ * Fog or a storm takes one hour in between. s.goals, s.tip, s.night.weather and s.score.title are there for the screen. */
 (function (root) {
-  const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs } = Math, { emit, noise } = WW.sim;
-  /* Points, worth more the faster they follow one another. */
-  WW.points = function (s, what, n, x, y, z, label) { const q = s.score; q.chain = q.chainT > 0 ? min(9, q.chain + 1) : 1; q.chainT = C.points.chain; q.best = max(q.best, q.chain); const got = Math.round(n * (1 + (q.chain - 1) * 0.25)); q.points += got; q.counts[what] = (q.counts[what] || 0) + 1; emit(s, 'score', { what, n: got, chain: q.chain, x, y, z: z || 60, label }); };
-  WW.feed = function (s, what) { const p = s.player, n = C.eat[what] || 10; p.hunger = max(0, p.hunger - n); p.hp = min(WW.maxHp(p), p.hp + n * C.hunger.heal); p.growth += n >= 40 ? 2 : n >= 14 ? 1 : 0.5; const z = C.wolf.grow; let k = 0; for (let i = 0; i < z.length; i++) if (p.growth >= z[i]) k = i; if (k > p.size) { p.size = k; p.r = C.wolf.r * C.wolf.scale[k]; p.tall = C.wolf.tall * C.wolf.scale[k]; p.hp = WW.maxHp(p); emit(s, 'grow', { size: k }); } };
+  const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, wrap, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, ceil, round, PI } = Math, S0 = WW.sim, noise = S0.noise, H = C.hunger;
+  const MIDNIGHT = 120, HOUR = 60, WATCH = 0.3, EXTRA = 10;   // when more guards come, how long the weather lasts, the share held back until then, and how many more
+  const LEVEL = [55, 74, 88], WARN = ['Your stomach growls. Eat something.', 'You are starving. Eat, or you will lose control.', 'It is waking up. Eat NOW.'];
+  const RAGE = { howl: 1.0, window: 0.35, miss: 0.5, floor: 0.55, give: 88, own: { knight: 0.5, bear: 0.74, hunter: 0.24 } }; // own: how often it ducks a blow without your help
+  const GROWN = ['', 'You have grown. Your breath comes back faster.', 'You have grown. They fall down at the sight of you, and hunger comes slower.', 'You are enormous. Every kill is worth more.'];
+  /* A fourth size, kept here until config.js has it. */
+  const BIG = { scale: 1.42, hp: 215, grow: 30 }; for (const k in BIG) if (C.wolf[k].length < 4) C.wolf[k].push(BIG[k]);
+
+  // ---- Everything that happens passes by here once, for the goals and the best moments ----
+  const send = S0.emit, emit = (S0.emit = function (s, k, o) { send(s, k, o); if (HEAR[k]) HEAR[k](s, o || {}); });
+  const HEAR = {
+    snatch: (s) => goal(s, 'air', 1),
+    losing: (s) => goal(s, 'lose', 1),
+    kill(s, o) { const p = s.player, drop = p.attack && (p.attack.k === 'pounce' || p.attack.k === 'drop') && p.airFrom - p.z > 90; if (o.who === 'guard') { s.score.kills++; if (drop) { goal(s, 'drop', 1); moment(s, 'Fell on a guard from ' + metres(p.airFrom - p.z) + ' up', 420); } } else if (o.who === 'boss') { goal(s, 'boss', 1); const b = s.bosses.find((q) => q.id === o.id); moment(s, 'Killed ' + (b ? the(b.name) : 'something great') + (p.rage ? ' in a blind rage' : ''), 5000); } },
+    dodge: (s, o) => { if (!o.id) s.score.dodges = (s.score.dodges || 0) + 1; },
+    hurt: (s, o) => { s.score.harm = (s.score.harm || 0) + (o.n || 0); },
+  };
+  const metres = (u) => max(1, round(u / 40)) + (u < 60 ? ' metre' : ' metres'), the = (n) => n.replace(/^The /, 'the ');
+
+  // ---- Points ------------------------------------------------------------------------
+  /* Worth more the faster they follow one another. Being hunted holds a chain together, and so does every blow you land. */
+  WW.points = function (s, what, n, x, y, z, label) {
+    const q = s.score, p = s.player; q.chain = q.chainT > 0 ? min(9, q.chain + 1) : 1; q.chainT = q.chainOf = C.points.chain + (p.size > 2 ? 2 : 0); q.best = max(q.best, q.chain); const late = s.mode === 'night' && s.night.bonus ? s.night.bonus : 1, got = round(n * (1 + (q.chain - 1) * 0.25) * late * (p.size > 2 ? 1.2 : 1) / 5) * 5;
+    q.points += got; q.counts[what] = (q.counts[what] || 0) + 1; emit(s, 'score', { what, n: got, chain: q.chain, late, x, y, z: z || 60, label });
+    if (q.chain === 5 || q.chain === 9) { p.stamina = 100; p.tired = false; emit(s, 'chain', { n: q.chain, x, y, z: (z || 60) + 30 }); moment(s, 'A chain of ' + (q.chain === 9 ? 'nine' : 'five'), q.chain * 90); }
+    if (what === 'goal' || s.mode !== 'night') return;
+    goal(s, 'chain', q.chain, true); if (what === 'person') { goal(s, 'people', 1); if (geo.world.spots.church && hypot(x - geo.world.spots.church.x, y - geo.world.spots.church.y) < 800) goal(s, 'church', 1); } if (what === 'guard') { goal(s, 'guards', 1); if (z > 150) { goal(s, 'roof', 1); moment(s, 'Ate a guard on a roof', 900); } }
+    if (['deer', 'boar', 'hare', 'squirrel'].includes(what)) goal(s, 'wood', 1); if (label && what !== 'boss' && what !== 'lost') moment(s, what === 'owl' ? 'Took an owl out of the air' : 'Took a bird out of the air', got); if (what === 'lost') { q.escapes = (q.escapes || 0) + 1; moment(s, 'Shook off ' + (p.most > 1 ? p.most + ' guards' : 'a guard'), 120 + 110 * (p.most || 1)); p.most = 0; }
+  };
+  /* The five best things you did, with the time they happened. */
+  function moment(s, text, v) { const l = s.score.moments || (s.score.moments = []), same = l.find((m) => m.text === text); if (same) { if (same.v >= v) return; same.v = v; same.t = s.night.t; } else l.push({ t: s.night.t, text, v }); if (l.length > 5) { let k = 0; l.forEach((m, i) => { if (m.v < l[k].v) k = i; }); l.splice(k, 1); } l.sort((a, b) => a.t - b.t); }
+
+  // ---- Growing -------------------------------------------------------------------------
+  WW.feed = function (s, what) {
+    const p = s.player, n = C.eat[what] || 10, G = C.wolf.grow; p.hunger = max(0, p.hunger - n); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; p.hp = min(WW.maxHp(p), p.hp + n * H.heal); p.growth += what === 'boss' ? max(6, (G[p.size + 1] || 0) - p.growth) : n >= 40 ? 2 : n >= 14 ? 1 : 0.5;
+    let k = 0; for (let i = 0; i < G.length; i++) if (p.growth >= G[i]) k = i; if (k <= p.size) return;
+    p.size = k; if (p.form === 'wolf') { p.r = C.wolf.r * C.wolf.scale[k]; p.tall = C.wolf.tall * C.wolf.scale[k]; } p.hp = WW.maxHp(p); p.stamina = 100; emit(s, 'grow', { size: k, text: GROWN[k], x: p.x, y: p.y, z: p.z + 60 }); moment(s, ['', 'Grew for the first time', 'Grew again', 'Grew as big as a horse'][k], 300 * k);
+    noise(s, p.x, p.y, 800, 'howl', 'player'); if (k > 1) for (const g of s.guards) if (g.hp > 0 && abs(g.x - p.x) + abs(g.y - p.y) < 420 && g.mode !== 'gone') { g.stagger = 1.8; g.mode = 'down'; g.t = 0; }
+  };
+
+  // ---- Three small goals a night ---------------------------------------------------------
+  const GOALS = [
+    [['air', 'Take a bird out of the air'], ['wood', 'Eat three animals in the wood', 3], ['people', 'Eat eight people', 8], ['church', 'Eat somebody by the church']],
+    [['cross', 'Go 80 metres without touching the ground', 80], ['tower', 'Climb to the top of the church tower'], ['drop', 'Kill a guard by dropping on him'], ['far', 'Swim the river and see the wood in one night', 2]],
+    [['lose', 'Lose five guards', 5], ['guards', 'Eat four guards', 4], ['chain', 'Make a chain of six', 6], ['hide', 'Hide while a guard looks for you'], ['boss', 'Bring down the knight, the bear or the huntsman'], ['roof', 'Eat a guard on a roof']],
+  ];
+  function draw(s) { s.goals = GOALS.map((l) => { const can = l.filter((g) => g[0] !== 'roof' || s.guards.some((o) => o.z > 150)), g = can[(WW.rnd(s) * can.length) | 0]; return { id: g[0], text: g[1], n: 0, of: g[2] || 1, done: false }; }); }
+  /* Something happened that may count. set: n is the number reached, not one more. */
+  function goal(s, id, n, set) {
+    if (!s.goals || s.mode !== 'night' || s.over) return; const g = s.goals.find((q) => q.id === id); if (!g || g.done) return; const was = g.n; g.n = min(g.of, set ? max(g.n, n) : g.n + n); if (g.n === was) return;
+    if (g.n < g.of) { if (g.of <= 10) emit(s, 'goalstep', { id, text: g.text, n: g.n, of: g.of }); return; }
+    const p = s.player, all = s.goals.every((q) => q === g || q.done); g.done = true; g.t = s.night.t; emit(s, 'goal', { id, text: g.text, all, x: p.x, y: p.y, z: p.z + 60 }); WW.points(s, 'goal', all ? 1200 : 500, p.x, p.y, p.z + p.tall + 20, all ? 'All three goals' : 'Goal'); moment(s, g.text.replace(/^Eat/, 'Ate').replace(/^Take/, 'Took').replace(/^Go /, 'Went ').replace(/^Climb/, 'Climbed').replace(/^Kill/, 'Killed').replace(/^Lose/, 'Lost').replace(/^Make/, 'Made').replace(/^Hide/, 'Hid').replace(/^Bring/, 'Brought').replace(/^Swim/, 'Swam').replace(' looks for you', ' looked for you').replace(' and see ', ' and saw '), 700);
+  }
+  /* The goals that are about where you are. */
+  function places(s, p) {
+    const g = geo.world.ground(p.x, p.y); if (p.z - g < 24 && (p.ground || p.state === 'climb' && p.z - g < 4)) { p.upX = p.x; p.upY = p.y; p.up = 0; } else if (p.upX !== undefined && !p.wet) { const d = hypot(p.x - p.upX, p.y - p.upY) / 40; if (d > (p.up || 0)) { p.up = d; s.score.up = max(s.score.up || 0, d); goal(s, 'cross', d | 0, true); } }
+    if (p.ground && p.z > 690) goal(s, 'tower', 1); if (p.wet && p.y > 10900) s.night.swam = 1; if (p.x < 5200) s.night.wood = 1; if (s.night.swam || s.night.wood) goal(s, 'far', (s.night.swam || 0) + (s.night.wood || 0), true);
+    if (p.hidden && s.frame % 15 === 0 && s.guards.some((o) => o.mode === 'search' && o.hp > 0 && hypot(o.x - p.x, o.y - p.y) < 420)) { p.hid = (p.hid || 0) + 0.25; if (p.hid >= 2) goal(s, 'hide', 1); }
+    if (p.hunted) p.most = max(p.most || 0, p.hunted); if (p.ground && p.z - g > 60) s.score.high = (s.score.high || 0) + DT;
+  }
+
+  // ---- The hours ----------------------------------------------------------------------------
+  function start(s) {
+    const N = s.night, p = s.player, late = N.length - 2 * HOUR - 30, at = min(late, MIDNIGHT + 30 + WW.rnd(s) * 70); Object.assign(N, { part: 'quiet', hour: 22, bonus: 1, see: 1, rung: 0, weather: { kind: WW.rnd(s) < 0.5 ? 'fog' : 'storm', k: 0, from: at, to: at + HOUR, flash: 0, next: 4 }, off: [] }); s.score.moments = s.score.moments || []; s.score.kills = 0; draw(s);
+    // A quiet start: part of the watch is still in bed. Only those far away, and never when there are few
+    let n = s.guards.length > 30 && N.length > 200 ? (s.guards.length * WATCH) | 0 : 0; for (let i = s.guards.length - 1; i >= 0 && n > 0; i--) { const g = s.guards[i]; if (g.mode !== 'patrol' || hypot(g.x - p.x, g.y - p.y) < 1500) continue; N.off.push(g); s.guards.splice(i, 1); n--; }
+  }
+  /* The second watch: those who were asleep, and some more, one after another and never next to you. */
+  function relief(s) {
+    const N = s.night, p = s.player, nodes = geo.world.streets.nodes; if (N.off.length && s.frame % 20 === 0) { const g = N.off.pop(), k = [0, 1, 2, 3, 4, 5].map(() => (WW.rnd(s) * min(42, nodes.length)) | 0).find((i) => hypot(nodes[i].x - p.x, nodes[i].y - p.y) > 1700); if (k === undefined) { N.off.push(g); return; } g.x = g.px = nodes[k].x + (g.id % 5) * 14 - 28; g.y = g.py = nodes[k].y + (g.id % 3) * 16 - 16; g.z = g.pz = 0; if (typeof g.to === 'number') g.to = k; g.path = null; s.guards.push(g); }
+  }
+  function hours(s) {
+    const N = s.night, W = N.weather, left = N.length - N.t; N.hour = (22 + N.t / 60) % 24;
+    if (N.part === 'quiet' && N.t >= MIDNIGHT) { N.part = 'dark'; const n = N.off.length; if (n) for (let i = 0; i < EXTRA; i++) N.off.push(Object.assign(JSON.parse(JSON.stringify(N.off[i % n])), { id: s.next++, look: (WW.rnd(s) * 1e6) | 0 })); emit(s, 'midnight', { text: 'Midnight. The second watch comes out.' }); }
+    if (N.part !== 'quiet' && N.off.length) relief(s);
+    const on = N.t > W.from && N.t < W.to ? 1 : 0; if (on && !W.on) { W.on = 1; emit(s, 'weather', { kind: W.kind, text: W.kind === 'fog' ? 'Fog comes up from the river. They cannot see far.' : 'A storm. It hides you, until the lightning comes.' }); } else if (!on && W.on === 1) { W.on = 2; emit(s, 'weather', { kind: 'clear', text: 'It clears.' }); }
+    W.k = clamp(W.k + (on ? DT : -DT) / 7, 0, 1); W.flash = max(0, W.flash - DT * 3); if (on && W.kind === 'storm' && (W.next -= DT) <= 0) { W.next = 5 + WW.rnd(s) * 9; W.flash = 1; emit(s, 'thunder', { x: s.player.x, y: s.player.y, z: 400 }); }
+    N.see = W.flash > 0.1 ? 1.15 : 1 - (W.kind === 'fog' ? 0.5 : 0.35) * W.k;
+    if (N.part !== 'bells' && left <= C.night.warn) { N.part = 'bells'; N.bonus = 2; N.off.length = 0; emit(s, 'lasthour', { text: 'The first bell. One minute, and everything counts double.' }); }
+    const rung = left <= 10 ? 4 : left <= 30 ? 3 : left <= C.night.warn ? 2 : 0; if (rung > N.rung) { N.rung = rung; emit(s, 'bell', { n: rung - 1, left: ceil(left) }); }
+  }
+  /* In fog and rain nobody sees as far. */
+  const sight = S0.sight; S0.sight = (s, o, range, half) => sight(s, o, range * (s.mode === 'night' && s.night.see ? s.night.see : 1), half);
+
   function step(s, inp) {
-    const p = s.player, q = s.score; q.chainT = max(0, q.chainT - DT); if (q.chainT === 0) q.chain = 0; if (s.mode !== 'night') { p.rage = null; return; }
-    s.night.t += DT; const left = s.night.length - s.night.t; if (left <= C.night.warn && s.frame % 300 === 0) emit(s, 'bell'); if (left <= 0) { finish(s, 'dawn'); return; }
-    if (p.eat) return; const was = p.hunger; if (!p.rage) p.hunger = min(100, p.hunger + C.hunger.rate * DT); if (was < C.hunger.warn && p.hunger >= C.hunger.warn) emit(s, 'hungry'); if (p.hunger >= C.hunger.rage && !p.rage && p.state !== 'change') begin(s); if (p.rage) drive(s, inp);
+    const p = s.player, q = s.score; if (p.rage) s.tip = null; if (s.mode !== 'night') { q.chainT = max(0, q.chainT - DT); if (q.chainT === 0) q.chain = 0; p.rage = null; return; }
+    if (q.chainT > 0) { q.chainT = max(0, q.chainT - DT * (p.hunted || p.eat || p.rage ? 0.45 : 1)); if (q.chainT === 0) { if (q.chain > 2) emit(s, 'chainlost', { n: q.chain }); q.chain = 0; } }
+    if (!s.night.part) start(s); s.night.t += DT; hours(s); if (s.night.t >= s.night.length) { finish(s, 'dawn'); return; } places(s, p);
+    if (p.size > 0 && p.wait <= 0 && !p.rage) p.stamina = min(100, p.stamina + 9 * DT);
+    if (p.eat) { if (p.rage) { p.safe = max(p.safe, 0.1); inp.x = inp.y = 0; inp.dodge = false; } return; } // nobody dares to touch it over its kill
+    if (!p.rage) { p.hunger = min(100, p.hunger + H.rate * (p.size > 1 ? 0.82 : 1) * DT); const l = LEVEL.filter((v) => p.hunger >= v).length; if (l > (p.hungry || 0)) emit(s, 'hungry', { level: l, text: WARN[l - 1] }); p.hungry = l; if (l > 1 && s.frame % (l > 2 ? 150 : 420) === 0) { emit(s, 'growl', { level: l, x: p.x, y: p.y, z: p.z + 50 }); if (l > 2) noise(s, p.x, p.y, 240, 'step', 'player'); } if (p.hunger >= H.rage && p.state !== 'change') begin(s); }
+    if (p.rage) drive(s, inp);
   }
-  const finish = (s, why) => { if (!s.over) { s.over = { why, t: 0 }; emit(s, why); } };
-  function begin(s) { const p = s.player, l = s.bosses.filter((b) => b.mode !== 'dead'); if (p.form !== 'wolf') WW.become(s, 'wolf'); p.eat = null; p.attack = null; const b = l.length ? l[(WW.rnd(s) * l.length) | 0] : null; p.rage = { t: 0, boss: b ? b.id : 0, i: 0, path: null, stuck: 0, x: p.x, y: p.y }; emit(s, 'rage', { boss: b ? b.kind : null }); noise(s, p.x, p.y, 1200, 'howl', 'player'); }
-  /* The beast has the reins. It runs to the strongest thing it can smell out and goes for its throat. All you can still do is dodge. */
+
+  // ---- The end ----------------------------------------------------------------------------------
+  const RANK = [[0, 'A Hungry Stray'], [1500, 'A Prowler'], [5000, 'A Hunter'], [12000, 'The Terror'], [22000, 'The Nightmare'], [38000, 'The Legend']];
+  function finish(s, why) { if (s.over) return; s.over = { why, t: 0, at: s.night.t }; emit(s, why); sum(s); }
+  /* Everything the page at the end needs. boss.js calls it once more, when it is known who struck the last blow. */
+  function sum(s) {
+    const O = s.over, q = s.score, c = q.counts, p = s.player; if (!O || (O.how && !O.by) || O.summed) return; if (O.by) O.summed = true;
+    const boar = s.animals.find((o) => o.kind === 'boar' && !o.own && o.hp > 0 && hypot(o.x - p.x, o.y - p.y) < 70), n = O.by || (boar ? 'a boar' : ''), who = { bill: 'a guard with a bill', bow: 'a crossbow', crossbow: 'a crossbow bolt', captain: 'the captain of the watch', lantern: 'a lantern bearer' }[n] || (n ? the(n) : 'the night');
+    O.how = O.why === 'dawn' ? (p.rage ? 'The sun came up and took the rage out of you.' : 'You were still alive when the sun came up.') : (p.rage ? 'You lost control, and ' + who + ' killed you.' : 'Killed by ' + who + ', ' + geo.placeName(p.x, p.y) + '.') + ' ' + hourName(O.at) + '.';
+    let r = 0; RANK.forEach((l, i) => { if (q.points >= l[0]) r = i; }); q.rank = r; const of = (c.boss || 0) > 1 ? 'of Kings and Beasts' : c.boss ? 'with a Great Kill' : (q.high || 0) > 90 ? 'of the Rooftops' : (c.guard || 0) >= 6 ? 'of the Watch' : (q.escapes || 0) >= 4 ? 'Nobody Could Hold' : (c.bird || 0) + (c.owl || 0) >= 4 ? 'of the Air' : (c.deer || 0) + (c.boar || 0) + (c.hare || 0) + (c.squirrel || 0) >= 6 ? 'of the Wood' : (c.person || 0) >= 8 ? 'of Cheap Street' : (c.person || c.guard) ? 'of the Back Lanes' : 'Who Ate Nobody';
+    q.title = RANK[r][1] + ' ' + of; q.goals = (s.goals || []).filter((g) => g.done).length; q.size = p.size;
+    q.lines = [['Goals', q.goals + ' of 3'], ['People', c.person || 0], ['Guards', c.guard || 0], ['Animals', ['cow', 'deer', 'boar', 'hare', 'bird', 'squirrel', 'owl', 'fox', 'crow', 'pigeon', 'duck', 'rat', 'cat', 'mouse'].reduce((v, k) => v + (c[k] || 0), 0)], ['Best hunt in the air', (s.hunt && s.hunt.best) || 0], ['Great kills', s.bosses.filter((b) => b.hp <= 0).length], ['Escapes', q.escapes || 0], ['Longest chain', q.best], ['Furthest over the roofs', round(q.up || 0) + ' m']];
+  }
+  const HOURS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'], hourName = (t) => { const h = (22 + t / 60) | 0, m = ((t % 60) / 15) | 0; return ['About ', 'A quarter past ', 'Half past ', 'A quarter to '][m] + HOURS[(m === 3 ? h + 1 : h) % 12]; };
+  Object.assign(WW, { finish, sum });
+
+  // ---- The rage -----------------------------------------------------------------------------------
+  function begin(s) {
+    const p = s.player, l = s.bosses.filter((b) => b.hp > 0); if (p.form !== 'wolf') WW.become(s, 'wolf'); p.eat = null; p.attack = null; p.charge = 0; if (p.state === 'climb' || p.state === 'hang') { p.state = 'free'; p.climb = null; p.airFrom = p.z; }
+    const b = l.length ? l[(WW.rnd(s) * l.length) | 0] : null; p.hp = WW.maxHp(p); p.stamina = 100; s.score.rages = (s.score.rages || 0) + 1;
+    p.rage = { t: 0, boss: b ? b.id : 0, part: 'howl', way: null, i: 0, l: null, li: 0, over: false, x: p.x, y: p.y, z: p.z, check: 0, stuck: 0, side: 0, sideT: 0, leap: 0, bound: 2, prey: 0, n: 4, back: 0, turn: 1, guard: 0, late: 0, duck: -1, pull: 0, px: 0, py: 0, key: 0, jump: false }; emit(s, 'rage', { boss: b ? b.kind : null, name: b ? b.name : null, x: p.x, y: p.y, z: p.z }); noise(s, p.x, p.y, 1400, 'howl', 'player');
+  }
+  function calm(s, hunger) { const p = s.player; p.rage = null; p.hunger = min(p.hunger, hunger); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; s.tip = null; emit(s, 'calm', { x: p.x, y: p.y, z: p.z }); }
+  /* The beast has the reins. What you press is taken away and only two things of it remain: the moment to dodge, and a tug at the lead. */
   function drive(s, inp) {
-    const p = s.player, r = p.rage, b = s.bosses.find((o) => o.id === r.boss), dodge = inp.dodge || (inp.jump && !s.prev.jump); for (const k of ['run', 'jump', 'attack', 'heavy', 'dodge', 'use', 'change', 'drop']) inp[k] = false; inp.x = inp.y = 0; r.t += DT; p.stamina = max(p.stamina, 40); p.tired = false;
-    if (!b || b.mode === 'dead' || r.t > 150) { p.rage = null; p.hunger = C.hunger.after; emit(s, 'calm'); return; } const d = hypot(b.x - p.x, b.y - p.y); inp.aim = atan2(b.y - p.y, b.x - p.x);
-    if (d < 420 && geo.sees(p.x, p.y, p.z + 50, b.x, b.y, b.z + 50)) { b.mode = b.mode === 'idle' ? 'fight' : b.mode; r.path = null; const k = p.r + b.r; if (dodge) { inp.dodge = true; const a = inp.aim + (WW.rnd(s) < 0.5 ? 1.9 : -1.9); inp.x = cos(a); inp.y = sin(a); return; } if (d > k + 52) { inp.x = cos(inp.aim); inp.y = sin(inp.aim); inp.run = d > 200; } else { r.i += DT; if (r.i > 0.34) { r.i = 0; inp.attack = true; } } if (d < 170 && d > 120 && WW.rnd(s) < 0.03) inp.attack = true; return; }
-    if (!r.path && s.routes > 0) { s.routes--; const l = geo.route(p.x, p.y, b.x, b.y, 90000); r.path = l || [[b.x, b.y]]; r.i = 0; } if (!r.path) return; const t = r.path[min(r.i | 0, r.path.length - 1)], a = atan2(t[1] - p.y, t[0] - p.x); inp.x = cos(a); inp.y = sin(a); inp.run = true; if (hypot(t[0] - p.x, t[1] - p.y) < 60) r.i = (r.i | 0) + 1; if (r.i >= r.path.length) { r.path = null; r.i = 0; }
-    r.stuck = hypot(p.x - r.x, p.y - r.y) > 60 ? ((r.x = p.x), (r.y = p.y), 0) : r.stuck + DT; if (r.stuck > 2) { r.stuck = 0; r.path = null; } const prey = [...s.people, ...s.guards].some((o) => o.hp > 0 && o.mode !== 'in' && hypot(o.x - p.x, o.y - p.y) < 90); if (prey && p.ground && !p.attack) inp.attack = true;
+    const p = s.player, r = p.rage, b = s.bosses.find((o) => o.id === r.boss), jump = inp.jump && !r.jump, press = inp.dodge || jump; r.jump = !!inp.jump;
+    const key = inp.x || inp.y ? 1 + (round(atan2(inp.y, inp.x) * 4 / PI) + 8) % 8 : 0; if (key && key !== r.key) { r.pull = min(1, r.pull + 0.3); r.px = inp.x; r.py = inp.y; } r.key = key; r.pull = max(0, r.pull - 0.7 * DT);
+    for (const k of ['run', 'jump', 'attack', 'heavy', 'dodge', 'use', 'change', 'drop']) inp[k] = false; inp.x = inp.y = 0; inp.aim = p.heading; r.t += DT; p.stamina = max(p.stamina, 45); p.tired = false; r.guard = max(0, r.guard - DT); if (r.guard > 0) p.safe = max(p.safe, 0.06); r.late = max(0, r.late - DT);
+    if (r.part === 'howl') { p.safe = max(p.safe, 0.1); if (r.t > RAGE.howl) r.part = b ? 'run' : 'maul'; return; }
+    if (b && b.mode === 'gone') { calm(s, 0); return; }
+    if (b && b.hp <= 0) { feed(s, inp, p, r, b); return; }
+    if (!b) { rampage(s, inp, p, r); return; } if ((r.part === 'run' && r.t > RAGE.give) || r.t > 180) { calm(s, H.after); return; }
+    const d = hypot(b.x - p.x, b.y - p.y); if (r.part === 'run') { p.hp = max(p.hp, WW.maxHp(p) * RAGE.floor); if (d < 400 && p.z - b.z < 130 && (d < 150 || geo.sees(p.x, p.y, p.z + 50, b.x, b.y, b.z + 60))) { r.part = 'fight'; r.near = r.t; r.l = null; r.n = 5; p.hp = max(p.hp, WW.maxHp(p) * 0.85); emit(s, 'rival', { id: b.id, kind: b.kind, x: b.x, y: b.y, z: 90 }); } }
+    else if (d > 720) { r.part = 'run'; r.way = null; }
+    if (r.part === 'fight') maul(s, inp, p, r, b, d, press); else travel(s, inp, p, r, b.home ? b.home[0] : b.x, b.home ? b.home[1] : b.y);
+    if (r.pull > 0.05 && (inp.x || inp.y)) { inp.x += r.px * r.pull * 0.6; inp.y += r.py * r.pull * 0.6; const m = hypot(inp.x, inp.y); if (m > 1) { inp.x /= m; inp.y /= m; } }
   }
-  WW.mod.night = { step }; WW.finish = finish;
+  const toward = (inp, a) => { inp.x = cos(a); inp.y = sin(a); };
+  /* Teeth and claws: rush in, tear, spring back, come round, rush in again. */
+  function maul(s, inp, p, r, b, d, press) {
+    const a = atan2(b.y - p.y, b.x - p.x), k = p.r + b.r; inp.aim = a; const soon = b.soon;
+    if (s.frame % 12 === 0) for (const g of s.guards) if (abs(g.x - p.x) + abs(g.y - p.y) < 1000) g.rest = max(g.rest || 0, 0.45); // the watch stands round and dares not come between them
+    if (soon < 8 && r.duck < 0) r.duck = WW.rnd(s); else if (soon > 8) r.duck = -1;
+    if (soon <= RAGE.window) { s.tip = { key: 'Space', text: 'now' }; const own = r.duck < RAGE.own[b.kind] && soon < 0.16 && r.guard <= 0; if ((press && r.late <= 0) || own) { if (!own) { r.n = max(r.n, 4); r.hard = true; emit(s, 'evade', { x: p.x, y: p.y, z: p.z + 60 }); } r.guard = 0.5; r.back = 0; r.duck = 2; inp.dodge = p.state === 'free'; toward(inp, a + r.turn * (b.kind === 'bear' ? 1.6 : 2)); r.turn = -r.turn; return; } } else if (press && r.late <= 0 && soon > 8) r.late = RAGE.miss * 0.5; else if (press) r.late = RAGE.miss;
+    if (p.state !== 'free') { if (p.state === 'climb' || p.state === 'hang') wall(s, inp, p, r); return; }
+    if (p.z - b.z > 60) { toward(inp, a); inp.run = true; return; }                 // down off whatever it stands on
+    if (b.open && b.after > 0.5) { r.back = 0; r.n = max(r.n, 2); }                 // it smells weakness
+    if (r.back > 0) { r.back -= DT; const w = d < 150 ? 2.3 : 1.45; toward(inp, a + r.turn * w); inp.run = true; if (r.back <= 0) r.n = 3 + ((WW.rnd(s) * 5) | 0); return; }
+    if (d > k + 58) { toward(inp, a + (d > 260 ? sin(s.time * 5) * 0.25 : 0)); inp.run = d > 130; if (!p.attack && p.ground && d < k + 210 && p.speed > 300 && r.prey < s.time) { inp.attack = true; r.prey = s.time + 1.4; } stall(s, inp, p, r, a); return; }
+    if (p.attack) return; r.gap = (r.gap || 0) - DT; if (r.gap > 0) return; if (r.n <= 0) { r.back = 0.45 + WW.rnd(s) * 0.7; r.turn = WW.rnd(s) < 0.5 ? 1 : -1; return; }
+    if (r.hard || b.block > 0 && WW.rnd(s) < 0.7) { inp.heavy = true; r.hard = false; } else inp.attack = true; r.n--; r.gap = 0.06 + WW.rnd(s) * 0.2; toward(inp, a);
+  }
+  /* The kill is eaten where it lies. Then it is over. */
+  function feed(s, inp, p, r, b) { r.part = 'feed'; p.safe = max(p.safe, 0.1); if (p.state !== 'free' || !p.ground) return; const d = hypot(b.x - p.x, b.y - p.y); if (d < b.r + 34) { if (abs(b.z - p.z) < 50) { p.attack = null; p.eat = { id: b.id, t: 0, total: C.eat.time * 2 }; emit(s, 'eat', { x: b.x, y: b.y }); } return; } toward(inp, atan2(b.y - p.y, b.x - p.x)); if ((r.fed = (r.fed || 0) + DT) > 8) calm(s, 20); }
+  /* Nothing great is left alive: then everybody will do, for a while. */
+  function rampage(s, inp, p, r) { if (r.t > 24) { calm(s, H.after); return; } p.hp = max(p.hp, 12); let t = r.mark && [...s.people, ...s.guards].find((o) => o.id === r.mark && o.hp > 0 && o.mode !== 'in'); if (!t || s.frame % 90 === 0) { t = WW.around(s, p.x, p.y, 1400, (o) => o.group === 'person' || o.group === 'guard')[0]; r.mark = t ? t.id : 0; r.way = null; } if (!t) { travel(s, inp, p, r, geo.world.spots.market.x, geo.world.spots.market.y); return; } const d = hypot(t.x - p.x, t.y - p.y); if (d < 110) { inp.aim = atan2(t.y - p.y, t.x - p.x); toward(inp, inp.aim); inp.run = d > 60; if (!p.attack && p.state === 'free') inp.attack = true; return; } if (r.way && hypot(r.gx - t.x, r.gy - t.y) > 160) r.way = null; travel(s, inp, p, r, t.x, t.y); }
+
+  // ---- The way there: along the streets, and straight over the houses where that is quicker -----
+  const PACE = 425; let net = null;
+  /* Seconds for a straight line over whatever is in the way. The town wall is no way in: its battlement cannot be climbed from outside. */
+  const inside = (x, y) => { const D = WW.LAND; return !D || (x > D.WEST && x < D.EAST && y > D.NORTH && y < D.QUAY); };
+  function across(x0, y0, z0, x1, y1) { const L = hypot(x1 - x0, y1 - y0), n = ceil(L / 60); let t = L / PACE, z = z0, out = !inside(x0, y0); for (let i = 1; i <= n; i++) { const x = lerp(x0, x1, i / n), y = lerp(y0, y1, i / n), h = x < 5400 ? geo.world.ground(x, y) : geo.floorAt(x, y, 3000, 14), u = h - z, w = geo.world.water(x, y); if (out && h > 225) { t += 30; out = false; } if (u > 14) t += u > 60 ? u / 150 + 0.45 : 0.12; if (h > 480) t += 2; if (w !== null && w !== undefined) t += 60 / PACE; if (x < 5400) t += 0.03; /* round the trees */ z = h; } return t; }
+  function plan(s, p, gx, gy) {
+    const G = geo.world.streets, n = G.nodes.length; if (!net || net.of !== G) { net = { of: G, out: G.nodes.map(() => []) }; for (const e of G.edges) { const t = hypot(G.nodes[e.a].x - G.nodes[e.b].x, G.nodes[e.a].y - G.nodes[e.b].y) / PACE; net.out[e.a].push([e.b, t]); net.out[e.b].push([e.a, t]); } }
+    const best = G.nodes.map(() => 1e9), from = G.nodes.map(() => -1), via = [], done = G.nodes.map(() => false), hits = [], wild = (x) => x < 5400;
+    // On to a street: the nearest ones (from outside the wall also the roads out there), or straight to a crossing if that is quicker
+    for (const e of G.edges) { const a = G.nodes[e.a], b = G.nodes[e.b], dx = b.x - a.x, dy = b.y - a.y, k = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy), 0, 1), x = a.x + dx * k, y = a.y + dy * k; hits.push([hypot(x - p.x, y - p.y), e, x, y]); }
+    hits.sort((a, b) => a[0] - b[0]); const out = !inside(p.x, p.y), near = hits.slice(0, out ? 2 : 4).concat(out ? hits.filter((h) => !inside(h[2], h[3])).slice(0, 3) : []); for (const [, e, x, y] of near) { const t = across(p.x, p.y, p.z, x, y); for (const k of [e.a, e.b]) { const q = t + hypot(G.nodes[k].x - x, G.nodes[k].y - y) / PACE; if (q < best[k]) { best[k] = q; via[k] = [x, y]; } } }
+    G.nodes.forEach((a, k) => { const d = hypot(a.x - p.x, a.y - p.y); if (d > 2600 || (wild(p.x) && wild(a.x))) return; const t = across(p.x, p.y, p.z, a.x, a.y); if (t < best[k]) { best[k] = t; via[k] = null; } });
+    const end = G.nodes.map((a) => (hypot(a.x - gx, a.y - gy) < 2400 ? across(a.x, a.y, 0, gx, gy) : 1e9)); let last = -1, bt = 1e9;
+    for (let i = 0; i < n; i++) { let c = -1; for (let k = 0; k < n; k++) if (!done[k] && best[k] < 1e8 && (c < 0 || best[k] < best[c])) c = k; if (c < 0) break; done[c] = true; if (best[c] + end[c] < bt) { bt = best[c] + end[c]; last = c; } for (const [k, t] of net.out[c]) if (best[c] + t < best[k]) { best[k] = best[c] + t; from[k] = c; } }
+    const L = hypot(gx - p.x, gy - p.y); if (last < 0 || (L < 3200 && !(wild(p.x) && L > 500) && across(p.x, p.y, p.z, gx, gy) < bt)) return [[gx, gy]];
+    const l = []; for (let c = last; c >= 0; c = from[c]) { l.push([G.nodes[c].x, G.nodes[c].y]); if (from[c] < 0 && via[c]) l.push(via[c]); } l.reverse(); l.push([gx, gy]); return l;
+  }
+  function travel(s, inp, p, r, gx, gy) {
+    if (!r.way) { if (s.routes <= 0) return; s.routes = 0; r.way = plan(s, p, gx, gy); r.gx = gx; r.gy = gy; r.i = 0; r.l = null; }
+    if (p.state === 'climb' || p.state === 'hang') { wall(s, inp, p, r); watch(s, p, r); return; }
+    const W = r.way; let t = W[min(r.i, W.length - 1)]; if (r.i < W.length - 1) { const n = W[r.i + 1]; if (hypot(t[0] - p.x, t[1] - p.y) < 110 || (s.frame % 24 === 0 && p.ground && hypot(n[0] - p.x, n[1] - p.y) < 1500 && geo.walkable(p.x, p.y, n[0], n[1]))) { r.i++; r.l = null; r.stuck = 0; t = n; } }
+    const high = p.z - geo.world.ground(p.x, p.y) > 50; if (r.l && r.over && !high && p.ground && s.frame % 45 === 0 && r.stuck === 0) r.l = null;
+    if (!r.l) { const d = hypot(t[0] - p.x, t[1] - p.y); r.li = 0; r.over = false; if (high || geo.walkable(p.x, p.y, t[0], t[1])) { r.l = [t]; r.over = high; } else if (s.routes > 0) { s.routes--; const l = geo.route(p.x, p.y, t[0], t[1], 2600); let len = 0; if (l) for (let i = 1; i < l.length; i++) len += hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); const e = l && l[l.length - 1]; if (l && hypot(e[0] - t[0], e[1] - t[1]) < 90 && r.stuck < 3 && (p.x < 5400 || len / PACE < across(p.x, p.y, p.z, t[0], t[1]) + 0.4)) r.l = l; else if (l && p.x < 5400 && r.stuck < 4) r.l = l; else { r.l = [t]; r.over = true; } } else return; }
+    const q = r.l[min(r.li, r.l.length - 1)], d = hypot(q[0] - p.x, q[1] - p.y); if (d < 44 + p.speed * 0.08) { if (r.li < r.l.length - 1) r.li++; else if (r.i < W.length - 1 || !r.over) { r.l = null; if (r.i < W.length - 1 && hypot(t[0] - p.x, t[1] - p.y) < 140) r.i++; } }
+    let a = atan2(q[1] - p.y, q[0] - p.x); inp.run = true; watch(s, p, r); a = stall(s, inp, p, r, a); if (r.leap > 0 || r.sideT > 0) return;
+    // Whoever is in the way
+    if (p.state === 'free' && !p.attack && r.prey < s.time && s.frame % 5 === 0) { const v = WW.around(s, p.x, p.y, 210, (o) => (o.group === 'person' || o.group === 'guard') && o.mode !== 'down' && abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)) < 0.85 && abs((o.z || 0) - p.z) < 60)[0]; if (v) { r.prey = s.time + (v.group === 'guard' ? 0.9 : 1.5) + WW.rnd(s); inp.attack = true; inp.aim = atan2(v.y - p.y, v.x - p.x); toward(inp, inp.aim); return; } }
+    // It does not trot. On a clear stretch it bounds
+    if (p.ground && p.speed > 390 && d > 520 && (r.bound -= DT) < 0) { inp.jump = true; if (r.bound < -0.26) r.bound = 1.3 + WW.rnd(s) * 2.6; }
+    toward(inp, a + (d > 300 && !r.over ? sin(s.time * 3.1) * 0.07 : 0));
+  }
+  /* Up anything that is a wall, never up a tree. */
+  function wall(s, inp, p, r) { const w = geo.world.parts[p.climb && p.climb.id]; if (!p.climb || (w && w.round && w.hw < 40)) { inp.drop = true; r.side = r.side || (WW.rnd(s) < 0.5 ? 1 : -1); r.sideT = 0.45; return; } inp.run = true; if (r.leap > 0) { r.leap -= DT; inp.jump = r.leap < 0.1; inp.x = p.climb.ny; inp.y = -p.climb.nx; if (r.leap <= 0) r.sideT = 0.5; return; } inp.x = -p.climb.nx; inp.y = -p.climb.ny; }
+  /* It must never look stuck. Every 0.7 s: has it moved? If not, first aside, then a great leap, then another way. */
+  function watch(s, p, r) { r.check += DT; if (r.check < 0.7) return; const m = hypot(p.x - r.x, p.y - r.y) + abs(p.z - r.z); r.check = 0; r.x = p.x; r.y = p.y; r.z = p.z; if (p.attack || p.stun > 0 || p.state === 'pull') return; if (m > 70) { r.stuck = max(0, r.stuck - 0.2); return; } r.stuck = (r.stuck | 0) + 1; r.side = WW.rnd(s) < 0.5 ? 1 : -1; if (r.stuck % 4 === 1) { r.sideT = 0.4; r.l = null; } else if (r.stuck % 4 === 2) r.leap = 0.7; else if (r.stuck % 4 === 3) { r.sideT = 0.9; r.l = null; } else r.way = null; }
+  function stall(s, inp, p, r, a) { if (r.leap > 0) { r.leap -= DT; inp.run = true; inp.jump = r.leap > 0.08; toward(inp, a); } else if (r.sideT > 0) { r.sideT -= DT; inp.run = true; toward(inp, a + r.side * 1.35); } return a; }
+  WW.mod.night = { step }; WW.rageGoal = plan;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

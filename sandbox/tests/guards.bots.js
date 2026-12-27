@@ -1,5 +1,5 @@
 /* Scripted players for tuning the watch. node tests/guards.bots.js [games] prints how often each of them wins. */
-if (!globalThis.WW || !WW.mod || !WW.mod.guards) for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals']) require('../js/' + f + '.js');
+if (!globalThis.WW || !WW.mod || !WW.mod.guards) for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require('../js/' + f + '.js');
 const { geo, sim } = WW; if (!geo.world || !geo.world.houses) WW.buildWorld(7); const { hypot, atan2, cos, sin, PI, max } = Math;
 /* An empty street with these guards in it, all of them awake or all of them unaware. */
 function arena(seed, kinds, o) {
