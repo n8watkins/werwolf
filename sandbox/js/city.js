@@ -16,9 +16,12 @@
   };
   /* The houses one can walk into. hw, hd: half of the room inside. doors: [how far along the long side, 1 the front and -1 the back, width]. put: what stands in it, [kind, u, v, hw, hd, height].
    * lamps: the hearth first, then candles, [u, v, z, r]. The wolf has to get round in there on all fours and upright: nowhere less than 52 between two things, the doors 92 high, the lid at 114. */
+  /* The rooms one can walk into, in their own measures. doors: how far along, in front (1) or behind (-1), how wide, and the sill if it is a window. put: kind, u, v, hw, hd, top. */
   const THICK = 14, LID = 114, HEAD = 92, OVER = 10, INSIDE = {
     home: { name: 'his home', hw: 105, hd: 75, rise: 112, doors: [[-25, 1, 60], [20, -1, 56]], lamps: [[72, -49, 26, 260], [92, 66, 40, 90]], put: [['hearth', 91, -49, 14, 26, LID], ['bed', -65, -56, 40, 19, 22], ['chest', -85, 64, 20, 11, 24], ['table', 79, 60, 26, 15, 30], ['bench', 79, 36, 24, 7, 18]] },
     tavern: { name: 'the tavern', hw: 115, hd: 105, rise: 145, doors: [[0, 1, 60], [-10, -1, 56]], lamps: [[-82, 0, 26, 330], [-87, -75, 40, 130], [-87, 75, 40, 130], [87, 75, 40, 130], [49, -90, 44, 120]], put: [['hearth', -101, 0, 14, 30, LID], ...[[-87, -75], [-87, 75], [87, 75]].flatMap(([u, v]) => [['table', u, v, 28, 14, 30], ['bench', u, v - 21, 26, 7, 18], ['bench', u, v + 21, 26, 7, 18]]), ['counter', 49, -60, 10, 45, 34], ['barrel', 74, -93, 11, 11, 34], ['barrel', 99, -93, 11, 11, 34]] },
+    steward: { name: 'the steward’s room', floor: 84, over: 0, hw: 73.7, hd: 77.6, rise: 66, doors: [[36, 1, 60, 12], [-46, -1, 52]], lamps: [[-30, 26, 40, 170], [66, -10, 78, 110]], put: [['table', -44, 28, 28, 15, 30], ['bench', -44, 54, 24, 7, 18], ['chest', 50, -64, 20, 11, 24]] },
+    kitchen: { name: 'the cold kitchen', hw: 72, hd: 58, rise: 78, doors: [[42, 1, 56]], lamps: [[66, 14, 60, 110]], put: [['hearth', -58, 0, 14, 32, LID], ['barrel', 0, -43, 13, 13, 34], ['barrel', 29, -44, 13, 13, 34], ['barrel', 57, -42, 13, 13, 34], ['table', -14, 42, 24, 13, 30]] },
   };
   /* What gets built where. floors: how likely one, two, three... storeys are. */
   const KIND = {
@@ -276,8 +279,42 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return hiding(w);
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return steward(hiding(w));
   };
+
+  // ---- Rooms
+  /* Walls with a door in front and one behind, a lid that carries the roof, and what stands inside. All of them ordinary parts. */
+  function enclose(w, add, h, id) {
+    const I = INSIDE[id], F = I.floor || 0, O = I.over === undefined ? OVER : I.over, T = THICK / 2, at = (u, v) => geo.at(h, u, v), part = (kind, u, v, hw, hd, base, top, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, hw, hd, a: h.a, base: F + base, top: F + top, room: id }, o)); }, doors = [];
+    for (const k of [1, -1]) {
+      const v = k * (I.hd + T), d = I.doors.find((q) => q[1] === k); if (!d) { h.solid.push(part('roomwall', 0, v, I.hw, T, 0, LID)); continue; }
+      const [u, , wide, sill] = d, l = u - wide / 2, r = u + wide / 2, [x, y] = at(u, v), door = { x, y, a: atan2(k * h.c, -k * h.s), w: wide, open: true }; h.solid.push(part('roomwall', (l - I.hw) / 2, v, (l + I.hw) / 2, T, 0, LID), part('roomwall', (r + I.hw) / 2, v, (I.hw - r) / 2, T, 0, LID)); part('roomlintel', u, v, wide / 2, T, HEAD + (sill || 0), LID, { thin: true }); if (sill) { part('roomsill', u, v, wide / 2, T, 0, sill, { low: true, thin: true }); door.window = true; } doors.push(door);
+    }
+    for (const k of [-1, 1]) h.solid.push(part('roomwall', k * (I.hw + T), 0, T, I.hd + THICK, 0, LID)); h.solid.push(part('roomroof', 0, 0, h.hw + O, h.hd + O, LID, LID + 8, { roof: 'gable', rise: I.rise, lid: true, h: h.h }));
+    for (const [kind, u, v, hw, hd, top] of I.put) part(kind, u, v, hw, hd, 0, top, { low: top < 40, soft: kind === 'bed', round: kind === 'barrel', face: -sign(u) });
+    h.inside = Object.assign({ lid: LID, head: HEAD }, I, { floor: F, over: O }); const room = { id, kind: id, name: I.name, x: h.x, y: h.y, a: h.a, hw: I.hw, hd: I.hd, floor: F, ceil: F + LID, doors, lamps: I.lamps.map(([u, v, z, r]) => { const [x, y] = at(u, v); return { x, y, z: F + z, r }; }) }; w.rooms.push(room); return room;
+  }
+  /* The steward's house in Fish Street, two houses' lengths from the end of Lantern Alley: below, the store with the blue hoods, which stays shut; above it their room, with a broad window on the street
+   * and a stair down into the yard; and across the yard the cold kitchen. It takes the place of a house that stands in the one town the game is played in, runs after everything else and throws no dice, so nothing else moves. */
+  const STEWARD = { seed: 7, house: 845, kitchen: [-108, -304], stair: 72, wide: 26, landing: [-46, 30] };
+  function steward(w) {
+    const Q = STEWARD; if (w.seed !== Q.seed) return w; const h = w.houses[Q.house], F = INSIDE.steward.floor, made = [], add = (o) => { const p = geo.part(o); made.push(p); return p; }, at = (u, v) => geo.at(h, u, v), [store] = h.solid;
+    // The old upper floor goes, and so do the fences of the garden and the shed that shut the yard off from the street
+    const gone = new Set(h.solid.slice(1)); for (const p of w.parts) { const [u, v] = geo.local(h, p.x, p.y); if ((p.kind === 'fence' && u > -200 && u < 0 && v > -410 && v < -270) || (p.kind === 'shed' && hypot(u - 155, v + 57) < 9)) gone.add(p); } w.dress = w.dress.filter((d) => d.k !== 'garden' || hypot(...geo.local(h, d.x, d.y).map((q, i) => q - [-102, -339][i])) > 9);
+    const was = h.eave, cut = h.lev[0].cut; h.g = F; h.fh = LID + 8; h.eave = F + h.fh; h.rise = INSIDE.steward.rise; h.lev = [{ z0: 0, z1: F, cut }, { z0: F, z1: h.eave, cut: 0 }]; h.upper = 'steward';
+    store.top = F - 10; geo.turn(store); h.solid = [store, add({ kind: 'house', h: h.h, x: h.x, y: h.y, a: h.a, hw: h.hw, hd: h.hd, base: F - 10, top: F, climb: true, level: 1 })];
+    const room = enclose(w, add, h, 'steward'), [front] = h.solid.slice(2), side = h.solid[h.solid.length - 2]; front.ledges = [{ f: 2, z: F + 22, a: -front.hw, b: front.hw, out: 5 }]; side.ledges = [F + 22, h.eave - 6].map((z) => ({ f: 0, z, a: -side.hd, b: side.hd, out: 5 }));
+    // The stair along the back wall: a landing before the door, then down past the corner of the house
+    const B = -h.hd - Q.wide, [lu, lw] = Q.landing, put = (kind, u, v, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, a: h.a }, o)); }; put('landing', lu, B, { hw: lw, hd: Q.wide, top: F, climb: true }); put('steps', lu + lw + Q.stair, B, { hw: Q.wide, hd: Q.stair, a: h.a + PI / 2, top: 0, roof: 'lean', rise: F, climb: true }); room.doors[1].way = [at(lu + lw + 2 * Q.stair + 26, B), at(lu, B)];
+    // The chimney goes up with the roof. A board that rested on the old eave is laid anew, but one across the yard would hang in the way on the stair
+    const own = (p, s, z) => { const [u, v] = geo.local(h, ...geo.at(p, 0, s * p.hd)); return abs(u) < h.hw + 4 && abs(v) < h.hd + 4 && abs(z - was) < 8 ? v : 0; };
+    for (const p of w.parts) if (p.kind === 'chimney' && own(p, 1, p.base)) { p.base = h.eave; p.top += h.eave - was; geo.turn(p); } else if (p.kind === 'plank') { const low = own(p, -1, p.top), high = own(p, 1, p.top + p.rise), here = h.eave + 1.5, there = p.top + (low ? p.rise : 0); if (low + high < 0) gone.add(p); if (low + high <= 0) continue; if (here > there === low > 0) p.a += PI; Object.assign(p, { top: min(here, there), base: min(here, there) - 5.5, rise: abs(here - there), roof: 'lean' }); geo.turn(p); }
+    // The kitchen stands by itself, for fear of fire
+    const [ku, kv] = Q.kitchen, [x, y] = at(ku, kv), K = INSIDE.kitchen, hw = K.hw + THICK, hd = K.hd + THICK, du = K.doors[0][0], k = { h: w.houses.length, x, y, a: h.a, hw, hd, c: h.c, s: h.s, r: hypot(hw, hd), end: false, floors: 1, g: LID, fh: 80, eave: LID, rise: K.rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: LID, cut: 0 }], sty: 'mud', tile: false, door: at(ku + du, kv + hd + 16), doorT: du, out: h.out, front: 0, wide: 2 * hw, deep: 2 * hd, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: 1, seed: h.seed + 1, solid: [], gallery: false, hid: [0, 0, 0, 0], held: [0, 0, 0, 0], room: 'kitchen' }; w.houses.push(k); enclose(w, add, k, 'kitchen');
+    const spot = (u, v) => { const [x, y] = at(u, v); return { x, y, a: atan2(-h.out[1], -h.out[0]) }; }; w.spots.steward = spot(INSIDE.steward.doors[0][0], h.hd + 62); w.spots.kitchen = spot(ku + du + 10, kv + hd + 50); w.places.push({ name: 'at the steward’s house', x: h.x, y: h.y, r: 190 });
+    const kept = w.hides.map((q) => (q.part === undefined ? null : w.parts[q.part])); w.parts = w.parts.filter((p) => !gone.has(p)).concat(made); w.hides.forEach((q, i) => { if (kept[i]) q.part = w.parts.indexOf(kept[i]); }); geo.use(w);
+    const next = [...w.houses, ...w.wings].filter((q) => q !== h && !q.room && hypot(q.x - h.x, q.y - h.y) < 420); for (const q of next) for (const p of q.solid) delete p.ledges; ledges(w, next); return w; // the neighbours have other room to climb now
+  }
 
   // ---- The village outside the walls
   /* A place `t` along a line of points, `side` to the left of it: [x, y, the way it runs]. */
@@ -301,15 +338,7 @@
     const build = (x, y, o, wide, deep, eave, rise, d, id) => {
       const ox = cos(o), oy = sin(o), a = atan2(-ox, oy), hw = wide / 2, hd = deep / 2, h = w.houses.length, fx = x + ox * hd - oy * d, fy = y + oy * hd + ox * d;
       const q = { h, x, y, a, hw, hd, c: cos(a), s: sin(a), r: hypot(hw, hd), end: false, floors: 1, g: eave, fh: 80, eave, rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: eave, cut: 0 }], sty: 'mud', tile: false, door: [fx + ox * 16, fy + oy * 16], doorT: -d, out: [ox, oy], front: 0, wide, deep, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: rnd(), seed: (rnd() * 1e6) | 0, solid: [], gallery: false, hid: [0, 0, 0, 0], village: true };
-      if (id) furnish(q, id); else q.solid.push(add({ kind: 'house', h, x, y, a, hw, hd, top: eave, roof: 'gable', rise, climb: true, level: 0 })); w.houses.push(q); w.village.cottages.push(h); return q;
-    };
-    /* Walls with a door in front and one behind, a lid that carries the roof, and what stands inside. All of them ordinary parts. */
-    const furnish = (h, id) => {
-      const I = INSIDE[id], T = THICK / 2, at = (u, v) => [h.x + u * h.c - v * h.s, h.y + u * h.s + v * h.c], part = (kind, u, v, hw, hd, base, top, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, hw, hd, a: h.a, base, top, room: id }, o)); }, doors = [];
-      for (const [u, k, wide] of I.doors) { const v = k * (I.hd + T), l = u - wide / 2, r = u + wide / 2, [x, y] = at(u, v); h.solid.push(part('roomwall', (l - I.hw) / 2, v, (l + I.hw) / 2, T, 0, LID), part('roomwall', (r + I.hw) / 2, v, (I.hw - r) / 2, T, 0, LID)); part('roomlintel', u, v, wide / 2, T, HEAD, LID, { thin: true }); doors.push({ x, y, a: atan2(k * h.c, -k * h.s), w: wide, open: true }); }
-      for (const k of [-1, 1]) h.solid.push(part('roomwall', k * (I.hw + T), 0, I.hd + THICK, T, 0, LID, { a: h.a + PI / 2 })); h.solid.push(part('roomroof', 0, 0, h.hw + OVER, h.hd + OVER, LID, LID + 8, { roof: 'gable', rise: I.rise, lid: true, h: h.h }));
-      for (const [kind, u, v, hw, hd, top] of I.put) part(kind, u, v, hw, hd, 0, top, { low: top < 40, soft: kind === 'bed', round: kind === 'barrel', face: -sign(u) });
-      h.room = id; h.inside = Object.assign({ lid: LID, head: HEAD, over: OVER }, I); w.rooms.push({ id, kind: id, name: I.name, x: h.x, y: h.y, a: h.a, hw: I.hw, hd: I.hd, floor: 0, ceil: LID, doors, lamps: I.lamps.map(([u, v, z, r]) => { const [x, y] = at(u, v); return { x, y, z, r }; }) });
+      if (id) enclose(w, add, Object.assign(q, { room: id }), id); else q.solid.push(add({ kind: 'house', h, x, y, a, hw, hd, top: eave, roof: 'gable', rise, climb: true, level: 0 })); w.houses.push(q); w.village.cottages.push(h); return q;
     };
     w.rooms = []; const of = (id) => [2 * (INSIDE[id].hw + THICK), 2 * (INSIDE[id].hd + THICK), LID, INSIDE[id].rise];
     const cottage = ([way, t, side, gap, wide, deep, eave, rise, turn], i) => { const id = i === V.home ? 'home' : '', d = R(-0.16, 0.16) * wide; if (id) [wide, deep, eave, rise] = of(id); const [x, y, run] = along(V.ways[way], t, side * (V.wide[way] / 2 + gap + deep / 2)); return build(x, y, run + (side * PI) / 2 + turn, wide, deep, eave, rise, id ? -INSIDE[id].doors[0][0] : d, id); };
@@ -398,7 +427,7 @@
   /* Which buildings have them, besides the houses: how far they stick out, on which sides (0 +u, 1 -u, 2 +v, 3 -v), and the heights where windows or doors set them. */
   const TOWER = [111, 199, 288, 376, 465, 553, 642], COURSE = { keep: [8, null, TOWER.slice(0, 6)], turret: [5], forehouse: [6], belltower: [8], gatetower: [7], wall: [5, [2, 3], [104, 168]], parapet: [5, [2, 3], [104, 168]], hall: [7, null, [106, 204, 286]], weighhouse: [5, null, [115]], aisle: [6, [3], [42]], barn: [5, null, [96]], crane: [5, null, [124]], mill: [7, null, [112, 206]] };
   const spot = (p, f, t, o) => { const d = (f % 2 ? -1 : 1) * ((f < 2 ? p.hw : p.hd) + o); return f < 2 ? geo.at(p, d, t) : geo.at(p, t, d); }; // a place o in front of one side
-  function ledges(w) {
+  function ledges(w, some) { // some: only these houses, when something beside them has changed
     /* The stretches of one side of a part where a climber has room to hang from z, each as long as the wall lies open there. */
     const open = (p, f, z, out) => {
       const long = p.round ? p.hw * 0.62 : f < 2 ? p.hd : p.hw, at = (t, o) => spot(p, f, t, o), room = (t) => { const [x, y] = at(t, out + ROOM + 1); return geo.clear(x, y, ROOM, z - 50, 50); }, bare = (t) => { const [x, y] = at(t, 4); return geo.clear(x, y, 3, z - 20, 18); }, l = [];
@@ -412,12 +441,12 @@
       const get = rows.map(() => []), up = rows.map(() => []); rows.forEach((r, i) => { for (const l of r.l) if (stand(r.p, l.f, l, l.z) || (i && get[i - 1].some((q) => near(q, l, rows[i - 1].off - r.off)))) get[i].push(l); });
       for (let i = rows.length - 1; i >= 0; i--) up[i] = get[i].filter((l) => last(rows[i], l) || (i < rows.length - 1 && up[i + 1].some((q) => near(l, q, rows[i].off - rows[i + 1].off)))); let n = 0; rows.forEach((r, i) => { for (const l of up[i]) { (r.p.ledges = r.p.ledges || []).push(l); n++; } }); return n;
     };
-    const bars = new Set(); for (const h of [...w.houses, ...w.wings]) { h.held = [0, 0, 0, 0]; if (h.village) continue; /* low enough to jump up to */ for (let k = 0; k < 4; k++) { // k counts the walls as the drawing does; the side of the part is k ^ 2
+    const bars = new Set(); for (const h of some || [...w.houses, ...w.wings]) { h.held = [0, 0, 0, 0]; if (h.village) continue; /* low enough to jump up to */ for (let k = 0; k < 4; k++) { // k counts the walls as the drawing does; the side of the part is k ^ 2
       const f = k ^ 2, end = k > 1 && h.roof === 'gable', top = h.solid[h.solid.length - 1], front = k === h.front, zs = []; for (let i = front && h.gallery ? 2 : 1; i < h.floors; i++) zs.push(h.g + (i - 1) * h.fh + 3); if (end || h.floors === 1) zs.push(h.eave - 6);
       const rows = zs.map((z) => { const p = h.solid.find((q) => q.base < z - 2 && q.top >= z), tilt = h.lean && h.front >= 0 ? h.lean * z : 0, [u, v] = geo.local(h, p.x, p.y); return { p, off: f < 2 ? v : u, l: open(p, f, z, 5 + (front ? tilt : 0)) }; });
       h.held[k] = keep(rows, (r, l) => { for (let i = 0; i < 9; i++) { const t = lerp(l.a, l.b, i / 8), z = end ? geo.topAt(top, 0, clamp(t + r.off - (f < 2 ? geo.local(h, top.x, top.y)[1] : 0), -top.hd, top.hd)) : h.eave; if (z - l.z <= NEXT && geo.clear(...spot(r.p, f, t, l.out + ROOM + 1), ROOM, z - 46, 40)) return true; } return false; }) ? 1 : 0; }
       if (h.front >= 0 && h.floors > 1 && !h.held[h.front]) for (const p of geo.near(h.x + (h.out[0] * h.deep) / 2, h.y + (h.out[1] * h.deep) / 2, h.wide / 2)) if (p.kind === 'plank') bars.add(p); } // a board that bars the way up a narrow front is taken away
-    for (const p of w.parts) { const K = COURSE[p.kind]; if (!K || (p.kind === 'barn' && p.top <= FIRST)) continue; const zs = p.kind === 'turret' && p.top > 700 ? TOWER : K[2] || courses(p.top); for (const f of K[1] || [0, 1, 2, 3]) if (p.kind !== 'wall' || !geo.near(...spot(p, f, 0, 0), 9).some((q) => q.kind === 'parapet' && abs(geo.local(q, ...spot(p, f, 0, 0))[1]) < 10)) /* its outer face is the parapet's */ keep(zs.map((z) => ({ p, off: 0, l: open(p, f, z, K[0]) })), (r, l) => l.z === zs[zs.length - 1]); }
+    if (!some) for (const p of w.parts) { const K = COURSE[p.kind]; if (!K || (p.kind === 'barn' && p.top <= FIRST)) continue; const zs = p.kind === 'turret' && p.top > 700 ? TOWER : K[2] || courses(p.top); for (const f of K[1] || [0, 1, 2, 3]) if (p.kind !== 'wall' || !geo.near(...spot(p, f, 0, 0), 9).some((q) => q.kind === 'parapet' && abs(geo.local(q, ...spot(p, f, 0, 0))[1]) < 10)) /* its outer face is the parapet's */ keep(zs.map((z) => ({ p, off: 0, l: open(p, f, z, K[0]) })), (r, l) => l.z === zs[zs.length - 1]); }
     return bars;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

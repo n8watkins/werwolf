@@ -163,10 +163,11 @@
     return list.sort((a, b) => b.z - a.z || a.d - b.d);
   }
 
-  /* The room a point is in, or null. With `wide` its walls and doorways count too. */
-  function room(x, y, z, wide) { for (const r of W.rooms || []) { const dx = x - r.x, dy = y - r.y, c = cos(r.a), s = sin(r.a), e = wide || 0; if (abs(dx * c + dy * s) < r.hw + e && abs(dy * c - dx * s) < r.hd + e && (z === undefined || z > r.floor - 14 && z < r.ceil)) return r; } return null; }
-  /* The open door of a room whose middle is within r of a point, or null. */
-  function door(x, y, r) { for (const q of W.rooms || []) for (const d of q.doors) if (d.open && abs(d.x - x) < r && abs(d.y - y) < r && hypot(d.x - x, d.y - y) < r) return d; return null; }
+  /* The room a point is in, or null. With `wide` its walls and doorways count too. Without a height only rooms on the ground count: under one upstairs there is a house. */
+  function room(x, y, z, wide) { for (const r of W.rooms || []) if ((z === undefined ? r.floor < STEP : z > r.floor - STEP && z < r.ceil) && over(r, x, y, wide || 0)) return r; return null; }
+  const over = (r, x, y, e) => { const dx = x - r.x, dy = y - r.y, c = cos(r.a), s = sin(r.a); return abs(dx * c + dy * s) < r.hw + e && abs(dy * c - dx * s) < r.hd + e; };
+  /* The open door of a room whose middle is within r of a point, or null. Without a height only doors on the ground count. */
+  function door(x, y, r, z) { for (const q of W.rooms || []) if (z === undefined ? q.floor < STEP : abs(z - q.floor) < 60) for (const d of q.doors) if (d.open && abs(d.x - x) < r && abs(d.y - y) < r && hypot(d.x - x, d.y - y) < r) return d; return null; }
   const WALL = 16;
   // ---- The way there, on foot: squares one metre wide ---------------------------
   const N = 40; let nav = null, nw = 0, nh = 0, cost, came, mark, run = 0; const heap = [];
@@ -174,32 +175,32 @@
     nw = floor(W.W / N); nh = floor(W.H / N); nav = new Uint8Array(nw * nh); cost = new Float32Array(nw * nh); came = new Int32Array(nw * nh); mark = new Uint32Array(nw * nh); run = 0;
     for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const x = (i + 0.5) * N, y = (j + 0.5) * N, w = W.water(x, y); if ((w === null || w === undefined || w < W.ground(x, y)) && !room(x, y, undefined, WALL) && clear(x, y, 13, W.ground(x, y), 60)) nav[j * nw + i] = 1; } for (const r of W.rooms || []) r.nav = null;
   }
-  const free = (x, y) => { const r = W.rooms && room(x, y, undefined, WALL); if (r) return clear(x, y, 13, r.floor, 60); const i = floor(x / N), j = floor(y / N); return i >= 0 && j >= 0 && i < nw && j < nh && nav[j * nw + i] === 1; };
+  const free = (x, y, R) => { const r = R || (W.rooms && room(x, y, undefined, WALL)); if (r) return over(r, x, y, WALL) && clear(x, y, 13, r.floor, 60); const i = floor(x / N), j = floor(y / N); return i >= 0 && j >= 0 && i < nw && j < nh && nav[j * nw + i] === 1; };
   function nearest(x, y) { // the closest free square
     const ci = floor(x / N), cj = floor(y / N);
     for (let r = 0; r < 14; r++) { let best = -1, bd = 1e9; for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) { if (max(abs(i - ci), abs(j - cj)) !== r || i < 0 || j < 0 || i >= nw || j >= nh || !nav[j * nw + i]) continue; const d = hypot((i + 0.5) * N - x, (j + 0.5) * N - y); if (d < bd) { bd = d; best = j * nw + i; } } if (best >= 0) return best; }
     return -1;
   }
-  const walkable = (x0, y0, x1, y1) => { const n = ceil(hypot(x1 - x0, y1 - y0) / 16); for (let k = 0; k <= n; k++) if (!free(lerp(x0, x1, k / n), lerp(y0, y1, k / n))) return false; return true; };
-  /* A list of [x, y] to walk through, or null. It looks at no more than `limit` squares. */
-  function route(ax, ay, bx, by, limit) {
-    const A = W.rooms && room(ax, ay, undefined, WALL), B = W.rooms && room(bx, by, undefined, WALL); if (!A && !B) return streets(ax, ay, bx, by, limit); if (A === B) { const l = within(A, ax, ay, bx, by); if (l) l.unshift([ax, ay]); return l; }
-    let best = null, bl = 1e9; for (const d of A ? A.doors : [0]) for (const e of B ? B.doors : [0]) { // by the door that makes the shortest way
-      const p = d ? step(d, 1) : [ax, ay], q = e ? step(e, 1) : [bx, by], l = hypot(p[0] - q[0], p[1] - q[1]) + (d ? hypot(p[0] - ax, p[1] - ay) : 0) + (e ? hypot(q[0] - bx, q[1] - by) : 0); if (l >= bl) continue;
-      const a = d ? within(A, ax, ay, ...step(d, -1)) : [], b = e ? within(B, ...step(e, -1), bx, by) : []; if (!a || !b) continue; if (e) b.unshift(step(e, -1)); best = [a, p, q, b]; bl = l; }
+  const walkable = (x0, y0, x1, y1, R) => { const n = ceil(hypot(x1 - x0, y1 - y0) / 16); for (let k = 0; k <= n; k++) if (!free(lerp(x0, x1, k / n), lerp(y0, y1, k / n), R)) return false; return true; };
+  /* A list of [x, y] to walk through, or null. It looks at no more than `limit` squares. Whoever is upstairs, or wants to go there, gives the heights az and bz as well: then the way leads up the stair. */
+  function route(ax, ay, bx, by, limit, az, bz) {
+    const A = W.rooms && room(ax, ay, az, WALL), B = W.rooms && room(bx, by, bz, WALL); if (!A && !B) return streets(ax, ay, bx, by, limit); if (A === B) { const l = within(A, ax, ay, bx, by); if (l) l.unshift([ax, ay]); return l; }
+    let best = null, bl = 1e9; for (const d of A ? A.doors : [0]) for (const e of B ? B.doors : [0]) { if (d.window || e.window) continue; // by the door that makes the shortest way
+      const p = d ? outside(d)[0] : [ax, ay], q = e ? outside(e)[0] : [bx, by], l = hypot(p[0] - q[0], p[1] - q[1]) + (d ? hypot(p[0] - ax, p[1] - ay) : 0) + (e ? hypot(q[0] - bx, q[1] - by) : 0); if (l >= bl) continue;
+      const a = d ? within(A, ax, ay, ...step(d, -1)) : [], b = e ? within(B, ...step(e, -1), bx, by) : []; if (!a || !b) continue; if (d) a.push(...outside(d).slice(1).reverse()); if (e) b.unshift(...outside(e).slice(1), step(e, -1)); best = [a, p, q, b]; bl = l; }
     if (!best) return null; const [a, p, q, b] = best, m = streets(p[0], p[1], q[0], q[1], limit); if (!m) return null; if (A) { m.unshift(p); a.unshift([ax, ay]); } const e = m[m.length - 1]; if (B) { if (hypot(e[0] - q[0], e[1] - q[1]) > 60) return A ? a.concat(m) : m; if (e[0] !== q[0] || e[1] !== q[1]) m.push(q); } return a.concat(m, b); // does not reach the door: as far as it goes
   }
-  /* A pace out of a door (1) or into the room (-1). */
-  const step = (d, k) => [d.x + cos(d.a) * 34 * k, d.y + sin(d.a) * 34 * k];
+  /* A pace out of a door (1) or into the room (-1), and the way from the street to the door: that pace, or from the foot of a stair up to the landing. */
+  const outside = (d) => d.way || [step(d, 1)], step = (d, k) => [d.x + cos(d.a) * 34 * k, d.y + sin(d.a) * 34 * k];
   /* Inside a room: squares of half a metre that lie along its walls. */
   const M = 20;
   function within(r, ax, ay, bx, by) {
-    if (walkable(ax, ay, bx, by)) return [[bx, by]]; const R = r.rn || (r.rn = { c: cos(r.a), s: sin(r.a), n: 2 * floor((r.hw - 13) / M) + 1, m: 2 * floor((r.hd - 13) / M) + 1 }), { c, s, n, m } = R, pt = (k) => { const u = (k % n - (n - 1) / 2) * M, v = (((k / n) | 0) - (m - 1) / 2) * M; return [r.x + u * c - v * s, r.y + u * s + v * c]; };
+    if (walkable(ax, ay, bx, by, r)) return [[bx, by]]; const R = r.rn || (r.rn = { c: cos(r.a), s: sin(r.a), n: 2 * floor((r.hw - 13) / M) + 1, m: 2 * floor((r.hd - 13) / M) + 1 }), { c, s, n, m } = R, pt = (k) => { const u = (k % n - (n - 1) / 2) * M, v = (((k / n) | 0) - (m - 1) / 2) * M; return [r.x + u * c - v * s, r.y + u * s + v * c]; };
     if (!r.nav) { r.nav = new Uint8Array(n * m); for (let k = 0; k < n * m; k++) { const p = pt(k); r.nav[k] = clear(p[0], p[1], 13, r.floor, 60) ? 1 : 0; } }
     const close = (x, y) => { let b = -1, bd = 1e9; for (let k = 0; k < n * m; k++) if (r.nav[k]) { const p = pt(k), d = hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = k; } } return b; }, from = close(ax, ay), to = close(bx, by); if (from < 0) return null;
     const came = new Int32Array(n * m).fill(-2), list = [from]; came[from] = -1; for (let h = 0; h < list.length && came[to] === -2; h++) { const k = list[h], i = k % n, j = (k / n) | 0; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = i + di, y = j + dj, q = y * n + x; if (x < 0 || y < 0 || x >= n || y >= m || !r.nav[q] || came[q] !== -2 || (di && dj && (!r.nav[j * n + x] || !r.nav[y * n + i]))) continue; came[q] = k; list.push(q); } }
-    if (came[to] === -2) return null; const line = []; for (let k = to; k >= 0; k = came[k]) line.push(pt(k)); line.reverse(); if (free(bx, by)) line.push([bx, by]);
-    const path = [line[0]]; for (let i = 0; i < line.length - 1;) { let k = line.length - 1; while (k > i + 1 && !walkable(line[i][0], line[i][1], line[k][0], line[k][1])) k--; path.push(line[k]); i = k; } return path;
+    if (came[to] === -2) return null; const line = []; for (let k = to; k >= 0; k = came[k]) line.push(pt(k)); line.reverse(); if (free(bx, by, r)) line.push([bx, by]);
+    const path = [line[0]]; for (let i = 0; i < line.length - 1;) { let k = line.length - 1; while (k > i + 1 && !walkable(line[i][0], line[i][1], line[k][0], line[k][1], r)) k--; path.push(line[k]); i = k; } return path;
   }
   function streets(ax, ay, bx, by, limit) {
     const from = nearest(ax, ay), to = nearest(bx, by); if (from < 0 || to < 0) return null;
