@@ -87,7 +87,8 @@
     W.fire = { x: C.x + 20, y: C.y - 20, z: cz }; w.lamps.push({ x: C.x + 60, y: C.y + 30, z: cz + 82, r: 420 }); w.places.push({ name: 'at the charcoal burners’ camp', x: C.x, y: C.y, r: 420 });
 
     /* The ring of stones gets a slab in its middle and two gates of three stones. */
-    const kz = G(K.x, K.y); add({ kind: 'slab', x: K.x, y: K.y, hw: 52, hd: 30, a: 0.4, base: kz - 10, top: kz + 32, climb: true }); for (const a of [0.9, 0.9 + PI]) { const x = K.x + cos(a) * 185, y = K.y + sin(a) * 185, z = G(x, y); for (const k of [-1, 1]) add({ kind: 'menhir', x: x - sin(a) * 52 * k, y: y + cos(a) * 52 * k, hw: 17, hd: 14, a: a + PI / 2, base: z - 20, top: z + 140, climb: true }); add({ kind: 'menhir', x, y, hw: 78, hd: 17, a: a + PI / 2, base: z + 140, top: z + 164, climb: true }); W.stones.push([x, y, z + 164, a + PI / 2]); }
+    /* The flat stone lies to one side: the middle is kept free, a boss lives there. */
+    const lx = K.x + cos(2.47) * 165, ly = K.y + sin(2.47) * 165, kz = G(lx, ly); add({ kind: 'slab', x: lx, y: ly, hw: 52, hd: 30, a: 2.47 + PI / 2, base: kz - 10, top: kz + 32, climb: true }); for (const a of [0.9, 0.9 + PI]) { const x = K.x + cos(a) * 185, y = K.y + sin(a) * 185, z = G(x, y); for (const k of [-1, 1]) add({ kind: 'menhir', x: x - sin(a) * 52 * k, y: y + cos(a) * 52 * k, hw: 17, hd: 14, a: a + PI / 2, base: z - 20, top: z + 140, climb: true }); add({ kind: 'menhir', x, y, hw: 78, hd: 17, a: a + PI / 2, base: z + 140, top: z + 164, climb: true }); W.stones.push([x, y, z + 164, a + PI / 2]); }
 
     /* The poacher's shelter down in its hollow, and a few old stumps and boulders to leap from. */
     const dz = G(DEN.x, DEN.y); add({ kind: 'leanto', x: DEN.x, y: DEN.y - 40, hw: 60, hd: 36, a: 0.15, base: dz, top: dz + 14, roof: 'lean', rise: 58, climb: true }); w.places.push({ name: 'at the poacher’s shelter', x: DEN.x, y: DEN.y, r: 260 });

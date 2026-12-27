@@ -60,7 +60,7 @@
   // ---- Eating -------------------------------------------------------------------
   function bite(s, o) {
     const p = s.player; if (o.hp > 0) { o.hp = 0; o.mode = 'dead'; o.t = 0; o.path = null; o.stagger = 0; o.up = null; emit(s, 'kill', { x: o.x, y: o.y, z: o.z || 0, who: o.group, id: o.id, quiet: true }); s.stains.push({ x: o.x, y: o.y, z: o.z || 0, r: 20, t: 90 }); if (o.group === 'guard' && s.guards.some(guardHot)) WW.trouble(s, 16); }
-    p.eat = { id: o.id, t: 0, total: C.eat.time * (o.group === 'animal' && o.r < 8 ? 0.35 : o.group === 'boss' ? 2 : 1) }; p.attack = null; p.heading = atan2(o.y - p.y, o.x - p.x); emit(s, 'eat', { x: o.x, y: o.y, z: o.z || 0, id: o.id, who: o.group });
+    p.eat = { id: o.id, t: 0, total: C.eat.time * (o.group === 'animal' && o.r < 8 ? 0.4 : o.group === 'boss' ? 5 / 3 : 1) }; p.attack = null; p.heading = atan2(o.y - p.y, o.x - p.x); emit(s, 'eat', { x: o.x, y: o.y, z: o.z || 0, id: o.id, who: o.group });
   }
   function eating(s, inp) { const p = s.player, e = p.eat, o = byId(s, e.id); e.t += DT; if (!o || (e.t > 0.3 && (inp.dodge || hypot(inp.x, inp.y) > 0.5))) { p.eat = null; return; } const d = hypot(o.x - p.x, o.y - p.y), k = p.r + 8; if (d > k) { const v = min(d - k, 420 * DT), q = geo.push(p.x + ((o.x - p.x) / d) * v, p.y + ((o.y - p.y) / d) * v, p.r * 0.8, p.z, 46); p.x = q.x; p.y = q.y; } if (s.frame % 14 === 0) emit(s, 'bite', { x: o.x, y: o.y, z: o.z || 0 }); if (e.t < e.total) return; const what = WW.worth(o); o.mode = 'gone'; o.t = 0; p.eat = null; WW.feed(s, what); WW.points(s, what, C.points[what] || 20, o.x, o.y, (o.z || 0) + 50); }
 

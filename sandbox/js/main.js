@@ -13,7 +13,7 @@
   if (less.addEventListener) less.addEventListener('change', () => apply(true));
   let s = fresh();
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
-  const held = new Set(), taps = { attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, on: false };
+  const held = new Set(), taps = { attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false, bite: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, bite: false, on: false };
 
   function resize() { view.inset = null; view.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); }
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
@@ -47,8 +47,8 @@
     look(dx * C.camera.mouse, dy * C.camera.mouse * 0.8);
   });
   document.addEventListener('mouseleave', () => { mouse.on = false; });
-  canvas.addEventListener('mousedown', (e) => { if (touchOn || panelOpen()) return; device('key'); if (e.button === 0) taps.attack = hold.claw = true; else if (e.button === 2) taps.heavy = true; else if (e.button === 1) { e.preventDefault(); taps.dodge = true; } });
-  addEventListener('mouseup', (e) => { if (e.button === 0) hold.claw = false; });
+  canvas.addEventListener('mousedown', (e) => { if (touchOn || panelOpen()) return; device('key'); if (e.button === 0) taps.attack = hold.claw = true; else if (e.button === 2) taps.heavy = hold.bite = true; else if (e.button === 1) { e.preventDefault(); taps.dodge = true; } });
+  addEventListener('mouseup', (e) => { if (e.button === 0) hold.claw = false; else if (e.button === 2) hold.bite = false; });
   addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('click', () => { audio.start(); if (sunrise()) lit = true; if (!panelOpen()) capture(); });
 
@@ -80,12 +80,12 @@
   // ---- Gamepad: looked at once a picture, and only once there is one ------------
   addEventListener('gamepadconnected', () => { pad.on = true; });
   function readPad(dt) {
-    let q = null; try { for (const o of navigator.getGamepads()) if (o && o.connected && (!q || o.timestamp > q.timestamp)) q = o; } catch (e) { pad.on = false; return; } if (!q) { pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = false; return; }
+    let q = null; try { for (const o of navigator.getGamepads()) if (o && o.connected && (!q || o.timestamp > q.timestamp)) q = o; } catch (e) { pad.on = false; return; } if (!q) { pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; return; }
     const ax = (i) => { const v = q.axes[i] || 0, a = Math.abs(v); return a < PAD.dead ? 0 : Math.sign(v) * (a - PAD.dead) / (1 - PAD.dead); }, down = (i) => { const b = q.buttons[i]; return !!b && (b.pressed || b.value > 0.4); }, hit = (i) => down(i) && !pad.was[i];
     const any = q.buttons.some((b) => b.pressed) || [0, 1, 2, 3].some((i) => Math.abs(ax(i)) > 0.2); if (any) { device('pad'); if (q.buttons.some((b) => b.pressed)) audio.start(); }
-    if (panelOpen()) { if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && (shown === 'title' || shown === 'end')) advance('day'); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = false; pad.block = true; }
+    if (panelOpen()) { if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && (shown === 'title' || shown === 'end')) advance('day'); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
     else {
-      if (pad.block && !down(0)) pad.block = false; pad.x = ax(0); pad.y = ax(1); pad.jump = down(0) && !pad.block; pad.run = down(7); pad.drop = down(6); pad.use = down(5); pad.claw = down(2);
+      if (pad.block && !down(0)) pad.block = false; pad.x = ax(0); pad.y = ax(1); pad.jump = down(0) && !pad.block; pad.run = down(7); pad.drop = down(6); pad.use = down(5); pad.claw = down(2); pad.bite = down(3);
       if (hit(1)) taps.dodge = true; if (hit(2)) taps.attack = true; if (hit(3)) taps.heavy = true; if (hit(10)) taps.stance = true; if (hit(11)) taps.howl = true; if (hit(15)) taps.rush = true; if (hit(12)) taps.change = true; if (hit(13)) swap(); if (hit(14)) DO.map(); if (hit(9)) setPaused(true); if (hit(8)) openKeys();
       const lx = ax(2), ly = ax(3); look(lx * Math.abs(lx) * PAD.turn * dt, ly * Math.abs(ly) * PAD.tip * dt);
     }
@@ -109,7 +109,7 @@
   const lift = (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.id = null; stick.dx = stick.dy = 0; } if (t.identifier === looker.id) looker.id = null; } };
   canvas.addEventListener('touchend', lift); canvas.addEventListener('touchcancel', lift);
   for (const b of document.querySelectorAll('#touch button')) {
-    const k = b.dataset.k, on = (e) => { e.preventDefault(); audio.start(); b.classList.add('on'); if (k === 'pause') setPaused(true); else if (k === 'run') { hold.run = !hold.run; b.classList.toggle('lock', hold.run); } else if (k in hold) hold[k] = true; else { taps[k] = true; if (k === 'attack') hold.claw = true; } }, off = (e) => { e.preventDefault(); b.classList.remove('on'); if (k in hold && k !== 'run') hold[k] = false; if (k === 'attack') hold.claw = false; };
+    const k = b.dataset.k, on = (e) => { e.preventDefault(); audio.start(); b.classList.add('on'); if (k === 'pause') setPaused(true); else if (k === 'run') { hold.run = !hold.run; b.classList.toggle('lock', hold.run); } else if (k in hold) hold[k] = true; else { taps[k] = true; if (k === 'attack') hold.claw = true; if (k === 'heavy') hold.bite = true; } }, off = (e) => { e.preventDefault(); b.classList.remove('on'); if (k in hold && k !== 'run') hold[k] = false; if (k === 'attack') hold.claw = false; if (k === 'heavy') hold.bite = false; };
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('touchcancel', off);
   }
   if (coarse) useTouch();
@@ -134,7 +134,7 @@
   WW.can = { stance: 1 }; // howl and rush join when they work
   const LIST = [ // what it does, the keys, the gamepad, the finger. The fifth is a name in WW.can: shown once that is true
     ['Walk', 'W A S D', 'Left stick', 'Left thumb'], ['Look round', 'Mouse or arrows', 'Right stick', 'Right thumb'], ['Sprint', 'Hold Shift', 'Hold RT', 'Run: stays on'], ['Short hop', 'Tap Space', 'Tap A', 'Tap Jump'], ['High leap', 'Hold Space', 'Hold A', 'Hold Jump'], ['Leap at small prey', 'Space, on gold', 'A, on gold', 'Jump, on gold'], ['Climb', 'Run at a wall', 'Run at a wall', 'Run at a wall'], ['Creep, let go of a wall', 'C', 'LT', 'Creep'],
-    ['Claw, three in a row', 'Click', 'X', 'Claw'], ['Charge: lunge, spin or slam', 'Hold click', 'Hold X', 'Hold Claw'], ['Bite and hold', 'Right click', 'Y', 'Bite'], ['Shake who you hold', 'Click', 'X', 'Claw'], ['Throw who you hold', 'Move and click', 'Move and X', 'Move and Claw'], ['Hop aside', 'Q and a direction', 'B', 'Dodge'], ['Eat what is down', 'Hold E', 'Hold RB', 'Hold Eat'], ['Drag somebody off', 'E', 'RB', 'Eat'], ['Stand up or drop down', 'X', 'Press the left stick', '', 'stance'], ['Howl', 'F', 'Press the right stick', '', 'howl'], ['Blood rush', 'R', 'D-pad right', '', 'rush'], ['Change shape', 'T', 'D-pad up', 'Top right'], ['Day or night', 'N', 'D-pad down', 'Top right'], ['Map', 'V', 'D-pad left', 'Under Pause'], ['Sound', 'M', '', 'Under Pause'], ['Pause', 'Esc', 'Start', 'Pause'], ['These keys', 'H or Tab', 'Back', 'Under Pause'],
+    ['Claw, three in a row', 'Click', 'X', 'Claw'], ['Charge: lunge, spin or slam', 'Hold click', 'Hold X', 'Hold Claw'], ['Bite and hold', 'Right click', 'Y', 'Bite'], ['Shake who you hold', 'Click', 'X', 'Claw'], ['Throw who you hold', 'Move and click', 'Move and X', 'Move and Claw'], ['Hop aside', 'Q and a direction', 'B', 'Dodge'], ['Eat what is down', 'E', 'RB', 'Eat'], ['Drag him by the leg', 'Hold E', 'Hold RB', 'Hold Eat'], ['Grab somebody', 'E', 'RB', 'Eat'], ['Shake who is in your jaws', 'Hold right click', 'Hold Y', 'Hold Bite'], ['Stand up or drop down', 'X', 'Press the left stick', '', 'stance'], ['Howl', 'F', 'Press the right stick', '', 'howl'], ['Blood rush', 'R', 'D-pad right', '', 'rush'], ['Change shape', 'T', 'D-pad up', 'Top right'], ['Day or night', 'N', 'D-pad down', 'Top right'], ['Map', 'V', 'D-pad left', 'Under Pause'], ['Sound', 'M', '', 'Under Pause'], ['Pause', 'Esc', 'Start', 'Pause'], ['These keys', 'H or Tab', 'Back', 'Under Pause'],
   ];
   const node = (n, t, c) => Object.assign(document.createElement(n), { textContent: t, className: c || '' });
   function listKeys() { const i = { key: 1, pad: 2, touch: 3 }[view.device]; $('keylist').replaceChildren(...LIST.filter((l) => l[i] && (!l[4] || (WW.can && WW.can[l[4]]))).map((l) => { const d = node('div', ''), k = node('span', ''); k.append(node('kbd', l[i])); d.append(node('span', l[0]), k); return d; })); }
@@ -178,8 +178,8 @@
   function input() {
     if (bot) return bot(s);
     let side = stick.dx + pad.x, ahead = -stick.dy - pad.y; for (const k of held) if (MOVE[k]) { side += MOVE[k][0]; ahead += MOVE[k][1]; }
-    let [x, y] = cam.steer(side, ahead); const still = !side && !ahead; chew = !s.player.eat ? 0 : still ? 2 : chew || 1; if (chew === 1) x = y = 0; const h = (a, b) => held.has(a) || held.has(b);
-    return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run || pad.run, jump: h('Space') || hold.jump || pad.jump, use: h('KeyE') || hold.use || pad.use, drop: h('KeyC') || hold.drop || pad.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge, change: taps.change, stance: taps.stance, howl: taps.howl, rush: taps.rush, claw: hold.claw || pad.claw, aim: still ? cam.yaw : Math.atan2(y, x) };
+    let [x, y] = cam.steer(side, ahead); const still = !side && !ahead; chew = !s.player.eat ? 0 : still ? 2 : chew || 1; if (chew === 1 && !taps.dodge) x = y = 0; const h = (a, b) => held.has(a) || held.has(b);
+    return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run || pad.run, jump: h('Space') || hold.jump || pad.jump, use: h('KeyE') || hold.use || pad.use, drop: h('KeyC') || hold.drop || pad.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge, change: taps.change, stance: taps.stance, howl: taps.howl, rush: taps.rush, claw: hold.claw || pad.claw, bite: hold.bite || pad.bite, aim: still ? cam.yaw : Math.atan2(y, x) };
   }
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {
