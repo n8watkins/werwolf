@@ -11,8 +11,11 @@
     return false;
   }
   /* How near he is to going through a door, 0..1: in line with it and close on either side. Not from up on the roof over it, and outside only when he is heading through, not running by. */
+  const BEFORE = new WeakMap();
+  /* How far before a door it begins to come down to it: 100 where there is room, less in a narrow yard, where it stays up and looks over the wall behind him for longer. */
+  const reachOf = (d) => { if (!BEFORE.has(d)) { let k = 30; while (k < 160 && geo.ray(d.x + cos(d.a) * 24, d.y + sin(d.a) * 24, 60, d.x + cos(d.a) * k, d.y + sin(d.a) * k, 60) === 1) k += 10; BEFORE.set(d, k < 160 ? Math.max(40, k * 0.5) : 100); } return BEFORE.get(d); };
   function doorway(x, y, z, heading) {
-    let most = 0; for (const r of geo.world.rooms || []) for (const d of r.doors) { const dx = x - d.x, dy = y - d.y; if (!d.open || z > r.floor + 92 || z < r.floor - 40 || Math.abs(dx) > 170 || Math.abs(dy) > 170) continue; const out = dx * cos(d.a) + dy * sin(d.a), side = Math.abs(dy * cos(d.a) - dx * sin(d.a)); const through = geo.room(x, y, z + 5, WALL) ? 1 : smooth(0.35, 0.75, Math.abs(cos(heading - d.a))); most = Math.max(most, (1 - smooth(20, 100, Math.abs(out))) * (1 - smooth(d.w / 2, d.w / 2 + 45, side)) * through); }
+    let most = 0; for (const r of geo.world.rooms || []) for (const d of r.doors) { const dx = x - d.x, dy = y - d.y; if (!d.open || z > r.floor + 92 || z < r.floor - 40 || Math.abs(dx) > 170 || Math.abs(dy) > 170) continue; const out = dx * cos(d.a) + dy * sin(d.a), side = Math.abs(dy * cos(d.a) - dx * sin(d.a)); const through = geo.room(x, y, z + 5, WALL) ? 1 : smooth(0.35, 0.75, Math.abs(cos(heading - d.a))); most = Math.max(most, (1 - smooth(20, out > 0 ? reachOf(d) : 100, Math.abs(out))) * (1 - smooth(d.w / 2, d.w / 2 + 45, side)) * through); }
     return most;
   }
   /* Does the way from his head back to where the camera would hang go into a house? */
@@ -79,7 +82,7 @@
       const high = Math.min(0.95, base + c.over), eye = way(high), [dx, dy, dz] = way(Math.min(0.95, tip + c.over)), free = reach(high); let good = c.over > 0.03 ? Math.min(free, sight(high)) : free; // where the eye goes from his head, and which way it looks
       for (const t of [0.1, 0.2, 0.3]) { const x = p.vx * t, y = p.vy * t; if (speed < 60 || solid(px + x, py + y, pz, 7)) break; good = Math.min(good, reach(high, x, y)); } // a corner he is about to pass: it starts to come in before it has to
       c.room = free < c.room ? free : c.room + Math.max((good - c.room) * e(good < c.room ? 9 : 3.2), -800 * dt);
-      const D = c.room, X = px + eye[0] * D, Y = py + eye[2] * D, H = pz + eye[1] * D, L = D + 60, most = 30 * clamp(1 - D / (far * 0.7), 0, 1); c.near = clamp((lerp(58, 44, c.inn) - D) / 40, 0, 1);
+      const D = c.room, X = px + eye[0] * D, Y = py + eye[2] * D, H = pz + eye[1] * D, L = D + 60, most = 30 * clamp(1 - D / (far * 0.7), 0, 1) * (1 - smooth(0.1, 0.6, c.door)) /* it goes in under the lintel, not down at it */; c.near = clamp((lerp(58, 44, c.inn) - D) / 40, 0, 1);
       let lift = 0; while (lift < most && !solid(X, Y, H + lift + 5, 4)) lift += 3; c.lift = lift = Math.min(lift, most, c.lift + 120 * dt); // near him it looks down on him a little, unless there are eaves above
       // About a house it does not leap: what is left of the way to its place it takes over a few pictures, as long as nothing is in between
       // His own turn of the mouse is not held back: what is remembered turns with it
