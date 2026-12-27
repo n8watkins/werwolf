@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Werwolf</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink: #2a241a; --page: #ece3cd; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1e232b; font-family: var(--serif); }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  [hidden] { display: none !important; }
+  .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity .5s; color: #f4eedd; background: rgba(22, 20, 18, .74); padding: 7px 14px; }
+  .hud.on { opacity: 1; }
+  #objective { top: 16px; left: 16px; font-size: 18px; }
+  #caption { bottom: 84px; left: 50%; transform: translateX(-50%); font-size: 21px; max-width: 90vw; text-align: center; }
+  #hint { bottom: 22px; left: 50%; transform: translateX(-50%); font-size: 16px; display: flex; gap: 22px; white-space: nowrap; }
+  #mute { position: fixed; right: 16px; top: 16px; color: #f4eedd; background: rgba(22, 20, 18, .74); padding: 5px 10px; font-size: 14px; }
+  #debug { position: fixed; right: 12px; top: 52px; margin: 0; padding: 10px 12px; background: rgba(0, 0, 0, .78); color: #b8e0a0; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; white-space: pre-wrap; max-width: 420px; }
+  .panel { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; background: rgba(14, 14, 18, .8); color: #ece3cd; cursor: pointer; overflow: auto; }
+  .panel > div { width: min(34rem, 88vw); }
+  h1 { font-weight: 400; font-size: 58px; line-height: 1; margin: 0 0 10px; }
+  h2 { font-weight: 400; font-size: 32px; margin: 0 0 16px; }
+  p { font-size: 19px; line-height: 1.5; margin: 0 0 14px; }
+  .go { margin-top: 26px; font-size: 17px; opacity: .75; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 22px; margin: 26px 0 0; font-size: 17px; }
+  dt { opacity: .75; } dd { margin: 0; }
+  #page { background: #1b1a1a; }
+  #page > div { background: var(--page); color: var(--ink); padding: 40px 46px 30px; width: min(40rem, 92vw); }
+  #end, #dead { background: rgba(10, 10, 14, .93); }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="objective" class="hud"></div>
+<div id="caption" class="hud"></div>
+<div id="hint" class="hud"></div>
+<div id="mute" hidden>Sound off (M)</div>
+
+<section id="title" class="panel"><div>
+  <h1>Werwolf</h1>
+  <p>London, 1247. You keep cows outside the city wall. Tonight the moon is full.</p>
+  <dl>
+    <dt>WASD or arrows</dt><dd>move</dd>
+    <dt>E</dt><dd>talk, use, feed</dd>
+    <dt>Space</dt><dd>lunge</dd>
+    <dt>Shift</dt><dd>resist</dd>
+    <dt>F</dt><dd>scent</dd>
+    <dt>Escape</dt><dd>pause</dd>
+    <dt>M</dt><dd>sound on or off</dd>
+  </dl>
+  <p class="go">Press Enter to begin. About eight minutes. People die in it.</p>
+</div></section>
+<section id="pause" class="panel" hidden><div><h2>Paused</h2><p class="go">Press Escape or Enter to go on.</p></div></section>
+<section id="page" class="panel" hidden><div>
+  <h2>What they are saying in town</h2>
+  <div id="lines"></div>
+  <p class="go">Press Enter for the evening.</p>
+</div></section>
+<section id="dead" class="panel" hidden><div>
+  <h2>The watch has killed a wolf.</h2>
+  <p>They hang it from the gate. By morning it is a man.</p>
+  <p class="go">Press Enter to begin the night again.</p>
+</div></section>
+<section id="end" class="panel" hidden><div>
+  <h2 id="ending"></h2>
+  <p class="go">Press Enter to play again from the first morning.</p>
+</div></section>
+<pre id="debug" hidden></pre>
+
+<script src="js/config.js"></script>
+<script src="js/world.js"></script>
+<script src="js/town.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
