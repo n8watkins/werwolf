@@ -2,13 +2,13 @@
  *
  * One minute is one hour: it starts at ten in the evening and ends at five. s.night.part says where you are in it:
  * 'quiet' (few guards), 'dark' (after midnight, many more), 'bells' (from the first bell, when everything counts double).
- * Fog or a storm takes one hour in between. s.goals, s.tip, s.night.weather and s.score.title are there for the screen.
+ * It rains on most nights, most of the night, and one hour of it is a storm; on the others that hour is fog. s.goals, s.tip, s.night.weather and s.score.title are there for the screen.
  * The bigger you are the faster you get hungry. Losing control costs points and the chain, and nothing done in a rage counts.
  * A rage ends when its boss is dead and eaten, or when you have got yourself back (p.rage.hold, filled by dodging in time), or after RAGE.most seconds. WW.rageSays(s) is what the screen says meanwhile.
  * s.deed is what only the biggest wolf can do: pull down the great bell. s.tally is the diary of the night, WW.summary(s) the short of it. */
 (function (root) {
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, wrap, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, ceil, round, PI } = Math, S0 = WW.sim, noise = S0.noise, H = C.hunger;
-  const MIDNIGHT = 120, HOUR = 60, WATCH = 0.3, EXTRA = 10;   // when more guards come, how long the weather lasts, the share held back until then, and how many more
+  const MIDNIGHT = 120, HOUR = 60, WATCH = 0.3, EXTRA = 10, DRY = 0.3, SOAK = 20, DRAIN = 60;   // when more guards come, how long the weather lasts, the share held back until then, how many more; the share of nights without rain, and the seconds until the ground is wet and dry again
   const LEVEL = [55, 74, 88], WARN = ['Your stomach growls. Eat something.', 'You are starving. Eat, or you will lose control.', 'It is waking up. Eat NOW.'];
   const NEED = [1.65, 1.9, 2.1, 2.3], EASY = 45, CALM = 75;              // how much faster than C.hunger.rate it comes at each size, the first seconds, when it comes at half that, and how long nobody rings the alarm
   const COST = { points: 0.2, hunger: 55, hp: [0.2, 0.45], heard: 1800 }; // a rage: the share of your points it takes, how hungry and how weak it leaves you, and how far off they hear it
@@ -96,7 +96,7 @@
 
   // ---- The hours ----------------------------------------------------------------------------
   function start(s) {
-    const N = s.night, p = s.player, late = N.length - 2 * HOUR - 30, at = min(late, MIDNIGHT + 30 + WW.rnd(s) * 70); Object.assign(N, { part: 'quiet', hour: 22, bonus: 1, see: 1, rung: 0, weather: { kind: WW.rnd(s) < 0.5 ? 'fog' : 'storm', k: 0, from: at, to: at + HOUR, flash: 0, next: 4 }, off: [] }); s.score.moments = s.score.moments || []; s.score.kills = 0; draw(s); s.tally = { x: p.x, y: p.y, first: {}, kill: null, meals: {}, all: 0, roofs: 0, wood: 0, seen: 0, lost: 0 }; deed(s);
+    const N = s.night, p = s.player, late = N.length - 2 * HOUR - 30, at = min(late, MIDNIGHT + 30 + WW.rnd(s) * 70), r = WW.rnd(s), u = (r - DRY) / (1 - DRY); Object.assign(N, { part: 'quiet', hour: 22, bonus: 1, see: 1, rung: 0, weather: { kind: r < DRY ? 'fog' : 'rain', k: 0, wet: 0, peak: r < DRY ? 'fog' : 'storm', from: at, to: at + HOUR, rain: r < DRY ? null : [15 + 45 * u, N.length - 30 - 25 * ((u * 7) % 1)], sky: '', flash: 0, next: 4 }, off: [] }); s.score.moments = s.score.moments || []; s.score.kills = 0; draw(s); s.tally = { x: p.x, y: p.y, first: {}, kill: null, meals: {}, all: 0, roofs: 0, wood: 0, seen: 0, lost: 0 }; deed(s);
     // A quiet start: part of the watch is still in bed, those near you first, so that there is time to learn. Never when there are few
     let n = s.guards.length > 30 && N.length > 200 ? (s.guards.length * WATCH) | 0 : 0; const near = (g) => g.z < 60 && hypot(g.x - p.x, g.y - p.y) < 1500; for (const g of n ? s.guards.filter((o) => o.mode === 'patrol' || (o.mode === 'post' && near(o))).reverse().sort((a, b) => near(b) - near(a)) : []) { if (n-- <= 0) break; N.off.push(g); s.guards.splice(s.guards.indexOf(g), 1); }
   }
@@ -108,8 +108,10 @@
     const N = s.night, W = N.weather, left = N.length - N.t; N.hour = (22 + N.t / 60) % 24;
     if (N.part === 'quiet' && N.t >= MIDNIGHT) { N.part = 'dark'; const n = N.off.length; if (n) for (let i = 0; i < EXTRA; i++) N.off.push(Object.assign(JSON.parse(JSON.stringify(N.off[i % n])), { id: s.next++, look: (WW.rnd(s) * 1e6) | 0 })); emit(s, 'midnight', { text: 'Midnight. The second watch comes out.' }); }
     if (N.part !== 'quiet' && N.off.length) relief(s);
-    const on = N.t > W.from && N.t < W.to ? 1 : 0; if (on && !W.on) { W.on = 1; emit(s, 'weather', { kind: W.kind, text: W.kind === 'fog' ? 'Fog comes up from the river. They cannot see far.' : 'A storm. It hides you, until the lightning comes.' }); } else if (!on && W.on === 1) { W.on = 2; emit(s, 'weather', { kind: 'clear', text: 'It clears.' }); }
-    W.k = clamp(W.k + (on ? DT : -DT) / 7, 0, 1); W.flash = max(0, W.flash - DT * 3); if (on && W.kind === 'storm' && (W.next -= DT) <= 0) { W.next = 5 + WW.rnd(s) * 9; W.flash = 1; emit(s, 'thunder', { x: s.player.x, y: s.player.y, z: 400 }); }
+    const top = W.peak || W.kind, peak = N.t > W.from && N.t < W.to, falls = !!W.rain && N.t > W.rain[0] && N.t < W.rain[1], sky = peak ? top : falls ? 'rain' : ''; // what comes down now
+    if (sky !== (W.sky || '')) { const was = W.sky; W.sky = sky; if (sky) W.kind = sky; emit(s, 'weather', { kind: sky || 'clear', text: sky === 'fog' ? 'Fog comes up from the river. They cannot see far.' : sky === 'storm' ? 'A storm. It hides you, until the lightning comes.' : sky ? (was ? 'The thunder moves on.' : 'Rain. They see a little less far.') : was === 'fog' ? 'It clears.' : 'The rain stops.' }); }
+    const to = sky === 'rain' ? 0.46 + 0.12 * sin(N.t / 19 + W.from) : sky ? 1 : 0; W.k = W.k < to ? min(to, W.k + DT / 7) : max(to, W.k - DT / 7); W.wet = clamp((W.wet || 0) + (sky && sky !== 'fog' ? DT / SOAK : -DT / DRAIN), 0, 1);
+    W.flash = max(0, W.flash - DT * 3); if (sky === 'storm' && (W.next -= DT) <= 0) { W.next = 5 + WW.rnd(s) * 9; W.flash = 1; emit(s, 'thunder', { x: s.player.x, y: s.player.y, z: 400 }); }
     N.see = W.flash > 0.1 ? 1.15 : 1 - (W.kind === 'fog' ? 0.5 : 0.35) * W.k;
     if (N.part !== 'bells' && left <= C.night.warn) { N.part = 'bells'; N.bonus = 2; N.off.length = 0; emit(s, 'lasthour', { text: (down(s) ? '' : 'The first bell. ') + 'One minute, and everything counts double.' }); }
     const rung = left <= 10 ? 4 : left <= 30 ? 3 : left <= C.night.warn ? 2 : 0; if (rung > N.rung) { N.rung = rung; if (!down(s)) emit(s, 'bell', { n: rung - 1, left: ceil(left) }); }
