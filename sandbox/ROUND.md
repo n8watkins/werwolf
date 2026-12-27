@@ -107,7 +107,7 @@ In this order, each pushed by itself:
 4. **Lantern Alley as a place.** Perkin's step, his shutter and a bench by his door, and room for the closed carriage at the far end, at the coordinates in `LANE.md`. The way over the low north roofs stays open. New: `spots.perkin`.
 5. **Room in the picture budget.** 49.7 of 50 MB are used, and the new look will need some of it. Bring it down to 40 MB or less, with no difference one can see from the street or from a roof, and with every climbing hold where it is. Say what was saved where.
 6. **Ways into rooms.** `geo.route` with heights, so that a guard or a guest can walk to an upstairs room and back, with a test. Then hand thread a the call it needs in `sim.js` and `guards.js`.
-7. **After the owner has said yes to the new look:** houses, streets and windows in it, one quarter after the other. Not before. Without the yes, stop after 6 and say so.
+7. **The new look.** The owner has said yes to the direction on 27 December 2026: dark, wet, lit by windows, as in the preview on `claude/look`. The order is the wolf first, then the town street by street. Wait with the houses until the PC has pushed the first street of the game in it and a note here on how it is built. Stop after 6 until then and say so.
 
 Once your rooms are pushed, `js/crowd.js` and its test go to thread c. Hand it over with a clean test run, and write in `BUILD.md` what is open in it.
 Names, talking and what happens to the dead are thread c's now.
@@ -122,10 +122,37 @@ Work on the branch `claude/people`, made from `claude/feel`. In this order, each
 5. **What a street has seen.** After an attack fewer people are out until dawn, and those who are walk in twos and look round.
 
 ## Thread d
-Work on the branch `claude/film`, made from `claude/feel`. All of it is in `docs/FILM.md`.
-1. The folder `film/` with Remotion, the outlines, the light and the sound list. First only shots 5 and 9, 18 seconds. Push the code and one small finished file of them (under 6 MB) in `film/out/`.
-2. Then stop. The owner looks at them. Nothing else before his yes.
-If the machine cannot get the browser that Remotion needs, say so in the first lines of your report instead of building around it.
+Work on the branch `claude/film`. The story and the shots are in `docs/FILM.md`.
+The lamplit outlines are rejected. The change from man to wolf is only seen as a shadow.
+**The same shot, "The shadow" in `docs/FILM.md`, is made twice: once as an ink comic and once realistic.** The owner puts the two side by side and picks. Trying and trying again is part of it, so show early.
+Set up the realistic one first, and while it renders, draw the ink one.
+
+### Once in ink
+The measure is the comic picture the owner puts into the chat. Never commit it, the repository is public. What makes it work:
+- About two thirds of the picture are solid black. Paper white is warm, not pure white. Between them there are almost no flat greys, only strokes: close together is dark, far apart is light.
+- **Every stroke follows the form it lies on:** round a barrel, down a beam, along a muscle, with the fur. Strokes swell and thin out, break off, cross in the deep parts. Even parallel lines or a filter laid over a picture look dead at once.
+- Light is scratched out of the black: rain, rim light on hair and shoulders, the edge of a beam.
+- Outlines are of uneven weight, heavy on the dark side and gone on the lit side.
+- Red is the only colour besides the warm light of a flame, and there is one red thing in a picture. Here it is the flame of the lantern or a rag, never blood.
+- The rejected try failed because its people were flat paper. So build the room and the bodies as simple solid forms first, light them with the one lantern, and keep for every point which way the surface runs and how much light it gets. Then draw thousands of single strokes along those directions, long where the form is long. Draw outlines from the edges of the forms.
+1. One picture, 1920x1080: the third swing, the jaw pushing forward. Put it beside the owner's picture and go on until it holds. If the way of drawing does not get there after two honest tries, change the way, not the numbers.
+2. A comic page, 1920x1080: four narrow panels on top, one for each swing, and below them one wide panel with the wolf's shadow on the wall, the bowl on its side and the strip of moonlight under the door. Crooked gutters of paper white.
+3. The same six seconds as in the realistic one, drawn on twos (12 drawings a second), the strokes a little different in each drawing so that it lives, but calm, never flickering all over.
+4. Push `film/out/ink-1.png`, `ink-page.png` (under 4 MB each) and `ink.mp4` (under 6 MB). The code goes into `film/ink/`.
+
+### Once realistic
+Rendered with real light (path tracing).
+1. The tool to try is Bloodshot (https://github.com/anomalyco/bloodshot, MIT), a film studio in code. It is two days old, so treat it as an experiment.
+   - Only on the cloud machine. Take the official release or source at a fixed commit, check its SHA-256, and never pipe an installer into a shell.
+   - Render on the processor (`BLOODSHOT_TRACE=cpu`). Its folder and its build output stay out of the repository. Our own film code goes into `film/shadow/`.
+   - **Time limit: if there is no first picture of our own wall after about an hour, stop with it** and make the same shot with Blender's Cycles on the processor (the `bpy` package). Write down what went wrong. The shot matters, not the tool.
+2. The bodies cast the shadow and are hardly seen. The wolf: `look/js/wolf_mesh.js` on `claude/look`, he may be posed anew. The man: simple solid forms with right proportions, a long shirt and real hands. The two shapes between them are bodies of their own, each fully in light once. Judge them by their shadow only: it must be readable as a man, and then as a beast, within half a second.
+3. Three pictures first, 1920x1080: the man, halfway, the wolf. Look at them hard: does the wall look like a photograph of a wall, is the edge of the shadow soft where it should be, does the smoke hold the light? Go on until they do.
+4. Then the six seconds, 24 pictures a second, 1280x720 or smaller, whatever the machine manages in about three hours. Sounds from `sandbox/js/audio.js`: the lantern on the floor, breath, wood, rain.
+5. Push `film/out/shadow-1.png`, `shadow-2.png`, `shadow-3.png` and `film/out/shadow.mp4` (each under 6 MB), and say plainly: which tool, how long one picture takes, what it is good at, and what it cannot do for the shots with people.
+
+### Then stop
+Show both in the chat, the ink one and the realistic one, as soon as each has its first picture. No other shot before the owner has picked.
 
 ## PC
 1. Nobody grows any more: one height, and strength that shows in fur, shoulders, scars and eyes.
@@ -134,4 +161,4 @@ If the machine cannot get the browser that Remotion needs, say so in the first l
 4. Head and prey: slow heavy throws of the head, each a little different, and a limp body that follows the jaws late and drags on the ground. A meal in pulls. A body that shows what was done to it, under torn cloth.
 5. The camera and the light in rooms, once the first room is there.
 6. Perkin's lane, `js/lane.js`, by `LANE.md`.
-7. A preview of the new look, on a page of its own. The game's look changes only after the owner's yes.
+7. The new look. The direction is approved (27 December 2026). First the preview on `claude/look` comes closer to the owner's picture, the wolf before all. Then the PC brings that way of drawing into the game with one street, and thread b goes on from there.
