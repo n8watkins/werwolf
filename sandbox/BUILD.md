@@ -53,7 +53,8 @@ Attacks that rise on the hind legs set `p.rear` (0..1), and `low` follows it.
 **Holding attack.** `inp.attack` is the press, `inp.claw` is true for as long as the button is down. `inp.heavy` and `inp.bite` are the same for the bite.
 **E on somebody who lies there.** A tap eats him. Held for 0.18 s it takes him by the leg: `p.drag` is `{id, t, back, v, sling}`, he has `held: 1`, `dragged: 1` and `grip {x, y, z}`, where the jaws are.
 `body.js` keeps `back` and `v`, everything else in it belongs to `moves.js`. Events `drag` and `letgo {id, hidden}`.
-A dead body let go of within 70 of a hiding place is slung into it (`p.drag.sling`, then `p.tuck`) and has `stash: 1`: guards and people do not find it. In hay it also has `sunk: 1` and is not drawn.
+A dead body let go of within 70 of a hiding place is slung into it (`p.drag.sling`, then `p.tuck`) and has `stash: 1`: guards and people do not find it. In hay, in a cellar and in a cart it also has `sunk: 1` and is not drawn.
+Nobody hides by standing on a hatch.
 A press claws at once; still holding when that claw ends starts the charge, so a tap is never late.
 
 **Hopping and circling.** `p.state` is `dodge` during a hop.

@@ -156,7 +156,7 @@
   /* The ring of an owl that is too high: five seconds, then it leaves you alone for twenty, unless you hold for a leap all the same. */
   function dim(s, h) { const w = s.wild; if (!h) return null; if (w.dim === undefined || s.time > w.dim + 25) w.dim = s.time; return s.time < w.dim + 5 || s.player.charge > 0.1 ? h : null; }
   /* Until you have caught a few, the card says what the mark is for. */
-  function teach(s) { const m = s.ring, on = s.tip && s.tip.hunt; if (m && !m.air && !m.why && s.hunt.total < AIR.learn && !(m.lost > 0)) { if (!s.tip || on) s.tip = { key: 'Space', text: m.hold ? 'hold, let go when the mark turns gold' : 'when the mark turns gold', act: 'jump', hunt: 1 }; } else if (on) s.tip = null; }
+  function teach(s) { const m = s.ring, q = s.player, busy = q.drag || q.hold || q.attack || q.eat, on = s.tip && s.tip.hunt; if (m && !busy && !m.air && !m.why && s.hunt.total < AIR.learn && !(m.lost > 0)) { if (!s.tip || on) s.tip = { key: 'Space', text: m.hold ? 'hold, let go when the mark turns gold' : 'when the mark turns gold', act: 'jump', hunt: 1 }; } else if (on) s.tip = null; }
 
   // ---- Groups ------------------------------------------------------------------------------
   const mates = []; const of = (s, f) => { mates.length = 0; for (const o of s.animals) if (o.grp === f.id && o.hp > 0 && o.mode !== 'gone') mates.push(o); return mates; };
