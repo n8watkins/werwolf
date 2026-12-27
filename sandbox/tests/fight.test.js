@@ -82,3 +82,6 @@ const holdThenEat = (kind, seed, un) => { const s = B.arena(seed, [kind], { r: 4
 test('a guard who never saw you is taken and eaten in silence; one who tears himself loose is no meal any more', () => {
   let loose = 0; for (const kind of ['bill', 'bow', 'lantern', 'captain']) for (const seed of [1, 2, 3]) { const r = holdThenEat(kind, seed, true); assert.ok(r.held && r.eaten && !r.torn, kind + ' unaware ' + JSON.stringify(r)); const q = holdThenEat(kind, seed, false); if (q.torn) loose++; assert.ok(q.glued < 0.1, kind + ' stuck to a living guard for ' + q.glued); } assert.ok(loose > 5, 'torn loose ' + loose);
 });
+test('a body is not cleared away while he eats it, however long it has lain there', () => {
+  const [s, o, p] = folk(); o.hp = 0; o.mode = 'dead'; o.t = 99; run(s, 0.05, { use: true }); assert.ok(p.eat); let t = 0; while (p.eat && t < 9) { sim.step(s, {}); t += 1 / 60; } assert.ok(o.eaten >= 1, 'eaten ' + o.eaten); assert.ok(p.growth > 0, 'and it fed him');
+});
