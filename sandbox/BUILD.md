@@ -31,6 +31,11 @@ They meet by pull request at the end of a round.
 `parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null).
 `geo`: `near(x,y,r)`, `floorAt(x,y,z)` (sets geo.on), `push(x,y,r,z,tall)` -> {x,y,nx,ny,hits} (same object every call), `clear`, `ray(...)` 0..1, `sees(x0,y0,z0,x1,y1,z1)`, `route(ax,ay,bx,by,limit)` -> [[x,y]...] or null, `walkable`, `free`, `face(p,x,y)`, `topOf(p,x,y)`, `placeName`, `moving` (carts, rebuilt by crowd.js).
 
+**Rooms.** `geo.world.rooms[]` is `{id, kind, name, x, y, a, hw, hd, floor, ceil, doors, lamps}`: the inside of a house one can walk into, `doors[]` `{x, y, a, w, open}` with `a` pointing out, `lamps[]` `{x, y, z, r}`.
+`geo.room(x, y, z, wide)` gives the room a point is in, or null, `wide` counts that much of the walls in. `geo.door(x, y, r)` gives the nearest door within r.
+`geo.route` finds the way in and out through the doors by itself. A room's walls, lid and furniture are ordinary parts with `room` set to its id.
+Benches and tables are higher than a step, so people cannot walk over them.
+
 ## The state `s` (plain data only: it is saved as JSON)
 `mode` 'night'|'day', `night {t, length}`, `over` null|{why: 'dawn'|'dead', t, by}, `score {points, chain, chainT, best, counts}`, `player`, `people[]`, `guards[]`, `bosses[]`, `carts[]`, `animals[]`, `bolts[]`, `said[] {id, text, t}`, `noises[]`, `stains[]`, `fx[]` (what happened in this step), `rng` (use `WW.rnd(s)`, never Math.random in rules).
 Everyone: `id, group: person|guard|boss|animal, kind, look, x, y, z, px, py, pz, r, tall, heading, hp, mode, t, speed`. `mode` 'dead' can be eaten, 'gone' is removed, 'in' is indoors.
@@ -137,6 +142,21 @@ The strongest wolf gets `s.deed {id: 'bell', text, x, y, z, k, done, bell}`: hol
 **Storeys** of a house each stick out a hair more than the one below, so a climber's claws pass on to the upper one instead of hanging at the joint.
 
 **Not stuck.** `main.js` turns fingers into the input of a step. A direction still held when a meal begins counts for nothing for 0.25 s, then it ends the meal, on keys, pad and touch alike (a stick or thumb pushed halfway is enough); Space during a meal counts as a dodge. When a panel closes, the ways still held go on. A press shorter than a picture is kept for the next step (`taps`). `s.prev` is what the fingers held, not what a rage made of it, so a key that is still down when control comes back is not a new press. The slow motion of the dodge lesson says that it is one, comes twice at most (`slowed` in `werwolf-learnt`, set back only by "Teach me again"; one broken off counts too) and never with a boss or more than two guards near. While `p.tired` the stamina bar says "Winded: no running yet"; the white mark on it is where that ends.
+
+## The crowd: what the next owner should know
+**Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
+Whoever leaves a table has `o.sated` and takes no seat for 150 s.
+The tavern and the village have people only while the player is near them, so the town keeps all of its own.
+**Open.** Nobody has a name, a home or kin, and one object becomes somebody else after a while (`become` gives it a new id). The dead are taken away after 100 s (`upkeep`). Room lamps do not flicker. The guests say what everybody says, nothing about the tavern. In his home there is nobody.
+**Traps.**
+- `WW.rnd(s)` is shared with guards, bosses, night and animals. One roll more or fewer moves everything after it, and tests of others hang on single games. Keep 5 rolls in `person` and 4 in `become`, let `s.next` count on, and use `luck(s)` for words and dice of your own for lists.
+- No memory in the module for decisions: a saved game has to go on the same.
+- Many tests make people by hand, without a name, home or kin. Wood folk and the speaker (id -1) are in no list either. Every read has to cope with that.
+- The wood folk's `home` is a point `[x, y]` (`wood.js`, read twice in `crowd.js`), everybody else's is the number of a door.
+- Numbers of doors shift whenever houses change. None of them in a test, none kept from one night to the next.
+- `found` on a body is 0 or 1 (`fight.js`, `guards.js`), on a line of `s.dead` it is a time or null. `o.t` of a body is not its age.
+- Far away people move in jumps and without walls. Two men who carry something have to be tied to each other.
+- At most 1 ms a step. Choose people twice a second in `census`, or eight at a time as in `direct`.
 
 ## Running it
 `node --test tests/*.test.js` is every rule (about a minute). `node tests/real.js` and `node tests/screen.real.js key|storage|sizes|pad|phone|upright` play the page with real input.
