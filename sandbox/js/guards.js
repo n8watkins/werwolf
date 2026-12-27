@@ -45,7 +45,7 @@
     fetch: ['I’ll get a crossbow!', 'Keep it there! I’m getting a crossbow!'], bow: ['Out of the way! Crossbow!', 'Here! I’ve got one!'], cover: ['Get up! Come on, get up!', 'Leave him alone!', 'I’ve got you. Get up!'],
   });
   const hot = (o) => o.mode === 'chase' || o.mode === 'attack', pack = [], seek = [], fallen = [];
-  let crowd = 0, stairs = null, stairsOf = null;
+  let crowd = 0, stairs = null, stairsOf = null, lain = [];
   const watch = (s) => s.watch || (s.watch = { trouble: 0, alarm: 0, wave: 0, waves: 0, talk: 0, blows: 0, gap: 0, order: 0, fear: 0, gave: 0, on: '', x: 0, y: 0, z: 0, next: 0, cut: 0, foot: null, idle: 0, stone: null, answer: null, keen: 0, said: [] });
   /* One of them speaks at a time within 15 metres, with a breath between two of them, and nobody says what was said in the last 20 seconds. now 1: before his turn to speak; 2: it matters, and the others near him fall silent.
    * Which line it is comes from the clock and not from the dice, so that talk never changes how a night goes. */
@@ -106,7 +106,7 @@
     }
   }
   /* A body in the street. Whoever finds it shouts for the others, and they search the whole neighbourhood. One that was put away in the hay (o.stash) nobody sees, unless a guard puts his hand in at that very place. */
-  function bodies(s, o) { for (const l of [s.people, s.guards, s.bosses]) for (const q of l) { if (q.hp > 0 || q.mode !== 'dead' || q.found || q.stash || abs(q.x - o.x) > 330 || abs(q.y - o.y) > 330 || !geo.sees(o.x, o.y, o.z + 62, q.x, q.y, (q.z || 0) + 14)) continue; if (abs(wrap(atan2(q.y - o.y, q.x - o.x) - o.heading)) > 1.3) continue; q.found = 1; WW.foundDead(s, q, o); if (hot(o)) continue; report(s, o, q); return; } }
+  function bodies(s, o) { for (const q of lain) { if (q.found || abs(q.x - o.x) > 330 || abs(q.y - o.y) > 330 || !geo.sees(o.x, o.y, o.z + 62, q.x, q.y, (q.z || 0) + 14)) continue; if (abs(wrap(atan2(q.y - o.y, q.x - o.x) - o.heading)) > 1.3) continue; q.found = 1; WW.foundDead(s, q, o); if (hot(o)) continue; report(s, o, q); return; } }
   function report(s, o, q) { const w = watch(s), more = s.time < w.keen; mark(o, q.x, q.y, 0, 0, 0, s.time); o.aware = max(o.aware, 88); begin(s, o, 1); talk(s, o, W.body, 2); WW.trouble(s, more ? N.again : N.body); w.keen = s.time + N.keen; emit(s, 'found', { x: q.x, y: q.y, z: 20, id: o.id, who: q.group, stash: q.stash ? 1 : 0 }); noise(s, o.x, o.y, N.call, 'shout', o.id); }
 
   // ---- Getting about ------------------------------------------------------------
@@ -183,13 +183,14 @@
     if (pack.length > 1) pack.sort((a, b) => a.d - b.d); if (s.frame % 6 === 0 || p.lit === undefined) p.lit = light(s, p);
     if (s.frame % 10 === 0) { crowd = 0; if (p.form !== 'wolf') for (const q of s.people) if (q.hp > 0 && q.mode !== 'in' && abs(q.x - p.x) < 150 && abs(q.y - p.y) < 150) crowd++; w.on = ''; if (pack.length && p.z > 60) { geo.floorAt(p.x, p.y, p.z + 3); w.on = geo.on ? geo.on.kind : ''; } }
     if (pack.length) { if (s.frame % 15 === 0) reach(s, w, p); turns(s, w, p); mates(s, w, p); crossbow(s, w, p); }
+    lain = []; for (const l of [s.people, s.guards, s.bosses]) for (const q of l) if (q.hp <= 0 && q.mode === 'dead' && !q.found && !q.stash) lain.push(q); // whoever lies about and has not been found yet
     for (let i = 0; i < s.guards.length; i++) { const o = s.guards[i], dt = pace(s, o, i); if (dt) guard(s, o, dt, p, i); }
     if (w.answer && s.time > w.answer.t) { const o = s.guards.find((q) => q.id === w.answer.id); if (o && o.hp > 0 && !hot(o)) talk(s, o, W[w.answer.k], 2); w.answer = null; }
     w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.might * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) emit(s, 'lost'); w.gave = 0; } }
     let a = 0; for (const o of s.guards) if (o.hp > 0 && o.aware > a) a = o.aware; p.seen = a; if (pack.length > 1) orders(s, w); alarm(s, w, p); flying(s, p);
-    if (s.frame % 200 === 0) { s.guards = s.guards.filter((o) => o.mode !== 'gone' && !(o.mode === 'dead' && o.t > 80)); refill(s, p); }
+    if (s.frame % 200 === 0) { s.guards = s.guards.filter((o) => o.mode !== 'gone'); refill(s, p); }
   }
-  function refill(s, p) { const g = geo.world.streets; if (!g.nodes.length || s.guards.length >= K.count * 0.7) return; for (let n = 0; n < 4; n++) { const o = spread(s, g, [], 12 + ((WW.rnd(s) * 60) | 0)); if (hypot(o.x - p.x, o.y - p.y) < 2200) s.guards.pop(); } }
+  function refill(s, p) { const g = geo.world.streets; if (!g.nodes.length || s.guards.reduce((n, o) => n + (o.hp > 0 || o.t < 80 ? 1 : 0), 0) >= K.count * 0.7) return; for (let n = 0; n < 4; n++) { const o = spread(s, g, [], 12 + ((WW.rnd(s) * 60) | 0)); if (hypot(o.x - p.x, o.y - p.y) < 2200) s.guards.pop(); } }
 
   function guard(s, o, dt, p, i) {
     o.t += dt; if (o.mode === 'dead' || o.mode === 'gone' || o.air || o.held) { o.act = ''; o.block = o.press = o.plan = o.reel = o.rise = 0; return; } o.rest = max(0, o.rest - dt); o.open = max(0, (o.open || 0) - dt); o.firm = max(0, (o.firm || 0) - dt); o.wear = max(0, (o.wear || 0) - 11 * dt); o.act = '';
@@ -198,7 +199,7 @@
     o.reel = o.rise = 0; const v = notice(s, o, p); o.see = v; if (v) { if (p.state === 'change') o.knows = s.time + 30; if (!hot(o)) fill(s, o, p, v, dt); mark(o, p.x, p.y, p.z, p.vx, p.vy, s.time); }
     else if (!hot(o)) o.aware = max(0, o.aware - dt * (o.mode === 'search' ? 100 / (K.search * (s.watch.alarm > 0 || s.time < s.watch.keen ? 1.35 : 1)) : 13)); if (s.noises.length) hear(s, o, p, dt);
     if (!v && p.form === 'man' && s.mode === 'night' && o.mode !== 'search' && !hot(o) && o.d < 330 && (p.speed > 160 || p.z > 60) && !(o.knows > s.time) && abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < K.half && geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + 50)) { if (o.aware < 31 && o.aware + 60 * dt >= 31) talk(s, o, W.man); o.aware = min(42, o.aware + 60 * dt); mark(o, p.x, p.y, p.z, 0, 0, s.time); }
-    if ((s.frame + i * 7) % 42 < dt * 60 - 0.5 && o.d < 1800) bodies(s, o);
+    if ((s.frame + i * 7) % 42 < dt * 60 - 0.5 ) bodies(s, o);
     if (o.aware >= 100 && v && !hot(o)) { o.mode = 'chase'; o.t = 0; o.lostT = 0; o.path = o.spot = null; o.gaze = 0; o.pause = 0; o.rest = max(o.rest, 0.3); emit(s, 'spotted', { x: o.x, y: o.y, z: 70, id: o.id }); WW.trouble(s, 8); shout(s, o, p); }
     if (o.parried) { o.parried = 0; if (hot(o) && o.kind === 'captain' && s.watch.blows < most(s)) { if (!(o.press > 0)) o.press = 1; start(s, o, 'cut', N.quick); } else { hand(s, o); o.back = 0.3; } } // a parry ends his turn, but a captain cuts back at once
     if (o.point > 0) { o.point -= dt; if (o.mode === 'chase') { o.act = 'order'; strafe(s, o, p.x, p.y, o.d > 170 && !s.watch.cut ? K.walk : 0, dt, p); return; } }

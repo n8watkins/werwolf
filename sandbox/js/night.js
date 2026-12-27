@@ -33,9 +33,10 @@
   function saw(s, id, face) { let q = s.saw.find((o) => o.id === id); if (!q) { const p = s.player, o = s.people.find((v) => v.id === id) || s.guards.find((v) => v.id === id); if (!o || !(p.form === 'wolf' || p.state === 'change' || o.knows > s.time)) return; s.saw.push((q = Object.assign(S0.who(o), { t: s.time, face: 0 }))); } if (face) q.face = 1; }
 
   // ---- Getting stronger -------------------------------------------------------------------------
-  WW.feed = function (s, what) {
-    const p = s.player, n = C.eat[what] || 10, G = C.wolf.grow; if (p.rage) return; if (s.tally) s.tally.meals[what] = (s.tally.meals[what] || 0) + 1; p.hunger = max(0, p.hunger - n); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; p.hp = min(WW.maxHp(p), p.hp + n * H.heal * (what === 'boss' ? 9 : WW.maxHp(p) / 100)); p.growth += what === 'boss' ? max(6, (G[p.might + 1] || 0) - p.growth) : n >= 40 ? 2 : n >= 14 ? 1 : 0.5;
-    let k = 0; for (let i = 0; i < G.length; i++) if (p.growth >= G[i]) k = i; if (k <= p.might) { if (n >= 40) emit(s, 'fed'); return; }
+  /* So much of a meal: part is one pull of it, or all of it at once. o is the body, if it is still there after that. */
+  WW.feed = function (s, what, part = 1, o) {
+    const p = s.player, n = (C.eat[what] || 10) * part, G = C.wolf.grow; if (p.rage) return; if (s.tally && (!o || o.eaten <= part)) s.tally.meals[what] = (s.tally.meals[what] || 0) + 1; p.hunger = max(0, p.hunger - n); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; p.hp = min(WW.maxHp(p), p.hp + n * H.heal * (what === 'boss' ? 9 : WW.maxHp(p) / 100)); if (what !== 'boss') p.growth += n >= 40 * part ? 2 * part : n >= 14 * part ? part : part / 2; else { const up = max(6, (G[p.might + 1] || 0) - p.growth); if (o) o.gift = o.gift || up; p.growth += (o ? o.gift : up) * part; } // somebody great lifts him to the next step at least
+    let k = 0; for (let i = 0; i < G.length; i++) if (p.growth > G[i] - 1e-6) k = i; if (k <= p.might) return;
     p.might = k; p.hp = WW.maxHp(p); p.stamina = 100; emit(s, 'grow', { might: k, text: GROWN[k], x: p.x, y: p.y, z: p.z + 60 }); deed(s);
     noise(s, p.x, p.y, 800, 'howl', 'player'); if (k > 1) for (const g of s.guards) if (g.hp > 0 && abs(g.x - p.x) + abs(g.y - p.y) < 420 && g.mode !== 'gone') { g.stagger = 1.8; g.mode = 'down'; g.t = 0; }
   };
@@ -170,7 +171,7 @@
     const key = inp.x || inp.y ? 1 + (round(atan2(inp.y, inp.x) * 4 / PI) + 8) % 8 : 0; if (key && key !== r.key) { r.pull = min(1, r.pull + 0.3); r.px = inp.x; r.py = inp.y; } r.key = key; r.pull = max(0, r.pull - 0.7 * DT);
     for (const k of ['run', 'jump', 'attack', 'claw', 'heavy', 'dodge', 'use', 'change', 'drop', 'stance', 'howl', 'rush']) inp[k] = false; inp.x = inp.y = 0; inp.aim = p.heading; r.t += DT; p.stamina = max(p.stamina, 45); p.tired = false; r.guard = max(0, r.guard - DT); if (r.guard > 0) p.safe = max(p.safe, 0.06); r.late = max(0, r.late - DT); r.open = max(0, (r.open || 0) - DT); r.done = max(0, (r.done || 0) - DT); r.rash = max(0, (r.rash || 0) - 0.5 * DT); r.left = max(0, (b ? RAGE.most : RAGE.wild) - r.t); if (r.way && b && r.to !== b.id) r.way = null;
     if (r.part === 'howl') { p.safe = max(p.safe, 0.1); if (b) { if (!r.way && s.routes > 0) find(s, p, r, b.home ? b.home[0] : b.x, b.home ? b.home[1] : b.y); toGo(p, r, b); } if (r.t > RAGE.howl) r.part = b ? 'run' : 'wild'; return; }
-    if (b && b.mode === 'gone') { calm(s, 'fed'); return; } if (b && b.hp <= 0) { feed(s, inp, p, r, b); return; }
+    if (b && b.done) { calm(s, 'fed'); return; } if (b && b.hp <= 0) { feed(s, inp, p, r, b); return; }
     if (r.left <= 0) { calm(s, 'worn'); return; } // whatever happens, it ends
     if (!b) { rampage(s, inp, p, r); return; }
     const d = hypot(b.x - p.x, b.y - p.y); if (r.part === 'run') { p.hp = max(p.hp, WW.maxHp(p) * RAGE.floor); if (d < 400 && p.z - b.z < 130 && (d < 150 || geo.sees(p.x, p.y, p.z + 50, b.x, b.y, b.z + 60))) { r.part = 'fight'; r.near = r.near || r.t; r.l = null; r.n = 5; p.hp = max(p.hp, WW.maxHp(p) * 0.85); emit(s, 'rival', { id: b.id, kind: b.kind, x: b.x, y: b.y, z: 90 }); } }
@@ -208,7 +209,7 @@
     toward(inp, r.off.a); inp.run = true;
   }
   /* The kill is eaten where it lies. Then it is over. */
-  function feed(s, inp, p, r, b) { r.part = 'feed'; p.safe = max(p.safe, 0.1); if ((r.fed = (r.fed || 0) + DT) > 10) { calm(s, 'fed'); return; } if (p.state === 'climb' || p.state === 'hang') { inp.drop = true; return; } if (p.state !== 'free' || !p.ground) return; const d = hypot(b.x - p.x, b.y - p.y); if (d < b.r + 34) { if (abs(b.z - p.z) < 50) { p.attack = null; p.eat = WW.fight.meal(b); emit(s, 'eat', { x: b.x, y: b.y }); } return; } const a = atan2(b.y - p.y, b.x - p.x); if (p.z - b.z > 60) getoff(s, inp, p, r, a); else { toward(inp, a); stall(s, inp, p, r, a); watch(s, p, r); } }
+  function feed(s, inp, p, r, b) { r.part = 'feed'; p.safe = max(p.safe, 0.1); if ((r.fed = (r.fed || 0) + DT) > 10) { calm(s, 'fed'); return; } if (p.state === 'climb' || p.state === 'hang') { inp.drop = true; return; } if (p.state !== 'free' || !p.ground) return; const d = hypot(b.x - p.x, b.y - p.y); if (d < b.r + 34) { if (abs(b.z - p.z) < 50) { p.attack = null; p.eat = WW.fight.meal(b); emit(s, 'eat', { x: b.x, y: b.y, z: b.z || 0, id: b.id, who: 'boss' }); } return; } const a = atan2(b.y - p.y, b.x - p.x); if (p.z - b.z > 60) getoff(s, inp, p, r, a); else { toward(inp, a); stall(s, inp, p, r, a); watch(s, p, r); } }
   /* Nothing great is left alive: then everybody will do, for a while. */
   function rampage(s, inp, p, r) { r.part = 'wild'; p.hp = max(p.hp, 12); let t = r.mark && [...s.people, ...s.guards].find((o) => o.id === r.mark && o.hp > 0 && o.mode !== 'in'); if (!t || s.frame % 90 === 0) { t = WW.around(s, p.x, p.y, 1400, (o) => o.group === 'person' || o.group === 'guard')[0]; r.mark = t ? t.id : 0; r.way = null; } if (!t) { travel(s, inp, p, r, geo.world.spots.market.x, geo.world.spots.market.y); return; } const d = hypot(t.x - p.x, t.y - p.y); if (d < 110) { inp.aim = atan2(t.y - p.y, t.x - p.x); toward(inp, inp.aim); inp.run = d > 60; if (!p.attack && p.state === 'free') inp.attack = true; return; } if (r.way && hypot(r.gx - t.x, r.gy - t.y) > 160) r.way = null; travel(s, inp, p, r, t.x, t.y); }
 
