@@ -25,7 +25,7 @@
   const near = (v, a, b, n) => +Math.max(a, Math.min(b, v)).toFixed(n), change = { speed: (n) => { set.speed = near(+set.speed + n * 0.1, 0.3, 3, 1); }, fov: (n) => { set.fov = near(+set.fov + n, 50, 80, 0); } };
   for (const id of ['speed', 'fov']) $(id).addEventListener('input', (e) => { set[id] = +e.target.value; apply(); });
   const DO = {
-    go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, upright: () => { upright = true; },
+    go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, upright: () => { upright = true; }, reload: () => location.reload(),
   };
   apply(true);
   const look = (dx, dy) => cam.look(dx * set.speed, (set.invert ? -dy : dy) * set.speed);
@@ -148,8 +148,8 @@
     const l = (q.moments || []).slice().sort((x, y) => y.v - x.v).slice(0, 3).sort((x, y) => x.t - y.t); $('endmoments').replaceChildren(...l.map((m) => node('li', m.text))); $('endbesth').hidden = !l.length;
   }
   function panels() {
-    const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : s.over ? 'end' : '';
-    if (tall && started && !paused && playing()) setPaused(true);
+    const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : s.over ? 'end' : '';
+    if ((tall || view.lost) && started && !paused && playing()) setPaused(true);
     if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want === 'end') results(); for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want) release(); shown = want; panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
 
@@ -169,7 +169,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000 || 0, dt = Math.min(0.1, raw); last = now; if (pad.on) readPad(dt);
-    const run = started && !paused && !sub;
+    const run = started && !paused && !sub && !view.lost;
     if (run) {
       let lx = 0, ly = 0; for (const k of held) if (LOOK[k]) { lx += LOOK[k][0]; ly += LOOK[k][1]; }
       if (!touchOn && !locked() && mouse.on && !lx && view.device === 'key') { const e = Math.abs(mouse.x - 0.5) * 2; if (e > 0.84) lx = Math.sign(mouse.x - 0.5) * (e - 0.84) / 0.16; } // the free mouse has run out of window

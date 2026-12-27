@@ -48,7 +48,7 @@
   .row { display: flex; align-items: center; gap: .55em; line-height: 1.1; } .row span { width: 4.5em; font-size: .92em; }
   .bar { position: relative; width: 12em; height: .56em; background: rgba(8, 7, 9, .8); overflow: hidden; outline: 1px solid rgba(244, 238, 221, .22); }
   .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); } .bar .ghost { background: rgba(244, 238, 221, .65); }
-  #health .fill { background: #c9483a; } #stamina .fill { background: #d9c65a; } #hunger .fill { background: #b06ab8; }
+  #health .fill { background: #c9483a; } #stamina .fill { background: #d9c65a; } #hunger .fill { background: #b06ab8; } #growth .fill { background: #7fae5e; transition: transform .5s; } #growth.full .fill { background: #ffd75e; } .row[hidden] { display: none; }
   #stamina .spend { background: repeating-linear-gradient(115deg, #fff 0 3px, #e8763a 3px 7px); transform: none; inset: 0 auto 0 0; width: 0; }
   #stamina.out .fill { background: #8a7a5a; } #stamina.out span { color: #d8b98a; }
   #hunger b { display: none; font-weight: 400; }
@@ -137,6 +137,7 @@
   <div id="bars">
     <div class="row" id="health"><span>Health</span><div class="bar"><i class="ghost"></i><i class="fill"></i></div></div>
     <div class="row" id="stamina"><span>Stamina</span><div class="bar"><i class="ghost"></i><i class="fill"></i><i class="spend"></i></div></div>
+    <div class="row" id="growth" hidden><span>Growth</span><div class="bar"><i class="fill"></i></div></div>
     <div class="row" id="hunger"><b></b><span>Hunger</span><div class="bar"><i class="fill"></i></div></div>
   </div>
   <div id="hint" role="status"></div>
@@ -179,6 +180,12 @@
 <section id="nogl" class="panel" hidden><div>
   <h2>This browser can’t draw it.</h2>
   <p>The game needs WebGL 2, which is switched off or missing here. A current Chrome, Edge, Firefox or Safari has it.</p>
+</div></section>
+<section id="lost" class="panel" hidden><div>
+  <h2>The picture went out.</h2>
+  <p>Your browser stopped drawing the game. It often comes back by itself in a moment.</p>
+  <p>If it doesn’t, reload the page. If that doesn’t help either, close this tab and open the game in a new one.</p>
+  <div class="starts"><button class="first" data-do="reload">Reload</button></div>
 </div></section>
 <div id="tools"><claude-share></claude-share></div>
 <pre id="debug" hidden></pre>

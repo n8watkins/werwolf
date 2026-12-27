@@ -16,7 +16,9 @@
   WW.makeView = function (canvas, over) {
     const G = WW.makeGfx(canvas); if (!G) return null; G.setWorld(WW.buildMeshes(geo.world));
     const F = WW.makeFigures(G), cam = WW.makeCamera(), g = over.getContext('2d'), V = { w: 1, h: 1, dpr: 1, scale: 1, fps: 60, u: 1, device: 'key', map: true, stick: null, rate: 1 }; let puffs = [], hits = [], pops = [], blows = [], mind = new Map(), from = null, slowT = 0, warm = 0;
-    const teach = WW.makeTeach(V), hud = WW.makeHud(V, teach), chart = drawMap(geo.world);
+    const teach = WW.makeTeach(V), hud = WW.makeHud(V, teach); let chart = drawMap(geo.world), falls = 0; V.lost = false;
+    /* The browser may lose everything drawn so far. main.js then says so; the map is painted again with the rest, and the second time it is drawn more simply. */
+    G.onLost = () => { V.lost = true; if (++falls > 1) { V.locked = true; G.setQuality('low'); } }; G.onBack = () => { V.lost = false; chart = drawMap(geo.world); };
     function size() { const k = V.dpr * V.scale; canvas.width = max(1, round(V.w * k)); canvas.height = max(1, round(V.h * k)); over.width = round(V.w * V.dpr); over.height = round(V.h * V.dpr); }
     function resize(w, h, dpr) { V.w = w; V.h = h; V.dpr = dpr; V.u = clamp(0.45 + 0.55 * min(w / 1280, h / 720), 0.8, 1.4); document.documentElement.style.setProperty('--u', V.u.toFixed(3)); size(); }
     /* If frames come slowly, draw fewer pixels before anything else suffers. */
@@ -132,8 +134,8 @@
 
   // ---- The still parts of the screen: bars, clock, score, goals, the teaching card ----
   WW.makeHud = function (V, teach) {
-    const q = (s) => document.querySelector(s), E = {}; for (const k of ['hud', 'dawn', 'score', 'chain', 'goals', 'change', 'swap', 'corner', 'boss', 'rage', 'ragewho', 'ragekey', 'place', 'note', 'hint', 'hunger', 'stamina', 'red', 'bars', 'touch']) E[k] = $(k);
-    Object.assign(E, { moon: q('#track i'), track: q('#track'), chainN: q('#chain span'), chainT: q('#chain i'), bossN: q('#boss span'), bossF: q('#boss .fill'), bossG: q('#boss .ghost'), hpF: q('#health .fill'), hpG: q('#health .ghost'), stF: q('#stamina .fill'), stG: q('#stamina .ghost'), stS: q('#stamina .spend'), stN: q('#stamina span'), huF: q('#hunger .fill'), huB: q('#hunger b'), eat: q('#touch [data-k=use]'), drop: q('#touch [data-k=drop]'), dodge: q('#touch [data-k=dodge]') });
+    const q = (s) => document.querySelector(s), E = {}; for (const k of ['hud', 'dawn', 'score', 'chain', 'goals', 'change', 'swap', 'corner', 'boss', 'rage', 'ragewho', 'ragekey', 'place', 'note', 'hint', 'hunger', 'growth', 'stamina', 'red', 'bars', 'touch']) E[k] = $(k);
+    Object.assign(E, { moon: q('#track i'), track: q('#track'), chainN: q('#chain span'), chainT: q('#chain i'), bossN: q('#boss span'), bossF: q('#boss .fill'), bossG: q('#boss .ghost'), hpF: q('#health .fill'), hpG: q('#health .ghost'), stF: q('#stamina .fill'), stG: q('#stamina .ghost'), stS: q('#stamina .spend'), stN: q('#stamina span'), huF: q('#hunger .fill'), huB: q('#hunger b'), grF: q('#growth .fill'), grN: q('#growth span'), eat: q('#touch [data-k=use]'), drop: q('#touch [data-k=drop]'), dodge: q('#touch [data-k=dodge]') });
     // Nothing is written to the page unless it has changed
     const was = new WeakMap(), diff = (el, k, v) => { let m = was.get(el); if (!m) was.set(el, (m = {})); if (m[k] === v) return false; m[k] = v; return true; };
     const say = (el, v) => { if (diff(el, 't', v)) el.textContent = v; }, show = (el, v) => { if (diff(el, 'h', v)) el.hidden = !v; }, cls = (el, c, v) => { v = !!v; if (diff(el, 'c' + c, v)) el.classList.toggle(c, v); }, wide = (el, k) => { k = round(clamp(k, 0, 1) * 300) / 300; if (diff(el, 'w', k)) el.style.transform = `scaleX(${k})`; }, css = (el, p, v) => { if (diff(el, p, v)) el.style[p] = v; };
@@ -159,6 +161,7 @@
       // Bottom left. The striped part of the stamina is what the held jump is using
       const hp = p.hp / WW.maxHp(p), st = p.stamina / C.stamina.max, using = p.charge > 0.01 ? (p.charge * C.stamina.leap) / C.stamina.max : 0; wide(E.hpF, hp); wide(E.hpG, fade('hp', hp, dt)); wide(E.stF, st); wide(E.stG, fade('st', st + using, dt)); css(E.stS, 'left', (st * 100).toFixed(1) + '%'); css(E.stS, 'width', (using * 100).toFixed(1) + '%'); say(E.stN, p.tired ? 'Winded' : using ? 'Leap' : 'Stamina'); cls(E.stamina, 'out', p.tired);
       show(E.hunger, dark); if (dark) { const w = p.hunger >= C.hunger.warn && !rage; wide(E.huF, p.hunger / 100); cls(E.hunger, 'warn', w); if (w) say(E.huB, 'Eat now. You lose control in ' + clock((C.hunger.rage - p.hunger) / C.hunger.rate)); }
+      show(E.growth, dark && form); if (dark && form) { const l = C.wolf.grow, a = l[p.size], b = l[p.size + 1]; wide(E.grF, b === undefined ? 1 : (p.growth - a) / (b - a)); say(E.grN, b === undefined ? 'Full size' : 'Growth'); cls(E.growth, 'full', b === undefined); }
       // Top middle
       const b = s.bosses.find((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')) || null; show(E.boss, !!b); if (b) { say(E.bossN, b.name); const k = b.hp / b.max; if (diff(E.boss, 'id', b.id)) ghost.boss = k; wide(E.bossF, k); wide(E.bossG, fade('boss', k, dt)); }
       show(E.rage, rage); if (rage && !raging) { const o = s.bosses.find((v) => v.id === p.rage.boss); E.rage.firstChild.replaceChildren(...[...'You are not in control'].map((c, i) => { const n = el('i', c); n.style.animationDelay = -((i * 0.077) % 0.23) + 's'; return n; })); say(E.ragewho, o ? 'Hunger has you. The wolf is after ' + o.name + ', until one of you is dead.' : 'Hunger has you.'); } if (rage && diff(E.ragekey, 'x', V.device)) line(E.ragekey, ['You can still dodge when a blow is coming: ', { key: K.dodge }, ' or ', { key: K.jump }]); raging = rage;

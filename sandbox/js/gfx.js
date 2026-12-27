@@ -396,7 +396,7 @@
       if (!moving) return; const t = stats.tris; gl.useProgram(P.dCap.p); gl.uniformMatrix4fv(P.dCap.u.uTo, false, to); some(B.full); some(B.mid); some(B.low); if (B.box.n) { gl.disable(gl.CULL_FACE); gl.useProgram(P.dBox.p); gl.uniformMatrix4fv(P.dBox.u.uTo, false, to); some(B.box); gl.enable(gl.CULL_FACE); } stats.shadow += stats.tris - t; stats.tris = t;
     }
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = {}; if (G.onLost) G.onLost(); });
-    canvas.addEventListener('webglcontextrestored', () => { chunks = []; order = []; halo = null; build(); });
+    canvas.addEventListener('webglcontextrestored', () => { chunks = []; order = []; halo = null; build(); if (G.onBack) G.onBack(); });
     // a good card of its own gets the best picture at once, everything else the middle one
     try { const x = gl.getExtension('WEBGL_debug_renderer_info'), name = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; if (/GeForce|RTX|GTX|Radeon (RX|Pro)|Apple M|Arc\(TM\) [AB]/i.test(name)) q0 = 'high'; else if (/Mali|Adreno|PowerVR|Apple GPU/i.test(name)) q0 = 'low'; } catch (e) { /* the middle one then */ }
     Z = Object.assign({}, QUALITY[q0]); build();

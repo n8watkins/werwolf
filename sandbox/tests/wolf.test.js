@@ -27,7 +27,7 @@ const LONG = [[BONE.thigh, BONE.shin, BONE.foot], [BONE.arm, BONE.fore, BONE.paw
 function whole(o) {
   const was = new Float64Array(81), now = new Float64Array(81), out = { jump: 0, when: '', long: 0, bone: '' }; let first = true, mode = '';
   play({ ...o, sub: SUB }, (t, p) => {
-    const k = [1, 1.14, 1.3][p.size], H = RIG.H; let n = 0; const put = (a, i, b) => { now[n++] = a[i] - b[0]; now[n++] = a[i + 1] - b[1]; now[n++] = a[i + 2] - b[2]; };
+    const k = WW.CONFIG.wolf.scale[p.size], H = RIG.H; let n = 0; const put = (a, i, b) => { now[n++] = a[i] - b[0]; now[n++] = a[i + 1] - b[1]; now[n++] = a[i + 2] - b[2]; };
     for (const f of [RIG.C, RIG.N, RIG.D]) put(f, 0, H); put(RIG.mouth, 0, H); for (const J of RIG.J) for (let i = 0; i < 15; i += 3) put(J, i, H); for (let i = 3; i < 12; i += 3) put(RIG.tail, i, H);
     for (let i = 0; i < n; i += 3) { assert.ok(Number.isFinite(now[i] + now[i + 1] + now[i + 2]), `a number, joint ${i / 3} at ${t}`); const d = hypot(now[i] - was[i], now[i + 1] - was[i + 1], now[i + 2] - was[i + 2]) / k; if (!first && d > out.jump) { out.jump = d; out.when = `joint ${i / 3} at ${t.toFixed(3)} ${p.state} ${p.attack ? p.attack.k : ''} ${mode}`; } } was.set(now); first = false;
     RIG.J.forEach((J, i) => { for (let b = 0; b < 3; b++) { const q = b * 3, l = hypot(J[q + 3] - J[q], J[q + 4] - J[q + 1], J[q + 5] - J[q + 2]) / k - LONG[i >> 1][b]; if (l > out.long) { out.long = l; out.bone = `limb ${i} bone ${b} at ${t.toFixed(3)}`; } } });

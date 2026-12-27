@@ -216,7 +216,7 @@
           haul(d, x, h, y, dt);
         }
         if (d.life > 0) { // he fights it: heels in the ground, hands at the muzzle, or clawing at the earth when he is on his face
-          const c = q[0], g = q[2], w1 = sin(t * 12 + o.id), hx = c - ca * 17 * k, hy = g - sa * 17 * k; set(1, hx - sa * w1 * 3, z + (7 + max(0, sin(t * 13.7)) * 5) * k, hy + ca * w1 * 3, (pinned ? 16 : 3) * life);
+          const c = q[0], g = q[2], w1 = sin(t * 12 + o.id), hx = (pinned ? c : at.x) - ca * 17 * k, hy = (pinned ? g : at.y) - sa * 17 * k; set(1, hx - sa * w1 * 3, z + (7 + max(0, sin(t * 13.7)) * 5) * k, hy + ca * w1 * 3, (pinned ? 16 : 10) * life); // shaken, his heels hold him back, or his hips would swing wider than the jaws
           for (let i = 0; i < 2; i++) { const e = i ? 1 : -1, f = sin(t * 13 + i * PI + o.id), l = (pinned ? 22 + 8 * f : 24) * k, sd = e * up * 6 * k; set(3 + i, q[3] - ca * l - sa * sd, z + (3 + max(0, -cos(t * 13 + i * PI + o.id)) * 13) * k, q[5] - sa * l + ca * sd, (pinned ? 24 : 7) * life);
             const r = d.prone ? (17 + 6 * f) * k : 4 * k, sh = e * up * (d.prone ? 9 : 5.5) * k, gone = i === (d.side > 0 ? 0 : 1) && !pinned; if (gone) continue; if (d.prone) set(5 + i, c + ca * r - sa * sh, z + 2.5 * k + max(0, f) * 4, g + sa * r + ca * sh, 20 * life); else if (near > 0.3) set(5 + i, J[0] - ca * 5 - sa * sh, J[1] + sin(t * 21 + i * 2) * 1.6, J[2] - sa * 5 + ca * sh, 22 * life); else set(5 + i, c - ca * 3 - sa * sh, q[1] + (17 + sin(t * 17 + i * 2) * 3) * k, g - sa * 3 + ca * sh, 20 * life); }
           set(2, c + ca * 9 * k, q[1] + (d.prone ? 5 : 7 + 2 * sin(t * 9)) * k, g + sa * 9 * k, 14 * life);

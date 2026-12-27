@@ -9,8 +9,6 @@
   const LEVEL = [55, 74, 88], WARN = ['Your stomach growls. Eat something.', 'You are starving. Eat, or you will lose control.', 'It is waking up. Eat NOW.'];
   const RAGE = { howl: 1.0, window: 0.35, miss: 0.5, floor: 0.55, give: 88, own: { knight: 0.5, bear: 0.74, hunter: 0.24 } }; // own: how often it ducks a blow without your help
   const GROWN = ['', 'You have grown. Your breath comes back faster.', 'You have grown. They fall down at the sight of you, and hunger comes slower.', 'You are enormous. Every kill is worth more.'];
-  /* A fourth size, kept here until config.js has it. */
-  const BIG = { scale: 1.42, hp: 215, grow: 30 }; for (const k in BIG) if (C.wolf[k].length < 4) C.wolf[k].push(BIG[k]);
 
   // ---- Everything that happens passes by here once, for the goals and the best moments ----
   const send = S0.emit, emit = (S0.emit = function (s, k, o) { send(s, k, o); if (HEAR[k]) HEAR[k](s, o || {}); });
@@ -39,7 +37,7 @@
   // ---- Growing -------------------------------------------------------------------------
   WW.feed = function (s, what) {
     const p = s.player, n = C.eat[what] || 10, G = C.wolf.grow; p.hunger = max(0, p.hunger - n); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; p.hp = min(WW.maxHp(p), p.hp + n * H.heal); p.growth += what === 'boss' ? max(6, (G[p.size + 1] || 0) - p.growth) : n >= 40 ? 2 : n >= 14 ? 1 : 0.5;
-    let k = 0; for (let i = 0; i < G.length; i++) if (p.growth >= G[i]) k = i; if (k <= p.size) return;
+    let k = 0; for (let i = 0; i < G.length; i++) if (p.growth >= G[i]) k = i; if (k <= p.size) { const left = max(1, ceil(((G[p.size + 1] || 0) - p.growth) / 2)); if (n >= 40 && p.size + 1 < G.length) emit(s, 'fed', { left, text: (left === 1 ? 'One' : left) + ' more like that and you grow.' }); return; }
     p.size = k; if (p.form === 'wolf') { p.r = C.wolf.r * C.wolf.scale[k]; p.tall = C.wolf.tall * C.wolf.scale[k]; } p.hp = WW.maxHp(p); p.stamina = 100; emit(s, 'grow', { size: k, text: GROWN[k], x: p.x, y: p.y, z: p.z + 60 }); moment(s, ['', 'Grew for the first time', 'Grew again', 'Grew as big as a horse'][k], 300 * k);
     noise(s, p.x, p.y, 800, 'howl', 'player'); if (k > 1) for (const g of s.guards) if (g.hp > 0 && abs(g.x - p.x) + abs(g.y - p.y) < 420 && g.mode !== 'gone') { g.stagger = 1.8; g.mode = 'down'; g.t = 0; }
   };

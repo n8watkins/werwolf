@@ -19,7 +19,7 @@ PC work lands in `claude/feel`, cloud work in `claude/third-person`.
 They meet by pull request at the end of a round.
 
 ## Units and axes
-40 units = 1 m. Rules use x east, y SOUTH, z up. Drawing uses (x, height, y). A heading `a` points along (cos a, sin a). One step is 1/60 s. A man is 68 tall, the wolf 80 upright (times 1, 1.14, 1.3 as it grows).
+40 units = 1 m. Rules use x east, y SOUTH, z up. Drawing uses (x, height, y). A heading `a` points along (cos a, sin a). One step is 1/60 s. A man is 68 tall, the wolf 80 upright (times 1, 1.18, 1.36, 1.55 as it grows: `CONFIG.wolf.scale`).
 
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
@@ -33,7 +33,7 @@ They meet by pull request at the end of a round.
 ## The state `s` (plain data only: it is saved as JSON)
 `mode` 'night'|'day', `night {t, length}`, `over` null|{why: 'dawn'|'dead', t, by}, `score {points, chain, chainT, best, counts}`, `player`, `people[]`, `guards[]`, `bosses[]`, `carts[]`, `animals[]`, `bolts[]`, `said[] {id, text, t}`, `noises[]`, `stains[]`, `fx[]` (what happened in this step), `rng` (use `WW.rnd(s)`, never Math.random in rules).
 Everyone: `id, group: person|guard|boss|animal, kind, look, x, y, z, px, py, pz, r, tall, heading, hp, mode, t, speed`. `mode` 'dead' can be eaten, 'gone' is removed, 'in' is indoors.
-Player: `form` man|wolf, `state` free|dodge|climb|hang|pull|change, `ground, low` (1 on all fours), `turn` (rad/s), `brake` (0..1 sitting back into a stop), `charge` (0..1 held jump), `crouch, climb {nx, ny}, stamina, tired, hp, hurt, stun, attack {k: claw|heavy|pounce, t, n: 0..2 which claw}, eat {id, t, total}, hunger, rage {t, boss}, size 0..2, hidden, on, wet, seen`.
+Player: `form` man|wolf, `state` free|dodge|climb|hang|pull|change, `ground, low` (1 on all fours), `turn` (rad/s), `brake` (0..1 sitting back into a stop), `charge` (0..1 held jump), `crouch, climb {nx, ny}, stamina, tired, hp, hurt, stun, attack {k: claw|heavy|pounce, t, n: 0..2 which claw}, eat {id, t, total}, hunger, rage {t, boss}, growth (points: 2 for a person), size 0..3, hidden, on, wet, seen`.
 Input: `x, y` (world axes), held `run, jump, use, drop, claw`, pressed `attack, heavy, dodge, change, stance, howl, rush`, `aim`.
 Guard: `aware` 0..100 (the bar), modes post|patrol|wary|search|chase|attack|back|down, `wind` (seconds until the blow lands), `rest`, `last {x,y}` where they think you are.
 Harm: `WW.hurt(s, target, n, {down, heavy})`, `WW.hurtPlayer(s, n, from, {push, stun})`. `WW.points(s, what, n, x, y, z, label)`, `WW.feed(s, what)`, `sim.noise(s, x, y, r, kind, by)`, `sim.say(s, who, text)`, `sim.sight`, `sim.walk`, `sim.go`, `sim.pace` (far away people move less often).
@@ -100,11 +100,15 @@ Player fields that belong to the world's files, so do not reuse them: `p.caught`
 **Bosses.** knight, bear, hunter. `act` and `k` (0..1 through a blow), `open, poise, phase`, `block`; `s.nets[]`, `s.traps[]`. The huntsman's hounds stand in `s.animals` with `own` (boss.js moves them). `o.soon` is how many seconds until harm reaches you.
 **People.** `job`, `act`, `carry`, `talk`, `gaze`, `fear`, `knows` (saw you change). `wild` marks the wood's own people: `wood.js` moves them, `crowd.js` leaves them alone. `s.town, s.litter[], s.stones[], s.strays[]` (dogs and rats). Carts: kind cart or carriage, `hx, hy, ha` the horse, `loose`.
 **Night.** `s.goals[] {text, n, of, done}`, `s.hunt {n, best}`, `s.score.moments`, `s.over {how}` and `s.score.title, lines` for the results. Weather is in `s.night.weather`.
-**Events added to `s.fx`:** door shut gasp spill bump stone clack fetched whoa neigh bark yelp, alarm quiet order shoot throw thud broken perfect grabbed poke giveup help dropkill, thunder midnight stagger phase net trap trip tired, hunt huntend rare hoot snort, goal chain chainlost.
+**Events added to `s.fx`:** door shut gasp spill bump stone clack fetched whoa neigh bark yelp, alarm quiet order shoot throw thud broken perfect grabbed poke giveup help dropkill, thunder midnight stagger phase net trap trip tired, hunt huntend rare hoot snort, goal chain chainlost, fed (`left`: meals until it grows).
 **Storeys** of a house each stick out a hair more than the one below, so a climber's claws pass on to the upper one instead of hanging at the joint.
 
 ## Running it
-`node --test tests/*.test.js` is every rule (about a minute). `node tests/real.js` and `node tests/screen.real.js key|storage|sizes|pad|phone|upright` play the page with real input. `node tests/boss.sim.js rage 24`, `node tests/guards.bots.js` and `node tests/wood.bots.js` measure how hard things are.
+`node --test tests/*.test.js` is every rule (about a minute). `node tests/real.js` and `node tests/screen.real.js key|storage|sizes|pad|phone|upright` play the page with real input.
+`WIN_SCRATCH=/mnt/c/<folder> node tests/windows.js` plays it in a hidden Chrome on Windows, from WSL.
+Do that after every change to `gfx.js`: Windows builds the drawing programs its own way (Direct3D), and what it cannot build turns the whole picture white.
+Above all, only the fragment half of a program may read a shadow map (`tests/gfx.test.js`).
+`node tests/boss.sim.js rage 24`, `node tests/guards.bots.js` and `node tests/wood.bots.js` measure how hard things are.
 
 ## What the player asked for
 A city region to explore, not one street. On all fours by default, up on the hind legs to fight or by choice. No sliding: paws grip, legs relate to the turn and the speed, stopping looks like a dog sitting back into it. Climb any wall, grab edges, go over roofs. No double jump: hold Space to put stamina into a high leap. Clear attacks with instructions on screen. Fight and eat guards. Buildings of many heights. Carts, crowds, life. Escape over roofs while guards with a bar over their heads search and lose you. A real wood with squirrels, owls and birds to catch in the air, as a small mini game. Change shape whenever you like from the top right. A timer to dawn, a score, a visible hunger; if you do not eat you lose control, run off and fight a random boss, and may die. Always third person, never from above. Scent: not now.
