@@ -91,6 +91,12 @@ In this order, each pushed by itself:
      - `view.js`, in place of `else if (f.k === 'skid') dust(2, 40);`: dust by `v`, less of it and grey-blue spray when `wet` is over 0.3, and on `grip` one short burst.
      - `audio.js`: `skid` louder and higher with `v` and duller with `wet`, with claws on stone about every 0.09 s; `grip` one claw and one dull thump.
    - `moves.js` and `animals.js` no longer call `WW.points`, and their tests no longer ask for points. The empty function, its test line and `CONFIG.points` can go.
+7. **From thread b's rooms** (`claude/world` from 2902b52 on). Check each one first, they are reports and not yet proved here:
+   - `sim.js:59`: people count as arrived one point too early.
+   - `guards.js:219` and `:244`: patrols never go west of x 5900, and guards who search never look into rooms.
+   - `audio.js:210` and `:213`: the ground of the village should sound like earth, the steward's floor and stair like wood.
+   - `view.js:157`: the map leaves out the low cottages.
+   - Not needed: lamps in rooms by day. The PC does the light inside, it comes with its next push.
 
 ## Thread b
 In this order, each pushed by itself:
@@ -99,7 +105,9 @@ In this order, each pushed by itself:
 2. **Rooms.** First his home and one tavern that people really use, with a hearth, tables, benches and a back door. The tavern stands in the village, on the west road: no curfew watch goes there, so people sit in it and talk at night as well. By the rules above. A test walks the wolf and the man in through every door, round the room and out again.
 3. **Two more rooms.** Osbert's upper room in the steward's house (a window one can get in by, a table, the lord's halves of the debt sticks on pegs) and the cold kitchen in the yard behind it (spits, barrels of salt, a nail with a belt). By the same rules. New: `spots.steward` and `spots.kitchen`.
 4. **Lantern Alley as a place.** Perkin's step, his shutter and a bench by his door, and room for the closed carriage at the far end, at the coordinates in `LANE.md`. The way over the low north roofs stays open. New: `spots.perkin`.
-5. **After the owner has said yes to the new look:** houses, streets and windows in it, one quarter after the other. Not before.
+5. **Room in the picture budget.** 49.7 of 50 MB are used, and the new look will need some of it. Bring it down to 40 MB or less, with no difference one can see from the street or from a roof, and with every climbing hold where it is. Say what was saved where.
+6. **Ways into rooms.** `geo.route` with heights, so that a guard or a guest can walk to an upstairs room and back, with a test. Then hand thread a the call it needs in `sim.js` and `guards.js`.
+7. **After the owner has said yes to the new look:** houses, streets and windows in it, one quarter after the other. Not before. Without the yes, stop after 6 and say so.
 
 Once your rooms are pushed, `js/crowd.js` and its test go to thread c. Hand it over with a clean test run, and write in `BUILD.md` what is open in it.
 Names, talking and what happens to the dead are thread c's now.
@@ -109,6 +117,7 @@ Work on the branch `claude/people`, made from `claude/feel`. In this order, each
 1. **Names, homes and families**, in the new file `js/names.js`: for a seed it gives everybody a name, a home and kin, by the names above. True English and Norman names of the 1200s, no name twice in one night. It is a file of its own with its own test, so you need nobody for it. Joining it to `crowd.js` comes with piece 3.
 2. **What people say**, in the new file `js/talks.js`: who says what, by trade, place, time of day, what he has seen and what the night before did to him. Two to four short lines a talk, at least 40 different talks, none twice in one night. It also gives the lines of `docs/WORLD.md` their place: "He's in service. He's well placed." from three different mouths, the carter's wax, the wife whose husband has paid. The rules for debt and care there are strict.
 3. **`crowd.js`**, once thread b's rooms are on `claude/world`: merge that branch, take the file over, and join in names and talks. As a man, E talks, by day and by night, also in the tavern (`s.talk` as above). Someone who is afraid does not want to talk. Someone who saw him change runs. Whoever is dead does not come back, is missing from his door and his trade, and his people ask for him by name.
+   The rooms are on `claude/world` now, so the file is yours. Thread b reports a bug in it, reproduce it first: at `crowd.js:344` someone who trips while he flees gets up and screams as if the wolf were there, and the whole market can bolt with no wolf about. The village has no animals of its own yet either (`animals.js`).
 4. **What happens to the dead.** Somebody finds a body, screams, people gather, a sheet is laid over it, two men carry it off. A body that was eaten from is worse than one that was not, and they say so. A man who was hidden well is missing, not murdered.
 5. **What a street has seen.** After an attack fewer people are out until dawn, and those who are walk in twos and look round.
 
