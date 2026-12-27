@@ -262,8 +262,64 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return w;
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return hiding(w);
   };
+
+  // ---- Places to hide a body, near where people walk
+  /* The next one is at most `alley` away along an alley and `wide` along any other street, and two stand at least `apart`. */
+  const REACH = { alley: 460, wide: 1100, apart: 300 };
+  /* hw, hd: the room it needs, with its back (+v) to a wall. r: how near counts as inside, small for a hatch, because nobody is hidden by standing on one. z: how high somebody lies in it. flat: it lies in the street itself and is walked over. */
+  const PLACE = { hatch: { hw: 27, hd: 16, r: 24, z: -70, flat: true }, barrels: { hw: 60, hd: 20, r: 60, z: 0 }, cart: { hw: 70, hd: 24, r: 66, z: 18 }, hay: { hw: 42, hd: 25, r: 66, z: 4 }, bush: { hw: 40, hd: 34, r: 50, z: 0 } };
+  /* Runs last, on a finished world and with its own dice, so that the rest of the town stays exactly as it is. New parts and hides only go on the end of the lists. */
+  function hiding(w) {
+    const rnd = WW.dice(w.seed * 131 + 29), N = w.streets.nodes, at = N.map(() => []), marks = [], cells = new Map(), key = (x, y) => ((x / 400) | 0) * 100 + ((y / 400) | 0);
+    for (const e of w.streets.edges) { // the streets inside the walls, with a mark every 60 along each
+      if (/wood|west road|the bridge/.test(e.name)) continue; const a = N[e.a], b = N[e.b], L = hypot(b.x - a.x, b.y - a.y), q = { a: e.a, b: e.b, w: e.w, x: a.x, y: a.y, L, c: (b.x - a.x) / L, s: (b.y - a.y) / L, alley: e.w < 100, m: [] }; at[e.a].push(q); at[e.b].push(q);
+      for (let t = 0; t <= L; t += 60) { const m = { q, t, x: a.x + q.c * t, y: a.y + q.s * t, near: false, n: 0 }; q.m.push(m); marks.push(m); } for (let i = ((min(a.x, b.x) / 400) | 0) - 1; i <= ((max(a.x, b.x) / 400) | 0) + 1; i++) for (let j = ((min(a.y, b.y) / 400) | 0) - 1; j <= ((max(a.y, b.y) / 400) | 0) + 1; j++) { const k = i * 100 + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(q); }
+    }
+    /* The nearest street: t along it, d from its middle, off from its edge. */
+    const street = (x, y) => { let q = null, t = 0, d = 1e9, off = 1e9; for (const o of cells.get(key(x, y)) || []) { const px = x - o.x, py = y - o.y, u = clamp(px * o.c + py * o.s, 0, o.L), v = hypot(px - o.c * u, py - o.s * u); if (v - o.w / 2 < off) { off = v - o.w / 2; q = o; t = u; d = v; } } return q && { q, t, d, off }; };
+    /* Is there a straight way from a street to within r of a place, wide enough for the wolf and what he drags? */
+    const way = (o, x, y, r) => { for (const k of [0, -60, 60]) { const t = clamp(o.t + k, 0, o.q.L), X = o.q.x + o.q.c * t, Y = o.q.y + o.q.s * t, d = hypot(x - X, y - Y); let ok = true; for (let u = 16; ok && u < d - r; u += 16) ok = geo.clear(X + ((x - X) * u) / d, Y + ((y - Y) * u) / d, 24, 0, 60); if (ok) return { q: o.q, t, d }; } return null; };
+    /* Every mark that has a place near enough in o, from the middle of the street it is reached from and round the corners. */
+    const spread = (o, f) => { const best = new Map(), see = (m, d) => { if (d <= (m.q.alley ? REACH.alley : REACH.wide)) f(m); }, go = (n, d) => { if (d > REACH.wide || best.get(n) <= d) return; best.set(n, d); for (const q of at[n]) { const fwd = q.a === n; for (const m of q.m) see(m, d + (fwd ? m.t : q.L - m.t)); go(fwd ? q.b : q.a, d + q.L); } }; for (const m of o.q.m) see(m, abs(m.t - o.t) + o.d); go(o.q.a, o.d + o.t); go(o.q.b, o.d + o.q.L - o.t); };
+    let stamp = 0; const gain = (o) => { let n = 0; stamp++; spread(o, (m) => { if (m.n !== stamp) { m.n = stamp; if (!m.near) n += m.q.alley ? 1 : 0.4; } }); return n; }, serve = (o) => spread(o, (m) => { m.near = true; });
+    const dress = w.dress.filter((d) => d.k === 'garden' || d.k === 'hides' || d.k === 'poles'), spots = Object.values(w.spots), front = w.houses.filter((h) => h.y < QUAY), old = w.hides.filter((h) => h.x > WEST && h.y < QUAY);
+    /* Room for it, and doors, lamps, streets and the way past left alone. */
+    const fits = (o, K) => {
+      const c = cos(o.a), s = sin(o.a), P = (u, v) => [o.x + u * c - v * s, o.y + u * s + v * c], open = (u, v, r) => geo.clear(...P(u, v), r, 0, 70); if (o.x < WEST + 90 || o.x > EAST - 90 || o.y < NORTH + 90 || o.y > QUAY - 190 || !open(0, 0, K.hd - 1) || [-55, 0, 55].some((u) => !open(u, -K.hd - 29, K.flat ? 20 : 27))) return false; // room in front for the biggest wolf to walk past with somebody behind him
+      for (const q of spots) if (hypot(q.x - o.x, q.y - o.y) < 260) return false; for (const q of old) if (hypot(q.x - o.x, q.y - o.y) < REACH.apart * 0.7) return false;
+      const R = K.hd - 1, n = max(1, Math.ceil((K.hw - R) / R)); for (let i = -n; i <= n; i++) if (i && !open((i / n) * (K.hw - R), 0, R)) return false; for (const u of [-1, 0, 1]) for (const v of [-1, 1]) { if (u && !open(u * (K.hw - 5), v * (K.hd - 5), 4)) return false; if (!K.flat) { const e = street(...P(u * K.hw, v * K.hd)); if (e && e.off < 8) return false; } }
+      const by = (x, y, u, v) => abs((x - o.x) * c + (y - o.y) * s) < K.hw + u && abs((y - o.y) * c - (x - o.x) * s) < K.hd + v; for (const l of w.lamps) if (by(l.x, l.y, 8, 8)) return false;
+      for (const d of dress) if (abs(d.x - o.x) < 200 && abs(d.y - o.y) < 200) { const [u, v] = [(o.x - d.x) * cos(d.a) + (o.y - d.y) * sin(d.a), (o.y - d.y) * cos(d.a) - (o.x - d.x) * sin(d.a)]; if (abs(u) < d.hw + 34 && abs(v) < (d.hd || 14) + 34) return false; }
+      if (K.flat) return true; for (const h of front) if (abs(h.door[0] - o.x) < 140 && abs(h.door[1] - o.y) < 140 && by(h.door[0], h.door[1], 34, 60)) return false; return true;
+    };
+    /* Would it shut a way? The free squares round it hang together in as many pieces with it as without. */
+    const shuts = (o) => {
+      const K = PLACE[o.kind], n = 25, c = cos(o.a), s = sin(o.a), free = [], pieces = () => { const seen = new Uint8Array(n * n); let k = 0; for (let i = 0; i < n * n; i++) { if (!free[i] || seen[i]) continue; const l = [i]; seen[i] = 1; for (const q of l) for (const d of [q % n ? q - 1 : -1, q % n < n - 1 ? q + 1 : -1, q - n, q + n]) if (free[d] && !seen[d]) { seen[d] = 1; l.push(d); } if (l.length > 3) k++; } return k; };
+      for (let i = 0; i < n * n; i++) free.push(geo.clear(o.x + ((i % n) - 12) * 20, o.y + (((i / n) | 0) - 12) * 20, 17, 0, 60)); const was = pieces(); for (let i = 0; i < n * n; i++) { const x = ((i % n) - 12) * 20, y = (((i / n) | 0) - 12) * 20; if (abs(x * c + y * s) < K.hw + 17 && abs(y * c - x * s) < K.hd + 17) free[i] = false; } return pieces() > was;
+    };
+    // What could stand where: hatches at the fronts of houses, a good step from the door, and the rest against walls off the street
+    const list = [], offer = (kind, x, y, a) => { const K = PLACE[kind], o = { kind, x, y, a }, r = K.flat ? 20 : K.hd + 26, X = x + sin(a) * r, Y = y - cos(a) * r, e = street(X, Y); if (!e || e.d > 300 || (!K.flat && e.off < 8)) return false; if (!fits(o, K)) return false; const q = way(e, X, Y, 0); if (!q) return false; q.d += K.flat ? 10 : 30; list.push(Object.assign(o, q)); return true; };
+    for (const h of front) { if (h.gap || h.gallery || h.inn !== undefined) continue; const [ox, oy] = h.out, K = PLACE.hatch, d = h.deep / 2 - h.lev[0].cut + K.hd + 0.5, D = (h.door[1] - h.y) * ox - (h.door[0] - h.x) * oy; for (const k of [-1, 1]) { const a = D + k * (22 + K.hw), b = k * (h.wide / 2 - K.hw - 5); if ((b - a) * k < 0) continue; const u = lerp(a, b, rnd()); offer('hatch', h.x + ox * d - oy * u, h.y + oy * d + ox * u, atan2(ox, -oy)); } }
+    const kinds = ['barrels', 'cart', 'hay', 'bush']; for (let i = 0, n = w.parts.length; i < n; i++) { const p = w.parts[i]; if (p.base > 1 || p.round || p.top < 44 || p.x < WEST || p.y > QUAY || !/^(house|shed|wall|yardwall|barn)$/.test(p.kind)) continue;
+      for (let f = 0; f < 4; f++) { const s = f % 2 ? -1 : 1, L = f < 2 ? p.hd : p.hw, D = f < 2 ? p.hw : p.hd, nx = f < 2 ? s * p.c : -s * p.s, ny = f < 2 ? s * p.s : s * p.c, on = (t, o) => (f < 2 ? geo.at(p, s * (D + o), t) : geo.at(p, t, s * (D + o))); if (L < 34) continue;
+        for (let n = 0, ok = false; n < 2 && !ok; n++) { const t = (rnd() * 2 - 1) * (L - 24), k0 = (rnd() * 4) | 0; if (!geo.clear(...on(t, 40), 36, 0, 70)) continue; for (let k = 0; k < 4 && !ok; k++) { const kind = kinds[(k0 + k) % 4]; ok = offer(kind, ...on(t, PLACE[kind].hd + 2), atan2(nx, -ny)); } } } }
+    for (const h of old) { const e = street(h.x, h.y), q = e && e.d < 330 && way(e, h.x, h.y, h.r + 20); if (q) serve(q); } // what is there already counts as well
+    // Mark by mark, the alleys first: of all that could stand near one with nothing yet, the place that serves the most of them. Real things before hatches, and not always the same
+    const count = { hatch: 0, barrels: 0, cart: 0, hay: 0, bush: 0 }, put = []; marks.sort((a, b) => b.q.alley - a.q.alley);
+    for (let i = 0; i < marks.length; i++) {
+      const m = marks[i]; if (m.near) continue; let best = null, bv = 1;
+      for (const o of list) { if (abs(o.x - m.x) > REACH.alley || abs(o.y - m.y) > REACH.alley || put.some((q) => hypot(q.x - o.x, q.y - o.y) < REACH.apart)) continue; const v = gain(o) + (o.kind === 'hatch' ? 0 : 6 - count[o.kind] * 0.15); if (v > bv) { bv = v; best = o; } }
+      if (best && !PLACE[best.kind].flat && best.kind !== 'bush' && shuts(best)) { list.splice(list.indexOf(best), 1); i--; continue; } m.near = true; if (!best) continue; serve(best); put.push(best); count[best.kind]++;
+    }
+    for (const o of put) {
+      const K = PLACE[o.kind], add = (p) => w.parts.push(geo.part(Object.assign({ a: o.a, hw: K.hw, hd: K.hd, low: true }, p))), at = (u, v) => ({ x: o.x + u * cos(o.a) - v * sin(o.a), y: o.y + u * sin(o.a) + v * cos(o.a) }), h = { x: o.x, y: o.y, r: K.r, kind: o.kind, a: o.a, z: K.z };
+      if (o.kind === 'hatch') add({ kind: 'hatch', ...at(0, 0), top: 3, roof: 'lean', rise: 9, thin: true }); else if (o.kind === 'hay') add({ kind: 'hay', ...at(0, 0), top: lerp(44, 56, rnd()), soft: true }); else if (o.kind === 'cart') { add({ kind: 'cart', ...at(-20, 0), hw: 46, hd: K.hd, top: 40, soft: true }); Object.assign(h, at(-20, 0)); }
+      else if (o.kind === 'barrels') { for (const k of [-1, 1]) add({ kind: 'cask', ...at(k * 46, 4), hw: 13, round: true, top: 32 }); w.dress.push({ k: 'cover', x: o.x, y: o.y, a: o.a, hw: K.hw, hd: K.hd, h: 34 }); } if (o.kind !== 'bush') h.part = w.parts.length - 1; w.hides.push(h);
+    }
+    geo.use(w); return w;
+  }
 
   // ---- Ledges: beams, sills and string courses that stick out far enough to hold on to
   const FIRST = 125, NEXT = 100, ROOM = 15; // the first one above the ground, from one to the next, and half the room a climber needs
