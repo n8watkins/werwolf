@@ -1,9 +1,9 @@
 /* The state of a game and the order things happen in, 60 times a second. The state is plain data and can be saved.
- * Every other rules file adds { init(s), step(s, inp) } to WW.mod. Nothing here draws. */
+ * Every other rules file adds { init(s), step(s, inp) } to WW.mod; night.js also has late(s, inp), after all the others. Nothing here draws. */
 (function (root) {
   const WW = (root.WW = root.WW || {}), C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, dist } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, exp } = Math;
   WW.mod = WW.mod || {};
-  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals'], VERSION = 3;
+  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals'], VERSION = 4;
   const emit = (s, k, o) => { s.fx.push(Object.assign({ k }, o)); };
 
   function newGame(seed, opt) {
@@ -15,7 +15,8 @@
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
     for (const k of ORDER) if (WW.mod[k] && WW.mod[k].init) WW.mod[k].init(s); return s;
   }
-  WW.become = (s, form) => { const p = s.player, w = form === 'wolf'; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r * C.wolf.scale[p.size] : C.man.r; p.tall = w ? C.wolf.tall * C.wolf.scale[p.size] : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : m; p.form0 = form; };
+  /* Changing keeps the share of health you had: a wounded wolf is a wounded man. */
+  WW.become = (s, form) => { const p = s.player, w = form === 'wolf', part = p.form0 ? min(1, p.hp / WW.maxHp(p)) : 1; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r * C.wolf.scale[p.size] : C.man.r; p.tall = w ? C.wolf.tall * C.wolf.scale[p.size] : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : max(1, m * part); p.form0 = form; };
   WW.maxHp = (p) => (p.form === 'wolf' ? C.wolf.hp[p.size] : C.man.hp);
 
   /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use, resist (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
@@ -25,7 +26,7 @@
     for (const c of s.carts) { c.px = c.x; c.py = c.y; c.pa = c.a; }
     const i = Object.assign({ x: 0, y: 0 }, inp), m = hypot(i.x, i.y); if (m > 1) { i.x /= m; i.y /= m; }
     s.noises = s.noises.filter((n) => (n.t -= DT) > 0); s.said = s.said.filter((n) => (n.t -= DT) > 0); s.stains = s.stains.filter((n) => (n.t -= DT) > 0);
-    for (const k of ORDER) if (WW.mod[k]) WW.mod[k].step(s, i); s.prev = { jump: !!i.jump, use: !!i.use };
+    for (const k of ORDER) if (WW.mod[k]) WW.mod[k].step(s, i); if (WW.mod.night && WW.mod.night.late) WW.mod.night.late(s, i); s.prev = { jump: !!i.jump, use: !!i.use };
   }
   /* A sound others may hear. Kinds: step, land, crash, scream, howl, fight, shout. */
   const noise = (s, x, y, r, kind, by) => { s.noises.push({ x, y, r, kind, by, t: 0.1 }); };

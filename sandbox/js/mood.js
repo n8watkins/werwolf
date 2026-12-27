@@ -36,11 +36,11 @@
     const c = cloud(n.t) * (1 - dawn); L.cover[0] = c; scale(L.sunC, 1 - 0.62 * c); scale(L.sky, 1 + 0.12 * c); scale(L.halo, 1 - 0.3 * c);
     if (s.over && s.over.why === 'dawn') { const u = clamp(s.over.t / 7, 0, 1), k = Math.abs(u * 2 - 1); mix(MOOD.morning, ease(u)); if (u > 0.5) aim(DIR.morning, DIR.morning, 0); scale(L.sunC, k); scale(L.disc, k); scale(L.halo, k); }
   }
-  /* Fog off the river, or a storm with lightning, for an hour of the night. */
+  /* Fog off the river, or a storm with lightning, for an hour of the night. WW.still: the player asked for less motion, so no flashes. */
   function weather(s) {
     const W = s.night.weather; if (!W || !(W.k > 0)) return; const fog = W.kind === 'fog', to = fog ? [0.1, 0.12, 0.15] : [0.02, 0.03, 0.05]; L.fogD[0] += ((fog ? 1 / 620 : 1 / 1500) - L.fogD[0]) * W.k;
     for (let i = 0; i < 3; i++) { L.fog[i] += (to[i] - L.fog[i]) * W.k; L.zen[i] += (L.fog[i] - L.zen[i]) * W.k * 0.9; } scale(L.sunC, 1 - 0.6 * W.k); scale(L.disc, 1 - 0.85 * W.k); scale(L.halo, 1 - 0.6 * W.k); L.cover[0] = Math.max(L.cover[0], W.k * 0.8);
-    if (W.flash > 0) for (let i = 0; i < 3; i++) { L.sky[i] += 0.9 * W.flash; L.fog[i] += 0.25 * W.flash; }
+    if (W.flash > 0 && !WW.still) for (let i = 0; i < 3; i++) { L.sky[i] += 0.9 * W.flash; L.fog[i] += 0.25 * W.flash; }
   }
 
   /* s.mode is 'day' or 'night'; the last part of the night turns to dawn. */
