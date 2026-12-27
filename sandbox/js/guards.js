@@ -19,6 +19,7 @@
     stone: 470, shot: 680, low: 240, mid: 400, top: 560, // how far they throw and shoot; up to how high a stone is sure, where it mostly misses, and where they stop
     trouble: 60, alarm: 38, wave: 15, waves: 3, // when the bell is rung, for how long, and how often it brings three more
     calm: 1.6,                       // how fast the town forgets
+    body: 24, again: 14, call: 720, keen: 25, // a body found: the trouble it makes, the same for each more within that long of the first, how far the shout carries, and how long they look for you twice as hard (s)
   };
   /* wind: the time you have to see a blow coming. guard: how often he raises his guard first when it is his turn. wear: what a parry costs, out of 100.
    * poise: the harm that makes him stagger (by the size of the wolf, if there are four), hard: the same for how hard he strikes. weak: the share of his health below which he can be eaten at once. up: how high above him he can reach. */
@@ -37,7 +38,7 @@
   };
   const pick = (s, l) => l[(WW.rnd(s) * l.length) | 0], hot = (o) => o.mode === 'chase' || o.mode === 'attack', pack = [], seek = [], fallen = [];
   let crowd = 0, stairs = null, stairsOf = null;
-  const watch = (s) => s.watch || (s.watch = { trouble: 0, alarm: 0, wave: 0, waves: 0, talk: 0, blows: 0, gap: 0, order: 0, fear: 0, gave: 0, on: '', x: 0, y: 0, z: 0, next: 0, cut: 0, foot: null, idle: 0, stone: null, answer: null });
+  const watch = (s) => s.watch || (s.watch = { trouble: 0, alarm: 0, wave: 0, waves: 0, talk: 0, blows: 0, gap: 0, order: 0, fear: 0, gave: 0, on: '', x: 0, y: 0, z: 0, next: 0, cut: 0, foot: null, idle: 0, stone: null, answer: null, keen: 0 });
   /* One of them speaks at a time within 15 metres, and nobody says what is being said already. now 1: before his turn to speak; 2: it matters, and the others near him fall silent. */
   function talk(s, o, l, now) {
     const w = watch(s); if (!now && s.time < w.talk) return; const near = (q) => { if (q.id === o.id) return false; const g = s.guards.find((v) => v.id === q.id); return !!g && hypot(g.x - o.x, g.y - o.y) < 600; };
@@ -88,8 +89,9 @@
       const k = LOUD[n.kind] || 45, fresh = !o.last || s.time - o.last.t > 0.5; if (o.aware < k) o.aware = k; if (!fresh) continue; mark(o, n.x, n.y, mine ? p.z : 0, 0, 0, s.time); if (k > 55) begin(s, o, 1); else if (o.mode !== 'search' && o.mode !== 'wary') wary(s, o);
     }
   }
-  /* A body in the street. Whoever finds it looks around. */
-  function bodies(s, o) { for (const l of [s.people, s.guards]) for (const q of l) { if (q.hp > 0 || q.mode !== 'dead' || q.found || q.stash || abs(q.x - o.x) > 330 || abs(q.y - o.y) > 330 || !geo.sees(o.x, o.y, o.z + 62, q.x, q.y, (q.z || 0) + 14)) continue; if (abs(wrap(atan2(q.y - o.y, q.x - o.x) - o.heading)) > 1.3) continue; q.found = 1; if (hot(o)) continue; mark(o, q.x, q.y, 0, 0, 0, s.time); o.aware = max(o.aware, 72); begin(s, o, 1); talk(s, o, W.body, 1); WW.trouble(s, 9); emit(s, 'found', { x: q.x, y: q.y, z: 20, id: o.id }); noise(s, o.x, o.y, 380, 'shout', o.id); return; } }
+  /* A body in the street. Whoever finds it shouts for the others, and they search the whole neighbourhood. One that was put away in the hay (o.stash) nobody sees, unless a guard puts his hand in at that very place. */
+  function bodies(s, o) { for (const l of [s.people, s.guards]) for (const q of l) { if (q.hp > 0 || q.mode !== 'dead' || q.found || q.stash || abs(q.x - o.x) > 330 || abs(q.y - o.y) > 330 || !geo.sees(o.x, o.y, o.z + 62, q.x, q.y, (q.z || 0) + 14)) continue; if (abs(wrap(atan2(q.y - o.y, q.x - o.x) - o.heading)) > 1.3) continue; q.found = 1; if (hot(o)) continue; report(s, o, q); return; } }
+  function report(s, o, q) { const w = watch(s), more = s.time < w.keen; mark(o, q.x, q.y, 0, 0, 0, s.time); o.aware = max(o.aware, 88); begin(s, o, 1); talk(s, o, W.body, 2); WW.trouble(s, more ? N.again : N.body); w.keen = s.time + N.keen; emit(s, 'found', { x: q.x, y: q.y, z: 20, id: o.id, who: q.group, stash: q.stash ? 1 : 0 }); noise(s, o.x, o.y, N.call, 'shout', o.id); }
 
   // ---- Getting about ------------------------------------------------------------
   /* Along a found way to a point. true: there. null: cannot. false: still going. */
@@ -178,7 +180,7 @@
     if (o.y > RIVER && o.z < -40 && !o.up && (geo.world.water(o.x, o.y) || -999) - 44 > o.z) { o.air = { vx: 0, vy: 0, vz: 0, from: o.z }; o.mode = 'down'; o.act = ''; return; } // pushed off the quay: nobody swims in mail
     if (o.stagger > 0) { reeling(s, o, dt, p); if (o.stagger > 0) return; const was = hot(o); if (!was) { o.mode = 'chase'; o.t = 0; o.lostT = 0; o.path = null; o.rest = max(o.rest, 0.35); if (o.d < 320 || !o.last) mark(o, p.x, p.y, p.z, 0, 0, s.time); if (o.d < 320) shout(s, o, p); } }
     o.reel = o.rise = 0; const v = notice(s, o, p); o.see = v; if (v) { if (p.state === 'change' && p.to === 'man') o.knows = s.time + 30; if (!hot(o)) fill(s, o, p, v, dt); mark(o, p.x, p.y, p.z, p.vx, p.vy, s.time); }
-    else if (!hot(o)) o.aware = max(0, o.aware - dt * (o.mode === 'search' ? 100 / (K.search * (s.watch.alarm > 0 ? 1.35 : 1)) : 13)); if (s.noises.length) hear(s, o, p, dt);
+    else if (!hot(o)) o.aware = max(0, o.aware - dt * (o.mode === 'search' ? 100 / (K.search * (s.watch.alarm > 0 || s.time < s.watch.keen ? 1.35 : 1)) : 13)); if (s.noises.length) hear(s, o, p, dt);
     if (!v && p.form === 'man' && s.mode === 'night' && o.mode !== 'search' && !hot(o) && o.d < 330 && (p.speed > 160 || p.z > 60) && !(o.knows > s.time) && abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < K.half && geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + 50)) { if (o.aware < 31 && o.aware + 60 * dt >= 31) talk(s, o, W.man); o.aware = min(42, o.aware + 60 * dt); mark(o, p.x, p.y, p.z, 0, 0, s.time); }
     if ((s.frame + i * 7) % 42 < dt * 60 - 0.5 && o.d < 1800) bodies(s, o);
     if (o.aware >= 100 && v && !hot(o)) { o.mode = 'chase'; o.t = 0; o.lostT = 0; o.path = o.spot = null; o.gaze = 0; o.pause = 0; o.rest = max(o.rest, 0.3); emit(s, 'spotted', { x: o.x, y: o.y, z: 70, id: o.id }); WW.trouble(s, 8); shout(s, o, p); }
@@ -237,7 +239,7 @@
     if (o.t > 1 && (s.frame + o.id) % 60 < dt * 60) meet(s, o); if (!o.spot) { o.spot = choose(s, o); o.path = null; if (!o.spot) { o.speed = 0; o.heading = wrap(o.heading + sin(o.t * 1.6) * 1.5 * dt); return; } } const g = o.spot;
     if (o.pause > 0) {
       o.pause -= dt; o.speed = 0; if (g.k === 'roof' || o.gaze) face(o, g.a + sin(o.t * 1.7) * 0.5, 5 * dt); else o.heading = wrap(o.heading + sin(o.t * 2.1) * 2.4 * dt); if (o.pause > 0) return;
-      if (g.k === 'hay' || g.k === 'last') for (const h of geo.world.hides) if (hypot(h.x - g.x, h.y - g.y) < 90) { emit(s, 'poke', { x: h.x, y: h.y, z: 30, id: o.id }); if (p.hidden && hypot(p.x - h.x, p.y - h.y) < h.r + 20) { o.found = s.time + 4; o.aware = 100; mark(o, p.x, p.y, p.z, 0, 0, s.time); talk(s, o, W.found, 1); return; } }
+      if (g.k === 'hay' || g.k === 'last') for (const h of geo.world.hides) if (hypot(h.x - g.x, h.y - g.y) < 90) { emit(s, 'poke', { x: h.x, y: h.y, z: 30, id: o.id }); for (const l of [s.people, s.guards]) for (const q of l) if (q.stash && !q.found && q.mode === 'dead' && hypot(q.x - h.x, q.y - h.y) < h.r + 20) { q.found = 1; report(s, o, q); q.stash = q.sunk = 0; return; } if (p.hidden && hypot(p.x - h.x, p.y - h.y) < h.r + 20) { o.found = s.time + 4; o.aware = 100; mark(o, p.x, p.y, p.z, 0, 0, s.time); talk(s, o, W.found, 1); return; } }
       o.been.push([g.x, g.y]); if (o.been.length > 6) o.been.shift(); o.spot = null; o.gaze = 0; return;
     }
     const r = way(s, o, g.x, g.y, o.hurry ? K.run * 0.92 : o.aware > 40 ? K.run * N.hurry : K.walk * 1.5, dt, g.k === 'hay' ? 78 : 34); if (r === false) return; if (r === null && g.k !== 'last') { o.been.push([g.x, g.y]); o.spot = null; return; }
