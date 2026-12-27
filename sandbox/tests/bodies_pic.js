@@ -1,7 +1,7 @@
 /* Pictures of bodies without a browser: runs the rules, calls figures.js with a stand-in for the graphics, and paints the shapes.
  * require('./bodies_pic.js') -> { WW, flat, G, shot(frames, file, {cols, w, h, scale}) }; a frame is { caps, cam: {x, z, y, yaw}, label }. */
 const zlib = require('zlib'), fs = require('fs'); globalThis.window = globalThis;
-for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'gfx', 'beast', 'figures', 'wolf']) require('../js/' + f + '.js');
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood', 'gfx', 'beast', 'figures', 'wolf']) require('../js/' + f + '.js');
 const WW = globalThis.WW, { geo, sim } = WW;
 const G = { low: false, list: [], nl: 0, nc: 0, clear() { G.list = []; G.nl = G.nc = 0; }, cap(ax, ay, az, bx, by, bz, ra, rb, c, em) { G.low ? G.nl++ : G.nc++; G.list.push([ax, ay, az, bx, by, bz, ra, rb, c, em || 0]); },
   box(x, y, z, X, Y, Z, c, em) { G.nc++; for (let i = -1; i < 2; i += 2) { const L = Math.hypot(...X), t = Math.min(Math.hypot(...Y), Math.hypot(...Z)) / 2 || 0.5; G.list.push([x - X[0] / 2, y - X[1] / 2, z - X[2] / 2, x + X[0] / 2, y + X[1] / 2, z + X[2] / 2, t, t, c, em || 0]); if (L) break; } }, sprite() {} };
