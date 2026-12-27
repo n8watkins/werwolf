@@ -18,6 +18,8 @@ const charged = (s, hold, secs, more) => { run(s, hold, (i) => Object.assign({ c
 const events = (s, k) => s.log.filter((f) => f.k === k), hits = (s, o) => s.log.filter((f) => f.k === 'hit' && (!o || f.id === o.id));
 const inTime = (f, k) => { const m = k === 'both' ? M.claw.both : M[k]; assert.ok(f.at >= m.wind - 1e-9 && f.at <= m.over + 0.02, k + ' landed at ' + f.at + ', not between ' + m.wind + ' and ' + m.over); };
 const done = (s, k) => { assert.ok(s.seen.has(k), k + ' never started: ' + [...s.seen]); assert.equal(s.player.attack, null, k + ' did not end'); assert.ok(s.far <= 800 / 60 + 0.01, k + ' moved ' + s.far * 60 + ' a second'); };
+/* A real hop, by Q and a direction (none hops back), run on until a blow can come out of it. */
+const hop = (s, x, y, secs) => { run(s, 1 / 60, { dodge: true, x: x || 0, y: y || 0 }); return run(s, secs === undefined ? 0.1 : secs, {}); };
 /* Two claws that land, so that a finisher is open. */
 const two = (s) => { tap(s, 0.35); tap(s, 0.35); assert.equal(s.player.combo, 2); return s; };
 
@@ -83,7 +85,7 @@ test('without the fury it ends in the plain double claw', () => {
   const s = two((() => { const s = flat(); guard(s, 55); return s; })()), p = s.player; p.fury = 0; run(s, 0.05, {}); assert.deepEqual(p.next, { key: 'Click', text: 'Click: both claws' }); run(s, 1 / 60, { attack: true, claw: true }); assert.equal(p.attack.n, 2); run(s, 0.6, { claw: true }); assert.ok(!s.seen.has('shred')); assert.equal(p.fury, M.claw.fury, 'only what the claw gave'); run(s, 1.5, {}); done(s, 'claw');
 });
 test('click, click, hop aside, click: reap goes round and rakes from behind', () => {
-  const s = two((() => { const s = flat(undefined, 1); guard(s, 55); return s; })()), p = s.player, g = s.guards[0]; p.fury = 80; assert.deepEqual(p.known, ['shred', 'reap']); p.state = 'dodge'; p.t = 0.1; p.hop = { side: 1, ahead: 0, n: 1 }; run(s, 0.05, {}); assert.equal(p.next.text, 'Click to reap'); s.log = []; run(s, 1 / 60, { attack: true }); assert.equal(p.attack.k, 'reap'); assert.equal(p.fury, 80 - M.reap.cost); run(s, 1, {}); const l = hits(s, g); assert.equal(l.length, 1); inTime(l[0], 'reap'); assert.ok(p.x > g.x, 'past him ' + p.x + ' ' + g.x); assert.equal(events(s, 'combo').length, 1); done(s, 'reap');
+  const s = two((() => { const s = flat(undefined, 1); guard(s, 55); return s; })()), p = s.player, g = s.guards[0]; p.fury = 80; assert.deepEqual(p.known, ['shred', 'reap']); hop(s, 0, 1); assert.equal(p.next.text, 'Click to reap'); s.log = []; run(s, 1 / 60, { attack: true }); assert.equal(p.attack.k, 'reap'); assert.equal(p.fury, 80 - M.reap.cost); run(s, 1, {}); const l = hits(s, g); assert.equal(l.length, 1); inTime(l[0], 'reap'); assert.ok(p.x > g.x, 'past him ' + p.x + ' ' + g.x); assert.equal(events(s, 'combo').length, 1); done(s, 'reap');
 });
 test('click, click, Space: uproot rips him up and slams him down', () => {
   const s = two((() => { const s = flat(undefined, 2); guard(s, 55); return s; })()), p = s.player, g = s.guards[0]; g.hp = g.max = 900; p.fury = 80; assert.deepEqual(p.known, ['shred', 'reap', 'uproot']); s.log = []; let high = 0, mine = 0; run(s, 2, (i) => { high = Math.max(high, g.z); mine = Math.max(mine, p.z); return { jump: i < 6 }; }); assert.ok(s.seen.has('uproot')); const l = hits(s, g).filter((f) => f.atk === 'uproot'); assert.equal(l.length, 2); for (const f of l) inTime(f, 'uproot'); assert.ok(high > 50 && mine > 50, 'up ' + high + ' ' + mine); assert.equal(g.z, 0); assert.equal(p.z, 0); assert.equal(p.charge, 0, 'no jump of his own'); assert.equal(p.fury, 80 - M.uproot.cost); done(s, 'uproot');
@@ -96,19 +98,35 @@ test('being hit breaks a combo', () => {
 });
 test('a combo left alone closes by itself', () => { const s = two((() => { const s = flat(); guard(s, 55); return s; })()); run(s, 1.2, {}); assert.equal(s.player.combo, 0); assert.equal(s.player.next, null); });
 test('out of a hop: aside rakes, forward bites, and after hopping back a press lunges in', () => {
-  const hop = (side, ahead) => { const s = flat(), p = s.player; run(s, 0.02, {}); p.state = 'dodge'; p.t = 0.1; p.hop = { side, ahead, n: 1 }; return s; };
-  let s = hop(1, 0), g = guard(s, 55); tap(s, 0.6); assert.equal(hits(s, g).length, 1); assert.equal(g.max - g.hp, M.claw.rake.dmg); assert.ok(s.seen.has('claw')); done(s, 'claw');
-  s = hop(0, 1); g = guard(s, 60); tap(s, 0.8); assert.ok(s.seen.has('bite')); assert.equal(hits(s, g).length, 1); inTime(hits(s, g)[0], 'bite'); done(s, 'bite');
-  s = hop(0, -1); g = guard(s, 200); run(s, 0.25, {}); tap(s, 0.8); assert.ok(s.seen.has('lunge'), [...s.seen].join()); assert.equal(hits(s, g).length, 1); done(s, 'lunge');
+  const out = (x, y, dist) => { const s = flat(), g = guard(s, dist); run(s, 0.2, {}); hop(s, x, y); return [s, g]; };
+  let [s, g] = out(0, 1, 55); tap(s, 0.6); assert.equal(hits(s, g).length, 1); assert.equal(g.max - g.hp, M.claw.rake.dmg); assert.ok(s.seen.has('claw')); done(s, 'claw');
+  [s, g] = out(1, 0, 110); tap(s, 0.8); assert.ok(s.seen.has('bite')); assert.equal(hits(s, g).length, 1); inTime(hits(s, g)[0], 'bite'); done(s, 'bite');
+  [s, g] = out(-1, 0, 70); run(s, 0.25, {}); tap(s, 0.8); assert.ok(s.seen.has('lunge'), [...s.seen].join()); assert.equal(hits(s, g).length, 1); done(s, 'lunge');
+});
+test('one press of Q is one hop, two presses are two', () => {
+  for (const [second, want] of [[-1, 1], [10, 2], [3, 1]]) { const s = flat(); run(s, 1.5, (i) => ({ dodge: i === 0 || i === second })); assert.equal(events(s, 'hop').length, want, 'second press at ' + second); assert.ok(Number.isFinite(s.player.x + s.player.y + s.player.lungeT)); assert.equal(s.player.again, null); }
+});
+test('claw, claw, Q aside, click reaps at every moment after the second hit', () => {
+  const bad = [];
+  for (const way of [1, -1]) for (let q = 0; q <= 45; q += 3) for (let c = 0; c <= 27; c += 3) {
+    const s = flat(undefined, 1), p = s.player, g = guard(s, 55); tap(s, 0.35); run(s, 1 / 60, { attack: true }); for (let i = 0; i < 30 && hits(s, g).length < 2; i++) run(s, 1 / 60, {}); assert.equal(hits(s, g).length, 2); assert.equal(p.combo, 2, 'counted as it lands'); p.fury = 80; run(s, q / 60, {}); run(s, 1.2, (i) => ({ dodge: i === 0, attack: i === c, x: 0, y: i === 0 ? way : 0 }));
+    if (!s.seen.has('reap') || hits(s, g).filter((f) => f.atk === 'reap').length !== 1) bad.push('way ' + way + ' Q ' + q + ' click ' + c);
+  }
+  assert.deepEqual(bad, []);
+});
+test('a claw is counted once, however its recovery goes', () => { const s = flat(), g = guard(s, 55); tap(s, 0.6); assert.equal(s.player.combo, 1); assert.ok(g.hp < g.max); });
+test('a perfect dodge back leaves a finisher open', () => {
+  const s = flat(), p = s.player, g = guard(s, 60); run(s, 0.2, {}); Object.assign(g, { mode: 'attack', move: 'stab', wind: 0.1 }); hop(s, 0, 0, 0.4); assert.equal(events(s, 'perfect').length, 1); assert.ok(p.x < 1950, 'hopped back'); assert.equal(p.combo, 2); assert.ok(p.next, 'a button to show');
+  p.fury = 80; tap(s, 0.75); assert.ok(s.seen.has('lunge'), 'back in'); assert.equal(p.combo, 2, 'still open'); run(s, 1 / 60, { attack: true, claw: true }); run(s, 1.5, { claw: true }); assert.ok(s.seen.has('shred'), [...s.seen].join()); assert.ok(g.hp < g.max);
 });
 test('no attack goes through a wall', () => {
   const wall = [{ x: 2040, y: 2000, hw: 4, hd: 600, top: 300 }], edge = 2036;
-  const tries = { claw: (s) => tap(s, 0.8), bite: (s) => bite(s, 0.8), lunge: (s) => charged(s, 0.8), spin: (s) => charged(s, 1.2), slam: (s) => charged(s, 1.7), pounce: (s) => { s.player.sprint = 1; return tap(s, 1.5); }, hop: (s) => { s.player.state = 'dodge'; s.player.t = 0.1; s.player.hop = { side: 0, ahead: 1, n: 1 }; return tap(s, 0.8); } };
+  const tries = { claw: (s) => tap(s, 0.8), bite: (s) => bite(s, 0.8), lunge: (s) => charged(s, 0.8), spin: (s) => charged(s, 1.2), slam: (s) => charged(s, 1.7), pounce: (s) => { s.player.sprint = 1; return tap(s, 1.5); }, hop: (s) => { hop(s, 1, 0); return tap(s, 0.8); } };
   for (const k in tries) { const s = flat(wall), g = guard(s, 75), o = person(s, 90); run(s, 0.02, {}); let most = 0; tries[k](s); most = s.player.x; assert.ok(most <= edge - s.player.r + 1, k + ' went to ' + most); assert.equal(g.hp, g.max, k + ' reached through'); assert.equal(o.hp, 18, k); assert.equal(s.player.attack, null, k); }
-  for (const k of ['shred', 'reap', 'uproot']) { const s = two((() => { const s = flat(undefined, 2); guard(s, 55); return s; })()), p = s.player, g = s.guards[0]; geo.world.parts = wall.map(geo.part); geo.use(geo.world); g.x = 2075; p.x = 2000; p.fury = 100; const hp = g.hp; if (k === 'reap') { p.state = 'dodge'; p.t = 0.1; p.hop = { side: 1, ahead: 0, n: 1 }; } run(s, 1.5, (i) => (k === 'shred' ? { attack: i === 0, claw: true } : k === 'uproot' ? { jump: i < 6 } : { attack: i === 0 })); assert.ok(p.x <= edge - p.r + 1, k + ' went to ' + p.x); assert.equal(g.hp, hp, k + ' reached through'); }
+  for (const k of ['shred', 'reap', 'uproot']) { const s = two((() => { const s = flat(undefined, 2); guard(s, 55); return s; })()), p = s.player, g = s.guards[0]; geo.world.parts = wall.map(geo.part); geo.use(geo.world); g.x = 2075; p.x = 2000; p.fury = 100; const hp = g.hp; if (k === 'reap') hop(s, 0, 1, 0.1); run(s, 1.5, (i) => (k === 'shred' ? { attack: i === 0, claw: true } : k === 'uproot' ? { jump: i < 6 } : { attack: i === 0 })); assert.ok(p.x <= edge - p.r + 1, k + ' went to ' + p.x); assert.equal(g.hp, hp, k + ' reached through'); }
 });
 test('a finisher already under way stops at a wall', () => {
-  const s = two((() => { const s = flat(undefined, 1); guard(s, 55); return s; })()), p = s.player, g = s.guards[0], x = g.x + g.r + 6; geo.world.parts = [geo.part({ x: x + 4, y: 2000, hw: 4, hd: 600, top: 300 })]; geo.use(geo.world); p.fury = 80; p.state = 'dodge'; p.t = 0.1; p.hop = { side: 1, ahead: 0, n: 1 }; let most = 0; run(s, 1, (i, q) => { most = Math.max(most, q.player.x); return { attack: i === 0 }; }); assert.ok(s.seen.has('reap')); assert.ok(most <= x - p.r + 0.01, 'went to ' + most); done(s, 'reap');
+  const s = two((() => { const s = flat(undefined, 1); guard(s, 55); return s; })()), p = s.player, g = s.guards[0], x = g.x + g.r + 6; geo.world.parts = [geo.part({ x: x + 4, y: 2000, hw: 4, hd: 600, top: 300 })]; geo.use(geo.world); p.fury = 80; hop(s, 0, 1); let most = 0; run(s, 1, (i, q) => { most = Math.max(most, q.player.x); return { attack: i === 0 }; }); assert.ok(s.seen.has('reap')); assert.ok(most <= x - p.r + 0.01, 'went to ' + most); done(s, 'reap');
 });
 test('a man thrown beside a wall stays on this side of it, and never jumps', () => {
   const s = flat([{ x: 2050, y: 2000, hw: 4, hd: 600, top: 300 }]), p = s.player, g = guard(s, 40); p.x = 1990; bite(s, 0.7); assert.ok(p.hold); p.x = 2046 - p.r; run(s, 0.1, {}); run(s, 1.5, (i) => (i === 0 ? { attack: true, x: 1, y: 0 } : {})); assert.equal(events(s, 'throw').length, 1); assert.ok(g.x <= 2046 - g.r + 0.01, 'at ' + g.x); assert.ok(s.far <= 800 / 60 + 0.01);
