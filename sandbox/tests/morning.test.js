@@ -7,7 +7,7 @@ const game = (n, o) => { const s = sim.newGame(n || 5, Object.assign({ form: 'wo
 const apart = (s) => { const p = s.player; p.x = p.px = 1200; p.y = p.py = 9400; p.z = p.pz = geo.world.ground(p.x, p.y); s.animals = []; s.bosses.forEach((b) => { b.mode = 'idle'; }); return s; };
 
 test('there is no score, no chain and no goal anywhere, and what still asks for points gets nothing', () => {
-  const s = game(); for (const k of ['score', 'goals']) assert.ok(!(k in s), k); assert.ok(!('bonus' in s.night)); const was = JSON.stringify(s); assert.equal(WW.points(s, 'person', 100, 0, 0, 0, 'x'), undefined); assert.equal(JSON.stringify(s), was);
+  const s = game(); for (const k of ['score', 'goals']) assert.ok(!(k in s), k); assert.ok(!('bonus' in s.night)); assert.ok(!('points' in WW) && !('points' in WW.CONFIG));
   const log = new Set(); for (let i = 0; i < 60 * 20; i++) { sim.step(s, { x: 1, y: 0, run: true, attack: i % 14 === 0 }); for (const f of s.fx) log.add(f.k); } for (const k of ['score', 'chain', 'chainlost', 'goal', 'goalstep']) assert.ok(!log.has(k), k);
 });
 test('every man of the watch has a name, and no name is there twice in one night', () => {
@@ -21,7 +21,7 @@ test('whoever dies is written down once: who he was, how, where and when', () =>
   const e = s.animals.length; WW.hurt(s, { group: 'animal', kind: 'hare', hp: 1, x: 0, y: 0, z: 0 }, 9, {}); assert.equal(e, s.animals.length); assert.ok(!D.some((l) => l.who === 'animal'), 'no line for a hare'); assert.deepEqual(JSON.parse(JSON.stringify(D)), D);
 });
 test('a man of the watch who comes upon a body says so in the list, with his name and the place where it lies now', () => {
-  const s = apart(game(7)), o = s.people.find((q) => q.mode !== 'in'), g = s.guards.find((q) => q.kind === 'bill'); s.people = [o]; s.guards = [g]; s.carts = []; WW.hurt(s, o, 999, { heavy: true }); const was = [line(s, o).x, line(s, o).y]; o.x = o.px = 8700; o.y = o.py = 6005; o.z = 0; Object.assign(g, { x: 8560, y: 6005, px: 8560, py: 6005, z: 0, pz: 0, heading: 0, mode: 'post', post: [8560, 6005, 0] }); const p = s.player; p.x = p.px = 9900; p.y = p.py = 6900; p.z = p.pz = 0;
+  const s = apart(game(7)), o = s.people.find((q) => q.mode !== 'in'), g = s.guards.find((q) => q.kind === 'bill'); s.people = [o]; s.guards = [g]; s.carts = []; WW.hurt(s, o, 999, { heavy: true, quiet: true }); const was = [line(s, o).x, line(s, o).y]; o.x = o.px = 8700; o.y = o.py = 6005; o.z = 0; Object.assign(g, { x: 8560, y: 6005, px: 8560, py: 6005, z: 0, pz: 0, heading: 0, mode: 'post', post: [8560, 6005, 0] }); const p = s.player; p.x = p.px = 9900; p.y = p.py = 6900; p.z = p.pz = 0;
   for (let i = 0; i < 60 * 3 && line(s, o).found === null; i++) { p.hidden = true; sim.step(s, {}); } const l = line(s, o); assert.ok(l.found > l.t); assert.equal(l.by, g.name); assert.ok(Math.hypot(l.x - 8700, l.y - 6005) < 30 && Math.hypot(l.x - was[0], l.y - was[1]) > 30); const t = l.found; WW.foundDead(s, o, { group: 'person', kind: 'smith', name: 'Alice' }); assert.deepEqual([l.found, l.by], [t, g.name], 'found once');
 });
 test('who saw the wolf is remembered, who saw him change is known for it, and the dead tell nothing', () => {
