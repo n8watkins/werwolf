@@ -38,7 +38,7 @@
     tap: 0.18, ask: 0.25, lies: 66,    // E held this long drags instead of eating; a press of E is remembered this long; how near somebody lies
     over: 0.8, high: 45,               // he keeps his hold when he drops off something, unless he falls longer than this, or the body stays up on the edge as long, this high above him
     leg: 38, room: 24, haul: 300, turned: 2.1, loose: 4.5, // the length of a leg, how far past his jaws somebody lies while it is not clear yet whether he eats or drags, how fast a body is pulled at most, how far round to the side the head drags, and how long until a living guard kicks himself free
-    mark: 64, beside: 70, touch: 30, sling: 300, hidden: 40, // dragged this far he leaves a small mark; how near a hiding place is near enough, for him and for the wolf's own flank, how fast he is slung in, and the points for it
+    mark: 64, beside: 70, touch: 30, sling: 300, // dragged this far he leaves a small mark; how near a hiding place is near enough, for him and for the wolf's own flank, and how fast he is slung in
     chain: 0.7, aside: 0.55, again: 0.35, // a combo stays open; a finisher after a side hop; a lunge back in after a hop back
     top: 800,                          // nothing carries him faster
     hopped: 0.08,                      // a hop gets this far before a blow can come out of it
@@ -419,10 +419,9 @@
   function cover(o, more, p) {
     const wide = more + (p ? 120 : 0); let b = null, bd = more; for (const h of geo.world.hides) { if (h.cart || abs(h.x - o.x) > h.r + wide || abs(h.y - o.y) > h.r + wide) continue; const d = min(hypot(h.x - o.x, h.y - o.y) - h.r, p ? hypot(h.x - p.x, h.y - p.y) - h.r - p.r - N.touch + more : 1e9), z = geo.world.ground(h.x, h.y); if (d < bd && abs((o.z || 0) - z) < 60 && geo.sees(o.x, o.y, z + 75, h.x, h.y, z + 75)) { bd = d; b = h; } } return b;
   }
-  /* He flies or slides the last bit, right in, and nobody will find him. Hay is thick, a cellar is deep and a cart has sides: once he lies in one of them (sunk) nothing of him is to be seen. Paid for once. */
+  /* He flies or slides the last bit, right in, and nobody will find him. Hay is thick, a cellar is deep and a cart has sides: once he lies in one of them (sunk) nothing of him is to be seen. */
   function hide(s, o, h) {
     const p = s.player, d = hypot(h.x - o.x, h.y - o.y) || 1, k = max(0, d - h.r * 0.25) / d, x = o.x + (h.x - o.x) * k, y = o.y + (h.y - o.y) * k, z = o.z || 0, deep = /^(hay|hatch|cart)$/.test(h.kind); o.stash = 1; p.tuck = { id: o.id, t: 0, secs: clamp((d * k) / N.sling, 0.12, 0.45), from: [o.x, o.y, z], to: [x, y, deep ? geo.world.ground(x, y) : geo.floorAt(x, y, geo.world.ground(x, y) + 12)], up: h.kind === 'cart' ? 46 : min(14, d * k * 0.2), deep: deep ? 1 : 0 }; if (h.kind === 'hay' && d < h.r * 0.75) o.sunk = 1;
-    if (!o.hid) { o.hid = 1; WW.points(s, 'hidden', N.hidden, x, y, z + 60, 'Well hidden'); }
   }
   function tucking(s, k) {
     const p = s.player, o = byId(s, k.id); if (!o || !o.stash) { p.tuck = null; return; } k.t = min(1, k.t + DT / k.secs); const [x, y, z] = k.from, [X, Y, Z] = k.to, t = k.t; o.x = x + (X - x) * t; o.y = y + (Y - y) * t; o.z = z + (Z - z) * t + k.up * 4 * t * (1 - t); if (t === 1) { o.z = Z; if (k.deep) o.sunk = 1; p.tuck = null; }
