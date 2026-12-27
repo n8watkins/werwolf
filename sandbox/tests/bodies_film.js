@@ -12,11 +12,13 @@ function play(o, each) {
   const s = flat(o.parts, o.opt); if (o.start) o.start(s); F.reset();
   for (let i = 0; i <= o.secs * 60 + 0.5; i++) {
     const t = i / 60, p = s.player; if (o.rules === false) { s.frame++; s.time += DT; s.fx.length = 0; p.t += DT; } else sim.step(s, o.inp ? o.inp(t, s) : {});
-    if (o.after) o.after(p, t, s); G.clear(); F.player(s, { x: p.x, y: p.y, z: p.z }, DT, 0); if (each) each(t, p, s);
+    if (o.after) o.after(p, t, s); G.clear(); F.player(s, { x: p.x, y: p.y, z: p.z }, DT, 0); if (each) each(t, p, s, () => { for (const q of s.people) if (q.mode !== 'gone') F.person(s, q, { x: q.x, y: q.y, z: q.z }, DT, false, 0); });
   }
   return s;
 }
+/* Somebody to bite, on his feet or dead. */
 /* On all fours unless it stands up: stands in for body.js until that does it. */
+const man = (o) => ({ id: 900, group: 'person', kind: 'porter', look: 12, x: 2040, y: 2000, z: 0, r: 10, tall: 66, heading: PI, hp: 10, mode: 'walk', t: 0, speed: 0, ...o }), dead = (o) => man({ hp: 0, mode: 'dead', heading: 1.5, ...o });
 const fours = (up) => { let low = 1; return (p, t) => { if (p.form !== 'wolf' || p.state === 'climb' || p.state === 'hang' || p.state === 'change') { low = p.low; return; } low = near(low, up && up(t) ? 0 : 1, DT * 5); if (p.stance === undefined || up) p.low = low; }; };
 /* A leap that catches the edge of a wall at x = 2100, and goes over it. hang: seconds it stays hanging, along: and goes sideways. low: a short wall, run at. */
 const PH = ['catch', 'swing', 'kick', 'chest', 'legs'];
@@ -37,17 +39,17 @@ function grab(o) {
     } };
 }
 /* One blow after another, each timed by its own numbers: wind, over, end. */
-const ACT = { claw: [0.07, 0.16, 0.3], claw2: [0.12, 0.22, 0.46], lunge: [0.12, 0.36, 0.62], spin: [0.14, 0.46, 0.74], slam: [0.3, 0.42, 0.8], bite: [0.16, 0.28, 0.5], shake: [0.15, 0.85, 1.1], throw: [0.22, 0.36, 0.62], pounce: [0.05, 0.5, 0.62], drop: [0.1, 0.5, 0.75], back: [0.12, 0.8, 1.05], shred: [0.12, 0.72, 1.0], reap: [0.2, 0.4, 0.75], uproot: [0.24, 0.4, 0.8] };
+const ACT = { claw: [0.07, 0.16, 0.3], claw2: [0.12, 0.22, 0.46], lunge: [0.12, 0.36, 0.62], spin: [0.14, 0.46, 0.74], slam: [0.3, 0.42, 0.8], bite: [0.16, 0.28, 0.5], shake: [0.15, 0.85, 1.1], throw: [0.22, 0.36, 0.62], pounce: [0.05, 0.5, 0.62], drop: [0.1, 0.5, 0.75], back: [0.12, 0.26, 0.5], shred: [0.12, 0.72, 1.0], reap: [0.2, 0.4, 0.75], uproot: [0.24, 0.4, 0.8] };
 const REARS = new Set(['claw', 'spin', 'slam', 'throw', 'shred', 'reap', 'uproot']), GO = { lunge: 330, pounce: 420, claw: 60, bite: 90 };
 function blows(list, o) {
   const q = o || {}, gap = q.gap === undefined ? 0.35 : q.gap, plan = []; let t0 = 0.4; for (const e of list) { const [k, n] = Array.isArray(e) ? e : [e, 0], T = ACT[k === 'claw' && n === 2 ? 'claw2' : k]; plan.push({ k, n, t0, T }); t0 += T[2] + gap; }
-  let rear = 0; return { rules: false, plan, secs: t0 + 0.1, start(s) { s.player.size = q.size || 0; WW.become(s, 'wolf'); }, after(p, t) {
+  let rear = 0; return { rules: false, plan, secs: t0 + 0.1, start(s) { s.player.size = q.size || 0; WW.become(s, 'wolf'); if (q.foe) s.people = [q.foe]; }, after(p, t, s) {
     const a = plan.find((b) => t >= b.t0 - 1e-6 && t < b.t0 + b.T[2]); p.vz = 0; p.ground = true; p.z = 0; p.stance = 0; p.power = 0; p.level = 0; let v = 0;
     if (a) {
-      const u = t - a.t0, f = a.T[1]; if (!p.attack || p.attack.id !== a.t0) p.attack = { k: a.k, n: a.n, t: 0, wind: a.T[0], over: f, end: a.T[2], hit: false, id: a.t0 }; p.attack.t = u; if (u > a.T[0] * 0.5 && u < f) v = GO[a.k] || 0;
+      const u = t - a.t0, f = a.T[1]; if (!p.attack || p.attack.on !== a.t0) p.attack = { k: a.k, n: a.n, t: 0, wind: a.T[0], over: f, end: a.T[2], hit: false, id: 0, on: a.t0 }; p.attack.t = u; if (q.foe) p.attack.id = q.foe.id; if (u > a.T[0] * 0.5 && u < f) v = GO[a.k] || 0;
       if (u < f && (a.k === 'pounce' || a.k === 'drop')) { p.ground = false; if (a.k === 'pounce') { p.z = 500 * u * (f - u); p.vz = 500 * (f - 2 * u); } else { p.z = 150 * (1 - (u * u) / (f * f)); p.vz = (-300 * u) / (f * f); } }
     } else { p.attack = null; const b = q.power && plan.find((c) => t < c.t0); if (b && b.t0 - t < q.power) { p.power = 1 - (b.t0 - t) / q.power; p.level = floor(p.power * 3.01); } }
-    rear = near(rear, a && REARS.has(a.k) ? 1 : 0, DT * (a ? 14 : 4)); p.rear = rear; p.low = 1 - rear; p.speed = v; p.vx = v; p.x += v * DT;
+    rear = near(rear, a && REARS.has(a.k) ? 1 : 0, DT * (a ? 14 : 4)); p.rear = rear; p.low = 1 - rear; const o = q.foe; if (o && v && o.x - p.x < 39) v = 0; p.speed = v; p.vx = v; p.x += v * DT; if (q.hold) { p.hold = { id: o.id, t }; o.mode = 'down'; o.x = p.x + 26; o.y = p.y + 34; o.z = p.z + 26; o.heading = -PI / 2; }
   } };
 }
 
@@ -55,20 +57,20 @@ function blows(list, o) {
 const pale = (c, i) => { const n = PARTS[i] || '', l = c.map((v) => Math.pow(v, 0.72) * 1.6); if (/^(uarm|farm|hand|thigh|shin|meta|toe|delt)L/.test(n)) return [l[0] * 1.7 + 0.08, l[1] * 0.9, l[2] * 0.6]; if (/^(uarm|farm|hand|thigh|shin|meta|toe|delt)R/.test(n)) return [l[0] * 0.55, l[1] * 0.95, l[2] * 1.7 + 0.08]; return l; };
 /* Keeps a picture at each of the given seconds. views: camera headings measured from the body (PI / 2 looks from its left), or from the world with fix. */
 function film(o, times, w) {
-  const out = [], q = w || {}; let n = 0; play({ ...o, secs: max(...times) }, (t, p) => {
-    while (n < times.length && t >= times[n] - 1e-6) { n++; for (const a of q.views || [PI / 2]) out.push({ caps: G.list.map((c, i) => { const d = c.slice(); d[8] = pale(c[8], i); return d; }), cam: { x: q.cx === undefined ? p.x : q.cx, y: p.y, z: q.z === undefined ? p.z : q.z, yaw: (q.fix !== undefined ? q.fix : p.heading) + a, tilt: q.tilt, v: q.v }, ground: q.ground, solid: q.solid, scale: q.scale }); }
+  const out = [], q = w || {}; let n = 0; play({ ...o, secs: max(...times) }, (t, p, s, others) => {
+    others(); while (n < times.length && t >= times[n] - 1e-6) { n++; for (const a of q.views || [PI / 2]) out.push({ caps: G.list.map((c, i) => { const d = c.slice(); d[8] = pale(c[8], i); return d; }), cam: { x: q.cx === undefined ? p.x : q.cx, y: p.y, z: q.z === undefined ? p.z : q.z, yaw: (q.fix !== undefined ? q.fix : p.heading) + a, tilt: q.tilt, v: q.v }, ground: q.ground, solid: q.solid, scale: q.scale }); }
   });
   return out;
 }
 const range = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1 || 1));
 /* A wall seen from the side: its face and its top, behind the body. */
 const face = (wx, top) => { const c = [0.3, 0.27, 0.22], y = 2070, l = []; for (let h = 4; h < top - 6; h += 9) l.push([wx + 7, h, y, wx + 170, h, y, 5, 5, c, 0]); l.push([wx + 3, top - 3, y, wx + 170, top - 3, y, 3, 3, [0.55, 0.4, 0.2], 0]); l.push([wx + 2, 0, y, wx + 2, top - 2, y, 2, 2, [0.55, 0.4, 0.2], 0]); return l; };
-module.exports = { WW, geo, sim, G, F, RIG, flat, play, film, range, fours, grab, blows, ACT, PH };
+module.exports = { WW, geo, sim, G, F, RIG, flat, play, film, range, fours, grab, blows, man, dead, ACT, PH };
 
 const what = process.argv[2]; if (require.main === module && what) {
   const E = { x: 1, y: 0 }, R = { x: 1, y: 0, run: true }, S = { x: 0.35, y: 0 }, wall = [{ x: 2300, y: 2000, hw: 120, hd: 300, top: 290, climb: true }], at = (t, a) => abs(t - a) < 0.005, four = (o) => ({ after: fours(), ...o }), ring = (v, w) => (t) => ({ x: cos(t * w) * v, y: sin(t * w) * v, run: v === 1 });
   const over = (o, n, a, b) => { const g = grab(o); return film(g, range(g.T1 + a, g.T1 + b, n), { cx: g.wx - 20, fix: 0, z: g.top - 75, v: 0.9, ground: 0, solid: face(g.wx, g.top), tilt: 0.001 }); };
-  const hit = (list, o, w) => { const b = blows(list, o), T = []; for (const a of b.plan) { const [i, j, k] = a.T; for (const u of [i * 0.5, i, lerp(i, j, 0.33), lerp(i, j, 0.67), j, lerp(j, k, 0.35), lerp(j, k, 0.8), k + 0.12]) T.push(a.t0 + u); } return film(b, T, w); };
+  const hit = (list, o, w) => { const b = blows(list, o), T = []; for (const a of b.plan) { const [i, j, k] = a.T; for (const u of [i * 0.5, i, lerp(i, j, 0.33), lerp(i, j, 0.67), j, lerp(j, k, 0.35), lerp(j, k, 0.8), k + ((o || {}).gap === undefined ? 0.12 : 0)]) T.push(a.t0 + u); } return film(b, T, w); };
   const go = {
     stand: () => film(four({}), [1], { views: [PI / 2, 0, PI, PI * 0.8] }), idle: () => film(four({}), range(0.5, 11, 16)), walk: () => film(four({ inp: () => S }), range(1.5, 1.5 + 1.15, 12)), trot: () => film(four({ inp: () => E }), range(1, 1.55, 12)), gallop: () => film(four({ inp: () => R }), range(1.2, 1.2 + 0.35, 12)), front: () => film(four({ inp: () => S }), range(1.5, 2.6, 8), { views: [PI] }),
     start: () => film(four({ inp: () => R, after: ((f) => (p, t) => { f(p, t); p.sprint = sat(t / 0.5); })(fours()) }), range(0.03, 0.7, 12)), stop: () => film(four({ inp: (t) => (t < 1.2 ? R : {}) }), range(1.2, 2.3, 16)), stopf: () => film(four({ inp: (t) => (t < 1.2 ? R : {}) }), range(1.25, 1.9, 8), { views: [PI * 0.8] }),
@@ -80,9 +82,9 @@ const what = process.argv[2]; if (require.main === module && what) {
     claws: () => hit([['claw', 0], ['claw', 1], ['claw', 2]], { gap: 0.02 }, { views: [PI * 0.72] }), clawf: () => hit([['claw', 0], ['claw', 1], ['claw', 2]], { gap: 0.02 }, { views: [PI] }), power: () => film(blows(['slam'], { power: 0.39 }), range(0, 0.4, 8)), strafe: () => film({ rules: false, after(p) { p.low = 1; p.strafe = 1; p.vy = 90; p.speed = 90; p.y += 90 * DT; } }, range(1, 1.8, 8), { views: [PI] }),
     dodge: () => film(four({ inp: (t) => (t < 0.5 ? {} : { x: 0, y: 1, dodge: at(t, 0.5) }) }), range(0.5, 0.95, 8), { fix: 0, views: [0] }),
     change: () => film({ opt: { form: 'man' }, inp: (t) => ({ change: at(t, 0.3) }), after: fours() }, range(0.3, 2.2, 12)), man: () => film({ opt: { form: 'man' }, inp: (t) => (t < 1.2 ? E : R) }, [...range(1, 1.2, 3), ...range(1.8, 2.2, 5)]), crouch: () => film(four({ inp: (t) => ({ drop: true, x: t > 0.6 ? 1 : 0, y: 0 }) }), range(0.5, 1.6, 8)),
-    eat: () => film(four({ start(s) { s.people = [{ id: 900, group: 'person', kind: 'porter', look: 12, x: 2026, y: 2000, z: 0, r: 10, tall: 66, heading: 1.5, hp: 0, mode: 'dead', t: 0, speed: 0 }]; }, inp: () => ({ use: true }) }), range(0.3, 1.4, 8)),
+    eat: () => film(four({ start(s) { s.people = [dead({ x: 2030 })]; }, inp: () => ({ use: true }) }), range(0.05, 1.8, 24)), eatf: () => film(four({ start(s) { s.people = [dead({ x: 2030 })]; }, inp: () => ({ use: true }) }), range(0.05, 1.8, 24), { views: [PI * 0.8] }), carry: () => film(blows([], { hold: true, foe: man() }), [0.4], { views: [PI / 2, PI, PI * 0.75] }),
   };
-  for (const k in ACT) if (k !== 'claw' && k !== 'claw2') go[k] = () => hit([k]); for (const k of ['spin', 'shake', 'reap', 'throw', 'shred', 'uproot', 'back']) go[k + 'f'] = () => hit([k], {}, { views: [PI] });
+  for (const k in ACT) if (k !== 'claw' && k !== 'claw2') go[k] = () => hit([k], /lunge|bite|pounce/.test(k) ? { foe: man({ x: k === 'bite' ? 2045 : 2110 }) } : /shake|throw/.test(k) ? { foe: man(), hold: true } : k === 'drop' ? { foe: man({ x: 2030, mode: 'down' }) } : {}); for (const k of ['spin', 'shake', 'reap', 'throw', 'shred', 'uproot', 'back']) go[k + 'f'] = () => hit([k], /shake|throw/.test(k) ? { foe: man(), hold: true } : {}, { views: [PI] });
   for (const [a, b] of [['hopleft', [-1, 0]], ['hopright', [1, 0]], ['hopback', [0, -1]], ['hopahead', [0, 1]]]) go[a] = () => film({ rules: false, after(p, t) { p.low = 1; const u = t - 0.4, on = u >= 0 && u < 0.3; p.state = on ? 'dodge' : 'free'; p.t = max(0, u); p.hop = on ? { side: b[0], ahead: b[1], n: 1 } : null; p.speed = on ? 560 : 0; p.vx = b[1] * p.speed; p.vy = b[0] * p.speed; p.x += p.vx * DT; p.y += p.vy * DT; } }, range(0.4, 0.95, 8), { views: b[0] ? [PI] : [PI / 2] });
   require('fs').mkdirSync(dir, { recursive: true }); for (const w of what === 'all' ? Object.keys(go) : what.split(',')) { const fr = go[w](); shot(fr, dir + 'f_' + w + '.png', { cols: +(process.argv[3] || 4), w: 300, h: 230, scale: +(process.argv[4] || 1.9) }); }
 }

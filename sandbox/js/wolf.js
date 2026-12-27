@@ -29,9 +29,9 @@
     const A = buf(), B1 = buf(), B2 = buf(), RIG = new WW.WolfRig();
     const P = { a: 0, vis: 1, speed: 0, last: null, change: 0, howl: 0, called: 0, look: 0, was: '', trail: new Float64Array(3 * 8 * 2), tn: 0 };
     // ---- The player: man, wolf, or somewhere between ---------------------------------------
-    const ACT = { x: 0, y: 0, z: 0, a: 0, k: 1, speed: 0, turn: 0, moved: 0, go: [0, 0, 0], mode: 'ground', low: 0, brake: 0, charge: 0, crouch: 0, vz: 0, atk: null, wd: 17, edge: 0, ex: 0, ey: 0, t: 0, change: 0, howl: 0, stun: 0, side: 0, look: 0, ride: null, dir: 0, on: true, rear: 0, power: 0, level: 0, sprint: 0, eat: null, grip: false, prey: null, g: null, reach: null, hop: null }, RIDE = [0, 0], PREY = [0, 0, 0], me2 = memo(0, 0), STEP = { catch: 0, swing: 1, kick: 2, chest: 3, legs: 4 }; let victim = null, vid = 0;
+    const ACT = { x: 0, y: 0, z: 0, a: 0, k: 1, speed: 0, turn: 0, moved: 0, go: [0, 0, 0], mode: 'ground', low: 0, brake: 0, charge: 0, crouch: 0, vz: 0, atk: null, wd: 17, edge: 0, ex: 0, ey: 0, t: 0, change: 0, howl: 0, stun: 0, side: 0, look: 0, ride: null, dir: 0, on: true, rear: 0, power: 0, level: 0, sprint: 0, eat: null, grip: false, prey: null, g: null, reach: null, hop: null }, RIDE = [0, 0], PREY = [0, 0, 0], me2 = memo(0, 0), STEP = { catch: 0, swing: 1, kick: 2, chest: 3, legs: 4 }; let victim = null, vid = 0, vs = null;
     /* Whoever has this id, looked up once. */
-    function who(s, id) { if (vid !== id) { vid = id; victim = null; if (id) for (const g of [s.people, s.guards, s.animals, s.bosses]) for (const o of g) if (o.id === id) victim = o; } return victim; }
+    function who(s, id) { if (vid !== id || vs !== s) { vid = id; vs = s; victim = null; if (id) for (const g of [s.people, s.guards, s.animals, s.bosses]) for (const o of g) if (o.id === id) victim = o; } return victim; }
     /* Where the jaws should go: the middle of somebody lying down, the shoulder of somebody standing, the near end of somebody carried. Null when there is nobody. */
     function preyAt(s, p, me) {
       const h = p.hold, o = who(s, h ? h.id : p.eat ? p.eat.id : p.attack && p.attack.id || 0); if (!o || hypot(o.x - me.x, o.y - me.y) > 120) return null; const z = o.z || 0, flat = o.hp <= 0 || o.mode === 'down', small = o.group === 'animal', big = o.group === 'boss';
@@ -69,7 +69,7 @@
     const ANGRY = hex('#ff4a26'), FUR0 = FUR[EYE[0]], eyeC = (c, v) => { c[EYE[0]] = c[EYE[1]] = v; };
     /* Pale traces behind the claws while they swing, so that a blow can be read. */
     function claws(dt, p, fade) {
-      const R = RIG, T = P.trail, one = p.attack && p.attack.k === 'claw' && p.attack.n !== 2, on = p.attack && R.tab && R.tab.hands && R.tau > 0.95 && R.tau < 2.15; if (!on) { P.tn = 0; return; } if (dt > 0) { for (let i = 47; i >= 6; i--) T[i] = T[i - 6]; for (let i = 0; i < 2; i++) { const J = R.J[i + 2]; for (let j = 0; j < 3; j++) T[i * 3 + j] = J[12 + j]; } P.tn = min(8, P.tn + 1); }
+      const R = RIG, T = P.trail, one = p.attack && p.attack.k === 'claw' && p.attack.n !== 2, on = p.attack && R.tab && R.tab.hands && !R.tab.prey && R.tau > 0.95 && R.tau < 2.15; if (!on) { P.tn = 0; return; } if (dt > 0) { for (let i = 47; i >= 6; i--) T[i] = T[i - 6]; for (let i = 0; i < 2; i++) { const J = R.J[i + 2]; for (let j = 0; j < 3; j++) T[i * 3 + j] = J[12 + j]; } P.tn = min(8, P.tn + 1); }
       for (let i = 0; i < 2; i++) { if (one && (i ? 1 : -1) !== R.side) continue; for (let n = 0; n + 1 < P.tn; n++) { const a = n * 6 + i * 3, w = 1 - n / 7; for (let g = -1; g < 2; g++) { const h = g * 3.4 * P.vis; G.cap(T[a], T[a + 1] + h, T[a + 2], T[a + 6], T[a + 7] + h, T[a + 8], 1.15 * w * P.vis, 0.95 * (w - 0.14) * P.vis, CLAW, 0.55 * w, 0, 0, max(fade || 0, 0.25)); } } }
     }
     return { player, P, beast: RIG, reset() { P.last = null; } };
