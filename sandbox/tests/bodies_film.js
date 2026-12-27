@@ -86,6 +86,8 @@ const REST = ['rear', 'nose', 'scratch', 'shiver', 'stretch', 'listen'], resting
 
 // ---- The real rules --------------------------------------------------------------
 const BLOCK = (top) => [{ x: 2300, y: 2000, hw: 120, hd: 300, top: top || 290, climb: true }], FENCE = [{ kind: 'fence', x: 2300, y: 2000, hw: 3, hd: 100, top: 44, low: true }], RUN = { x: 1, y: 0, run: true }, big = (n) => (s) => { if (n) { s.player.size = n; WW.become(s, 'wolf'); } };
+/* The jaws on somebody at this angle from his nose, and then the meal; up: he was standing on two legs. */
+const round = (n, a, up) => ({ secs: 5, start(s) { big(n)(s); if (up) { s.player.stance = 1; s.player.low = 0; } s.people = [man({ x: 2000 + 62 * cos(a), y: 2000 + 62 * sin(a), max: 18, hp: 18 })]; }, inp: (t) => ({ aim: a, heavy: abs(t - 0.3) < 0.005, use: t > 2.6 && t < 2.7 }) });
 /* A button pressed at the given times; claw stays down for hold seconds after the first. */
 const press = (k, at, hold, more) => (t) => ({ aim: 0, ...more, [k]: at.some((a) => abs(t - a) < 0.005), claw: !!hold && t >= at[0] - 0.005 && t < at[0] + hold });
 /* The same for any buttons: each [from, seconds, { what }], pressed on its first step only when seconds is 0. */
@@ -100,6 +102,7 @@ const REAL = {
   fence: () => ({ secs: 1.6, parts: FENCE, inp: () => RUN }), fencetrot: () => ({ secs: 2.4, parts: FENCE, inp: () => ({ x: 1, y: 0 }) }),
   hang: () => { let up = 0; return { secs: 5, parts: BLOCK(), start() { up = 0; }, inp: (t, s) => { const p = s.player; if (p.state === 'hang') up = up || t; return up ? (t - up < 0.6 ? {} : t - up < 1.4 ? { x: 0, y: 1 } : { x: 1, y: 0 }) : p.state === 'pull' ? {} : RUN; } }; },
   chomp: (n) => ({ secs: 3.4, start(s) { big(n)(s); s.people = [man({ x: 2062, max: 18, hp: 18 })]; }, inp: (t) => ({ ...press('heavy', [0.3])(t), use: t > 1 }) }), // the jaws on somebody, then the meal
+  'chomp behind him': (n) => round(n, 3), 'chomp beside him': (n) => round(n, -1.6), 'chomp upright': (n) => round(n, 0, true), 'chomp upright, behind him': (n) => round(n, 2.8, true),
   claws: (n) => ({ secs: 1.8, start(s) { big(n)(s); s.people = [man({ x: 2060, max: 900, hp: 900 })]; }, inp: press('attack', [0.3, 0.55, 0.8]) }),
   lunge: (n) => ({ secs: 2.2, start(s) { big(n)(s); s.people = [man({ x: 2260, max: 900, hp: 900 })]; }, inp: press('attack', [0.2], 0.85) }), spin: (n) => ({ secs: 2.6, start: big(n), inp: press('attack', [0.2], 1.25) }), slam: (n) => ({ secs: 3.4, start(s) { big(n)(s); s.people = [man({ x: 2330, max: 900, hp: 900 })]; }, inp: press('attack', [0.2], 1.75) }),
   hops: () => ({ secs: 2.2, start(s) { s.guards = [{ ...man({ x: 2160, max: 900, hp: 900 }), group: 'guard', kind: 'bill', mode: 'chase', aware: 100, wind: 0, rest: 0, open: 0, wear: 0, stagger: 0 }]; }, inp: (t) => ({ x: 0, y: t < 0.4 ? 0 : t < 1.2 ? 1 : -1, dodge: abs(t - 0.5) < 0.005 || abs(t - 1.3) < 0.005 }) }),
