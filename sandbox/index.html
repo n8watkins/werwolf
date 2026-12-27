@@ -61,7 +61,17 @@
   #boss { width: min(100%, 27em); } #boss span { font-size: 1.15em; } #boss .bar { width: 100%; height: .62em; margin-top: .2em; } #boss .fill { background: #c9483a; }
   #place { font-size: 1.35em; letter-spacing: .05em; margin-top: .3em; opacity: 0; transition: opacity .8s; } #place.on { opacity: .95; }
   #note { font-size: 1.3em; padding: .12em .7em; margin-top: 1.4em; background: rgba(16, 14, 16, .5); opacity: 0; transition: opacity .3s; } #note.on { opacity: 1; } #note:empty, #place:empty { display: none; }
-  #rage { margin-top: .8em; } #rage strong { display: block; font-weight: 400; font-size: 2.1em; line-height: 1.1; color: #ff7a5c; } #rage strong i { font-style: normal; display: inline-block; white-space: pre; animation: shake .23s infinite steps(2); } #rage p { font-size: 1.1em; line-height: 1.4; margin: .35em 0 0; }
+  #rage { margin-top: .8em; } #rage strong { display: block; font-weight: 400; font-size: 2.1em; line-height: 1.1; color: #ff7a5c; } #rage strong i { font-style: normal; display: inline-block; white-space: pre; animation: shake .23s infinite steps(2); } #rage p { font-size: 1.1em; line-height: 1.4; margin: .35em 0 0; } #rage #ragepart { font-size: 1.35em; line-height: 1.25; margin-top: .1em; } #rage #ragecost { font-size: 1em; margin-top: .1em; opacity: .85; }
+  body.rage #goals, body.rage #chain, body.rage #change, body.rage #swap { display: none; } /* none of it counts or works now */
+  #note.back { font-size: 1.6em; padding: .3em .8em .35em; background: rgba(48, 74, 38, .94); }
+  /* Out of control: the key, and under it what every dodge in time fills. The key has a place of its own, so nothing moves when it grows. */
+  #cue { left: 50%; bottom: calc(var(--in-b) + .2em); transform: translateX(-50%); width: max(15em, min(27em, 100vw - 40em)); display: grid; justify-items: center; text-align: center; }
+  #cue span { font-size: 1.25em; line-height: 1.25; min-height: 1.25em; } #cue kbd { --till: 1; position: relative; font-size: 1.5em; line-height: 1.5; height: 1.5em; min-width: 3.6em; margin: 1.45em 0 .95em; padding: 0 .7em; transform-origin: 50% 100%; background: rgba(28, 24, 20, .8); color: var(--pale); border: 1px solid rgba(244, 238, 221, .55); opacity: .5; }
+  #cue kbd::after { content: ""; position: absolute; inset: calc(var(--till) * -.72em - 4px); border: 2px solid var(--pale); opacity: 0; } #cue.soon kbd { opacity: .75; } #cue.soon kbd::after { opacity: .9; }
+  #cue.now span { font-size: 1.9em; line-height: .83; margin-bottom: 0; } #cue.now kbd { opacity: 1; background: #ffd75e; color: #1c1814; border: 2px solid #fff; transform: scale(1.85); box-shadow: 0 0 1.2em .2em rgba(255, 215, 94, .75); } #cue.now kbd::after { opacity: 1; border-color: #fff; }
+  #cue.early kbd { opacity: .4; text-decoration: line-through; } #cue.good span { color: #b8e0a0; } #cue.good kbd { opacity: .8; border-color: #b8e0a0; }
+  #hold { width: 100%; display: flex; align-items: center; gap: .6em; } #hold b { font-weight: 400; } #hold .bar { flex: 1; width: auto; height: .95em; } #hold .fill { background: #b8e0a0; transition: transform .25s; } #hold .bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(17% - 2px), rgba(8, 7, 9, .95) calc(17% - 2px) 17%); } /* a piece for every dodge */
+  #cue p { font-size: 1em; line-height: 1.3; margin: .25em 0 0; text-wrap: balance; } @media (max-width: 760px) { body:not(.touch) #cue { bottom: 8.4em; } } /* a narrow window: above the bars */
   @keyframes shake { 0% { transform: translate(0, 0); } 30% { transform: translate(.035em, -.05em) rotate(1deg); } 65% { transform: translate(-.04em, .03em) rotate(-1.4deg); } 100% { transform: translate(.02em, .045em); } }
 
   #hint { left: 50%; bottom: calc(var(--in-b) + .4em); transform: translate(-50%, .5em); width: max-content; max-width: min(34em, calc((100vw - 43.5em) / 1.12)); background: rgba(16, 14, 16, .78); padding: .55em .95em .6em; font-size: 1.12em; line-height: 1.4; text-align: center; opacity: 0; transition: opacity .25s, transform .25s; }
@@ -97,6 +107,7 @@
   /* ---- Fingers: bars at the top, buttons under the right thumb, the left side free for walking ---- */
   #touch button { position: fixed; width: 68px; height: 68px; border-radius: 50%; border: 1px solid rgba(244, 238, 221, .5); background: rgba(20, 19, 18, .52); color: var(--pale); font: 15px var(--serif); padding: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   #touch button.on { background: rgba(244, 238, 221, .45); } #touch button.lock { background: #d9c65a; color: #1c1814; } #touch button.dim { opacity: .38; } #touch button.call { outline: 3px solid #ffd75e; }
+  body.rage #touch button:not([data-k=pause]):not([data-k=dodge]), #touch button.off { opacity: 0; pointer-events: none; } #touch button.lit { background: #ffd75e; color: #1c1814; border: 4px solid #fff; font-size: 18px; transform: scale(1.5); box-shadow: 0 0 26px 6px rgba(255, 215, 94, .8); }
   #touch [data-k=attack] { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 84px; height: 84px; }
   #touch [data-k=heavy] { right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
   #touch [data-k=jump] { right: calc(114px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
@@ -108,14 +119,14 @@
   .touch #bars { left: calc(74px + env(safe-area-inset-left, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; padding: .3em .4em; gap: .22em; } .touch #bars .row span { width: 3.9em; } .touch #bars .bar { width: 6em; } .touch #hunger.warn { width: 11.4em; } .touch #hunger.warn b { white-space: normal; } .touch #bars #hunger.warn .bar { width: 100%; } .touch #bars:has(#hunger.warn) #growth { display: none; } /* no room for both */
   .touch #corner button { padding: .55em .7em; } .touch #corner { width: 14.6em; gap: .3em .35em; grid-template-columns: 1fr auto; align-items: center; } .touch #clock, .touch #goals { grid-column: 1 / -1; } .touch #goals { order: 5; } .touch #score { order: 4; grid-column: 2; font-size: 1.5em; } .touch #chain { order: 3; grid-column: 1; }
   .touch #top { width: calc(100vw - 36em - 2 * env(safe-area-inset-left, 0px)); min-width: 15em; top: calc(8px + env(safe-area-inset-top, 0px)); }
-  .touch #hint { position: relative; left: auto; bottom: auto; transform: none; max-width: 100%; order: 9; font-size: 1.02em; } .touch #hint:not(.on) { display: none; } .touch #note { margin-top: .3em; font-size: 1.1em; } .touch #rage strong { font-size: 1.6em; } .touch #rage { margin-top: 0; }
+  .touch #hint { position: relative; left: auto; bottom: auto; transform: none; max-width: 100%; order: 9; font-size: 1.02em; } .touch #hint:not(.on) { display: none; } .touch #note { margin-top: .3em; font-size: 1.1em; } .touch #rage strong { font-size: 1.6em; } .touch #rage { margin-top: 0; } .touch #rage p { margin-top: .15em; } .touch #cue { width: 27em; } .touch #cue.now span { font-size: 1.6em; line-height: 1; }
   .touch #mute { top: auto; bottom: var(--in-b); }
   .touch .panel kbd { display: none; } .touch .keys kbd { display: inline; }
 
   @media (max-width: 620px) {
     #pause > div, #end > div { grid-template-columns: 1fr; } .keys { columns: 1; }
     .touch #bars { background: rgba(16, 14, 16, .45); } .touch #bars .bar { width: 4.6em; } .touch #hunger.warn { width: 10.4em; } .touch #corner { width: 11.4em; grid-template-columns: 1fr; } .touch #corner > * { grid-column: 1; }
-    .touch #top { top: calc(238px + env(safe-area-inset-top, 0px)); width: calc(100vw - 28px); }
+    .touch #top { top: calc(238px + env(safe-area-inset-top, 0px)); width: calc(100vw - 28px); } body.rage.touch #top { top: calc(122px + env(safe-area-inset-top, 0px)); } .touch #cue { width: calc(100vw - 40px); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
   }
   @media (max-height: 520px) { .panel { font-size: 15px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } p { font-size: 16px; margin-bottom: 8px; } h2 { font-size: 27px; margin-bottom: 8px; } .starts { margin-top: 12px; gap: 8px; } .panel button { padding: 7px 13px; } .go { margin-top: 12px; font-size: 15px; } .set { gap: 6px; } .set button { padding: 2px 10px; } .keys { font-size: 14px; line-height: 1.3; } .keys div { padding: 1px 0; } }
   /* Less motion: nothing sways, shakes or beats. main.js sets the class, by itself when the system asks for it. */
@@ -129,7 +140,7 @@
 <div id="hud" hidden>
   <div id="top">
     <div id="boss" hidden><span></span><div class="bar"><i class="ghost"></i><i class="fill"></i></div></div>
-    <div id="rage" hidden><strong aria-label="You are not in control"></strong><p id="ragewho"></p><p id="ragekey"></p></div>
+    <div id="rage" hidden><strong aria-label="You are not in control"></strong><p id="ragewho"></p><p id="ragepart"></p><p id="ragecost" hidden></p></div>
     <div id="place"></div>
     <div id="note"></div>
   </div>
@@ -146,6 +157,7 @@
     <div class="row" id="growth" hidden><span>Growth</span><div class="bar"><i class="fill"></i></div></div>
     <div class="row" id="hunger"><b></b><span>Hunger</span><div class="bar"><i class="fill"></i></div></div>
   </div>
+  <div id="cue" hidden><span></span><kbd></kbd><div id="hold"><b>Control</b><div class="bar"><i class="fill"></i></div></div><p></p></div>
   <div id="hint" role="status"></div>
   <div id="mute" hidden>Sound off (M)</div>
 </div>
