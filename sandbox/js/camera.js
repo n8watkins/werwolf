@@ -12,8 +12,8 @@
     c.steer = (side, ahead) => { const a = cos(c.yaw), b = sin(c.yaw), x = a * ahead - b * side, y = b * ahead + a * side, m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; };
 
     c.update = function (s, me, dt, follow) {
-      const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), sc = C.wolf.scale[p.size], speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang';
-      const wantH = lerp(K.manHeight, K.wolfHeight * sc * lerp(1, 0.8, p.low), w), wantD = lerp(K.man, lerp(K.wolf, K.run, clamp((speed - 200) / 220, 0, 1)) * sc, w) * (p.eat ? 0.75 : 1) * (1 - 0.12 * p.charge);
+      const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), sc = C.wolf.scale[p.size], speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull', sprint = p.sprint || 0;
+      const wantH = lerp(K.manHeight, K.wolfHeight * sc * lerp(1, 0.8, p.low), w), wantD = lerp(K.man, lerp(K.wolf, K.run, sprint) * sc, w) * (p.eat ? 0.75 : 1) * (1 - 0.12 * p.charge);
       if (!c.ready) { c.x = me.x; c.y = me.y; c.z = me.z; c.h = wantH; c.dist = c.room = wantD; c.ready = true; }
       // Sideways it keeps up; upward it is a little late, so that a jump reads as a jump
       c.x += (me.x - c.x) * e(26); c.y += (me.y - c.y) * e(26); c.z += (me.z - c.z) * e(p.ground || wall ? 9 : 6.5);
@@ -22,7 +22,7 @@
       if (follow && c.quiet > 0.9 && speed > 40 && !wall) { // swings in behind, unless you are coming toward it
         const d = wrap(p.heading - c.yaw); if (Math.abs(d) < 2.2) c.yaw = wrap(c.yaw + d * e(K.follow * clamp(speed / 160, 0.3, 1.3))); if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8);
       }
-      const rush = w * clamp((speed - 200) / 300, 0, 1); c.fov += (K.fov + K.runFov * rush - c.fov) * e(5);
+      const rush = w * sprint; c.fov += (K.fov + K.runFov * rush - c.fov) * e(5);
       const px = c.x, pz = c.z + c.h, py = c.y;
       const reach = (pitch) => { const q = cos(pitch), a = -cos(c.yaw) * q, b = sin(pitch), e2 = -sin(c.yaw) * q; for (let d = 12; d <= c.dist; d += 5) if (geo.solid(px + a * d, py + e2 * d, pz + b * d, 7)) return Math.max(16, d - 5); return c.dist; };
       // With its back to a wall it goes up a little and looks over your shoulder, never straight down
