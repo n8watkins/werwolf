@@ -11,9 +11,9 @@ const glass = () => G.tris.flatMap(([a, b, c, e]) => [0, 0.25, 0.5, 0.75, 1].map
 
 // ---- Playing a take ----------------------------------------------------------
 /* A take is { secs, parts, opt, start(s), inp(t, s), after(p, t, s), rules }. after writes on the player when the rules are done; with rules: false it is all there is.
- * each(t, p, s) is called with the body drawn: once a step, or sub times a step with the place between two steps, as on a fast screen. */
+ * only: the one thing he does of his own accord when he has stood long enough. each(t, p, s) is called with the body drawn: once a step, or sub times a step with the place between two steps, as on a fast screen. */
 function play(o, each) {
-  const s = flat(o.parts, o.opt), n = o.sub || 1, was = [0, 0, 0]; if (o.start) o.start(s); F.reset();
+  const s = flat(o.parts, o.opt), n = o.sub || 1, was = [0, 0, 0]; if (o.start) o.start(s); F.reset(); RIG.only = o.only || null; RIG.acts = 0; RIG.last = null;
   for (let i = 0; i <= o.secs * 60 + 0.5; i++) {
     const t = i / 60, p = s.player; was[0] = p.x; was[1] = p.y; was[2] = p.z; if (o.rules === false) { s.frame++; s.time += DT; s.fx.length = 0; p.t += DT; } else sim.step(s, o.inp ? o.inp(t, s) : {});
     if (o.after) o.after(p, t, s); for (let j = 1; j <= n; j++) { const q = j / n; G.clear(); F.player(s, { x: lerp(was[0], p.x, q), y: lerp(was[1], p.y, q), z: lerp(was[2], p.z, q) }, DT / n, 0); if (each) each(t + (q - 1) * DT, p, s, () => { for (const q of s.people) if (q.mode !== 'gone') F.person(s, q, { x: q.x, y: q.y, z: q.z }, DT, false, 0); for (const q of s.guards) F.guard(s, q, { x: q.x, y: q.y, z: q.z }, DT, false, 0, []); }); }
@@ -68,7 +68,7 @@ function meal(total, o) {
 function whips(n, each, o) {
   const q = o || {}, foe = man({ x: 2040, hp: 20, max: 20, mode: 'down', held: 1, bitten: 1, heading: 0 }), t0 = 0.4, hold = 0.5, end = hold + n * each + 0.55;
   return { rules: false, t0, hold, each, n, secs: t0 + end + 0.4, start(s) { s.player.size = q.size || 0; WW.become(s, 'wolf'); s.people = [foe]; }, after(p, t) {
-    p.low = 1; p.ground = true; p.vx = p.vy = p.vz = p.speed = 0; const u = t - t0, k = WW.CONFIG.wolf.scale[p.size], i = floor((u - hold) / each + 1e-6); foe.x = p.x + p.r + 6; foe.z = 22 * k * sat(u * 5); foe.hp = u < hold + n * each + 0.15 ? 20 : 0; if (!foe.hp) { foe.z = 0; foe.bitten = 0; }
+    p.low = 1; p.ground = true; p.vx = p.vy = p.vz = p.speed = 0; const u = t - t0, k = WW.CONFIG.wolf.scale[p.size], i = floor((u - hold) / each + 1e-6); foe.x = p.x + p.r + 6; foe.z = 22 * k * sat(u * 5); const gone = u - hold - n * each - 0.15; foe.hp = gone < 0 ? 20 : 0; if (!foe.hp) { foe.z = max(0, foe.z - 500 * gone * gone); foe.bitten = 0; } // out of his jaws he falls like anything else
     p.attack = u < 0 || u >= end ? null : { k: 'heavy', chomp: true, id: 900, n: 0, wind: 0, over: end, at: 0, t: u, end, hit: true, beat: u < hold ? 'clamp' : i < n ? 'shake' : 'rip', whip: u >= hold && i < n ? { side: i & 1 ? -1 : 1, n: i, t: sat((u - hold) / each - i) } : null };
   } };
 }
@@ -80,6 +80,9 @@ function drags(o) {
     p.drag = on ? { id: 900, t: t - 0.3, back: back ? 1 : 1 - turn, v: p.speed } : null; const k = WW.CONFIG.wolf.scale[p.size], r = p.r + 9 * k, gx = p.x + r * cos(a - 2.1 * turn), gy = p.y + r * sin(a - 2.1 * turn); foe.grip = on ? { x: gx, y: gy, z: p.z + 13 * k } : null; const dx = foe.x - gx, dy = foe.y - gy, l = Math.hypot(dx, dy) || 1; if (on) { foe.x = gx + (dx / l) * 40; foe.y = gy + (dy / l) * 40; foe.heading = Math.atan2(dy, dx); }
   } };
 }
+
+/* Left alone until he does something of his own accord. inp and more: whatever else the take needs, a key that breaks it off for one. */
+const REST = ['rear', 'nose', 'scratch', 'shiver', 'stretch', 'listen'], resting = (only, more) => ({ secs: 14.5, only, after: fours(), ...more });
 
 // ---- The real rules --------------------------------------------------------------
 const BLOCK = (top) => [{ x: 2300, y: 2000, hw: 120, hd: 300, top: top || 290, climb: true }], FENCE = [{ kind: 'fence', x: 2300, y: 2000, hw: 3, hd: 100, top: 44, low: true }], RUN = { x: 1, y: 0, run: true }, big = (n) => (s) => { if (n) { s.player.size = n; WW.become(s, 'wolf'); } };
@@ -117,7 +120,7 @@ function film(o, times, w) {
 const range = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1 || 1));
 /* A wall seen from the side: its face and its top, behind the body. */
 const face = (wx, top) => { const c = [0.3, 0.27, 0.22], y = 2070, l = []; for (let h = 4; h < top - 6; h += 9) l.push([wx + 7, h, y, wx + 170, h, y, 5, 5, c, 0]); l.push([wx + 3, top - 3, y, wx + 170, top - 3, y, 3, 3, [0.55, 0.4, 0.2], 0]); l.push([wx + 2, 0, y, wx + 2, top - 2, y, 2, 2, [0.55, 0.4, 0.2], 0]); return l; };
-module.exports = { WW, geo, sim, G, F, RIG, flat, play, film, range, fours, grab, blows, meal, whips, drags, man, dead, ACT, SWIPES, PH, REAL, when };
+module.exports = { WW, geo, sim, G, F, RIG, flat, play, film, range, fours, grab, blows, meal, whips, drags, resting, REST, man, dead, ACT, SWIPES, PH, REAL, when };
 
 const what = process.argv[2]; if (require.main === module && what) {
   const E = { x: 1, y: 0 }, R = { x: 1, y: 0, run: true }, S = { x: 0.35, y: 0 }, wall = [{ x: 2300, y: 2000, hw: 120, hd: 300, top: 290, climb: true }], at = (t, a) => abs(t - a) < 0.005, four = (o) => ({ after: fours(), ...o }), ring = (v, w) => (t) => ({ x: cos(t * w) * v, y: sin(t * w) * v, run: v === 1 });
@@ -145,7 +148,7 @@ const what = process.argv[2]; if (require.main === module && what) {
     c_run: () => film(four({ inp: (t) => ({ ...R, jump: t > 1.2 && t < 2.3 }) }), range(1.2, 2.6, 20)), c_trot: () => film(four({ inp: (t) => ({ ...E, jump: t > 1.2 && t < 2.3 }) }), range(1.2, 2.6, 20)), c_stand: () => film(four({ inp: (t) => ({ jump: t > 0.3 && t < 1.6 }) }), range(0.3, 1.75, 16)), c_own: () => film(four({ inp: (t) => ({ jump: t > 0.3 && t < 1.6 }) }), range(0.3, 1.75, 12), OWN), c_man: () => film({ opt: { form: 'man' }, inp: (t) => ({ jump: t > 0.3 && t < 1.2, x: t > 1.1 ? 1 : 0, y: 0 }) }, [...range(0.3, 1.2, 6), ...range(1.22, 2.1, 10)]), c_manrun: () => film({ opt: { form: 'man' }, inp: (t) => ({ ...R, jump: t > 0.8 && t < 1.5 }) }, range(0.8, 2.3, 16)),
   });
   /* One resting act by its name, forced. */
-  const REST = ['rear', 'nose', 'scratch', 'shiver', 'stretch', 'listen'], idle = (name, n, w) => { const fresh = () => { RIG.only = name; RIG.acts = 0; RIG.last = null; }; fresh(); const T = when({ secs: 12, after: fours() }, () => RIG.doing); fresh(); const f = film({ after: fours() }, range(T, T + 4.6, n || 20), w); RIG.only = null; return f; }; for (const k of REST) { go['i_' + k] = () => idle(k); go['i_' + k + 'f'] = () => idle(k, 20, { views: [PI * 0.78] }); }
+  const idle = (name, n, w) => { const T = when(resting(name), () => RIG.doing); return film(resting(name), range(T, T + 4.6, n || 20), w); }; for (const k of REST) { go['i_' + k] = () => idle(k); go['i_' + k + 'f'] = () => idle(k, 20, { views: [PI * 0.78] }); }
   const side = (o, a, n, wx, top) => film(o, a, { cx: wx - 20, fix: 0, z: top - 75, v: 0.9, ground: 0, solid: face(wx, top), tilt: 0.001 }), pulls = (p) => p.state === 'pull';
   Object.assign(go, {
     r_wall: () => { const t = when(REAL.wall(), pulls); return side(REAL.wall(), range(t - 0.2, t + 1.2, 20), 20, 2180, 290); }, r_leap: () => { const t = when(REAL.leap(), pulls); return side(REAL.leap(), range(t - 0.25, t + 1.15, 20), 20, 2180, 352); }, r_leapbig: () => { const t = when(REAL.leap(2), pulls); return side(REAL.leap(2), range(t - 0.25, t + 1.15, 20), 20, 2180, 352); },
