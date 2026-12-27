@@ -117,7 +117,7 @@
     }`;
   const F_MESH = `in vec3 vP; in vec3 vN; in vec4 vC; in vec2 vT; flat in ivec2 vM; out vec4 o;
     /* The light of the sky. Under trees it comes through leaves by day. */
-    vec3 above(float up) { return mix(uGnd.rgb, uSky.rgb, up * .5 + .5) * mix(vec3(1.), vec3(.88, 1.14, .66), clamp((uLand.x + 300. - vP.x) * .00125, 0., 1.) * (1. - uDisc.w)); }
+    vec3 above(float up) { return mix(uGnd.rgb, uSky.rgb, up * .5 + .5) * mix(vec3(1.), vec3(1.06, 1.34, .76), clamp((uLand.x + 300. - vP.x) * .00125, 0., 1.) * (1. - uDisc.w)); }
     void main() {
       vec3 V = uEye.xyz - vP; float d = length(V); V /= d;
       #ifdef CUT

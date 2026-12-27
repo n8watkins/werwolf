@@ -67,7 +67,7 @@
     if (k >= 1) { put(MOOD.day); aim(DIR.day, DIR.day, 0); return L; }
     night(s); weather(s); if (k <= 0) return L;
     // on the way: the moon goes out, a low sun comes up and climbs (or the other way round)
-    const u = clamp((k - 0.28) / 0.72, 0, 1), dim = k < 0.28 ? 1 - k / 0.28 : clamp(u * 4, 0, 1); mix(MOOD.evening, ease(clamp(k / 0.45, 0, 1))); mix(MOOD.day, ease(clamp((k - 0.45) / 0.55, 0, 1))); if (k >= 0.28) aim(DIR.low, DIR.day, Math.round(ease(u) * 48) / 48); scale(L.sunC, dim); scale(L.disc, dim); scale(L.halo, dim); return L;
+    const u = clamp((k - 0.28) / 0.72, 0, 1), dim = k < 0.28 ? 1 - k / 0.28 : clamp(u * 4, 0, 1); mix(MOOD.evening, ease(clamp(k / 0.45, 0, 1))); mix(MOOD.day, ease(clamp((k - 0.45) / 0.55, 0, 1))); if (k >= 0.28) aim(DIR.low, DIR.day, ease(u)); scale(L.sunC, dim); scale(L.disc, dim); scale(L.halo, dim); return L;
   };
   WW.MOOD = MOOD;
 })(window);
