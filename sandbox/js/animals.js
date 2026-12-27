@@ -22,7 +22,7 @@
     rat: { r: 4, tall: 6, hp: 1, run: 215, walk: 85, see: 190, eat: 6, points: 25, tones: ['#57493e', '#463c35', '#6a5a4c'] },
     cat: { r: 6, tall: 16, hp: 1, run: 330, walk: 48, see: 260, eat: 12, points: 60, tones: ['#3a3532', '#8f7a5c', '#9a968c', '#a5602f', '#1f1d1d'] },
   };
-  const NEAR = 1500, KEEP = 2700, MOST = 120, AIR = { reach: 25, high: 33, sure: 1.25, luck: 0.12, lead: [0.06, 0.16, 0.27], see: 0.24, lost: 0.3, learn: 3, streak: 14 }; // how wide and how high the jaws snap, how much wider for the bird in the ring, and wider still for each leap in a row that got nothing (up to 4), how long before the last moment the ring turns gold, how long it is white first, how long it stays with a bird that got away, catches until the hint goes, seconds before a hunt is over
+  const NEAR = 1500, KEEP = 2700, MOST = 120, AIR = { reach: 25, high: 33, sure: 1.25, luck: 0.12, lead: [0.03, 0.14, 0.25], see: 0.24, lost: 0.3, learn: 3, streak: 14, push: 130, least: 280, turn: 1.3, wide: 1.25, sight: 0.5, keep: 0.3, bend: 700 }; // how wide and how high the jaws snap, how much wider for the bird in the ring, and wider still for each leap in a row that got nothing (up to 4), how long before the last moment the ring turns gold, how long it is white first, how long it stays with a bird that got away, catches until the hint goes, seconds before a hunt is over
   /* How many of each there should be round you, by the kind of country. A group counts as its members. */
   const WANT = { wood: { squirrel: 6, hare: 4, deer: 4, bird: 6, owl: 2, boar: 1, fox: 1, mouse: 3 }, open: { hare: 3, crow: 4, bird: 5 }, pond: { duck: 5 }, farm: { cow: 6, crow: 4 }, town: { pigeon: 12, rat: 4, cat: 2, crow: 3 } }, GROUP = { deer: [3, 6], bird: [4, 7], crow: [3, 5], pigeon: [5, 8], duck: [3, 5], cow: [5, 7], hare: [1, 2], mouse: [1, 2] };
   const RARE = { deer: { name: 'The white hart!', tone: [0.93, 0.92, 0.88], worth: 800 }, owl: { name: 'The golden owl!', tone: [1, 0.78, 0.25], worth: 900 }, fox: { name: 'The black fox!', tone: [0.09, 0.09, 0.11], worth: 500 } };
@@ -101,7 +101,7 @@
   function springing(o, dt) { const h = o.hop; h.t += dt; const k = min(1, h.t / h.T); o.x = lerp(h.x0, h.x, k); o.y = lerp(h.y0, h.y, k); o.z = lerp(h.z0, h.z, k) + 4 * h.up * k * (1 - k); o.speed = hypot(h.x - h.x0, h.y - h.y0) / h.T; o.vz = 0; if (k < 1) return true; o.hop = null; return false; }
 
   // ---- One step -------------------------------------------------------------------------
-  function step(s) {
+  function step(s, inp) {
     learn(); const p = s.player, H = s.hunt, night = s.mode === 'night'; s.wild.rare -= p.x < 5600 ? DT : 0; if (s.frame % (p.speed > 300 ? 6 : 12) === 0 && (treeGrid.size || roofs.length)) people(s, 8); /* twice as often while you run, or you leave them all behind */ if (WW.woodFolkStep) WW.woodFolkStep(s);
     if (H.t > 0 && (H.t -= DT) <= 0) { if (H.n > 1) emit(s, 'huntend', { n: H.n, best: H.best, x: p.x, y: p.y, z: p.z }); H.n = 0; H.t = 0; } if (!p.ground) { if (s.ring && s.ring.air) H.up = 1; } else { if (H.up) { H.miss = H.leap ? 0 : min(4, (H.miss || 0) + 1); H.up = 0; } H.leap = 0; }
     for (const f of s.flocks) if ((s.frame + f.id) % 3 === 0) group(s, f, DT * 3);
@@ -111,11 +111,11 @@
       const K = KIND[o.kind], d = hypot(p.x - o.x, p.y - o.y, (p.z - o.z) * 0.6); o.fell = o.mode === 'fly' || !!o.hop; if (o.stagger > 0) { o.stagger -= dt; o.speed = 0; if (o.stagger <= 0 && o.mode === 'down') o.mode = 'idle'; o.alert = 1; continue; } if (o.mode === 'down') o.mode = 'idle';
       const off = d < K.see * 2.2 || s.noises.length ? wary(s, o, K, dt, d) : ((o.alert = max(0, o.alert - 0.4 * dt)), false); if (o.hop) springing(o, dt); else WAYS[o.kind](s, o, K, dt, d, off, p, night); if (p.form === 'wolf' && !p.ground && p.state === 'free' && d < 90 && o.hp > 0 && SMALL(o)) bite(s, o, p);
     }
-    s.ring = aim(s, p); teach(s);
+    if (!p.ground && p.form === 'wolf') leap(s, p, inp); const sure = s.ring && s.ring.sure; s.ring = aim(s, p, inp); if (sure && s.ring && s.ring.air) s.ring.sure = 1; teach(s);
   }
 
   // ---- Catching ---------------------------------------------------------------------------
-  /* What the ring is for: birds in the air, and owls also where they sit. */
+  /* What the mark is for: birds in the air, and owls also where they sit. */
   const prize = (o) => o.hp > 0 && (o.mode === 'fly' || (o.kind === 'owl' && o.mode === 'idle'));
   const jaws = (p) => 1 + 0.35 * max(0, (p.tall || 0) / C.wolf.tall - 1); // a bigger beast has a bigger bite
   /* Anything small that comes near your jaws or your claws while you are off the ground. */
@@ -130,29 +130,33 @@
   function paid(s, o) { if (!o.rare || o.paid) return; o.paid = true; if (o.hp <= 0) { WW.points(s, o.kind, RARE[o.kind].worth, o.x, o.y, (o.z || 0) + 70, o.rare); emit(s, 'rare', { name: o.rare, x: o.x, y: o.y, z: o.z }); } }
   /* Where a flying thing will be in t seconds, if it goes on as it is. */
   const at = [0, 0, 0]; function ahead(o, t) { const w = o.turn || 0, h = o.heading, v = o.speed; if (abs(w) > 0.05) { at[0] = o.x + (v / w) * (sin(h + w * t) - sin(h)); at[1] = o.y - (v / w) * (cos(h + w * t) - cos(h)); } else { at[0] = o.x + cos(h) * v * t; at[1] = o.y + sin(h) * v * t; } const g = o.alt === undefined ? o.z : o.alt; at[2] = g + (o.z - g) * exp(-1.9 * t) + (o.tall || 10) * 0.4; return at; }
-  /* How near your jaws come to a bird if you jump after `wait` seconds: under 2 is a catch, 9 is none. Where that happens is left in `spotted`. */
-  const spotted = [0, 0, 0]; function meet(o, p, wait, vz, v, hx, hy, jz, k) {
-    const g = C.jump.gravity, T = (2 * vz) / g; let miss = 9; for (let t = 0.06; t < T; t += 0.07) { const b = ahead(o, t + wait), dz = abs(b[2] - (jz + vz * t - 0.5 * g * t * t)) / (AIR.high * k); if (dz > 0.95) continue; const q = v * (t + wait) + 12, m = hypot(b[0] - p.x - hx * q, b[1] - p.y - hy * q) / (AIR.reach * k); if (m < 1 - t * 0.2 && m + dz < miss) { miss = m + dz; spotted[0] = b[0]; spotted[1] = b[1]; spotted[2] = b[2]; } } return miss;
+  /* If you jump after `wait` seconds with vz upward, can you be where the bird is? Gives the way (a), the speed over the ground (v) and when (t), or null. */
+  function meet(o, p, wait, vz, k, far) {
+    const g = C.jump.gravity, T = (2 * vz) / g, jz = p.z + p.tall * 0.6, most = swift(p, p.ground ? p.charge : clamp((vz - C.jump.hop) / (C.jump.high - C.jump.hop), 0, 1)) * (far || 1); let best = null, bv = 9; for (let t = 0.1; t < T; t += 0.06) { const b = ahead(o, t + wait), dz = abs(b[2] - (jz + vz * t - 0.5 * g * t * t)) / (AIR.high * k); if (dz > 0.9) continue; const x = b[0] - p.x - (p.vx || 0) * wait, y = b[1] - p.y - (p.vy || 0) * wait, d = hypot(x, y), v = max(0, d - 12) / t, a = atan2(y, x); if (v > most || (d > 30 && abs(wrap(a - p.heading)) > AIR.turn)) continue; const m = dz + t * 0.3 + (v / most) * 0.3; if (m < bv) { bv = m; best = { a, v, t }; } } return best;
   }
-  /* The ring in the air. It sits where the way of a bird and your leap can meet. It is white first and closes in (soon goes to 0), so that you see it coming.
-   * Gold means: jump now, or let go now if you are holding. It stays with its bird, and the bird keeps its line while it is gold, so that the ring keeps its word.
-   * An owl in front of you that no leap can reach from here has a ring with why = 'high', which never turns gold: climb something first. */
-  function aim(s, p) {
-    if (p.form !== 'wolf' || p.eat || s.over || p.stun > 0 || !(p.state === 'free' || p.state === 'dodge')) return null; const old = s.ring, H = C.jump, cold = p.charge < 0.02, vz = cold ? H.hop : lerp(H.hop, H.high, p.charge), v = !cold && p.arc && p.arc.v !== undefined ? p.arc.v : p.speed, way = !cold && p.arc && p.arc.a !== undefined ? p.arc.a : p.heading, hx = cos(way), hy = sin(way), jz = p.z + p.tall * 0.6, wide = ((2 * vz) / H.gravity + 0.3) * (v + 260) + 40; let best = null, bv = 1e9, seen = 0, high = null, hv = 600; const big = jaws(p);
-    if (!p.ground) { const o = old && s.animals.find((q) => q.id === old.id); if (!o || !prize(o) || old.why) return null; o.steady = 0.2; const c = ahead(o, 0); return { x: c[0], y: c[1], z: c[2], r: old.r, ready: false, id: o.id, kind: o.kind, hold: old.hold, need: old.need, t: old.t, soon: 0, air: true }; } // off the ground there is nothing more to press
-    for (const o of s.animals) {
-      if (!prize(o) || abs(o.x - p.x) > 640 || abs(o.y - p.y) > 640 || o.z < p.z - 60 || o.z > p.z + 620) continue; if (++seen > 14) break; const same = old && old.id === o.id, near = hypot(o.x - p.x, o.y - p.y); let ok = 9, x = 0, y = 0, z = 0, need = p.charge, soon = 0, c = 1e9;
-      if (near < wide) for (const l of AIR.lead) { const m = meet(o, p, l, vz, v, hx, hy, jz, (same && old.ready ? 1.3 : 1) * big); if (m < ok) { ok = m; x = spotted[0]; y = spotted[1]; z = spotted[2]; } if (ok < 0.6) break; }
-      if (ok < 9) c = ok * 0.15; else for (let t = 0.35; t < 1.7; t += 0.15) { const b = ahead(o, t), up = b[2] - jz, far = hypot(b[0] - p.x, b[1] - p.y); if (up > (o.mode === 'fly' ? 335 : 312)) { if (o.kind === 'owl' && near < hv && (o.x - p.x) * hx + (o.y - p.y) * hy > near * 0.5) { hv = near; const q = ahead(o, 0); high = { x: q[0], y: q[1], z: q[2], r: AIR.reach * 0.8, ready: false, id: o.id, kind: o.kind, hold: false, need: 1, t: 0, soon: 0, why: 'high' }; } break; } need = up < 92 ? 0 : clamp((sqrt(2 * H.gravity * max(0, up - 30)) - H.hop) / (H.high - H.hop), 0.05, 1); const rise = need ? H.tap + H.charge * max(0, need - p.charge) + 0.45 : 0.28; if (far / 400 + rise > t + 0.1 && t < 1.5) continue; if (far / 400 + rise > 2.1) break; c = 0.3 + t + far / 900 + (need ? 0.5 : 0); soon = clamp(t - 0.28, 0.15, 1.2); x = b[0]; y = b[1]; z = b[2]; break; }
-      if (c > 1e8) continue; if (same) c -= cold ? 0.9 : 2; if (c < bv) { bv = c; best = { x, y, z, r: AIR.reach * big, ready: ok < 9, id: o.id, kind: o.kind, hold: ok < 9 ? !cold : need > 0, need, t: 0, soon }; }
-    }
-    if (!best) { const o = old && !old.why && s.animals.find((q) => q.id === old.id), l = old ? (old.lost || 0) + DT : 9; if (!o || !prize(o) || l > AIR.lost) return dim(s, high); const b = ahead(o, 0.4); return Object.assign({}, old, { x: b[0], y: b[1], z: b[2], ready: false, lost: l }); }
-    if (old && old.id === best.id && !old.why) { best.t = old.t + DT; best.soon = max(0, old.soon + clamp(best.soon - old.soon, -4 * DT, 1.5 * DT)); } else if (best.ready) best.soon = AIR.see; if (best.t < AIR.see) best.ready = false; if (best.ready) { best.soon = 0; const o = s.animals.find((q) => q.id === best.id); o.steady = 0.3; } return best;
+  /* s.ring is the mark on a bird: the one nearest to where you look, and it sits on the bird itself. White, and gold while a leap now would catch it (let go now, if you are holding).
+   * The bird keeps its line while it is gold, so that the mark keeps its word. why = 'high': no leap can reach it from here, climb something first. hold: only a held leap gets that high, need says how far. */
+  const swift = (p, k) => max(p.speed + AIR.push, k < 0.02 ? AIR.least : lerp(C.jump.ahead[0], C.jump.ahead[1], k) + AIR.push); // the fastest your legs can throw you at it
+  /* How far from the middle of your look a bird is, in radians. inp.look: yaw, pitch (up is positive), and the eye it looks from. Without it the wolf's nose counts. */
+  function aside(p, o, l) { const e = l && l.x !== undefined, dx = o.x - (e ? l.x : p.x), dy = o.y - (e ? l.y : p.y), a = abs(wrap(atan2(dy, dx) - (l ? l.yaw : p.heading))); return hypot(a, l ? abs(atan2(o.z + (o.tall || 10) * 0.4 - (e ? l.z : p.z + p.tall * 0.8), hypot(dx, dy)) - l.pitch) * 0.5 : 0); }
+  function aim(s, p, inp) {
+    if (p.form !== 'wolf' || p.eat || s.over || p.stun > 0 || !(p.state === 'free' || p.state === 'dodge')) return null; const old = s.ring, H = C.jump, look = inp && inp.look, big = jaws(p), held = p.charge >= 0.02, mark = (o, more) => { const c = ahead(o, 0); return Object.assign({ x: c[0], y: c[1], z: c[2], r: AIR.reach * big, ready: false, id: o.id, kind: o.kind, hold: false, need: 0, t: 0, soon: 0 }, more); };
+    const had = old && s.animals.find((q) => q.id === old.id && prize(q)); if (!p.ground) { if (!had || old.why) return null; had.steady = 0.2; return mark(had, { hold: old.hold, need: old.need, t: old.t, air: true, sure: old.sure }); } // off the ground there is nothing more to press
+    let o = null, bv = 9; for (const q of s.animals) { if (!prize(q) || abs(q.x - p.x) > 640 || abs(q.y - p.y) > 640 || q.z < p.z - 60 || q.z > p.z + 620) continue; const e = hypot(q.x - p.x, q.y - p.y); if (e > 70 && abs(wrap(atan2(q.y - p.y, q.x - p.x) - (look ? look.yaw : p.heading))) > AIR.wide) continue; const up = q.z - p.z - p.tall * 0.6, v = aside(p, q, look) + e * 0.0003 + (up > 312 ? 0.4 : 0) - (q === had ? AIR.keep : 0); if (v < bv && (q === had && s.frame % 15 || geo.sees(p.x, p.y, p.z + p.tall, q.x, q.y, q.z + 6))) { bv = v; o = q; } }
+    if (!o) { const l = old ? (old.lost || 0) + DT : 9; return had && l < AIR.lost && !old.why ? mark(had, { hold: old.hold, need: old.need, t: old.t, lost: l }) : null; }
+    const c = ahead(o, 0.45), up = c[2] - p.z - p.tall * 0.6; if (up > (o.mode === 'fly' ? 335 : 312)) return dim(s, mark(o, { need: 1, why: 'high' }));
+    const need = up < 92 ? 0 : clamp((sqrt(2 * H.gravity * max(0, up - 30)) - H.hop) / (H.high - H.hop), 0.05, 1), vz = held ? lerp(H.hop, H.high, p.charge) : H.hop, same = old && old.id === o.id && !old.why, gold = same && old.ready, can = (l) => meet(o, p, l, vz, big * (gold ? 1.3 : 1), gold ? 1.3 : 1), ok = gold ? AIR.lead.some(can) : AIR.lead.every(can); // it turns gold when a leap now and one a quarter of a second later would both do, and stays gold as long as any would
+    const m = mark(o, { hold: ok ? held : need > 0, need, t: same ? old.t + DT : 0, soon: ok ? 0 : AIR.see }); if (ok && m.t >= AIR.see) { m.ready = true; o.steady = 0.35; } return m;
+  }
+  /* You leapt while the mark was gold: the leap goes for that bird, as fast as it needs, but only if you were looking at it. In the air it still bends a little. */
+  function leap(s, p, inp) {
+    const m = s.ring, o = m && s.animals.find((q) => q.id === m.id && prize(q)); if (!o) return; if (m.air) { if (!m.sure) return; const x = o.x + cos(o.heading) * o.speed * 0.08 - p.x, y = o.y + sin(o.heading) * o.speed * 0.08 - p.y, d = hypot(x, y); if (d > 6 && d < 170) { const k = min(AIR.bend * DT, d * 4) / d; p.vx += x * k; p.vy += y * k; p.speed = hypot(p.vx, p.vy); p.launch = max(p.launch || 0, p.speed); p.heading = wrap(p.heading + clamp(wrap(atan2(y, x) - p.heading), -5 * DT, 5 * DT)); } return; }
+    if (!m.ready || !s.fx.some((f) => f.k === 'jump') || aside(p, o, inp && inp.look) > (p.leap && p.leap.kind === 'edge' ? 0.2 : AIR.sight)) return; const q = meet(o, p, 0, p.vz, jaws(p) * 1.4, 1.35); if (!q) return; p.vx = cos(q.a) * q.v; p.vy = sin(q.a) * q.v; p.speed = q.v; p.launch = max(p.launch || 0, q.v); p.heading = q.a; p.leap = null; o.steady = q.t + 0.1; m.sure = 1;
   }
   /* The ring of an owl that is too high: five seconds, then it leaves you alone for twenty, unless you hold for a leap all the same. */
   function dim(s, h) { const w = s.wild; if (!h) return null; if (w.dim === undefined || s.time > w.dim + 25) w.dim = s.time; return s.time < w.dim + 5 || s.player.charge > 0.1 ? h : null; }
-  /* Until you have caught a few, the card says what the ring is for. */
-  function teach(s) { const m = s.ring, on = s.tip && s.tip.hunt; if (m && !m.air && !m.why && s.hunt.total < AIR.learn && !(m.lost > 0)) { if (!s.tip || on) s.tip = { key: 'Space', text: m.hold ? 'hold, let go when the ring turns gold' : 'when the ring turns gold', act: 'jump', hunt: 1 }; } else if (on) s.tip = null; }
+  /* Until you have caught a few, the card says what the mark is for. */
+  function teach(s) { const m = s.ring, on = s.tip && s.tip.hunt; if (m && !m.air && !m.why && s.hunt.total < AIR.learn && !(m.lost > 0)) { if (!s.tip || on) s.tip = { key: 'Space', text: m.hold ? 'hold, let go when the mark turns gold' : 'when the mark turns gold', act: 'jump', hunt: 1 }; } else if (on) s.tip = null; }
 
   // ---- Groups ------------------------------------------------------------------------------
   const mates = []; const of = (s, f) => { mates.length = 0; for (const o of s.animals) if (o.grp === f.id && o.hp > 0 && o.mode !== 'gone') mates.push(o); return mates; };

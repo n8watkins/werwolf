@@ -181,11 +181,13 @@
 
   let chew = 0; // seconds since the meal began. A direction still held then counts for nothing for the first MEAL of them, so that running up to a body does not end the meal; after that it ends it, like one pressed anew
   const MEAL = 0.25;
+  /* Where the player looks: from the camera's eye, pitch up is positive. */
+  const looking = () => { const e = cam.eye, a = cam.at, x = a[0] - e[0], z = a[1] - e[1], y = a[2] - e[2], d = Math.hypot(x, y); return d > 1 ? { yaw: Math.atan2(y, x), pitch: Math.atan2(z, d), x: e[0], y: e[2], z: e[1] } : { yaw: cam.yaw, pitch: 0 }; };
   function input() {
     if (bot) return bot(s);
     let side = stick.dx + pad.x, ahead = -stick.dy - pad.y; for (const k of held) if (MOVE[k]) { side += MOVE[k][0]; ahead += MOVE[k][1]; }
     let [x, y] = cam.steer(side, ahead); const still = !side && !ahead, eat = !!s.player.eat; const push = Math.hypot(x, y); if (eat && chew < MEAL && !taps.dodge && !taps.jump) x = y = 0; else if (eat && push > 0.25 && push < 0.6) { x *= 0.6 / push; y *= 0.6 / push; } /* a stick pushed halfway means to go as well; a resting thumb does not */ chew = eat ? chew + sim.DT : 0; const h = (a, b) => held.has(a) || held.has(b);
-    return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run || pad.run, jump: h('Space') || hold.jump || pad.jump || taps.jump, use: h('KeyE') || hold.use || pad.use || taps.use, drop: h('KeyC') || hold.drop || pad.drop || taps.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge || (eat && taps.jump), change: taps.change, stance: taps.stance, howl: taps.howl, rush: taps.rush, claw: hold.claw || pad.claw, bite: hold.bite || pad.bite, aim: still ? cam.yaw : Math.atan2(y, x) };
+    return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run || pad.run, jump: h('Space') || hold.jump || pad.jump || taps.jump, use: h('KeyE') || hold.use || pad.use || taps.use, drop: h('KeyC') || hold.drop || pad.drop || taps.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge || (eat && taps.jump), change: taps.change, stance: taps.stance, howl: taps.howl, rush: taps.rush, claw: hold.claw || pad.claw, bite: hold.bite || pad.bite, aim: still ? cam.yaw : Math.atan2(y, x), look: looking() };
   }
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {
