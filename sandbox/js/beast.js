@@ -108,7 +108,7 @@ class BeastPose {
   // A: { x, z, yaw, speed, turn (rad/s), pose, freq, look: [yaw from the body, pitch, how much], shake, scrape, rub }. dt in seconds.
   // ground(x, z) is the height of the snow. Never keeps A.
   solve(A, dt, ground) {
-    const { size: z0, x, v } = this, cut = this.fresh; this.t += dt; this.fell.fill(0);
+    const { size: z0, x, v } = this, cut = this.fresh; this.t += A.still ? 0 : dt; this.fell.fill(0);
     this.want = POSES[A.pose] || POSES.stand;
     // Moving takes over from standing as it gets going, whatever it was told to look like.
     const sp = A.speed / sqrt(z0), run = smooth(2.4, 5.2, sp), going = sat(sp / 0.7) * (1 - this.want[K.held]);
@@ -137,7 +137,7 @@ class BeastPose {
     const ease = 1 - exp(-10 * dt); this.lie += (slope - this.lie) * ease;
     this.tilt += (atan2(side, 0.6 * z0) * 0.55 - this.tilt) * ease;
     this.lean += (clamp(A.turn || 0, -2, 2) * sat(sp / 6) * 0.10 - this.lean) * ease;
-    this.breath += dt * TAU * lerp(0.28, 1.5, this.puff) * (A.pose === 'sleep' ? 0.6 : 1); this.puff = max(0, this.puff - dt * 0.07); if (sp > 6) this.puff = min(1, this.puff + dt * 0.25);
+    this.breath += A.still ? 0 : dt * TAU * lerp(0.28, 1.5, this.puff) * (A.pose === 'sleep' ? 0.6 : 1); this.puff = max(0, this.puff - dt * 0.07); if (sp > 6) this.puff = min(1, this.puff + dt * 0.25);
     const air = sin(this.breath), step2 = going * (1 - run) * sin(TAU * 2 * ph), sway = going * (1 - run) * sin(TAU * (ph + 0.1));
 
     const O = this.origin, oy = gh; O[0] = A.x; O[1] = oy; O[2] = A.z;
