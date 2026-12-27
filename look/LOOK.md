@@ -59,10 +59,11 @@ Aim for a median of 28 to 40 and a 99th percentile above 160.
 |---|---|
 | 3 m | none |
 | 10 m | about 15 to 25% |
-| 25 m | about 40 to 55% |
+| 25 m | about 45 to 65% |
 | 80 m (church) | about 90%, a flat shape one step darker than the sky |
 
 Haze is thicker below 1.6 m.
+Down the lane, from about 7 m on and up to some 5 m high, it turns into a paler mist full of light (`PAL.mist`), so that the far end is lighter than the near one and people and roofs stand as dark shapes, layer behind layer.
 Each lamp has a soft ball of lit air round it about 1 m wide.
 
 ### Camera
@@ -73,7 +74,8 @@ Each lamp has a soft ball of lit air round it about 1 m wide.
 - On a wide screen he stands left of the middle and the lane runs away right of the middle. On an upright phone he is in the middle.
 - On all fours, close up, he should fill 55 to 65% of the picture height. The concept pictures go up to 85%.
 - An upright phone never sees less than 46 degrees across.
-- On an upright screen the horizon is at the middle, not 60% down, so that he is large and there is less sky.
+- On an upright screen the horizon is near the middle (55% down), not 60%, so that he is large and there is less sky.
+- The opening views are set by eye against the concept picture (`HERO` in `js/main.js`): the eye stays where the town was built for it and he is stood so that he covers what he covers there.
 - A side wall or the carriage pulls the eye nearer; he himself stops short of the carriage. A person between the eye and him, or right by the eye, is faded out.
 
 ### The wolf
@@ -113,13 +115,14 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 
 ## The five things that make the look, strongest first
 
-### 1. Wet cobbles that mirror the lamps
+### 1. Wet paving that mirrors the lamps
 
 - A real mirror: the scene is drawn a second time, upside down under the ground, into a half-size picture with mips.
-- The ground reads it at its own place on the screen, pushed by the stone's lean, blurred by roughness and smeared up and down the picture (`light.MIRROR`), which gives the long streaks under lanterns.
-- Cobbles are a baked picture: lean, height and a shade per stone. Joints are low, dark and full of water.
-- Puddles come from slow noise: flat, darker, nearly a perfect mirror, with rings where drops land.
-- Lamps and moon also put sharp GGX highlights on the stones.
+- The ground reads it at its own place on the screen, pushed by the stone's lean and drawn out far up and down the picture, narrow across. Warm light in it carries far; the dull sky hardly shows.
+- Each lamp also lays a streak of its own toward the viewer, narrow sideways and long along the sight line, torn by the lean of the stones.
+- The paving is a baked picture, 4.6 m to a tile: uneven courses of broad worn slabs and rounded stones, some cracked. Joints stay dark lines even under the water and break the streaks.
+- A film of water lies over all of it, in broad puddles and in a shallow gutter along the kerb and the left edge, with rings where drops land.
+- The moon gives small cold glints, and the sky a cold sheen on the crowns of stones, in the middle of the lane only. Between the lights it is mostly dark.
 
 ### 2. Few warm lights in a blue-black night
 
@@ -132,8 +135,9 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 ### 3. Air with depth
 
 - A full-picture pass reads depth: haze by distance and height in the colour of the sky behind, so each row of houses is paler than the one in front.
+- The same pass shuts in the light where things meet (from the depth picture, not on the low step) and softens the far distance and the very edge a little, as a lens does.
 - The same pass adds the lit air round each lamp by the closed formula for light scattered along the view ray.
-- Rain is streaks that fall round the camera and are lit by the lamps, so they show in a lamp's ball and vanish in the dark.
+- Rain is very many hair-thin, faint, cool, slanting lines: drops round the camera, and thin sheets of lines at 8, 14 and 24 m drawn in the haze pass, a little brighter before lamps and windows. Never thick, orange or short dashes.
 - Low steam or mist near the ground and from a chimney, a few soft sprites at most.
 
 ### 4. Crooked shapes against a lighter sky
@@ -172,7 +176,7 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 | Mirror, share of the size | 0.33 | 0.45 | 0.5 |
 | Lamps per picture | 8 | 12 | 16 |
 | Fur layers | 10 | 20 | 28 |
-| Rain drops | 1600 | 3500 | 6000 |
+| Rain drops | 4000 | 9000 | 16000 |
 | Bloom levels | 4 | 5 | 6 |
 | Time per picture | 33 ms | 16 ms | 16 ms |
 
@@ -198,9 +202,9 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | File | Owns |
 |---|---|
 | `js/gl.js` | context, programs, meshes, render targets, baking, matrices, lost context |
-| `js/light.js` | palette, moon, per-frame block, lamp picking, shadow, mirror lookup, haze, shared noise, the shading function |
+| `js/light.js` | palette, moon, per-frame block, lamp picking, shadow, haze, shared noise, the shading function |
 | `js/main.js` | camera, input, time, quality step, the passes |
-| `js/street.js` | the world: geometry, materials, wetness, windows, the tavern room, the people, the list of lamps, rain, sky, moon, far skyline, what one bumps into |
+| `js/street.js` | the world: geometry, materials, the paving, windows, the tavern room, the people, the list of lamps, rain, sky, moon, far skyline, what one bumps into |
 | `js/street_folk.js` | the people's shapes, written by `tools/street_bake.js`; loads before `js/street.js` |
 | `js/wolf.js` | the wolf: body, fur, cloth, pose, movement |
 | `index.html` | canvas, buttons, script order |
@@ -271,7 +275,7 @@ The wolf stands and breathes, turns his head, walks and runs on all fours and ri
 - Shadow pass: use a depth-only program (`LOOK.light.DEPTH_FS`). Never a program that reads `uShadow` while drawing into it.
 - No vertex program may read a shadow map: Windows cannot build it and the screen turns white.
 - First line of every solid fragment: `clipMirror(P)`.
-- The ground is not drawn into the mirror (`clipMirror` drops everything below 12 mm) and only the ground calls `mirrorAt` (`LOOK.light.MIRROR`), only when `uMoonDir.w < .5`.
+- The ground is not drawn into the mirror (`clipMirror` drops everything below 12 mm) and only the ground reads the mirror picture (`uReflect`, `GROUND_FS` in `js/street.js`), only when `uMoonDir.w < .5`.
 - Solid things return linear light with no haze: `shade(Surf)` does moon, shadow, sky, lamps and rim, and adds haze by itself in the mirror only.
 - For fur or anything with its own highlight, use `lampAt(i, P, L)`, `lampCount()`, `moonShadow(P, N)` and `uMoonDir`, `uMoonCol`, `uSkyAmb`, `uGndAmb`.
 - Glowing things write values above 1 (a lantern about 5 to 9): bloom does the rest.

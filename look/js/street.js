@@ -432,7 +432,7 @@
   }
   /* An iron lantern hung from a bracket on the wall. dir: +1 the wall is at +x of the lantern. */
   function lantern(x, y, z, dir, reach, strength) {
-    const h = 0.16, w = 0.105, wallX = x + dir * reach, I = C.iron, glow = [L.PAL.lamp[0] * 5.0, L.PAL.lamp[1] * 4.6, L.PAL.lamp[2] * 4.6];
+    const h = 0.16, w = 0.105, wallX = x + dir * reach, I = C.iron, glow = [L.PAL.lamp[0] * 5.0, L.PAL.lamp[1] * 3.9, L.PAL.lamp[2] * 2.8];
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rod([x + a * w * 0.75, y - h, z + b * w * 0.75], [x + a * w, y + h, z + b * w], 0.011, I, MAT.iron);
     for (const [yy, ww] of [[y - h, w * 0.75], [y + h, w]]) for (const a of [-1, 1]) { rod([x - ww, yy, z + a * ww], [x + ww, yy, z + a * ww], 0.014, I, MAT.iron); rod([x + a * ww, yy, z - ww], [x + a * ww, yy, z + ww], 0.014, I, MAT.iron); }
     lathe([x, y + h, z], [[w * 1.6, 0], [w * 0.9, 0.07], [w * 0.3, 0.1], [w * 0.34, 0.14], [0.001, 0.17]], 4, I, MAT.iron);
@@ -731,7 +731,7 @@
   }
   /* A tall pointed window: stone round it, a mullion, bars. glow 0 is a dark one. */
   function lancet(x, y, z, w, h, glow) {
-    const col = [L.PAL.window[0] * glow * 3.2, L.PAL.window[1] * glow * 3.2, L.PAL.window[2] * glow * 3.2], top = y + h + w * 1.7;
+    const col = [L.PAL.window[0] * glow * 2.4, L.PAL.window[1] * glow * 2.1, L.PAL.window[2] * glow * 1.9], top = y + h + w * 1.7;
     quad([x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z], col, MAT.glow);
     tri([x - w, y + h, z], [x + w, y + h, z], [x, top, z], col, MAT.glow, [0, 0], [1, 0], [0.5, 1], X0);
     rod([x, y, z + 0.04], [x, top - 0.25, z + 0.04], 0.055, C.iron, MAT.iron);
@@ -1057,7 +1057,9 @@
     lantern(2.1, 2.5, 6.4, 1, 1.0, 2.4);
     lamp(2.25, 1.25, 2.3, L.PAL.window, 1.1, 6, 0.06, 0.0); // a low window behind the viewer: the light along his flank
     // the open sky over the start of the lane: a thin cold light on whatever faces up there
-    lamp(0.4, 2.7, -0.6, L.PAL.moon, 3.2, 5, 0, 0.0);
+    lamp(0.4, 2.7, -0.6, L.PAL.moon, 4.6, 5, 0, 0.0);
+    lamp(0.55, 1.9, 1.5, L.lin('#948cb0'), 2.2, 4, 0, 0.0); // and a grey-violet of the same sky on the side of him that is looked at
+    lamp(1.15, 1.35, -0.75, L.PAL.window, 0.9, 3.4, 0.05, 0.0); // and the warm spill of the lane along his face and arm
     carriage(center(-27.5) + 2.0, -27.5, -0.32);
     // straw and grit along the walls
     for (let k = 0; k < 700; k++) { const zz = span(-22, 6), s = rnd() < 0.5 ? -1 : 1, x = center(zz) + (s > 0 ? span(1.5, 1.9) : -span(2.4, 3.3)), a = span(0, 6.28), l = span(0.03, 0.09); rod([x, 0.006, zz], [x + Math.cos(a) * l, 0.009, zz + Math.sin(a) * l], 0.0022, [0.05, 0.036, 0.018], MAT.cloth); }
@@ -1555,8 +1557,8 @@
       return vec2(clamp(h, 0., 1.), tone);
     }
     void main() {
-      float e = 1.5 / 1024.; vec2 c = paving(vUV);
-      float dx = paving(vUV + vec2(e, 0.)).x - paving(vUV - vec2(e, 0.)).x, dy = paving(vUV + vec2(0., e)).x - paving(vUV - vec2(0., e)).x;
+      float e = 3. / 1024.; vec2 c = paving(vUV); // the lean from one side only: the bake is three looks, not five
+      float dx = paving(vUV + vec2(e, 0.)).x - c.x, dy = paving(vUV + vec2(0., e)).x - c.x;
       o = vec4(clamp(.5 - vec2(dx, dy) * 1.9, 0., 1.), c);
     }`;
   const PLASTER = bakeOf(
@@ -1600,7 +1602,7 @@
       vec2 warp = vec2(fbm(p * .23 + wind), fbm(p * .23 + .41 + wind * 1.4)) - .5;
       float n = fbm(p * .15 + warp * .34 + wind);
       float torn = fbm(p * .52 + warp * .8 + wind * 2.6);
-      float cover = smoothstep(.44, .70, n + (torn - .5) * .65) * smoothstep(-.02, .14, d.y);
+      float cover = smoothstep(.39, .66, n + (torn - .5) * .75) * smoothstep(-.02, .14, d.y);
       float thick = smoothstep(.50, .78, n + (torn - .5) * .3);
       // the moon
       vec3 rx = normalize(cross(m, vec3(0., 1., 0.))), ry = cross(rx, m); vec2 md = vec2(dot(d - m, rx), dot(d - m, ry)) / .047; float r = length(md);
@@ -1621,9 +1623,9 @@
       c = mix(c * .72, moon * .72, disc);
       c += vec3(.19, .26, .36) * (exp(-max(r - 1., 0.) * 2.6) * .2 + exp(-max(r - 1., 0.) * .55) * .12 + pow(a, 30.) * .03) * (1. - disc) * step(0., dot(d, m));
       // clouds: dark bellies, edges lit where they pass near the moon
-      vec3 belly = uZenith.rgb * .55 + uHorizon.rgb * .08;
+      vec3 belly = uZenith.rgb * .45 + uHorizon.rgb * .05;
       float near_ = pow(a, 14.), edge = 1. - thick;
-      vec3 cloud = belly * (.7 + .6 * torn) + uMoonCol.rgb * (near_ * edge * .85 + edge * edge * .045 + .008);
+      vec3 cloud = belly * (.35 + 1.5 * torn * torn) + uMoonCol.rgb * (near_ * edge * .42 + edge * edge * .03 * torn + .003);
       c = mix(c, cloud, cover * mix(.93, .3, disc));
       // one long thin cloud drawn across the lower part of the moon
       float bx = md.x + uCam.w * .012, tear = texture(uNoise, vec2(bx * .11, md.y * .55) + .3).g;
@@ -1656,7 +1658,7 @@
       float glow = dot(lit, vec3(.33));
       // cool everywhere; before a lamp or a window brighter and only a little warmer
       vC = uHorizon.rgb * 2.2 + uMoonCol.rgb * .16 + mix(vec3(glow) * vec3(.92, .96, 1.08), lit, .22) * .8;
-      vA = (.05 + .12 * h.z * h.z) * smoothstep(.8, 3.0, d) * (1. - .45 * smoothstep(10., 19., d)) * uWet.y * step(0., v.y) * sqrt(thin / wide);
+      vA = (.045 + .10 * h.z * h.z) * smoothstep(.8, 3.0, d) * (1. - .45 * smoothstep(10., 19., d)) * uWet.y * step(0., v.y) * sqrt(thin / wide);
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const RAIN_FS = 'in float vA; in vec2 vK; in vec3 vC; out vec4 o; void main() { float a = vA * sin(3.14159 * vK.y) * (1. - abs(vK.x * 2. - 1.) * .6); o = vec4(vC * a, a * .12); }';
@@ -1686,7 +1688,7 @@
       float wide = .014 + .04 * ph, up = .03 * sin(3.14159 * min(ph * 1.3, 1.));
       vec3 v = p + across * (k.x - .5) * wide + vec3(0., k.y * up, 0.);
       vec3 lit = lampsOn(p + vec3(0., .1, 0.));
-      vC = uHorizon.rgb * 2.6 + uMoonCol.rgb * .3 + mix(vec3(dot(lit, vec3(.33))), lit, .5) * 1.4; vK = k; vA = .16 * (1. - ph) * uWet.y;
+      vC = uHorizon.rgb * 2.6 + uMoonCol.rgb * .3 + mix(vec3(dot(lit, vec3(.33))), lit, .5) * 1.4; vK = k; vA = .10 * (1. - ph) * uWet.y;
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const SPLASH_FS = `in float vA; in vec2 vK; in vec3 vC; out vec4 o;

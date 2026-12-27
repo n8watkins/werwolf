@@ -1,5 +1,5 @@
 /* Light and material code that the street, the wolf and the passes all need: the palette, the per-frame block,
- * the lamps, the moon's shadow, the wet mirror, the sky's base colour and a shared noise picture. See LOOK.md. */
+ * the lamps, the moon's shadow, the sky's base colour and a shared noise picture. See LOOK.md. */
 (function (root) {
   const LOOK = root.LOOK, { norm } = LOOK.gl.v;
   const LAMPS = 16;
@@ -102,17 +102,6 @@
       return c;
     }
   `;
-  /* The mirror under the wet ground. Only the scene pass may call it. uv is gl_FragCoord.xy * uRes.zw.
-   * Smeared up and down the picture, which is what draws a lantern out into a long streak. */
-  const MIRROR = `
-    uniform sampler2D uReflect;
-    vec3 mirrorAt(vec2 uv, vec3 N, float rough) {
-      uv += N.xz * vec2(.030, .055);
-      float lod = rough * 6., spread = .004 + rough * .11; vec3 c = vec3(0.); float w = 0.;
-      for (int i = -3; i <= 3; i++) { float k = 1. - abs(float(i)) * .23; c += textureLod(uReflect, uv + vec2(0., float(i) / 3. * spread), lod).rgb * k; w += k; }
-      return c / w;
-    }
-  `;
   /* For depth-only programs: the shadow pass. */
   const DEPTH_FS = 'void main() {}';
 
@@ -171,5 +160,5 @@
     gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, data);
   }
 
-  LOOK.light = { LAMPS, PAL, lin, FRAME, NOISE, SKY, SURFACE, MIRROR, DEPTH_FS, init, pick, upload, black: () => black, noise: () => noise };
+  LOOK.light = { LAMPS, PAL, lin, FRAME, NOISE, SKY, SURFACE, DEPTH_FS, init, pick, upload, black: () => black, noise: () => noise };
 })(window);

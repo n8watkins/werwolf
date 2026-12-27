@@ -12,7 +12,7 @@
   };
   const WET = 1.0, RAIN = 1.0;
   const VFOV = 46, HFOV_MIN = 46, VFOV_MAX = 74; // the lens: LOOK.md, "Camera"
-  const SHIFT = 0.2, SHIFT_TALL = 0.0; // how far below the middle the horizon lies: less on an upright screen, or half of it is sky
+  const SHIFT = 0.2, SHIFT_TALL = 0.1; // how far below the middle the horizon lies: less on an upright screen, or half of it is sky
 
   // ---- Passes -------------------------------------------------------------
   const FOG_FS = () => `${L.FRAME} ${L.NOISE} ${L.SKY}
@@ -65,7 +65,7 @@
       if (D > 8.) wet += sheet(round_, 8., .10);
       if (D > 14.) wet += sheet(round_, 14., .12) * .8;
       if (D > 24.) wet += sheet(round_, 24., .17) * .6;
-      c += (uHorizon.rgb * .55 + uMist.rgb * .2 + air * 1.6) * wet * .45 * uWet.y;
+      c += (uHorizon.rgb * .55 + uMist.rgb * .2 + air * 1.6) * wet * .36 * uWet.y;
       o = vec4(c, 1.);
     }`;
   const DOWN_FS = `uniform sampler2D uPic; uniform vec2 uTexel; uniform float uCut; in vec2 vUV; out vec4 o;
@@ -113,7 +113,7 @@
    * behind him. One set for a wide screen, one for an upright one. */
   const HERO = {
     wide: { wolf: { x: -0.55, z: 0.42, heading: 0.95 }, cam: { yaw: -0.14, pitch: 0, dist: 2.138, side: 0.719, lift: -0.13 } },
-    tall: { wolf: { x: -0.13, z: 0.35, heading: 0.95 }, cam: { yaw: -0.08, pitch: 0.06, dist: 2.45, side: 0, lift: -0.06 } },
+    tall: { wolf: { x: -0.13, z: 0.35, heading: 1.35 }, cam: { yaw: -0.08, pitch: 0.06, dist: 2.35, side: 0, lift: -0.06 } },
   };
   const FOLLOW = { pitch: 0.05, dist: 3.4, side: 0.8, lift: 0.12 }; // behind him while he is driven
 
