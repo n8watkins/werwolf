@@ -12,7 +12,7 @@
       turn: 11, turnRun: 2.7,              // radians a second at a walk or trot, and flat out
       side: 200, circle: 180, face: 300, notice: 420, // stepping sideways round a foe, how near he must be for that, from where a standing wolf turns to him, and from where he is watched
       stand: 4.5, bump: 0.7,               // how fast it gets up or down (1 = a second), and the speed kept after running somebody over
-      hp: [100, 130, 165, 215], scale: [1, 1.18, 1.36, 1.55], grow: [0, 2, 6, 14], // four sizes, by growth points: a person or a guard eaten is two
+      hp: [100, 130, 165, 215], grow: [0, 2, 6, 14], // four steps of strength (p.might), by growth points: a person or a guard eaten is two. He never gets any bigger
     },
     stamina: { max: 100, run: 11, burst: 4, runMan: 13, climb: 6, leap: 38, dodge: 18, chain: 8, back: 26, wait: 0.55, tired: 22 },
     jump: { gravity: 1000, hop: 330, high: 760, manHop: 235, manHigh: 330, charge: 0.75, tap: 0.13, air: 520,

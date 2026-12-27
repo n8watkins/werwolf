@@ -3,20 +3,20 @@
  * One minute is one hour: it starts at ten in the evening and ends at five. s.night.part says where you are in it:
  * 'quiet' (few guards), 'dark' (after midnight, many more), 'bells' (from the first bell, when everything counts double).
  * It rains on most nights, most of the night, and one hour of it is a storm; on the others that hour is fog. s.goals, s.tip, s.night.weather and s.score.title are there for the screen.
- * The bigger you are the faster you get hungry. Losing control costs points and the chain, and nothing done in a rage counts.
+ * The stronger you are the faster you get hungry. Losing control costs points and the chain, and nothing done in a rage counts.
  * A rage ends when its boss is dead and eaten, or when you have got yourself back (p.rage.hold, filled by dodging in time), or after RAGE.most seconds. WW.rageSays(s) is what the screen says meanwhile.
- * s.deed is what only the biggest wolf can do: pull down the great bell. s.tally is the diary of the night, WW.summary(s) the short of it. */
+ * s.deed is what only the strongest wolf can do: pull down the great bell. s.tally is the diary of the night, WW.summary(s) the short of it. */
 (function (root) {
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, wrap, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, ceil, round, PI } = Math, S0 = WW.sim, noise = S0.noise, H = C.hunger;
   const MIDNIGHT = 120, HOUR = 60, WATCH = 0.3, EXTRA = 10, DRY = 0.3, SOAK = 20, DRAIN = 60;   // when more guards come, how long the weather lasts, the share held back until then, how many more; the share of nights without rain, and the seconds until the ground is wet and dry again
   const LEVEL = [55, 74, 88], WARN = ['Your stomach growls. Eat something.', 'You are starving. Eat, or you will lose control.', 'It is waking up. Eat NOW.'];
-  const NEED = [1.65, 1.9, 2.1, 2.3], EASY = 45, CALM = 75;              // how much faster than C.hunger.rate it comes at each size, the first seconds, when it comes at half that, and how long nobody rings the alarm
+  const NEED = [1.65, 1.9, 2.1, 2.3], EASY = 45, CALM = 75;              // how much faster than C.hunger.rate it comes at each strength, the first seconds, when it comes at half that, and how long nobody rings the alarm
   const COST = { points: 0.2, hunger: 55, hp: [0.2, 0.45], heard: 1800 }; // a rage: the share of your points it takes, how hungry and how weak it leaves you, and how far off they hear it
   const FREED = { points: 0.5, hunger: 45, hp: 0.65 };                    // and when you got yourself back by dodging: the share of those points you get back, and how much less hungry and weak you are
   const WAKE = { stun: 0.2, stamina: 30, safe: 3, lull: 25 };             // right after it: a short daze, enough breath to run, seconds in which nothing can hurt you, and seconds in which hunger comes at half its speed
-  const BELL = { size: 3, secs: 1.6, points: 1500, high: 600, near: 210 };  // the great bell: who can, how long it takes, what it pays, and where you must stand
+  const BELL = { might: 3, secs: 1.6, points: 1500, high: 600, near: 210 };  // the great bell: who can, how long it takes, what it pays, and where you must stand
   const RAGE = { howl: 1.0, window: 0.35, miss: 0.5, floor: 0.55, most: 90, wild: 24, duck: 0.17, hit: 0.05, slip: 0.04, rash: 0.3 }; // most: no rage is longer than this, wild: and with nobody to fight no longer than this. duck, hit, slip: what a dodge in time gives you back of yourself, and what a blow and a wrong press take. rash: every wrong press in a row blocks the next one this much longer. How often it ducks a blow without your help: WW.BOSS[..].match.own
-  const GROWN = ['', 'You have grown: stronger, and hungrier.', 'You have grown. They fall at the sight of you.', 'You are enormous. Now you can pull down the great bell.'];
+  const GROWN = ['', 'You are stronger, and hungrier.', 'You are stronger still. They fall at the sight of you.', 'Nothing here is as strong as you. Now you can pull down the great bell.'];
 
 
   // ---- Everything that happens passes by here once, for the goals and the best moments ----
@@ -37,7 +37,7 @@
   // ---- Points ------------------------------------------------------------------------
   /* Worth more the faster they follow one another. Being hunted holds a chain together, and so does every blow on a guard or a boss. In a rage nothing counts. */
   WW.points = function (s, what, n, x, y, z, label) {
-    const q = s.score, p = s.player; if (p.rage) return; q.chain = q.chainT > 0 ? min(9, q.chain + 1) : 1; q.chainT = q.chainOf = C.points.chain + (p.size > 2 ? 2 : 0); q.best = max(q.best, q.chain); const late = s.mode === 'night' && s.night.bonus ? s.night.bonus : 1, got = round(n * (1 + (q.chain - 1) * 0.25) * late * (p.size > 2 ? 1.2 : 1) / 5) * 5;
+    const q = s.score, p = s.player; if (p.rage) return; q.chain = q.chainT > 0 ? min(9, q.chain + 1) : 1; q.chainT = q.chainOf = C.points.chain + (p.might > 2 ? 2 : 0); q.best = max(q.best, q.chain); const late = s.mode === 'night' && s.night.bonus ? s.night.bonus : 1, got = round(n * (1 + (q.chain - 1) * 0.25) * late * (p.might > 2 ? 1.2 : 1) / 5) * 5;
     q.points += got; q.counts[what] = (q.counts[what] || 0) + 1; emit(s, 'score', { what, n: got, chain: q.chain, late, x, y, z: z || 60, label });
     if (q.chain === 5 || q.chain === 9) { p.stamina = 100; p.tired = false; emit(s, 'chain', { n: q.chain, x, y, z: (z || 60) + 30 }); moment(s, 'A chain of ' + (q.chain === 9 ? 'nine' : 'five'), q.chain * 90); }
     if (what === 'goal' || s.mode !== 'night') return;
@@ -47,24 +47,24 @@
   /* The five best things you did, with the time they happened. */
   function moment(s, text, v) { const l = s.score.moments || (s.score.moments = []), same = l.find((m) => m.text === text); if (same) { if (same.v >= v) return; same.v = v; same.t = s.night.t; } else l.push({ t: s.night.t, text, v }); if (l.length > 5) { let k = 0; l.forEach((m, i) => { if (m.v < l[k].v) k = i; }); l.splice(k, 1); } l.sort((a, b) => a.t - b.t); }
 
-  // ---- Growing -------------------------------------------------------------------------
+  // ---- Getting stronger -------------------------------------------------------------------------
   WW.feed = function (s, what) {
-    const p = s.player, n = C.eat[what] || 10, G = C.wolf.grow; if (p.rage) return; if (s.tally) s.tally.meals[what] = (s.tally.meals[what] || 0) + 1; p.hunger = max(0, p.hunger - n); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; p.hp = min(WW.maxHp(p), p.hp + n * H.heal * (what === 'boss' ? 9 : WW.maxHp(p) / 100)); p.growth += what === 'boss' ? max(6, (G[p.size + 1] || 0) - p.growth) : n >= 40 ? 2 : n >= 14 ? 1 : 0.5;
-    let k = 0; for (let i = 0; i < G.length; i++) if (p.growth >= G[i]) k = i; if (k <= p.size) { const left = max(1, ceil(((G[p.size + 1] || 0) - p.growth) / 2)); if (n >= 40 && p.size + 1 < G.length) emit(s, 'fed', { left, text: (left === 1 ? 'One' : left) + ' more like that and you grow.' }); return; }
-    p.size = k; if (p.form === 'wolf') { p.r = C.wolf.r * C.wolf.scale[k]; p.tall = C.wolf.tall * C.wolf.scale[k]; } p.hp = WW.maxHp(p); p.stamina = 100; emit(s, 'grow', { size: k, text: GROWN[k], x: p.x, y: p.y, z: p.z + 60 }); moment(s, ['', 'Grew for the first time', 'Grew again', 'Grew as big as a horse'][k], 300 * k); deed(s);
+    const p = s.player, n = C.eat[what] || 10, G = C.wolf.grow; if (p.rage) return; if (s.tally) s.tally.meals[what] = (s.tally.meals[what] || 0) + 1; p.hunger = max(0, p.hunger - n); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; p.hp = min(WW.maxHp(p), p.hp + n * H.heal * (what === 'boss' ? 9 : WW.maxHp(p) / 100)); p.growth += what === 'boss' ? max(6, (G[p.might + 1] || 0) - p.growth) : n >= 40 ? 2 : n >= 14 ? 1 : 0.5;
+    let k = 0; for (let i = 0; i < G.length; i++) if (p.growth >= G[i]) k = i; if (k <= p.might) { const left = max(1, ceil(((G[p.might + 1] || 0) - p.growth) / 2)); if (n >= 40 && p.might + 1 < G.length) emit(s, 'fed', { left, text: (left === 1 ? 'One' : left) + ' more like that and you are stronger.' }); return; }
+    p.might = k; p.hp = WW.maxHp(p); p.stamina = 100; emit(s, 'grow', { might: k, text: GROWN[k], x: p.x, y: p.y, z: p.z + 60 }); moment(s, ['', 'Became stronger', 'Became stronger still', 'Became as strong as a horse'][k], 300 * k); deed(s);
     noise(s, p.x, p.y, 800, 'howl', 'player'); if (k > 1) for (const g of s.guards) if (g.hp > 0 && abs(g.x - p.x) + abs(g.y - p.y) < 420 && g.mode !== 'gone') { g.stagger = 1.8; g.mode = 'down'; g.t = 0; }
   };
 
-  /* Points of hunger a second, for the body you have now. */
-  WW.hungerRate = (p) => H.rate * NEED[min(p.size, NEED.length - 1)];
+  /* Points of hunger a second, for the strength you have now. */
+  WW.hungerRate = (p) => H.rate * NEED[min(p.might, NEED.length - 1)];
 
-  // ---- What only the biggest wolf can do ---------------------------------------------------
-  /* The great bell calls the watch together. Up on the church tower the biggest wolf can tear it down: after that nobody can call for help. */
-  function deed(s) { const p = s.player, T = p.size >= BELL.size && s.mode === 'night' && !s.deed && geo.world.parts.find((q) => q.kind === 'belltower'); if (T) s.deed = { id: 'bell', text: 'Pull down the great bell', x: T.x, y: T.y, z: T.top - 40, k: 0, done: false, bell: null }; }
+  // ---- What only the strongest wolf can do ---------------------------------------------------
+  /* The great bell calls the watch together. Up on the church tower the strongest wolf can tear it down: after that nobody can call for help. */
+  function deed(s) { const p = s.player, T = p.might >= BELL.might && s.mode === 'night' && !s.deed && geo.world.parts.find((q) => q.kind === 'belltower'); if (T) s.deed = { id: 'bell', text: 'Pull down the great bell', x: T.x, y: T.y, z: T.top - 40, k: 0, done: false, bell: null }; }
   function late(s, inp) {
     for (const b of s.bosses) if (b.away > 0) aside(s, b); const D = s.deed, p = s.player, w = s.watch; if (w && s.mode === 'night' && s.night.t < CALM) w.trouble = min(w.trouble, 45); if (!D || s.mode !== 'night') return; if (D.bell && D.bell.vz !== null) drop(s, D.bell);
     if (D.done) { if (w) { w.alarm = 0; w.waves = 0; w.trouble = min(w.trouble, 10); } return; }
-    if (p.rage || p.form !== 'wolf' || p.size < BELL.size || p.eat || p.z < BELL.high || hypot(p.x - D.x, p.y - D.y) > BELL.near) { D.k = max(0, D.k - DT); return; }
+    if (p.rage || p.form !== 'wolf' || p.might < BELL.might || p.eat || p.z < BELL.high || hypot(p.x - D.x, p.y - D.y) > BELL.near) { D.k = max(0, D.k - DT); return; }
     s.tip = { key: 'E', text: 'and hold: tear down the bell', act: 'bell' }; const was = D.k; D.k = inp.use ? D.k + DT / BELL.secs : max(0, D.k - DT); if (((was * 4) | 0) < ((D.k * 4) | 0)) emit(s, 'clang', { x: D.x, y: D.y, z: D.z, bell: true }); if (D.k < 1) return;
     let a = atan2(p.y - D.y, p.x - D.x); if (cos(a) > -0.2) a = sin(a) < 0 ? -1.9 : 1.9; // never on to the roof of the church
     D.k = 1; D.done = true; D.t = s.night.t; D.bell = { x: D.x + cos(a) * 150, y: D.y + sin(a) * 150, z: D.z, vx: cos(a) * 90, vy: sin(a) * 90, vz: 120, a }; s.tip = null;
@@ -125,7 +125,7 @@
     if (q.chainT > 0) { q.chainT = max(0, q.chainT - DT * (p.hunted || p.eat || p.rage ? 0.45 : 1)); if (q.chainT === 0) { if (q.chain > 2) emit(s, 'chainlost', { n: q.chain }); q.chain = 0; } }
     if (!s.night.part) start(s); s.night.t += DT; hours(s); if (s.night.t >= s.night.length) { finish(s, 'dawn'); return; } places(s, p); if (!p.rage) note(s, p, inp);
     if (p.woke > 0) { p.woke -= DT; p.safe = max(p.safe, p.woke); } p.lull = max(0, (p.lull || 0) - DT); // every step anew: a hop would cut the safe seconds short
-    if (p.size > 0 && p.wait <= 0 && !p.rage) p.stamina = min(100, p.stamina + 9 * DT);
+    if (p.might > 0 && p.wait <= 0 && !p.rage) p.stamina = min(100, p.stamina + 9 * DT);
     if (p.eat) { if (p.rage) { p.safe = max(p.safe, 0.1); inp.x = inp.y = 0; inp.dodge = false; } return; } // nobody dares to touch it over its kill
     if (!p.rage) { p.hunger = min(100, p.hunger + WW.hungerRate(p) * (s.night.t < EASY || p.lull > 0 ? 0.5 : 1) * DT); const l = LEVEL.filter((v) => p.hunger >= v).length; if (l > (p.hungry || 0)) emit(s, 'hungry', { level: l, text: WARN[l - 1] }); p.hungry = l; if (l > 1 && s.frame % (l > 2 ? 150 : 420) === 0) { emit(s, 'growl', { level: l, x: p.x, y: p.y, z: p.z + 50 }); if (l > 2) noise(s, p.x, p.y, 240, 'step', 'player'); } if (p.hunger >= H.rage && p.state !== 'change') begin(s); }
     if (p.rage) drive(s, inp);
@@ -144,7 +144,7 @@
     const boar = s.animals.find((o) => o.kind === 'boar' && !o.own && o.hp > 0 && hypot(o.x - p.x, o.y - p.y) < 70), n = O.by || (boar ? 'a boar' : ''), who = { bill: 'a guard with a bill', bow: 'a crossbow', crossbow: 'a crossbow bolt', captain: 'the captain of the watch', lantern: 'a lantern bearer' }[n] || (n ? the(n) : 'the night');
     O.how = O.why === 'dawn' ? (p.rage ? 'The sun came up and took the rage out of you.' : 'You were still alive when the sun came up.') : (p.rage ? 'You lost control, and ' + who + ' killed you.' : 'Killed by ' + who + ', ' + geo.placeName(p.x, p.y) + '.') + ' ' + hourName(O.at) + '.';
     let r = 0; RANK.forEach((l, i) => { if (q.points >= l[0]) r = i; }); q.rank = r; const of = (q.great || 0) > 1 ? 'of Kings and Beasts' : q.great ? 'with a Great Kill' : down(s) ? 'Who Silenced the Bell' : (q.high || 0) > 90 ? 'of the Rooftops' : (c.guard || 0) >= 6 ? 'of the Watch' : (q.escapes || 0) >= 4 ? 'Nobody Could Hold' : (c.bird || 0) + (c.owl || 0) >= 4 ? 'of the Air' : (c.deer || 0) + (c.boar || 0) + (c.hare || 0) + (c.squirrel || 0) >= 6 ? 'of the Wood' : (c.person || 0) >= 8 ? 'of Cheap Street' : (c.person || c.guard) ? 'of the Back Lanes' : 'Who Ate Nobody';
-    q.title = RANK[r][1] + ' ' + of; q.goals = (s.goals || []).filter((g) => g.done).length; q.size = p.size;
+    q.title = RANK[r][1] + ' ' + of; q.goals = (s.goals || []).filter((g) => g.done).length; q.might = p.might;
     q.lines = [['Goals', q.goals + ' of 3'], ['People', c.person || 0], ['Guards', c.guard || 0], ['Animals', ['cow', 'deer', 'boar', 'hare', 'bird', 'squirrel', 'owl', 'fox', 'crow', 'pigeon', 'duck', 'rat', 'cat', 'mouse'].reduce((v, k) => v + (c[k] || 0), 0)], ['Best hunt in the air', (s.hunt && s.hunt.best) || 0], ['Great kills', q.great || 0], ['Lost control', q.rages || 0], ['Got yourself back', q.freed || 0], ['Points it cost', q.paid || 0], ['Escapes', q.escapes || 0], ['Longest chain', q.best], ['Furthest over the roofs', round(q.up || 0) + ' m']];
   }
   const HOURS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'], hourName = (t) => { const h = (22 + t / 60) | 0, m = ((t % 60) / 15) | 0; return ['About ', 'A quarter past ', 'Half past ', 'A quarter to '][m] + HOURS[(m === 3 ? h + 1 : h) % 12]; };
@@ -154,13 +154,13 @@
   /* how: only when the night was left before its end. */
   WW.summary = function (s, how) {
     const q = s.score, O = s.over, T = s.tally || { first: {}, meals: {} }, p = s.player, D = s.deed, r = (v) => round(v || 0);
-    return { id: s.seed, secs: r(O ? O.at : s.night.t), of: s.night.length, end: how || (O ? (O.why === 'dawn' ? 'dawn' : 'killed') : 'left'), by: (O && O.by) || '', angry: !!p.rage, points: q.points, title: q.title || '', size: p.size + 1, goals: (s.goals || []).filter((g) => g.done).length, meals: Object.assign({}, T.meals), rages: q.rages || 0, freed: q.freed || 0, paid: q.paid || 0, great: q.great || 0, bell: D && D.done ? r(D.t) : null, all: r(T.all), roofs: r(T.roofs), wood: r(T.wood), seen: T.seen || 0, lost: T.lost || 0, chain: q.best || 0, kill: T.kill === undefined ? null : T.kill, first: Object.assign({}, T.first) };
+    return { id: s.seed, secs: r(O ? O.at : s.night.t), of: s.night.length, end: how || (O ? (O.why === 'dawn' ? 'dawn' : 'killed') : 'left'), by: (O && O.by) || '', angry: !!p.rage, points: q.points, title: q.title || '', might: p.might + 1, goals: (s.goals || []).filter((g) => g.done).length, meals: Object.assign({}, T.meals), rages: q.rages || 0, freed: q.freed || 0, paid: q.paid || 0, great: q.great || 0, bell: D && D.done ? r(D.t) : null, all: r(T.all), roofs: r(T.roofs), wood: r(T.wood), seen: T.seen || 0, lost: T.lost || 0, chain: q.best || 0, kill: T.kill === undefined ? null : T.kill, first: Object.assign({}, T.first) };
   };
   /* The same as text a person can read, newest night first. */
   WW.nightText = function (l) {
     const at = (t) => (t === null || t === undefined ? 'never' : ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0')), list = (o, f) => Object.keys(o || {}).map(f).join(', ') || 'nothing';
     return ['Werwolf, ' + l.length + (l.length === 1 ? ' night' : ' nights')].concat(l.slice().reverse().map((n) => [
-      (n.when || '') + '  ' + (n.end === 'dawn' ? 'Lasted until dawn' : n.end === 'killed' ? 'Killed by ' + (n.by || 'something') + ' after ' + at(n.secs) : 'Left after ' + at(n.secs)) + (n.angry ? ', out of control' : '') + '. ' + n.points + ' points, size ' + n.size + ' of 4, ' + n.goals + ' of 3 goals.' + (n.with ? ' Played with ' + n.with + '.' : ''),
+      (n.when || '') + '  ' + (n.end === 'dawn' ? 'Lasted until dawn' : n.end === 'killed' ? 'Killed by ' + (n.by || 'something') + ' after ' + at(n.secs) : 'Left after ' + at(n.secs)) + (n.angry ? ', out of control' : '') + '. ' + n.points + ' points, strength ' + (n.might || n.size) /* so it was called in older nights */ + ' of 4, ' + n.goals + ' of 3 goals.' + (n.with ? ' Played with ' + n.with + '.' : ''),
       '  Ate: ' + list(n.meals, (k) => n.meals[k] + ' ' + k) + '. First kill: ' + at(n.kill) + '. Longest chain: ' + n.chain + '.',
       '  Lost control ' + n.rages + ' times (' + n.paid + ' points gone), got back by dodging ' + (n.freed || 0) + ' times. Great kills: ' + n.great + '. Bell down: ' + at(n.bell) + '.',
       '  Went ' + n.all + ' m, ' + n.roofs + ' m over roofs, ' + n.wood + ' m in the wood. Seen ' + n.seen + ' times, got away ' + n.lost + ' times.',

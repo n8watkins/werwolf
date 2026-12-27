@@ -49,7 +49,7 @@ test('the map of dark corners is made once when the world comes, and again when 
 });
 
 // ---- The light (js/mood.js) ------------------------------------------------------------
-const state = (mode, more) => Object.assign({ mode, time: 10, player: { x: 8000, y: 6000, z: 0, px: 8000, py: 6000, pz: 0, form: 'man', size: 0 }, people: [], guards: [], bosses: [], animals: [], strays: [], night: mode === 'night' ? { t: 150, length: 420, weather: { kind: 'fog', k: 0, flash: 0 } } : undefined }, more), copy = (o) => JSON.parse(JSON.stringify(o));
+const state = (mode, more) => Object.assign({ mode, time: 10, player: { x: 8000, y: 6000, z: 0, px: 8000, py: 6000, pz: 0, form: 'man', might: 0 }, people: [], guards: [], bosses: [], animals: [], strays: [], night: mode === 'night' ? { t: 150, length: 420, weather: { kind: 'fog', k: 0, flash: 0 } } : undefined }, more), copy = (o) => JSON.parse(JSON.stringify(o));
 /* Seconds go by, a tenth at a time. */
 const pass = (s, seconds, each) => { let L; for (let i = 0; i < Math.round(seconds * 10); i++) { s.time += 0.1; L = WW.moodOf(s); if (each) each(L); } return L; };
 
@@ -93,8 +93,8 @@ test('the spot stays on the floor and pales as somebody is lifted, thrown or tak
   for (const mode of ['fly', 'up', 'land', 'idle']) assert.equal(spot(8300, 0, { mode }).z, 0, mode); assert.equal(spot(8000, 200).z, 200, 'on a roof it lies on the roof'); assert.equal(spot(8000, 230).z, 200, 'and a leap from there is over the roof');
 });
 
-test('your own spot is as wide as you are: the man, the wolf, the grown wolf, and smoothly from one to the other', () => {
-  const mine = (more) => { const s = state('day'); Object.assign(s.player, more); return copy(WW.moodOf(s).feet)[0]; }, man = mine(), wolf = mine({ form: 'wolf' }), big = mine({ form: 'wolf', size: WW.CONFIG.wolf.scale.length - 1 });
-  assert.ok(wolf.r > man.r * 1.4 && big.r > wolf.r * 1.4, [man.r, wolf.r, big.r].join(' ')); let last = man.r; for (let k = 0; k <= 1.001; k += 0.05) { const r = mine({ state: 'change', form: 'wolf', change: k }).r; assert.ok(Math.abs(r - last) < 1.5, k + ': ' + last + ' to ' + r); last = r; }
+test('your own spot is as wide as you are: the man, the wolf, no wider for the strongest wolf, and smoothly from one to the other', () => {
+  const mine = (more) => { const s = state('day'); Object.assign(s.player, more); return copy(WW.moodOf(s).feet)[0]; }, man = mine(), wolf = mine({ form: 'wolf' }), strong = mine({ form: 'wolf', might: WW.CONFIG.wolf.hp.length - 1 });
+  assert.ok(wolf.r > man.r * 1.4, [man.r, wolf.r].join(' ')); assert.deepEqual(strong, wolf); let last = man.r; for (let k = 0; k <= 1.001; k += 0.05) { const r = mine({ state: 'change', form: 'wolf', change: k }).r; assert.ok(Math.abs(r - last) < 1.5, k + ': ' + last + ' to ' + r); last = r; }
   assert.equal(mine({ form: 'wolf', x: 8300, px: 8300, z: 90, pz: 90 }), undefined, 'none in the middle of a high leap');
 });

@@ -131,7 +131,7 @@
   function openKeys() { if (sub) return; from = !panelOpen() ? 'play' : 'panel'; if (from === 'play') setPaused(true); sub = 'keys'; }
   function closeKeys() { sub = ''; if (from === 'play' && paused) { paused = false; acc = 0; capture(); } }
   /* Day and night at any moment, with you where you are. */
-  function swap() { if (panelOpen() || s.player.rage) return; diary('left'); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); n.player = Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading, size: p.size, growth: p.growth }); WW.become(n, p.form); s = n; view.fresh(true); }
+  function swap() { if (panelOpen() || s.player.rage) return; diary('left'); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); n.player = Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading, might: p.might, growth: p.growth }); WW.become(n, p.form); s = n; view.fresh(true); }
   for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights'))) return; advance(b ? b.dataset.start : undefined); });
   document.addEventListener('touchstart', () => { useTouch(); }, { passive: true, once: true });
   for (const [id, f] of [['change', () => { taps.change = true; }], ['swap', swap]]) { $(id).addEventListener('mousedown', (e) => e.preventDefault()); $(id).addEventListener('click', (e) => { e.stopPropagation(); audio.start(); f(); e.currentTarget.blur(); }); }
@@ -213,7 +213,7 @@
   }
 
   // ---- Debug: ?debug or Shift+F9 ------------------------------------------------
-  function drawDebug() { const el = $('debug'); if (el.hidden === debug) el.hidden = !debug; if (!debug) return; const p = s.player, c = view.G.counts; el.textContent = [`${view.fps.toFixed(0)} fps at ${(view.scale * 100).toFixed(0)}%   ${(c.mesh / 1000).toFixed(0)}k fixed, ${c.caps} near, ${c.low} far, ${c.boxes} boxes`, `at ${p.x | 0}, ${p.y | 0}, ${p.z | 0} up   ${p.state}${p.ground ? '' : ' in the air'}   speed ${p.speed.toFixed(0)}`, `growth ${p.growth}, size ${p.size + 1}   ${view.device}, teaching ${view.teach.now || 'nothing'}`, geo.placeName(p.x, p.y)].join('\n'); }
+  function drawDebug() { const el = $('debug'); if (el.hidden === debug) el.hidden = !debug; if (!debug) return; const p = s.player, c = view.G.counts; el.textContent = [`${view.fps.toFixed(0)} fps at ${(view.scale * 100).toFixed(0)}%   ${(c.mesh / 1000).toFixed(0)}k fixed, ${c.caps} near, ${c.low} far, ${c.boxes} boxes`, `at ${p.x | 0}, ${p.y | 0}, ${p.z | 0} up   ${p.state}${p.ground ? '' : ' in the air'}   speed ${p.speed.toFixed(0)}`, `growth ${p.growth}, strength ${p.might + 1}   ${view.device}, teaching ${view.teach.now || 'nothing'}`, geo.placeName(p.x, p.y)].join('\n'); }
 
   // ---- When the page is updated while you play, the game waits where it was ------
   const hot = window.claude && window.claude.hot;

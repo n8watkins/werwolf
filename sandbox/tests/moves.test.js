@@ -1,7 +1,7 @@
 const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'sim', 'night', 'body', 'fight', 'moves']) require('../js/' + f + '.js'); const WW = globalThis.WW, { geo, sim } = WW, M = WW.MOVES, { hypot } = Math;
 /* Bare ground, and dummies that only stand: the watch is not loaded, so nobody moves or strikes by himself. */
 WW.GUARD = { bill: { block: 0, wear: 40 }, captain: { block: 1, wear: 26 } };
-const flat = (parts, size) => { const w = WW.newWorld(1); w.parts = (parts || []).map(geo.part); w.spots.start = { x: 2000, y: 2000, a: 0 }; geo.use(w); const s = sim.newGame(1, { form: 'wolf' }), p = s.player; if (size) { p.size = size; WW.become(s, 'wolf'); p.hp = WW.maxHp(p); } p.hunger = 0; return s; };
+const flat = (parts, might) => { const w = WW.newWorld(1); w.parts = (parts || []).map(geo.part); w.spots.start = { x: 2000, y: 2000, a: 0 }; geo.use(w); const s = sim.newGame(1, { form: 'wolf' }), p = s.player; if (might) { p.might = might; p.hp = WW.maxHp(p); } p.hunger = 0; return s; };
 let id = 100;
 const body = (group, kind, x, y, r, hp, more) => Object.assign({ id: ++id, group, kind, x, y, z: 0, px: x, py: y, pz: 0, r, tall: 60, heading: Math.PI, hp, max: hp, mode: 'walk', t: 0, speed: 0 }, more);
 const guard = (s, dx, dy, more) => { const g = body('guard', 'bill', 2000 + dx, 2000 + (dy || 0), 11, 500, Object.assign({ mode: 'chase', aware: 100, wind: 0, rest: 0, open: 0, wear: 0, stagger: 0 }, more)); s.guards.push(g); return g; };
@@ -149,7 +149,7 @@ test('click, click, hop aside, click: reap goes round and rakes from behind', ()
 test('click, click, Space: uproot rips him up and slams him down', () => {
   const s = two((() => { const s = flat(undefined, 2); guard(s, 55); return s; })()), p = s.player, g = s.guards[0]; g.hp = g.max = 900; p.fury = 80; assert.deepEqual(p.known, ['shred', 'reap', 'uproot']); s.log = []; let high = 0, mine = 0; run(s, 2, (i) => { high = Math.max(high, g.z); mine = Math.max(mine, p.z); return { jump: i < 6 }; }); assert.ok(s.seen.has('uproot')); const l = hits(s, g).filter((f) => f.atk === 'uproot'); assert.equal(l.length, 2); for (const f of l) inTime(f, 'uproot'); assert.ok(high > 50 && mine > 50, 'up ' + high + ' ' + mine); assert.equal(g.z, 0); assert.equal(p.z, 0); assert.equal(p.charge, 0, 'no jump of his own'); assert.equal(p.fury, 80 - M.uproot.cost); done(s, 'uproot');
 });
-test('a small wolf has not learned reap or uproot', () => {
+test('a weak wolf has not learned reap or uproot', () => {
   const s = two((() => { const s = flat(); guard(s, 55); return s; })()), p = s.player; p.fury = 100; run(s, 1, (i) => ({ jump: i < 6 })); assert.ok(!s.seen.has('uproot'), 'he only jumps'); assert.equal(p.fury, 100);
 });
 test('being hit breaks a combo', () => {
@@ -216,8 +216,8 @@ test('holding E takes him by the leg after a fifth of a second, dead or alive, p
   }
   const s = flat(), o = body('animal', 'hare', 2040, 2000, 6, 5, { hp: 0, mode: 'dead' }); s.animals.push(o); run(s, 0.3, { use: true }); assert.ok(s.player.eat && !s.player.drag, 'a mouthful is eaten, not dragged');
 });
-test('a grown wolf reaches somebody crawling as far from his jaws as a small one does', () => {
-  for (let size = 0; size < 4; size++) for (const [more, want] of [[52, true], [72, false]]) { const s = flat(undefined, size), p = s.player; lying(s, p.r + more, 0, { hp: 1, mode: 'crawl' }); run(s, 1 / 60, { use: true }); assert.equal(!!p.eat, want, 'size ' + size + ', ' + more + ' from his flank'); }
+test('he reaches somebody crawling when he is near his flank and not from further off', () => {
+  for (const [more, want] of [[52, true], [72, false]]) { const s = flat(), p = s.player; lying(s, p.r + more, 0, { hp: 1, mode: 'crawl' }); run(s, 1 / 60, { use: true }); assert.equal(!!p.eat, want, more + ' from his flank'); }
 });
 test('while it is not clear yet whether he eats or drags he does not climb onto him, and a tap goes on to the meal', () => {
   for (const dx of [50, 34]) { const s = flat(), p = s.player, o = lying(s, dx); let near = 1e9; run(s, 0.18, () => { near = Math.min(near, between(o, p)); return { use: true }; }); assert.ok(near >= Math.min(dx, p.r + 32), 'came as near as ' + near + ' from ' + dx); run(s, 0.2, { use: true }); assert.ok(p.drag, 'has the leg'); }
@@ -278,8 +278,8 @@ test('close beside a hiding place he swings round with the leg in his jaws and s
   const s = flat(), o = lying(s, 45); geo.world.hides.push({ x: 1880, y: 2000, r: 50, kind: 'hay' }); run(s, 0.4, { use: true }); for (let i = 0; i < 300 && s.tip.text !== 'Let go to hide him'; i++) run(s, 1 / 60, { use: true, x: -1, y: 0 }); run(s, 1, (i) => ({ use: true, dodge: i === 0, x: 0, y: 1 })); assert.ok(!o.stash && !s.player.drag);
   const t = flat([{ x: 1950, y: 2000, hw: 4, hd: 300, top: 300 }]), q = lying(t, -36); geo.world.hides.push({ x: 1880, y: 2000, r: 60, kind: 'bush' }); run(t, 0.4, { use: true }); assert.ok(t.player.drag); run(t, 0.5, {}); assert.ok(!q.stash, 'not through a wall');
 });
-test('backing right up against the hay is near enough at every size, and the hint says so before', () => {
-  for (const size of [0, 1, 2, 3]) for (const y of [0, 25]) { const s = flat([{ x: 1800, y: 2000, hw: 46, hd: 46, top: 44 }], size), p = s.player, o = lying(s, 55); geo.world.hides.push({ x: 1800, y: 2000 + y, r: 60, kind: 'hay' }); run(s, 0.4, { use: true }); assert.ok(p.drag); assert.equal(s.tip.text, 'Hide him in the hay'); let still = 0; for (let i = 0; i < 400 && still < 5; i++) { run(s, 1 / 60, { use: true, x: -1, y: 0 }); still = p.x === p.px ? still + 1 : 0; } assert.equal(still, 5, 'stopped by it'); assert.equal(s.tip.text, 'Let go to hide him', 'size ' + size); run(s, 1.2, {}); assert.equal(o.stash, 1); assert.ok(hypot(o.x - 1800, o.y - 2000 - y) < 20 && s.far <= 800 / 60 + 0.01); }
+test('backing right up against the hay is near enough, and the hint says so before', () => {
+  for (const y of [0, 25]) { const s = flat([{ x: 1800, y: 2000, hw: 46, hd: 46, top: 44 }]), p = s.player, o = lying(s, 55); geo.world.hides.push({ x: 1800, y: 2000 + y, r: 60, kind: 'hay' }); run(s, 0.4, { use: true }); assert.ok(p.drag); assert.equal(s.tip.text, 'Hide him in the hay'); let still = 0; for (let i = 0; i < 400 && still < 5; i++) { run(s, 1 / 60, { use: true, x: -1, y: 0 }); still = p.x === p.px ? still + 1 : 0; } assert.equal(still, 5, 'stopped by it'); assert.equal(s.tip.text, 'Let go to hide him'); run(s, 1.2, {}); assert.equal(o.stash, 1); assert.ok(hypot(o.x - 1800, o.y - 2000 - y) < 20 && s.far <= 800 / 60 + 0.01); }
 });
 test('the dead are not cleared away out of his jaws', () => { const s = flat(), o = lying(s, 45, 0, { t: 78 }); drags(s, o, 5, { x: 1, y: 0 }); assert.ok(s.player.drag && o.t < 25, 'dead for ' + o.t); });
 test('dragging leaves small faint marks now and then, and no more', () => { const s = flat(), o = lying(s, 45); drags(s, o, 5, { x: 1, y: 0 }); const n = s.stains.length, d = s.player.drag.gone; assert.ok(n >= 3 && n <= d / 40, n + ' marks over ' + d); for (const m of s.stains) assert.ok(m.r <= 6 && m.a < 0.5 && m.t <= 30); });

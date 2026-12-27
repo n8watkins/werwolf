@@ -3,21 +3,21 @@
 (function (root) {
   const WW = (root.WW = root.WW || {}), C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, dist } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, exp } = Math;
   WW.mod = WW.mod || {};
-  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals'], VERSION = 13;
+  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals'], VERSION = 14;
   const emit = (s, k, o) => { s.fx.push(Object.assign({ k }, o)); };
 
   function newGame(seed, opt) {
     const o = opt || {}, W = geo.world, S = W.spots.start, s = {
       v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length }, over: null, fx: [], noises: [], routes: 0,
       score: { points: 0, chain: 0, chainT: 0, best: 0, counts: {}, lost: 0 }, people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
-      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: C.hunger.start, growth: 0, size: 0, rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
+      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: C.hunger.start, growth: 0, might: 0, rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
     for (const k of ORDER) if (WW.mod[k] && WW.mod[k].init) WW.mod[k].init(s); return s;
   }
   /* Changing keeps the share of health you had: a wounded wolf is a wounded man. */
-  WW.become = (s, form) => { const p = s.player, w = form === 'wolf', part = p.form0 ? min(1, p.hp / WW.maxHp(p)) : 1; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r * C.wolf.scale[p.size] : C.man.r; p.tall = w ? C.wolf.tall * C.wolf.scale[p.size] : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : max(1, m * part); p.form0 = form; };
-  WW.maxHp = (p) => (p.form === 'wolf' ? C.wolf.hp[p.size] : C.man.hp);
+  WW.become = (s, form) => { const p = s.player, w = form === 'wolf', part = p.form0 ? min(1, p.hp / WW.maxHp(p)) : 1; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r : C.man.r; p.tall = w ? C.wolf.tall : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : max(1, m * part); p.form0 = form; };
+  WW.maxHp = (p) => (p.form === 'wolf' ? C.wolf.hp[p.might] : C.man.hp);
 
   /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use, resist (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
   function step(s, inp) {
@@ -38,7 +38,7 @@
     if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low ? 30 : 58))) return 0; return clamp(1.15 - d / range, 0.12, 1) * (off > half * 0.6 ? 0.6 : 1);
   }
 
-  /* Is he running? The wolf's ordinary trot is faster than a man's hurry and does not count, however big he has grown; a sprint and a leap do. */
+  /* Is he running? The wolf's ordinary trot is faster than a man's hurry and does not count; a sprint and a leap do. */
   WW.running = (p) => p.speed > (p.form === 'wolf' ? 290 : 230);
 
   // ---- Walking for everybody who is not you ------------------------------------

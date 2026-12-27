@@ -18,7 +18,7 @@ function run(sc, secs, o) {
 /* The furthest any part goes between two pictures. The rules alone move him 13 a step when the jaws close, and hands and feet are flung further than the body: they count for 0.8. */
 const jump = (fr) => { let w = 0; for (let i = 1; i < fr.length; i++) for (const k of KEEP) w = max(w, far(at(fr[i].l, k, 1), at(fr[i - 1].l, k, 1)) * (/ribs|pelvis/.test(k) ? 1 : 0.8)); return w; };
 const low = (f) => min(...f.l.slice(0, P.I.toeR + 1).map((c) => min(c[1], c[4]))), high = (f) => max(...f.l.map((c) => max(c[1], c[4]))), beats = (fr, b) => fr.filter((f) => f.beat === b);
-const cases = { 'facing away': { a: 0 }, 'facing the wolf': { a: 3.1 }, 'from the side': { a: 1.6 }, 'a grown wolf': { a: 0.4, size: 2 }, 'a woman in a long skirt': { a: 2.5, kind: 'wife', look: 77 }, 'a monk': { a: 0, kind: 'monk', look: 5 } };
+const cases = { 'facing away': { a: 0 }, 'facing the wolf': { a: 3.1 }, 'from the side': { a: 1.6 }, 'half turned away': { a: 0.4 }, 'a woman in a long skirt': { a: 2.5, kind: 'wife', look: 77 }, 'a monk': { a: 0, kind: 'monk', look: 5 } };
 
 for (const [group, name, opt] of [...Object.keys(cases).map((k) => ['person', k, cases[k]]), ['guard', 'a guard who never saw him', { a: 0, kind: 'bill' }]]) test('chomped: ' + (group === 'guard' ? '' : 'a person, ') + name, () => {
   const sc = scene(group, opt), fr = run(sc, after(1.8)), clamp = beats(fr, 'clamp'), shake = beats(fr, 'shake'), rip = beats(fr, 'rip'), end = fr[fr.length - 1]; assert.ok(clamp.length > 20 && shake.length > 20 && rip.length > 15, 'three beats'); assert.strictEqual(end.hp, 0);
@@ -36,7 +36,7 @@ for (const [group, name, opt] of [...Object.keys(cases).map((k) => ['person', k,
 test('the same chomp at 30 and at 144 pictures a second', () => { for (const fps of [30, 144]) { const fr = run(scene('person', { a: 0 }), after(1.6), { fps }), end = fr[fr.length - 1], w = jump(fr) * fps; assert.ok(w < 1250, fps + ': ' + w); assert.ok(high(end) < 26 && min(...fr.map(low)) > 0); } });
 
 /* The bite button held: the shaking goes on. The limits are those of the short one. */
-for (const [name, opt] of [['a person', { a: 0 }], ['a person from the side', { a: 1.6 }], ['a person, a grown wolf', { a: 0.4, size: 2 }], ['a person, the biggest wolf', { a: 3.1, size: 3 }]]) test('shaken for longer, whip after whip: ' + name, () => {
+for (const [name, opt] of [['a person', { a: 0 }], ['a person from the side', { a: 1.6 }], ['a person half turned away', { a: 0.4 }], ['a person facing the wolf', { a: 3.1 }]]) test('shaken for longer, whip after whip: ' + name, () => {
   const sc = scene('person', opt), fr = run(sc, after(1.8), { long: 3.4 }), shake = beats(fr, 'shake'), end = fr[fr.length - 1], side = (f) => -sin(sc.p.heading) * (at(f.l, 'ribs', 1)[0] - f.x) + cos(sc.p.heading) * (at(f.l, 'ribs', 1)[2] - f.y); assert.strictEqual(end.hp, 0);
   let n = 0, last = 0; for (const f of shake) { const v = side(f); if (abs(v) > 6 && Math.sign(v) !== last) { last = Math.sign(v); n++; } } assert.ok(n >= (shake.length / 60 / 0.17) * 0.8, `his chest goes over ${n} times in ${(shake.length / 60).toFixed(2)} s`);
   assert.ok(jump(fr) < 16.5, 'nothing jumps: ' + jump(fr)); assert.ok(min(...fr.map(low)) > 0, 'nothing goes into the ground: ' + min(...fr.map(low))); assert.ok(high(end) < 26, 'flat: ' + high(end)); assert.strictEqual(jump(fr.slice(-30)), 0, 'and does not stir');
@@ -84,11 +84,11 @@ test('killed while it runs, a deer falls and slides; one that was dead before yo
   const d = scene('animal', { kind: 'cow', a: 0.6, r: 18, dist: 200 }); d.o.hp = 0; d.o.mode = 'dead'; const l = run(d, 0.5, { bite: -1 }); assert.ok(top4(l[0]) < 34, 'lying from the first picture: ' + top4(l[0])); assert.strictEqual(quick(l), 0);
 });
 
-/* How far the drawn jaws are from the outside of his drawn chest, below nought is into it, counted in the wolf's own size: from a tenth of a second after the grip until he is thrown up.
+/* How far the drawn jaws are from the outside of his drawn chest, below nought is into it: from a tenth of a second after the grip until he is thrown up.
  * It stands last on purpose: whether the hare further up hangs low enough depends on the moment of the wolf's breath at which its test begins, and so on what was played before it. */
-test('the jaws close on him in the first grip and stay on him through the shake, at every size', () => { for (const what of ['person', 'guard']) for (const size of [0, 1, 2, 3]) {
-  const sc = scene(what, { a: 0, size }), { s, p, o } = sc, k = WW.CONFIG.wolf.scale[size], L = { clamp: [], shake: [] }; F.reset(); let n = 0;
+test('the jaws close on him in the first grip and stay on him through the shake', () => { for (const what of ['person', 'guard']) {
+  const sc = scene(what, { a: 0 }), { s, p, o } = sc, L = { clamp: [], shake: [] }; F.reset(); let n = 0;
   for (let i = 0; i < 400 && !(n && !(p.attack && p.attack.chomp)); i++) { sim.step(s, { heavy: i === 12 }); const beat = p.attack && p.attack.chomp ? p.attack.beat : ''; G.clear(); G.low = false; F[o.group](s, o, { x: o.x, y: o.y, z: o.z || 0 }, 1 / 60, false, 0, []); const c = G.list[P.I.ribs].slice(0, 8); F.player(s, { x: p.x, y: p.y, z: p.z }, 1 / 60, 0); if (!beat || ++n < 7 || !L[beat]) continue;
-    const m = F.beast.mouth, d = [0, 1, 2].map((j) => c[3 + j] - c[j]), u = max(0, min(1, d.reduce((q, v, j) => q + v * (m[j] - c[j]), 0) / d.reduce((q, v) => q + v * v, 0))); L[beat].push((far(m, d.map((v, j) => c[j] + v * u)) - max(c[6], c[7])) / k); }
-  for (const beat in L) { const q = L[beat], mean = q.reduce((a, b) => a + b) / q.length, most = max(...q); if (process.env.SAY) console.log(`# ${what}, size ${size}, ${beat}: jaws off his chest ${mean.toFixed(1)}, at most ${most.toFixed(1)}`); assert.ok(q.length > 8, beat); assert.ok(mean < 0.5 && most < (beat === 'clamp' ? 2 : 5), `${what}, size ${size}, ${beat}: ${mean.toFixed(1)} off him, at most ${most.toFixed(1)}`); }
+    const m = F.beast.mouth, d = [0, 1, 2].map((j) => c[3 + j] - c[j]), u = max(0, min(1, d.reduce((q, v, j) => q + v * (m[j] - c[j]), 0) / d.reduce((q, v) => q + v * v, 0))); L[beat].push(far(m, d.map((v, j) => c[j] + v * u)) - max(c[6], c[7])); }
+  for (const beat in L) { const q = L[beat], mean = q.reduce((a, b) => a + b) / q.length, most = max(...q); if (process.env.SAY) console.log(`# ${what}, ${beat}: jaws off his chest ${mean.toFixed(1)}, at most ${most.toFixed(1)}`); assert.ok(q.length > 8, beat); assert.ok(mean < 0.5 && most < (beat === 'clamp' ? 2 : 5), `${what}, ${beat}: ${mean.toFixed(1)} off him, at most ${most.toFixed(1)}`); }
 } });

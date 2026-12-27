@@ -1,6 +1,6 @@
 /* The watch: what each guard knows, how they look for you, and how they fight. o.aware runs from 0 to 100 and is the bar over the head.
  * o.last {x, y, z, vx, vy, t} is where he thinks you are. He learns it with his own eyes and ears, from a shout, or from a man he meets.
- * In a fight two of them (three against a big wolf) hold a turn (o.press, seconds left of it) and the rest go round you. For the figures: o.act is what he is
+ * In a fight two of them (three against a strong wolf) hold a turn (o.press, seconds left of it) and the rest go round you. For the figures: o.act is what he is
  * at ('ready', 'circle', 'brace', 'cover', 'order'), o.block his raised guard, o.reel of o.reelOf a stagger, o.rise 0..1 getting up. */
 (function (root) {
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, wrap } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, sign, sqrt, ceil, PI } = Math, K = C.guard, { emit, noise, say, walk, settle, pace } = WW.sim;
@@ -8,11 +8,11 @@
   const N = {
     fill: 240, dark: 0.45, still: 0.7, run: 1.5, crouch: 0.5, high: 0.4, crowd: 0.3, // how fast the bar fills, and what slows it
     lose: 2.2, hurry: 0.62,          // seconds without seeing you before a chase becomes a search, and the pace of a search
-    turns: [2, 2, 3, 3], turn: 3.4,  // how many may press you at once, by the size of the wolf, and the longest a turn lasts
+    turns: [2, 2, 3, 3], turn: 3.4,  // how many may press you at once, by how strong the wolf is, and the longest a turn lasts
     next: [0.3, 0.25, 0.15, 0.1], gap: [0.28, 0.28, 0.22, 0.18], ready: [0.5, 0.4, 0.25, 0.2], // seconds before somebody takes a turn that is free, between two blows, and at most from the start of a turn to the blow
     busy: 0.15,                      // the same while you are busy with one of them: then the others are quick
     rings: [140, 208], apart: 38, file: 26, shove: 145, // how far out the waiting ones go round (past the wolf's own body), how near they come to one another in a fight and on the way, and how fast they make room
-    crush: 3, fear: [0, 1, 6, 9], hard: [1.13, 1.13, 1.4, 1.85], // more than three with weapons get in each other's way; they put more weight behind it the bigger you are
+    crush: 3, fear: [0, 1, 6, 9], hard: [1.13, 1.13, 1.4, 1.85], // more than three with weapons get in each other's way; they put more weight behind it the stronger you are
     quick: 0.48, behind: 1.45,       // no blow is quicker than this, and how much longer it takes from behind your back
     push: 1500,                      // how quickly they get going sideways, and stop: nobody turns round between two steps
     up: 0.5,                         // the last of the time on the ground: he gets up
@@ -22,7 +22,7 @@
     body: 24, again: 14, call: 720, keen: 25, // a body found: the trouble it makes, the same for each more within that long of the first, how far the shout carries, and how long they look for you twice as hard (s)
   };
   /* wind: the time you have to see a blow coming. guard: how often he raises his guard first when it is his turn. wear: what a parry costs, out of 100.
-   * poise: the harm that makes him stagger (by the size of the wolf, if there are four), hard: the same for how hard he strikes. weak: the share of his health below which he can be eaten at once. up: how high above him he can reach. */
+   * poise: the harm that makes him stagger (by how strong the wolf is, if there are four), hard: the same for how hard he strikes. weak: the share of his health below which he can be eaten at once. up: how high above him he can reach. */
   const KIND = (WW.GUARD = {
     bill: { hp: 1.6, dmg: 16, wind: 0.55, rest: 0.7, reach: 74, block: 0, guard: 0.6, wear: 36, poise: [88, 104, 124, 150], hard: [1.13, 1.35, 1.9, 2.6], weak: 0.6, up: 96 },
     bow: { hp: 1, dmg: 17, wind: 0.95, rest: 2.3, reach: 46, block: 0, guard: 0, wear: 100, poise: 50, hard: [1.1, 1.1, 1.1, 1.15], weak: 0.4, up: 60 },
@@ -62,7 +62,7 @@
 
   // ---- Who they are and where they stand ----------------------------------------
   function recruit(s, kind, x, y, a) { const B = KIND[kind], hp = K.hp * B.hp; return { id: s.next++, group: 'guard', kind, look: (WW.rnd(s) * 1e6) | 0, r: 11, tall: 70, heading: a, hp, max: hp, mode: 'patrol', t: 0, speed: 0, aware: 0, wind: 0, rest: 0, open: 0, wear: 0, block: 0, act: '', reel: 0, reelOf: 0, rise: 0, last: null, to: 0, x, y, z: 0, px: x, py: y, pz: 0, d: 9e3 }; }
-  const kindOf = (i, size) => (i % 5 === 4 || size > 1 && i % 10 === 1 ? 'bow' : i % 12 === 3 || size > 0 && i % 6 === 2 || size > 2 && i % 6 === 5 ? 'captain' : i % 6 === 1 ? 'lantern' : 'bill'); // the bigger the wolf, the better the men they send
+  const kindOf = (i, might) => (i % 5 === 4 || might > 1 && i % 10 === 1 ? 'bow' : i % 12 === 3 || might > 0 && i % 6 === 2 || might > 2 && i % 6 === 5 ? 'captain' : i % 6 === 1 ? 'lantern' : 'bill'); // the stronger the wolf, the better the men they send
   function init(s) {
     watch(s); const w = geo.world, g = w.streets, S = w.spots, posts = [S.gate, S.north, S.market, S.church, S.keep, S.hall].filter(Boolean); if (!g.nodes.length) return;
     for (let i = 0; i < K.count; i++) spread(s, g, posts, i);
@@ -70,7 +70,7 @@
   function spread(s, g, posts, i) {
     let to = (WW.rnd(s) * 42) | 0, n = i < 12 && posts.length ? posts[i % posts.length] : g.nodes[to % g.nodes.length], stand = i < 12; const a = WW.rnd(s) * 6;
     if (hypot(n.x - s.player.x, n.y - s.player.y) < 900 && g.nodes.length > 38) { to = 29 + (i % 9); n = g.nodes[to]; stand = false; }
-    const o = recruit(s, kindOf(i, s.player.size), n.x + cos(a) * 60, n.y + sin(a) * 60, a); o.to = to; if (stand) { o.mode = 'post'; o.post = [o.x, o.y, a]; } s.guards.push(o); return o;
+    const o = recruit(s, kindOf(i, s.player.might), n.x + cos(a) * 60, n.y + sin(a) * 60, a); o.to = to; if (stand) { o.mode = 'post'; o.post = [o.x, o.y, a]; } s.guards.push(o); return o;
   }
 
   // ---- Seeing and hearing -------------------------------------------------------
@@ -168,8 +168,8 @@
 
   // ---- What they do -------------------------------------------------------------
   /* How slow a man is to strike: more than three armed men get in each other's way, and with every mate they see fall they lose heart. A captain does not. */
-  const slow = (s, w, o) => (w.men > 3 ? N.crush : 1) * (o.kind === 'captain' ? 1 : 1 + w.fear * N.fear[s.player.size]);
-  const most = (s) => s.player.rage && s.player.rage.part === 'fight' ? 0 : max(2, (N.turns[s.player.size] || 2) - (s.watch.chief ? 0 : 1)); // three only against a big wolf, and only when a captain leads them
+  const slow = (s, w, o) => (w.men > 3 ? N.crush : 1) * (o.kind === 'captain' ? 1 : 1 + w.fear * N.fear[s.player.might]);
+  const most = (s) => s.player.rage && s.player.rage.part === 'fight' ? 0 : max(2, (N.turns[s.player.might] || 2) - (s.watch.chief ? 0 : 1)); // three only against a strong wolf, and only when a captain leads them
   function step(s) {
     const p = s.player, w = watch(s); pack.length = seek.length = fallen.length = 0; w.blows = w.chief = w.men = 0;
     for (const o of s.guards) { o.d = hypot(p.x - o.x, p.y - o.y); if (o.hp <= 0 || o.mode === 'gone' || o.held || o.air) continue; if (hot(o)) { o.at = atan2(o.y - p.y, o.x - p.x); pack.push(o); if (o.kind === 'captain') w.chief = 1; if (o.kind === 'bill' || o.kind === 'captain') w.men++; if (o.mode === 'attack') w.blows++; } else if (o.mode === 'search') seek.push(o); else if (o.mode === 'down') fallen.push(o); }
@@ -178,7 +178,7 @@
     if (pack.length) { if (s.frame % 15 === 0) reach(s, w, p); turns(s, w, p); mates(s, w, p); crossbow(s, w, p); }
     for (let i = 0; i < s.guards.length; i++) { const o = s.guards[i], dt = pace(s, o, i); if (dt) guard(s, o, dt, p, i); }
     if (w.answer && s.time > w.answer.t) { const o = s.guards.find((q) => q.id === w.answer.id); if (o && o.hp > 0 && !hot(o)) talk(s, o, W[w.answer.k], 2); w.answer = null; }
-    w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.size * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) { WW.points(s, 'lost', C.points.lost, p.x, p.y, p.z + 90, 'Lost them'); emit(s, 'lost'); } w.gave = 0; } }
+    w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.might * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) { WW.points(s, 'lost', C.points.lost, p.x, p.y, p.z + 90, 'Lost them'); emit(s, 'lost'); } w.gave = 0; } }
     let a = 0; for (const o of s.guards) if (o.hp > 0 && o.aware > a) a = o.aware; p.seen = a; if (pack.length > 1) orders(s, w); alarm(s, w, p); flying(s, p);
     if (s.frame % 200 === 0) { s.guards = s.guards.filter((o) => o.mode !== 'gone' && !(o.mode === 'dead' && o.t > 80)); refill(s, p); }
   }
@@ -282,7 +282,7 @@
 
   // ---- Turns --------------------------------------------------------------------
   /* Who presses you now. A turn ends with a blow, a miss, a parry or a stagger, or when it has lasted too long; then somebody else gets it. */
-  function hand(s, o) { const w = s.watch; if (!(o.press > 0)) return; o.press = 0; o.had = s.time; o.plan = o.twice = 0; w.next = max(w.next, s.time + min(1, (w.busy > s.time ? 0.05 : N.next[s.player.size]) * slow(s, w, o))); }
+  function hand(s, o) { const w = s.watch; if (!(o.press > 0)) return; o.press = 0; o.had = s.time; o.plan = o.twice = 0; w.next = max(w.next, s.time + min(1, (w.busy > s.time ? 0.05 : N.next[s.player.might]) * slow(s, w, o))); }
   const able = (s, o, p) => o.mode === 'chase' && o.kind !== 'bow' && !o.up && !o.fetch && !(o.stagger > 0) && !(o.dive > 0) && !(o.noway > s.time) && o.d < 440 && o.see > 0 && abs(p.z - o.z) < KIND[o.kind].up;
   function turns(s, w, p) {
     let n = 0, far = null; const l = most(s);
@@ -291,7 +291,7 @@
     if (s.time < w.next || w.cut) return; let b = null, bv = 1e9;
     for (const o of pack) { if (o.press > 0 || !able(s, o, p) || o.kind === 'lantern' && w.men > 1 && o.d > 90) continue; const off = abs(wrap(o.at - p.heading)), v = o.d + o.rest * 90 + max(0, 2.2 - (s.time - (o.had === undefined ? -9 : o.had))) * 110 + (o.kind === 'lantern' ? 120 : o.kind === 'captain' && w.men > 3 ? 250 : 0) + (off > 1.9 ? 50 : 0) + (o.block > 0 ? 60 : 0) + (o.hurt > 0 ? 200 : 0); if (v < bv) { bv = v; b = o; } }
     if (!b) return; if (n >= l) { if (!far || b.d > 100 || far.d < b.d + 110) return; hand(s, far); } // you went for one who was only waiting: he has to deal with you
-    b.press = N.turn; b.plan = WW.rnd(s) < KIND[b.kind].guard ? 1 : 0; { const r = w.busy > s.time ? N.busy : N.ready[p.size], k = min(2.4, r * slow(s, w, b)); b.rest = clamp(b.rest, k - r, k); } w.next = s.time + 0.12;
+    b.press = N.turn; b.plan = WW.rnd(s) < KIND[b.kind].guard ? 1 : 0; { const r = w.busy > s.time ? N.busy : N.ready[p.might], k = min(2.4, r * slow(s, w, b)); b.rest = clamp(b.rest, k - r, k); } w.next = s.time + 0.12;
   }
   /* You turn on him and come close: he may cover himself, for a moment. It has to be seen before it stops anything. */
   function ward(s, o, p, d) { if (o.block > 0 || o.ward > s.time || d > 118 + p.r || abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)) > 0.8) return; o.ward = s.time + 1.3 + WW.rnd(s) * 1.2; if (WW.rnd(s) < KIND[o.kind].guard) raise(o, 0.7 + WW.rnd(s) * 0.5); }
@@ -361,13 +361,13 @@
   /* The windup is the warning. o.full is how long it is in all, so the screen can show how much is left. From behind your back it takes longer. */
   function start(s, o, move, quick) {
     const B = KIND[o.kind], w = s.watch, p = s.player, back = move !== 'stone' && abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)) > 1.9; let t = quick || (move === 'stone' ? 0.8 : move === 'butt' ? 0.5 : B.wind); if (back) t *= N.behind; t = max(t, N.quick);
-    o.mode = 'attack'; o.move = move; o.full = o.wind = t; o.speed = 0; o.path = null; o.block = 0; o.plan = 0; w.blows++; w.gap = s.time + min(1.2, N.gap[p.size] * slow(s, w, o)); emit(s, 'windup', { id: o.id, x: o.x, y: o.y, z: 60, kind: o.kind, move, t: o.wind, behind: back });
+    o.mode = 'attack'; o.move = move; o.full = o.wind = t; o.speed = 0; o.path = null; o.block = 0; o.plan = 0; w.blows++; w.gap = s.time + min(1.2, N.gap[p.might] * slow(s, w, o)); emit(s, 'windup', { id: o.id, x: o.x, y: o.y, z: 60, kind: o.kind, move, t: o.wind, behind: back });
   }
   function strike(s, o, dt, p) {
     const B = KIND[o.kind], far = FAR[o.move], a = wrap(atan2(p.y - o.y, p.x - o.x) - o.heading); o.speed = 0; if (o.wind > (far ? 0.12 : 0.18)) o.heading = wrap(o.heading + clamp(a, -5 * dt, 5 * dt));
     if (!far && o.wind < 0.16 && o.d > 46 + p.r - 17) { const x0 = o.x, y0 = o.y; o.x += cos(o.heading) * 230 * dt; o.y += sin(o.heading) * 230 * dt; apart(s, o, x0, y0, o.z); } o.wind -= dt; if (o.wind > 0) return; o.mode = 'chase'; o.wind = 0; emit(s, 'strike', { id: o.id, kind: o.kind, move: o.move, x: o.x, y: o.y, z: 55 });
     if (far) { o.rest = o.move === 'shot' ? B.rest + WW.rnd(s) * 0.8 + (s.watch.cut || p.z - o.z > 60 ? 1 : 0) : 2.6 + WW.rnd(s) * 2; loose(s, o, p, B); return; } o.rest = B.rest + WW.rnd(s) * 0.6;
-    if (o.d < B.reach + p.r + 14 && abs(a) < 0.6 && abs(p.z - o.z) < B.up && WW.hurtPlayer(s, (o.move === 'butt' ? 8 : B.dmg) * (B.hard || N.hard)[p.size], o, { push: 150 })) { WW.trouble(s, 1); if (o.kind === 'captain' && o.press > 0 && !o.twice && WW.rnd(s) < 0.4) { o.rest = 0; o.twice = 1; start(s, o, 'cut'); return; } } else o.rest += 0.35; // a blow that misses leaves him open for longer
+    if (o.d < B.reach + p.r + 14 && abs(a) < 0.6 && abs(p.z - o.z) < B.up && WW.hurtPlayer(s, (o.move === 'butt' ? 8 : B.dmg) * (B.hard || N.hard)[p.might], o, { push: 150 })) { WW.trouble(s, 1); if (o.kind === 'captain' && o.press > 0 && !o.twice && WW.rnd(s) < 0.4) { o.rest = 0; o.twice = 1; start(s, o, 'cut'); return; } } else o.rest += 0.35; // a blow that misses leaves him open for longer
     if (!(o.press > 0)) o.press = 1e-6; hand(s, o);
   }
   /* A stone. The first one after you have moved always lands beside you: a warning. Up to 6 metres above him he hardly misses, at 10 he mostly does. Bolts carry further. */
@@ -377,7 +377,7 @@
     let x = p.x + (stone ? p.vx * t * 0.5 : 0) + (WW.rnd(s) - 0.5) * k, y = p.y + (stone ? p.vy * t * 0.5 : 0) + (WW.rnd(s) - 0.5) * k, z = p.z + (p.low > 0.5 || p.crouch > 0.5 ? 26 : dzUp ? 54 : 38); const to = atan2(y - o.y, x - o.x);
     if (miss) { let i = WW.rnd(s) < 0.5 ? 1 : -1; const e = p.r + 26 + WW.rnd(s) * 26, at = (j) => [x - sin(to) * e * j, y + cos(to) * e * j], near = (j) => { const [q, u] = at(j); return geo.floorAt(q, u, p.z + 20) > p.z - 50; }; if (!near(i) && near(-i)) i = -i; [x, y] = at(i); if (stone) z = p.z + 6; }
     const a = stone || miss ? atan2(y - o.y, x - o.x) : o.heading;
-    s.bolts.push({ x: o.x + cos(a) * 20, y: o.y + sin(a) * 20, z: z0, vx: cos(a) * v, vy: sin(a) * v, vz: (z - z0) / t + g * t * 0.5, g, dmg: stone ? 7 : B.dmg * B.hard[p.size], t: 1.6, kind: o.move, name: stone ? 'a stone' : 'crossbow' }); emit(s, stone ? 'throw' : 'shoot', { x: o.x, y: o.y, z: z0, id: o.id, warn });
+    s.bolts.push({ x: o.x + cos(a) * 20, y: o.y + sin(a) * 20, z: z0, vx: cos(a) * v, vy: sin(a) * v, vz: (z - z0) / t + g * t * 0.5, g, dmg: stone ? 7 : B.dmg * B.hard[p.might], t: 1.6, kind: o.move, name: stone ? 'a stone' : 'crossbow' }); emit(s, stone ? 'throw' : 'shoot', { x: o.x, y: o.y, z: z0, id: o.id, warn });
   }
   function flying(s, p) {
     if (!s.bolts) s.bolts = []; if (!s.bolts.length) return;
@@ -397,10 +397,10 @@
     w.alarm -= DT; if (pack.length) w.alarm = max(w.alarm, w.waves > 0 ? 16 : 6); w.wave -= DT; if (w.wave <= 0 && w.waves > 0 && w.x) { w.wave = N.wave; w.waves--; help(s, w, p); }
     if (w.alarm <= 0) { w.alarm = 0; w.trouble = 12; emit(s, 'quiet', { x: p.x, y: p.y, z: 60 }); }
   }
-  const HELP = [['bill', 'bow', 'lantern'], ['bill', 'bow', 'captain'], ['captain', 'bow', 'bill'], ['captain', 'bow', 'bill', 'bill']]; // who comes, by the size of the wolf
+  const HELP = [['bill', 'bow', 'lantern'], ['bill', 'bow', 'captain'], ['captain', 'bow', 'bill'], ['captain', 'bow', 'bill', 'bill']]; // who comes, by how strong the wolf is
   function help(s, w, p) {
     const l = geo.world.streets.nodes.filter((n) => { const d = hypot(n.x - p.x, n.y - p.y); return n.x > 5900 && n.y < 10800 && d > 850 && (d > 1500 || !geo.sees(p.x, p.y, p.z + 60, n.x, n.y, 60)); }).sort((a, b) => hypot(a.x - p.x, a.y - p.y) - hypot(b.x - p.x, b.y - p.y)); if (!l.length) return; const n = l[(WW.rnd(s) * min(3, l.length)) | 0];
-    const l3 = HELP[p.size].slice(); if (w.waves === 1) { l3[0] = 'captain'; if (!p.size) l3[1] = 'bill'; }
+    const l3 = HELP[p.might].slice(); if (w.waves === 1) { l3[0] = 'captain'; if (!p.might) l3[1] = 'bill'; }
     l3.forEach((k, i) => { const o = recruit(s, k, n.x + cos(i * 2.1) * 45, n.y + sin(i * 2.1) * 45, 0); o.extra = [n.x, n.y]; mark(o, w.x, w.y, w.z, 0, 0, s.time); o.aware = 90; s.guards.push(o); begin(s, o, 1); }); emit(s, 'help', { x: n.x, y: n.y, z: 60, n: l3.length });
   }
   WW.GN = N; WW.mod.guards = { init, step };
