@@ -163,13 +163,14 @@
   function ends(p, e, fast) {
     const thin = e.deep < 2 * p.r, at = (d) => [e.x - e.nx * d, e.y - e.ny * d];
     if (e.h.low && !e.h.soft && (thin || (fast && e.deep <= 70))) { const d = e.deep + p.r * 1.1, [x, y] = at(d), [mx, my] = at(e.deep / 2); if (geo.clear(mx, my, p.r * 0.7, e.z + 2, least(p)) && geo.clear(x, y, p.r * 0.8, max(e.z - 34, geo.world.ground(x, y)), 60)) return { d, z: e.z + 3, over: true }; if (thin) return null; }
-    for (const d of [min(p.r + 6, e.deep / 2), p.r * 0.65]) { const [x, y] = at(d), top = geo.topOf(e.h, x, y), z = geo.floorAt(x, y, top + 4); if (z > top - 6 && geo.clear(x, y, p.r * 0.7, z + 2, least(p))) return { d, z, over: false }; } return null; // well in from the edge, or just on it
+    for (const d of e.perch ? [1] : [min(p.r + 6, e.deep / 2), p.r * 0.65]) { const [x, y] = at(d), top = geo.topOf(e.h, x, y), z = geo.floorAt(x, y, top + 4); if (z > top - 6 && geo.clear(x, y, p.r * 0.7, z + 2, least(p))) return { d, z, over: false }; } return null; // well in from the edge, or just on it
   }
-  /* The same edge, or with something in the way up there (a chimney, a dormer) the nearest place along it where he gets over. */
-  function room(p, e, to) {
-    if (ends(p, e)) return e; if (e.h.round) return null; const h = e.h, most = (e.nu ? h.hd : h.hw) - 8;
-    for (let k = 10; k <= to; k += 10) for (const j of [k, -k]) { const t = (e.nu ? e.v : e.u) + j; if (abs(t) > most) continue; const g = place({ ...e, u: e.nu ? e.u : t, v: e.nu ? t : e.v }); if (ends(p, g) && geo.clear(g.x + g.nx * p.r, g.y + g.ny * p.r, p.r - 2, p.z, max(20, g.z - p.z))) return g; }
-    return null;
+  /* The same edge, or with something in the way up there (a chimney, a turret) the nearest place along it where he gets over, up to `to` away;
+   * `way` is the way he is already going along it, 1 or -1. When there is none he may perch on the very edge of it. */
+  function room(p, e, to, way) {
+    if (ends(p, e)) return e; const h = e.h, most = h.round ? 0 : (e.nu ? h.hd : h.hw) - 8, one = (j) => { const t = (e.nu ? e.v : e.u) + j; if (abs(t) > most) return null; const g = place({ ...e, u: e.nu ? e.u : t, v: e.nu ? t : e.v, way: sign(j) }); return ends(p, g) && geo.clear(g.x + g.nx * p.r, g.y + g.ny * p.r, p.r - 2, p.z, max(20, g.z - p.z)) ? g : null; };
+    if (way) for (let k = 5; k <= to; k += 5) { const g = one(k * way); if (g) return g; } for (let k = 10; k <= to; k += 10) { const g = one(k) || one(-k); if (g) return g; }
+    const g = { ...e, perch: true }; return ends(p, g) ? g : null;
   }
   /* The edge his paws can take from (x, y, z), if he wants to go that way (wx, wy). `most` is how high above the feet they get. */
   function seek(p, x, y, z, wx, wy, most, want) {
@@ -307,10 +308,11 @@
   function hang(p, e) { p.state = 'hang'; p.t = 0; p.climb = Object.assign(keep(e), { k: 0, n: 0 }); p.grab = { phase: 'swing', t: 1, x: e.x, y: e.y, z: e.z, nx: e.nx, ny: e.ny, low: false }; p.vx = p.vy = p.vz = p.speed = 0; p.reach = null; }
   function hanging(s, p, inp, m) {
     const c = p.climb; let e = c && again(c); if (!e || !p.grab) { fall(p, 0, 0); return; } const side = m ? inp.y * e.nx - inp.x * e.ny : 0, up = m ? -(inp.x * e.nx + inp.y * e.ny) : 0; c.nx = e.nx; c.ny = e.ny; p.brake = p.sprint = p.charge = 0; p.low = near(p.low, 0, DT * 6);
-    if (inp.drop) { letGo(s, p, c); return; } if (kickOff(s, p, inp, c, up, side, true)) return; const g = up > 0.4 && p.t > 0.12 ? room(p, e, 80) : null, go = g && g !== e ? sign((g.y - e.y) * e.nx - (g.x - e.x) * e.ny) : abs(side) > 0.3 ? side : 0; let v = 0; // something in the way up there: along to where he gets over
+    if (inp.drop) { letGo(s, p, c); return; } if (kickOff(s, p, inp, c, up, side, true)) return; const g = up > 0.4 && p.t > 0.12 ? room(p, e, 80, c.way) : null; if (g && hypot(g.x - e.x, g.y - e.y) < 12) { grab(s, p, g, 2); return; }
+    const go = g ? sign((g.y - e.y) * e.nx - (g.x - e.x) * e.ny) : abs(side) > 0.3 ? side : 0; let v = 0; c.way = g ? g.way : 0; // something in the way up there: along to where he gets over
     if (go) { const w = go * K.side * clawing(c, true), b = next(p, e, w); if (b) { e = b; v = w; Object.assign(c, keep(b)); } else if (g) { grab(s, p, g, 2); return; } }
     Object.assign(p.grab, { x: e.x, y: e.y, z: e.z, nx: e.nx, ny: e.ny }); toward(p, e.x + e.nx * p.r, e.y + e.ny * p.r, e.z - K.hang * size(p), 260); const f = geo.floorAt(p.x, p.y, p.z); if (p.z < f) p.z = near(p.z, f, 8); p.vx = -e.ny * v; p.vy = e.nx * v; p.speed = abs(v); face(p, e.nx, e.ny);
-    if (up > 0.4 && p.t > 0.12) { if (ends(p, e)) { p.vx = p.vy = 0; grab(s, p, e, 2); return; } if (g || p.stamina < 4) return; const far = hold(p, p.x, p.y, c, p.r * 2, null, 0.35) ? p.r * 2 : 0; if (far || above(p, e)) claws(s, p, c, 60, far); } // up and over, or on up the wall behind
+    if (up > 0.4 && p.t > 0.12) { if (g || p.stamina < 4) return; const far = hold(p, p.x, p.y, c, p.r * 2, null, 0.35) ? p.r * 2 : 0; if (far || above(p, e)) claws(s, p, c, 60, far); } // up and over, or on up the wall behind
     else if (up < -0.4) { if (p.z <= f + 2) stood(p, p.z); else if (e.h.climb === false || p.stamina < 4) letGo(s, p, c); else claws(s, p, c, -80, 0); }
   }
   /* Paw over paw to the next hold, also onto the edge of the next house when it is level enough. */
