@@ -6,9 +6,9 @@
   /* Every number of the piece. 40 units are a metre, times are seconds. */
   const T = {
     start: [8720, 6937], step: [9160, 6895], beat: [[9200, 6899], [9330, 6874]], coach: [9560, 6830], dawn: [9600, 6823], out: 8760, lane: 'Lantern Alley',
-    talk: 90, leave: 150, away: 240, far: 440, lost: 900, idle: 90, after: 4, bell: 3,      // day: how near to talk, how far breaks a talk off, how far is a visit of its own, when the bell rings by itself
+    talk: 90, leave: 150, away: 240, far: 300, lost: 900, idle: 90, after: 4, bell: 3,      // day: how near to talk, how far breaks a talk off, how far is a visit of its own, when the bell rings by itself
     hunger: [30, 62, 98], rise: 0.25, hit: 8, levels: [55, 74, 88],                          // by day, at nightfall, at most; a second; from a blow of his pole; the levels of night.js
-    pace: 40, listen: 2.5, answer: 1.2, sight: [420, 1.1], see: 0.5, watch: 6,
+    pace: 40, listen: 2.5, answer: 1.2, sight: [420, 1.1], see: 0.5, watch: 6, touch: [20, 40], // how near he notices a wolf while he listens: a creeping one, an upright one
     reach: 60, wind: 0.6, rest: 1.4, harm: 6, push: 220, spare: 10,                          // his pole: it never takes the wolf below `spare`
     block: 24, over: 70, side: 70,                                                           // he cannot be passed within `block` along the lane, less than `over` above him
     tap: 0.25, name: [60, 280], calm: 5, hold: 0.6, fright: [60, 200], rear: 1.2, soft: 2.5, dead: 4.5, crawl: 18, up: 1.8,
@@ -73,7 +73,7 @@
     set(o, T.step[0], T.step[1]); s.people.push(o);
     const [cx, cy] = T.coach, q = by(cx, cy), a = atan2(q.uy, q.ux);
     s.carts.push({ key: 1000, kind: 'carriage', edge: 0, to: 0, off: 0, x: cx, y: cy, px: cx, py: cy, pa: a, a, vx: 0, vy: 0, v: 0, load: 0, look: (WW.rnd(s) * 1e6) | 0, who: 'merchant', driver: true, alone: 0, scent: 0, fright: 0, way: null, d: 0, node: -1, wait: 0, hx: cx + cos(a) * 104, hy: cy + sin(a) * 104, ha: a, rear: 0, loose: null, tame: 0 });
-    s.lane = { phase: 'day', t: 0, clock: 0, man: o.id, talks: 0, away: 0, since: 0, tick: 2, answer: 0, beat: { dir: 1, wait: 0 }, side: -1, seen: 0, alarm: 0, called: 0, named: 0, calm: 0, press: -1, rear: 0, fright: 0, jaws: 0, choke: 0, passed: 0, heard: 0, left: 0, dead: 0, died: 0, against: null, lost: 0, pieces: 0, shut: 0, tapped: 0, keep: null, end: null, told: 0, answered: 0, lantern: null, word: null, shutter: P.shutter };
+    s.lane = { phase: 'day', t: 0, clock: 0, man: o.id, talks: 0, away: 0, since: 0, tick: 2, answer: 0, beat: { dir: -1, wait: 0 } /* dir: the end he walks to or waits at, -1 west, 1 east */, side: -1, seen: 0, alarm: 0, called: 0, named: 0, calm: 0, press: -1, rear: 0, fright: 0, jaws: 0, choke: 0, passed: 0, heard: 0, left: 0, dead: 0, died: 0, against: null, lost: 0, pieces: 0, shut: 0, tapped: 0, keep: null, end: null, told: 0, answered: 0, lantern: null, word: null, shutter: P.shutter };
   }
 
   // ---- The day ----------------------------------------------------------------------
@@ -100,18 +100,19 @@
   function nightfall(s) {
     const L = s.lane, p = s.player, o = man(s), [x, y] = T.start; rest(p); if (p.form !== 'wolf') WW.become(s, 'wolf'); p.low = 1; p.change = 1; set(p, x, y); p.heading = 0; p.hunger = T.hunger[1]; p.stamina = C.stamina.max;
     s.mode = 'night'; s.night.t = 0; s.talk = null; L.away = 0; phase(s, 'night'); L.clock = 0; L.side = -1;
-    if (o.hp <= 0) return; set(o, T.beat[0][0], T.beat[0][1]); o.talk = 0; L.beat = { dir: 1, wait: T.listen }; o.heading = o.face = atan2(indoors(o.x, o.y).y, indoors(o.x, o.y).x); call(s); doing(s, o, 'knock'); word(s, WORDS.nightfall);
+    if (o.hp <= 0) return; set(o, T.beat[0][0], T.beat[0][1]); o.talk = 0; L.beat = { dir: -1, wait: T.listen }; o.heading = o.face = atan2(indoors(o.x, o.y).y, indoors(o.x, o.y).x); call(s); doing(s, o, 'knock'); word(s, WORDS.nightfall);
   }
 
   // ---- The night: him ---------------------------------------------------------------
   /* He is on his feet and his own man. */
   const upright = (o) => o.hp > 0 && o.mode === 'walk' && !o.maim && !o.asleep && !o.held && !o.air;
-  const stands = (s, o) => upright(o) && !s.lane.fright && !s.lane.left && s.lane.calm <= 0;
+  /* Is he in the way? Also while he scrambles up after being run into: a sprint does not carry the wolf through him. */
+  const stands = (s, o) => o.hp > 0 && (o.mode === 'walk' || o.mode === 'down') && !o.maim && !o.asleep && !o.held && !o.air && !s.lane.fright && !s.lane.left && s.lane.calm <= 0;
   const listening = (L) => L.beat.wait > 0 && L.alarm <= 0;
-  /* Does he notice the wolf? Not while he faces the shutter, unless it touches him, and not one that creeps up behind his back. */
+  /* Does he notice the wolf? While he faces the shutter only one that brushes past him upright, or all but steps on him; and never one that creeps up behind his back. */
   function notices(s, o) {
-    const L = s.lane, p = s.player, d = dist(p, o); if (p.hidden) return false; if (listening(L)) return d < p.r + o.r + 4 && abs(p.z - o.z) < 50;
-    if (p.crouch > 0.5 && off(o, p) > T.sight[1]) return false; return sight(s, o, T.sight[0], T.sight[1]) > 0;
+    const L = s.lane, p = s.player, d = dist(p, o), low = p.crouch > 0.5; if (p.hidden) return false; if (listening(L)) return d < (low ? T.touch[0] : T.touch[1]) && abs(p.z - o.z) < 50;
+    if (low && off(o, p) > T.sight[1]) return false; return sight(s, o, T.sight[0], T.sight[1]) > 0;
   }
   function crawl(s, o) {
     const q = place().door, L = s.lane; if (o.t < 1) { doing(s, o, 'down'); return; } o.mode = 'crawl';
@@ -200,8 +201,8 @@
     // Where he will stand: a hand from the man, on the side he came from, and from there away along the lane
     const q = by(o.x, o.y), side = (p.x - o.x) * q.ux + (p.y - o.y) * q.uy > 0 ? 1 : -1, ax = q.ux * side, ay = q.uy * side;
     let x = o.x + ax * T.close, y = o.y + ay * T.close; if (q.d < 60 && abs(q.n) > 20) { const k = clamp(q.n, -20, 20) - q.n; x += -q.uy * k; y += q.ux * k; }
-    const w = geo.push(x, y, p.r, o.z, 46), to = [w.x, w.y], way = geo.walkable(p.x, p.y, w.x, w.y) ? null : geo.route(p.x, p.y, w.x, w.y, 6000);
-    L.against = { part: 'draw', t: 0, k: 0, n: 0, need, slack: 0, idle: 0, turn: 0, swung: 0, dropped: 0, gap: 0, freeze: 0, knocked: 0, ax, ay, path: [[p.x, p.y], ...(way || []).slice(0, -1), to], z0: p.z, z: floor(to[0], to[1], o.z) };
+    const w = geo.push(x, y, p.r, o.z, 46), way = geo.walkable(p.x, p.y, w.x, w.y) ? null : geo.route(p.x, p.y, w.x, w.y, 6000);
+    L.against = { part: 'draw', t: 0, k: 0, n: 0, need, slack: 0, idle: 0, turn: 0, swung: 0, dropped: 0, gap: 0, freeze: 0, knocked: 0, ax, ay, path: [[p.x, p.y], ...(way || []).slice(0, -1)], by: [w.x - o.x, w.y - o.y], z0: p.z };
     p.against = { id: o.id, k: 0, head: 0, swing: 0 }; L.calm = L.rear = 0; L.press = -1; phase(s, 'against'); word(s, level > 2 ? WORDS.starving : WORDS.cold);
   }
   /* A point so far (0..1) along the way there. */
@@ -239,9 +240,10 @@
   /* Where the wolf is while the fight goes on: it is not body.js that moves him. */
   function stand(s, o) {
     const L = s.lane, A = L.against, p = s.player; p.vx = p.vy = p.vz = p.speed = p.sprint = p.turn = 0; p.state = 'free'; p.ground = true; p.low = 1; p.stance = p.rear = 0; p.attack = null; p.buffer = 0;
-    if (A.part === 'draw') { const u = smooth(min(1, A.t / T.draw)); [p.x, p.y] = along(A.path, u); p.z = lerp(A.z0, A.z, u); }
+    const end = [o.x + A.by[0], o.y + A.by[1]]; // by the body, which may still be sliding from the blow
+    if (A.part === 'draw') { const u = smooth(min(1, A.t / T.draw)); [p.x, p.y] = along([...A.path, end], u); p.z = lerp(A.z0, floor(end[0], end[1], o.z), u); }
     else {
-      const end = A.path[A.path.length - 1], d = T.back * (A.n + smooth(clamp((A.k - 0.3) / 0.65, 0, 1))), x = end[0] + A.ax * d, y = end[1] + A.ay * d, dx = x - p.x, dy = y - p.y, k = min(1, (60 * DT) / (hypot(dx, dy) || 1)), q = geo.push(p.x + dx * k, p.y + dy * k, p.r, p.z, 46); p.x = q.x; p.y = q.y; p.z = geo.floorAt(p.x, p.y, p.z + 8);
+      const d = T.back * (A.n + smooth(clamp((A.k - 0.3) / 0.65, 0, 1))), x = end[0] + A.ax * d, y = end[1] + A.ay * d, dx = x - p.x, dy = y - p.y, k = min(1, (60 * DT) / (hypot(dx, dy) || 1)), q = geo.push(p.x + dx * k, p.y + dy * k, p.r, p.z, 46); p.x = q.x; p.y = q.y; p.z = geo.floorAt(p.x, p.y, p.z + 8);
     }
     p.heading = wrap(p.heading + clamp(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading), -8 * DT, 8 * DT));
     const q = p.against; q.k = A.part === 'hold' ? A.k : 0; q.swing = A.turn > 0 ? 1 - A.turn / T.swing : 0; q.head = A.part === 'draw' ? 0.6 * smooth(min(1, A.t / T.draw)) : clamp(0.4 + 0.6 * A.slack + 0.3 * sin(PI * q.swing), 0, 1);
@@ -302,11 +304,12 @@
     if (L.phase === 'night' || L.phase === 'against' || L.phase === 'day' || L.phase === 'bell') {
       if (o.hp <= 0 && !L.against) {
         if (L.phase === 'day' || L.phase === 'bell') nightfall(s); // only force can do this by day
-        if (p.drag) WW.moves.release(s); if (p.eat) p.eat = null; p.pick = null; p.ask = p.buffer = 0; s.fx = s.fx.filter((f) => f.id !== o.id || (f.k !== 'eat' && f.k !== 'drag' && f.k !== 'letgo'));
+        if (p.drag) WW.moves.release(s); p.eat = p.pick = null; p.ask = p.buffer = 0; s.fx = s.fx.filter((f) => f.id !== o.id || (f.k !== 'drag' && f.k !== 'letgo'));
         if (!o.air && (!p.attack && p.ground || s.time - L.died > 2)) begin(s, o);
       } else if (o.hp <= 0 && !L.lost && p.eat && p.eat.id === o.id && !p.pick) { // E tapped on him: his eyes, never a meal
-        p.eat = null; o.eaten = 0; s.fx = s.fx.filter((f) => f.id !== o.id || f.k !== 'eat'); if (!L.shut) { L.shut = 1; L.tapped = s.time; emit(s, 'lids', { x: o.x, y: o.y, z: o.z + 10, id: o.id }); }
+        p.eat = null; o.eaten = 0; if (!L.shut) { L.shut = 1; L.tapped = s.time; emit(s, 'lids', { x: o.x, y: o.y, z: o.z + 10, id: o.id }); }
       }
+      if (o.hp <= 0 && !L.lost) s.fx = s.fx.filter((f) => f.id !== o.id || f.k !== 'eat'); // no meal is heard before there is one
     }
     if (L.tapped && s.time - L.tapped >= 0.8) { L.tapped = 0; knock(s, 'wolf'); }
     if (L.jaws && !p.hold) loose(s, o);
