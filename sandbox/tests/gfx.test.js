@@ -2,17 +2,17 @@
 const test = require('node:test'), assert = require('node:assert');
 globalThis.window = globalThis; require('../js/config.js'); require('../js/geo.js'); require('../js/gfx.js'); require('../js/mood.js');
 
-/* Every program the game builds: [first half, second half]. ran: which of them filled a whole picture, in order. */
-function programs(quality) {
-  const src = new Map(), made = [], listen = {}, ran = []; let now = null; const gl = new Proxy({}, { get(o, k) {
+/* Every program the game builds: [first half, second half]. ran: which of them filled a whole picture, in order. drew: which of them drew fixed things. ready: is the browser done with a program? */
+function programs(quality, ready) {
+  const src = new Map(), made = [], listen = {}, ran = [], drew = []; let now = null; const gl = new Proxy({}, { get(o, k) {
     if (k in o) return o[k]; if (/^[A-Z_0-9]+$/.test(String(k))) return k;
     if (k === 'createShader') return (t) => ({ t }); if (k === 'createProgram') return () => { const p = []; made.push(p); return p; };
     if (k === 'shaderSource') return (s, t) => { src.set(s, t); }; if (k === 'attachShader') return (p, s) => { p.push(src.get(s)); };
-    if (k === 'useProgram') return (p) => { now = p; }; if (k === 'drawArrays') return () => { ran.push(now[1]); };
-    if (k === 'getProgramParameter') return (p, q) => (q === 'LINK_STATUS' ? true : 0); if (k === 'getParameter') return () => ''; if (k === 'getExtension') return () => null; if (k === 'isContextLost') return () => false;
+    if (k === 'useProgram') return (p) => { now = p; }; if (k === 'drawArrays') return () => { ran.push(now[1]); }; if (k === 'drawElements') return () => { drew.push(now[1]); };
+    if (k === 'getProgramParameter') return (p, q) => (q === 'LINK_STATUS' ? true : q === 'DONE' ? ready() : 0); if (k === 'getParameter') return () => ''; if (k === 'getExtension') return (n) => (ready && n === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 'DONE' } : null); if (k === 'isContextLost') return () => false;
     return () => ({});
   } });
-  const G = WW.makeGfx({ width: 10, height: 10, getContext: () => gl, addEventListener: (k, f) => { listen[k] = f; } }); if (quality) G.setQuality(quality); return { made, G, listen, ran };
+  const G = WW.makeGfx({ width: 10, height: 10, getContext: () => gl, addEventListener: (k, f) => { listen[k] = f; } }); if (quality) G.setQuality(quality); return { made, G, listen, ran, drew };
 }
 
 test('no first half of a program reads a shadow map: Windows browsers cannot build one, and the whole picture turns white', () => {
@@ -58,6 +58,13 @@ test('the ground is as wet as the rules say, and never from one moment to the ne
   WW.moodOf(state('day')); const s = state('night'); pass(s, 4); s.night.weather = { kind: 'rain', k: 1, wet: 0.8, flash: 0 }; let was = WW.moodOf(s).wet, most = 0; assert.ok(was < 0.05); const see = (L) => { most = Math.max(most, Math.abs(L.wet - was)); was = L.wet; };
   assert.ok(Math.abs(pass(s, 8, see).wet - 0.8) < 1e-6); s.night.weather.k = 0; s.night.weather.wet = 0.5; const L = pass(s, 8, see); assert.ok(Math.abs(L.wet - 0.5) < 1e-6, 'wet stones after the rain'); assert.equal(L.rain, 0, 'but no drops'); s.night.weather.wet = 0; assert.equal(pass(s, 8, see).wet, 0); assert.ok(most < 0.05, 'in a tenth of a second at most ' + most);
   s.night.weather = { kind: 'storm', k: 1, flash: 0 }; assert.equal(pass(s, 8).wet, 1, 'where the rules say nothing, rain makes it wet');
+});
+
+test('only wet ground is drawn with the programs for rain: nobody waits for them, they are tried out before the first drop, and dry ground never pays for them', () => {
+  let done = false; const { G, drew, listen } = programs('mid', () => done), L = copy(WW.moodOf(state('day'))), wet = (w, r, n) => { L.wet = w; L.rain = r; const l = []; for (let i = 0; i < (n || 1); i++) { drew.length = 0; G.clear(); G.camera([0, 60, 200], [0, 0, 0], 1, 100, 60); G.draw(L, [0, 0, 0]); const f = drew.filter((t) => t.includes('uDim')); assert.equal(f.length, 1, 'the one square is drawn once'); l.push(f[0].includes('#define WET')); } return l; };
+  G.setWorld([{ data: new Int8Array(72), n: 3, x: 0, y: 0, z: 0, r: 50 }]); assert.deepEqual(wet(0, 0, 3), [false, false, false], 'not ready: drawn dry, not waited for'); assert.deepEqual(wet(0.5, 1), [false]); done = true;
+  const first = wet(0, 0, 6); assert.ok(first[0], 'tried out while it is dry'); assert.deepEqual(first.slice(3), [false, false, false], 'and then left alone'); assert.deepEqual(wet(0, 0.1), [true], 'the first drops'); assert.deepEqual(wet(0.3, 0), [true], 'still wet after the rain'); assert.deepEqual(wet(0, 0), [false]);
+  wet(0.3, 1); done = false; G.setQuality('low'); assert.deepEqual(wet(0.3, 1), [true], 'another quality in the middle of the rain keeps the ground wet'); listen.webglcontextlost({ preventDefault() {} }); listen.webglcontextrestored(); assert.deepEqual(wet(0.3, 1), [true], 'and so does a lost picture');
 });
 
 test('a dark spot lies under everybody near who stands on something, moves with them between two steps, and fades far away', () => {
