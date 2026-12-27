@@ -8,6 +8,9 @@
 <body>
 <canvas id="view"></canvas>
 <div id="error" hidden></div>
+<div id="ref" hidden><img alt=""></div>
+<div id="space" hidden></div>
+<button id="compare" hidden></button>
 <script src="../js/gl.js"></script>
 <script src="../js/light.js"></script>
 <script>
@@ -26,12 +29,13 @@
   const SKY_VS = 'void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., .999999, 1.); }';
   const SKY_FS = () => `${L.FRAME} out vec4 o; void main() { o = vec4(mix(uHorizon.rgb, uZenith.rgb, clamp(gl_FragCoord.y * uRes.w, 0., 1.)), 1.); }`;
   LOOK.street = {
-    lamps, center: () => 0, halfWidth: () => 30, ground: () => 0, collide: (x, z) => [x, z], start: { x: 0, z: 0, heading: 0 },
+    lamps, center: () => 0, halfWidth: () => 30, ground: () => 0, collide: (x, z) => [x, z], wall: (x, z) => [x, z], farEnd: -30, start: { x: 0, z: 0, heading: 0 },
     init(ctx) { G = ctx.G; gl = ctx.gl; mesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: new Float32Array([-30, 0, 30, 30, 0, 30, 30, 0, -40, -30, 0, 30, 30, 0, -40, -30, 0, -40]) }] }); lit = G.program('floor', VS(), FS()); sky = G.program('sky', SKY_VS, SKY_FS()); },
     update() {}, draw(pass) { if (pass !== 'scene') return; lit.use(); mesh.draw(); }, drawSky() { sky.use(); G.full(); }, drawRain() {},
   };
 })();
 </script>
+<script src="../js/wolf_mesh.js"></script>
 <script src="../js/wolf.js"></script>
 <script src="../js/main.js"></script>
 <script>LOOK.start(document.getElementById('view'));</script>
