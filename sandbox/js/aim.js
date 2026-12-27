@@ -23,27 +23,28 @@
   const over = (e, x, h, y) => { const dx = e[0] - x, dy = e[1] - h, dz = e[2] - y, d = hypot(dx, dy, dz) || 1, k = min(0.5, (3 + d * 0.008) / d); return [x + dx * k, h + dy * k, y + dz * k]; };
   const four = (G, a, b, c, d, ca, cb) => { G.tri(a, b, c, ca, cb, ca); G.tri(c, b, d, ca, cb, cb); }; // a and c have the first colour, b and d the second
   const ink = (c, k) => [c[0], c[1], c[2], k];
-  /* A ring: a soft dark edge so that it reads on a bright roof, then the light one. put(u, v) lays the flat sign on whatever it is on. */
-  function ring(G, put, R, w, c, k, fill) {
-    const A = [], B = [], D = [], E = [], F = []; for (let i = 0; i <= N; i++) { const u = cos((i / N) * 2 * PI), v = sin((i / N) * 2 * PI); A.push(put(u * (R - w * 3), v * (R - w * 3))); B.push(put(u * (R - w), v * (R - w))); D.push(put(u * R, v * R)); E.push(put(u * (R + w), v * (R + w))); F.push(put(u * (R + w * 3.2), v * (R + w * 3.2))); }
-    const none = ink(DARK, 0), dark = ink(DARK, 0.62 * k), light = ink(c, 0.96 * k), mid = put(0, 0), in0 = ink(c, 0.05 * k), in1 = ink(c, fill * k); for (let i = 0; i < N; i++) { four(G, A[i], D[i], A[i + 1], D[i + 1], none, dark); four(G, D[i], F[i], D[i + 1], F[i + 1], dark, none); }
-    for (let i = 0; i < N; i++) { G.tri(mid, B[i], B[i + 1], in0, in1, in1); four(G, B[i], E[i], B[i + 1], E[i + 1], light, light); }
+  /* A ring: a dark one that fades to both sides, so that it reads on bright stone, a light one on it and a little shade inside. put(u, v) lays the flat
+   * sign on whatever it is on. wide(u, v) makes it thicker where it is seen from low down, or the far side and the near side of it would be hairlines. */
+  function ring(G, put, R, w0, c, k, wide) {
+    const A = [], B = [], D = [], E = []; for (let i = 0; i <= N; i++) { const u = cos((i / N) * 2 * PI), v = sin((i / N) * 2 * PI), w = w0 * (wide ? wide(u, v) : 1), at = (r) => put(u * r, v * r); A.push(at(max(0, R - w * 3.6))); B.push(at(max(0, R - w))); D.push(at(R + w)); E.push(at(R + w * 4)); }
+    const mid = put(0, 0), in0 = ink(DARK, 0.05 * k), in1 = ink(DARK, 0.18 * k), dark = ink(DARK, 0.85 * k), out = ink(DARK, 0), light = ink(c, k); for (let i = 0; i < N; i++) { const j = i + 1; G.tri(mid, A[i], A[j], in0, in1, in1); four(G, A[i], B[i], A[j], B[j], in1, dark); four(G, B[i], D[i], B[j], D[j], light, light); four(G, D[i], E[i], D[j], E[j], dark, out); }
   }
   /* A stroke from a to b on the flat sign, thick at the start and thin at the end. */
   function stroke(G, put, a, b, wa, wb, q0, q1) { const l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; four(G, put(a[0] - nx * wa, a[1] - ny * wa), put(b[0] - nx * wb, b[1] - ny * wb), put(a[0] + nx * wa, a[1] + ny * wa), put(b[0] + nx * wb, b[1] + ny * wb), q0, q1); }
 
   function sign(G, m) {
-    const e = G.eye, d = hypot(e[0] - m.x, e[1] - m.z, e[2] - m.y), R = max(m.r * 1.15, d * (m.kind === 'floor' ? 0.042 : 0.034)), w = max(1.5, d * (m.kind === 'floor' ? 0.005 : 0.0036)), k = m.k; // far off it is bigger, or nobody would see it
+    const e = G.eye, d = hypot(e[0] - m.x, e[1] - m.z, e[2] - m.y), R = max(m.r * 1.15, d * (m.kind === 'floor' ? 0.05 : 0.036)), w = max(1.3, d * 0.0034), k = m.k; // far off it is bigger, or nobody would see it
     if (m.kind === 'floor') { // lies on what is there; past the end of a roof it goes on level with it
       const f = (x, y) => geo.floorAt(x, y, m.z + 12), c = f(m.x, m.y), z = abs(c - m.z) < 40 ? c : m.z, slope = (x, y) => { const a = f(m.x + x, m.y + y) - z, b = z - f(m.x - x, m.y - y), A = abs(a) < 12, B = abs(b) < 12; return (A && B ? (a + b) / 2 : A ? a : B ? b : 0) / 9; }, gx = slope(9, 0), gy = slope(0, 9);
-      ring(G, (u, v) => { const x = m.x + u, y = m.y + v, plane = z + u * gx + v * gy, h = f(x, y); return over(e, x, (abs(h - plane) < 9 ? h : plane) + 1, y); }, R, w, INK, k, 0.2); return;
+      const ex = (e[0] - m.x) / d, ey = (e[2] - m.y) / d, face = max(0.16, abs((e[1] - z) / d - ex * gx - ey * gy) / hypot(1, gx, gy)), long = min(1, hypot(ex, ey)), wide = (u, v) => 1 + (min(3.2, 1 / face) - 1) * 0.7 * abs(u * ex + v * ey) * long; // how squarely he looks at the ground there
+      ring(G, (u, v) => { const x = m.x + u, y = m.y + v, plane = z + u * gx + v * gy, h = f(x, y); return over(e, x, (abs(h - plane) < 9 ? h : plane) + 1, y); }, R, w, INK, k, wide); return;
     }
     const [nx, ny] = m.n;
     if (m.kind === 'edge') { // u along the edge, v down the front of it, above 0 on the top
       const back = geo.floorAt(m.x - nx * 10, m.y - ny * 10, m.z + 14), up = abs(back - m.z) < 14 ? (back - m.z) / 10 : 0, put = (u, v) => (v > 0 ? over(e, m.x - ny * u + nx * 1.5, m.z - v, m.y + nx * u + ny * 1.5) : over(e, m.x - ny * u + nx * v, m.z + 1 - v * up, m.y + nx * u + ny * v)), claws = [-0.62, 0, 0.62].map((q) => [[q * R, 0], [q * R * 1.08, R * 0.95]]);
       for (const [c, a, g] of [[DARK, 0.6, 1.9], [GOLD, 1, 1]]) { const q = ink(c, a * k), o = ink(c, a * k * (c === DARK ? 0 : 0.85)); stroke(G, put, [-R * 1.15 * g ** 0.15, w * 1.2 * g], [R * 1.15 * g ** 0.15, w * 1.2 * g], w * 1.2 * g, w * 1.2 * g, q, q); stroke(G, put, [-R * 1.15 * g ** 0.15, -w * 1.4 * g], [R * 1.15 * g ** 0.15, -w * 1.4 * g], w * 1.4 * g, w * 1.4 * g, q, q); for (const l of claws) stroke(G, put, l[0], [l[1][0], l[1][1] * g ** 0.2], w * 1.8 * g, w * 0.5 * g, q, o); } return;
     }
-    const x = m.x - nx * (m.r - 1.5), y = m.y - ny * (m.r - 1.5), z = m.z + m.tall * 0.6, put = (u, v) => over(e, x - ny * u, z - v, y + nx * u); ring(G, put, R, w, INK, k, 0.1); // on the wall, upright, with the marks of three claws in it
+    const x = m.x - nx * (m.r - 1.5), y = m.y - ny * (m.r - 1.5), z = m.z + m.tall * 0.6, put = (u, v) => over(e, x - ny * u, z - v, y + nx * u); ring(G, put, R, w, INK, k, null); // on the wall, upright, with the marks of three claws in it
     for (const [c, a, g] of [[DARK, 0.55, 1.9], [INK, 1, 1]]) for (const q of [-0.36, 0, 0.36]) stroke(G, put, [(q + 0.08) * R, -R * 0.5], [(q - 0.1) * R, R * 0.55], w * 0.95 * g, w * 0.4 * g, ink(c, a * k), ink(c, a * k * 0.7));
   }
   /* The way there, a thin line that starts clear of his body and gets clearer toward the end. In the air only what is left of it. */
