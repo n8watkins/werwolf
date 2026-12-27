@@ -8,8 +8,8 @@
   // ---- My numbers --------------------------------------------------------------
   /* near, far: size of the two shadow maps. rn, rf: how far each reaches. taps: softness. thin: thin things are left out beyond this. plain: the cheap shader starts here. */
   const QUALITY = {
-    low: { near: 1024, far: 1024, rn: 460, rf: 2100, taps: 1, lamps: 5, bump: 0, tex: 256, aniso: 1, thin: 2200, plain: 1300, view: 9000 },
-    mid: { near: 1792, far: 1536, rn: 500, rf: 2500, taps: 4, lamps: 8, bump: 1, tex: 512, aniso: 2, thin: 3400, plain: 1850, view: 14000 },
+    low: { near: 896, far: 1024, rn: 410, rf: 2100, taps: 1, lamps: 5, bump: 0, tex: 256, aniso: 1, thin: 2200, plain: 1300, view: 9000 },
+    mid: { near: 1600, far: 1536, rn: 500, rf: 2500, taps: 4, lamps: 8, bump: 1, tex: 512, aniso: 2, thin: 3400, plain: 1850, view: 14000 },
     high: { near: 3072, far: 2048, rn: 620, rf: 2900, taps: 9, lamps: 8, bump: 1, tex: 512, aniso: 8, thin: 5200, plain: 2900, view: 14000 },
   };
   const LAMPS = 8, DARK = [0, 0, 0], WARM = [1, 0.60, 0.27], CANDLE = [1, 0.70, 0.38];
@@ -81,22 +81,28 @@
         L += uLampC[j].rgb * (max(dot(N, d), 0.) * .86 + .14) * (k * cone * 3. + near * near * .8);
       } return L;
     }
-    /* The lamps in wet ground: long soft streaks toward you. */
-    vec3 mirror(vec3 P, vec3 N, vec3 V) {
-      vec3 L = vec3(0.); for (int i = 0; i < uLamps; i++) { int j = uPick[i >> 2][i & 3]; vec3 d = uLamp[j].xyz - P; float r = length(d), k = max(1. - r / (uLamp[j].w * 1.25), 0.), h = max(dot(N, normalize(d / max(r, 1.) + V)), 0.); L += uLampC[j].rgb * (pow(h, 260.) * 2.6 + pow(h, 40.) * .16) * k; } return L;
+    /* The same on wet ground, and in one go the lamps in the water that lies toward M: long soft streaks toward you. */
+    vec3 lamps(vec3 P, vec3 N, vec3 M, vec3 V, inout vec3 m) {
+      vec3 L = vec3(0.);
+      for (int i = 0; i < uLamps; i++) {
+        int j = uPick[i >> 2][i & 3]; vec4 q = uLamp[j]; vec3 d = q.xyz - P, C = uLampC[j].rgb; float r = length(d); if (r > q.w) continue;
+        d /= max(r, 1.); float f = 1. - r / q.w, k = f * f; vec4 a = uLampD[j]; float cone = smoothstep(a.w - .06, a.w + .05, dot(-d, a.xyz)), near = max(0., 1. - r / 115.);
+        L += C * (max(dot(N, d), 0.) * .86 + .14) * (k * cone * 3. + near * near * .8);
+        float h = dot(M, normalize(d + V)); if (h > .9) { h *= h; h *= h; h *= h; float s = h * h; s *= s * h; h = s * s; m += C * (h * h * h * 2.6 + s * .16) * f; } // s: the 40th power, h * h * h: the 240th
+      } return L;
     }
     /* Where drops fall: small rings that widen and are gone. Each square of the ground gets one at a time, somewhere else every time. Gives which way the water leans. */
     vec2 drops(vec2 p) {
       vec2 g = vec2(0.);
-      for (int i = 0; i < 2; i++) { vec2 q = p / (22. + 9. * float(i)) + float(i) * vec2(.37, .71), c = floor(q); float h = fract(sin(dot(c, vec2(12.99, 78.23)) + float(i)) * 4375.85), t = uEye.w * (1.5 + .5 * h) + h * 9., n = floor(t), a = t - n; vec2 e = fract(sin(vec2(h * 91.7 + n * 1.7, h * 47.3 + n * 2.3)) * 437.58);
-        if (e.x * .999 + .001 > uWet.y * (.75 + .25 * e.y)) continue; vec2 v = q - c - .32 - .36 * fract(e * 7.7); float r = length(v), w = (r - a * .30) * 26.; g += v / max(r, .02) * exp(-w * w) * (1. - a) * (1. - a); }
+      for (int i = 0; i < (TAPS > 4 ? 2 : 1); i++) { vec2 q = p / (22. + 9. * float(i)) + float(i) * vec2(.37, .71), c = floor(q); float h = fract(sin(dot(c, vec2(12.99, 78.23)) + float(i)) * 4375.85), t = uEye.w * (1.5 + .5 * h) + h * 9., n = floor(t), a = t - n; vec2 e = fract(sin(vec2(h * 91.7 + n * 1.7, h * 47.3 + n * 2.3)) * 437.58);
+        if (e.x * .999 + .001 > uWet.y * (.75 + .25 * e.y)) continue; vec2 v = q - c - .32 - .36 * fract(e * 7.7); float r = length(v), w = (r - a * .30) * 26.; if (abs(w) < 2.4) g += v / max(r, .02) * exp(-w * w) * (1. - a) * (1. - a); }
       return g;
     }`;
   /* Mist on the river and in the wood, then the far haze, a little brighter toward the moon or the sun. */
   const AIR = `vec3 haze(vec3 v) { float a = max(dot(v, uSun.xyz), 0.); a *= a; a *= a; return uFog.rgb + uDisc.rgb * (a * a); }
     vec3 air(vec3 c, vec3 P, vec3 v, float d) {
-      float land = max(smoothstep(uLand.x + 300., uLand.x - 800., P.x), smoothstep(uLand.y - 120., uLand.y + 420., P.z) * .8) * uGnd.w;
-      if (land > .01) { float h = exp(-max(P.y + 14., 0.) / uLand.z), n = texture(uTex, vec3(P.xz * .00055 + uEye.w * vec2(.006, .0025), 11.)).r; c = mix(c, uFog.rgb * 1.5 + uSky.rgb * .42 + uSunC.rgb * .05, min(.70, land * h * (1. - exp(-d / 650.)) * smoothstep(.28, .66, n))); }
+      vec2 w = clamp(vec2((uLand.x + 300. - P.x) / 1100., (P.z - uLand.y + 120.) / 540.), 0., 1.);
+      if (w.x + w.y > 0.) { w *= w * (3. - 2. * w); float land = max(w.x, w.y * .8) * uGnd.w, h = exp(-max(P.y + 14., 0.) / uLand.z), n = texture(uTex, vec3(P.xz * .00055 + uEye.w * vec2(.006, .0025), 11.)).r; c = mix(c, uFog.rgb * 1.5 + uSky.rgb * .42 + uSunC.rgb * .05, min(.70, land * h * (1. - exp(-d / 650.)) * smoothstep(.28, .66, n))); }
       float q = d * uSky.w, f = 1. - exp(-q * sqrt(q)); return mix(c, haze(v), f);
     }
     vec3 pale(vec3 c) { return mix(c, dot(c, vec3(.30, .55, .15)) * vec3(.92, 1., 1.16), uDisc.w); }
@@ -129,8 +135,12 @@
       vec3 F = normalize(vN), N = F, c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #ifdef PLAIN
         c *= .96; if (vM.y == 9) c = mix(c, uFog.rgb * .8, .45); vec2 q = open(vP, N.xz * 14.);
-        vec3 L = above(N.y) * q.x + uSunC.rgb * max(dot(N, S), 0.) * .92 * q.y;
-        o = show(air(pale(c) * L + vC.rgb * em, vP, -V, d));
+        float nl = dot(N, S); vec3 L = above(N.y) * q.x, R = vec3(0.);
+        if (nl > 0.) { // the wide shadow map reaches further than this program begins: with only the guess, shadows would end in a straight line and jump as you run
+          vec3 f = (uSF * vec4(vP + N * (1.15 - nl) * uRim.w * 2.6, 1.)).xyz; vec2 g = abs(f.xy - .5); float s = q.y, k = max(g.x, g.y); if (k < .495) s = mix(textureLod(uShadowFar, f, 0.), s, smoothstep(.42, .49, k)); L += uSunC.rgb * nl * .92 * s;
+          if (vM.x > 3 && vM.x < 7) { float h = max(dot(N, normalize(S + V)), 0.); h *= h; h *= h; h *= h; R = uSunC.rgb * (h * h * h * .16 * s); } // roofs and paving shine near you, so here too
+        }
+        o = show(air(pale(c) * L + R + vC.rgb * em, vP, -V, d));
       #else
         vec4 x = texture(uTex, vec3(vT, float(vM.x))); float spec = 0.;
         #if BUMP
@@ -140,7 +150,9 @@
         #endif
         if (vM.y == 9) { // water: slow waves, the sky in it, and a road of light toward the moon
           vec4 y = texture(uTex, vec3(vP.xz / 170. + uEye.w * vec2(-.021, .034), 9.)), z = texture(uTex, vec3(vP.xz / 640. + uEye.w * vec2(.013, .008), 9.)); vec2 w = (y.gb + z.gb - 1.) * (1. - smoothstep(300., 3000., d) * .7);
-          if (uWet.y > .01 && d < 1100.) w += drops(vP.xz) * smoothstep(1100., 500., d);
+          #ifdef WET
+            if (uWet.y > .01 && d < 1100.) w += drops(vP.xz) * smoothstep(1100., 500., d);
+          #endif
           N = normalize(vec3(w.x * 1.1, 1., w.y * 1.1)); float fr = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.); vec3 R = reflect(-V, N); c = c * mix(uGnd.rgb, uSky.rgb, .8) * 1.3 * (.7 + .6 * z.a); c = mix(c, mix(haze(R), max(uSky.rgb * 1.2, uFog.rgb * .8), clamp(R.y * 1.6, 0., 1.)), min(fr + .08, 1.));
           float nl = max(S.y, 0.), g = pow(max(dot(R, S), 0.), 90.) * 3. + pow(max(dot(R, S), 0.), 12.) * .12; c += uSunC.rgb * g * shade(vP, vec3(0., 1., 0.), nl, 1.); if (uLamps > 0) c += lamps(vP, N) * .10; o = show(air(c, vP, -V, d)); return;
         }
@@ -148,19 +160,23 @@
         #if BUMP
           if (vM.y != 7 && vM.y != 5) { bool flatly = abs(F.y) > .985 || vM.y == 1; vec3 T = flatly ? vec3(1., 0., 0.) : normalize(vec3(-F.z, 0., F.x)), B = flatly ? vec3(0., 0., 1.) : cross(T, F); vec2 bm = x.gb - .5; N = normalize(F + (T * bm.x + B * bm.y) * 1.5); }
         #endif
-        vec2 q = open(vP, F.xz * 14.); if (vP.y < 46. && (vM.y == 2 || vM.y == 4)) c *= 1. - (F.y > .7 ? .22 : .38) * min(1., .92 - vP.y * .02); // dirt at the foot of walls
-        float nl = dot(N, S), leaf = vM.y == 7 ? .35 : 0., s = shade(vP, F, max(dot(F, S), leaf), q.y);
+        if (vP.y < 46. && (vM.y == 2 || vM.y == 4)) c *= 1. - (F.y > .7 ? .22 : .38) * min(1., .92 - vP.y * .02); // dirt at the foot of walls
+        vec2 q = open(vP, F.xz * 14.); float nl = dot(N, S), leaf = vM.y == 7 ? .35 : 0., s = shade(vP, F, max(dot(F, S), leaf), q.y);
         float by = max(0., 1. - d / 1200.); vec3 L = above(N.y) * (q.x + q.x * uLand.w * by * by) + uSunC.rgb * max((nl + leaf) / (1. + leaf), 0.) * s;
         if (vM.x == 5 || vM.x == 6 || vM.x == 4) { float h = max(dot(N, normalize(S + V)), 0.); h *= h; h *= h; h *= h; spec = h * h * h * (x.a * .5 + .1) * s; }
-        vec3 l;
-        if (uWet.x > .01 && F.y > .35 && vM.y != 7) { // rain on it: darker, puddles in the hollows, and moon, sky and lamps in the water
-          float wet = uWet.x * smoothstep(.35, .8, F.y), pud = F.y > .97 ? smoothstep(.52, .70, textureLod(uTex, vec3(vP.xz / 610. + .3, 11.), log2(1. + d / 500.)).r) * wet : 0.; c *= mix(1., mix(.62, .46, pud), wet); spec *= 1. - wet;
-          vec3 M = mix(N, F, .45 + .5 * pud); vec2 r = uWet.y > .01 && F.y > .9 && d < 900. ? drops(vP.xz) * smoothstep(900., 350., d) * wet * (vM.x == 1 ? .3 : 1.) : vec2(0.); M = normalize(M + vec3(r.x, 0., r.y) * .8);
-          float fr = pow(1. - max(dot(M, V), 0.), 4.), k = wet * (.30 + .70 * pud); vec3 R = reflect(-V, M); l = pale(c) * L + (mix(haze(R), uSky.rgb, clamp(R.y * 1.4, 0., 1.)) * (.05 + .75 * fr) * q.x + dot(abs(r), vec2(1.)) * uSky.rgb * .9) * k;
-          float road = pow(max(dot(normalize(S.xz), normalize(-V.xz)), 0.), 30.) * smoothstep(0., .35, dot(M.xz, V.xz + S.xz) + .16); // toward the moon the whole street shimmers
-          l += uSunC.rgb * (pow(max(dot(M, normalize(S + V)), 0.), 140.) * 1.5 + road * (.10 + .8 * fr)) * k * s; if (uLamps > 0) l += mirror(vP, M, V) * k;
-        } else l = pale(c) * L;
-        if (uLamps > 0) l += c * lamps(vP, N);
+        vec3 l; bool dry = true;
+        #ifdef WET
+        if (uWet.x > .001 && F.y > .35 && vM.y != 7) { dry = false; // rain on it: darker, puddles in the hollows, and moon, sky and lamps in the water
+          float wet = uWet.x * smoothstep(.35, .8, F.y), pud = F.y > .97 ? smoothstep(.52, .70, textureLod(uTex, vec3(vP.xz / 610. + .3, 11.), min(d * .0012, 4.)).r) * wet : 0.; c *= mix(1., mix(.62, .46, pud), wet); spec *= 1. - wet;
+          vec3 M = mix(N, F, .45 + .5 * pud); vec2 r = uWet.y > .01 && F.y > .9 && d < 700. ? drops(vP.xz) * smoothstep(700., 300., d) * wet * (vM.x == 1 ? .3 : 1.) : vec2(0.); M = normalize(M + vec3(r.x, 0., r.y) * .8);
+          float fr = 1. - max(dot(M, V), 0.), k = wet * (.30 + .70 * pud); fr *= fr; fr *= fr; vec3 R = reflect(-V, M); l = pale(c) * L + (mix(haze(R), uSky.rgb, clamp(R.y * 1.4, 0., 1.)) * (.05 + .75 * fr) * q.x + dot(abs(r), vec2(1.)) * uSky.rgb * .9) * k;
+          if (s > 0.) { // toward the moon the whole street shimmers
+            float road = max(dot(normalize(S.xz), normalize(-V.xz)), 0.), g = max(dot(M, normalize(S + V)), 0.); road *= road; road *= road; road *= road; road *= road; road *= road; g *= g; g *= g; g *= g; g *= g; g *= g; g *= g; g *= g; // the 32nd and the 128th power
+            l += uSunC.rgb * (g * 1.5 + road * smoothstep(0., .35, dot(M.xz, V.xz + S.xz) + .16) * (.10 + .8 * fr)) * k * s;
+          } if (uLamps > 0) { vec3 m = vec3(0.); l += c * lamps(vP, N, M, V, m); l += m * k; }
+        }
+        #endif
+        if (dry) { l = pale(c) * L; if (uLamps > 0) l += c * lamps(vP, N); }
         o = show(air(l + uSunC.rgb * spec * .45 + vC.rgb * em, vP, -V, d));
       #endif
     }`;
@@ -286,7 +302,7 @@
     for (const k in KIND) { B[k] = { from: room, max: KIND[k][0], size: KIND[k][1], n: 0, at: 0, vao: null }; room += KIND[k][0] * KIND[k][1]; }
     const data = new Float32Array(room), LIST = Object.values(B), U = new Float32Array(192), stats = { calls: 0, tris: 0, shadow: 0 };
     const spot = Array.from({ length: LAMPS }, () => ({ x: 0, y: 0, z: 0, r: 0, d: 0 })), best = new Array(LAMPS + 1).fill(null), bestD = new Float64Array(LAMPS + 1), pick = new Int32Array(8), planes = new Float64Array(16), nm = new Float32Array(16), fm = new Float32Array(16), shift = [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1];
-    let order = [], lampN = 0, fading = false;
+    let order = [], lampN = 0, fading = false, warm = 0; // warm: pictures still to be drawn with the programs for rain although it is dry, so that the first drops find them ready
 
     // ---- Programs: all are started first and only then waited for, so the browser can work on them together
     function begin(vs, fs, defs) {
@@ -303,8 +319,13 @@
     }
     function programs() {
       const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = LIGHT + AIR + DIM, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, lit + F_MESH, L), cut: begin(V_MESH, lit + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
-      const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DArray uTex;' + AIR + DIM + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
-      if (T) for (const k in T) P[k] = finish(T[k]); if (S) { for (const k in S) S[k] = finish(S[k]); P[key] = S; } Object.assign(P, P[key]);
+      const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DShadow uShadowFar; uniform sampler2DArray uTex;' + AIR + DIM + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
+      if (T) for (const k in T) P[k] = finish(T[k]); if (S) { for (const k in S) S[k] = finish(S[k]); S.later = { rain: begin(V_MESH, lit + F_MESH, L + '#define WET\n'), rainCut: begin(V_MESH, lit + F_MESH, L + '#define WET\n#define CUT\n') }; P[key] = S; } P.rain = P.rainCut = null; Object.assign(P, P[key]); if (U[184] + U[185] > 0) soaked(true);
+    }
+    /* The ground in the rain has programs of its own: they do more, and dry ground should not pay for it. The browser gets them ready while you already play; `now` waits for them. */
+    function soaked(now) {
+      const S = P[Z.taps + ',' + Z.bump], q = S.later, e = q && !now && gl.getExtension('KHR_parallel_shader_compile'); if (!q || (e && !(gl.getProgramParameter(q.rain, e.COMPLETION_STATUS_KHR) && gl.getProgramParameter(q.rainCut, e.COMPLETION_STATUS_KHR)))) return;
+      S.later = P.later = null; P.rain = S.rain = finish(q.rain); P.rainCut = S.rainCut = finish(q.rainCut); warm = 3;
     }
 
     // ---- Fixed shapes ---------------------------------------------------------------
@@ -419,9 +440,8 @@
       },
       draw(L, centre) {
         if (gl.isContextLost() || !P.sky) return; time = (performance.now() / 1000) % 2000; stats.calls = stats.tris = stats.shadow = 0; const W = canvas.width, H = canvas.height, sd = L.sun, E = G.eye;
-        // In the shade too feet touch the ground: a soft dark spot under everybody, yours fades as you leave the ground
-        lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true); }
-        if (WW.geo && WW.geo.world) { const f = WW.geo.floorAt(centre[0], centre[2], centre[1] + 6), k = 1 - Math.abs(centre[1] - f) / 70; if (k > 0) G.sprite(centre[0], f + 2, centre[2], 30, DARK, 0.5 * k, 0, true); } pack();
+        // In the shade too feet touch the ground: a soft dark spot under you and everybody near
+        lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true); } pack();
         // ---- Shadows. The fine map follows you a whole pixel at a time so that edges hold still; the wide one is kept until you have moved
         const v = M.look(sd, [0, 0, 0], Math.abs(sd[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0]), fl = Math.hypot(G.fwd[0], G.fwd[2]) || 1, ahead = Z.rn * 0.5; v[12] = v[13] = v[14] = 0;
         const place = (to, x, y, z, R, size) => { const t = (2 * R) / size, X = Math.round((v[0] * x + v[4] * y + v[8] * z) / t) * t, Y = Math.round((v[1] * x + v[5] * y + v[9] * z) / t) * t, D = v[2] * x + v[6] * y + v[10] * z; M.mul(M.ortho(X - R, X + R, Y - R, Y + R, -D - 3200, -D + 3200), v, to); return [X, Y, R]; };
@@ -481,16 +501,17 @@
     const away = (q, x, y, z) => { const a = Math.max(0, Math.abs(q.cx - x) - q.hx), b = Math.max(0, Math.abs(q.cy - y) - q.hy), c = Math.max(0, Math.abs(q.cz - z) - q.hz); return Math.sqrt(a * a + b * b + c * c); };
     /* The fixed world, nearest square first. */
     function world() {
+      if (P.later) soaked(false); const rain = P.rain && (U[184] + U[185] > 0 || warm > 0); if (warm > 0) warm--;
       const E = G.eye, C = G.cut, lim = Math.min(G.far, Z.view); for (const q of chunks) q.d = inPicture(q) ? away(q, E[0], E[1], E[2]) : 1e9;
       for (let i = 1; i < order.length; i++) { const q = order[i]; let j = i - 1; while (j >= 0 && order[j].d > q.d) { order[j + 1] = order[j]; j--; } order[j + 1] = q; } // nearly in order already
-      let now = null; for (const q of order) { if (q.d > lim) break; const plain = q.d > Z.plain, m = q.f && q.d > Z.thin ? q.f : q.m, melt = !plain && m.leaf && C[3] > 0 && (q.d < 120 || away(q, C[0], C[1], C[2]) < 40 || away(q, (E[0] + C[0]) / 2, (E[1] + C[1]) / 2, (E[2] + C[2]) / 2) < 200), p = plain ? P.plain : melt ? P.cut : P.mesh; if (p !== now) { gl.useProgram(p.p); now = p; p.key = -1; }
+      let now = null; for (const q of order) { if (q.d > lim) break; const plain = q.d > Z.plain, m = q.f && q.d > Z.thin ? q.f : q.m, melt = !plain && m.leaf && C[3] > 0 && (q.d < 120 || away(q, C[0], C[1], C[2]) < 40 || away(q, (E[0] + C[0]) / 2, (E[1] + C[1]) / 2, (E[2] + C[2]) / 2) < 200), p = plain ? P.plain : melt ? (rain ? P.rainCut : P.cut) : rain ? P.rain : P.mesh; if (p !== now) { gl.useProgram(p.p); now = p; p.key = -1; }
         if (!plain) { let n = 0, key = 0; for (let i = 0; i < lampN; i++) if (away(q, spot[i].x, spot[i].y, spot[i].z) < spot[i].r) { pick[n++] = i; key |= 1 << i; } if (key !== p.key) lit(p, n); p.key = key; } // told only when other lamps reach this square than the last one
         const k = q.d > Z.thin ? m.big : m.all; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.tris += k / 3; }
     }
-    /* Draws one shadow map: only what can fall inside its square, and into the fine one, made anew for every picture, only what throws a shadow you can see. */
+    /* Draws one shadow map: only what can fall inside its square, and into the fine one, made anew for every picture, only what throws a shadow you can see. The wide one takes plain boxes for what is far off, but not before: they leave out market stalls and the like, whose shadows would then be torn off where the fine map ends. */
     function cast(map, to, at, v, moving, S) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, map.fb); gl.viewport(0, 0, map.size, map.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.dMesh.p); gl.uniformMatrix4fv(P.dMesh.u.uTo, false, to);
-      for (const q of chunks) { const x = v[0] * q.cx + v[4] * q.cy + v[8] * q.cz - at[0], y = v[1] * q.cx + v[5] * q.cy + v[9] * q.cz - at[1], a = Math.abs(v[0]) * q.hx + Math.abs(v[4]) * q.hy + Math.abs(v[8]) * q.hz, b = Math.abs(v[1]) * q.hx + Math.abs(v[5]) * q.hy + Math.abs(v[9]) * q.hz; if (Math.abs(x) > at[2] + a || Math.abs(y) > at[2] + b || (moving && !casts(q, S))) continue; const m = moving || !q.f ? q.m : q.f, k = moving ? m.all : m.big; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.shadow += k / 3; }
+      for (const q of chunks) { const x = v[0] * q.cx + v[4] * q.cy + v[8] * q.cz - at[0], y = v[1] * q.cx + v[5] * q.cy + v[9] * q.cz - at[1], a = Math.abs(v[0]) * q.hx + Math.abs(v[4]) * q.hy + Math.abs(v[8]) * q.hz, b = Math.abs(v[1]) * q.hx + Math.abs(v[5]) * q.hy + Math.abs(v[9]) * q.hz; if (Math.abs(x) > at[2] + a || Math.abs(y) > at[2] + b || (moving && !casts(q, S))) continue; const m = moving || !q.f || x * x + y * y < at[2] * at[2] * 0.36 ? q.m : q.f, k = moving ? m.all : m.big; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.shadow += k / 3; }
       if (!moving) return; const t = stats.tris; gl.useProgram(P.dCap.p); gl.uniformMatrix4fv(P.dCap.u.uTo, false, to); some(B.full); some(B.mid); some(B.low); if (B.box.n) { gl.disable(gl.CULL_FACE); gl.useProgram(P.dBox.p); gl.uniformMatrix4fv(P.dBox.u.uTo, false, to); some(B.box); gl.enable(gl.CULL_FACE); } stats.shadow += stats.tris - t; stats.tris = t;
     }
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = {}; if (G.onLost) G.onLost(); });

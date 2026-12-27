@@ -50,15 +50,21 @@
     const f = s.night.weather && sky.storm > 0 && !WW.still ? s.night.weather.flash : 0; if (f > 0) for (let i = 0; i < 3; i++) { L.sky[i] += 0.9 * f; L.fog[i] += 0.25 * f; } // WW.still: the player asked for less motion, so no flashes
   }
 
-  /* A soft dark spot under everybody near who stands on something. In the shade nothing else ties their feet to the ground. `a` is how far the picture is between two steps. */
-  const REACH = 1000, AIR = { gone: 1, in: 1, fly: 1, up: 1, land: 1 }; // AIR: not here, on the wing or on a trunk
+  /* A soft dark spot on the floor under you and everybody near, as wide as they are. In the shade nothing else ties their feet to the ground. It pales as somebody leaves the floor, by a leap, on the wing or in the wolf's hand. `a` is how far the picture is between two steps. */
+  const REACH = 1000, LIFT = 70; // LIFT: this high above the floor nothing is left of it
+  let spots = 0;
+  function spot(o, a, r, dark) {
+    const geo = WW.geo && WW.geo.world ? WW.geo : null, x = o.px + (o.x - o.px) * a, y = o.py + (o.y - o.py) * a, z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a, g = geo ? geo.world.ground(x, y) : 0;
+    const f = geo && z > g + 1 ? geo.floorAt(x, y, z) : g, k = 1 - Math.max(0, z - f) / LIFT; if (k <= 0) return; // most stand on the bare ground: only for the others it is worth asking what is below
+    const q = L.feet[spots] || (L.feet[spots] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); spots++; q.x = x; q.y = y; q.z = f; q.r = r * 2.1 + 3; q.k = dark * k;
+  }
   function feet(s, a) {
-    const F = L.feet, p = s.player; let n = 0;
+    const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0; spots = 0; spot(p, a, C.man.r + (C.wolf.r * C.wolf.scale[p.size || 0] - C.man.r) * w, 0.5);
     for (const l of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (l) for (let i = 0; i < l.length; i++) {
-      const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || AIR[o.mode] || o.held || o.sunk) continue; const flat = o.mode === 'dead' || o.mode === 'down', q = F[n] || (F[n] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); n++;
-      q.x = o.px + (o.x - o.px) * a; q.y = o.py + (o.y - o.py) * a; q.z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a; q.r = (o.r || 10) * (flat ? 2.6 : 2.1) + 3; q.k = (flat ? 0.36 : 0.46) * Math.min(1, (REACH - d) / 350);
+      const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || o.mode === 'gone' || o.mode === 'in' || o.sunk) continue;
+      const flat = o.mode === 'dead' || o.mode === 'down'; spot(o, a, (o.r || 10) * (flat ? 1.24 : 1), (flat ? 0.36 : 0.46) * Math.min(1, (REACH - d) / 350));
     }
-    F.length = n;
+    L.feet.length = spots;
   }
 
   /* s.mode is 'day' or 'night'; the last part of the night turns to dawn. alpha: how far the picture is between two steps of the rules, 0..1. */
