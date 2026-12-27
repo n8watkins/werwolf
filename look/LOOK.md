@@ -98,8 +98,11 @@ One size for ever, about 2.0 m upright. He fits through a door. He never grows.
 - Neck short and thick, thrust forward. The head hangs below the line of the mane when he is on all fours.
 - Muzzle 0.24 m from brow to nose, head 0.42 m long, ears 0.16 m, pointed.
 - Eyes small, amber, the only thing on him that glows.
+- Mass before detail: each muscle its own form with a dark valley beside it, tendons as ridges, hands and feet very large (a hind foot as long as the head), one curved claw to a digit.
+- The head is sculpted 1.24 times its first size (`HS` in `tools/wolf_sculpt.js`).
 - Mane: long wet clumps (8 to 14 cm) from the skull over the hump to mid back, standing up and back. It makes the outline.
-- Elsewhere short fur (2 to 4 cm) that hangs in points below forearms, belly and thighs. Muzzle, hands and feet almost bare.
+- The limbs, hands and feet are bare wet grey-brown hide with sinew, folds and veins.
+  Fur is long clumps on the backs of the limbs, at the elbows and along mane, neck and back; the face has a very short coat.
 - Torn cloth at the hips: a dark red-brown belt and ragged strips down to the knee, plus rags of a pale shirt over one shoulder.
 - On all fours: hips lower than the shoulders, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
 - On two legs: stooped, head forward of the chest, arms hanging a little out from the body, knees bent. Never a man standing straight.
@@ -145,7 +148,9 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 
 ### 5. A heavy wolf with fur
 
-- One skinned body mesh, made by code with smooth joints, not separate tubes.
+- One skinned body mesh with smooth joints, not separate tubes.
+  It is sculpted by code as a detailed form of about a million triangles, thinned to the drawn one (at most 60,000 near, 15,000 far).
+- What the drawn mesh cannot hold is baked into two pictures inside `js/wolf_mesh.js`: the turn of the normal, and occlusion, fur cover and tone.
 - Shell fur: the body drawn again in layers pushed out along the normal, each layer keeping only the hair that reaches it, hair combed back and hanging down. The number of layers is `quality.shells`.
 - Long mane, elbow and belly tufts as curved cards or strands on top, because shells cannot make a long outline.
 - Fur light: Kajiya-Kay along the hair direction, a strong rim where a lamp or the moon is behind him, wet tips that glint, dark roots.
@@ -203,7 +208,10 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `tools/street_shot.js` | pictures of single places in the street |
 | `tools/street_match.js` | the opening view alone or beside a picture, the wolf hidden or not, from any place |
 | `tools/street_bake.js` | makes `js/street_folk.js` |
-| `tools/wolf_bake.js` | makes `js/wolf_mesh.js` |
+| `tools/wolf_bake.js` | makes `js/wolf_mesh.js` (needs ffmpeg) |
+| `tools/wolf_sculpt.js` | the wolf's form: joints, muscles, head, hands and feet |
+| `tools/wolf_mesher.js`, `tools/wolf_detail.js`, `tools/wolf_coat.js`, `tools/wolf_bits.js` | meshing and unwrapping; fine relief; fur and hide; claws, teeth, eyes, tongue |
+| `tools/wolf_clay.js` | grey clay pictures of him in any posture, without the graphics card |
 
 Street and wolf draw only through what `gl.js` and `light.js` give them.
 Neither keeps a card handle anywhere but in what `init` makes, because after a lost context `init` is called again and every old handle is dead (do not delete the old ones).
