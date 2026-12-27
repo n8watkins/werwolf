@@ -7,7 +7,8 @@ const WW = globalThis.WW, { geo, sim } = WW;
 const town = WW.buildWorld(7), { cos, sin, atan2, PI } = Math, far = Math.hypot;
 const inRoom = (r, u, v) => [r.x + u * cos(r.a) - v * sin(r.a), r.y + u * sin(r.a) + v * cos(r.a)];
 const game = (form) => { geo.use(town); const s = sim.newGame(5, { form, mode: 'night' }); s.people = []; s.guards = []; s.animals = []; s.bosses = []; s.strays = []; s.carts = []; return s; };
-const stand = (s, x, y, a) => { const p = s.player; Object.assign(p, { x, y, z: 0, px: x, py: y, pz: 0, vx: 0, vy: 0, vz: 0, heading: a, ground: true }); };
+const stand = (s, x, y, a, z = 0) => { const p = s.player; Object.assign(p, { x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, heading: a, ground: true }); };
+const low = town.rooms.filter((r) => r.floor < 20), high = town.rooms.filter((r) => r.floor >= 20); // rooms one walks into, and the one upstairs, which one climbs into
 const me = (p) => ({ x: p.x, y: p.y, z: p.z });
 /* In a wall, a piece of furniture, the lid or the board over a door (that one is thin to eyes, not to the camera). */
 const buried = (e) => geo.solid(e[0], e[2], e[1], 3) || geo.near(e[0], e[2], 3).some((q) => { if (!(q.room && q.thin) || e[1] <= q.base - 3 || e[1] >= q.peak + 3) return false; const [u, v] = geo.local(q, e[0], e[2]); return Math.abs(u) < q.hw + 3 && Math.abs(v) < q.hd + 3; });
@@ -15,18 +16,20 @@ const buried = (e) => geo.solid(e[0], e[2], e[1], 3) || geo.near(e[0], e[2], 3).
 test('p.room is the room he is in or null, written by every step, also while he can do nothing', () => {
   const s = game('man'), p = s.player;
   for (const r of town.rooms) {
-    const [x, y] = inRoom(r, 0, 0); stand(s, x, y, 0); sim.step(s, {}); assert.equal(p.room, r.id);
+    const [x, y] = inRoom(r, 0, 0); stand(s, x, y, 0, r.floor); sim.step(s, {}); assert.equal(p.room, r.id);
     for (const d of r.doors) { stand(s, d.x + cos(d.a) * 60, d.y + sin(d.a) * 60, 0); sim.step(s, {}); assert.equal(p.room, null, 'before the door of the ' + r.id); }
-    p.state = 'stun'; p.t = 0; stand(s, x, y, 0); sim.step(s, {}); assert.equal(p.room, r.id, 'stunned');
+    if (r.floor >= 20) { stand(s, x, y, 0); sim.step(s, {}); assert.equal(p.room, null, 'under the ' + r.id); }
+    p.state = 'stun'; p.t = 0; stand(s, x, y, 0, r.floor); sim.step(s, {}); assert.equal(p.room, r.id, 'stunned');
     p.state = 'walk';
   }
 });
 
 test('through every door, in and out, as man and as wolf: the camera goes with him without a jump, never in a wall and never on his neck', () => {
   let n = 0;
-  for (const how of ['man', 'man runs', 'four legs', 'upright', 'wolf runs']) for (const r of town.rooms) for (const [i, d] of r.doors.entries()) for (const way of ['in', 'out']) for (const slant of [0, i ? -0.45 : 0.45]) {
+  for (const how of ['man', 'man runs', 'four legs', 'upright', 'wolf runs']) for (const r of low) for (const [i, d] of r.doors.entries()) for (const way of ['in', 'out']) for (const slant of [0, i ? -0.45 : 0.45]) {
     const s = game(/man/.test(how) ? 'man' : 'wolf'), p = s.player, at = (k, side) => [d.x + cos(d.a) * k - sin(d.a) * side, d.y + sin(d.a) * k + cos(d.a) * side];
-    const inside = at(-60, slant * -40), outside = at(130, slant * 130), pts = way === 'in' ? [outside, at(30, slant * 10), at(-30, 0), inside] : [inside, at(-30, 0), at(30, slant * 10), outside];
+    let k0 = 130; while (k0 > 60 && !geo.clear(...at(k0, slant * k0), 18, 0, 60)) k0 -= 10; // a yard may be small
+    const inside = at(-60, slant * -40), outside = at(k0, slant * k0), pts = way === 'in' ? [outside, at(30, slant * 10), at(-30, 0), inside] : [inside, at(-30, 0), at(30, slant * 10), outside];
     stand(s, ...pts[0], atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0])); if (how === 'upright') p.stance = 1; p.low = how === 'four legs' || how === 'wolf runs' ? 1 : 0;
     const c = WW.makeCamera(); c.snap(s); for (let k = 0; k < 90; k++) c.update(s, me(p), 1 / 60, true);
     let k = 1, last = c.eye, was = [p.x, p.y], name = `${how}, ${way} by door ${i} of the ${r.id}, slant ${slant}`;
@@ -38,15 +41,15 @@ test('through every door, in and out, as man and as wolf: the camera goes with h
     }
     n++;
   }
-  assert.equal(n, 80);
+  assert.equal(n, 5 * 4 * low.reduce((k, r) => k + r.doors.length, 0));
 });
 
 test('standing anywhere in a room and looking any way, the camera is in nothing, and as good as always far enough to show him solid', () => {
   let n = 0, close = 0; const games = { man: game('man'), wolf: game('wolf') };
   for (const r of town.rooms) for (const form of ['man', 'wolf']) for (let u = -r.hw + 18; u <= r.hw - 18; u += 30) for (let v = -r.hd + 18; v <= r.hd - 18; v += 30) for (let k = 0; k < 8; k++) {
-    const [x, y] = inRoom(r, u, v); if (!geo.clear(x, y, form === 'man' ? 10 : 17, 0, 60)) continue;
-    const s = games[form]; stand(s, x, y, (k * PI) / 4); const c = WW.makeCamera(); c.snap(s); for (let i = 0; i < 90; i++) c.update(s, { x, y, z: 0 }, 1 / 60, false);
-    assert.ok(!buried(c.eye), `${form} at ${u} ${v} of the ${r.id}, looking ${k}: the eye is in something`); n++; if (far(c.eye[0] - x, c.eye[2] - y, c.eye[1] - 50) < 55) close++;
+    const [x, y] = inRoom(r, u, v), z = r.floor; if (!geo.clear(x, y, form === 'man' ? 10 : 17, z, 60)) continue;
+    const s = games[form]; stand(s, x, y, (k * PI) / 4, z); const c = WW.makeCamera(); c.snap(s); for (let i = 0; i < 90; i++) c.update(s, { x, y, z }, 1 / 60, false);
+    assert.ok(!buried(c.eye), `${form} at ${u} ${v} of the ${r.id}, looking ${k}: the eye is in something`); n++; if (far(c.eye[0] - x, c.eye[2] - y, c.eye[1] - z - 50) < 55) close++;
   }
   assert.ok(n > 500 && close < n * 0.05, `${close} of ${n} too close`);
 });
@@ -66,8 +69,8 @@ const aside = (c, p) => { const [ex, , ey] = c.eye, [ax, , ay] = c.at; return Ma
 
 test('a quick half turn of the mouse, in a room or at a door, keeps him in the picture', () => {
   const s = game('man'), p = s.player;
-  for (const r of town.rooms) for (const [where, x, y, a] of [['in the middle', r.x, r.y, r.a], ['before the door', r.doors[0].x + cos(r.doors[0].a) * 30, r.doors[0].y + sin(r.doors[0].a) * 30, r.doors[0].a]]) {
-    stand(s, x, y, a); const c = settled(s);
+  for (const r of town.rooms) for (const [where, x, y, a, z] of [['in the middle', r.x, r.y, r.a, r.floor], ['before the door', r.doors[0].x + cos(r.doors[0].a) * 30, r.doors[0].y + sin(r.doors[0].a) * 30, r.doors[0].a, 0]]) {
+    stand(s, x, y, a, z); const c = settled(s);
     for (let k = 0; k < 90; k++) { if (k < 18) c.look(PI / 18, 0); c.update(s, me(p), 1 / 60, false); assert.ok(aside(c, p) < 0.55, `${where} of the ${r.id}, picture ${k}: he is ${aside(c, p).toFixed(2)} off the middle`); }
   }
 });
@@ -82,10 +85,19 @@ test('on the roof over a door he can look down: the doorway below is not his', (
 });
 
 test('running along a house front, past the door, the camera neither dips nor comes closer', () => {
-  for (const r of town.rooms) for (const off of [30, 60]) {
+  for (const r of low.filter((q) => q.id !== 'kitchen')) for (const off of [30, 60]) { // the kitchen stands in a closed yard
     const s = game('man'), p = s.player, d = r.doors[0], at = (k) => [d.x + cos(d.a) * off - sin(d.a) * k, d.y + sin(d.a) * off + cos(d.a) * k], a = d.a + PI / 2;
     stand(s, ...at(-200), a); const c = WW.makeCamera(); c.snap(s); for (let k = 0; k < 20; k++) c.update(s, me(p), 1 / 60, true);
     for (let k = 0; k < 160; k++) { sim.step(s, { x: cos(a), y: sin(a), run: true }); c.update(s, me(p), 1 / 60, true); const [ex, eh, ey] = c.eye; assert.ok(eh - p.z > 88 && far(ex - p.x, ey - p.y) > 152, `${r.id} at ${off}, picture ${k}: height ${(eh - p.z).toFixed(0)}, distance ${far(ex - p.x, ey - p.y).toFixed(0)}`); }
     assert.ok((p.x - d.x) * cos(a) + (p.y - d.y) * sin(a) > 100, 'he got past the door');
   }
+});
+
+test('in the street under a room upstairs the camera knows nothing of its window', () => {
+  let n = 0;
+  for (const r of high) for (const d of r.doors) for (const off of [40, 80]) {
+    const s = game('man'), x = d.x + cos(d.a) * off, y = d.y + sin(d.a) * off; if (!geo.clear(x, y, 12, 0, 60) || low.some((q) => q.doors.some((e) => far(e.x - x, e.y - y) < 200))) continue; stand(s, x, y, d.a + PI); n++;
+    const c = settled(s); assert.ok(c.door < 0.01 && c.inn < 0.01, `${r.id}, ${off} before the wall: door ${c.door.toFixed(2)}, inside ${c.inn.toFixed(2)}`);
+  }
+  assert.ok(n, 'nowhere looked at');
 });

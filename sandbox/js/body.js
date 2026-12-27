@@ -326,7 +326,7 @@
   /* Pushing against something: over it when it is low, or dig the claws in. An edge higher up is for the paws: leap for it or climb. */
   function meet(s, p, hits, w, run, wolf, inp, m) {
     if (!faces(p, hits, w)) { p.press = 0; return; } p.press = (p.press || 0) + DT;
-    if (p.ground && (run || p.press > 0.18)) { const e = seek(p, p.x, p.y, p.z, w.x, w.y, wolf ? K.step : K.manStep, 0.55); if (e) { grab(s, p, e, 0); return; } if (K.ledges && wolf && run && !(p.deaf > 0) && p.stamina > K.cost) { const f = front(p, hits, w); if (f && scale(s, p, inp, m, f.nx, f.ny, p.z)) return; } } if (!wolf || p.deaf > 0 || p.stamina < 4 || !(p.ground ? run || p.press > 0.3 : true)) return;
+    if (p.ground && (run || p.press > 0.18)) { const e = seek(p, p.x, p.y, p.z, w.x, w.y, wolf ? K.step : K.manStep, 0.55); if (e) { grab(s, p, e, 0); return; } if (K.ledges && wolf && run && !(p.deaf > 0) && p.stamina > K.cost && !geo.door(p.x, p.y, 60, p.z) /* beside a door he means the door, not the roof */) { const f = front(p, hits, w); if (f && scale(s, p, inp, m, f.nx, f.ny, p.z)) return; } } if (!wolf || p.deaf > 0 || p.stamina < 4 || !(p.ground ? run || p.press > 0.3 : true)) return;
     const flat = p.leap && p.leap.kind === 'wall'; if (flat ? p.vz > GRIP : p.reach || (p.leap && p.vz > -60)) return; // a leap that ends at the wall carries him up it first; any other is let go on as long as it rises
     const c = grip(p, w); if (c) claws(s, p, c, clamp(p.vz, 60, 260), 0);
   }

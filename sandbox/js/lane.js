@@ -55,7 +55,7 @@
   function doing(s, o, act, secs) { if (o.act !== act) { o.act = act; o.since = s.time; } o.k = secs ? clamp((s.time - o.since) / secs, 0, 1) : 0; }
   const face = (o, a) => { o.heading = wrap(o.heading + clamp(wrap(a - o.heading), -6 * DT, 6 * DT)); o.face = a; };
   const word = (s, text) => { s.lane.word = { text, t: 3.5 }; emit(s, 'word', { x: s.player.x, y: s.player.y, z: s.player.z + 70 }); };
-  function knock(s, who, more) { const h = place().shutter, o = who === 'man' ? man(s) : null, q = who === 'answer' || who === 'tom' ? h : o || s.player; emit(s, 'knock', Object.assign({ x: q.x, y: q.y, z: (q.z || 0) + (who === 'answer' ? 0 : 10), id: o ? o.id : 0, by: who }, more)); }
+  function knock(s, who, more) { const h = place().shutter, o = who === 'man' ? man(s) : null, q = who === 'answer' || who === 'tom' ? h : o || s.player; emit(s, 'knock', Object.assign({ x: q.x, y: q.y, z: (q.z || 0) + (who === 'answer' ? 0 : 10), id: o ? o.id : 0, by: who, in: who === 'answer', hand: !!(more && (more.slap || more.weak)) }, more)); } // in and hand: what audio.js listens for
   /* His two knocks, and a moment later the small ones from indoors. */
   function call(s, more) { knock(s, 'man', more); s.lane.answer = T.answer; }
   const phase = (s, name) => { s.lane.phase = name; s.lane.t = 0; };

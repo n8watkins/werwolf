@@ -12,7 +12,7 @@
   }
   /* How near he is to going through a door, 0..1: in line with it and close on either side. Not from up on the roof over it, and outside only when he is heading through, not running by. */
   function doorway(x, y, z, heading) {
-    let most = 0; for (const r of geo.world.rooms || []) for (const d of r.doors) { const dx = x - d.x, dy = y - d.y; if (!d.open || z > r.floor + 92 || Math.abs(dx) > 170 || Math.abs(dy) > 170) continue; const out = dx * cos(d.a) + dy * sin(d.a), side = Math.abs(dy * cos(d.a) - dx * sin(d.a)); const through = geo.room(x, y, z + 5, WALL) ? 1 : smooth(0.35, 0.75, Math.abs(cos(heading - d.a))); most = Math.max(most, (1 - smooth(20, 100, Math.abs(out))) * (1 - smooth(d.w / 2, d.w / 2 + 45, side)) * through); }
+    let most = 0; for (const r of geo.world.rooms || []) for (const d of r.doors) { const dx = x - d.x, dy = y - d.y; if (!d.open || z > r.floor + 92 || z < r.floor - 40 || Math.abs(dx) > 170 || Math.abs(dy) > 170) continue; const out = dx * cos(d.a) + dy * sin(d.a), side = Math.abs(dy * cos(d.a) - dx * sin(d.a)); const through = geo.room(x, y, z + 5, WALL) ? 1 : smooth(0.35, 0.75, Math.abs(cos(heading - d.a))); most = Math.max(most, (1 - smooth(20, 100, Math.abs(out))) * (1 - smooth(d.w / 2, d.w / 2 + 45, side)) * through); }
     return most;
   }
   /* Does the way from his head back to where the camera would hang go into a house? */
