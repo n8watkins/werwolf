@@ -206,7 +206,7 @@
   }
   /* The slam lands when his paws do. A miss leaves him open. */
   function slamming(s, p, a, M) {
-    if (a.done) { along(p, 0); return; } if (!p.ground || a.t < a.wind) { if (p.ground) along(p, 0); return; }
+    if (a.done) { along(p, 0); return; } if (!p.ground && a.t < 3) { a.end = max(a.end, a.t + 0.3); return; } if (a.t < a.wind) { along(p, 0); return; } // a long way down takes as long as it takes
     a.done = 1; a.over = max(a.over, a.t); a.end = max(a.end, a.t + 0.3); along(p, 0); emit(s, 'slam', { x: p.x, y: p.y, z: p.z });
     noise(s, p.x, p.y, 420, 'crash', 'player'); for (const o of reached(s, p, M, p.heading).slice(0, M.hits)) { a.hit = true; harm(s, o, M.dmg * harder(p), { down: true, heavy: true }, M.fury); } if (!a.hit) { a.miss = true; a.end += M.open; }
   }
@@ -288,7 +288,8 @@
     if (p.buffer > 0) {
       if (p.state !== 'free') { release(s); return; } const m = hypot(inp.x, inp.y) > 0.2, g = m ? atan2(inp.y, inp.x) : inp.aim === undefined ? p.heading : inp.aim; p.buffer = 0;
       if (h.bit && !m) { start(s, 'shake', { id: o.id }); return; }
-      p.hold = null; p.heading = g; o.held = 0; o.bitten = 0; const q = geo.push(p.x + cos(g) * f, p.y + sin(g) * f, o.r, o.z, 40); o.x = q.x; o.y = q.y; o.air = { vx: cos(g) * N.throwV, vy: sin(g) * N.throwV, vz: N.throwUp, from: p.z, own: 1 }; start(s, 'throw', { hit: true, id: o.id }); emit(s, 'throw', { x: o.x, y: o.y, z: o.z, id: o.id, who: o.group, by: 'player' }); return;
+      p.hold = null; p.heading = g; o.held = 0; o.bitten = 0; const to = atan2(p.y + sin(g) * 200 - o.y, p.x + cos(g) * 200 - o.x); // he flies from where he is, across the line you aimed along
+      o.air = { vx: cos(to) * N.throwV, vy: sin(to) * N.throwV, vz: N.throwUp, from: p.z, own: 1 }; start(s, 'throw', { hit: true, id: o.id }); emit(s, 'throw', { x: o.x, y: o.y, z: o.z, id: o.id, who: o.group, by: 'player' }); return;
     }
     if (press && h.t > 0.2 && p.ground) { p.hold = null; o.held = 0; o.bitten = 0; o.z = geo.floorAt(o.x, o.y, p.z + 4); bite(s, o); }
   }
