@@ -13,7 +13,7 @@ function duel(kind, seed, o) { const s = sim.newGame(seed, { form: 'wolf' }), rn
   for (let i = 0; i < 60 * 150 && !s.over && b.hp > 0; i++) { p.hunger = 20; const d = hypot(b.x - p.x, b.y - p.y), a = atan2(b.y - p.y, b.x - p.x), inp = { aim: a }; const h = s.animals.find((n) => n.own && n.hp > 0 && (n.due > 0 || n.dash > 0)), bolt = (s.nets || []).concat(s.bolts || []).find((n) => hypot(n.x - p.x, n.y - p.y) < 130);
     const soon = Math.min(b.soon, h ? Math.max(0.02, h.due) + 0.05 : 9, bolt ? 0.1 : 9); if (soon < 8) { if (will < 0) will = rnd(); } else will = -1;
     if (s.tip && s.tip.key === 'any') { inp.attack = i % 9 === 0; }
-    else if (soon < 0.2 && will < skill && p.stamina > 9 && p.state === 'free') { inp.dodge = true; inp.x = cos(a + turn * 1.9); inp.y = sin(a + turn * 1.9); turn = -turn; will = 2; }
+    else if (soon < 0.2 && will < skill && p.stamina > 9 && p.state === 'free') { const u = h && h.due < b.soon ? atan2(h.y - p.y, h.x - p.x) : a; /* aside from whoever is coming */ inp.dodge = true; inp.x = cos(u + turn * 1.9); inp.y = sin(u + turn * 1.9); turn = -turn; will = 2; }
     else if (b.act === 'guard' && d < 120 && rnd() < 0.7) { inp.x = cos(a + turn * 1.1); inp.y = sin(a + turn * 1.1); inp.run = p.stamina > 40; if (i % 40 === 0) inp.heavy = true; }
     else if (d > p.r + b.r + 45) { const foe = h && hypot(h.x - p.x, h.y - p.y) < 80 ? h : null; if (foe && i % 12 === 0) { inp.attack = true; inp.aim = atan2(foe.y - p.y, foe.x - p.x); } inp.x = cos(a); inp.y = sin(a); inp.run = d > 170 && p.stamina > 25; }
     else if (soon > 0.45) { if (b.open && i % 30 === 0) inp.heavy = true; else if (i % 10 === 0) inp.attack = true; }
