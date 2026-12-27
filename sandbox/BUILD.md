@@ -25,7 +25,7 @@ They meet by pull request at the end of a round.
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, score, hunger, rage), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`. Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals.
-- `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `figures.js` people, guards, bosses, animals and carts. `wolf.js` the player. `camera.js`. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `figures.js` people, guards, bosses, animals and carts. `wolf.js` the player. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 
 ## The world (`geo.world`, also `WW.world`)
 `parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null).
@@ -38,7 +38,7 @@ Player: `form` man|wolf, `state` free|dodge|climb|hang|pull|change, `ground, low
 Input: `x, y` (world axes), held `run, jump, use, drop, claw`, pressed `attack, heavy, dodge, change, stance, howl, rush`, `aim`.
 Guard: `aware` 0..100 (the bar), modes post|patrol|wary|search|chase|attack|back|down, `wind` (seconds until the blow lands), `rest`, `last {x,y}` where they think you are.
 Harm: `WW.hurt(s, target, n, {down, heavy})`, `WW.hurtPlayer(s, n, from, {push, stun})`. `WW.points(s, what, n, x, y, z, label)`, `WW.feed(s, what)`, `sim.noise(s, x, y, r, kind, by)`, `sim.say(s, who, text)`, `sim.sight`, `sim.walk`, `sim.go`, `sim.pace` (far away people move less often).
-Events in `s.fx` (`{k, x, y, z, ...}`): jump land skid grab up drop dodge splash hurt change changed swing hit clang kill bite eat score grow scream spotted windup strike losing lost boss crash snatch flap scurry hungry rage calm bell dawn dead miss.
+Events in `s.fx` (`{k, x, y, z, ...}`): jump land skid grab up drop dodge splash hurt change changed swing hit clang kill bite eat score grow scream spotted windup strike losing lost boss crash snatch flap scurry hungry rage calm bell dawn dead miss whip drag letgo.
 
 ## The wolf: names the PC builders share
 Rules write these on `s.player` (`p`), the skeleton and the screen only read them.
@@ -50,7 +50,10 @@ A builder may add a field, but may not rename or repurpose one.
 `p.low` runs smoothly from 0 to 1 and stays the one number for how far down the wolf is.
 Attacks that rise on the hind legs set `p.rear` (0..1), and `low` follows it.
 
-**Holding attack.** `inp.attack` is the press, `inp.claw` is true for as long as the button is down.
+**Holding attack.** `inp.attack` is the press, `inp.claw` is true for as long as the button is down. `inp.heavy` and `inp.bite` are the same for the bite.
+**E on somebody who lies there.** A tap eats him. Held for 0.18 s it takes him by the leg: `p.drag` is `{id, t, back, v, sling}`, he has `held: 1`, `dragged: 1` and `grip {x, y, z}`, where the jaws are.
+`body.js` keeps `back` and `v`, everything else in it belongs to `moves.js`. Events `drag` and `letgo {id, hidden}`.
+A dead body let go of within 70 of a hiding place is slung into it (`p.drag.sling`, then `p.tuck`) and has `stash: 1`: guards and people do not find it. In hay it also has `sunk: 1` and is not drawn.
 A press claws at once; still holding when that claw ends starts the charge, so a tap is never late.
 
 **Hopping and circling.** `p.state` is `dodge` during a hop.
@@ -68,7 +71,7 @@ A press claws at once; still holding when that claw ends starts the charge, so a
 Hanging still is `p.state` `hang`, with the same `grab` point.
 A leap that will reach an edge sets `p.reach` `{x, y, z, t}`, so the arms go out before the paws arrive.
 
-**Charged jump.** `p.charge` 0..1 as before. `p.arc` is null or `{pts: [[x, y, z]...], edge, v}` while charging: where the leap would land, whether that is an edge, and how fast over the ground it goes.
+**Charged jump.** `p.charge` 0..1 as before. `p.arc` is null or `{pts: [[x, y, z]...], end, from, kind, n, edge, v, a, vx, vy, vz, launch}` from the first step of the press: the way of the leap, where it ends, where it ended a step ago, what he comes to (`floor`, `edge` or `wall`), which way that faces, how fast over the ground and which way it goes. Letting go makes this very leap. In the air `p.leap` is null or `{z, a, off, end, kind, n, pts}`. `p.gather` is how he aims and `p.jumpT` a remembered jump press; both belong to `body.js`. `aim.js` draws the mark: `WW.aim.draw(G, s, me, dt, alpha)`. Event `spent {x, y, z}`: a dodge he had no stamina for.
 
 **Charged attack.** `p.power` 0..1 while it builds and `p.level` 0..3.
 Letting go starts `lunge` (1), `spin` (2) or `slam` (3).
@@ -79,8 +82,9 @@ The skeleton times itself by those numbers and never by its own.
 `end` may change during a blow (a slam in the air, a shred on a man who dies), so read it every frame.
 
 **The chomp.** A bite on a bystander, an animal or somebody nearly dead: `p.attack` is `{k: 'bite', chomp: true, beat}` and `beat` goes `clamp`, `shake`, `rip`.
-It takes 1.2 s for a person and 0.7 s for an animal.
+It takes 2 s for a person and 0.9 s for an animal.
 The victim has `bitten: 1` and `held: 1` and hangs from the jaws; the event `chomp {x, y, z, id, beat}` comes with each beat.
+In `shake` he whips him from side to side: `p.attack.whip` is `{side, n, t}`, `t` from 0 to 1, and each one is the event `whip {x, y, z, id, side}`. Steering left or right drives the side, and `inp.bite` held keeps it going up to 1.5 s longer.
 
 **Claw combos.** `p.fury` 0..100 is the meter, `p.combo` the presses so far, `p.next` null or `{key, text}` for the button to show next, `p.known` the finishers learned.
 

@@ -75,7 +75,7 @@
     }
   }
   /* A body in the street. Whoever finds it looks around. */
-  function bodies(s, o) { for (const l of [s.people, s.guards]) for (const q of l) { if (q.hp > 0 || q.mode !== 'dead' || q.found || abs(q.x - o.x) > 330 || abs(q.y - o.y) > 330 || !geo.sees(o.x, o.y, o.z + 62, q.x, q.y, (q.z || 0) + 14)) continue; if (abs(wrap(atan2(q.y - o.y, q.x - o.x) - o.heading)) > 1.3) continue; q.found = 1; if (hot(o)) continue; mark(o, q.x, q.y, 0, 0, 0, s.time); o.aware = max(o.aware, 72); begin(s, o, 1); talk(s, o, W.body, 1); WW.trouble(s, 9); emit(s, 'found', { x: q.x, y: q.y, z: 20, id: o.id }); noise(s, o.x, o.y, 380, 'shout', o.id); return; } }
+  function bodies(s, o) { for (const l of [s.people, s.guards]) for (const q of l) { if (q.hp > 0 || q.mode !== 'dead' || q.found || q.stash || abs(q.x - o.x) > 330 || abs(q.y - o.y) > 330 || !geo.sees(o.x, o.y, o.z + 62, q.x, q.y, (q.z || 0) + 14)) continue; if (abs(wrap(atan2(q.y - o.y, q.x - o.x) - o.heading)) > 1.3) continue; q.found = 1; if (hot(o)) continue; mark(o, q.x, q.y, 0, 0, 0, s.time); o.aware = max(o.aware, 72); begin(s, o, 1); talk(s, o, W.body, 1); WW.trouble(s, 9); emit(s, 'found', { x: q.x, y: q.y, z: 20, id: o.id }); noise(s, o.x, o.y, 380, 'shout', o.id); return; } }
 
   // ---- Getting about ------------------------------------------------------------
   /* Along a found way to a point. true: there. null: cannot. false: still going. */

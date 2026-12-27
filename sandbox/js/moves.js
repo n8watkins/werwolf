@@ -285,7 +285,7 @@
     const g = o.group === 'guard', un = blind(o), easy = o.group === 'person' || o.group === 'animal' || g && (o.mode === 'down' || o.stagger > N.reel || o.open > 0 || un || o.hp <= o.max * N.weak); p.last = o.id; a.id = o.id;
     if (o.group === 'boss') { harm(s, o, M.dmg * harder(p), { down: true, heavy: true }, M.fury); return; }
     if (easy) {
-      a.chomp = true; a.beat = 'clamp'; a.at = a.t; a.end = o.group === 'animal' ? N.snack : N.chomp; a.was = un ? o.mode : ''; a.left = o.hp; a.more = a.asked = 0; a.whip = null; p.jaws = o.id; grip(o);
+      a.chomp = true; a.beat = 'clamp'; a.at = a.t; a.end = o.group === 'animal' ? N.snack : N.chomp; a.was = un ? o.mode : ''; a.left = o.hp; a.full = o.max || o.hp; a.more = a.asked = 0; a.whip = null; p.jaws = o.id; grip(o);
       emit(s, 'chomp', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id, beat: 'clamp' }); if (o.group === 'person') noise(s, o.x, o.y, 300, 'scream', o.id); else if (g && !un) noise(s, o.x, o.y, 380, 'fight', 'player'); return;
     }
     harm(s, o, M.dmg * harder(p), { down: true, heavy: true }, M.fury); if (o.hp > 0) { grip(o); o.stagger = 0.3; o.open = 0; p.hold = { id: o.id, t: 0, bit: 1 }; emit(s, 'grabbed', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id, who: o.group, quiet: false }); }
@@ -319,7 +319,7 @@
   /* The body comes across: it costs him life, everybody near hears it, and whoever stands on that side goes down. While he hangs in the jaws he is never quite dead; dropped now, he may be. */
   function lash(s, p, a, o, w, hard) {
     const q = scale(p), c = cos(p.heading), n = sin(p.heading), f = p.r + 10 * q, e = 26 * q * w.side, x = p.x + c * f - n * e, y = p.y + n * f + c * e, man = o.group === 'person';
-    if (a.left !== undefined) { a.left -= (2.5 + o.max * 0.08) * (hard ? 1.6 : 1); if (a.left <= 0) o.spent = 1; o.hp = max(1, min(o.hp, a.left)); } o.hurt = 0.25; emit(s, 'whip', { x, y, z: p.z + 26 * q, id: o.id, side: w.side, hard });
+    if (a.left !== undefined) { a.left -= (2.5 + a.full * 0.08) * (hard ? 1.6 : 1); if (a.left <= 0) o.spent = 1; o.hp = max(1, min(o.hp, a.left)); } o.hurt = 0.25; emit(s, 'whip', { x, y, z: p.z + 26 * q, id: o.id, side: w.side, hard });
     if (man) { noise(s, o.x, o.y, 420, 'scream', o.id); if (!(w.n & 1) && !o.spent) emit(s, 'scream', { x: o.x, y: o.y, z: o.z + 20, id: o.id }); } else if (!a.was) noise(s, o.x, o.y, o.group === 'guard' ? 380 : 160, 'fight', 'player');
     for (const v of WW.around(s, x, y, 24 * q, (v) => v !== o && v.group !== 'animal' && v.mode !== 'down' && !v.held && !v.air && abs((v.z || 0) - p.z) < 50 && clear(p, v))) { WW.hurt(s, v, 9, { down: true, heavy: v.group !== 'person' }); if (v.group !== 'boss') { v.kx = (c * 0.5 - n * w.side) * 280; v.ky = (n * 0.5 + c * w.side) * 280; } emit(s, 'crash', { x: v.x, y: v.y, z: (v.z || 0) + 30 }); }
   }

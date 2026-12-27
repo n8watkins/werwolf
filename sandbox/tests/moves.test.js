@@ -155,7 +155,7 @@ test('out of a hop: aside rakes, forward bites, and after hopping back a press l
   [s, g] = out(-1, 0, 70); run(s, 0.25, {}); tap(s, 0.8); assert.ok(s.seen.has('lunge'), [...s.seen].join()); assert.equal(hits(s, g).length, 1); done(s, 'lunge');
 });
 test('one press of Q is one hop, two presses are two', () => {
-  for (const [second, want] of [[-1, 1], [10, 2], [3, 1]]) { const s = flat(); run(s, 1.5, (i) => ({ dodge: i === 0 || i === second })); assert.equal(events(s, 'hop').length, want, 'second press at ' + second); assert.ok(Number.isFinite(s.player.x + s.player.y + s.player.lungeT)); assert.equal(s.player.again, null); }
+  for (const [second, want] of [[-1, 1], [10, 2], [3, 2]]) { const s = flat(); run(s, 1.5, (i) => ({ dodge: i === 0 || i === second })); assert.equal(events(s, 'hop').length, want, 'second press at ' + second); assert.ok(Number.isFinite(s.player.x + s.player.y + s.player.lungeT)); assert.equal(s.player.again, null); }
 });
 test('claw, claw, Q aside, click reaps at every moment after the second hit', () => {
   const bad = [];

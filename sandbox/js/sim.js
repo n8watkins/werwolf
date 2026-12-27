@@ -26,7 +26,7 @@
     for (const c of s.carts) { c.px = c.x; c.py = c.y; c.pa = c.a; }
     const i = Object.assign({ x: 0, y: 0 }, inp), m = hypot(i.x, i.y); if (m > 1) { i.x /= m; i.y /= m; }
     s.noises = s.noises.filter((n) => (n.t -= DT) > 0); s.said = s.said.filter((n) => (n.t -= DT) > 0); s.stains = s.stains.filter((n) => (n.t -= DT) > 0);
-    for (const k of ORDER) if (WW.mod[k]) WW.mod[k].step(s, i); if (WW.mod.night && WW.mod.night.late) WW.mod.night.late(s, i); s.prev = { jump: !!i.jump, use: !!i.use };
+    for (const k of ORDER) if (WW.mod[k]) WW.mod[k].step(s, i); if (WW.mod.night && WW.mod.night.late) WW.mod.night.late(s, i); s.prev = { jump: !!i.jump, use: !!i.use, any: !!(i.x || i.y || i.run || i.jump || i.use || i.drop || i.attack || i.heavy || i.dodge || i.change || i.stance || i.howl || i.rush || i.claw) };
   }
   /* A sound others may hear. Kinds: step, land, crash, scream, howl, fight, shout. */
   const noise = (s, x, y, r, kind, by) => { s.noises.push({ x, y, r, kind, by, t: 0.1 }); };
