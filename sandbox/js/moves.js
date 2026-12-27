@@ -36,7 +36,7 @@
     chomp: 2, snack: 0.9, weak: 0.3, reel: 0.25, // a chomp on a person and on an animal, how little health counts as nearly dead, and how long he must still be reeling: more than a claw does
     whip: 0.18, more: 1.5, rip: 0.72,  // one whip of the shaking, how much longer holding the button keeps it going, and the part of a chomp after which he rips
     tap: 0.18, ask: 0.25, lies: 66,    // E held this long drags instead of eating; a press of E is remembered this long; how near somebody lies
-    over: 0.8,                         // he keeps his hold when he drops off something, unless he falls longer than this
+    over: 0.8, high: 45,               // he keeps his hold when he drops off something, unless he falls longer than this, or the body stays up on the edge as long, this high above him
     leg: 38, room: 24, haul: 300, turned: 2.1, loose: 4.5, // the length of a leg, how far past his jaws somebody lies while it is not clear yet whether he eats or drags, how fast a body is pulled at most, how far round to the side the head drags, and how long until a living guard kicks himself free
     mark: 64, beside: 70, touch: 30, sling: 300, hidden: 40, // dragged this far he leaves a small mark; how near a hiding place is near enough, for him and for the wolf's own flank, how fast he is slung in, and the points for it
     chain: 0.7, aside: 0.55, again: 0.35, // a combo stays open; a finisher after a side hop; a lunge back in after a hop back
@@ -384,8 +384,8 @@
   }
   /* Pulling him along. The living pull against it and cry out, and one that is stuck somewhere holds the wolf back. */
   function dragging(s, inp) {
-    const p = s.player, d = p.drag, o = byId(s, d.id); if (!o || !o.dragged || o.mode === 'gone') { p.drag = null; return; } const live = o.hp > 0, g = o.group === 'guard'; d.t += DT; d.air = p.ground ? 0 : d.air + DT;
-    const made = p.state !== 'free' || d.air > N.over || p.form !== 'wolf' || p.rage || p.stun > 0; if (d.sling && !made) { slinging(s, p, d, o); return; }
+    const p = s.player, d = p.drag, o = byId(s, d.id); if (!o || !o.dragged || o.mode === 'gone') { p.drag = null; return; } const live = o.hp > 0, g = o.group === 'guard'; d.t += DT; d.air = p.ground ? 0 : d.air + DT; d.up = p.ground && o.z - p.z > N.high ? (d.up || 0) + DT : 0; // he came down, the body still lies up on the edge
+    const made = p.state !== 'free' || d.air > N.over || d.up > N.over || p.form !== 'wolf' || p.rage || p.stun > 0; if (d.sling && !made) { slinging(s, p, d, o); return; }
     if (made || !inp.use || p.buffer > 0 || d.tight > 45 || (live && g && d.t > N.loose)) { if (made || inp.use || !sling(p, d, o)) letgo(s, !made && !inp.use); return; } if (d.t > 0.8) p.learnt.drag = 1;
     const b = d.bend[0] || o, off = p.vx * (b.x - p.x) + p.vy * (b.y - p.y) < 0; slow(p, F.drag * (g ? 0.88 : 1) * (live ? 0.82 + 0.18 * sin(d.t * 8.5) : 1) * (off ? clamp(1.5 - d.tight / 10, 0, 1) : 1));
     reach(p, d, o); trail(p, d, o); o.kx = o.ky = 0; o.speed = 0; o.t = min(o.t, 20); // the dead are cleared away after a while, but not out of his jaws
@@ -396,7 +396,7 @@
   function trail(p, d, o) {
     const g = o.grip, B = d.bend, open = (a, za, b, zb) => geo.sees(a.x, a.y, za + 20, b.x, b.y, zb + 20), end = B[B.length - 1] || o, x0 = o.x, y0 = o.y; if (d.at && B.length < 24 && hypot(d.at.x - end.x, d.at.y - end.y) > 2 && !open(end, B.length ? p.z : o.z, g, p.z)) B.push(d.at);
     while (B.length && (hypot(B[0].x - o.x, B[0].y - o.y) < 5 || open(o, o.z, B[1] || g, p.z))) B.shift(); d.at = { x: g.x, y: g.y };
-    const n = B[0] || g, long = hypot(n.x - o.x, n.y - o.y); let rest = 0; for (let i = 0; i < B.length; i++) { const q = B[i + 1] || g; rest += hypot(q.x - B[i].x, q.y - B[i].y); } d.rope = max(leg(o), d.rope - 160 * DT); const over = max(0, o.z - p.z - geo.STEP), k = clamp(long + rest + over - d.rope, 0, min(long, N.haul * DT)); // once the wolf is over an edge his weight pulls the other one after him
+    const n = B[0] || (d.up > 0.3 ? p : g), long = hypot(n.x - o.x, n.y - o.y); let rest = 0; for (let i = 0; i < B.length; i++) { const q = B[i + 1] || g; rest += hypot(q.x - B[i].x, q.y - B[i].y); } d.rope = max(leg(o), d.rope - 160 * DT); const over = max(0, o.z - p.z - geo.STEP), k = clamp(long + rest + over - d.rope, 0, min(long, N.haul * DT)); // once the wolf is over an edge his weight pulls the other one after him
     if (k > 0) { const q = geo.push(o.x + ((n.x - o.x) / long) * k, o.y + ((n.y - o.y) / long) * k, o.r, o.z, 24), dx = q.x - o.x, dy = q.y - o.y, f = min(1, (N.top * DT) / (hypot(dx, dy) || 1)); o.x += dx * f; o.y += dy * f; } d.tight = max(0, hypot(n.x - o.x, n.y - o.y) + rest - d.rope); d.gone += hypot(o.x - x0, o.y - y0);
     const z = geo.floorAt(o.x, o.y, o.z), a = atan2(o.y - g.y, o.x - g.x); if (o.z > z + 1) { d.fall += G * DT; o.z = max(z, o.z - d.fall * DT); } else { d.fall = 0; o.z = min(z, o.z + 240 * DT); } if (hypot(o.x - g.x, o.y - g.y) > 8) o.heading = wrap(o.heading + clamp(wrap(a - o.heading), -9 * DT, 9 * DT)); // his head away from the wolf
   }
