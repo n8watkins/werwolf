@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Werwolf</title>
+<meta name="claude:search" content="A playable third-person 3D browser game in plain blocks. You are a werewolf in a walled quarter of London in 1247: run on all fours, climb houses, leap roofs, fight and eat the watch, hunt a wood full of animals, and last until dawn. Also known as: werewolf game, open-world sandbox prototype, greybox.">
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink: #2a241a; --page: #ece3cd; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1118; font-family: var(--serif); overscroll-behavior: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #game { touch-action: none; }
+  #over { pointer-events: none; }
+  [hidden] { display: none !important; }
+  .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity .5s; color: #f4eedd; background: rgba(22, 20, 18, .74); padding: 7px 14px; }
+  .hud.on { opacity: 1; }
+  #objective { top: 16px; left: 16px; font-size: 18px; max-width: 70vw; }
+  #caption { bottom: 92px; left: 50%; transform: translateX(-50%); font-size: 21px; width: max-content; max-width: 90vw; text-align: center; }
+  #hint { bottom: 92px; left: 50%; transform: translateX(-50%); font-size: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; width: max-content; max-width: 94vw; }
+  #hint b { font-weight: 400; background: #f4eedd; color: #1c1814; padding: 1px 7px; margin-right: 3px; }
+  #corner { position: fixed; top: 106px; right: 16px; display: grid; gap: 6px; justify-items: end; }
+  #corner button { font: 16px var(--serif); color: #f4eedd; background: rgba(22, 20, 18, .74); border: 1px solid rgba(244, 238, 221, .35); padding: 7px 12px; cursor: pointer; white-space: pre; }
+  #mute { position: fixed; left: 16px; top: 16px; color: #f4eedd; background: rgba(22, 20, 18, .74); padding: 5px 10px; font-size: 14px; }
+  #debug { position: fixed; right: 12px; top: 52px; margin: 0; padding: 10px 12px; background: rgba(0, 0, 0, .78); color: #b8e0a0; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; white-space: pre-wrap; max-width: 460px; }
+  #tools { position: fixed; top: 12px; right: 14px; z-index: 2; --claude-color: #ece3cd; --claude-background: rgba(236, 227, 205, .12); --claude-radius: 0; }
+  .panel { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; background: rgba(12, 13, 18, .72); color: #ece3cd; cursor: pointer; overflow: auto; }
+  .panel > div { width: min(36rem, 88vw); }
+  h1 { font-weight: 400; font-size: clamp(40px, 9vh, 60px); line-height: 1; margin: 0 0 10px; }
+  h2 { font-weight: 400; font-size: 32px; margin: 0 0 16px; }
+  p { font-size: 19px; line-height: 1.5; margin: 0 0 14px; }
+  .go { margin-top: 22px; font-size: 17px; opacity: .78; }
+  dl { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: 6px 18px; margin: 20px 0 0; font-size: 17px; }
+  dt { opacity: .72; } dd { margin: 0; }
+  .touch dl { display: none; }
+  .starts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .starts button { font: inherit; font-size: 18px; color: #ece3cd; background: rgba(236, 227, 205, .10); border: 1px solid rgba(236, 227, 205, .45); padding: 11px 18px; cursor: pointer; }
+  .starts button:first-child { background: #ece3cd; color: var(--ink); }
+  .starts button:hover, .starts button:focus-visible { outline: 2px solid #ece3cd; outline-offset: 2px; }
+  #page { background: #1b1a1a; }
+  #page > div { background: var(--page); color: var(--ink); padding: 40px 46px 30px; width: min(40rem, 92vw); }
+  #end, #dead { background: rgba(10, 10, 14, .9); }
+  #touch button { position: fixed; width: 74px; height: 74px; border-radius: 50%; border: 1px solid rgba(244, 238, 221, .5); background: rgba(20, 19, 18, .5); color: #f4eedd; font: 15px var(--serif); padding: 0; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #touch button.on { background: rgba(244, 238, 221, .4); }
+  #touch [data-k=attack] { right: 26px; bottom: 38px; width: 88px; height: 88px; }
+  #touch [data-k=heavy] { right: 22px; bottom: 138px; }
+  #touch [data-k=jump] { right: 126px; bottom: 24px; }
+  #touch [data-k=dodge] { right: 110px; bottom: 112px; }
+  #touch [data-k=run] { left: 24px; bottom: 190px; }
+  #touch [data-k=use] { right: 212px; bottom: 34px; width: 64px; height: 64px; }
+  #touch [data-k=pause] { left: 14px; top: 14px; width: 60px; height: 44px; border-radius: 0; }
+  @media (max-width: 560px) { dl { grid-template-columns: max-content 1fr; } #page > div { padding: 26px 24px 20px; } p { font-size: 17px; } }
+  @media (max-height: 480px) { p { font-size: 16px; margin-bottom: 8px; } dl { margin-top: 10px; font-size: 15px; } .starts { margin-top: 14px; } .go { margin-top: 12px; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="over"></canvas>
+<div id="hint" class="hud"></div>
+<div id="corner" hidden><button id="change">Become a man  T</button><button id="swap">Make it day  N</button></div>
+<div id="mute" hidden>Sound off (M)</div>
+<div id="touch" hidden>
+  <button data-k="attack">Claw</button><button data-k="heavy">Bite</button><button data-k="jump">Jump</button><button data-k="run">Run</button><button data-k="dodge">Dodge</button><button data-k="use">Eat</button><button data-k="pause">Pause</button>
+</div>
+
+<section id="title" class="panel"><div>
+  <h1>Werwolf</h1>
+  <p>London, 1247. The moon is up and you are hungry. Eat before the hunger takes over, and get through to dawn.</p>
+  <dl>
+    <dt>WASD</dt><dd>walk upright</dd><dt>Shift</dt><dd>run on all fours</dd>
+    <dt>Space</dt><dd>jump, hold for a high leap</dd><dt>Run at a wall</dt><dd>climb it</dd>
+    <dt>Click</dt><dd>claw</dd><dt>Right click</dt><dd>heavy bite</dd>
+    <dt>Q</dt><dd>dodge</dd><dt>E</dt><dd>eat the fallen</dd>
+    <dt>T</dt><dd>change shape</dd><dt>N</dt><dd>day or night</dd>
+  </dl>
+  <div class="starts"><button data-start="night">Hunt tonight</button><button data-start="day">Walk the town by day</button></div>
+  <p class="go">A test in plain blocks. A night takes seven minutes. People die in it.</p>
+</div></section>
+<section id="pause" class="panel" hidden><div><h2>Paused</h2><p class="go">Click, or press Enter, to go on.</p></div></section>
+<section id="end" class="panel" hidden><div>
+  <h2 id="endhead"></h2>
+  <p id="endscore"></p>
+  <dl id="endlist"></dl>
+  <div class="starts"><button data-start="night">Hunt again</button><button data-start="day">Walk the town by day</button></div>
+</div></section>
+<section id="nogl" class="panel" hidden><div>
+  <h2>This browser can’t draw it.</h2>
+  <p>The game needs WebGL 2, which is switched off or missing here. A current Chrome, Edge, Firefox or Safari has it.</p>
+</div></section>
+<div id="tools"><claude-share></claude-share></div>
+<pre id="debug" hidden></pre>
+
+<script src="js/config.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/mesh.js"></script>
+<script src="js/city.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/night.js"></script>
+<script src="js/body.js"></script>
+<script src="js/fight.js"></script>
+<script src="js/crowd.js"></script>
+<script src="js/guards.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/mood.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/beast.js"></script>
+<script src="js/figures.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/view.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

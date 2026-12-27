@@ -1,0 +1,57 @@
+/* The state of a game and the order things happen in, 60 times a second. The state is plain data and can be saved.
+ * Every other rules file adds { init(s), step(s, inp) } to WW.mod. Nothing here draws. */
+(function (root) {
+  const WW = (root.WW = root.WW || {}), C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, dist } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, exp } = Math;
+  WW.mod = WW.mod || {};
+  const ORDER = ['night', 'body', 'fight', 'crowd', 'guards', 'boss', 'animals'], VERSION = 3;
+  const emit = (s, k, o) => { s.fx.push(Object.assign({ k }, o)); };
+
+  function newGame(seed, opt) {
+    const o = opt || {}, W = geo.world, S = W.spots.start, s = {
+      v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length }, over: null, fx: [], noises: [], routes: 0,
+      score: { points: 0, chain: 0, chainT: 0, best: 0, counts: {}, lost: 0 }, people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
+      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: C.hunger.start, growth: 0, size: 0, rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
+    };
+    if (s.player.form === 'wolf') WW.become(s, 'wolf');
+    for (const k of ORDER) if (WW.mod[k] && WW.mod[k].init) WW.mod[k].init(s); return s;
+  }
+  WW.become = (s, form) => { const p = s.player, w = form === 'wolf'; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r * C.wolf.scale[p.size] : C.man.r; p.tall = w ? C.wolf.tall * C.wolf.scale[p.size] : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : m; p.form0 = form; };
+  WW.maxHp = (p) => (p.form === 'wolf' ? C.wolf.hp[p.size] : C.man.hp);
+
+  /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use, resist (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
+  function step(s, inp) {
+    s.fx.length = 0; s.routes = 2; s.frame++; s.time += DT; if (s.over) { s.over.t += DT; return; }
+    for (const l of [[s.player], s.people, s.guards, s.bosses, s.animals]) for (const o of l) { o.px = o.x; o.py = o.y; o.pz = o.z; }
+    for (const c of s.carts) { c.px = c.x; c.py = c.y; c.pa = c.a; }
+    const i = Object.assign({ x: 0, y: 0 }, inp), m = hypot(i.x, i.y); if (m > 1) { i.x /= m; i.y /= m; }
+    s.noises = s.noises.filter((n) => (n.t -= DT) > 0); s.said = s.said.filter((n) => (n.t -= DT) > 0); s.stains = s.stains.filter((n) => (n.t -= DT) > 0);
+    for (const k of ORDER) if (WW.mod[k]) WW.mod[k].step(s, i); s.prev = { jump: !!i.jump, use: !!i.use };
+  }
+  /* A sound others may hear. Kinds: step, land, crash, scream, howl, fight, shout. */
+  const noise = (s, x, y, r, kind, by) => { s.noises.push({ x, y, r, kind, by, t: 0.1 }); };
+  /* Somebody says something over their head. */
+  const say = (s, who, text, t) => { s.said = s.said.filter((q) => q.id !== who.id); s.said.push({ id: who.id, text, t: t || 2.2 }); };
+  /* Can `o` see the player? 0 no, up to 1 plainly. */
+  function sight(s, o, range, half) {
+    const p = s.player, dx = p.x - o.x, dy = p.y - o.y, d = hypot(dx, dy, (p.z - o.z) * 0.7); if (d > range || p.hidden) return 0; const near = d < 70, off = abs(wrap(atan2(dy, dx) - o.heading)); if (!near && off > half) return 0;
+    if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low ? 30 : 58))) return 0; return clamp(1.15 - d / range, 0.12, 1) * (off > half * 0.6 ? 0.6 : 1);
+  }
+
+  // ---- Walking for everybody who is not you ------------------------------------
+  /* Moves o toward a point. Far from the player it takes the short way out and ignores small obstacles. Returns the distance left. */
+  function walk(s, o, x, y, speed, dt, turn) {
+    const dx = x - o.x, dy = y - o.y, d = hypot(dx, dy); o.speed = d > 4 ? speed : 0; if (d < 4) return d; const want = atan2(dy, dx), a = wrap(want - o.heading), k = (turn || 7) * dt; o.heading = wrap(o.heading + clamp(a, -k, k));
+    const v = min(speed * max(0.15, cos(min(abs(a), 1.5))), d / dt); o.x += cos(o.heading) * v * dt; o.y += sin(o.heading) * v * dt; settle(s, o); return d;
+  }
+  function settle(s, o) { const p = s.player; if (abs(o.x - p.x) + abs(o.y - p.y) < 2600) { const q = geo.push(o.x, o.y, o.r, o.z, o.tall); o.x = q.x; o.y = q.y; o.z = geo.floorAt(o.x, o.y, o.z); } else o.z = geo.world.ground(o.x, o.y); }
+  /* Follows a found way to a point. Returns true when there, null when there is none. */
+  function go(s, o, x, y, speed, dt, near) {
+    if (hypot(x - o.x, y - o.y) < (near || 24)) { o.path = null; o.speed = 0; return true; }
+    if (!o.path || hypot(o.path.x - x, o.path.y - y) > 90) { if (geo.walkable(o.x, o.y, x, y)) o.path = { x, y, i: 0, l: [[x, y]] }; else { if (s.routes <= 0) { if (!o.path) { o.speed = 0; return false; } } else { s.routes--; const l = geo.route(o.x, o.y, x, y, 9000); if (!l) return null; o.path = { x, y, i: 0, l }; } } }
+    const q = o.path, t = q.l[q.i]; if (walk(s, o, t[0], t[1], speed, dt) < 26 && q.i < q.l.length - 1) q.i++; if (q.i === q.l.length - 1 && hypot(t[0] - o.x, t[1] - o.y) < (near || 24)) { o.path = null; return true; } return false;
+  }
+  /* How often somebody this far away is moved: [move now?, seconds to move by]. */
+  function pace(s, o, i) { const d = max(abs(o.x - s.player.x), abs(o.y - s.player.y)), n = d < 1500 ? 1 : d < 3200 ? 4 : 12; return (s.frame + i) % n === 0 ? n * DT : 0; }
+
+  WW.sim = { DT, VERSION, newGame, step, emit, noise, say, sight, walk, go, settle, pace };
+})(typeof globalThis !== 'undefined' ? globalThis : window);

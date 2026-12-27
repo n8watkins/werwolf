@@ -1,0 +1,193 @@
+/* The shape of the world: what is solid, how high it is, what can be seen past it, and the way round it.
+ * 40 units are one metre. x runs east, y runs SOUTH, z is height. Nothing in here moves or decides anything. */
+(function (root) {
+  const WW = (root.WW = root.WW || {});
+  const { sin, cos, min, max, abs, hypot, floor, ceil, sign, PI } = Math;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
+  const wrap = (a) => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
+  const dist = (a, b) => hypot(a.x - b.x, a.y - b.y), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  WW.m = { clamp, lerp, wrap, dist, smooth };
+  WW.U = 40; WW.DT = 1 / 60;
+  const STEP = 14, CELL = 400; // the highest step taken without jumping, and the size of a cell in the index of parts
+
+  /* Dice that fall the same way every time: one set for building the world, one kept inside a game. */
+  const roll = (n) => { let t = n; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  WW.dice = (seed) => { let n = (seed >>> 0) || 1; return () => roll((n = (n + 0x6d2b79f5) >>> 0)); };
+  WW.rnd = (s) => roll((s.rng = (s.rng + 0x6d2b79f5) >>> 0));
+
+  WW.newWorld = (seed) => ({
+    seed, W: 16000, H: 12000, parts: [], streets: { nodes: [], edges: [] }, spots: {}, places: [], hides: [], lamps: [], dress: [], trees: [],
+    ground: () => 0, water: () => null,
+  });
+
+  /* Something solid. (x, y) is its middle, hw and hd half its length and depth, a the heading of its length.
+   * It stands from `base` to `top`; a roof adds up to `rise` above that. */
+  function part(o) {
+    const p = Object.assign({ kind: 'block', x: 0, y: 0, hw: 10, hd: 10, a: 0, base: 0, top: 40, roof: 'flat', rise: 0, run: 0, climb: false, low: false, soft: false, round: false }, o);
+    if (p.round) p.hd = p.hw; if (p.roof === 'hip' && !p.run) p.run = min(p.hw, p.hd);
+    return turn(p);
+  }
+  /* Call after changing a part's place, heading or height. */
+  function turn(p) { p.c = cos(p.a); p.s = sin(p.a); p.r = p.round ? p.hw : hypot(p.hw, p.hd); p.peak = p.top + (p.roof === 'flat' ? 0 : p.rise); return p; }
+
+  /* The height of its upper side at a place given in its own measures: u along its length, v across. */
+  function topAt(p, u, v) {
+    switch (p.roof) {
+      case 'gable': return p.top + p.rise * (1 - min(1, abs(v) / p.hd));
+      case 'hip': return p.top + p.rise * clamp(min(p.hw - abs(u), p.hd - abs(v)) / p.run, 0, 1);
+      case 'lean': return p.top + p.rise * clamp((v + p.hd) / (2 * p.hd), 0, 1);
+      default: return p.top;
+    }
+  }
+  const local = (p, x, y) => [(x - p.x) * p.c + (y - p.y) * p.s, (y - p.y) * p.c - (x - p.x) * p.s];
+  const world = (p, u, v) => [p.x + u * p.c - v * p.s, p.y + u * p.s + v * p.c];
+
+  let W = null, nx = 0, ny = 0, cells = [], stamp = 0;
+  const found = [], NONE = [];
+  function use(w) {
+    W = geo.world = WW.world = w; nx = ceil(w.W / CELL); ny = ceil(w.H / CELL); cells = Array.from({ length: nx * ny }, () => []);
+    w.parts.forEach((p, i) => { p.id = i; p.q = 0; insert(p); });
+    geo.moving = []; buildNav(); return w;
+  }
+  function insert(p) {
+    const x0 = clamp(floor((p.x - p.r) / CELL), 0, nx - 1), x1 = clamp(floor((p.x + p.r) / CELL), 0, nx - 1), y0 = clamp(floor((p.y - p.r) / CELL), 0, ny - 1), y1 = clamp(floor((p.y + p.r) / CELL), 0, ny - 1);
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) cells[j * nx + i].push(p);
+  }
+  /* Every part within r of a point, carts included. The list is used again by the next call: copy it to keep it. */
+  function near(x, y, r) {
+    found.length = 0; stamp++;
+    const x0 = max(0, floor((x - r) / CELL)), x1 = min(nx - 1, floor((x + r) / CELL)), y0 = max(0, floor((y - r) / CELL)), y1 = min(ny - 1, floor((y + r) / CELL));
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) for (const p of cells[j * nx + i]) {
+      if (p.q === stamp) continue; p.q = stamp; const d = r + p.r, dx = p.x - x, dy = p.y - y; if (dx * dx + dy * dy < d * d) found.push(p);
+    }
+    for (const p of geo.moving) { const d = r + p.r, dx = p.x - x, dy = p.y - y; if (dx * dx + dy * dy < d * d) found.push(p); }
+    return found;
+  }
+
+  /* What is underfoot for somebody whose feet are at z. geo.on is the part, or null for the ground. */
+  function floorAt(x, y, z, pad) {
+    if (pad === undefined) pad = 5;
+    let best = W.ground(x, y); geo.on = null;
+    for (const p of near(x, y, pad)) {
+      if (p.base > z + STEP) continue;
+      const dx = x - p.x, dy = y - p.y, u = dx * p.c + dy * p.s, v = dy * p.c - dx * p.s;
+      if (p.round ? u * u + v * v > (p.hw + pad) * (p.hw + pad) : abs(u) > p.hw + pad || abs(v) > p.hd + pad) continue;
+      const t = p.round ? p.top : topAt(p, clamp(u, -p.hw, p.hw), clamp(v, -p.hd, p.hd));
+      if (t <= z + STEP && t > best) { best = t; geo.on = p; }
+    }
+    return best;
+  }
+
+  /* Push an upright cylinder (radius r, feet at z, this tall) out of everything. The answer is used again by the next call. */
+  const out = { x: 0, y: 0, nx: 0, ny: 0, hit: null, hits: [] };
+  function push(x, y, r, z, tall) {
+    const list = near(x, y, r + 60); out.hits.length = 0; out.hit = null; out.nx = out.ny = 0;
+    for (let pass = 0; pass < 6; pass++) {
+      let moved = false;
+      for (const p of list) {
+        if (p.base >= z + tall || p.peak <= z + STEP) continue;
+        const dx = x - p.x, dy = y - p.y, u = dx * p.c + dy * p.s, v = dy * p.c - dx * p.s; let nu, nv, over;
+        if (p.round) { const d = hypot(u, v); over = r + p.hw - d; if (over <= 1e-4 || p.top <= z + STEP) continue; nu = d > 1e-6 ? u / d : 1; nv = d > 1e-6 ? v / d : 0; }
+        else {
+          const cu = clamp(u, -p.hw, p.hw), cv = clamp(v, -p.hd, p.hd), du = u - cu, dv = v - cv, d = hypot(du, dv);
+          if (d >= r - 1e-4 || topAt(p, cu, cv) <= z + STEP) continue;
+          if (d > 1e-6) { nu = du / d; nv = dv / d; over = r - d; }
+          else { const eu = p.hw - abs(u), ev = p.hd - abs(v); if (eu < ev) { nu = sign(u) || 1; nv = 0; over = eu + r; } else { nu = 0; nv = sign(v) || 1; over = ev + r; } }
+        }
+        const wx = nu * p.c - nv * p.s, wy = nu * p.s + nv * p.c; x += wx * over; y += wy * over; moved = true; out.nx = wx; out.ny = wy; out.hit = p; if (!out.hits.includes(p)) out.hits.push(p);
+      }
+      x = clamp(x, r, W.W - r); y = clamp(y, r, W.H - r); if (!moved) break;
+    }
+    out.x = x; out.y = y; return out;
+  }
+  /* Is there room to stand here? */
+  function clear(x, y, r, z, tall) {
+    if (x < r || y < r || x > W.W - r || y > W.H - r) return false;
+    for (const p of near(x, y, r)) {
+      if (p.base >= z + tall || p.peak <= z + STEP) continue; const dx = x - p.x, dy = y - p.y, u = dx * p.c + dy * p.s, v = dy * p.c - dx * p.s;
+      if (p.round) { if (hypot(u, v) < r + p.hw && p.top > z + STEP) return false; continue; }
+      const cu = clamp(u, -p.hw, p.hw), cv = clamp(v, -p.hd, p.hd); if (hypot(u - cu, v - cv) < r && topAt(p, cu, cv) > z + STEP) return false;
+    }
+    return true;
+  }
+
+  /* How far along a straight line the first solid thing is: 0 to 1, and 1 means nothing in the way. geo.met is what it met
+   * (null for the ground). Low things such as fences and stalls count only when `low` is true. */
+  function ray(x0, y0, z0, x1, y1, z1, low) {
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = hypot(dx, dy) || 1e-6, zl = min(z0, z1), zh = max(z0, z1); let best = 1; geo.met = null; stamp++;
+    const test = (p) => {
+      if (p.q === stamp) return; p.q = stamp; if ((p.low && !low) || zl >= p.peak || zh <= p.base) return;
+      const ox = x0 - p.x, oy = y0 - p.y, k = clamp(-(ox * dx + oy * dy) / (L * L), 0, 1); if (hypot(ox + dx * k, oy + dy * k) > p.r) return;
+      const u = ox * p.c + oy * p.s, v = oy * p.c - ox * p.s, du = dx * p.c + dy * p.s, dv = dy * p.c - dx * p.s; let a = 0, b = best;
+      if (p.round) { const A = du * du + dv * dv, B = u * du + v * dv, D = B * B - A * (u * u + v * v - p.hw * p.hw); if (D <= 0 || A < 1e-9) return; const q = Math.sqrt(D); a = max(a, (-B - q) / A); b = min(b, (-B + q) / A); }
+      else for (const [o, d, h] of [[u, du, p.hw], [v, dv, p.hd]]) { if (abs(d) < 1e-9) { if (abs(o) >= h) return; } else { const m = (-h - o) / d, n = (h - o) / d; a = max(a, min(m, n)); b = min(b, max(m, n)); } }
+      if (a >= b) return;
+      const n = p.rise && p.roof !== 'flat' ? max(2, ceil((b - a) * L / 16)) : 0;
+      if (n) { for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n, z = z0 + dz * t; if (z > p.base && z < topAt(p, u + du * t, v + dv * t)) { best = t; geo.met = p; return; } } return; }
+      if (abs(dz) < 1e-9) { if (z0 <= p.base || z0 >= p.top) return; } else { const m = (p.base - z0) / dz, q = (p.top - z0) / dz; a = max(a, min(m, q)); b = min(b, max(m, q)); if (a >= b) return; }
+      best = a; geo.met = p;
+    };
+    let i = clamp(floor(x0 / CELL), 0, nx - 1), j = clamp(floor(y0 / CELL), 0, ny - 1); const i1 = clamp(floor(x1 / CELL), 0, nx - 1), j1 = clamp(floor(y1 / CELL), 0, ny - 1), si = sign(dx), sj = sign(dy);
+    let tx = dx ? ((si > 0 ? i + 1 : i) * CELL - x0) / dx : Infinity, ty = dy ? ((sj > 0 ? j + 1 : j) * CELL - y0) / dy : Infinity; const ax = dx ? CELL / abs(dx) : Infinity, ay = dy ? CELL / abs(dy) : Infinity;
+    for (let n = 0; n < 200; n++) { for (const p of cells[j * nx + i]) test(p); if ((i === i1 && j === j1) || min(tx, ty) > best) break; if (tx < ty) { i += si; tx += ax; } else { j += sj; ty += ay; } if (i < 0 || j < 0 || i >= nx || j >= ny) break; }
+    for (const p of geo.moving) { p.q = 0; test(p); }
+    if (zl < 260) for (let k = 1, n = ceil(L / 90); k <= n; k++) { const t = k / n; if (t >= best) break; if (z0 + dz * t < W.ground(x0 + dx * t, y0 + dy * t) - 1) { best = t; geo.met = null; break; } }
+    return best;
+  }
+  const sees = (x0, y0, z0, x1, y1, z1) => ray(x0, y0, z0, x1, y1, z1) === 1;
+  /* Is this point inside something? For the camera. Trees do not count: it looks through them. */
+  function solid(x, y, z, pad) {
+    if (z < W.ground(x, y) + pad) return true;
+    for (const p of near(x, y, pad)) {
+      if (p.thin || p.kind === 'tree' || z >= p.peak + pad || z <= p.base - pad) continue; const dx = x - p.x, dy = y - p.y, u = dx * p.c + dy * p.s, v = dy * p.c - dx * p.s;
+      if (p.round ? hypot(u, v) < p.hw + pad && z < p.top + pad : abs(u) < p.hw + pad && abs(v) < p.hd + pad && z < topAt(p, clamp(u, -p.hw, p.hw), clamp(v, -p.hd, p.hd)) + pad) return true;
+    }
+    return false;
+  }
+
+  /* The side of a part nearest to a point: the way it faces and how far off it is. */
+  function face(p, x, y) {
+    const [u, v] = local(p, x, y); if (p.round) { const d = hypot(u, v) || 1; return { nx: (x - p.x) / d, ny: (y - p.y) / d, d: d - p.hw }; }
+    const du = abs(u) - p.hw, dv = abs(v) - p.hd, k = du > dv, a = k ? sign(u) || 1 : 0, b = k ? 0 : sign(v) || 1; return { nx: a * p.c - b * p.s, ny: a * p.s + b * p.c, d: max(du, dv) };
+  }
+  /* The height of a part's upper side at a place, or the nearest place on it. */
+  const topOf = (p, x, y) => { const [u, v] = local(p, x, y); return topAt(p, clamp(u, -p.hw, p.hw), clamp(v, -p.hd, p.hd)); };
+
+  // ---- The way there, on foot: squares one metre wide ---------------------------
+  const N = 40; let nav = null, nw = 0, nh = 0, cost, came, mark, run = 0; const heap = [];
+  function buildNav() {
+    nw = floor(W.W / N); nh = floor(W.H / N); nav = new Uint8Array(nw * nh); cost = new Float32Array(nw * nh); came = new Int32Array(nw * nh); mark = new Uint32Array(nw * nh); run = 0;
+    for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const x = (i + 0.5) * N, y = (j + 0.5) * N, w = W.water(x, y); if ((w === null || w === undefined || w < W.ground(x, y)) && clear(x, y, 13, W.ground(x, y), 60)) nav[j * nw + i] = 1; }
+  }
+  const free = (x, y) => { const i = floor(x / N), j = floor(y / N); return i >= 0 && j >= 0 && i < nw && j < nh && nav[j * nw + i] === 1; };
+  function nearest(x, y) { // the closest free square
+    const ci = floor(x / N), cj = floor(y / N);
+    for (let r = 0; r < 14; r++) { let best = -1, bd = 1e9; for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) { if (max(abs(i - ci), abs(j - cj)) !== r || i < 0 || j < 0 || i >= nw || j >= nh || !nav[j * nw + i]) continue; const d = hypot((i + 0.5) * N - x, (j + 0.5) * N - y); if (d < bd) { bd = d; best = j * nw + i; } } if (best >= 0) return best; }
+    return -1;
+  }
+  const walkable = (x0, y0, x1, y1) => { const n = ceil(hypot(x1 - x0, y1 - y0) / 16); for (let k = 0; k <= n; k++) if (!free(lerp(x0, x1, k / n), lerp(y0, y1, k / n))) return false; return true; };
+  /* A list of [x, y] to walk through, or null. It looks at no more than `limit` squares. */
+  function route(ax, ay, bx, by, limit) {
+    const from = nearest(ax, ay), to = nearest(bx, by); if (from < 0 || to < 0) return null;
+    const ti = to % nw, tj = (to / nw) | 0, h = (c) => { const x = abs((c % nw) - ti), y = abs(((c / nw) | 0) - tj); return max(x, y) + 0.414 * min(x, y); };
+    run++; heap.length = 0; cost[from] = 0; mark[from] = run; came[from] = -1; put(from, h(from)); let left = limit || 14000, close = from, cd = h(from);
+    while (heap.length && left-- > 0) {
+      const c = take(); if (c === to) { close = to; break; } const hc = h(c); if (hc < cd) { cd = hc; close = c; } const ci = c % nw, cj = (c / nw) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue; const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= nw || j >= nh) continue; const k = j * nw + i; if (!nav[k] || (di && dj && (!nav[cj * nw + i] || !nav[j * nw + ci]))) continue;
+        const g = cost[c] + (di && dj ? 1.414 : 1); if (mark[k] === run && cost[k] <= g) continue; mark[k] = run; cost[k] = g; came[k] = c; put(k, g + h(k));
+      }
+    }
+    if (close === from && from !== to) return null;
+    const line = []; for (let c = close; c >= 0; c = came[c]) line.push([((c % nw) + 0.5) * N, (((c / nw) | 0) + 0.5) * N]); line.reverse();
+    const path = [line[0]]; for (let i = 0; i < line.length - 1;) { let k = min(line.length - 1, i + 24); while (k > i + 1 && !walkable(line[i][0], line[i][1], line[k][0], line[k][1])) k--; path.push(line[k]); i = k; }
+    if (close === to && free(bx, by)) path[path.length - 1] = [bx, by]; return path;
+  }
+  function put(c, f) { let i = heap.length; heap.push([f, c]); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; const t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; } }
+  function take() { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let l = 2 * i + 1; if (l >= heap.length) break; if (l + 1 < heap.length && heap[l + 1][0] < heap[l][0]) l++; if (heap[i][0] <= heap[l][0]) break; const t = heap[l]; heap[l] = heap[i]; heap[i] = t; i = l; } } return top[1]; }
+
+  /* "by the well", for what people say and for the map. The smallest named place wins. */
+  function placeName(x, y) { let best = null, r = 1e9; for (const p of W.places) if (p.r < r && hypot(x - p.x, y - p.y) < p.r) { best = p.name; r = p.r; } return best || (x < 5400 ? 'in the wood' : 'in the back lanes'); }
+
+  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, solid, free, route, walkable, placeName });
+})(typeof globalThis !== 'undefined' ? globalThis : window);
