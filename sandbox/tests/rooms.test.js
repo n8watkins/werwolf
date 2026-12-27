@@ -28,6 +28,8 @@ test('the steward’s house: from the street one looks up at the window, the yar
   for (const [r, k, n] of [[upper, 'table', 1], [cold, 'hearth', 1], [cold, 'barrel', 3]]) assert.equal(w.parts.filter((p) => p.room === r.id && p.kind === k).length, n, k);
 });
 
+test('by day he starts in front of his own door, and the whole village is there', () => { const s = sim.newGame(5, { mode: 'day', form: 'man', at: 'home' }), p = s.player, d = geo.door(p.x, p.y, 80); assert.ok(d && home.doors.includes(d)); assert.equal(geo.room(p.x, p.y, p.z + 5), null, 'outside'); assert.ok(geo.free(p.x, p.y)); for (let i = 0; i < 30; i++) sim.step(s, { x: cos(d.a), y: sin(d.a) }); assert.ok(hypot(p.x - d.x, p.y - d.y) > 50, 'nothing in his way'); });
+
 /* Along a list of places; what became of it. */
 function drive(s, l, run, limit, slow) { // slow: this near to the next place he no longer runs
   const p = s.player, r = { t: 0, z: 0, still: 0, held: 0 }; let i = 0; while (r.t < limit) {

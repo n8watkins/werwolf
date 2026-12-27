@@ -5,29 +5,29 @@
 (function (root) {
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, wrap, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, exp, floor, sqrt, PI } = Math, { emit, walk, settle, noise } = WW.sim, TAU = PI * 2;
   // ---- Numbers ---------------------------------------------------------------------
-  /* see: how far it makes you out when you walk toward it. fly: how fast it flies. eat, points: only for kinds config.js does not have. */
+  /* see: how far it makes you out when you walk toward it. fly: how fast it flies. eat: only for kinds config.js does not have. */
   const KIND = {
     squirrel: { r: 5, tall: 12, hp: 1, run: 255, walk: 95, see: 270, tones: ['#a4552a', '#8f4a28', '#b5683a', '#6e4a34', '#5a5552'] },
     hare: { r: 7, tall: 20, hp: 1, run: 365, walk: 60, see: 330, tones: ['#8d7455', '#7b6449', '#a08a68', '#6d5b47'] },
     deer: { r: 15, tall: 60, hp: 30, run: 395, walk: 44, see: 470, tones: ['#9a6a40', '#8a5c38', '#a97a4e', '#7d5838'] },
     boar: { r: 16, tall: 38, hp: 90, run: 420, walk: 40, see: 330, tones: ['#3f342c', '#4a3b30', '#332c28'] },
-    fox: { r: 8, tall: 24, hp: 1, run: 350, walk: 92, see: 420, eat: 24, points: 110, tones: ['#b8602c', '#a65227', '#c4753a', '#8a4a2c'] },
-    mouse: { r: 3, tall: 5, hp: 1, run: 150, walk: 50, see: 110, eat: 3, points: 15, tones: ['#7a6a5a', '#63564a'] },
+    fox: { r: 8, tall: 24, hp: 1, run: 350, walk: 92, see: 420, eat: 24, tones: ['#b8602c', '#a65227', '#c4753a', '#8a4a2c'] },
+    mouse: { r: 3, tall: 5, hp: 1, run: 150, walk: 50, see: 110, eat: 3, tones: ['#7a6a5a', '#63564a'] },
     bird: { r: 6, tall: 11, hp: 1, fly: 215, see: 215, tones: ['#6b5a44', '#8a4a36', '#54606e', '#8f8a5a', '#3a3634'] },
-    crow: { r: 8, tall: 16, hp: 1, fly: 225, see: 330, eat: 9, points: 45, tones: ['#1e1f25', '#26262b', '#17181c'] },
-    pigeon: { r: 7, tall: 13, hp: 1, fly: 235, see: 200, eat: 9, points: 40, tones: ['#7f8894', '#6d7480', '#9a978f', '#a9a39a', '#5a5f6a'] },
+    crow: { r: 8, tall: 16, hp: 1, fly: 225, see: 330, eat: 9, tones: ['#1e1f25', '#26262b', '#17181c'] },
+    pigeon: { r: 7, tall: 13, hp: 1, fly: 235, see: 200, eat: 9, tones: ['#7f8894', '#6d7480', '#9a978f', '#a9a39a', '#5a5f6a'] },
     owl: { r: 9, tall: 22, hp: 1, fly: 185, see: 230, tones: ['#a58a63', '#8a7354', '#b9a584', '#75614a'] },
-    duck: { r: 8, tall: 14, hp: 1, fly: 240, walk: 34, see: 290, eat: 14, points: 50, tones: ['#6d5c46', '#7f7768', '#5b5148'] },
+    duck: { r: 8, tall: 14, hp: 1, fly: 240, walk: 34, see: 290, eat: 14, tones: ['#6d5c46', '#7f7768', '#5b5148'] },
     cow: { r: 20, tall: 56, hp: 60, run: 150, walk: 30, see: 150, tones: ['#7a5238', '#8f6a4a', '#4a3a30', '#a08a72'] },
-    rat: { r: 4, tall: 6, hp: 1, run: 215, walk: 85, see: 190, eat: 6, points: 25, tones: ['#57493e', '#463c35', '#6a5a4c'] },
-    cat: { r: 6, tall: 16, hp: 1, run: 330, walk: 48, see: 260, eat: 12, points: 60, tones: ['#3a3532', '#8f7a5c', '#9a968c', '#a5602f', '#1f1d1d'] },
+    rat: { r: 4, tall: 6, hp: 1, run: 215, walk: 85, see: 190, eat: 6, tones: ['#57493e', '#463c35', '#6a5a4c'] },
+    cat: { r: 6, tall: 16, hp: 1, run: 330, walk: 48, see: 260, eat: 12, tones: ['#3a3532', '#8f7a5c', '#9a968c', '#a5602f', '#1f1d1d'] },
   };
   const NEAR = 1500, KEEP = 2700, MOST = 120, AIR = { reach: 25, high: 33, sure: 1.25, luck: 0.12, lead: [0.03, 0.14, 0.25], see: 0.24, lost: 0.3, learn: 3, streak: 14, push: 130, least: 280, turn: 1.3, wide: 1.25, sight: 0.5, keep: 0.3, bend: 700 }; // how wide and how high the jaws snap, how much wider for the bird in the ring, and wider still for each leap in a row that got nothing (up to 4), how long before the last moment the ring turns gold, how long it is white first, how long it stays with a bird that got away, catches until the hint goes, seconds before a hunt is over
   /* How many of each there should be round you, by the kind of country. A group counts as its members. */
   const WANT = { wood: { squirrel: 6, hare: 4, deer: 4, bird: 6, owl: 2, boar: 1, fox: 1, mouse: 3 }, open: { hare: 3, crow: 4, bird: 5 }, pond: { duck: 5 }, farm: { cow: 6, crow: 4 }, town: { pigeon: 12, rat: 4, cat: 2, crow: 3 } }, GROUP = { deer: [3, 6], bird: [4, 7], crow: [3, 5], pigeon: [5, 8], duck: [3, 5], cow: [5, 7], hare: [1, 2], mouse: [1, 2] };
-  const RARE = { deer: { name: 'The white hart!', tone: [0.93, 0.92, 0.88], worth: 800 }, owl: { name: 'The golden owl!', tone: [1, 0.78, 0.25], worth: 900 }, fox: { name: 'The black fox!', tone: [0.09, 0.09, 0.11], worth: 500 } };
+  const RARE = { deer: { name: 'The white hart!', tone: [0.93, 0.92, 0.88] }, owl: { name: 'The golden owl!', tone: [1, 0.78, 0.25] }, fox: { name: 'The black fox!', tone: [0.09, 0.09, 0.11] } };
   const FLYER = { bird: 1, crow: 1, pigeon: 1, owl: 1, duck: 1 }, SMALL = (o) => o.r * 1 < 10.5 && o.kind !== 'boar', TONES = {}, hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  for (const k in KIND) { TONES[k] = KIND[k].tones.map(hex); if (C.eat[k] === undefined) C.eat[k] = KIND[k].eat; if (C.points[k] === undefined) C.points[k] = KIND[k].points; }
+  for (const k in KIND) { TONES[k] = KIND[k].tones.map(hex); if (C.eat[k] === undefined) C.eat[k] = KIND[k].eat; }
 
   // ---- The country -------------------------------------------------------------------
   let forW = null, treeGrid = null, roofGrid = null, wells = [], roofs = [], yards = [];
@@ -119,14 +119,14 @@
   const prize = (o) => o.hp > 0 && (o.mode === 'fly' || (o.kind === 'owl' && o.mode === 'idle'));
   /* Anything small that comes near your jaws or your claws while you are off the ground. */
   function bite(s, o, p) { const cx = cos(p.heading), cy = sin(p.heading), dx = o.x - p.x, dy = o.y - p.y, u = clamp(dx * cx + dy * cy, -8, 16), k = s.ring && s.ring.id === o.id ? AIR.sure + AIR.luck * (s.hunt.miss || 0) : 1; if (hypot(dx - cx * u, dy - cy * u) < AIR.reach * k + o.r * 0.5 && abs(o.z + o.tall * 0.4 - p.z - p.tall * 0.6) < AIR.high * k) snatch(s, o); }
-  /* Caught in the jaws in mid-air and eaten at once. Out of the air it is worth double, the second in one leap triple, and catches that follow each other make a hunt. */
+  /* Caught in the jaws in mid-air and eaten at once. Out of the air catches that follow each other make a hunt. */
   function snatch(s, o) {
-    const H = s.hunt, sat = !o.fell && prize(o) && o.z > geo.world.ground(o.x, o.y) + 120, air = o.fell || sat; let n = C.points[o.kind], label = 'Caught'; o.hp = 0; o.mode = 'gone'; o.t = 0; o.paid = true; o.hop = null; WW.feed(s, o.kind);
-    if (air) { H.leap++; H.n = H.t > 0 ? H.n + 1 : 1; H.t = AIR.streak; H.total++; H.best = max(H.best, H.n); n *= H.leap > 1 ? H.leap + 1 : C.points.air; label = H.leap > 1 ? ['', '', 'Two in one leap!', 'Three in one leap!'][H.leap] || H.leap + ' in one leap!' : H.n > 1 ? 'Hunt of ' + H.n : sat ? 'Off its branch!' : 'Out of the air!'; n += 10 * min(9, H.n - 1); emit(s, 'hunt', { n: H.n, best: H.best, leap: H.leap, x: o.x, y: o.y, z: o.z }); }
-    if (o.rare) { n += RARE[o.kind].worth; label = o.rare; emit(s, 'rare', { name: o.rare, x: o.x, y: o.y, z: o.z }); } WW.points(s, o.kind, n, o.x, o.y, o.z, label); emit(s, 'snatch', { x: o.x, y: o.y, z: o.z, kind: o.kind, air }); const f = s.flocks.find((q) => q.id === o.grp); if (f) startle(s, f);
+    const H = s.hunt, sat = !o.fell && prize(o) && o.z > geo.world.ground(o.x, o.y) + 120, air = o.fell || sat; o.hp = 0; o.mode = 'gone'; o.t = 0; o.paid = true; o.hop = null; WW.feed(s, o.kind);
+    if (air) { H.leap++; H.n = H.t > 0 ? H.n + 1 : 1; H.t = AIR.streak; H.total++; H.best = max(H.best, H.n); emit(s, 'hunt', { n: H.n, best: H.best, leap: H.leap, x: o.x, y: o.y, z: o.z }); }
+    if (o.rare) emit(s, 'rare', { name: o.rare, x: o.x, y: o.y, z: o.z }); emit(s, 'snatch', { x: o.x, y: o.y, z: o.z, kind: o.kind, air }); const f = s.flocks.find((q) => q.id === o.grp); if (f) startle(s, f);
   }
   /* A rare one eaten on the ground pays its extra here. */
-  function paid(s, o) { if (!o.rare || o.paid) return; o.paid = true; if (o.hp <= 0) { WW.points(s, o.kind, RARE[o.kind].worth, o.x, o.y, (o.z || 0) + 70, o.rare); emit(s, 'rare', { name: o.rare, x: o.x, y: o.y, z: o.z }); } }
+  function paid(s, o) { if (!o.rare || o.paid) return; o.paid = true; if (o.hp <= 0) emit(s, 'rare', { name: o.rare, x: o.x, y: o.y, z: o.z }); }
   /* Where a flying thing will be in t seconds, if it goes on as it is. */
   const at = [0, 0, 0]; function ahead(o, t) { const w = o.turn || 0, h = o.heading, v = o.speed; if (abs(w) > 0.05) { at[0] = o.x + (v / w) * (sin(h + w * t) - sin(h)); at[1] = o.y - (v / w) * (cos(h + w * t) - cos(h)); } else { at[0] = o.x + cos(h) * v * t; at[1] = o.y + sin(h) * v * t; } const g = o.alt === undefined ? o.z : o.alt; at[2] = g + (o.z - g) * exp(-1.9 * t) + (o.tall || 10) * 0.4; return at; }
   /* If you jump after `wait` seconds with vz upward, can you be where the bird is? Gives the way (a), the speed over the ground (v) and when (t), or null. */

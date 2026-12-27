@@ -15,7 +15,7 @@
 
   WW.makeView = function (canvas, over) {
     const G = WW.makeGfx(canvas); if (!G) return null; G.setWorld(WW.buildMeshes(geo.world));
-    const F = WW.makeFigures(G), cam = WW.makeCamera(), g = over.getContext('2d'), V = { w: 1, h: 1, dpr: 1, scale: 1, fps: 60, u: 1, device: 'key', map: true, stick: null, rate: 1 }; let puffs = [], hits = [], pops = [], blows = [], mind = new Map(), from = null, slowT = 0, warm = 0;
+    const F = WW.makeFigures(G), cam = WW.makeCamera(), g = over.getContext('2d'), V = { w: 1, h: 1, dpr: 1, scale: 1, fps: 60, u: 1, device: 'key', map: true, stick: null, rate: 1 }; let puffs = [], hits = [], blows = [], mind = new Map(), from = null, slowT = 0, warm = 0;
     const teach = WW.makeTeach(V), hud = WW.makeHud(V, teach); let chart = drawMap(geo.world), falls = 0; const kick = cam.kick; cam.kick = (v) => { if (!WW.still) kick(v); }; V.lost = false; // WW.still: less motion, set by main.js
     /* The browser may lose everything drawn so far. main.js then says so; the map is painted again with the rest, and the second time it is drawn more simply. */
     G.onLost = () => { V.lost = true; if (++falls > 1) { V.locked = true; G.setQuality('low'); } }; G.onBack = () => { V.lost = false; chart = drawMap(geo.world); };
@@ -30,7 +30,6 @@
         const k = chomp && (f.k === 'bite' || f.k === 'hit') ? 0 : f.k === 'chomp' ? { clamp: 6, shake: 3, rip: 9 }[f.beat] || 4 : { hit: 6, hurt: 13, bite: 4, land: 0, crash: 10, grab: 2, rage: 12, strike: 0, slam: 9, level: 1.5, whip: 3 }[f.k]; if (k) cam.kick(k); if (f.k === 'bowl' && f.who === 'guard') cam.kick(6); if (f.k === 'land') cam.kick(clamp(f.v / 90, 0, 9)); hud.hear(f, s);
         const dust = (n, v, c) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; puffs.push({ x: f.x, y: (f.z || 0) + 3, z: f.y, vx: cos(a) * v, vz: sin(a) * v, vy: 20 + Math.random() * v * 0.4, t: 0.5, r: 6, c }); } };
         if (f.k === 'land') dust(8, f.v * 0.16); else if (f.k === 'skid') dust(2, 40); else if (f.k === 'slam') dust(16, 170); else if (f.k === 'bowl') dust(6, 90); else if (f.k === 'hit') dust(9, 130, [0.45, 0.03, 0.03]); else if (f.k === 'bite') dust(4, 60, [0.4, 0.03, 0.03]); else if (f.k === 'snatch') dust(10, 90, [0.8, 0.8, 0.8]); else if (f.k === 'clang') dust(6, 160, [1, 0.8, 0.4]);
-        if (f.k === 'score') { pops.push({ x: f.x, y: f.y, z: f.z, text: '+' + f.n, sub: f.label || (f.chain > 1 ? 'x' + f.chain + ' chain' : ''), t: 1.5 }); if (pops.length > 4) pops.shift(); }
         if (f.k === 'hit' || f.k === 'clang') hits.push({ x: f.x, y: f.y, z: f.z, t: 0.26, c: f.k === 'clang' ? '#cfd6de' : f.heavy ? RED : INK, big: !!f.heavy }); if (f.k === 'kill') hits.push({ x: f.x, y: f.y, z: (f.z || 0) + 45, t: 0.42, c: RED, big: true });
         if (f.k === 'strike') from = { x: f.x, y: f.y, t: s.time }; if (f.k === 'hurt') { if (f.ax !== undefined) blows.push({ x: f.ax, y: f.ay, t: 0.9 }); else if (from && s.time - from.t < 1.2) blows.push({ x: from.x, y: from.y, t: 0.9 }); }
       }
@@ -60,7 +59,7 @@
     function chip(key, word, x, y, px, color) { g.font = `${px}px ${SERIF}`; const a = key ? g.measureText(key).width + px * 0.8 : 0, b = word ? g.measureText(word).width + px * 0.35 : 0, x0 = x - (a + b) / 2; if (key) { g.fillStyle = INK; g.fillRect(x0, y - px * 0.68, a, px * 1.36); text(key, x0 + a / 2, y + px * 0.04, px, '#1c1814', 'center', false); } if (word) text(word, x0 + a + (key ? px * 0.35 : 0), y, px, color || INK, 'left'); }
     function eye(x, y, r, open, c) { g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x, y - r * 1.25 * open, x + r, y); g.quadraticCurveTo(x, y + r * 1.25 * open, x - r, y); g.fillStyle = 'rgba(12,11,14,.78)'; g.fill(); g.lineWidth = max(1.4, r * 0.18); g.strokeStyle = c; g.stroke(); g.beginPath(); g.arc(x, y, r * 0.34 * min(1, open + 0.3), 0, 7); g.fillStyle = c; g.fill(); }
     /* Where the still parts of the screen are, looked up a few times a second. */
-    const FIXED = ['#corner', '#bars', '#hint.on', '#boss', '#rage', '#cue', '#note.on', '#place.on', '#touch button'];
+    const FIXED = ['#corner', '#bars .row:not(.off)', '#hint.on', '#boss', '#rage', '#cue', '#note.on', '#place.on', '#touch button'];
     function keepClear(dt, map) {
       if ((takenT -= dt) <= 0) { takenT = 0.2; const l = []; for (const q of FIXED) for (const e of document.querySelectorAll(q)) { if (e.closest('[hidden]')) continue; const r = e.getBoundingClientRect(); if (r.width) l.push([r.left, r.top, r.right, r.bottom]); } taken.fixed = l; if (map) { const I = V.inset || (V.inset = insets()), u = V.u, k = V.device === 'touch', R = k ? 37 : MAP.r * u, x = k ? I.l + 56 : V.w - I.r - R - 16 * u, y = k ? I.t + 104 + R : V.h - I.b - R - 16 * u; l.push([x - R, y - R, x + R, y + R]); } }
       const f = taken.fixed || []; taken = f.slice(); taken.fixed = f;
@@ -69,9 +68,9 @@
     /* A free line for words this wide at (x, y) or up to `up` lines above it. Null when there is none: then they are left out. */
     function room(x, y, w, h, up) { for (let i = 0; i <= up; i++, y -= h) if (y > h && !hits2(x, y, w, h)) { taken.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]); return y; } return null; }
     /* This way: a gold mark over somebody or something, or at the edge of the picture when it is out of view. */
-    function pointTo(me, x, z, y, label) {
+    function pointTo(me, x, z, y) {
       const P = G.project(x, z, y), u = V.u, r = 9 * u, gold = () => { g.fillStyle = GOLD; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(12,11,14,.8)'; g.stroke(); }, bob = WW.still ? 0 : sin(performance.now() / 260) * 3 * u;
-      if (P.on && P.x > 40 && P.x < V.w - 40 && P.y > 20 && P.y < V.h - 40) { if (hits2(P.x, P.y, r * 2, r * 2)) return; g.beginPath(); g.moveTo(P.x - r, P.y - r * 1.5 + bob); g.lineTo(P.x + r, P.y - r * 1.5 + bob); g.lineTo(P.x, P.y + bob); g.closePath(); gold(); if (label) { const h = room(P.x, P.y - 27 * u, label.length * 8 * u, 18 * u, 1); if (h !== null) text(label, P.x, h, 16 * u, GOLD); } return; }
+      if (P.on && P.x > 40 && P.x < V.w - 40 && P.y > 20 && P.y < V.h - 40) { if (hits2(P.x, P.y, r * 2, r * 2)) return; g.beginPath(); g.moveTo(P.x - r, P.y - r * 1.5 + bob); g.lineTo(P.x + r, P.y - r * 1.5 + bob); g.lineTo(P.x, P.y + bob); g.closePath(); gold(); return; }
       const a = wrap(atan2(y - me.y, x - me.x) - cam.yaw), X = V.w / 2 + sin(a) * V.w * 0.25, Y = V.h * 0.5 - cos(a) * V.h * (cos(a) < 0 ? 0.2 : 0.27); g.save(); g.translate(X, Y); g.rotate(a); g.scale(1.35, 1.35); g.lineCap = g.lineJoin = 'round'; for (const [c, w] of [['rgba(12,11,14,.85)', r * 0.75], [GOLD, r * 0.4]]) { g.strokeStyle = c; g.lineWidth = w; for (const q of [-r * 0.9, 0]) { g.beginPath(); g.moveTo(-r, q + r * 0.7); g.lineTo(0, q - r * 0.3); g.lineTo(r, q + r * 0.7); g.stroke(); } } g.restore(); // two chevrons, so that nobody takes it for the arrow of a guard
     }
     /* The great bell on its way down, and where it lies after that. */
@@ -113,7 +112,6 @@
       watch(s, me, alpha, dt);
       if (!p.rage) for (const o of s.bosses) if (o.hp > 0 && o.mode === 'strike' && o.wind > 0 && o.tell) { const P = G.project(o.x, o.z + o.tall * 0.95, o.y), by = max(((o.r + 62) / P.w) * H * 0.85, 120 * u); if (P.on) dodge(o, P.x + by + 90 * u < W ? P.x + by : max(90 * u, P.x - by), P.y, (o.move && o.move.wind) || 0.7); } // beside his head, not on it: his arms and his sword are the warning
       for (const q of s.said) { const o = s.people.find((v) => v.id === q.id) || s.guards.find((v) => v.id === q.id) || s.bosses.find((v) => v.id === q.id); if (!o) continue; const d = hypot(o.x - me.x, o.y - me.y); if (d > 700) continue; const P = G.project(o.x, (o.z || 0) + (o.group === 'guard' ? 132 : o.tall + 34), o.y); if (!P.on) continue; g.font = `${16 * u}px ${SERIF}`; const w = g.measureText(q.text).width + 8, x = w < W ? clamp(P.x, w / 2, W - w / 2) : W / 2, y = room(x, P.y, w, 19 * u, 3); if (y === null) continue; g.globalAlpha = clamp((700 - d) / 160, 0, 1) * min(1, q.t * 3); text(q.text, x, y, 16 * u, INK); g.globalAlpha = 1; }
-      if (pops.length) { pops = pops.filter((q) => (q.t -= dt) > 0); let lx = -999, ly = 0; for (const q of pops) { const P = G.project(q.x, q.z + 40 + (1.5 - q.t) * 30, q.y); if (!P.on) continue; if (abs(P.x - lx) < 110 * u && abs(P.y - ly) < 46 * u) P.y = ly - 46 * u; lx = P.x; ly = P.y; g.globalAlpha = min(1, q.t * 2); text(q.text, P.x, P.y, 25 * u, GOLD); if (q.sub) text(q.sub, P.x, P.y + 22 * u, 16 * u, INK); g.globalAlpha = 1; } }
       if (hits.length) { hits = hits.filter((q) => (q.t -= dt) > 0); g.lineCap = 'round'; for (const q of hits) { const P = G.project(q.x, q.z, q.y); if (!P.on) continue; const k = 1 - q.t / (q.big ? 0.42 : 0.26), a = (6 + 9 * k) * u * (q.big ? 1.3 : 1), b = a + 9 * u * (q.big ? 1.4 : 1); g.globalAlpha = 1 - k * k; for (const [w, c] of [[5, 'rgba(12,11,14,.7)'], [2.5, q.c]]) { g.lineWidth = w * u; g.strokeStyle = c; g.beginPath(); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(P.x + i * a, P.y + j * a); g.lineTo(P.x + i * b, P.y + j * b); } g.stroke(); } g.globalAlpha = 1; } g.lineCap = 'butt'; }
       if (blows.length) { blows = blows.filter((q) => (q.t -= dt) > 0); for (const q of blows) { const a = atan2(q.y - me.y, q.x - me.x) - cam.yaw - PI / 2, r = min(W, H) * 0.27; g.globalAlpha = min(1, q.t * 1.6); g.beginPath(); g.arc(W / 2, H / 2, r, a - 0.34, a + 0.34); g.lineWidth = 9 * u; g.strokeStyle = 'rgba(214,60,38,.9)'; g.stroke(); g.globalAlpha = 1; } } // where that came from
       if (p.charge > 0.02 && !p.rage) { const P = G.project(me.x, me.z - 4, me.y), w = 84 * u, y = min(P.y + 18 * u, H - 60 * u); bar(P.x - w / 2, y, w, 8 * u, p.charge, p.charge > 0.98 ? '#fff' : '#e8a03a'); if (p.charge > 0.98) text('let go', P.x, y + 23 * u, 17 * u, INK); } // under his feet: over his head it would cover the mark he is aiming with
@@ -121,8 +119,8 @@
       const M = s.ring; if (M && wolf && !p.rage) { // a small mark on the bird itself: white, gold while a leap now would catch it
         const b = s.animals.find((o) => o.id === M.id), B = b ? at(b, alpha) : M, P = G.project(B.x, b ? B.z + (b.tall || 10) * 0.4 : M.z, B.y), high = M.why === 'high', c = M.ready ? GOLD : high ? 'rgba(244,238,221,.45)' : INK, sign = (x, y, r) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.8, y); g.lineTo(x, y + r); g.lineTo(x - r * 0.8, y); g.closePath(); g.lineWidth = 4.5 * u; g.strokeStyle = 'rgba(12,11,14,.6)'; g.stroke(); g.lineWidth = 2.2 * u; g.strokeStyle = c; g.stroke(); if (M.ready) { g.globalAlpha = 0.35; g.fillStyle = GOLD; g.fill(); g.globalAlpha = 1; } };
         if (P.on) { const r = clamp((13 / P.w) * H, 8 * u, 26 * u) * (M.ready ? 1.25 : 1); sign(P.x, P.y, r); if (high) text('too high: climb', P.x, P.y + r + 14 * u, 15 * u, 'rgba(244,238,221,.75)'); else if (M.ready && !(M.hold && !p.ground)) chip(touch ? '' : K.jump, touch ? (M.hold ? 'Let go' : 'Jump') : M.hold ? 'let go' : 'leap', P.x, P.y + r + 17 * u, 18 * u, GOLD); else if (M.hold && p.ground && !M.air) chip(touch ? '' : K.jump, touch ? 'Hold Jump' : 'hold', P.x, P.y + r + 17 * u, 15 * u, INK); }
-        else if (!high) { const a = wrap(atan2(M.y - me.y, M.x - me.x) - cam.yaw); sign(W / 2 + sin(a) * W * 0.27, H / 2 - cos(a) * H * 0.27, 7 * u); } if (s.hunt && s.hunt.n > 1 && !pops.length) { const Q = G.project(me.x, me.z + p.tall + 46, me.y); text(s.hunt.n + ' in a row', Q.x, Q.y, 17 * u, GOLD); } }
-      const N = teach.prey, B = s.deed; if (N && wolf && !p.rage) pointTo(me, N.x, (N.z || 0) + (N.hp > 0 ? N.tall || 60 : 20) + 16, N.y, ''); else if (B && !B.done && wolf && !p.rage && !p.hunted) pointTo(me, B.x, B.z + 60, B.y, 'the great bell');
+        else if (!high) { const a = wrap(atan2(M.y - me.y, M.x - me.x) - cam.yaw); sign(W / 2 + sin(a) * W * 0.27, H / 2 - cos(a) * H * 0.27, 7 * u); } }
+      const N = teach.prey, B = s.deed; if (N && wolf && !p.rage) pointTo(me, N.x, (N.z || 0) + (N.hp > 0 ? N.tall || 60 : 20) + 16, N.y);
       if (B && !B.done && B.k > 0) { const P = G.project(me.x, me.z + p.tall + 24, me.y), w = 84 * u; bar(P.x - w / 2, P.y, w, 8 * u, B.k, GOLD); }
       let f = wolf && !p.eat && !p.rage && !p.drag && !p.hold ? WW.food(s) || WW.fight.fallen(s) : null; if (f && f.stash) f = null; V.food = !!f; if (f) { const P = G.project(f.x, (f.z || 0) + 40, f.y); chip(touch ? '' : K.use, touch ? 'Eat' : 'eat', clamp(P.x, 60, W - 60), clamp(P.y, 80, H - 150 * u), 19 * u); } if (p.eat) { const P = G.project(me.x, me.z + 90, me.y), w = 84 * u; bar(P.x - w / 2, P.y, w, 8 * u, p.eat.t / p.eat.total, '#b06ab8'); }
       if (p.hidden) { const P = G.project(me.x, me.z + p.tall + 20, me.y); text('hidden', P.x, P.y, 17 * u, GREEN); }
@@ -145,7 +143,7 @@
     /* How much the screen loses to notches and bars, as the browser tells it. */
     function insets() { const c = getComputedStyle($('tools')), n = (v, less) => max(0, (parseFloat(v) || 0) - less); return { t: n(c.top, 12), r: n(c.right, 14), b: n(getComputedStyle($('keys')).paddingBottom, V.h <= 520 ? 10 : 18), l: n(getComputedStyle($('keys')).paddingLeft, 24) }; }
     /* Another night, or the same place by day: nothing on the screen is left over from before. */
-    function fresh(swap) { mind.clear(); puffs = []; hits = []; pops = []; blows = []; from = null; if (swap) hud.hush(); else hud.reset(); }
+    function fresh(swap) { mind.clear(); puffs = []; hits = []; blows = []; from = null; if (swap) hud.hush(); else hud.reset(); }
     Object.assign(V, { G, F, cam, resize, draw, onFx, hud, teach, fresh }); return V;
   };
 
@@ -159,10 +157,20 @@
     for (const o of w.parts) if (!o.low && (o.top || 0) - (o.base || 0) > 100 && (o.base || 0) < 40 && max(o.hw, o.hd) > 45 && o.kind !== 'tree' && o.kind !== 'wall') box(o, '#1f1e1d'); for (const o of w.parts) if (o.kind === 'wall') box({ x: o.x, y: o.y, a: o.a, hw: o.hw + 10, hd: 60 }, '#121212'); return c;
   }
 
-  // ---- The still parts of the screen: bars, clock, score, goals, the teaching card ----
+  /* Which of the three bars matter now. Each stays a few seconds longer than its reason, so that none of them flickers.
+   * Health: badly hurt, just hurt, or somebody is after him. Breath: while it is short. Hunger: from half way on, and at a meal. taught: the lesson is about it. */
+  WW.makeBars = function () {
+    const left = { health: 0, breath: 0, hunger: 0 }, LAST = { health: 4, breath: 1.5, hunger: 5 }; let hp = 1;
+    return (s, dt, taught) => {
+      const p = s.player, k = p.hp / WW.maxHp(p), why = { health: k < 0.6 || abs(k - hp) > 0.01 || p.hurt > 0 || p.hunted > 0 || !!p.rage || s.bosses.some((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')), breath: p.stamina < C.stamina.max * 0.97 || p.tired || p.charge > 0.01, hunger: s.mode === 'night' && (p.hunger >= 50 || !!p.eat || !!taught) };
+      hp = k; for (const n in left) left[n] = why[n] ? LAST[n] : n === 'hunger' && s.mode !== 'night' ? 0 : max(0, left[n] - dt); return { health: left.health > 0, breath: left.breath > 0, hunger: left.hunger > 0 };
+    };
+  };
+
+  // ---- The still parts of the screen: bars, clock, the teaching card ----
   WW.makeHud = function (V, teach) {
-    const q = (s) => document.querySelector(s), E = {}; for (const k of ['hud', 'dawn', 'score', 'chain', 'goals', 'change', 'swap', 'corner', 'boss', 'rage', 'ragewho', 'ragepart', 'ragecost', 'cue', 'place', 'note', 'hint', 'hunger', 'growth', 'stamina', 'red', 'bars', 'touch']) E[k] = $(k);
-    Object.assign(E, { moon: q('#track i'), track: q('#track'), chainN: q('#chain span'), chainT: q('#chain i'), bossN: q('#boss span'), bossF: q('#boss .fill'), bossG: q('#boss .ghost'), hpF: q('#health .fill'), hpG: q('#health .ghost'), stF: q('#stamina .fill'), stG: q('#stamina .ghost'), stS: q('#stamina .spend'), stN: q('#stamina span'), huF: q('#hunger .fill'), huB: q('#hunger b'), grF: q('#growth .fill'), grN: q('#growth span'), eat: q('#touch [data-k=use]'), drop: q('#touch [data-k=drop]'), dodge: q('#touch [data-k=dodge]'), cueT: q('#cue span'), cueK: q('#cue kbd'), cueH: q('#cue p'), holdF: q('#cue .fill') });
+    const q = (s) => document.querySelector(s), E = {}; for (const k of ['hud', 'dawn', 'change', 'swap', 'corner', 'boss', 'rage', 'ragewho', 'ragepart', 'cue', 'place', 'note', 'hint', 'health', 'hunger', 'stamina', 'red', 'touch']) E[k] = $(k);
+    Object.assign(E, { moon: q('#track i'), track: q('#track'), bossN: q('#boss span'), bossF: q('#boss .fill'), bossG: q('#boss .ghost'), hpF: q('#health .fill'), hpG: q('#health .ghost'), stF: q('#stamina .fill'), stG: q('#stamina .ghost'), stS: q('#stamina .spend'), stN: q('#stamina span'), huF: q('#hunger .fill'), huB: q('#hunger b'), eat: q('#touch [data-k=use]'), drop: q('#touch [data-k=drop]'), dodge: q('#touch [data-k=dodge]'), cueT: q('#cue span'), cueK: q('#cue kbd'), cueH: q('#cue p'), holdF: q('#cue .fill') });
     // Nothing is written to the page unless it has changed
     const was = new WeakMap(), diff = (el, k, v) => { let m = was.get(el); if (!m) was.set(el, (m = {})); if (m[k] === v) return false; m[k] = v; return true; };
     const say = (el, v) => { if (diff(el, 't', v)) el.textContent = v; }, show = (el, v) => { if (diff(el, 'h', v)) el.hidden = !v; }, cls = (el, c, v) => { v = !!v; if (diff(el, 'c' + c, v)) el.classList.toggle(c, v); }, wide = (el, k) => { k = round(clamp(k, 0, 1) * 300) / 300; if (diff(el, 'w', k)) el.style.transform = `scaleX(${k})`; }, css = (el, p, v) => { if (diff(el, p, v)) { if (p[0] === '-') el.style.setProperty(p, v); else el.style[p] = v; } };
@@ -170,30 +178,28 @@
     /* A line with keys in it: ['jump', ' and hold'] and so on. Words in LABELS become plates. */
     function line(box, parts) { box.replaceChildren(...parts.flatMap((p) => (p.key !== undefined ? (p.key ? [el('kbd', p.key)] : []) : [p]))); }
     const ghost = { hp: 1, st: 1, boss: 1 }, fade = (k, v, dt) => (ghost[k] = v >= ghost[k] ? v : max(v, ghost[k] - dt * 0.55));
-    let note = null, place = { now: '', next: '', t: 0, seen: {}, left: 0 }, raging = false, cost = 0, goalT = 0, night = -1, empty = 0;
+    let note = null, place = { now: '', next: '', t: 0, seen: {}, left: 0 }, raging = false, empty = 0, bars = WW.makeBars();
     const NOTE = { lost: 'You lost them.', alarm: 'The alarm bell. More of them are coming.', quiet: 'The town is quiet again.', found: 'They found a body. The whole watch is looking.', perfect: 'Now! He is wide open.', broken: 'You broke his block.', dropkill: 'From above.', trap: 'A trap. Press anything, quickly.', net: 'A net. Press anything, quickly.' };
-    function hear(f, s) { if (f.k === 'spent') empty = 0.35; if (note && note.big && note.t > 2 && f.k !== 'calm') { /* that you are back in control is not talked over */ } else if (f.k === 'goal') note = { text: (f.all ? 'All three goals: ' : 'Goal: ') + f.text, t: 4 }; else if (f.k === 'rare') note = { text: f.name, t: 4 }; else if (f.text && f.k !== 'goalstep') note = { text: f.text, t: 4 }; else if (NOTE[f.k] && !(f.k === 'lost' && s.over)) note = { text: NOTE[f.k], t: 3 }; if (f.k === 'rage') { raging = false; cost = f.cost || 0; } if (f.k === 'calm' && note) { note.t = 5; note.big = true; } }
+    function hear(f, s) { if (f.k === 'spent') empty = 0.35; if (note && note.big && note.t > 2 && f.k !== 'calm') { /* that you are back in control is not talked over */ } else if (f.text) note = { text: f.text, t: 4 }; else if (NOTE[f.k] && !(f.k === 'lost' && s.over)) note = { text: NOTE[f.k], t: 3 }; if (f.k === 'rage') raging = false; if (f.k === 'calm' && note) { note.t = 5; note.big = true; } }
     const tell = (t, secs) => { note = { text: t, t: secs || 3 }; };
     const hush = () => { note = null; };
-    function reset() { note = null; place = { now: '', next: '', t: 0, seen: {}, left: 0 }; ghost.hp = ghost.st = ghost.boss = 1; teach.reset(); }
+    function reset() { note = null; place = { now: '', next: '', t: 0, seen: {}, left: 0 }; ghost.hp = ghost.st = ghost.boss = 1; bars = WW.makeBars(); teach.reset(); }
 
     function update(s, dt, quiet) {
       show(E.hud, !quiet); show(E.corner, !quiet); const p = s.player, dark = s.mode === 'night', rage = !!p.rage; cls(document.body, 'rage', rage && !quiet);
       const hurt = quiet ? 0 : rage ? 0.3 : max(min(0.95, p.hurt * 2), dark ? clamp((p.hunger - C.hunger.warn) / 42, 0, 0.62) * (WW.still ? 1 : 0.8 + 0.2 * sin(s.time * 6)) : 0, p.hp < WW.maxHp(p) * 0.3 ? 0.35 + (WW.still ? 0 : 0.12 * sin(s.time * 5)) : 0); css(E.red, 'opacity', hurt < 0.02 ? '0' : hurt.toFixed(2)); if (quiet) return;
-      const K = KEY[V.device], touch = V.device === 'touch', L = s.night.length, left = L - s.night.t; if (s.night.t < night) night = s.night.t;
+      const K = KEY[V.device], touch = V.device === 'touch', L = s.night.length, left = L - s.night.t;
       // Top right
       say(E.dawn, dark ? 'Dawn in ' + clock(left) : 'Day'); cls(E.dawn, 'soon', dark && left < C.night.warn); show(E.track, dark); if (dark) css(E.moon, 'left', (clamp(s.night.t / L, 0, 1) * 100).toFixed(1) + '%');
-      say(E.score, String(s.score.points)); show(E.score, dark || s.score.points > 0); show(E.chain, s.score.chain > 1); if (s.score.chain > 1) { say(E.chainN, 'x' + s.score.chain + ' chain'); wide(E.chainT, s.score.chainT / (s.score.chainOf || C.points.chain)); }
-      if ((goalT -= dt) <= 0) { goalT = 0.25; goals(s, touch || V.h < 520); }
       const form = (p.state === 'change' ? p.to : p.form) === 'wolf'; if (diff(E.change, 'x', form + V.device)) line(E.change, [form ? 'Become a man' : 'Become the wolf', { key: touch ? '' : K.change }]); if (diff(E.swap, 'x', dark + V.device)) line(E.swap, [dark ? 'Make it day' : 'Make it night', { key: touch ? '' : K.swap }]); css(E.change, 'opacity', rage ? '.35' : '1'); css(E.swap, 'opacity', rage ? '.35' : '1');
-      // Bottom left. The striped part of the stamina is what the held jump is using
-      const hp = p.hp / WW.maxHp(p), st = p.stamina / C.stamina.max, using = p.charge > 0.01 ? (p.charge * C.stamina.leap) / C.stamina.max : 0; wide(E.hpF, hp); wide(E.hpG, fade('hp', hp, dt)); wide(E.stF, st); wide(E.stG, fade('st', st + using, dt)); css(E.stS, 'left', (st * 100).toFixed(1) + '%'); css(E.stS, 'width', (using * 100).toFixed(1) + '%'); say(E.stN, using ? 'Leap' : 'Stamina'); cls(E.stamina, 'out', p.tired); empty = max(0, empty - dt); cls(E.stamina, 'no', empty > 0); // a dodge he had no strength for
+      // Bottom left. The striped part of the breath is what the held jump is using
+      const need = bars(s, dt, teach.now === 'hunger'); cls(E.health, 'off', !need.health); cls(E.stamina, 'off', !need.breath); cls(E.hunger, 'off', !need.hunger);
+      const hp = p.hp / WW.maxHp(p), st = p.stamina / C.stamina.max, using = p.charge > 0.01 ? (p.charge * C.stamina.leap) / C.stamina.max : 0; wide(E.hpF, hp); wide(E.hpG, fade('hp', hp, dt)); wide(E.stF, st); wide(E.stG, fade('st', st + using, dt)); css(E.stS, 'left', (st * 100).toFixed(1) + '%'); css(E.stS, 'width', (using * 100).toFixed(1) + '%'); say(E.stN, using ? 'Leap' : 'Breath'); cls(E.stamina, 'out', p.tired); empty = max(0, empty - dt); cls(E.stamina, 'no', empty > 0); // a dodge he had no strength for
       // while he is winded the words under the bar say why he is slow, and the mark on it where that ends
-      show(E.hunger, dark); if (dark) { const w = p.hunger >= C.hunger.warn && !rage; wide(E.huF, p.hunger / 100); cls(E.hunger, 'warn', w); if (w) say(E.huB, 'Eat now. You lose control in ' + clock((C.hunger.rage - p.hunger) / (WW.hungerRate ? WW.hungerRate(p) : C.hunger.rate))); cls(E.hunger, 'look', teach.now === 'hunger' && !w && !rage); }
-      show(E.growth, dark && form); if (dark && form) { const l = C.wolf.grow, a = l[p.might], b = l[p.might + 1]; wide(E.grF, b === undefined ? 1 : (p.growth - a) / (b - a)); say(E.grN, b === undefined ? 'Strongest' : 'Strength'); cls(E.growth, 'full', b === undefined); }
+      if (dark) { const w = p.hunger >= C.hunger.warn && !rage; wide(E.huF, p.hunger / 100); cls(E.hunger, 'warn', w); if (w) say(E.huB, 'Eat now. You lose control in ' + clock((C.hunger.rage - p.hunger) / (WW.hungerRate ? WW.hungerRate(p) : C.hunger.rate))); cls(E.hunger, 'look', teach.now === 'hunger' && !w && !rage); } else cls(E.hunger, 'warn', false);
       // Top middle
       const R = WW.rageSays(s), b = R ? s.bosses.find((o) => o.id === p.rage.boss) : s.bosses.find((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')); show(E.boss, !!b); if (b) { say(E.bossN, b.name); const k = max(0, b.hp) / b.max; if (diff(E.boss, 'id', b.id)) ghost.boss = k; wide(E.bossF, k); wide(E.bossG, fade('boss', k, dt)); } // in a rage the one it wants, from the first second on
-      show(E.rage, rage); if (rage && !raging) E.rage.firstChild.replaceChildren(...[...'You are not in control'].map((c, i) => { const n = el('i', c); n.style.animationDelay = -((i * 0.077) % 0.23) + 's'; return n; })); raging = rage; if (R) { say(E.ragewho, R.ends); say(E.ragepart, R.part); say(E.ragecost, cost + ' points are gone.'); } show(E.ragecost, rage && cost > 0 && p.rage.t < 6);
+      show(E.rage, rage); if (rage && !raging) E.rage.firstChild.replaceChildren(...[...'You are not in control'].map((c, i) => { const n = el('i', c); n.style.animationDelay = -((i * 0.077) % 0.23) + 's'; return n; })); raging = rage; if (R) { say(E.ragewho, R.ends); say(E.ragepart, R.part); }
       loose(R, K, touch);
       if (note && (note.t -= dt) <= 0) note = null; if (note && !rage) { say(E.note, note.text); cls(E.note, 'back', note.big); } cls(E.note, 'on', !!note && !rage); where(s, dt, rage || !!b);
       // The card
@@ -205,10 +211,6 @@
     function loose(R, K, touch) {
       const k = R ? R.key : ''; show(E.cue, !!R && R.hold >= 0); if (R) { wide(E.holdF, max(0, R.hold)); say(E.cueT, touch && (k === 'wait' || k === 'soon') ? 'Wait until Dodge lights up' : CUE[k] || ''); say(E.cueH, R.how); say(E.cueK, touch ? '' : K === KEY.pad ? K.dodge : K.jump); show(E.cueK, !!k && !touch); css(E.cueK, '--till', (k === 'soon' ? clamp(R.till / 0.65, 0, 1) : k === 'now' ? 0 : 1).toFixed(2)); }
       for (const n of ['now', 'soon', 'early', 'good']) cls(E.cue, n, k === n); cls(E.dodge, 'lit', k === 'now'); cls(E.dodge, 'off', !!R && !k);
-    }
-    function goals(s, few) {
-      const l = (s.deed ? [s.deed] : []).concat(s.goals || []).filter((o) => o && o.text), a = (few ? l.filter((o) => !o.done).slice(0, V.device === 'touch' ? 1 : 2) : l.slice(0, 5)), key = a.map((o) => o.text + o.n + o.of + o.done).join('|'); show(E.goals, a.length > 0); if (!diff(E.goals, 'x', key)) return;
-      E.goals.replaceChildren(...a.map((o) => { const n = el('li', o.text + (o.of > 1 ? '  ' + min(o.n || 0, o.of) + '/' + o.of : '')); if (o.done) n.className = 'done'; else if (o === s.deed) n.className = 'great'; return n; }));
     }
     /* Names a district once you are properly in it, and not again for a while. */
     function where(s, dt, busy) {
@@ -224,9 +226,9 @@
     const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(known)); } catch (e) { /* as above */ } };
     const D = (k) => ({ do: k }), T = {
       walk: { parts: () => [D('move'), 'to walk. ', D('look'), 'to look round.'] },
-      run: { parts: (p) => ['Walk and hold ', D('run'), p.form === 'wolf' ? 'to sprint. It takes stamina.' : 'to run.'], touch: ['Tap ', D('run'), ' and it stays on until you tap it again.'] },
+      run: { parts: (p) => ['Walk and hold ', D('run'), p.form === 'wolf' ? 'to sprint. It takes breath.' : 'to run.'], touch: ['Tap ', D('run'), ' and it stays on until you tap it again.'] },
       jump: { parts: () => ['Tap ', D('jump'), 'for a short hop.'] },
-      leap: { parts: () => ['Now hold ', D('jump'), 'and then let go: a high leap. It takes stamina.'] },
+      leap: { parts: () => ['Now hold ', D('jump'), 'and then let go: a high leap. It takes breath.'] },
       climb: { parts: () => ['Run straight at a house and keep going. ', 'You climb it from hold to hold, and pull yourself over the edge.'] },
       hunt: { parts: () => ['You are hungry. Hold ', D('run'), 'and run to the gold mark.'], touch: ['You are hungry. ', D('run'), ', and go to the gold mark.'] },
       claw: { parts: () => [D('attack'), 'to claw, and again, and again.'] },
