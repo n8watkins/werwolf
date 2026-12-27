@@ -79,7 +79,7 @@ function shutter(c, t) {
   const o = { base: '#070506', rim: `rgba(236,136,66,${0.62 * e})`, dir: [-1, 0.25], width: 4, body: `rgba(110,48,20,${0.3 * e})`, deep: 46 }, cold = { rim: `rgba(150,184,212,${0.45 + 0.5 * open})`, dir: [0.7, -0.75], width: 3 };
   for (const a of [armL, armR, manBack]) { const p = path(a, m); lit(c, p, o); lit(c, p, cold); } for (const h of hands) { const p = path(h, m); lit(c, p, { ...o, body: null, width: 3 }); lit(c, p, cold); }
   c.save(); c.filter = 'blur(7px)'; for (let i = 0; i < 7; i++) { c.fillStyle = i % 2 ? 'rgba(96,60,38,.14)' : 'rgba(0,0,0,.5)'; const x = 680 + i * 84; c.fill(path(shutter['f' + i] || (shutter['f' + i] = limb([[x + (940 - x) * 0.2, 640, 2], [x, 820, 16], [x + (x - 940) * 0.1, 1100, 22]], 3)), m)); } c.restore();
-  const hp = path(manHead, press); lit(c, hp, { ...o, body: null }); lit(c, hp, cold); lit(c, path(shutter.n || (shutter.n = limb([[838, 566, 40], [936, 596, 44], [1034, 566, 40]], 3)), m), { base: '#070506' }); strands.forEach((q, i) => { const p = path(q, press); lit(c, p, { base: i % 2 ? '#060405' : '#0a0707', rim: i < 9 ? `rgba(220,124,60,${0.5 * e})` : i > 25 ? 'rgba(150,184,212,.55)' : 'rgba(90,110,130,.10)', dir: i < 17 ? [-1, 0] : [1, -0.3], width: 2 }); });
+  const hp = path(manHead, press); lit(c, hp, { ...o, body: null }); lit(c, hp, cold); lit(c, path(shutter.n || (shutter.n = limb([[838, 566, 40], [936, 596, 44], [1034, 566, 40]], 3)), m), { base: '#070506', dir: [0, -1] }); strands.forEach((q, i) => { const p = path(q, press); lit(c, p, { base: i % 2 ? '#060405' : '#0a0707', rim: i < 9 ? `rgba(220,124,60,${0.5 * e})` : i > 25 ? 'rgba(150,184,212,.55)' : 'rgba(90,110,130,.10)', dir: i < 17 ? [-1, 0] : [1, -0.3], width: 2 }); });
   c.restore();
 }
 
