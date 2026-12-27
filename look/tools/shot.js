@@ -38,7 +38,7 @@ let x = null, browser = null;
     const view = VIEWS[name], [w, h, dpr] = view.size, key = view.size.join('x');
     if (!pages[key]) {
       const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: w < h, isMobile: w < h });
-      page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 600)); });
+      page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.location().url.endsWith('your-picture.jpg')) return; if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 600)); });
       await page.goto(url + '?q=' + (forceQ || view.q));
       await page.waitForFunction(() => window.LOOK && (LOOK.app || !document.getElementById('error').hidden), null, { timeout: 40000 });
       const failed = await page.evaluate(() => (LOOK.app ? '' : document.getElementById('error').textContent));

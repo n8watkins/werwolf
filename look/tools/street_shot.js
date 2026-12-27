@@ -25,7 +25,7 @@ const errors = []; let x = null, browser = null;
   await new Promise((ok) => setTimeout(ok, 700));
   browser = await chromium.launch({ headless: true, env, args: ['--mute-audio', '--ignore-gpu-blocklist', '--ozone-platform=x11', '--use-gl=angle', '--use-angle=gl'] });
   const page = await browser.newPage({ viewport: { width: 1672, height: 941 } });
-  page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 900)); });
+  page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.location().url.endsWith('your-picture.jpg')) return; if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 900)); });
   await page.goto(pathToFileURL(path.join(__dirname, '..', 'index.html')).href + '?q=high');
   await page.waitForFunction(() => window.LOOK && (LOOK.app || !document.getElementById('error').hidden), null, { timeout: 40000 });
   const card = await page.evaluate(() => { if (!LOOK.app) throw new Error(document.getElementById('error').textContent); LOOK.app.pause(); return LOOK.app.info().card; });

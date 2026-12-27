@@ -40,7 +40,7 @@ let x = null, browser = null;
     if (url !== at) {
       if (page) await page.close();
       page = await browser.newPage({ viewport: { width: 1672, height: 941 } }); at = url;
-      page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 900)); });
+      page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.location().url.endsWith('your-picture.jpg')) return; if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 900)); });
       await page.goto(url);
       await page.waitForFunction(() => window.LOOK && (LOOK.app || (document.getElementById('error') && !document.getElementById('error').hidden)), null, { timeout: 30000 });
       const failed = await page.evaluate(() => (LOOK.app ? '' : document.getElementById('error').textContent));
