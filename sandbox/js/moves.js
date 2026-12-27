@@ -300,10 +300,12 @@
     const c = cos(p.heading), n = sin(p.heading), x = p.x + c * ahead - n * side, y = p.y + n * ahead + c * side, d = hypot(x - o.x, y - o.y), k = min(1, (N.top * DT) / (d || 1)), q = geo.push(o.x + (x - o.x) * k, o.y + (y - o.y) * k, o.r, o.z || 0, 40), dx = q.x - o.x, dy = q.y - o.y, f = min(1, (N.top * DT) / (hypot(dx, dy) || 1));
     o.x += dx * f; o.y += dy * f; o.z = (o.z || 0) + clamp(z - (o.z || 0), -N.top * DT, N.top * DT);
   }
+  /* Room this far ahead for somebody to lie, with ground under all of him. */
+  function room(p, far, r) { const c = cos(p.heading), n = sin(p.heading), e = far + r; return geo.clear(p.x + c * far, p.y + n * far, r, p.z, 40) && abs(geo.floorAt(p.x + c * e, p.y + n * e, p.z) - p.z) < geo.STEP; }
   function chomping(s, inp, press) {
     const p = s.player, a = p.attack, o = byId(s, a.id); a.t += DT; if (press) a.fed = 1; a.asked = inp.use ? a.asked + DT : 0; if (!o || o.hp <= 0 || !o.held) { unjaw(s); p.attack = null; return; }
     ease(p, 0, 0); o.t = 0; o.stagger = 2; o.kx = o.ky = 0; o.speed = 0; o.aware = 0; o.heading = wrap(p.heading - PI / 2); /* across the jaws */
-    const far = p.r + 6 + min(N.room, (a.out || 0) + N.room * 4 * DT); if (a.beat === 'rip' && geo.clear(p.x + cos(p.heading) * far, p.y + sin(p.heading) * far, o.r + 10, p.z, 40)) a.out = far - p.r - 6; // ripped open he falls in front of him where there is room, not between his paws
+    if (a.beat === 'rip') { const out = min(N.room, (a.out || 0) + N.room * 4 * DT); if (room(p, p.r + 6 + out, o.r + 20)) a.out = out; } // ripped open he falls in front of him, not between his paws
     bring(p, o, p.r + 6 + (a.out || 0), 0, p.z + (o.group === 'animal' ? 16 : 22) * scale(p));
     const k = (a.t - a.at) / (a.end - a.at), say = (beat) => { a.beat = beat; emit(s, 'chomp', { x: o.x, y: o.y, z: o.z + 20, id: o.id, beat }); }; if (a.beat === 'clamp' && k >= 0.35) { say('shake'); shaking(p, a, inp, (N.rip - 0.35) * (a.end - a.at)); }
     if (a.beat === 'shake') { if (whipping(s, inp, p, a, o)) return; a.whip = null; say('rip'); }
