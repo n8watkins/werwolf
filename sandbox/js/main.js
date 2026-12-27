@@ -178,7 +178,7 @@
   function input() {
     if (bot) return bot(s);
     let side = stick.dx + pad.x, ahead = -stick.dy - pad.y; for (const k of held) if (MOVE[k]) { side += MOVE[k][0]; ahead += MOVE[k][1]; }
-    let [x, y] = cam.steer(side, ahead); const still = !side && !ahead; chew = !s.player.eat ? 0 : still ? 2 : chew || 1; if (chew === 1) x = y = 0; const h = (a, b) => held.has(a) || held.has(b);
+    let [x, y] = cam.steer(side, ahead); const still = !side && !ahead; chew = !s.player.eat ? 0 : still ? 2 : chew || 1; if (chew === 1 && !taps.dodge) x = y = 0; const h = (a, b) => held.has(a) || held.has(b);
     return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run || pad.run, jump: h('Space') || hold.jump || pad.jump, use: h('KeyE') || hold.use || pad.use, drop: h('KeyC') || hold.drop || pad.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge, change: taps.change, stance: taps.stance, howl: taps.howl, rush: taps.rush, claw: hold.claw || pad.claw, bite: hold.bite || pad.bite, aim: still ? cam.yaw : Math.atan2(y, x) };
   }
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment

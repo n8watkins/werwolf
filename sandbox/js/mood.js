@@ -55,7 +55,7 @@
   function feet(s, a) {
     const F = L.feet, p = s.player; let n = 0;
     for (const l of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (l) for (let i = 0; i < l.length; i++) {
-      const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || AIR[o.mode] || o.held) continue; const flat = o.mode === 'dead' || o.mode === 'down', q = F[n] || (F[n] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); n++;
+      const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || AIR[o.mode] || o.held || o.sunk) continue; const flat = o.mode === 'dead' || o.mode === 'down', q = F[n] || (F[n] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); n++;
       q.x = o.px + (o.x - o.px) * a; q.y = o.py + (o.y - o.py) * a; q.z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a; q.r = (o.r || 10) * (flat ? 2.6 : 2.1) + 3; q.k = (flat ? 0.36 : 0.46) * Math.min(1, (REACH - d) / 350);
     }
     F.length = n;

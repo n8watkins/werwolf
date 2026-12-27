@@ -74,7 +74,7 @@
     learn(s, inp, lost);
     if (s.frame % 3 === 0) teach(s, inp); if (p.state === 'dodge' && p.t === 0) { dodged(s, p); p.buffer = inp.attack || inp.heavy ? 0.28 : 0; }
     if (!p.ground) p.top = max(p.top || p.z, p.z); else { if (p.form === 'wolf' && !p.attack) landed(s, p); p.top = p.z; }
-    p.idle = p.attack ? 0 : p.idle + DT; if (!p.charging && !p.drag) p.most = N.top; act(s, inp, press, lost);
+    p.idle = p.attack ? 0 : p.idle + DT; if (!p.charging && !p.drag) p.cap = N.top; act(s, inp, press, lost);
     p.rear = p.attack && (p.attack.k === 'slam' || p.attack.k === 'uproot' || p.attack.k === 'shred') || p.level > 1 ? 1 : 0; meter(s, p);
   }
   function act(s, inp, press, lost) {
@@ -84,7 +84,7 @@
     if (p.hold) { carry(s, inp, press); return; } if (p.drag) { dragging(s, inp); if (p.drag || !(p.buffer > 0)) return; }
     if (p.eat) { stopCharge(p); p.brew = 0; if (p.pick) deciding(s, inp); return; } p.pick = null;
     if (p.charging && charge(s, inp, lost)) return;
-    if (p.attack) { attacking(s, inp); if (p.attack || !(p.buffer > 0)) return; } // a press during a blow becomes the next one the moment it ends
+    if (p.attack) { attacking(s, inp); if (p.attack || !(p.buffer > 0) || p.jumpT > 0) return; } // a press during a blow becomes the next one the moment it ends
     if (p.brew > 0) brewing(p, inp);
     if (p.form !== 'wolf' || p.stun > 0) { p.buffer = 0; return; }
     if (p.ask > 0 && p.ground && !p.rage && p.state === 'free') { const f = lying(s); if (f) { stoop(s, f); return; } const o = prey(s); if (o) { p.ask = 0; take(s, o); return; } }
@@ -164,7 +164,7 @@
   // ---- The charged attack ----------------------------------------------------------
   function stopCharge(p) { p.charging = 0; p.power = 0; p.level = 0; }
   /* Down to this speed, not at once; body.js keeps the way he goes. */
-  function slow(p, most) { p.most = max(most, min(p.most, p.speed) - N.slow * DT); const v = min(p.speed, p.most), k = p.speed ? v / p.speed : 1; p.speed = v; p.vx *= k; p.vy *= k; p.sprint = max(0, p.sprint - 6 * DT); } // p.most remembers how far down he is, however hard he pushes on
+  function slow(p, most) { p.cap = max(most, min(p.cap, p.speed) - N.slow * DT); const v = min(p.speed, p.cap), k = p.speed ? v / p.speed : 1; p.speed = v; p.vx *= k; p.vy *= k; p.sprint = max(0, p.sprint - 6 * DT); } // p.cap remembers how far down he is, however hard he pushes on
   /* The button is still down after a claw: a moment later the charge begins, and until then he is free to go where he likes. */
   function brewing(p, inp) { if (!inp.claw || inp.heavy || p.state !== 'free' || !p.ground || p.rage || p.form !== 'wolf' || p.stun > 0) p.brew = 0; else if ((p.brew -= DT) <= 0) { p.brew = 0; p.charging = DT; p.power = 0; p.level = 0; } }
   /* Walking while it builds; letting go springs. */
@@ -435,7 +435,7 @@
     if (t && hypot(t.x - p.x, t.y - p.y) < 130 && t.group !== 'animal') s.tip = t.group === 'guard' && (t.open > 0 || helpless(t)) ? TIP.finish : (t.wear > 0 && t.block > 0) || (t.kind === 'captain' && guardHot(t)) ? TIP.breaks : TIP.claw;
   }
   function init(s) {
-    const p = s.player, fields = { attack: null, hold: null, buffer: 0, combo: 0, comboT: 0, fury: 0, next: null, known: ['shred'], power: 0, level: 0, charging: 0, aside: 0, lungeT: 0, jumped: 0, way: 1, last: 0, jaws: 0, rear: 0, sprint: 0, hop: null, swipe: 3, brew: 0, idle: 9, drag: null, pick: null, ask: 0, tuck: null, most: 9999 };
+    const p = s.player, fields = { attack: null, hold: null, buffer: 0, combo: 0, comboT: 0, fury: 0, next: null, known: ['shred'], power: 0, level: 0, charging: 0, aside: 0, lungeT: 0, jumped: 0, way: 1, last: 0, jaws: 0, rear: 0, sprint: 0, hop: null, swipe: 3, brew: 0, idle: 9, drag: null, pick: null, ask: 0, tuck: null, cap: 9999 };
     for (const k in fields) if (p[k] === undefined) p[k] = fields[k]; if (!p.learnt) p.learnt = { eat: 0, drag: 0, shake: 0 }; p.hpWas = p.hp; // learnt: what he has done or been told, so that the hint goes on to the next thing
   }
   WW.moves = { release }; WW.mod.moves = { init, step };
