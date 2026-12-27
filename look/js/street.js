@@ -370,7 +370,15 @@
       const slump = h / 0.5, droop = k > 7 ? (h - 0.45) * 1.6 : 0;
       return [x + (Math.cos(a) * r * crease + lx * slump * slump + droop * Math.sign(lx)) * s, y + Math.max(0, h + 0.022 * Math.sin(a * 2 + f2) * mid - droop * 0.5) * s, z + (Math.sin(a) * r * crease * 0.85 + lz * slump * slump) * s];
     };
-    for (let k = 0; k < prof.length - 1; k++) for (let i = 0; i < sides; i++) quad(at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), col.map((v) => v * ((i + k) % 5 === 0 ? 0.75 : 1)), MAT.cloth);
+    // soft cloth: each point's normal from its neighbours, so that no face shows
+    const smooth = (i, k) => {
+      const n = norm(cross(sub(at(i, Math.min(prof.length - 1, k + 1)), at(i, Math.max(0, k - 1))), sub(at(i + 1, k), at(i - 1, k))));
+      return { p: at(i, k), n, uv: [i * 0.07, prof[k][1] * s] };
+    };
+    for (let k = 0; k < prof.length - 1; k++) for (let i = 0; i < sides; i++) {
+      const a = smooth(i, k), b = smooth(i, k + 1), c = smooth(i + 1, k + 1), d = smooth(i + 1, k);
+      for (const v of [a, b, c, a, c, d]) vert(v.p, v.n, col, MAT.cloth, v.uv, X0);
+    }
   }
   /* An iron lantern hung from a bracket on the wall. dir: +1 the wall is at +x of the lantern. */
   function lantern(x, y, z, dir, reach, strength) {
