@@ -270,7 +270,7 @@
   }
   function chomping(s, inp) {
     const p = s.player, a = p.attack, o = byId(s, a.id); a.t += DT; if (!o || o.hp <= 0 || !o.held) { unjaw(s); p.attack = null; return; }
-    along(p, 0); o.t = 0; o.stagger = 2; o.kx = o.ky = 0; o.speed = 0; o.aware = 0; o.heading = wrap(p.heading + PI); bring(p, o, p.r + 6, 0, p.z + (o.group === 'animal' ? 16 : 22) * scale(p));
+    along(p, 0); o.t = 0; o.stagger = 2; o.kx = o.ky = 0; o.speed = 0; o.aware = 0; o.heading = wrap(p.heading - PI / 2); /* across the jaws */ bring(p, o, p.r + 6, 0, p.z + (o.group === 'animal' ? 16 : 22) * scale(p));
     const k = (a.t - a.at) / (a.end - a.at), beat = k < 0.35 ? 'clamp' : k < 0.72 ? 'shake' : 'rip'; if (beat !== a.beat) { a.beat = beat; emit(s, 'chomp', { x: o.x, y: o.y, z: o.z + 20, id: o.id, beat }); }
     if (a.t < a.end) return;
     const quiet = a.was; unjaw(s); o.stagger = 0; o.mode = quiet || 'down'; p.attack = null; harm(s, o, 9999, { fall: true }, MOVES.bite.fury); o.kx = o.ky = 0;

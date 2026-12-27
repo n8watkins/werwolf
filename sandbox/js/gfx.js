@@ -142,10 +142,12 @@
       o = show(air(mix(c, pale(c), .6) * L + c * lamps(vP, N) + c * vC.a + uRim.rgb * vM.y * pow(1. - max(dot(N, V), 0.), 2.6) * (.10 + .90 * max(N.y, 0.)), vP, -V, d));
     }`;
   /* Somebody far away: lit at the corners, one look at the wide shadow map for the whole shape. */
-  const V_FAR = `uniform sampler2DShadow uShadowFar; ${CAP_IN} out vec3 vK; out vec3 vP; void main() { ${CAP_AT}
-      vec3 f = (uSF * vec4(iA.xyz + vec3(0., 9., 0.), 1.)).xyz; vec2 g = abs(f.xy - .5); float s = max(g.x, g.y) < .49 ? textureLod(uShadowFar, f, 0.) : 1.; vec3 c = pow(iC.rgb, vec3(2.2));
-      vK = c * (mix(uGnd.rgb, uSky.rgb, n.y * .5 + .5) + uSunC.rgb * max(dot(n, uSun.xyz), 0.) * s + iC.a); vP = p; gl_Position = uVP * vec4(p, 1.); }`;
-  const F_FAR = 'uniform sampler2DArray uTex; in vec3 vK; in vec3 vP; out vec4 o; AIRHERE void main() { vec3 v = vP - uEye.xyz; float d = length(v); o = show(air(vK, vP, v / d, d)); }';
+  // The shadow map may only be read in the second half of a program: Windows browsers cannot build a first half that reads one, and lose the whole picture (tests/windows.js)
+  const V_FAR = `${CAP_IN} out vec3 vK; out vec3 vP; out vec3 vS; flat out vec3 vF; void main() { ${CAP_AT}
+      vF = (uSF * vec4(iA.xyz + vec3(0., 9., 0.), 1.)).xyz; vec3 c = pow(iC.rgb, vec3(2.2));
+      vK = c * (mix(uGnd.rgb, uSky.rgb, n.y * .5 + .5) + iC.a); vS = c * uSunC.rgb * max(dot(n, uSun.xyz), 0.); vP = p; gl_Position = uVP * vec4(p, 1.); }`;
+  const F_FAR = `uniform sampler2DShadow uShadowFar; uniform sampler2DArray uTex; in vec3 vK; in vec3 vP; in vec3 vS; flat in vec3 vF; out vec4 o; AIRHERE
+    void main() { vec2 g = abs(vF.xy - .5); float s = max(g.x, g.y) < .49 ? textureLod(uShadowFar, vF, 0.) : 1.; vec3 v = vP - uEye.xyz; float d = length(v); o = show(air(vK + vS * s, vP, v / d, d)); }`;
   const V_DMESH = 'layout(location=0) in vec3 aP; uniform mat4 uTo; void main() { gl_Position = uTo * vec4(aP, 1.); }';
   const V_DCAP = `${CAP_IN} uniform mat4 uTo; void main() { ${CAP_AT} gl_Position = uTo * vec4(p, 1.); }`, V_DBOX = `${BOX_IN} uniform mat4 uTo; void main() { ${BOX_AT} gl_Position = uTo * vec4(p, 1.); }`;
   const F_NONE = 'void main() {}';
