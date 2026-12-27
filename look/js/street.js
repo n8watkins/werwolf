@@ -1348,7 +1348,7 @@
       p *= aB.x;
       vP = vec3(aA.x + p.x * cs - p.z * sn, aA.y + p.y, aA.z + p.x * sn + p.z * cs);
       vN = vec3(n.x * cs - n.z * sn, n.y, n.x * sn + n.z * cs);
-      vC = part == 1 ? vec3(.012, .008, .006) : part == 2 ? vec3(.32, .16, .095) : part == 3 ? vec3(.001) : part == 4 ? aDye * 1.35 + .004
+      vC = part == 1 ? vec3(.012, .008, .006) : part == 2 ? (uDrinker < .5 ? vec3(.13, .078, .056) : vec3(.32, .16, .095)) : part == 3 ? vec3(.001) : part == 4 ? aDye * 1.35 + .004
          : part == 5 ? vec3(.028, .015, .008) : part == 6 ? vec3(.050, .026, .012) : part == 7 ? vec3(.16, .14, .12) : aDye;
       vAo = aK.y / 255.; vPart = part; vGone = 0.;
       if (uDrinker < .5) {
@@ -1375,10 +1375,10 @@
           c += E * e * clamp(dot(N, Ld) * .7 + .45, 0., 1.) * clamp(-dot(V, Ld) + .55, 0., 1.) * (.02 + albedo * .5) * vAo; }`).join('\n        ')}
         o = vec4(c, 1.); if (uMoonDir.w > .5) o.rgb = haze(o.rgb, vP); return;
       }
-      Surf s; s.P = vP; s.N = N; s.albedo = albedo; s.rough = vPart == 7 ? .35 : .72; s.f0 = vPart == 2 ? .025 : .012; s.ao = vAo * (.5 + .5 * smoothstep(0., 1.3, vP.y)); s.rim = .09;
+      Surf s; s.P = vP; s.N = N; s.albedo = albedo; s.rough = vPart == 7 ? .35 : .72; s.f0 = vPart == 2 ? .018 : .012; s.ao = vAo * (.5 + .5 * smoothstep(0., 1.3, vP.y)); s.rim = .045;
       vec3 c = shade(s);
       // a warm edge from the windows along the lane, on the side of each that is turned to them
-      c += vec3(.050, .022, .008) * pow(1. - max(dot(N, V), 0.), 2.5) * (.4 + .6 * abs(N.x)) * vAo;
+      c += vec3(.028, .012, .0045) * pow(1. - max(dot(N, V), 0.), 2.5) * (.4 + .6 * abs(N.x)) * vAo;
       o = vec4(c, 1.);
     }`;
 

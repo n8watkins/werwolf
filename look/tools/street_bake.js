@@ -48,14 +48,14 @@ function walker(o) {
     d = smin(d, oval(p, [0, chest[1] + 0.085, chest[2] - 0.015], [0.255 * B, 0.10, 0.145]), 0.06); // the shoulders
     d = smin(d, oval(p, [0, chest[1] + 0.08, chest[2] - 0.075], [0.16, 0.16, 0.115]), 0.06);
     // the short cape over them, its edge cut in points
-    d = smin(d, Math.max(oval(p, [0, chest[1] + 0.02, chest[2] - 0.02], [0.30 * B, 0.23, 0.20]), chest[1] - 0.10 + 0.07 * Math.abs(Math.sin(a * 4.5 + o.seed)) - p[1]), 0.012);
+    d = smin(d, Math.max(oval(p, [0, chest[1] + 0.02, chest[2] - 0.02], [0.30 * B, 0.23, 0.20]), chest[1] - 0.10 + 0.022 * Math.abs(Math.sin(a * 4.5 + o.seed)) - p[1]), 0.03);
     return Math.max(d, o.hem + 0.05 * Math.sin(a * 5 + o.seed * 3) + 0.035 * Math.abs(Math.sin(a * 11.5 + o.seed)) - p[1]);
   };
-  const hand = (k) => (o.staff && k > 0 ? [0.34, 1.02 - t * 0.2, 0.28 + t * 0.3] : [k * (0.25 + 0.045 * out) * B, 0.83 - t * 0.2 + 0.03 * Math.sin(o.seed * k), 0.05 + t * 0.4 + k * o.step * -0.5]);
+  const hand = (k) => (o.staff && k > 0 ? [0.34, 1.02 - t * 0.2, 0.28 + t * 0.3] : [k * (0.215 + 0.04 * out) * B, 0.83 - t * 0.2 + 0.03 * Math.sin(o.seed * k), 0.05 + t * 0.4 + k * o.step * -0.5]);
   const arms = (p) => {
     let d = 9;
     for (const k of [-1, 1]) {
-      const shoulder = [k * 0.22 * B, chest[1] + 0.08, chest[2]], h = hand(k), elbow = [k * (0.27 + 0.03 * out) * B, 1.10 - t * 0.15, -0.02 + t * 0.2];
+      const shoulder = [k * 0.22 * B, chest[1] + 0.08, chest[2]], h = hand(k), elbow = [k * (0.245 + 0.03 * out) * B, 1.10 - t * 0.15, -0.02 + t * 0.2];
       d = Math.min(d, cone(p, shoulder, 0.078, elbow, 0.058), cone(p, elbow, 0.058, [h[0], h[1] + 0.06, h[2]], 0.05));
     }
     return d;
@@ -74,7 +74,7 @@ function walker(o) {
   const list = [[PART.cloak, cloak], [PART.tunic, arms], [PART.leg, legs], [PART.skin, hands]];
   if (o.hood !== false) {
     list.push([PART.cloak, hood]);
-    list.push([PART.dark, (p) => oval(p, face, [0.072, 0.098, 0.085])]); // a face in the shadow of the cowl
+    list.push([PART.dark, (p) => oval(p, [face[0], face[1], face[2] - 0.02], [0.074, 0.10, 0.08])]); // a face in the shadow of the cowl
   } else {
     list.push([PART.skin, (p) => Math.min(oval(p, head, [0.092, 0.116, 0.105]), cone(p, [0, head[1] - 0.14, head[2] - 0.02], 0.055, [0, head[1] - 0.04, head[2]], 0.055), cone(p, [0, head[1], head[2] + 0.09], 0.022, [0, head[1] - 0.04, head[2] + 0.125], 0.013))]);
     list.push([PART.hair, (p) => Math.max(oval(p, [0, head[1] + 0.022, head[2] - 0.018], [0.108, 0.122, 0.122]), -oval(p, [0, head[1] - 0.04, head[2] + 0.11], [0.10, 0.12, 0.09]))]);
