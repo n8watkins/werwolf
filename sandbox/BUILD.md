@@ -38,7 +38,7 @@ Player: `form` man|wolf, `state` free|dodge|climb|hang|pull|change, `ground, low
 Input: `x, y` (world axes), held `run, jump, use, drop, claw`, pressed `attack, heavy, dodge, change, stance, howl, rush`, `aim`.
 Guard: `aware` 0..100 (the bar), modes post|patrol|wary|search|chase|attack|back|down, `wind` (seconds until the blow lands), `rest`, `last {x,y}` where they think you are.
 Harm: `WW.hurt(s, target, n, {down, heavy})`, `WW.hurtPlayer(s, n, from, {push, stun})`. `WW.points(s, what, n, x, y, z, label)`, `WW.feed(s, what)`, `sim.noise(s, x, y, r, kind, by)`, `sim.say(s, who, text)`, `sim.sight`, `sim.walk`, `sim.go`, `sim.pace` (far away people move less often).
-Events in `s.fx` (`{k, x, y, z, ...}`): jump land skid grab up drop dodge splash hurt change changed swing hit clang kill bite eat score grow scream spotted windup strike losing lost boss crash snatch flap scurry hungry rage calm bell dawn dead miss whip drag letgo braced torn flanked stagger fetch clack. `windup` has `behind` (a blow from behind your back), `throw` has `warn` (the first stone, which misses).
+Events in `s.fx` (`{k, x, y, z, ...}`): jump land skid grip grab up drop dodge splash hurt change changed swing hit clang kill bite eat score grow scream spotted windup strike losing lost boss crash snatch flap scurry hungry rage calm bell dawn dead miss whip drag letgo braced torn flanked stagger fetch clack. `windup` has `behind` (a blow from behind your back), `throw` has `warn` (the first stone, which misses).
 
 ## The wolf: names the PC builders share
 Rules write these on `s.player` (`p`), the skeleton and the screen only read them.
@@ -68,6 +68,7 @@ Walking and trotting never slip: the way he goes is `p.heading`.
 Flat out (from `slide` on) with the stick more than `sharp` off his way he glides: his nose swings ahead of the way he goes by `p.slip` radians (left or right, never more than `CONFIG.wolf.slip`), and `p.glide` counts the seconds, 0 when his paws hold.
 While he glides `atan2(p.vy, p.vx)` is the way he goes, and `p.heading` is only where he looks.
 `p.graze` is 1 while he touches a wall.
+The paws leave scratches where they slide (`wolf.js`, `scratch`).
 Events: `skid` has `v` (0..1, how hard) and `wet` (0..1), in a slide also `slip`; `grip` says that the paws hold again, with the same `v` and `wet`.
 An event keeps its name in `k`, so nothing else may be called `k` in it.
 
