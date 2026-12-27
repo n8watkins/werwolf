@@ -1,0 +1,35 @@
+{
+  "about": "Every sound: made by sandbox/js/audio.js under this name. at, long: seconds from the start of the shot. vol 0..1, pan -1..1, rate 1 is as made, dull 0..1 takes the top away. A name with ~ runs on for `long`, with `in` and `out` as fades.",
+  "shots": {
+    "5": [
+      { "name": "~wind", "at": 0, "long": 8.0, "in": 0.5, "out": 0.03, "vol": 0.11, "dull": 0.5 },
+      { "name": "creak", "at": 0.7, "vol": 0.09, "pan": 0.45, "rate": 1.25, "dull": 0.3 },
+      { "name": "hoof", "at": 1.35, "vol": 0.13, "pan": 0.7, "dull": 0.6 },
+      { "name": "hoof", "i": 1, "at": 1.62, "vol": 0.09, "pan": 0.7, "dull": 0.6 },
+      { "name": "creak", "i": 1, "at": 2.2, "vol": 0.08, "pan": 0.4, "rate": 1.2, "dull": 0.3 },
+      { "name": "snort", "at": 3.3, "vol": 0.11, "pan": 0.75, "rate": 0.9, "dull": 0.55 },
+      { "name": "creak", "at": 3.75, "vol": 0.06, "pan": 0.35, "rate": 1.3, "dull": 0.3 },
+      { "name": "hoof", "i": 2, "at": 6.2, "vol": 0.1, "pan": 0.7, "dull": 0.65 }
+    ],
+    "9": [
+      { "name": "~wind", "at": 0, "long": 9.0, "in": 0.4, "out": 0.5, "vol": 0.12, "dull": 0.45 },
+      { "name": "sweep", "at": 0.92, "vol": 0.3, "pan": 0.3, "rate": 0.8 },
+      { "name": "clack", "at": 1.12, "vol": 0.5, "pan": 0.25, "rate": 0.62 },
+      { "name": "clack", "i": 1, "at": 1.2, "vol": 0.5, "pan": 0, "rate": 0.55 },
+      { "name": "clack", "i": 2, "at": 1.28, "vol": 0.42, "pan": -0.25, "rate": 0.72 },
+      { "name": "spill", "at": 1.5, "vol": 0.42, "pan": -0.45, "rate": 0.8 },
+      { "name": "tock", "at": 1.62, "vol": 0.5, "pan": -0.5 },
+      { "name": "beat", "at": 1.95, "vol": 0.3 },
+      { "name": "pant", "at": 2.75, "vol": 0.17, "rate": 0.62 },
+      { "name": "beat", "at": 2.95, "vol": 0.36 },
+      { "name": "door", "at": 3.5, "vol": 0.18, "pan": 0.35, "rate": 0.6, "dull": 0.2 },
+      { "name": "beat", "at": 3.9, "vol": 0.42 },
+      { "name": "pant", "i": 1, "at": 4.35, "vol": 0.17, "rate": 0.58 },
+      { "name": "beat", "at": 4.8, "vol": 0.46 },
+      { "name": "beat", "at": 5.65, "vol": 0.5 },
+      { "name": "pant", "at": 5.95, "vol": 0.16, "rate": 0.55 },
+      { "name": "beat", "at": 6.45, "vol": 0.52 },
+      { "name": "beat", "at": 8.7, "vol": 0.6 }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "opening-film",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The opening film. The game does not depend on this folder, it only gets the finished file.",
+  "type": "module",
+  "scripts": {
+    "sound": "node tools/sound.js",
+    "check": "node tools/check.js",
+    "studio": "npm run sound && remotion studio src/index.jsx",
+    "film": "node tools/render.js",
+    "still": "node tools/render.js still"
+  },
+  "dependencies": {
+    "@fontsource/eb-garamond": "6.0.1",
+    "@remotion/cli": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  }
+}
