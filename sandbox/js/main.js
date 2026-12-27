@@ -8,7 +8,6 @@
   const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf' }, o));
   /* Kept between visits when the browser allows it, and while the page is open when it does not. */
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not allowed here */ } } };
-  let best = +store.get('werwolf-best', 0) || 0;
   const set = Object.assign({ speed: 1, invert: false, fov: C.camera.fov, map: true, still: null, ledges: true }, store.get('werwolf-set', {})), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => (set.still === null ? less.matches : !!set.still); // still: null does as the system asks
   if (less.addEventListener) less.addEventListener('change', () => apply(true));
   let s = fresh();
@@ -161,17 +160,16 @@
     try { Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 900))]).then(() => say('Copied'), old); } catch (e) { old(); }
   }
 
-  /* The end of the night. night.js has written it all down in s.score and s.over. */
+  /* The morning after: what he did, as WW.morning says it. Of those who only saw the wolf no more than a dozen are named. */
   function results() {
     diary();
-    const q = s.score, dead = s.over.why === 'dead', top = best, rec = q.points > top; if (rec) store.set('werwolf-best', (best = q.points));
-    $('endhead').textContent = dead ? 'They killed the wolf.' : 'Dawn. You lasted the night.'; $('endhow').textContent = s.over.how || '';
-    $('endscore').textContent = q.points; $('endbest').textContent = rec ? (top ? 'Your best night. Before it: ' + top : 'Your best night') : 'Your best: ' + top; $('endtitle').replaceChildren('You were', node('b', q.title || 'A Hungry Stray'));
-    $('endlist').replaceChildren(...(q.lines || []).filter((l, i) => l[0] !== 'Goals' && (i < 4 || parseFloat(l[1]) > 0)).flatMap(([k, n]) => [node('dt', k), node('dd', String(n || 0))]));
-    $('endgoals').replaceChildren(...(s.goals || []).filter((o) => o && o.text).slice(0, 5).map((o) => node('li', (o.done ? 'Done: ' : 'Not done: ') + o.text + (o.of > 1 ? ' ' + Math.min(o.n || 0, o.of) + '/' + o.of : ''), o.done ? 'done' : '')));
-    const l = (q.moments || []).slice().sort((x, y) => y.v - x.v).slice(0, 3).sort((x, y) => x.t - y.t); $('endmoments').replaceChildren(...l.map((m) => node('li', m.text))); $('endbesth').hidden = !l.length;
+    const M = WW.morning(s), few = 12; $('endhead').textContent = M.head; $('endhow').textContent = M.how; $('endsum').textContent = M.sum;
+    for (const k of ['found', 'missing', 'saw']) {
+      const l = M[k], more = k === 'saw' ? l.length - Math.max(few, l.filter((o) => o.face).length) : 0; $('end' + k + 'h').hidden = !l.length;
+      $('end' + k).replaceChildren(...(more > 0 ? l.slice(0, -more) : l).map((o) => { const n = node('li', ''); n.append(node('b', o.name), o.text ? ', ' + o.text : ''); return n; }), ...(more > 0 ? [node('li', 'and ' + more + (more === 1 ? ' other' : ' others'))] : []));
+    }
   }
-  /* You lived: five seconds of morning before the page with the points. Any key or click goes on. */
+  /* You lived: five seconds of morning before the page with the names. Any key or click goes on. */
   let lit = false; const sunrise = () => !!s.over && s.over.why === 'dawn' && s.over.t < 5 && !lit;
   function panels() {
     const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : s.over && !sunrise() ? 'end' : ''; if (!s.over) lit = false;

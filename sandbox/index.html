@@ -36,23 +36,18 @@
   #track { position: relative; height: 2px; margin: .55em .3em 0 2.6em; background: rgba(244, 238, 221, .34); }
   #track::after { content: ""; position: absolute; right: -.18em; top: -.2em; width: .4em; height: .4em; border-radius: 50%; background: var(--warm); }
   #track i { position: absolute; top: 1px; width: .82em; height: .82em; margin: -.41em 0 0 -.41em; border-radius: 50%; background: #f7f2df; box-shadow: 0 0 .5em .05em rgba(247, 242, 223, .6); }
-  #score { font-size: 1.75em; line-height: 1.05; padding-right: .3em; }
-  #chain { color: #ffd75e; padding-right: .5em; line-height: 1.15; } #chain i { display: block; height: 2px; margin-top: .15em; background: #ffd75e; transform-origin: right; }
-  #goals { list-style: none; margin: 0; padding: .35em .55em; max-width: 100%; background: rgba(16, 14, 16, .5); font-size: .92em; line-height: 1.35; }
-  #goals li { display: flex; justify-content: flex-end; align-items: baseline; } #goals li::after { flex: none; content: ""; display: inline-block; width: .5em; height: .5em; margin-left: .5em; border: 1px solid var(--pale); vertical-align: .06em; }
-  #goals li.great { color: #ffd75e; } #goals li.great::after { border-color: #ffd75e; transform: rotate(45deg) scale(.9); }
-  #goals li.done { color: #b8e0a0; } #goals li.done::after { background: #b8e0a0; border-color: #b8e0a0; }
   #corner button { pointer-events: auto; font: inherit; color: var(--pale); background: rgba(16, 14, 16, .66); border: 1px solid rgba(244, 238, 221, .35); padding: .38em .6em; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
   #corner button:hover { border-color: var(--pale); } #corner button kbd { margin: 0 0 0 .5em; }
 
-  #bars { left: var(--in-l); bottom: var(--in-b); display: grid; gap: .34em; background: linear-gradient(90deg, rgba(16, 14, 16, .55) 55%, rgba(16, 14, 16, 0)); padding: .5em 1.6em .5em .6em; }
-  .row { display: flex; align-items: center; gap: .55em; line-height: 1.1; } .row span { width: 4.5em; font-size: .92em; }
+  #bars { left: var(--in-l); bottom: var(--in-b); display: grid; }
+  .row { display: flex; align-items: center; gap: .55em; line-height: 1.1; padding: .2em 1.6em .2em .6em; background: linear-gradient(90deg, rgba(16, 14, 16, .55) 55%, rgba(16, 14, 16, 0)); transition: opacity .4s; } .row.off { opacity: 0; } /* a bar is there while it matters, and none of the others moves when it goes */
+  .row span { width: 4.5em; font-size: .92em; }
   .bar { position: relative; width: 12em; height: .56em; background: rgba(8, 7, 9, .8); overflow: hidden; outline: 1px solid rgba(244, 238, 221, .22); }
   .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); } .bar .ghost { background: rgba(244, 238, 221, .65); }
-  #health .fill { background: #c9483a; } #stamina .fill { background: #d9c65a; } #hunger .fill { background: #b06ab8; } #growth .fill { background: #8fbf6a; transition: transform .5s; } #growth.full .fill { background: #ffd75e; } .row[hidden] { display: none; }
+  #health .fill { background: #c9483a; } #stamina .fill { background: #d9c65a; } #hunger .fill { background: #b06ab8; }
   #stamina .spend { background: repeating-linear-gradient(115deg, #fff 0 3px, #e8763a 3px 7px); transform: none; inset: 0 auto 0 0; width: 0; }
   #stamina b { display: none; font-weight: 400; } #stamina.out { flex-wrap: wrap; width: 17.9em; background: rgba(74, 52, 20, .9); margin: 0 -.3em; padding: .25em .3em .3em; outline: 1px solid #d8b98a; } #stamina.out b { display: block; flex: 0 0 100%; } #stamina.out .fill { background: #b99a5c; } #stamina.out .bar::after { content: ""; position: absolute; left: 22%; top: 0; bottom: 0; width: 2px; background: #fff; } /* winded: why he is slow, and where that ends */
-  .touch #stamina.out { width: 11.4em; } .touch #bars:has(#stamina.out) #growth { display: none; } @media (max-width: 620px) { .touch #stamina.out { width: 10.4em; } }
+  .touch #stamina.out { width: 11.4em; } @media (max-width: 620px) { .touch #stamina.out { width: 10.4em; } }
   .touch #bars:has(#hunger.warn) #stamina.out { padding: 0; margin: 0; background: none; outline: 0; } .touch #bars:has(#hunger.warn) #stamina.out b { display: none; } .touch #bars:has(#hunger.warn) #stamina.out span { font-size: 0; width: 46px; } .touch #bars:has(#hunger.warn) #stamina.out span::after { content: "Winded"; font-size: 12px; } /* hungry and winded at once: the one word in place of the name */ #stamina.no { animation: no .35s; } #stamina.no span { color: #ff8a6a; } #stamina.no .fill { background: #ff6a4a; } #stamina.no .bar { outline: 2px solid #ff6a4a; } .still #stamina.no { animation: none; }
   @keyframes no { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-.35em); } 40%, 80% { transform: translateX(.35em); } }
   #hunger b { display: none; font-weight: 400; } #hunger .bar::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 12%; background: rgba(255, 90, 60, .5); } #hunger.look .bar { outline: 2px solid #ffd75e; outline-offset: 2px; }
@@ -63,8 +58,8 @@
   #boss { width: min(100%, 27em); } #boss span { font-size: 1.15em; } #boss .bar { width: 100%; height: .62em; margin-top: .2em; } #boss .fill { background: #c9483a; }
   #place { font-size: 1.35em; letter-spacing: .05em; margin-top: .3em; opacity: 0; transition: opacity .8s; } #place.on { opacity: .95; }
   #note { font-size: 1.3em; padding: .12em .7em; margin-top: 1.4em; background: rgba(16, 14, 16, .5); opacity: 0; transition: opacity .3s; } #note.on { opacity: 1; } #note:empty, #place:empty { display: none; }
-  #rage { margin-top: .8em; } #rage strong { display: block; font-weight: 400; font-size: 2.1em; line-height: 1.1; color: #ff7a5c; } #rage strong i { font-style: normal; display: inline-block; white-space: pre; animation: shake .23s infinite steps(2); } #rage p { font-size: 1.1em; line-height: 1.4; margin: .35em 0 0; } #rage #ragepart { font-size: 1.35em; line-height: 1.25; margin-top: .1em; } #rage #ragecost { font-size: 1em; margin-top: .1em; opacity: .85; }
-  body.rage #goals, body.rage #chain, body.rage #change, body.rage #swap { display: none; } /* none of it counts or works now */
+  #rage { margin-top: .8em; } #rage strong { display: block; font-weight: 400; font-size: 2.1em; line-height: 1.1; color: #ff7a5c; } #rage strong i { font-style: normal; display: inline-block; white-space: pre; animation: shake .23s infinite steps(2); } #rage p { font-size: 1.1em; line-height: 1.4; margin: .35em 0 0; } #rage #ragepart { font-size: 1.35em; line-height: 1.25; margin-top: .1em; }
+  body.rage #change, body.rage #swap { display: none; } /* they do not work now */
   #note.back { font-size: 1.6em; padding: .3em .8em .35em; background: rgba(48, 74, 38, .94); }
   /* Out of control: the key, and under it what every dodge in time fills. The key has a place of its own, so nothing moves when it grows. */
   #cue { left: 50%; bottom: calc(var(--in-b) + .2em); transform: translateX(-50%); width: max(15em, min(27em, 100vw - 40em)); display: grid; justify-items: center; text-align: center; }
@@ -101,8 +96,8 @@
   .nights { flex-basis: 100%; width: 100%; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--page); background: rgba(0, 0, 0, .4); border: 1px solid rgba(236, 227, 205, .45); padding: 8px; resize: none; cursor: text; }
   .marks { grid-column: 1 / -1; font-size: .92em; margin: 8px 0 0; }
   .keys { columns: 2; column-gap: 40px; margin: 0; } .keys div { break-inside: avoid; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(236, 227, 205, .16); } .keys kbd { margin: 0 0 0 .3em; }
-  #end { background: rgba(10, 10, 14, .9); } #endscore { font-size: clamp(44px, 12vh, 76px); line-height: 1; margin: 6px 0 2px; } #endbest { opacity: .8; margin: 0; font-size: 17px; } #endhow { margin: 0; }
-  #endtitle { opacity: 1; margin-bottom: 14px; } #endtitle b { display: block; font-weight: 400; font-size: 1.5em; line-height: 1.2; color: #ffd75e; } #endlist { display: grid; grid-template-columns: 1fr auto; gap: 3px 18px; margin: 0 0 14px; } #endlist dt { opacity: .8; } #endlist dd { margin: 0; text-align: right; } #endgoals, #endmoments { list-style: none; margin: 0; padding: 0; } #endbesth { margin: 14px 0 4px; } #endgoals li { opacity: .7; } #endgoals li.done { opacity: 1; color: #b8e0a0; }
+  #end { background: rgba(10, 10, 14, .92); } #end > div > :first-child { position: sticky; top: 0; align-self: start; } #endhow { margin: 0 0 10px; opacity: .8; } #endsum { margin: 0; }
+  .names { list-style: none; margin: 0 0 18px; padding: 0; } .names li { padding: 3px 0; } .names b { font-weight: 400; font-size: 1.12em; color: #fff8e6; } .names li { color: rgba(236, 227, 205, .78); }
   #tools { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 2; --claude-color: #ece3cd; --claude-background: rgba(236, 227, 205, .12); --claude-radius: 0; }
   #debug { position: fixed; left: 12px; top: 52px; margin: 0; padding: 10px 12px; background: rgba(0, 0, 0, .78); color: #b8e0a0; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; white-space: pre-wrap; max-width: 460px; }
 
@@ -118,16 +113,16 @@
   #touch [data-k=drop] { right: calc(172px + env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; font-size: 14px; }
   #touch [data-k=run] { left: calc(110px + env(safe-area-inset-left, 0px)); top: calc(104px + env(safe-area-inset-top, 0px)); width: 60px; height: 60px; }
   #touch [data-k=pause] { left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); width: 54px; height: 44px; border-radius: 0; }
-  .touch #bars { left: calc(74px + env(safe-area-inset-left, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; padding: .3em .4em; gap: .22em; } .touch #bars .row span { width: 3.9em; } .touch #bars .bar { width: 6em; } .touch #hunger.warn { width: 11.4em; } .touch #hunger.warn b { white-space: normal; } .touch #bars #hunger.warn .bar { width: 100%; } .touch #bars:has(#hunger.warn) #growth { display: none; } /* no room for both */
-  .touch #corner button { padding: .55em .7em; } .touch #corner { width: 14.6em; gap: .3em .35em; grid-template-columns: 1fr auto; align-items: center; } .touch #clock, .touch #goals { grid-column: 1 / -1; } .touch #goals { order: 5; } .touch #score { order: 4; grid-column: 2; font-size: 1.5em; } .touch #chain { order: 3; grid-column: 1; }
+  .touch #bars { left: calc(74px + env(safe-area-inset-left, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; padding: .3em .4em; gap: .22em; } .touch #bars .row span { width: 3.9em; } .touch #bars .bar { width: 6em; } .touch #hunger.warn { width: 11.4em; } .touch #hunger.warn b { white-space: normal; } .touch #bars #hunger.warn .bar { width: 100%; }
+  .touch #corner button { padding: .55em .7em; } .touch #corner { width: 14.6em; gap: .3em .35em; grid-template-columns: 1fr auto; align-items: center; } .touch #clock { grid-column: 1 / -1; }
   .touch #top { width: calc(100vw - 36em - 2 * env(safe-area-inset-left, 0px)); min-width: 15em; top: calc(8px + env(safe-area-inset-top, 0px)); }
   .touch #hint { position: relative; left: auto; bottom: auto; transform: none; max-width: 100%; order: 9; font-size: 1.02em; } .touch #hint:not(.on) { display: none; } .touch #note { margin-top: .3em; font-size: 1.1em; } .touch #rage strong { font-size: 1.6em; } .touch #rage { margin-top: 0; } .touch #rage p { margin-top: .15em; } .touch #cue { width: 27em; } .touch #cue.now span { font-size: 1.6em; line-height: 1; }
   .touch #mute { top: auto; bottom: var(--in-b); }
   .touch .panel kbd { display: none; } .touch .keys kbd { display: inline; }
 
   @media (max-width: 620px) {
-    #pause > div, #end > div { grid-template-columns: 1fr; } .keys { columns: 1; }
-    .touch #bars { background: rgba(16, 14, 16, .45); } .touch #bars .bar { width: 4.6em; } .touch #hunger.warn { width: 10.4em; } .touch #corner { width: 11.4em; grid-template-columns: 1fr; } .touch #corner > * { grid-column: 1; }
+    #pause > div, #end > div { grid-template-columns: 1fr; } #end > div > :first-child { position: static; } .keys { columns: 1; }
+    .touch #bars .bar { width: 4.6em; } .touch #hunger.warn { width: 10.4em; } .touch #corner { width: 11.4em; grid-template-columns: 1fr; } .touch #corner > * { grid-column: 1; }
     .touch #top { top: calc(238px + env(safe-area-inset-top, 0px)); width: calc(100vw - 28px); } body.rage.touch #top { top: calc(122px + env(safe-area-inset-top, 0px)); } .touch #cue { width: calc(100vw - 40px); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
   }
   @media (max-height: 520px) { .panel { font-size: 15px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } p { font-size: 16px; margin-bottom: 8px; } h2 { font-size: 27px; margin-bottom: 8px; } .starts { margin-top: 12px; gap: 8px; } .panel button { padding: 7px 13px; } .go { margin-top: 12px; font-size: 15px; } .set { gap: 6px; } .set button { padding: 2px 10px; } .keys { font-size: 14px; line-height: 1.3; } .keys div { padding: 1px 0; } }
@@ -142,22 +137,18 @@
 <div id="hud" hidden>
   <div id="top">
     <div id="boss" hidden><span></span><div class="bar"><i class="ghost"></i><i class="fill"></i></div></div>
-    <div id="rage" hidden><strong aria-label="You are not in control"></strong><p id="ragewho"></p><p id="ragepart"></p><p id="ragecost" hidden></p></div>
+    <div id="rage" hidden><strong aria-label="You are not in control"></strong><p id="ragewho"></p><p id="ragepart"></p></div>
     <div id="place"></div>
     <div id="note"></div>
   </div>
   <div id="corner" hidden>
     <div id="clock"><span id="dawn"></span><div id="track"><i></i></div></div>
-    <div id="score"></div>
-    <div id="chain" hidden><span></span><i></i></div>
-    <ul id="goals" hidden></ul>
     <button id="change" tabindex="-1"></button><button id="swap" tabindex="-1"></button>
   </div>
   <div id="bars">
-    <div class="row" id="health"><span>Health</span><div class="bar"><i class="ghost"></i><i class="fill"></i></div></div>
-    <div class="row" id="stamina"><span>Stamina</span><div class="bar"><i class="ghost"></i><i class="fill"></i><i class="spend"></i></div><b>Winded: no running yet</b></div>
-    <div class="row" id="growth" hidden><span>Growth</span><div class="bar"><i class="fill"></i></div></div>
-    <div class="row" id="hunger"><b></b><span>Hunger</span><div class="bar"><i class="fill"></i></div></div>
+    <div class="row off" id="health"><span>Health</span><div class="bar"><i class="ghost"></i><i class="fill"></i></div></div>
+    <div class="row off" id="stamina"><span>Breath</span><div class="bar"><i class="ghost"></i><i class="fill"></i><i class="spend"></i></div><b>Winded: no running yet</b></div>
+    <div class="row off" id="hunger"><b></b><span>Hunger</span><div class="bar"><i class="fill"></i></div></div>
   </div>
   <div id="cue" hidden><span></span><kbd></kbd><div id="hold"><b>Control</b><div class="bar"><i class="fill"></i></div></div><p></p></div>
   <div id="hint" role="status"></div>
@@ -191,9 +182,9 @@
   <p class="marks">On the map: <b style="color:#c9a0ff">◆</b> something great to fight, <b style="color:#8fbf6a">▲</b> the wood, <b style="color:#ff5a3c">●</b> guards after you, <b style="color:#ffb43c">●</b> guards looking for you.</p>
 </div></section>
 <section id="end" class="panel" hidden><div>
-  <div><h2 id="endhead"></h2><p id="endhow"></p><div id="endscore"></div><p id="endbest"></p>
-    <div class="starts"><button class="first" data-start="night">Hunt again<kbd>Enter</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-do="nights">Copy my nights</button></div></div>
-  <div><h3 id="endtitle"></h3><dl id="endlist"></dl><ul id="endgoals"></ul><h3 id="endbesth">Best moments</h3><ul id="endmoments"></ul></div>
+  <div><h2 id="endhead"></h2><p id="endhow"></p><p id="endsum"></p>
+    <div class="starts"><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-do="nights">Copy my nights</button></div></div>
+  <div><h3 id="endfoundh">Found dead</h3><ul class="names" id="endfound"></ul><h3 id="endmissingh">Missing</h3><ul class="names" id="endmissing"></ul><h3 id="endsawh">Saw you, and live</h3><ul class="names" id="endsaw"></ul></div>
 </div></section>
 <section id="turn" class="panel" hidden><div>
   <h2>Turn it on its side.</h2><p>There is more room to see the town that way.</p>
