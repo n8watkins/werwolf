@@ -275,12 +275,12 @@
     /* What has run out of a body, on the ground: a few uneven patches that spread with every pull. e: how much of the meal is eaten, f: the size of the body. */
     function stain(x, z, y, id, e, f) { for (let i = 0; i < 2 + e * 5; i++) { const a = id * 1.7 + i * 2.4, r = i ? (3 + e * 15) * f * (0.4 + 0.6 * abs(sin(i * 3.1 + id))) : 0; G.sprite(x + cos(a) * r, z + 0.9 + i * 0.03, y + sin(a) * r, (i < 2 ? 9 + e * 13 : 5 + e * 8) * f, WET, 0.8, 2, true); } }
     /* A small dark patch where the teeth were. After a meal: the clothes torn open over the middle, dark in there, and the stain under it. A shape under torn cloth, and no more than that. */
-    const DARK = [0, 0, 0], patch = (m, o, c) => {
+    const DARK = [0, 0, 0], TORN = [0, 0, 0], LINEN = [0.55, 0.5, 0.4], patch = (m, o, c) => {
       if (!m.doll || !m.doll.on) return; const k = m.k, f = m.doll.prone ? -1 : 1, e = o.hp <= 0 ? o.eaten || 0 : 0; if (!e) { if (m.doll.torn) cone(FC, 3.6 * m.doll.side * k, 14.5 * k, 4.6 * f * k, 2.1 * k, FC, 2 * m.doll.side * k, 11.5 * k, 5.6 * f * k, 1.7 * k, WET); return; }
       const w = k * m.broad, id = o.id, q = m.doll.p; stain((q[0] + q[3]) / 2, m.z, (q[2] + q[5]) / 2, id, e, k);
-      for (let i = 0; i < 5; i++) { const j = sin(id * 2.3 + i * 4.7); cone(FH, (i - 2) * 1.7 * w + j, (3 + i % 3 * 2.5) * k, (4.6 + 0.6 * e) * w, (1.5 + 1.8 * e) * k, FC, (i - 2) * 1.2 * w - j, (1 + abs(j) * 4 * e) * k, (4.2 + 0.8 * e) * w, (1.2 + 1.4 * e) * k, WET); }
-      for (let j = 0; j < 3; j++) DARK[j] = c[I.belly][j] * 0.62;
-      for (let i = 0; i < 6; i++) { const z = i & 1 ? 1 : -1, h = (i >> 1) * 3.6 + sin(id + i) * 1.5, out = (6 + e * 7 * (0.5 + abs(sin(id * 1.3 + i * 2)))) * w; cone(i > 3 ? FC : FH, z * 4.6 * w, h * k, 4.6 * f * w, 1.7 * k, i > 3 ? FC : FH, z * out, (h - 2 + sin(i * 5 + id) * 3) * k, (1.5 - e * 4) * f * w, 0.5 * k, i % 3 ? DARK : c[I.belly]); } // the edges of it, thrown open
+      for (let j = 0; j < 3; j++) { DARK[j] = c[I.belly][j] * 0.55; TORN[j] = lerp(c[I.belly][j], LINEN[j], 0.6); }
+      const out = (4.6 + 1.6 * e) * w; for (let i = -1; i < 2; i++) { const j = sin(id * 2.3 + i * 4.7); cone(FH, i * 2.6 * w + j, (2 - abs(i)) * k + j, out - abs(i) * w, (2.4 + 1.6 * e) * k, FC, i * 2 * w - j, (2 + j + 3 * e - abs(i) * 2) * k, out - abs(i) * w + 0.6 * w, (1.8 + 1.8 * e) * k, WET); } // dark in there
+      for (let i = 0; i < 6; i++) { const z = i & 1 ? 1 : -1, n = i >> 1, F = n < 2 ? FH : FC, u = [1, 6, 3][n] + sin(id + i) * 1.5, far = (8 + e * 6 * (0.4 + abs(sin(id * 1.3 + i * 2)))) * w; cone(F, z * 5 * w, u * k, out - 0.6 * w, (1.6 + e) * k, F, z * far, (u + sin(i * 5 + id) * 4) * k, (2.5 - 4 * e) * w, 0.5 * k, i % 3 ? DARK : TORN); cone(F, z * 4 * w, (u - 2) * k, out + 0.4 * w, 1.1 * k, F, z * 5.4 * w, (u + 2.5) * k, out + 0.2 * w, 0.8 * k, TORN); } // the edges of it, torn and thrown open: the shirt shows pale
     };
     const lies = (o) => o.hp <= 0 || o.mode === 'down' || !!o.bitten || !!o.held || !!o.air;
     /* Builds somebody into A: on his own feet, or hanging and lying as the weights say. more: what the hands do before that. Says whether he hangs. */
