@@ -10,7 +10,7 @@
   const MOVES = (WW.MOVES = {
     claw: Object.assign(claw(0), { both: claw(2), rake: { dmg: 30, arc: 1.6 }, fury: 15 }), // n 2 is both paws; rake is the swipe out of a side hop
     bite: move(0.18, 0.3, 0.6, F.heavy, F.reach, 1.1, 1, true, true, 'a step in with the jaws', { fury: 10 }),
-    shake: move(0.12, 0.4, 0.5, 22, 0, PI, 1, true, true, 'stands and shakes what he holds'),
+    shake: move(0.2, 0.62, 0.8, 22, 0, PI, 1, true, true, 'stands and shakes what he holds'),
     throw: move(0, F.hit, 0.42, 0, 0, PI, 0, false, false, 'stands'),
     lunge: move(0.08, 0.4, 0.6, 46, F.reach, 1.0, 1, true, true, 'darts straight across the gap', { speed: 780, look: 330, fury: 10 }),
     spin: move(0.12, 0.48, 0.72, 40, 72, PI, 8, true, true, 'a leap, turning', { speed: 230, hop: 240, look: 230, fury: 8 }),
@@ -34,7 +34,8 @@
     fresh: 0.35,                       // a press at a sprint leaps when the last blow is this long ago; before that it claws on the run
     hard: 8,                           // losing this much at once ends a charge or a chomp
     chomp: 2, snack: 0.9, weak: 0.3, reel: 0.25, // a chomp on a person and on an animal, how little health counts as nearly dead, and how long he must still be reeling: more than a claw does
-    whip: 0.18, more: 1.5, rip: 0.72,  // one whip of the shaking, how much longer holding the button keeps it going, and the part of a chomp after which he rips
+    whip: 0.46, more: 1.5, shaken: 0.3, rip: 0.72, small: [0.3, 0.86], // one throw of the shaking, how much longer holding the button keeps it going, the parts of a chomp after which he shakes and after which he rips, and both for an animal, whose chomp is short
+    lands: 0.62,                       // the part of a throw at which the body gets to the other side
     tap: 0.18, ask: 0.25, lies: 66,    // E held this long drags instead of eating; a press of E is remembered this long; how near somebody lies
     over: 0.8, high: 45,               // he keeps his hold when he drops off something, unless he falls longer than this, or the body stays up on the edge as long, this high above him
     leg: 38, room: 24, haul: 300, turned: 2.1, loose: 4.5, // the length of a leg, how far past his jaws somebody lies while it is not clear yet whether he eats or drags, how fast a body is pulled at most, how far round to the side the head drags, and how long until a living guard kicks himself free
@@ -307,27 +308,27 @@
     ease(p, 0, 0); o.t = 0; o.stagger = 2; o.kx = o.ky = 0; o.speed = 0; o.aware = 0; o.heading = wrap(p.heading - PI / 2); /* across the jaws */
     if (a.beat === 'rip') { const out = min(N.room, (a.out || 0) + N.room * 4 * DT); if (room(p, p.r + 6 + out, o.r + 26)) a.out = out; } // ripped open he falls in front of him, not between his paws
     bring(p, o, p.r + 6 + (a.out || 0), 0, p.z + (o.group === 'animal' ? 16 : 22));
-    const k = (a.t - a.at) / (a.end - a.at), say = (beat) => { a.beat = beat; emit(s, 'chomp', { x: o.x, y: o.y, z: o.z + 20, id: o.id, beat }); }; if (a.beat === 'clamp' && k >= 0.35) { say('shake'); shaking(p, a, inp, (N.rip - 0.35) * (a.end - a.at)); }
-    if (a.beat === 'shake') { if (whipping(s, inp, p, a, o)) return; a.whip = null; say('rip'); }
+    const k = (a.t - a.at) / (a.end - a.at), say = (beat) => { a.beat = beat; emit(s, 'chomp', { x: o.x, y: o.y, z: o.z + 20, id: o.id, beat }); }; if (a.beat === 'clamp') { const [from, to] = o.group === 'animal' ? N.small : [N.shaken, N.rip]; if (k >= from) { a.rips = to; say('shake'); shaking(p, a, inp, (to - from) * (a.end - a.at)); } }
+    if (a.beat === 'shake') { if (whipping(s, inp, p, a, o)) return; a.whip = null; a.torn = a.t; say('rip'); }
     if (a.t < a.end) return;
     const quiet = a.was; o.spent = 0; unjaw(s); o.stagger = 0; o.mode = quiet || 'down'; p.attack = null; harm(s, o, 9999, { fall: true }, MOVES.bite.fury); o.kx = o.ky = 0;
     if (!p.ground || p.rage || !(inp.use || a.fed)) return; if (inp.use && a.asked >= N.tap && !apart(o)) seize(s, o); else { stoop(s, o); if (!inp.use) deciding(s, inp); } // E pressed meanwhile: he eats, or drags him off at once
   }
   /* Which way he is pushed across his body: -1 left, 1 right, 0 neither. */
   const across = (p, inp) => { const v = inp.y * cos(p.heading) - inp.x * sin(p.heading); return abs(v) > 0.35 ? sign(v) : 0; };
-  /* The shaking begins: as many whips as fit into it, at least one to each side, the first to the side he is pushed to. */
+  /* The shaking begins: as many heavy throws as fit into it, at least two, the first to the side he is pushed to. */
   function shaking(p, a, inp, secs) { a.per = secs / max(2, Math.round(secs / N.whip)); a.whip = { side: across(p, inp) || (a.id % 2 ? 1 : -1), n: 0, t: 0 }; a.lash = 0; }
   /* Whip after whip, each to the other side. Pushing to a side hurries the body over there, throws it harder that way and turns him slowly. A whip is always carried through; false when the last one is. */
   function whipping(s, inp, p, a, o) {
-    const w = a.whip, to = across(p, inp), rip = a.at + N.rip * (a.end - a.at), late = a.t - rip; w.t = min(1, w.t + (DT / a.per) * (to && to !== w.side ? 1.5 : 1)); p.heading = wrap(p.heading + to * 1.3 * DT);
-    if (!a.lash && w.t >= 0.45) { a.lash = 1; lash(s, p, a, o, w, to === w.side); } if (late > 0) { a.at += late; a.end += late; a.more += late; } // the clock of the chomp waits while the whips go on
+    const w = a.whip, to = across(p, inp), rip = a.at + a.rips * (a.end - a.at), late = a.t - rip; w.t = min(1, w.t + (DT / a.per) * (to && to !== w.side ? 1.5 : 1)); p.heading = wrap(p.heading + to * 1.3 * DT);
+    if (!a.lash && w.t >= N.lands) { a.lash = 1; lash(s, p, a, o, w, to === w.side); } if (late > 0) { a.at += late; a.end += late; a.more += late; } // the clock of the chomp waits while the whips go on
     if (w.t < 1) return true; if (a.t >= rip - a.per * 0.5 && !((inp.bite || inp.claw) && a.more + a.per <= N.more + 0.05)) return false;
     if (a.more > 0) p.learnt.shake = 9; w.side = -w.side; w.n++; w.t = 0; a.lash = 0; return true;
   }
   /* The body comes across: it costs him life, everybody near hears it, and whoever stands on that side goes down. While he hangs in the jaws he is never quite dead; dropped now, he may be. */
   function lash(s, p, a, o, w, hard) {
     const c = cos(p.heading), n = sin(p.heading), f = p.r + 10, e = 26 * w.side, x = p.x + c * f - n * e, y = p.y + n * f + c * e, man = o.group === 'person';
-    if (a.left !== undefined) { a.left -= (2.5 + a.full * 0.08) * (hard ? 1.6 : 1); if (a.left <= 0) o.spent = 1; o.hp = max(1, min(o.hp, a.left)); } o.hurt = 0.25; emit(s, 'whip', { x, y, z: p.z + 26, id: o.id, side: w.side, hard });
+    if (a.left !== undefined) { a.left -= (2.5 + a.full * 0.08) * (hard ? 1.6 : 1) * (a.per ? a.per / (a.more > 0 ? 0.185 : 0.23) : 1) /* fewer throws, each worth more: the harm of a chomp and of holding on stays what it was */; if (a.left <= 0) o.spent = 1; o.hp = max(1, min(o.hp, a.left)); } o.hurt = 0.25; emit(s, 'whip', { x, y, z: p.z + 26, id: o.id, side: w.side, hard });
     if (man) { noise(s, o.x, o.y, 420, 'scream', o.id); if (!(w.n & 1) && !o.spent) emit(s, 'scream', { x: o.x, y: o.y, z: o.z + 20, id: o.id }); } else if (!a.was) noise(s, o.x, o.y, o.group === 'guard' ? 380 : 160, 'fight', 'player');
     for (const v of WW.around(s, x, y, 24, (v) => v !== o && v.group !== 'animal' && v.mode !== 'down' && !v.held && !v.air && abs((v.z || 0) - p.z) < 50 && clear(p, v))) { WW.hurt(s, v, 9, { down: true, heavy: v.group !== 'person' }); if (v.group !== 'boss') { v.kx = (c * 0.5 - n * w.side) * 280; v.ky = (n * 0.5 + c * w.side) * 280; } emit(s, 'crash', { x: v.x, y: v.y, z: (v.z || 0) + 30 }); }
   }
@@ -342,7 +343,7 @@
     const f = p.r + 9;
     bring(p, o, h.bit ? p.r + 6 : f, h.bit ? 0 : 34, p.z + (p.low > 0.5 ? 26 : 44)); o.heading = wrap(p.heading - PI / 2); o.mode = 'down'; o.t = 0; o.speed = 0; o.stagger = 0.3; o.aware = 0; o.kx = o.ky = 0;
     const a = p.attack; if (a) {
-      if (a.k !== 'shake') { attacking(s, inp); return; } a.t += DT; along(p, 0); const u = min(1.999, (2 * a.t) / a.end), n = u | 0, w = a.whip || (a.whip = { side: a.id % 2 ? 1 : -1, n: 0, t: 0 }); if (n > w.n) { w.n = n; w.side = -w.side; } w.t = u - n; if (w.t >= 0.45 && (a.lash || 0) <= n) { a.lash = n + 1; lash(s, p, a, o, w, false); } // once to each side
+      if (a.k !== 'shake') { attacking(s, inp); return; } a.t += DT; along(p, 0); const u = min(1.999, (2 * a.t) / a.end), n = u | 0, w = a.whip || (a.whip = { side: a.id % 2 ? 1 : -1, n: 0, t: 0 }); if (n > w.n) { w.n = n; w.side = -w.side; } w.t = u - n; if (w.t >= N.lands && (a.lash || 0) <= n) { a.lash = n + 1; lash(s, p, a, o, w, false); } // once to each side
       if (a.t >= a.wind && a.t <= a.over && !a.hit) { a.hit = true; harm(s, o, MOVES.shake.dmg * harder(p), { heavy: true }); o.kx = o.ky = 0; emit(s, 'shake', { x: o.x, y: o.y, z: o.z, id: o.id }); } if (a.t >= a.end) p.attack = null; return; }
     if (p.buffer > 0) {
       if (p.state !== 'free') { release(s); return; } const m = hypot(inp.x, inp.y) > 0.2, g = m ? atan2(inp.y, inp.x) : inp.aim === undefined ? p.heading : inp.aim; p.buffer = 0;

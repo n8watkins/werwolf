@@ -218,8 +218,8 @@
     const GRIP = { J: null, near: 0, ch: null, pinned: false, torn: false, jerk: 0, sway: 0, life: 0 };
     function grasp(s, o, at, d) {
       const p = s.player, a = p.attack, ch = a && a.chomp && a.id === o.id ? a : null, t0 = ch ? ch.at || 0 : 0, u = ch ? clamp((ch.t - t0) / (ch.end - t0 || 1.6), 0, 1) || 0 : 0, J = teeth(s, d), g = GRIP, pinned = !!ch && ch.beat === 'clamp', torn = !!ch && ch.beat === 'rip';
-      const jerk = ch ? (pinned ? 0 : torn ? (u - 0.72) / 0.28 : (u - 0.35) / 0.37) : a && a.k === 'shake' && a.t > a.wind && a.t < a.over ? (a.t - a.wind) / (a.over - a.wind) : 0; g.J = J; g.near = J ? 1 - sm(16, 38, hypot(J[0] - at.x, J[1] - at.z - 9, J[2] - at.y)) : 0; g.ch = ch; g.pinned = pinned; g.torn = torn; g.jerk = jerk;
-      g.sway = torn ? 0 : sin(jerk * (ch ? 2.5 : 1.5) * TAU) * 12 * sm(0, 0.12, jerk) * d.side; d.life = g.life = torn ? 0.15 : ch && !pinned ? lerp(0.8, 0.3, jerk) : pinned ? 0.1 + 0.9 * sm(0.02, 0.2, d.t) : 0.7; return g;
+      const w = a && a.whip && (ch || a.k === 'shake') ? a.whip : null, jerk = ch ? (pinned ? 0 : torn ? clamp((ch.t - ch.torn) / (ch.end - ch.torn || 1), 0, 1) : u) : a && a.k === 'shake' && a.t > a.wind && a.t < a.over ? (a.t - a.wind) / (a.over - a.wind) : 0; g.J = J; g.near = J ? 1 - sm(16, 38, hypot(J[0] - at.x, J[1] - at.z - 9, J[2] - at.y)) : 0; g.ch = ch; g.pinned = pinned; g.torn = torn; g.jerk = jerk;
+      g.sway = torn || !w ? 0 : w.side * 14 * (w.n ? 2 * sm(0.3, 0.66, w.t) - 1 : sm(0.3, 0.66, w.t)); /* where the throw of the head has him */ d.life = g.life = torn ? 0.15 : ch && !pinned ? lerp(0.45, 0.15, jerk) : pinned ? 0.1 + 0.9 * sm(0.02, 0.2, d.t) : 0.7; return g;
     }
     /* The jaws pull the shoulder to here, quickly but never at a jump. */
     function haul(d, x, h, y, dt) { const { to, pull } = d, l = hypot(x - to[0], h - to[1], y - to[2]), e = min(1, (820 * dt + 1e-6) / (l || 1)); to[0] += (x - to[0]) * e; to[1] += (h - to[1]) * e; to[2] += (y - to[2]) * e; pull[0] = 4 + 14 * sm(0, 0.05, d.t) + 150 * sm(0.14, 0.4, d.t); }
@@ -240,7 +240,7 @@
         const { J, near, ch, pinned, torn, jerk, sway, life } = grasp(s, o, at, d);
         if (torn && jerk > 0.3) { if (!d.torn) { d.torn = true; d.v[0] += ca * 170 - sa * 60 * d.side; d.v[1] -= 30; d.v[2] += sa * 170 + ca * 60 * d.side; } d.life = 0; set(0, at.x + ca * 9, q[1], at.y + sa * 9, 4); } // torn loose, and dropped
         else { // the teeth have his shoulder
-          let x = at.x - sa * sway, y = at.y + ca * sway, h = pinned ? z + 10.5 * k : lerp(z + 10.5 * k, at.z + 5 * k, torn || !ch ? 1 : sm(0, 0.22, jerk)) + abs(sway) * 0.25; if (torn) { const e = sm(0, 0.3, jerk); x += -sa * d.side * 17 * e - ca * 3 * e; y += ca * d.side * 17 * e - sa * 3 * e; h += 11 * e; }
+          let x = at.x - sa * sway, y = at.y + ca * sway, h = pinned ? z + 10.5 * k : lerp(z + 10.5 * k, at.z + 5 * k, torn || !ch ? 1 : sm(0, 0.45, jerk)) + abs(sway) * 0.25; if (torn) { const e = sm(0, 0.3, jerk); x += -sa * d.side * 17 * e - ca * 3 * e; y += ca * d.side * 17 * e - sa * 3 * e; h += 11 * e; }
           if (near) { x = lerp(x, J[0], near); y = lerp(y, J[2], near); h = lerp(h, pinned ? clamp(J[1] - 6.5 * k, z + 9 * k, z + 15 * k) : max(J[1] - 6.5 * k, z + 9 * k), near); }
           haul(d, x, h, y, dt);
         }
@@ -712,14 +712,14 @@
       }
       d.x = at.x; d.y = at.y; d.t += dt; pull.fill(0); if (!d.asleep) under(d, at, z); const eaten = p.eat && p.eat.id === o.id, ca = cos(p.heading), sa = sin(p.heading), sx = -sa * d.side, sy = ca * d.side; if (eaten || !dead) d.asleep = false;
       if (bit) {
-        if (!d.by) { d.by = 1; d.t = 0; d.side = sin(m.a - p.heading) < 0 ? -1 : 1; d.to.set(q); } const { J, near, ch, pinned, torn, jerk, sway, life } = grasp(s, o, at, d), w = t * 15 + o.id;
+        if (!d.by) { d.by = 1; d.t = 0; d.side = sin(m.a - p.heading) < 0 ? -1 : 1; d.to.set(q); } const { J, near, ch, pinned, torn, jerk, sway, life } = grasp(s, o, at, d), sw = clamp(K.r / 18, 0.3, 1) /* little weight, a short throw */, w = t * 15 + o.id;
         if (torn && jerk > 0.3) { if (!d.torn) { d.torn = true; const f = K.tiny ? 110 : 150; for (let i = 0; i < 6; i += 3) { d.v[i] += ca * f - sa * 60 * d.side; d.v[i + 2] += sa * f + ca * 60 * d.side; } d.v[1] += K.tiny ? 60 : -30; } d.life = 0; set(0, at.x + ca * 8, q[1], at.y + sa * 8, 4); }
-        else if (K.tiny) { let x = at.x - sa * sway, y = at.y + ca * sway, h = at.z + 9; if (torn) { const e = sm(0, 0.3, jerk); x -= sa * d.side * 15 * e; y += ca * d.side * 15 * e; h += 14 * e; } if (near) { x = lerp(x, J[0] + ca * 2, near); y = lerp(y, J[2] + sa * 2, near); h = lerp(h, J[1] - K.r * 0.8, near); } haul(d, x, max(h, z + K.r), y, dt); }
+        else if (K.tiny) { let x = at.x - sa * sway * sw, y = at.y + ca * sway * sw, h = at.z + 9; if (torn) { const e = sm(0, 0.3, jerk); x -= sa * d.side * 15 * e; y += ca * d.side * 15 * e; h += 14 * e; } if (near) { x = lerp(x, J[0] + ca * 2, near); y = lerp(y, J[2] + sa * 2, near); h = lerp(h, J[1] - K.r * 0.8, near); } haul(d, x, max(h, z + K.r), y, dt); }
         else {
-          let x = at.x - sa * sway, y = at.y + ca * sway, h = pinned ? z + K.r * 1.05 : lerp(z + K.r, at.z + K.r * 0.35, torn || !ch ? 1 : sm(0, 0.22, jerk)) + abs(sway) * 0.2; if (torn) { const e = sm(0, 0.3, jerk); x += -sa * d.side * 13 * e - ca * 3 * e; y += ca * d.side * 13 * e - sa * 3 * e; h += 9 * e; }
+          let x = at.x - sa * sway * sw, y = at.y + ca * sway * sw, h = pinned ? z + K.r * 1.05 : lerp(z + K.r, at.z + K.r * 0.35, torn || !ch ? 1 : sm(0, 0.45, jerk)) + abs(sway * sw) * 0.2; if (torn) { const e = sm(0, 0.3, jerk); x += -sa * d.side * 13 * e - ca * 3 * e; y += ca * d.side * 13 * e - sa * 3 * e; h += 9 * e; }
           if (near) { x = lerp(x, J[0] - sx * K.r * 0.4, near); y = lerp(y, J[2] - sy * K.r * 0.4, near); h = lerp(h, pinned ? clamp(J[1] - K.r * 0.85, z + K.r * 0.92, z + K.r * 1.7) : max(J[1] - K.r * 0.85, z + K.r * 0.92), near); } haul(d, x, max(h, z + K.r * 0.92), y, dt);
         }
-        if (d.life > 0 && K.tiny) { for (let i = 0; i < 4; i++) { haunch(q, K, i, V0, 0); const e = sin(w * 1.6 + i * 1.9) * 0.7; set(3 + i, V0[0] - F[0] * g * 0.7 + U[0] * g * e, V0[1] - F[1] * g * 0.7 + U[1] * g * e, V0[2] - F[2] * g * 0.7 + U[2] * g * e, 26 * life); } set(1, q[0] - sa * sin(w * 0.7) * L * 0.5 - ca * L * 0.2, q[1] - L * 0.85, q[2] + ca * sin(w * 0.7) * L * 0.5 - sa * L * 0.2, 5 * life); }
+        if (d.life > 0 && K.tiny) { for (let i = 0; i < 4; i++) { haunch(q, K, i, V0, 0); const e = sin(w * 1.6 + i * 1.9) * 0.7; set(3 + i, V0[0] - F[0] * g * 0.7 + U[0] * g * e, V0[1] - F[1] * g * 0.7 + U[1] * g * e, V0[2] - F[2] * g * 0.7 + U[2] * g * e, 26 * life); } set(1, q[0] - sa * sin(w * 0.7) * L * 0.5 - ca * L * 0.2, q[1] - L * 0.85, q[2] + ca * sin(w * 0.7) * L * 0.5 - sa * L * 0.2, 45 * life); }
         else if (d.life > 0) { // on its side: the legs run on, the head comes up and drops again
           set(1, q[0] - sx * L, z + K.b * (0.95 + max(0, sin(w * 0.8)) * 0.35), q[2] - sy * L, (pinned ? 18 : 4) * life); set(2, q[0] + sx * N0 * 0.85, q[1] + N0 * (0.1 + 0.55 * max(0, sin(w * 0.55))), q[2] + sy * N0 * 0.85, (pinned ? 15 : 5) * life);
           for (let i = 0; i < 4; i++) { const e = w + i * 1.7 + (i > 1 ? 2.2 : 0), a = i > 1 ? CHEST : HIPS, f = g * (0.7 + 0.24 * cos(e)), l = g * 0.42 * sin(e); set(3 + i, q[a] + ca * f + sx * l, z + g * (0.14 + 0.3 * max(0, cos(e + 0.8)) + (i & 1) * 0.08), q[a + 2] + sa * f + sy * l, (pinned ? 22 : 6) * life); }

@@ -38,7 +38,7 @@ test('the same chomp at 30 and at 144 pictures a second', () => { for (const fps
 /* The bite button held: the shaking goes on. The limits are those of the short one. */
 for (const [name, opt] of [['a person', { a: 0 }], ['a person from the side', { a: 1.6 }], ['a person half turned away', { a: 0.4 }], ['a person facing the wolf', { a: 3.1 }]]) test('shaken for longer, whip after whip: ' + name, () => {
   const sc = scene('person', opt), fr = run(sc, after(1.8), { long: 3.4 }), shake = beats(fr, 'shake'), end = fr[fr.length - 1], side = (f) => -sin(sc.p.heading) * (at(f.l, 'ribs', 1)[0] - f.x) + cos(sc.p.heading) * (at(f.l, 'ribs', 1)[2] - f.y); assert.strictEqual(end.hp, 0);
-  let n = 0, last = 0; for (const f of shake) { const v = side(f); if (abs(v) > 6 && Math.sign(v) !== last) { last = Math.sign(v); n++; } } assert.ok(n >= (shake.length / 60 / 0.17) * 0.8, `his chest goes over ${n} times in ${(shake.length / 60).toFixed(2)} s`);
+  let n = 0, last = 0; for (const f of shake) { const v = side(f); if (abs(v) > 6 && Math.sign(v) !== last) { last = Math.sign(v); n++; } } assert.ok(n >= (shake.length / 60 / 0.46) * 0.8 && n <= shake.length / 60 / 0.46 + 2, `heavy throws, not a rattle: his chest goes over ${n} times in ${(shake.length / 60).toFixed(2)} s`);
   assert.ok(jump(fr) < 16.5, 'nothing jumps: ' + jump(fr)); assert.ok(min(...fr.map(low)) > 0, 'nothing goes into the ground: ' + min(...fr.map(low))); assert.ok(high(end) < 26, 'flat: ' + high(end)); assert.strictEqual(jump(fr.slice(-30)), 0, 'and does not stir');
 });
 
