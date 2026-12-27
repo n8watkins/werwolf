@@ -9,7 +9,7 @@
   /* near, far: size of the two shadow maps. rn, rf: how far each reaches. taps: softness. thin: thin things are left out beyond this. plain: the cheap shader starts here. */
   const QUALITY = {
     low: { near: 896, far: 1024, rn: 410, rf: 2100, taps: 1, lamps: 5, bump: 0, tex: 256, aniso: 1, thin: 2200, plain: 1300, view: 9000 },
-    mid: { near: 1792, far: 1536, rn: 500, rf: 2500, taps: 4, lamps: 8, bump: 1, tex: 512, aniso: 2, thin: 3400, plain: 1850, view: 14000 },
+    mid: { near: 1600, far: 1536, rn: 500, rf: 2500, taps: 4, lamps: 8, bump: 1, tex: 512, aniso: 2, thin: 3400, plain: 1850, view: 14000 },
     high: { near: 3072, far: 2048, rn: 620, rf: 2900, taps: 9, lamps: 8, bump: 1, tex: 512, aniso: 8, thin: 5200, plain: 2900, view: 14000 },
   };
   const LAMPS = 8, DARK = [0, 0, 0], WARM = [1, 0.60, 0.27], CANDLE = [1, 0.70, 0.38];
