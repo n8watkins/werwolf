@@ -148,6 +148,18 @@ The strongest wolf gets `s.deed {id: 'bell', x, y, z, k, done, bell}`: hold E on
 
 **Not stuck.** `main.js` turns fingers into the input of a step. A direction still held when a meal begins counts for nothing for 0.25 s, then it ends the meal, on keys, pad and touch alike (a stick or thumb pushed halfway is enough); Space during a meal counts as a dodge. When a panel closes, the ways still held go on. A press shorter than a picture is kept for the next step (`taps`). `s.prev` is what the fingers held, not what a rage made of it, so a key that is still down when control comes back is not a new press. The slow motion of the dodge lesson says that it is one, comes twice at most (`slowed` in `werwolf-learnt`, set back only by "Teach me again"; one broken off counts too) and never with a boss or more than two guards near. While `p.tired` the stamina bar says "Winded: no running yet"; the white mark on it is where that ends.
 
+## The lane: what is ready for `js/lane.js`
+
+`WW.lane.start(seed)` returns the new state, with `s.lane` set. `?lane` in the address and the button "The lane" both call it with seed 7; the button is hidden while the file is missing. While `s.lane` is set `sim.step` runs `lane`, `body`, `fight`, `moves` and then `WW.mod.lane.late(s, inp)`; night, crowd, watch, bosses and animals stand still. Changing shape and the time of day by the buttons is off.
+
+- `s.tip` is emptied before `late`, so only what the lane sets there is shown. The first word of its text stands on the touch button.
+- `s.lane.word = {text}` is written in the middle, without a name. A talk (`s.talk`) looks as it does everywhere.
+- No clock, no map, no lessons, no mark for eating. `s.lane.phase === 'end'` opens the last page.
+- The text of a tip starts with the word for the button: "Knock back", "Close his eyes". It may not be empty.
+- Carts are solid where they stand in `s.carts`, also when the lane moves them. A new carriage needs a `key` of its own.
+- From `phase === 'end'` on he takes no input. Whoever kills him is named on the last page.
+- Sounds by event: `knock` (one event is the double knock; `in` is the answer from indoors, `hand` a slap with the flat hand), `paw`, `heave`, `lids`, `word`, `asleep`, `heartstop`. His heart is heard from where `s.lane.man` is, faster as his `afraid` goes from 0 to 1. A sleeper's heart goes on, so set `afraid` back to 0 with `asleep`; it stops with `heartstop`, with his `hp` or when his mode is `gone`. The street goes quiet while `s.player.against` is set, so take it away before the lane ends. His own steps and his own heart are silent then: only `paw` is heard.
+
 ## The crowd: what the next owner should know
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
 Whoever leaves a table has `o.sated` and takes no seat for 150 s.

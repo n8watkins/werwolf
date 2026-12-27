@@ -96,6 +96,7 @@
     shut: [3, (i, R) => { const l = low(), b = band(), f = 128 + i * 17; return draw(0.36, (t) => { const x = R() * 2 - 1, q = t - 0.07 - i * 0.02; return sin(TAU * f * t) * die(t, 0.05) + 0.5 * sin(TAU * f * 2.7 * t) * die(t, 0.03) + l(x, 800) * 1.6 * die(t, 0.014) + (q > 0 ? (0.35 * sin(TAU * f * 3.4 * t) + b(x, 2100, 2) * 0.4) * die(q, 0.016) : 0); }); }],
     spill: [3, (i, R) => { const K = [], b = band(); let d = 0; for (let k = 0; k < 7 + i; k++) { K.push([d, 240 + R() * 480, 0.018 + R() * 0.024, (1 - k / 11) * (0.5 + R() * 0.5)]); d += 0.05 + R() * 0.11; } return draw(0.95, (t, u) => { let v = b(R() * 2 - 1, 1300, 0.8) * 0.25 * (1 - u) * sin(PI * min(1, u * 5)); for (const [a, f, L, g] of K) { const q = t - a; if (q > 0 && q < 0.2) v += g * (sin(TAU * f * q) + 0.45 * sin(TAU * f * 2.4 * q)) * die(q, L); } return v; }); }],
     clack: [3, (i, R) => { const K = [[0, 1], [0.075 + R() * 0.03, 0.45], [0.145 + R() * 0.05, 0.22]], f = 1500 + i * 330, b = band(); return draw(0.26, (t) => { const x = R() * 2 - 1; let v = 0; for (const [d, g] of K) if (t > d) v += g * (sin(TAU * f * (t - d)) + b(x, 2700, 1.5) * 0.8) * die(t - d, 0.007); return v; }); }],
+    knock: [2, (i, R) => { const l = low(), b = band(), f = 330 + i * 26; return draw(0.13, (t) => { const x = R() * 2 - 1; return sin(TAU * f * t) * die(t, 0.014) + 0.5 * sin(TAU * f * 2.74 * t) * die(t, 0.007) + l(x, 2600) * 1.3 * die(t, 0.004) + b(x, 3400, 2) * 0.5 * die(t, 0.003); }); }], // a stick on stone, dry
     tock: [2, (i, R) => { const l = low(), f = 205 + i * 32; return draw(0.34, (t) => sin(TAU * f * t) * die(t, 0.028) + l(R() * 2 - 1, 1100) * 1.5 * die(t, 0.009) + 0.35 * sin(TAU * 96 * t) * (0.5 + 0.5 * sin(TAU * 31 * t)) * die(t, 0.1)); }],
     snap: [2, (i, R) => { const K = [[0, 1]]; for (let k = 0; k < 4; k++) K.push([0.02 + R() * 0.15, 0.3 + R() * 0.4]); const b = band(), l = low(); return draw(0.32, (t) => { const x = R() * 2 - 1; let e = 0; for (const [d, g] of K) if (t > d) e += g * die(t - d, 0.009); return (b(x, 1700 + i * 300, 1.2) + l(x, 700) * 1.1) * e + sin(TAU * 172 * t) * 0.7 * die(t, 0.035); }); }],
     jaws: [2, (i, R) => { const m = inner(() => struck(0.5, 610 + i * 50, [[1, 1, 0.05], [2.31, 0.8, 0.075], [3.74, 0.5, 0.05], [5.2, 0.3, 0.03]], 3400, R)), l = low(); return draw(0.55, (t) => (m[(t * SR) | 0] || 0) + 0.75 * (m[((t - 0.042) * SR) | 0] || 0) + 0.3 * (m[((t - 0.13) * SR) | 0] || 0) + l(R() * 2 - 1, 240) * 2.4 * die(t, 0.04)); }],
@@ -198,7 +199,7 @@
   // ================================================================ Listening to the game
   const MID = { p: 3 }, mood = { s: null };
   /* A new night, or sound switched on again: nothing of before is left over. */
-  function fresh() { Object.assign(mood, { s: null, step: 0, beat: 0, foot: 0, wall: 0, breath: 0, gait: 0, hour: -1, far: 4, bird: 3, drum: 0, drumN: 0, guard: {}, cart: {}, feet: {}, barks: {}, since: {}, tolls: [], bolts: new WeakSet(), shout: -9, n: 0, x: 0, y: 0, z: 0, fog: 0, deaf: 0, chomp: -9, silent: -9, alarm: null, stroke: 0, strokes: 0, dog: 0, dogN: 0, tick: 0 }); for (const k in last) delete last[k]; }
+  function fresh() { Object.assign(mood, { s: null, step: 0, beat: 0, foot: 0, wall: 0, breath: 0, gait: 0, hour: -1, far: 4, bird: 3, drum: 0, drumN: 0, guard: {}, cart: {}, feet: {}, barks: {}, since: {}, tolls: [], bolts: new WeakSet(), shout: -9, n: 0, x: 0, y: 0, z: 0, fog: 0, deaf: 0, chomp: -9, silent: -9, alarm: null, stroke: 0, strokes: 0, dog: 0, dogN: 0, tick: 0, hush: -1, still: 0, his: 0 }); for (const k in last) delete last[k]; }
   fresh();
   /* What goes on and on is noticed less and less: 1 when it begins, `rest` when it has lasted. */
   const worn = (k, on, secs, rest) => { const S = mood.since; if (!on) { delete S[k]; return 1; } if (S[k] === undefined) S[k] = now; return rest + (1 - rest) * exp((S[k] - now) / secs); };
@@ -214,7 +215,7 @@
   const foot = (p, vol, rate) => { const g = under(p); one(g, vol * { stone: 0.34, wood: 0.42, thatch: 0.26, grass: 0.3, water: 0.5, dirt: 0.34 }[g], { rate: rate * (p.form === 'wolf' ? 0.92 : 1.12), p: 2, wet: 0.05, pan: (mood.step & 1 ? 0.07 : -0.07) }); };
   const wolf = (s) => s.player.form === 'wolf', WHO = (id) => 0.86 + (((+id || 1) * 37) % 29) / 100, none = [], find = (l, id) => (l ? l.find((o) => o.id === id) : null); // everybody has a pitch of their own
   /* Teeth in the same moment as a bite, a kill or a blow: the teeth are enough. */
-  const teeth = () => now - mood.chomp < 0.12, held = () => now < mood.silent; // held: the silence after them
+  const teeth = () => now - mood.chomp < 0.12, held = () => now < mood.silent, hushed = () => 1 - 0.93 * max(0, mood.hush); // held: the silence after them. hushed: how much of the street is left while he fights with himself
   /* What to do for each thing that can happen. */
   const ON = {
     // ---- You
@@ -276,6 +277,15 @@
     // ---- Animals
     flap: (f) => { if (again('flap', 0.08)) at('wings', 0.36, f, { p: 1, rate: 0.9 + Math.random() * 0.3 }); }, scurry: (f) => at('scurry', 0.26, f, { p: 1 }), hoot: (f) => { if (again('hoot', 3)) at('owl', 0.4, f, { p: 1, reach: 520, rate: 0.94 + Math.random() * 0.12 }); },
     snort: (f, s) => { let b = null, bd = 60; for (const o of s.animals || none) { const d = abs(o.x - f.x) + abs(o.y - f.y); if (d < bd) { bd = d; b = o; } } if (b && b.kind === 'boar') { at('snort', 0.6, f, { warn: 1, rate: 0.74 }); at('growl', 0.34, f, { p: 3, rate: 1.35, late: 0.12 }); at('skid', 0.3, f, { p: 2, rate: 0.7, late: 0.3 }); } else at('snort', 0.36, f, { p: 1, rate: 1.2 }); },
+    // ---- Perkin's lane (lane.js)
+    /* Twice, the way he does it. in: the answer from behind the shutter, small and lighter. hand: he has only his hand left to do it with. */
+    knock: (f) => { for (const late of [0, 0.31]) if (f.in) at('knock', 0.3, f, { p: 4, rate: 1.45, late, reach: 420, walls: false, wet: 1.8 }); else if (f.hand) at('slap', 0.3, f, { p: 3, rate: 0.8, late, reach: 420 }); else at('knock', 0.62, f, { p: 4, late, reach: 520, wet: 0.7 }); },
+    /* In the fight with himself: one heavy step back, and how it strains him. */
+    paw: (f, s) => { foot(s.player, 1.5, 0.75); one('thump', 0.24, { p: 3, rate: 0.7, dull: 0.35 }); one('claw', 0.14, { p: 2, rate: 0.7 }); }, heave: () => { if (again('heave', 0.7)) one('effort', 0.26, { p: 3, rate: 0.72 }); },
+    lids: () => one('pant', 0.16, { p: 3, rate: 0.55, dull: 0.3 }), word: () => { one('pant', 0.12, { p: 3, rate: 0.5, dull: 0.45 }); one('gut', 0.12, { p: 2, rate: 0.6, dull: 0.4 }); },
+    asleep: (f) => { at('pant', 0.4, f, { p: 3, rate: 0.62 }); at('body', 0.26, f, { p: 3, rate: 0.85, late: 0.5 }); },
+    /* It stops between its two beats, and for a while there is nothing. */
+    heartstop: (f) => { mood.still = 1; for (const v of live) if (v.name === 'beat') end(v, 0.004); const r = at('beat', 0.9, f, { p: 5, front: 1, reach: 500, walls: false, wet: 0, rate: 1 }); if (r) try { r.g.gain.setTargetAtTime(0, r.t + 0.11, 0.008); r.src.stop(r.t + 0.16); } catch (e) { /* too late */ } mood.silent = now + 2.2; duck(0.16, 2.2, 0.04); },
     // ---- The hours and the sky
     bell: (f) => { const n = clamp(f.n || 1, 1, 3); peal(n, 1.55 - 0.2 * n, 0.5 + 0.05 * n); }, midnight: () => peal(12, 1.5, 0.5, 0.86), lasthour: () => one('swellup', 0.24, { p: 3, rate: 0.7, wet: 0.3 }), dawn: () => { hush(); if (!dumb()) for (let i = 0; i < 5; i++) mood.tolls.push([now + i * 0.62, 0.62 - i * 0.06, i % 2 ? 1.19 : 1]); one('cock', 0.3, { p: 2, late: 2.6, wet: 0.5, dull: 0.35, pan: -0.5 }); },
     thunder: () => { const d = 0.15 + Math.random() * 1.5, k = 1 - d / 2.4; one('thunder', 0.4 + 0.5 * k, { p: 3, late: d, dull: 0.55 * (1 - k), rate: 0.8 + 0.3 * k, pan: (Math.random() - 0.5) * 1.2 }); }, weather: (f) => { if (f.kind === 'storm') one('leap', 0.34, { p: 2, rate: 0.3, dull: 0.3, wet: 0.4 }); else if (f.kind === 'fog') one('horn', 0.2, { p: 1, rate: 0.6, dull: 0.62, wet: 0.6, pan: 0.5 * sin(PI / 2 - ear.yaw) }); },
@@ -293,7 +303,7 @@
   /* And here it lands. */
   function struckOut(f) { const k = f.move || f.kind; if (k === 'shot' || k === 'stone') return; if (k === 'shoot') at('twang', 0.6, f, { p: 3, reach: 500 }); else if (k === 'whistle') at('whistle', 0.5, f, { p: 4, reach: 700 }); else if (k === 'net') at('rope', 0.5, f, { p: 3, rate: 1.2 }); else if (k === 'roar') at('roar', 0.8, f, { p: 4, reach: 600, rate: 0.95 }); else if (k === 'hound') { at('bark', 0.5, f, { p: 3, rate: 0.9 }); at('hop', 0.3, f, { p: 2 }); } else if (k === 'charge') { at('growl', 0.6, f, { p: 3, rate: 0.9 }); at('sweep', 0.5, f, { p: 3, rate: 0.6 }); } else at('sweep', f.boss ? 0.6 : 0.5, f, { p: 3, rate: f.boss ? 0.76 : f.kind === 'bill' ? 1.15 : 0.95 }); }
   /* The church: heard all over the town, from where it stands. */
-  function toll(vol, late, rate) { const S = WW.geo && WW.geo.world && WW.geo.world.spots.church, d = S ? hypot(S.x - ear.x, S.y - ear.y) : 1500, a = S ? sin(atan2(S.y - ear.y, S.x - ear.x) - ear.yaw) : 0; one('bell', vol * clamp(1.05 - d / 9000, 0.3, 1), { p: 3, pan: a * 0.6, dull: clamp(d / 12000 + 0.2 * mood.fog, 0, 0.7), wet: 0.35, late, rate: rate || 1, true: 1 }); }
+  function toll(vol, late, rate) { const S = WW.geo && WW.geo.world && WW.geo.world.spots.church, d = S ? hypot(S.x - ear.x, S.y - ear.y) : 1500, a = S ? sin(atan2(S.y - ear.y, S.x - ear.x) - ear.yaw) : 0; one('bell', hushed() * vol * clamp(1.05 - d / 9000, 0.3, 1), { p: 3, pan: a * 0.6, dull: clamp(d / 12000 + 0.2 * mood.fog, 0, 0.7), wet: 0.35, late, rate: rate || 1, true: 1 }); }
   /* n strokes, one after another; `fall` makes each quieter, for you have understood by then. */
   const dumb = () => !!(mood.s && mood.s.deed && mood.s.deed.done); // the great bell lies on the ground: no more hours tonight
   function peal(n, gap, vol, fall) { if (dumb()) return; mood.tolls.length = 0; for (let i = 0; i < n; i++) mood.tolls.push([now + i * gap, max(vol * 0.35, vol * (fall || 1) ** i), 1]); }
@@ -302,7 +312,7 @@
   function you(s, p) {
     const m = mood, d = hypot(p.x - m.x, p.y - m.y), up = abs(p.z - m.z); m.x = p.x; m.y = p.y; m.z = p.z; if (d > 60 || up > 60 || s.over) return; const beast = wolf(s), wall = p.state === 'climb' || p.state === 'hang';
     if (wall) { m.wall += d + up; if (m.wall > (beast ? 46 : 60)) { m.wall = 0; m.step++; one('claw', 0.2 + min(0.12, up * 0.03), { p: 2, rate: 0.85 + Math.random() * 0.3, pan: m.step & 1 ? 0.15 : -0.15 }); } }
-    else if (p.ground && p.state !== 'change') {
+    else if (p.ground && p.state !== 'change' && !p.against) {
       const v = p.speed || d * 60; m.foot += d; const run = beast && p.low > 0.5 && WW.running(p), quiet = max(p.crouch || 0, p.stalk || 0) > 0.5 ? 0.35 : 1;
       if (run) { const L = 78 + v * 0.23, G = [0, 0.13, 0.5, 0.64]; while (m.gait < 4 && m.foot >= L * G[m.gait]) { foot(p, quiet * (m.gait === 0 || m.gait === 2 ? 0.85 : 0.55) * clamp(v / 380, 0.4, 1.1), m.gait > 1 ? 0.94 : 1.06); m.gait++; m.step++; } if (m.foot >= L) { m.foot -= L; m.gait = 0; } }
       else { m.gait = 0; const L = beast ? 62 + v * 0.07 : 36 + v * 0.18; if (m.foot > L) { m.foot = 0; m.step++; foot(p, quiet * clamp(0.35 + v / (beast ? 420 : 260), 0.3, 1), 1); } }
@@ -332,7 +342,8 @@
   }
   /* Everything that is simply there: wind, water, rain, people, carts, animals, bells, the pit of your stomach. Ten times a second. */
   function around(s, p) {
-    const w = WW.geo && WW.geo.world, night = s.mode === 'night', rest = s.over ? clamp(1.4 - s.over.t / 5, 0, 1) : 1, live_ = !s.over, wood = clamp(((WW.LAND ? WW.LAND.WOOD : 5400) - p.x) / 900, 0, 1), town = 1 - clamp((6200 - p.x) / 500, 0, 1), high = clamp((p.z - 90) / 420, 0, 1), L = WW.LAND || { QUAY: 10860 }, T = s.night || {}, W = night && T.weather ? T.weather : { k: 0 }, storm = W.kind === 'storm' ? W.k || 0 : 0, falls = W.kind === 'rain' ? W.k || 0 : storm;
+    const fights = p.against || s.lane && p.eat ? 1 : 0; mood.hush = mood.hush < 0 ? fights : mood.hush + (fights - mood.hush) * 0.07; // he fights with himself over the body: the street goes quiet, and comes back when he has won
+    const w = WW.geo && WW.geo.world, night = s.mode === 'night', rest = (s.over ? clamp(1.4 - s.over.t / 5, 0, 1) : 1) * hushed(), live_ = !s.over, wood = clamp(((WW.LAND ? WW.LAND.WOOD : 5400) - p.x) / 900, 0, 1), town = 1 - clamp((6200 - p.x) / 500, 0, 1), high = clamp((p.z - 90) / 420, 0, 1), L = WW.LAND || { QUAY: 10860 }, T = s.night || {}, W = night && T.weather ? T.weather : { k: 0 }, storm = W.kind === 'storm' ? W.k || 0 : 0, falls = W.kind === 'rain' ? W.k || 0 : storm;
     mood.fog = W.kind === 'fog' ? W.k || 0 : 0; mood.deaf = p.hidden ? 0.16 : 0; const hour = night ? T.t / 60 || 0 : 0, left = night ? (T.length || 420) - (T.t || 0) : 0, busy = night ? clamp(1.35 - hour / 3.2, 0.25, 1.2) : 1, soon = night ? clamp((75 - left) / 60, 0, 1) : 0, calm = 1 - 0.75 * mood.fog, hid = mood.deaf ? 0.3 : 0; // `soon`: how near the morning is
     layer('wind', '~wind', rest * ((night ? 0.055 : 0.032) + 0.06 * high + 0.025 * wood + 0.045 * storm) * calm * (0.45 + 0.95 * sway(1)) + rest * clamp((p.speed || 0) / 440 - 0.5, 0, 0.6) * 0.09, 0.25 * (sway(3) - 0.5), 0.78 + 0.25 * high + 0.15 * storm * sway(2) + 0.3 * sway(5), hid);
     layer('gust', '~wind', rest * (0.075 * high + 0.03 * wood + 0.05 * storm) * calm * clamp(sway(4) * 1.9 - 0.35, 0, 1.3), 0.7 * (sway(6) - 0.5), 0.5 + 0.35 * sway(7), hid); // a second one, slower, so that the wind never comes round the same way twice
@@ -344,7 +355,7 @@
     const still = clamp(1.25 - (p.speed || 0) / 260, 0, 1); layer('insects', '~insects', rest * (night ? 0.024 * max(wood, (1 - town) * 0.8) * (1 - falls) * (1 - 0.7 * mood.fog) * (1 - soon) * still * clamp(sway(7) * 2.4 - 0.7, 0, 1) : 0), 0.35 * sin(now / 31), 1 + 0.04 * sin(now / 23)); layer('birds', '~birds', (s.over && s.over.why === 'dawn' ? clamp(1.6 - s.over.t / 6, 0, 1) : rest) * (night ? 0.075 * soon * soon : 0.03 * (0.3 + 0.7 * wood) * sway(8)), 0.3 * sin(now / 19), 1, 0.2 + 0.2 * town);
     // hunger: first the heart, then a drone under everything, and in a rage the wild layer on top. All of it is loudest when it is news
     const h = night ? clamp((p.hunger - 52) / 48, 0, 1) : 0, hurt = p.hp > 0 ? clamp(0.35 - p.hp / (WW.maxHp ? WW.maxHp(p) : 100), 0, 0.35) * 2 : 0, r = p.rage ? 1 : 0; layer('drone', '~drone', live_ ? (0.17 * h * h + 0.12 * r) * worn('drone', h > 0.1 || r, 30, 0.45) * (0.75 + 0.5 * sway(9)) : 0, 0, 1 + 0.12 * r); layer('wild', '~wild', live_ ? 0.17 * r * worn('wild', r, 16, 0.5) : 0, 0, 1);
-    const pulse = h > 0.05 || hurt > 0.05 || r; if (live_ && pulse) { if (now > mood.beat) { const k = max(h, hurt, r), n = worn('heart', true, 12, h > 0.75 || hurt > 0.2 || r ? 0.42 : 0); mood.beat = now + (1.05 - 0.55 * k) * (1.5 - 0.5 * n); if (n > 0.12 && !held()) one('beat', (0.16 + 0.4 * k) * n, { p: 3 }); } } else worn('heart', false);
+    const pulse = h > 0.05 || hurt > 0.05 || r; if (live_ && pulse) { if (now > mood.beat) { const k = max(h, hurt, r), n = worn('heart', true, 12, h > 0.75 || hurt > 0.2 || r ? 0.42 : 0); mood.beat = now + (1.05 - 0.55 * k) * (1.5 - 0.5 * n); if (n > 0.12 && !held() && !p.against) one('beat', (0.16 + 0.4 * k) * n, { p: 3 }); } } else worn('heart', false);
     // being looked for: two strings that rub against each other, from the side of whoever knows most
     let eye = null; for (const o of s.guards || none) if (o.hp > 0 && o.aware > 12 && (!eye || o.aware > eye.aware)) eye = o; const hunted = (p.hunted || 0) > 0, k = eye ? clamp((eye.aware - 12) / 88, 0, 1) : 0; layer('tense', '~tense', live_ && night && !r ? (0.016 * k + 0.05 * k * k) * worn('tense', k > 0.1, 22, 0.35) : 0, eye && !hunted ? sin(atan2(eye.y - p.y, eye.x - p.x) - ear.yaw) * 0.6 : 0, 0.94 + 0.12 * k + (hunted ? 0.06 : 0));
     if (live_) carts(s, p); else for (let i = 0; i < 2; i++) if (layers['cart' + i]) layer('cart' + i, '~cart', 0, 0);
@@ -352,7 +363,12 @@
     const boss = (s.bosses || none).find((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')); if (boss && live_) { const g = worn('boss', true, 24, 0.55); if (mood.drum < now - 1) mood.drum = now; while (mood.drum < now + 0.12) { const n = mood.drumN++, bar = n >> 3, l = bar % 8 === 7 ? [1, 0, 0, 0, 0, 0, 0, 0.4] : [[1, 0, 0.5, 0.62, 0.9, 0, 0.55, 0], [1, 0, 0, 0.6, 0.9, 0, 0.5, 0.45], [1, 0.4, 0.5, 0, 0.9, 0, 0, 0.5]][(bar >> 1) % 3], k = l[n % 8]; if (k) one('drum', 0.44 * k * g, { p: 3, late: max(0, mood.drum - now), rate: n % 8 === 3 || n % 8 === 6 ? 1.22 : 1, wet: 0.14 }); mood.drum += 0.36 - 0.09 * (1 - boss.hp / (boss.max || boss.hp)); } } else worn('boss', false);
     if (night && live_) { const n = floor(22 + hour) % 24; if (mood.hour < 0) mood.hour = n; else if (n !== mood.hour) { mood.hour = n; const c = { 23: 2, 1: 1, 2: 2, 3: 3 }[n]; if (c) peal(c, 1.7, 0.4); } } // the church counts the hours; midnight and the last hour ring by themselves
     while (mood.tolls.length && mood.tolls[0][0] < now + 0.11) { const q = mood.tolls.shift(); toll(q[1], max(0, q[0] - now), q[2]); }
-    alarm(s, p, live_); if (live_) far(s, p, night, wood, town, busy, storm, soon);
+    alarm(s, p, live_); if (live_ && mood.hush < 0.3) far(s, p, night, wood, town, busy, storm, soon);
+  }
+  /* The man of the lane: the wolf hears his heart from where he stands, faster when he is afraid (o.afraid 0..1, and all of it when he runs, cowers or is held). */
+  function heart(s, p) {
+    const o = s.lane && s.lane.man && !mood.still && wolf(s) && !s.over ? find(s.people, s.lane.man) || find(s.guards, s.lane.man) : null; if (!o || o.hp <= 0 || o.mode === 'gone' || now < mood.his) return; const k = o.held || o.mode === 'flee' || o.mode === 'startle' ? 1 : clamp(o.afraid || 0, 0, 1), d = hypot(o.x - p.x, o.y - p.y);
+    mood.his = now + 1.02 - 0.6 * k; at('beat', 0.34 + 0.26 * k, { x: o.x, y: o.y, z: (o.z || 0) + 50 }, { p: d < 400 ? 3 : 1, reach: 300, walls: false, wet: 0.3, rate: 1.1 + 0.2 * k, true: 1 });
   }
   /* The hurried bell, for as long as the watch rings it. Without a stop at first, then in bursts, further apart and quieter: you know. */
   function alarm(s, p, on) {
@@ -364,8 +380,8 @@
   const two = [null, null];
   function carts(s, p) {
     two[0] = two[1] = null; let a = 1100, b = 1100; for (const c of s.carts || none) { const d = hypot(c.x - p.x, c.y - p.y); if (d < a) { b = a; two[1] = two[0]; a = d; two[0] = c; } else if (d < b) { b = d; two[1] = c; } }
-    for (let i = 0; i < 2; i++) { const c = two[i], d = i ? b : a; if (!c) { if (layers['cart' + i]) layer('cart' + i, '~cart', 0, 0); continue; } const v = abs(c.v || 0), k = 1 / (1 + (d / 210) ** 1.9), side = sin(atan2(c.y - p.y, c.x - p.x) - ear.yaw) * min(1, d / 90); layer('cart' + i, '~cart', min(0.26, 0.2 * k * clamp(v / 80, 0, 1.6)), side * 0.8, clamp(0.75 + v / 260, 0.75, 1.5), clamp(d / 2200, 0, 0.4) + mood.deaf);
-      const q = mood.cart[c.key] || (mood.cart[c.key] = { d: 0, n: 0 }), run = c.loose ? c.loose.v || 0 : 0, u = max(v, run); q.d += u * 0.1; const L = u > 140 ? 46 : 23, h = c.loose && c.loose.x !== undefined ? c.loose : { x: c.x + cos(c.a) * 100, y: c.y + sin(c.a) * 100 }; if (q.d > L) { q.d %= L; q.n++; at('hoof', (u > 140 ? 0.4 : 0.28) * (q.n & 1 ? 1 : 0.75), { x: h.x, y: h.y, z: 0 }, { p: 1, reach: 240 }); if (u > 140) at('hoof', 0.3, { x: h.x, y: h.y, z: 0 }, { p: 1, reach: 240, late: 0.09 }); if (q.n % 11 === 0) at('creak', 0.12, c, { p: 0 }); } }
+    for (let i = 0; i < 2; i++) { const c = two[i], d = i ? b : a; if (!c) { if (layers['cart' + i]) layer('cart' + i, '~cart', 0, 0); continue; } const v = abs(c.v || 0), k = 1 / (1 + (d / 210) ** 1.9), side = sin(atan2(c.y - p.y, c.x - p.x) - ear.yaw) * min(1, d / 90); layer('cart' + i, '~cart', hushed() * min(0.26, 0.2 * k * clamp(v / 80, 0, 1.6)), side * 0.8, clamp(0.75 + v / 260, 0.75, 1.5), clamp(d / 2200, 0, 0.4) + mood.deaf);
+      const q = mood.cart[c.key] || (mood.cart[c.key] = { d: 0, n: 0 }), run = c.loose ? c.loose.v || 0 : 0, u = max(v, run); q.d += u * 0.1; const L = u > 140 ? 46 : 23, h = c.loose && c.loose.x !== undefined ? c.loose : { x: c.x + cos(c.a) * 100, y: c.y + sin(c.a) * 100 }; if (q.d > L) { q.d %= L; q.n++; at('hoof', hushed() * (u > 140 ? 0.4 : 0.28) * (q.n & 1 ? 1 : 0.75), { x: h.x, y: h.y, z: 0 }, { p: 1, reach: 240 }); if (u > 140) at('hoof', hushed() * 0.3, { x: h.x, y: h.y, z: 0 }, { p: 1, reach: 240, late: 0.09 }); if (q.n % 11 === 0) at('creak', hushed() * 0.12, c, { p: 0 }); } }
   }
   /* Now and then something far off: dogs, an owl, a gull, a hammer, a ship's timbers, small birds, a cow. */
   function far(s, p, night, wood, town, busy, storm, soon) {
@@ -380,10 +396,10 @@
   /* Called after every step of the rules with what just happened, and where you are looking. */
   function hear(s, yaw) {
     if (!ac || muted || (!free && ac.state !== 'running')) return; const p = s.player; now = clock(); ear.x = p.x; ear.y = p.y; ear.z = p.z; ear.yaw = yaw || 0; const gap = now - heard; heard = now; if (gap > 0.3) { if (gap > 0.5) hush(); open(true); } // back from a pause: what was cut off stays cut off
-    if (mood.s !== s) { if (!mood.s || s.time < 1) { hush(); fresh(); } mood.s = s; mood.x = p.x; mood.y = p.y; mood.z = p.z; mood.guard = {}; mood.hour = -1; mood.alarm = null; mood.beat = mood.breath = mood.drum = 0; mood.tick = 0; }
+    if (mood.s !== s) { if (!mood.s || s.time < 1) { hush(); fresh(); } mood.s = s; mood.x = p.x; mood.y = p.y; mood.z = p.z; mood.guard = {}; mood.hour = -1; mood.alarm = null; mood.beat = mood.breath = mood.drum = 0; mood.tick = 0; mood.still = mood.his = 0; mood.hush = -1; }
     try {
       for (const f of s.fx) if (f.k === 'chomp') mood.chomp = now; for (const f of s.fx) { const k = ON[f.k]; if (k) try { k(f.x === undefined ? Object.assign({}, f, { x: p.x, y: p.y, z: p.z }) : f, s); } catch (e) { oops(e); } }
-      you(s, p); const n = mood.tick = (mood.tick + 1) % 120; if (n % 6 === 0) { open(); around(s, p); } if (n % 3 === 1 && !s.over) steps(s, p); if (n % 8 === 3 && !s.over) watch(s);
+      you(s, p); if (s.lane) heart(s, p); const n = mood.tick = (mood.tick + 1) % 120; if (n % 6 === 0) { open(); around(s, p); } if (n % 3 === 1 && !s.over) steps(s, p); if (n % 8 === 3 && !s.over) watch(s);
     } catch (e) { oops(e); }
   }
   /* Off means off: all of it at once, and nothing waits behind the door. */

@@ -3,7 +3,8 @@
 (function (root) {
   const WW = (root.WW = root.WW || {}), C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, dist } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, exp } = Math;
   WW.mod = WW.mod || {};
-  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals'], VERSION = 17;
+  /* LANE: what runs while s.lane is set (lane.js). The rest of the town stands still. */
+  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals'], LANE = ['lane', 'body', 'fight', 'moves'], VERSION = 17;
   const emit = (s, k, o) => { s.fx.push(Object.assign({ k }, o)); };
 
   function newGame(seed, opt) {
@@ -26,7 +27,8 @@
     for (const c of s.carts) { c.px = c.x; c.py = c.y; c.pa = c.a; }
     const i = Object.assign({ x: 0, y: 0 }, inp), m = hypot(i.x, i.y); if (m > 1) { i.x /= m; i.y /= m; }
     s.noises = s.noises.filter((n) => (n.t -= DT) > 0); s.said = s.said.filter((n) => (n.t -= DT) > 0); s.stains = s.stains.filter((n) => (n.t -= DT) > 0);
-    for (const k of ORDER) if (WW.mod[k]) WW.mod[k].step(s, i); if (WW.mod.night && WW.mod.night.late) WW.mod.night.late(s, i); const k = s.player.rage ? i : inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what a rage made of it: a key still down when the rage ends is not a new press
+    for (const k of s.lane ? LANE : ORDER) if (WW.mod[k]) { WW.mod[k].step(s, i); if (k === 'lane' && WW.mod.crowd && WW.mod.crowd.parts) WW.mod.crowd.parts(s); } // his carriage is solid where it stands now, and nothing is where no cart is any more
+    if (s.lane) s.tip = null; const last = WW.mod[s.lane ? 'lane' : 'night']; if (last && last.late) last.late(s, i); if (s.lane && s.over && WW.sum) WW.sum(s); /* in the lane only lane.js says what to press */ const k = s.player.rage ? i : inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what a rage made of it: a key still down when the rage ends is not a new press
   }
   /* A sound others may hear. Kinds: step, land, crash, scream, howl, fight, shout. */
   const noise = (s, x, y, r, kind, by) => { s.noises.push({ x, y, r, kind, by, t: 0.1 }); };
