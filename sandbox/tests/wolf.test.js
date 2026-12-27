@@ -1,6 +1,6 @@
 /* The wolf's skeleton: paws that hold, bones that keep their length, and nothing that jumps, whatever the wolf is doing.
  * Half of it plays the real rules (REAL), half the stand-ins of bodies_film.js, which give every movement alone and to the frame. SAY=1 prints the numbers. */
-const test = require('node:test'), assert = require('node:assert'), { WW, RIG, play, fours, grab, blows, meal, whips, drags, resting, REST, SWIPES, man, dead, ACT, REAL, when } = require('./bodies_film.js'), { BONE } = WW.bones;
+const test = require('node:test'), assert = require('node:assert'), { WW, G, RIG, play, fours, grab, blows, meal, whips, drags, resting, REST, SWIPES, man, dead, ACT, REAL, when } = require('./bodies_film.js'), { BONE } = WW.bones;
 const { hypot, sin, cos, abs, max, min, PI } = Math, SUB = 4, E = { x: 1, y: 0 }, R = { x: 1, y: 0, run: true }, S = { x: 0.35, y: 0 }, once = (t, a) => abs(t - a) < 0.005;
 const ring = (v, w) => (t) => ({ x: cos(t * w) * v, y: sin(t * w) * v, run: v === 1 }), corner = (t) => [R, { x: 0, y: 1, run: true }, { x: -1, y: 0, run: true }, { x: 0, y: -1, run: true }][((t / 0.8) | 0) % 4];
 
@@ -14,8 +14,8 @@ function paws(o, from) {
 const GAITS = { walk: () => S, trot: () => E, gallop: () => R, 'walk in a circle': ring(0.35, 1.4), 'trot in a circle': ring(0.6, 2.4), 'gallop in a circle': ring(1, 2.4), 'right angles': corner, 'there and back': (t) => (((t / 0.9) | 0) % 2 ? { x: -1, y: 0, run: true } : R), 'stop and go': (t) => (t % 1.6 < 0.9 ? R : {}) };
 for (const k in GAITS) test(`all fours: paws do not slide, ${k}`, () => { const o = paws({ secs: 8, inp: GAITS[k], after: fours() }, 0.6); assert.ok(o.worst < 2, `${o.worst.toFixed(2)}, ${o.why}`); for (const l of o.land) assert.ok(l.length > 2, 'every paw steps'); });
 
-/* When a paw comes down, as a part of the stride of the left hind paw. */
-function beat(inp) { const { land } = paws({ secs: 5, inp, after: fours() }, 1.5), a = land[0], L = (a[a.length - 1] - a[0]) / (a.length - 1), t0 = a[1]; return land.map((l) => { const t = l.find((x) => x >= t0 - 1e-6); return ((t - t0) / L) % 1; }); }
+/* When a paw comes down, as a part of the stride of the left hind paw. The first of each is left out: that paw may have been down already when the watching began. */
+function beat(inp) { const land = paws({ secs: 8, inp, after: fours() }, 1.5).land.map((l) => l.slice(1)), a = land[0], L = (a[a.length - 1] - a[0]) / (a.length - 1), t0 = a[1]; return land.map((l) => { const t = l.find((x) => x >= t0 - 1e-6); return ((t - t0) / L) % 1; }); }
 const apart = (a, b) => { const d = abs(a - b) % 1; return min(d, 1 - d); };
 test('the walk has four beats', () => { const b = beat(GAITS.walk); for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) assert.ok(apart(b[i], b[j]) > 0.12, `paws ${j} and ${i}: ${b.map((v) => v.toFixed(2))}`); });
 test('the trot goes in diagonal pairs', () => { const b = beat(GAITS.trot); assert.ok(apart(b[0], b[3]) < 0.12 && apart(b[1], b[2]) < 0.12 && apart(b[0], b[1]) > 0.35, `${b.map((v) => v.toFixed(2))}`); });
@@ -161,3 +161,29 @@ test('the shake throws the head from side to side', () => { let a = 0, b = 0, n 
 test('every blow has a movement of its own', () => {
   const at = {}; for (const k in ACT) { const n = k === 'claw2' ? 2 : 0, name = k === 'claw2' ? 'claw' : k, q = [], end = ACT[k][2] > 1.2 && k !== 'uproot' ? 0.4 : ACT[k][2]; let j = 1; play(blows([[name, n]]), (t, p) => { if (!p.attack || j > 5 || p.attack.t < (end * j) / 6) return; j++; const H = RIG.H; for (const J of RIG.J) for (let i = 3; i < 12; i++) q.push(J[i] - H[i % 3]); for (let i = 0; i < 3; i++) q.push(RIG.D[i] - H[i]); }); assert.ok(q.length === 195, k); at[k] = q; }
   const l = Object.keys(at); for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) { const d = max(...at[l[i]].map((v, n) => abs(v - at[l[j]][n]))); assert.ok(d > 15, `${l[j]} and ${l[i]}: ${d.toFixed(1)}`); } });
+
+// ---- Weight, and the slide round a corner ----------------------------------------------
+const drift = (a, wet, o) => ({ secs: 3, start(s) { s.night = Object.assign(s.night || {}, { weather: { wet: wet || 0 } }); }, inp: (t) => (t < 1.5 ? R : { x: cos(a), y: sin(a), run: true }), ...o });
+for (const [k, a, wet] of [['right back, dry', 3, 0], ['right back, wet', 3, 1], ['round a corner to the right', PI / 2, 0], ['round a corner to the left, wet', -PI / 2, 1]]) test(`a slide ${k}: nothing jumps, whenever it comes`, () => { for (let i = 0; i < 8; i++) { RIG.ph = i / 8; const o = whole(drift(a, wet)); assert.ok(o.jump < JUMP, `jump ${o.jump.toFixed(2)}, ${o.when}, begun at ${i}/8`); assert.ok(o.lurch < LURCH, `the whole body jumps ${o.lurch.toFixed(2)}, ${o.at}, begun at ${i}/8`); assert.ok(o.long < LIMIT, `stretched ${o.long.toFixed(2)}, ${o.bone}`); } });
+test('a run that meets a wall: no paw flips over, whenever it comes', () => { for (let i = 0; i < 24; i++) { RIG.ph = i / 24; const o = whole({ ...REAL.wall(), secs: 1.2 }); assert.ok(o.jump < JUMP, `jump ${o.jump.toFixed(2)}, ${o.when}, begun at ${i}/24`); } });
+/* How often each paw comes down in a second, and how high it is lifted, while is(p) says so. */
+function steps(o, is) { const n = [0, 0, 0, 0], up = [0, 0, 0, 0], down = [1, 1, 1, 1]; let secs = 0; play(o, (t, p) => { if (!is(p, t)) return; secs += 1 / 60; RIG.J.forEach((J, i) => { const h = J[10]; up[i] = max(up[i], h); if (h > 3) down[i] = 0; else if (h < 1.5 && !down[i]) { down[i] = 1; n[i]++; } }); }); return { rate: n.map((v) => v / secs), up, secs }; }
+test('in a slide all four paws scrabble, much faster than in the gallop, the front paws as high as the hind ones', () => {
+  const run = steps({ secs: 4, inp: () => R }, (p, t) => t > 1.5), slide = steps(drift(3, 1), (p) => p.glide > 0.08), say = `gallop ${run.rate.map((v) => v.toFixed(1))}, slide ${slide.rate.map((v) => v.toFixed(1))}, up ${slide.up.map((v) => v.toFixed(1))}`;
+  assert.ok(slide.secs > 0.7, `${slide.secs}`); for (let i = 0; i < 4; i++) { assert.ok(slide.rate[i] > min(...run.rate) * 1.7, say); assert.ok(slide.up[i] > 5, say); } assert.ok(min(slide.up[2], slide.up[3]) >= max(slide.up[0], slide.up[1]) * 0.9, say);
+});
+for (const side of [1, -1]) test(`in a slide to the ${side > 0 ? 'right' : 'left'} his head is where he wants to go and his hindquarters swing out`, () => {
+  let n = 0; play(drift((side * PI) / 2), (t, p) => { if (!(p.glide > 0.2 && p.glide < 0.5)) return; n++; const way = Math.atan2(p.vy, p.vx), out = (-sin(way) * (RIG.H[0] - p.x) + cos(way) * (RIG.H[2] - p.y)) * side; assert.ok(out < -8, `hips ${out.toFixed(1)} at ${t.toFixed(2)}`); const h = wrap(bearing(RIG.D) - p.heading) * side, c = wrap(bearing(RIG.C) - way) * side; assert.ok(h > 0.3, `head ${h.toFixed(2)} past his shoulders`); assert.ok(c > 0.4, `shoulders ${c.toFixed(2)}`); }); assert.ok(n > 10, `${n}`);
+});
+test('when the paws grip a jolt goes through him', () => { let at = 0, was = 0, deep = 0; play(drift(PI / 2), (t, p) => { if (was && !p.glide && !at) at = t; was = p.glide; if (at && t < at + 0.2) deep = min(deep, RIG.dip); }); assert.ok(at > 0 && deep < -1.5 && deep > -8, `${at} ${deep.toFixed(2)}`); });
+/* The first second after t0 at which something in the picture is so much off what it was at t0. */
+const sign = (o, t0, of, much) => { let was = null, at = 9; play(o, (t, p) => { if (t < t0 - 1e-6) return; const v = of(p); if (was === null) was = v; else if (at === 9 && abs(v - was) > much) at = t - t0; }); return at; };
+test('he answers at once: something is to be seen within a tenth of a second', () => {
+  const hip = () => RIG.H[1], still = { secs: 2 }, go = sign({ ...still, inp: (t) => (t < 1 ? {} : R) }, 1, hip, 2), trot = sign({ ...still, inp: (t) => (t < 1 ? {} : E) }, 1, hip, 2), stop = sign({ secs: 2.2, inp: (t) => (t < 1.5 ? R : {}) }, 1.5, hip, 4), turn = sign({ secs: 2.2, inp: (t) => (t < 1.5 ? E : { x: 0, y: 1 }) }, 1.5, () => bearing(RIG.D), 0.2), slide = sign(drift(3), 1.5, () => bearing(RIG.D), 0.2);
+  for (const [k, v] of Object.entries({ go, trot, stop, turn, slide })) assert.ok(v <= 0.101, `${k}: ${v.toFixed(3)} s`);
+});
+test('he sinks onto his haunches before he goes, and back into a stop', () => { let high = 0, gone = 999, x0 = 0; play({ secs: 1.4, inp: (t) => (t < 1 ? {} : R) }, (t, p) => { if (t < 1) { high = RIG.H[1]; x0 = p.x; } else if (gone === 999 && RIG.H[1] < high - 10) gone = p.x - x0; }); assert.ok(gone < 22, `a quarter of a metre down after he has gone ${gone.toFixed(1)}`); let back = 0; play({ secs: 2, inp: (t) => (t < 1.5 ? E : {}) }, (t) => { if (t > 1.5) back = max(back, RIG.C[1] - RIG.H[1]); }); assert.ok(back > 3, `${back.toFixed(1)}`); });
+test('where the paws slide they leave scratches: none in a gallop, short ones in a slide, never many, and they go again', () => {
+  let run = 0, most = 0, last = 0, far = 0; play({ secs: 9, inp: (t) => (t < 1.5 ? R : t < 2.6 ? { x: cos(3), y: sin(3), run: true } : { x: -0.4, y: 0 }) }, (t) => { const n = G.tris.length; if (t < 1.5) run = max(run, n); most = max(most, n); last = n; for (const [a, b, c] of G.tris) far = max(far, hypot(a[0] - c[0], a[2] - c[2]), hypot(a[0] - b[0], a[2] - b[2])); });
+  assert.strictEqual(run, 0); assert.ok(most >= 24 && most <= 160, `${most} triangles`); assert.ok(far < 45, `${far.toFixed(0)} long`); assert.strictEqual(last, 0);
+});

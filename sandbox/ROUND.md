@@ -9,6 +9,7 @@ The PC joins everything on `claude/feel`, tests it on a graphics card and update
 - Every file has one owner. Need a change in somebody else's file: write down the file, the line and the exact change, and hand it in with your report.
 - Push every finished piece by itself, as soon as its tests pass. Do not save up a whole round.
 - Merge `claude/feel` into your branch before each push, and run all tests after the merge.
+- Read this file again from `origin/claude/feel` before you start each new piece. It changes while you work, and nobody can send you a message.
 - Commit messages are plain, with no co-author lines and no session links. The repository is public: no private names, paths or addresses in it.
 - Never loosen a test to make it pass. If a rule has changed on purpose, change the test to the new rule and say so.
 - Take things out for real. No dead code behind a switch.
@@ -21,15 +22,18 @@ The player found it arcade-like, too quick, and killing too easy: a feeding fren
 It becomes a dark, grounded story. A poor farmer from a village outside the walls is cursed, and looks for his child in a town that belongs to a few hidden lords.
 He does not grow any more. He gets stronger, hairier and more like a wolf, but he always fits through the same doors, because he will go into houses.
 People have names, homes and families. Whoever he kills stays dead, lies where he fell, is found, and is missed.
-The full story comes in its own document. Nothing below depends on its details.
+The people, the lords, the tone and the care rules are in `docs/WORLD.md`. Read it before you write a single word that somebody says.
+The first scene that has to hurt is in `sandbox/LANE.md`.
 
 ## Owners
 
 | Who | Files |
 |---|---|
-| PC | `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `js/moves.js`, `js/beast.js`, `js/wolf.js`, `js/figures.js`, `js/mood.js`, `js/gfx.js`, `js/voices.js`, `tools/voices/` and their tests (`body`, `moves`, `chomp`, `hides`, `ledges`, `bodies`, `wolf`, `figures`, `gfx`) |
+| PC | `js/lane.js` (new), `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `js/moves.js`, `js/beast.js`, `js/wolf.js`, `js/figures.js`, `js/mood.js`, `js/gfx.js`, `js/voices.js`, `tools/voices/` and their tests (`body`, `moves`, `chomp`, `hides`, `ledges`, `bodies`, `wolf`, `figures`, `gfx`) |
 | Thread a | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, `js/view.js`, `js/main.js`, `index.html`, `js/audio.js` and their tests (`guards`, `boss`, `fight`, `night`, `play`, `senses`, `screen`) |
-| Thread b | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js` and their tests (`city`, `geo`, `crowd`, `wood`) |
+| Thread b, places | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/wood.js`, `js/draw_wood.js` and their tests (`city`, `geo`, `wood`). Until the rooms are pushed also `js/crowd.js` |
+| Thread c, people (`claude/people`) | `js/names.js` and `js/talks.js` (new), `js/animals.js` and their tests. `js/crowd.js` and its test from the moment thread b's rooms are on `claude/world` |
+| Thread d, film (`claude/film`) | `film/` (new), nothing in `sandbox/` |
 
 `figures.js` is the PC's this round, because bodies in the jaws, dragged and eaten belong together with the wolf's movements.
 Numbers in `config.js` that only your files read: say which value you want, or keep them in your own file.
@@ -78,16 +82,41 @@ In this order, each pushed by itself:
    A scream is heard and answered by guards who really walk there from somewhere. Nobody appears out of nowhere.
    What a street has seen it does not forget after a minute: it stays warned until dawn, with more light, fewer people and men in pairs.
    The PC makes the wolf slower to start, to turn and to strike at the same time. Do the rules first and the last fine tuning once that is on `claude/feel`.
-4. **The words of a talk** on the screen, once thread b has pushed `s.talk`.
+4. **The words of a talk** on the screen, once thread c has pushed `s.talk`.
+5. **Perkin's lane:** what `LANE.md` lists under "What thread a hands in". Do it right after piece 2 and 3 are pushed, before the words of the crowd's talks. Build against the names in that list, the PC pushes `js/lane.js` itself.
+6. **From the PC, with the heavier movement** (`claude/feel` from 91b9644 on), at your next push:
+   - The numbers have shifted. Losing control without help is survived in 28 of 90 games now, it was 57. Bring that back to about where it was, by the rage itself and not by a faster wolf. The hunter against a clumsy player fell from 25 to 8 of 100.
+   - The slide has new events: `skid {x, y, z, v, wet, slip}` while he slides and `grip {x, y, z, v, wet}` when the paws hold again, `v` and `wet` from 0 to 1. Suggested, not tried in the game:
+     - `view.js`, the shake table: `grip: 1.5` beside `whip: 3`.
+     - `view.js`, in place of `else if (f.k === 'skid') dust(2, 40);`: dust by `v`, less of it and grey-blue spray when `wet` is over 0.3, and on `grip` one short burst.
+     - `audio.js`: `skid` louder and higher with `v` and duller with `wet`, with claws on stone about every 0.09 s; `grip` one claw and one dull thump.
+   - `moves.js` and `animals.js` no longer call `WW.points`, and their tests no longer ask for points. The empty function, its test line and `CONFIG.points` can go.
 
 ## Thread b
 In this order, each pushed by itself:
 1. **The village outside the walls.** Eight to twelve poor cottages with a well, a small chapel, pens, strips of field and the lord's mill, and a road to the west gate. Low, crooked, thatched, dark, and clearly poorer than anything inside the walls. One cottage is his home. New: `spots.village` and `spots.home`, and by day the man starts there.
    The picture budget stays: under 700,000 triangles and 50 MB. The town is close to it now, so save somewhere else first and say where.
 2. **Rooms.** First his home and one tavern that people really use, with a hearth, tables, benches and a back door. The tavern stands in the village, on the west road: no curfew watch goes there, so people sit in it and talk at night as well. By the rules above. A test walks the wolf and the man in through every door, round the room and out again.
-3. **Names, homes and families** for everybody. Whoever is dead does not come back, is missing from his door and his trade, and his people look for him by name.
-4. **Talking**, as above, by day and by night: two to four lines from what that person knows and has seen, in plain natural speech. Someone who is afraid does not want to talk. Someone who saw him change runs.
-5. **What happens to the dead.** Somebody finds a body, screams, people gather, a sheet is laid over it, two men carry it off. A body that was eaten from is worse than one that was not, and they say so.
+3. **Two more rooms.** Osbert's upper room in the steward's house (a window one can get in by, a table, the lord's halves of the debt sticks on pegs) and the cold kitchen in the yard behind it (spits, barrels of salt, a nail with a belt). By the same rules. New: `spots.steward` and `spots.kitchen`.
+4. **Lantern Alley as a place.** Perkin's step, his shutter and a bench by his door, and room for the closed carriage at the far end, at the coordinates in `LANE.md`. The way over the low north roofs stays open. New: `spots.perkin`.
+5. **After the owner has said yes to the new look:** houses, streets and windows in it, one quarter after the other. Not before.
+
+Once your rooms are pushed, `js/crowd.js` and its test go to thread c. Hand it over with a clean test run, and write in `BUILD.md` what is open in it.
+Names, talking and what happens to the dead are thread c's now.
+
+## Thread c
+Work on the branch `claude/people`, made from `claude/feel`. In this order, each pushed by itself:
+1. **Names, homes and families**, in the new file `js/names.js`: for a seed it gives everybody a name, a home and kin, by the names above. True English and Norman names of the 1200s, no name twice in one night. It is a file of its own with its own test, so you need nobody for it. Joining it to `crowd.js` comes with piece 3.
+2. **What people say**, in the new file `js/talks.js`: who says what, by trade, place, time of day, what he has seen and what the night before did to him. Two to four short lines a talk, at least 40 different talks, none twice in one night. It also gives the lines of `docs/WORLD.md` their place: "He's in service. He's well placed." from three different mouths, the carter's wax, the wife whose husband has paid. The rules for debt and care there are strict.
+3. **`crowd.js`**, once thread b's rooms are on `claude/world`: merge that branch, take the file over, and join in names and talks. As a man, E talks, by day and by night, also in the tavern (`s.talk` as above). Someone who is afraid does not want to talk. Someone who saw him change runs. Whoever is dead does not come back, is missing from his door and his trade, and his people ask for him by name.
+4. **What happens to the dead.** Somebody finds a body, screams, people gather, a sheet is laid over it, two men carry it off. A body that was eaten from is worse than one that was not, and they say so. A man who was hidden well is missing, not murdered.
+5. **What a street has seen.** After an attack fewer people are out until dawn, and those who are walk in twos and look round.
+
+## Thread d
+Work on the branch `claude/film`, made from `claude/feel`. All of it is in `docs/FILM.md`.
+1. The folder `film/` with Remotion, the outlines, the light and the sound list. First only shots 5 and 9, 18 seconds. Push the code and one small finished file of them (under 6 MB) in `film/out/`.
+2. Then stop. The owner looks at them. Nothing else before his yes.
+If the machine cannot get the browser that Remotion needs, say so in the first lines of your report instead of building around it.
 
 ## PC
 1. Nobody grows any more: one height, and strength that shows in fur, shoulders, scars and eyes.
@@ -95,3 +124,5 @@ In this order, each pushed by itself:
 3. Round a corner at a run his hind legs go out, he glides, his paws scrabble for a hold, and then they catch. Worse on wet stone.
 4. Head and prey: slow heavy throws of the head, each a little different, and a limp body that follows the jaws late and drags on the ground. A meal in pulls. A body that shows what was done to it, under torn cloth.
 5. The camera and the light in rooms, once the first room is there.
+6. Perkin's lane, `js/lane.js`, by `LANE.md`.
+7. A preview of the new look, on a page of its own. The game's look changes only after the owner's yes.
