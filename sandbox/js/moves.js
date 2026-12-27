@@ -1,12 +1,12 @@
 /* What the player does to others: choosing a move, carrying it through, charging, combos, holding, throwing, and the hint of what to press.
- * Harm itself is WW.hurt in fight.js. p.attack is { k, n, t, wind, over, end, hit, id }; the names are listed in BUILD.md and the skeleton follows them.
+ * Harm itself is WW.hurt in fight.js. p.attack is { k, n, v, t, wind, over, end, hit, id }; the names are listed in BUILD.md and the skeleton follows them.
  * s.mark is the id of whoever a blow would go to now, and s.tip {key, text, act} is the one obvious thing to press, or null. */
 (function (root) {
-  const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { wrap, clamp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, sign, sqrt, PI } = Math, F = C.fight, G = C.jump.gravity, { emit, noise } = WW.sim, { all, up, byId, guardHot, blind, helpless, food, fallen, bite } = WW.fight, live = [];
+  const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { wrap, clamp, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, sign, sqrt, PI } = Math, F = C.fight, G = C.jump.gravity, { emit, noise } = WW.sim, { all, up, byId, guardHot, blind, helpless, food, fallen, bite } = WW.fight, live = [];
   /* Every attack. Seconds: it lands between wind and over and is done at end. reach is past the wolf's own body (times its size), arc is each side of the nose.
    * hits: how many it can hurt. down: knocks off the feet. heavy: breaks a block. body: how it carries the wolf. cost: fury a finisher spends. */
   const move = (wind, over, end, dmg, reach, arc, hits, down, heavy, body, more) => Object.assign({ wind, over, end, dmg, reach, arc, hits, down, heavy, body }, more);
-  const claw = (n) => move(F.wind, F.wind + F.hit, +(F.wind + F.hit + F.rest[n]).toFixed(2), F.claw[n], F.reach, F.arc, n === 2 ? 3 : 1, n === 2, false, 'a quick step up to him');
+  const claw = (n) => move(F.wind, F.wind + F.hit, +(F.wind + F.hit + F.rest[n]).toFixed(2), F.claw[n], F.reach, F.arc, n === 2 ? 3 : 1, n === 2, false, 'a step up to him, and on where he is pushed');
   const MOVES = (WW.MOVES = {
     claw: Object.assign(claw(0), { both: claw(2), rake: { dmg: 30, arc: 1.6 }, fury: 15 }), // n 2 is both paws; rake is the swipe out of a side hop
     bite: move(0.18, 0.3, 0.6, F.heavy, F.reach, 1.1, 1, true, true, 'a step in with the jaws', { fury: 10 }),
@@ -29,7 +29,9 @@
     drop: 90, kill: 999, leap: 80,     // falling on somebody from this high kills; from a high leap it hurts this much
     grab: 34, throwV: 540, throwUp: 250, // reach of a grab, and how hard a man is thrown
     hold: 3.2,                         // a guard tears himself loose after this long
-    full: 1.3, levels: [0.25, 0.6, 1], creep: 55, cost: 22, // charging: seconds to full, where the three levels are, how fast he creeps, stamina a second
+    full: 1.3, levels: [0.25, 0.6, 1], creep: 120, slow: 1900, cost: 22, brew: 0.15, // charging: seconds to full, where the three levels are, how fast he walks (body.js adds a little), how hard he slows to it, stamina a second, and how long the button is down after a claw before it begins
+    pace: 0.6, dash: 0.62, gain: 14000, turn: 16, // clawing on the move: this share of his walk or trot, this share of his sprint when he came sprinting, how quickly a blow may change his speed, and how quickly it turns him
+    fresh: 0.35,                       // a press at a sprint leaps when the last blow is this long ago; before that it claws on the run
     hard: 8,                           // losing this much at once ends a charge or a chomp
     chomp: 1.2, snack: 0.7, weak: 0.3, // a chomp on a person and on an animal, and how little health counts as nearly dead
     chain: 0.7, aside: 0.55, again: 0.35, // a combo stays open; a finisher after a side hop; a lunge back in after a hop back
@@ -68,7 +70,7 @@
     learn(s, inp, lost);
     if (s.frame % 3 === 0) teach(s, inp); if (p.state === 'dodge' && p.t === 0) { dodged(s, p); p.buffer = inp.attack || inp.heavy ? 0.28 : 0; }
     if (!p.ground) p.top = max(p.top || p.z, p.z); else { if (p.form === 'wolf' && !p.attack) landed(s, p); p.top = p.z; }
-    act(s, inp, press, lost);
+    p.idle = p.attack ? 0 : p.idle + DT; act(s, inp, press, lost);
     p.rear = p.attack && (p.attack.k === 'slam' || p.attack.k === 'uproot' || p.attack.k === 'shred') || p.level > 1 ? 1 : 0; meter(s, p);
   }
   function act(s, inp, press, lost) {
@@ -76,7 +78,8 @@
     if (p.attack && p.attack.chomp) { if (lost >= N.hard || p.stun > 0 || p.form !== 'wolf' || p.state === 'change') { unjaw(s); p.attack = null; } else chomping(s, inp); return; }
     if (p.hold) { carry(s, inp, press); return; } if (p.eat) { stopCharge(p); return; }
     if (p.charging && charge(s, inp, lost)) return;
-    if (p.attack) { attacking(s, inp); return; }
+    if (p.attack) { attacking(s, inp); if (p.attack || !(p.buffer > 0)) return; } // a press during a blow becomes the next one the moment it ends
+    if (p.brew > 0) brewing(p, inp);
     if (p.form !== 'wolf' || p.stun > 0) { p.buffer = 0; return; }
     if (inp.use && p.ground && !p.rage && p.state === 'free') { const f = food(s) || fallen(s); if (f && (press || hypot(inp.x, inp.y) < 0.5)) { bite(s, f); return; } if (press) { const o = prey(s); if (o) { take(s, o); return; } } }
     if (p.jumped > 0 && p.combo >= 2 && p.ground && has(p, 'uproot') && finisher(s, 'uproot')) return;
@@ -109,7 +112,8 @@
 
   // ---- Starting a blow -----------------------------------------------------------
   function start(s, k, o) {
-    const p = s.player, M = k === 'claw' && o.n === 2 ? MOVES.claw.both : MOVES[k], a = (p.attack = Object.assign({ k, n: 0, t: 0, wind: M.wind, over: M.over, end: M.end, hit: false, id: 0 }, o));
+    const p = s.player, M = k === 'claw' && o.n === 2 ? MOVES.claw.both : MOVES[k], a = (p.attack = Object.assign({ k, n: 0, v: 0, t: 0, wind: M.wind, over: M.over, end: M.end, hit: false, id: 0 }, o)); p.idle = 0; p.brew = 0;
+    if (k === 'claw') { p.swipe = (p.swipe + 1) % 4; a.v = p.swipe; a.dash = p.sprint; } // another swipe every time, hit or miss
     emit(s, 'swing', { kind: k, n: a.n, id: a.id, x: p.x, y: p.y, z: p.z + 40 }); return a;
   }
   /* Off the ground: up this fast, and no further along than speed. */
@@ -124,15 +128,15 @@
     if (air) { face(); pounce(s, t && p.z - (t.z || 0) > 60 ? 'drop' : 'pounce', t); return; }
     if (hop) {
       const side = abs(hop.side) >= 0.5 && abs(hop.side) >= abs(hop.ahead);
-      if (!wantBite && side) { face(); start(s, 'claw', { n: hop.side > 0 ? 1 : 0, id, held: false, hop: 'side' }); return; }
+      if (!wantBite && side) { start(s, 'claw', { n: hop.side > 0 ? 1 : 0, id, aim, held: false, hop: 'side' }); return; }
       if (!wantBite && hop.ahead < -0.5) { p.lungeT = 0; lunge(s, t, aim); return; }
       face(); start(s, 'bite', { id, hop: 'ahead' }); return;
     }
     if (wantBite) { face(); start(s, 'bite', { id }); return; }
     if (p.lungeT > 0) { p.lungeT = 0; lunge(s, target(s, MOVES.lunge.look, aim, 1.1), aim); return; }
-    if ((p.speed > 300 || p.sprint > 0.6) && (!t || d > 70)) { face(); pounce(s, 'pounce', t); return; }
+    if ((p.speed > 300 || p.sprint > 0.6) && p.idle > N.fresh && (!t || d > 70)) { face(); pounce(s, 'pounce', t); return; }
     const b = behind(s, m, aim); if (b) { start(s, 'back', { id: b.id, to: atan2(b.y - p.y, b.x - p.x) }); emit(s, 'back', { id: b.id, x: p.x, y: p.y, z: p.z + 40 }); return; }
-    face(); const n = min(2, p.combo); start(s, 'claw', { n, id, held: !!inp.claw, third: n === 2 });
+    const n = min(2, p.combo); start(s, 'claw', { n, id, aim, held: !!inp.claw, third: n === 2 });
   }
   /* Somebody close at his back, and nobody in front. */
   function behind(s, pushing, aim) {
@@ -153,7 +157,9 @@
 
   // ---- The charged attack ----------------------------------------------------------
   function stopCharge(p) { p.charging = 0; p.power = 0; p.level = 0; }
-  /* The button was still down when the claw ended. Creeping while it builds; letting go springs. */
+  /* The button is still down after a claw: a moment later the charge begins, and until then he is free to go where he likes. */
+  function brewing(p, inp) { if (!inp.claw || inp.heavy || p.state !== 'free' || !p.ground || p.rage || p.form !== 'wolf' || p.stun > 0) p.brew = 0; else if ((p.brew -= DT) <= 0) { p.brew = 0; p.charging = DT; p.power = 0; p.level = 0; } }
+  /* Walking while it builds; letting go springs. */
   function charge(s, inp, lost) {
     const p = s.player;
     if (lost >= N.hard || p.stun > 0 || p.form !== 'wolf' || p.rage || p.state !== 'free' || !p.ground || inp.heavy) { stopCharge(p); return false; }
@@ -166,7 +172,7 @@
     }
     if (p.stamina > 0) { p.charging += DT; WW.mod.body.spend(p, N.cost * DT); }
     p.power = min(1, p.charging / N.full); const level = N.levels.filter((v) => p.power >= v).length; if (level > p.level) { p.level = level; emit(s, 'level', { n: level, x: p.x, y: p.y, z: p.z + 50 }); }
-    p.speed = min(p.speed, N.creep); p.vx = cos(p.heading) * p.speed; p.vy = sin(p.heading) * p.speed; return true;
+    const v = p.speed > N.creep ? max(N.creep, p.speed - N.slow * DT) : p.speed, k = p.speed ? v / p.speed : 1; p.speed = v; p.vx *= k; p.vy *= k; p.sprint = max(0, p.sprint - 6 * DT); return true; // slows down to a walk, and body.js keeps the way he goes
   }
 
   // ---- Carrying a blow through ---------------------------------------------------
@@ -175,13 +181,27 @@
   /* body.js moves the wolf and stops it at walls: all that is set here is the speed. */
   const along = (p, v) => { p.vx = cos(p.heading) * v; p.vy = sin(p.heading) * v; };
   const gapTo = (p, t) => hypot(t.x - p.x, t.y - p.y) - t.r - p.r;
+  /* The same, but never at a jump. */
+  const ease = (p, x, y) => { const dx = x - p.vx, dy = y - p.vy, k = min(1, (N.gain * DT) / (hypot(dx, dy) || 1)); p.vx += dx * k; p.vy += dy * k; p.speed = hypot(p.vx, p.vy); };
+  const veer = (p, to) => { p.heading = wrap(p.heading + clamp(wrap(to - p.heading), -N.turn * DT, N.turn * DT)); };
+  /* A claw does not stop him. He steps up to whoever it is meant for, and before and after that goes on where he is pushed: at a good part of his trot, and faster when he came sprinting. */
+  function onward(p, a, t, inp) {
+    const m = min(1, hypot(inp.x, inp.y)), push = m > 0.2, go = atan2(inp.y, inp.x), d = t ? gapTo(p, t) : 99, to = t ? atan2(t.y - p.y, t.x - p.x) : 0, W = C.wolf, up = t && t.mode !== 'down', meant = t && !a.hit, after = meant || t && (!push || abs(wrap(go - to)) < 1.2); p.strafe = 0;
+    if (push && inp.run && !p.tired) { p.sprint = a.dash = min(1, a.dash + 2 * DT); WW.mod.body.spend(p, C.stamina.run * DT); } else a.dash = p.sprint;
+    if (!p.ground) return; if (meant ? d > -t.r : up && d < 60) p.heading = meant && a.t < a.wind ? wrap(p.heading + clamp(wrap(to - p.heading), -40 * DT, 40 * DT)) : to; // his face to whoever stands there
+    if (after && a.t < a.over && d > 8) { const v = min(620, (d - 6) / 0.09); ease(p, cos(to) * v, sin(to) * v); return; }
+    if (!push) { if (!t) veer(p, a.aim); const v = !t && a.t < a.over ? 150 : 0; ease(p, cos(p.heading) * v, sin(p.heading) * v); return; }
+    const v = m * sqrt(scale(p)) * lerp(N.pace * lerp(W.walk, W.trot, p.low), N.dash * W.run, p.sprint); if (!up || d >= 60) { veer(p, go); const k = v * max(0.25, cos(wrap(go - p.heading))); ease(p, cos(p.heading) * k, sin(p.heading) * k); return; } // his paws go where his body points
+    let x = cos(go) * v, y = sin(go) * v; const into = x * cos(to) + y * sin(to); if (d < 8 && into > 0) { x -= cos(to) * into; y -= sin(to) * into; } ease(p, x, y); p.strafe = v ? (y * cos(p.heading) - x * sin(p.heading)) / v : 0; // round him, or back from him, with sidesteps
+  }
   function close(p, t, hit, speed, secs, idle) { const d = t ? gapTo(p, t) : 99; if (t && !hit && d > -t.r) p.heading = atan2(t.y - p.y, t.x - p.x); along(p, t ? (d > 8 ? min(speed, (d - 6) / secs) : 0) : idle); }
   function attacking(s, inp) {
     const p = s.player, a = p.attack, M = a.k === 'claw' && a.n === 2 ? MOVES.claw.both : MOVES[a.k], t = byId(s, a.id), T = t && t.hp > 0 ? t : null, air = a.k === 'pounce' || a.k === 'drop'; a.t += DT;
     const live = a.t >= a.wind && a.t <= a.over + 1e-9, once = live && !a.hit;
     if (a.held && !inp.claw) a.held = false;
     switch (a.k) {
-      case 'claw': case 'bite': close(p, T, a.hit, a.k === 'claw' ? 620 : 600, a.k === 'claw' ? 0.09 : 0.14, a.t < a.over ? 150 : 0); if (a.t >= a.over) along(p, 0); if (once) blow(s, p, a, M, T); break;
+      case 'claw': onward(p, a, T, inp); if (once) blow(s, p, a, M, T); break;
+      case 'bite': close(p, T, a.hit, 600, 0.14, a.t < a.over ? 150 : 0); if (a.t >= a.over) along(p, 0); if (once) blow(s, p, a, M, T); break;
       case 'lunge': close(p, T, a.hit, M.speed, DT, M.speed * 0.9); if (a.hit || a.t >= a.over) along(p, 0); if (once) blow(s, p, a, M, T); break;
       case 'pounce': case 'drop': if (!p.ground && !a.hit && T && a.t < 1.2) steer(p, T); if (once) blow(s, p, a, M, T); break;
       case 'spin': if (live) for (const o of reached(s, p, M, p.heading)) if (!a.got.includes(o.id) && a.got.length < M.hits) { a.got.push(o.id); a.hit = true; harm(s, o, M.dmg * harder(p), { down: true, heavy: true }, M.fury); } if (p.ground) along(p, 0); break;
@@ -234,12 +254,12 @@
     if (a.t < M.at) return; a.slammed = 1; p.vz = min(p.vz, -320); if (d > t.r + p.r + M.reach * scale(p)) return; if (t.air) t.air.vz = -720; harm(s, t, M.slam * harder(p), { down: true, heavy: true, fall: true }); t.kx = t.ky = 0; emit(s, 'slam', { x: t.x, y: t.y, z: t.z || 0, id: t.id }); noise(s, t.x, t.y, 420, 'crash', 'player');
   }
   function finish(s, p, a, inp) {
-    p.attack = null; p.speed = min(p.speed, 200);
+    p.attack = null; if (a.k !== 'claw' && (a.k !== 'pounce' || a.hit)) p.speed = min(p.speed, 200); // a leap at nobody runs on
     if (p.combo && (a.k === 'claw' && a.hit || a.k === 'lunge' && p.combo >= 2)) p.comboT = N.chain; // the chain waits from the end of the blow; lunging back in keeps it open
     if (a.k !== 'claw') return;
     if (!a.held || !inp.claw || p.rage || !p.ground || p.state !== 'free') return;
     if (a.third && has(p, 'shred') && finisher(s, 'shred')) return;
-    p.charging = DT; p.power = 0; p.level = 0;
+    p.brew = N.brew;
   }
   /* Coming down on somebody without meaning to still knocks him flat. */
   function landed(s, p) { if (!s.fx.some((f) => f.k === 'land' && f.v > 330)) return; for (const o of WW.around(s, p.x, p.y, p.r, (q) => (q.group === 'guard' || q.group === 'person') && abs((q.z || 0) - p.z) < 60)) WW.hurt(s, o, 18, { down: true, heavy: true }); }
@@ -311,7 +331,7 @@
     if (t && hypot(t.x - p.x, t.y - p.y) < 130 && t.group !== 'animal') s.tip = t.group === 'guard' && (t.open > 0 || helpless(t)) ? TIP.finish : (t.wear > 0 && t.block > 0) || (t.kind === 'captain' && guardHot(t)) ? TIP.breaks : TIP.claw;
   }
   function init(s) {
-    const p = s.player, fields = { attack: null, hold: null, buffer: 0, combo: 0, comboT: 0, fury: 0, next: null, known: ['shred'], power: 0, level: 0, charging: 0, aside: 0, lungeT: 0, jumped: 0, way: 1, last: 0, jaws: 0, rear: 0, sprint: 0, hop: null };
+    const p = s.player, fields = { attack: null, hold: null, buffer: 0, combo: 0, comboT: 0, fury: 0, next: null, known: ['shred'], power: 0, level: 0, charging: 0, aside: 0, lungeT: 0, jumped: 0, way: 1, last: 0, jaws: 0, rear: 0, sprint: 0, hop: null, swipe: 3, brew: 0, idle: 9 };
     for (const k in fields) if (p[k] === undefined) p[k] = fields[k]; p.hpWas = p.hp;
   }
   WW.moves = { release }; WW.mod.moves = { init, step };
