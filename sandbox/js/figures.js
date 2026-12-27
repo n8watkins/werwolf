@@ -233,10 +233,10 @@
       let d = m.doll; const p = s.player, alive = o.hp > 0, held = !!o.bitten && alive, tow = !held && !!o.dragged && !!o.grip, hand = !held && !tow && !!o.held && alive, air = !held && !tow && !hand && !!o.air && alive, has = held || hand || tow || air, eaten = p.eat && p.eat.id === o.id, spent = !alive && o.eaten > 0; if (!has && !eaten && !spent && !(d && d.on)) return null; if (!d) d = m.doll = doll(); if (d.on && hypot(at.x - d.x, at.y - d.y) > 70) d.on = false;
       const k = m.k, t = s.time, ca = cos(p.heading), sa = sin(p.heading), { to, pull, p: q, want } = d;
       if (has && (!d.on || d.life <= 0)) { if (!d.on) { slump(d, b, m); d.w = 1; } d.life = 1; d.t = 0; d.spin = PI / 2; d.high = air ? 30 * m.k : 0; d.torn = false; d.asleep = false; d.prone = cos(m.a - p.heading) > 0.2; d.side = o.id % 2 ? 1 : -1; d.lay = { x: at.x, y: at.y, z: geo.floorAt(at.x, at.y, at.z), a: m.a }; } if ((eaten || spent) && !d.on) { // eaten at where he lay; seen again later, he lies as he was left
-        slump(d, b, m); d.w = 1; d.life = 0; d.t = 0; d.torn = false; d.asleep = false; d.prone = FC[10] < 0 /* on his face, and so he stays */; d.side = o.id % 2 ? 1 : -1; d.lay = { x: at.x, y: at.y, z: geo.floorAt(at.x, at.y, at.z), a: m.a }; place(d, at, m);
+        slump(d, b, m); d.w = 1; d.life = 0; d.t = 0; d.torn = false; d.asleep = false; d.prone = false; d.side = o.id % 2 ? 1 : -1; d.lay = { x: at.x, y: at.y, z: geo.floorAt(at.x, at.y, at.z), a: m.a }; if (!eaten) for (let i = 0; i < 3; i++) d.face[i] = d.want[i] = i === 1 ? 1 : 0; place(d, at, m);
         if (!eaten) { for (let i = 0; i < 80; i++) fall(d, 1 / 60, ROUND, k, limbs, k, m.broad); d.asleep = true; d.v.fill(0); }
       }
-      if (!d.on) return null; if (has && d.w < 1) d.w = min(1, d.w + dt / 0.16); // caught again while he was getting up
+      if (!d.on) return null; if (spent || eaten) d.prone = false; /* the teeth have turned him on his back */ if (has && d.w < 1) d.w = min(1, d.w + dt / 0.16); // caught again while he was getting up
       d.x = at.x; d.y = at.y; d.t += dt; const z = geo.floorAt(at.x, at.y, at.z + 2), up = d.prone ? -1 : 1; pull.fill(0); if (eaten || tow || o.stash && hypot(at.x - d.lay.x, at.y - d.lay.y) > 1) { d.asleep = false; d.lay.x = at.x; d.lay.y = at.y; }
       if (!d.asleep) under(d, at, z); if (!air) d.spin = PI / 2;
       const set = (i, x, h, y, e) => { const j = i * 3; to[j] = x; to[j + 1] = h; to[j + 2] = y; pull[i] = e; };
@@ -277,13 +277,18 @@
     const TUG = { f: 0, side: 1 }, tugged = (e, id) => { const u = e.t / WW.FN.pull, n = floor(u), k = u - n; TUG.f = k < 0.6 ? sm(0.3, 0.55, k) : 0; TUG.side = (n + id) & 1 ? -1 : 1; return TUG; };
     /* What has run out of a body, on the ground: a few uneven patches that spread with every pull. e: how much of the meal is eaten, f: the size of the body. */
     function stain(x, z, y, id, e, f) { for (let i = 0; i < 2 + e * 5; i++) { const a = id * 1.7 + i * 2.4, r = i ? (3 + e * 15) * f * (0.4 + 0.6 * abs(sin(i * 3.1 + id))) : 0; G.sprite(x + cos(a) * r, z + 0.9 + i * 0.03, y + sin(a) * r, (i < 2 ? 9 + e * 13 : 5 + e * 8) * f, WET, 0.8, 2, true); } }
+    /* A flat piece of cloth from a place on him down to the ground at his side. */
+    function flap(F, r0, u0, f0, r1, u1, floor, wide, c) {
+      pt(F, r0, u0, f0, X6, 0); pt(F, r1, u1, 0, X6, 3); X6[4] = max(floor, min(X6[4], X6[1]) - 6); const x = X6[3] - X6[0], h = X6[4] - X6[1], y = X6[5] - X6[2], a = F[6] * wide, b = F[7] * wide, d = F[8] * wide, nx = h * d - y * b, nh = y * a - x * d, ny = x * b - h * a, l = 0.9 / (hypot(nx, nh, ny) || 1);
+      G.box(X6[0] + x / 2, X6[1] + h / 2, X6[2] + y / 2, [x, h, y], [a, b, d], [nx * l, nh * l, ny * l], c);
+    }
     /* A small dark patch where the teeth were. After a meal: the clothes torn open over the middle, dark in there, and the stain under it. A shape under torn cloth, and no more than that. */
     const DARK = [0, 0, 0], TORN = [0, 0, 0], LINEN = [0.55, 0.5, 0.4], patch = (m, o, c) => {
       if (!m.doll || !m.doll.on) return; const k = m.k, f = m.doll.prone ? -1 : 1, e = o.hp <= 0 ? o.eaten || 0 : 0; if (!e) { if (m.doll.torn) cone(FC, 3.6 * m.doll.side * k, 14.5 * k, 4.6 * f * k, 2.1 * k, FC, 2 * m.doll.side * k, 11.5 * k, 5.6 * f * k, 1.7 * k, WET); return; }
       const w = k * m.broad, id = o.id, q = m.doll.p; stain((q[0] + q[3]) / 2, m.z, (q[2] + q[5]) / 2, id, e, k);
-      for (let j = 0; j < 3; j++) { DARK[j] = c[I.belly][j] * 0.55; TORN[j] = lerp(c[I.belly][j], LINEN[j], 0.6); }
-      const out = (4.6 + 1.6 * e) * w; for (let i = -1; i < 2; i++) { const j = sin(id * 2.3 + i * 4.7); cone(FH, i * 2.6 * w + j, (2 - abs(i)) * k + j, out - abs(i) * w, (2.4 + 1.6 * e) * k, FC, i * 2 * w - j, (2 + j + 3 * e - abs(i) * 2) * k, out - abs(i) * w + 0.6 * w, (1.8 + 1.8 * e) * k, WET); } // dark in there
-      for (let i = 0; i < 6; i++) { const z = i & 1 ? 1 : -1, n = i >> 1, F = n < 2 ? FH : FC, u = [1, 6, 3][n] + sin(id + i) * 1.5, far = (8 + e * 6 * (0.4 + abs(sin(id * 1.3 + i * 2)))) * w; cone(F, z * 5 * w, u * k, out - 0.6 * w, (1.6 + e) * k, F, z * far, (u + sin(i * 5 + id) * 4) * k, (2.5 - 4 * e) * w, 0.5 * k, i % 3 ? DARK : TORN); cone(F, z * 4 * w, (u - 2) * k, out + 0.4 * w, 1.1 * k, F, z * 5.4 * w, (u + 2.5) * k, out + 0.2 * w, 0.8 * k, TORN); } // the edges of it, torn and thrown open: the shirt shows pale
+      for (let j = 0; j < 3; j++) { DARK[j] = c[I.belly][j] * 0.68; TORN[j] = lerp(c[I.belly][j], LINEN[j], 0.45) * 0.8; }
+      const out = (4.4 + 1.2 * e) * w; for (let i = -1; i < 2; i++) { const j = sin(id * 2.3 + i * 4.7); cone(FH, i * 2.4 * w + j * 0.6, (1 - abs(i)) * k + j, out - abs(i) * 0.8 * w, (3.4 + 1.2 * e) * k, FC, i * 2.2 * w - j, (4 + j + 3 * e - abs(i) * 2.5) * k, out - abs(i) * 0.8 * w + 0.4 * w, (2.8 + 1.6 * e) * k, WET); } // dark in there, over all his middle
+      for (let i = 0; i < 4; i++) { const z = i & 1 ? 1 : -1, F = i < 2 ? FH : FC, u = (i < 2 ? 0 : 6) + sin(id + i) * 1.5, far = (8 + e * 3 * (0.4 + abs(sin(id * 1.3 + i * 2)))) * w, v = u + sin(i * 5 + id) * 3; flap(F, z * 5 * w, u * k, out, z * far, v * k, m.z + 1.4, (5 + 2 * e) * k, i === 1 || i === 2 ? TORN : DARK); } // his clothes, torn and thrown open to both sides, the pale shirt showing on two of them
     };
     const lies = (o) => o.hp <= 0 || o.mode === 'down' || !!o.bitten || !!o.held || !!o.air;
     /* Builds somebody into A: on his own feet, or hanging and lying as the weights say. more: what the hands do before that. Says whether he hangs. */
