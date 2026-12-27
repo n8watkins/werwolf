@@ -1,23 +1,88 @@
-/* node tests/bodies_film.js <what> : strips of pictures of the wolf doing something, into shots/. */
-const { WW, geo, sim, G, flat, shot } = require('./bodies_pic.js'), F = WW.makeFigures(G), dir = __dirname + '/../shots/', PI = Math.PI;
-const pale = (c) => c.map((v) => Math.pow(v, 0.72) * 1.6);
-/* Runs s with inp(t) and keeps a picture at each of the given seconds. side: camera heading measured from the body (PI / 2 looks from its left). */
-function film(s, inp, times, o) {
-  const out = [], q = o || {}; let n = 0; F.reset(); const last = Math.max(...times); for (let i = 0; i / 60 <= last + 1e-6; i++) { const t = i / 60; sim.step(s, inp(t, s)); G.clear(); const p = s.player; F.player(s, { x: p.x, y: p.y, z: p.z }, 1 / 60, 0); while (n < times.length && t >= times[n] - 1e-6) { n++; for (const a of q.views || [PI / 2]) out.push({ caps: G.list.map((c) => { const d = c.slice(); d[8] = pale(c[8]); return d; }), cam: { x: p.x, y: p.y, z: q.z === undefined ? p.z : q.z, yaw: q.fix !== undefined ? q.fix + a - PI / 2 : p.heading + a, tilt: q.tilt }, ground: q.ground, solid: q.solid, scale: q.scale }); } }
+/* node tests/bodies_film.js <what,what|all> [columns] [scale] : strips of pictures of the wolf doing something, into shots/.
+ * Left limbs are painted warm and right limbs cool, so that a gait can be read.
+ * It also holds the stand-ins that tests/wolf.test.js uses: they write on s.player what the rules write (the names are in BUILD.md),
+ * so the skeleton can be tried without them. */
+const { WW, geo, sim, G, flat, shot } = require('./bodies_pic.js'), F = WW.makeFigures(G), RIG = F.beast, dir = __dirname + '/../shots/', PI = Math.PI, DT = 1 / 60, { sin, cos, min, max, abs, floor } = Math;
+const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), near = (a, b, t) => a + max(-t, min(t, b - a)), PARTS = WW.parts.NAMES;
+
+// ---- Playing a take ----------------------------------------------------------
+/* A take is { secs, parts, opt, start(s), inp(t, s), after(p, t, s), rules }. after writes on the player when the rules are done; with rules: false it is all there is.
+ * each(t, p, s) is called once a step, with the body drawn. */
+function play(o, each) {
+  const s = flat(o.parts, o.opt); if (o.start) o.start(s); F.reset();
+  for (let i = 0; i <= o.secs * 60 + 0.5; i++) {
+    const t = i / 60, p = s.player; if (o.rules === false) { s.frame++; s.time += DT; s.fx.length = 0; p.t += DT; } else sim.step(s, o.inp ? o.inp(t, s) : {});
+    if (o.after) o.after(p, t, s); G.clear(); F.player(s, { x: p.x, y: p.y, z: p.z }, DT, 0); if (each) each(t, p, s);
+  }
+  return s;
+}
+/* On all fours unless it stands up: stands in for body.js until that does it. */
+const fours = (up) => { let low = 1; return (p, t) => { if (p.form !== 'wolf' || p.state === 'climb' || p.state === 'hang' || p.state === 'change') { low = p.low; return; } low = near(low, up && up(t) ? 0 : 1, DT * 5); if (p.stance === undefined || up) p.low = low; }; };
+/* A leap that catches the edge of a wall at x = 2100, and goes over it. hang: seconds it stays hanging, along: and goes sideways. low: a short wall, run at. */
+const PH = ['catch', 'swing', 'kick', 'chest', 'legs'];
+function grab(o) {
+  const wx = 2100, top = o.top || 170, T0 = o.wait || 0.35, k = WW.CONFIG.wolf.scale[o.size || 0], r = 17 * k, low = !!o.low, air = low ? 0 : 0.42, len = low ? [0.05, 0.05, 0.06, 0.1, 0.12] : [0.08, 0.2, 0.22, 0.2, 0.2], x1 = wx - r - 2, x0 = low ? x1 - 260 * T0 : 1965, z1 = low ? 0 : top - 62 * k, vz = air ? (z1 + 500 * air * air) / air : 0, T1 = T0 + air, hang = o.hang || 0;
+  const g = { phase: 'catch', t: 0, x: wx, y: 2000, z: top, nx: -1, ny: 0, low }, H = low ? [[0, 6], [6, 14], [14, 24], [24, top - 4], [top - 4, top]] : [[z1, top - 60 * k], [top - 60 * k, top - 58 * k], [top - 58 * k, top - 44 * k], [top - 44 * k, top - 10 * k], [top - 10 * k, top]]; let was = 'free';
+  return { rules: false, wx, top, T0, T1, secs: T1 + len.reduce((a, b) => a + b) + hang + 0.5, parts: [{ x: wx + 300, y: 2000, hw: 300, hd: 300, top, climb: true }], start(s) { s.player.size = o.size || 0; WW.become(s, 'wolf'); s.player.x = x0; },
+    after(p, t) {
+      const to = (st) => { if (st !== was) { p.state = was = st; p.t = 0; } }; p.heading = 0; p.stance = 0; p.low = 1; p.reach = null; p.vx = p.vy = p.vz = 0;
+      if (t < T0) { p.ground = true; p.charge = low ? 0 : t / T0; p.speed = low ? 260 : 0; p.x = x0 + (low ? 260 * t : 0); return; } p.charge = 0; p.ground = false; let u = t - T0;
+      if (u < air) { p.x = lerp(x0, x1, u / air); p.z = vz * u - 500 * u * u; p.vx = (x1 - x0) / air; p.vz = vz - 1000 * u; p.speed = p.vx; if (u > air - 0.25) p.reach = { x: wx, y: 2000, z: top, t: u / air }; return; } u -= air; p.speed = 0;
+      let i = 0; for (; i < 5; i++) {
+        if (i === 2 && hang) { if (u < hang) { to('hang'); p.grab = g; g.phase = 'swing'; g.t = 1; p.climb = { id: geo.world.parts[0].id, nx: -1, ny: 0 }; p.x = x1; p.z = top - 58 * k; if (o.along) { const v = u > 0.3 && u < hang - 0.3 ? 110 : 0; p.vy = v; p.speed = v; p.y += v * DT; g.y = p.y; } return; } u -= hang; }
+        if (u < len[i]) break; u -= len[i];
+      }
+      if (i > 4) { to('free'); p.grab = null; p.climb = null; p.ground = true; p.z = top; p.x = wx + r + 4; return; }
+      to('pull'); p.grab = g; g.phase = PH[i]; const q = (g.t = u / len[i]); p.z = lerp(H[i][0], H[i][1], q); p.x = i < 3 ? x1 : i === 3 ? lerp(x1, wx - 6, q) : lerp(wx - 6, wx + r + 4, q);
+    } };
+}
+/* One blow after another, each timed by its own numbers: wind, over, end. */
+const ACT = { claw: [0.07, 0.16, 0.3], claw2: [0.12, 0.22, 0.46], lunge: [0.12, 0.36, 0.62], spin: [0.14, 0.46, 0.74], slam: [0.3, 0.42, 0.8], bite: [0.16, 0.28, 0.5], shake: [0.15, 0.85, 1.1], throw: [0.22, 0.36, 0.62], pounce: [0.05, 0.5, 0.62], drop: [0.1, 0.5, 0.75], back: [0.12, 0.8, 1.05], shred: [0.12, 0.72, 1.0], reap: [0.2, 0.4, 0.75], uproot: [0.24, 0.4, 0.8] };
+const REARS = new Set(['claw', 'spin', 'slam', 'throw', 'shred', 'reap', 'uproot']), GO = { lunge: 330, pounce: 420, claw: 60, bite: 90 };
+function blows(list, o) {
+  const q = o || {}, gap = q.gap === undefined ? 0.35 : q.gap, plan = []; let t0 = 0.4; for (const e of list) { const [k, n] = Array.isArray(e) ? e : [e, 0], T = ACT[k === 'claw' && n === 2 ? 'claw2' : k]; plan.push({ k, n, t0, T }); t0 += T[2] + gap; }
+  let rear = 0; return { rules: false, plan, secs: t0 + 0.1, start(s) { s.player.size = q.size || 0; WW.become(s, 'wolf'); }, after(p, t) {
+    const a = plan.find((b) => t >= b.t0 - 1e-6 && t < b.t0 + b.T[2]); p.vz = 0; p.ground = true; p.z = 0; p.stance = 0; p.power = 0; p.level = 0; let v = 0;
+    if (a) {
+      const u = t - a.t0, f = a.T[1]; if (!p.attack || p.attack.id !== a.t0) p.attack = { k: a.k, n: a.n, t: 0, wind: a.T[0], over: f, end: a.T[2], hit: false, id: a.t0 }; p.attack.t = u; if (u > a.T[0] * 0.5 && u < f) v = GO[a.k] || 0;
+      if (u < f && (a.k === 'pounce' || a.k === 'drop')) { p.ground = false; if (a.k === 'pounce') { p.z = 500 * u * (f - u); p.vz = 500 * (f - 2 * u); } else { p.z = 150 * (1 - (u * u) / (f * f)); p.vz = (-300 * u) / (f * f); } }
+    } else { p.attack = null; const b = q.power && plan.find((c) => t < c.t0); if (b && b.t0 - t < q.power) { p.power = 1 - (b.t0 - t) / q.power; p.level = floor(p.power * 3.01); } }
+    rear = near(rear, a && REARS.has(a.k) ? 1 : 0, DT * (a ? 14 : 4)); p.rear = rear; p.low = 1 - rear; p.speed = v; p.vx = v; p.x += v * DT;
+  } };
+}
+
+// ---- Filming it ---------------------------------------------------------------
+const pale = (c, i) => { const n = PARTS[i] || '', l = c.map((v) => Math.pow(v, 0.72) * 1.6); if (/^(uarm|farm|hand|thigh|shin|meta|toe|delt)L/.test(n)) return [l[0] * 1.7 + 0.08, l[1] * 0.9, l[2] * 0.6]; if (/^(uarm|farm|hand|thigh|shin|meta|toe|delt)R/.test(n)) return [l[0] * 0.55, l[1] * 0.95, l[2] * 1.7 + 0.08]; return l; };
+/* Keeps a picture at each of the given seconds. views: camera headings measured from the body (PI / 2 looks from its left), or from the world with fix. */
+function film(o, times, w) {
+  const out = [], q = w || {}; let n = 0; play({ ...o, secs: max(...times) }, (t, p) => {
+    while (n < times.length && t >= times[n] - 1e-6) { n++; for (const a of q.views || [PI / 2]) out.push({ caps: G.list.map((c, i) => { const d = c.slice(); d[8] = pale(c[8], i); return d; }), cam: { x: q.cx === undefined ? p.x : q.cx, y: p.y, z: q.z === undefined ? p.z : q.z, yaw: (q.fix !== undefined ? q.fix : p.heading) + a, tilt: q.tilt, v: q.v }, ground: q.ground, solid: q.solid, scale: q.scale }); }
+  });
   return out;
 }
 const range = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1 || 1));
-module.exports = { film, range, F };
+/* A wall seen from the side: its face and its top, behind the body. */
+const face = (wx, top) => { const c = [0.3, 0.27, 0.22], y = 2070, l = []; for (let h = 4; h < top - 6; h += 9) l.push([wx + 7, h, y, wx + 170, h, y, 5, 5, c, 0]); l.push([wx + 3, top - 3, y, wx + 170, top - 3, y, 3, 3, [0.55, 0.4, 0.2], 0]); l.push([wx + 2, 0, y, wx + 2, top - 2, y, 2, 2, [0.55, 0.4, 0.2], 0]); return l; };
+module.exports = { WW, geo, sim, G, F, RIG, flat, play, film, range, fours, grab, blows, ACT, PH };
+
 const what = process.argv[2]; if (require.main === module && what) {
-  const E = { x: 1, y: 0 }, R = { x: 1, y: 0, run: true }, wall = [{ x: 2300, y: 2000, hw: 120, hd: 300, top: 290, climb: true }];
+  const E = { x: 1, y: 0 }, R = { x: 1, y: 0, run: true }, S = { x: 0.35, y: 0 }, wall = [{ x: 2300, y: 2000, hw: 120, hd: 300, top: 290, climb: true }], at = (t, a) => abs(t - a) < 0.005, four = (o) => ({ after: fours(), ...o }), ring = (v, w) => (t) => ({ x: cos(t * w) * v, y: sin(t * w) * v, run: v === 1 });
+  const over = (o, n, a, b) => { const g = grab(o); return film(g, range(g.T1 + a, g.T1 + b, n), { cx: g.wx - 20, fix: 0, z: g.top - 75, v: 0.9, ground: 0, solid: face(g.wx, g.top), tilt: 0.001 }); };
+  const hit = (list, o, w) => { const b = blows(list, o), T = []; for (const a of b.plan) { const [i, j, k] = a.T; for (const u of [i * 0.5, i, lerp(i, j, 0.33), lerp(i, j, 0.67), j, lerp(j, k, 0.35), lerp(j, k, 0.8), k + 0.12]) T.push(a.t0 + u); } return film(b, T, w); };
   const go = {
-    stand: () => film(flat(), () => ({}), [1], { views: [PI / 2, 0, PI, PI * 0.8] }), walk: () => film(flat(), () => E, range(1, 1.62, 8)), gallop: () => film(flat(), () => R, range(1.2, 1.2 + 0.34, 8)), start: () => film(flat(), () => R, range(0.03, 0.7, 12)),
-    stop: () => film(flat(), (t) => (t < 1.2 ? R : {}), range(1.2, 2.1, 12)), turn: () => film(flat(), (t) => (t < 1.1 ? R : { x: 0, y: 1, run: true }), range(1.1, 1.65, 8), { views: [PI, PI * 0.5] }), back: () => film(flat(), (t) => (t < 1.1 ? R : { x: -1, y: 0, run: true }), range(1.1, 2.0, 12), { fix: 0, views: [PI / 2] }),
-    up: () => film(flat(), (t) => (t < 1.1 ? R : t < 1.3 ? R : E), range(1.0, 1.9, 8)), leap: () => film(flat(), (t) => ({ x: t > 0.7 ? 1 : 0, y: 0, jump: t < 1 }), [0.2, 0.5, 0.95, 1.05, 1.15, 1.3, 1.6, 1.75, 1.9, 2.1, 2.3, 2.45, 2.52, 2.56, 2.65, 2.9]), hop: () => film(flat(), (t) => ({ ...R, jump: t > 1 && t < 1.05 }), range(1, 1.8, 8)),
-    claw: () => film(flat(), (t) => ({ attack: Math.abs(t - 0.5) < 0.005 || Math.abs(t - 0.8) < 0.005 || Math.abs(t - 1.1) < 0.005 }), [0.48, 0.55, 0.6, 0.66, 0.74, 0.86, 0.91, 0.96, 1.05, 1.16, 1.2, 1.25, 1.32, 1.45, 1.6, 1.8], { views: [PI * 0.72] }), clawb: () => film(flat(), (t) => ({ attack: Math.abs(t - 0.5) < 0.005 || Math.abs(t - 0.8) < 0.005 || Math.abs(t - 1.1) < 0.005 }), [0.55, 0.6, 0.66, 0.74, 0.86, 0.91, 0.96, 1.05, 1.16, 1.2, 1.25, 1.32], { views: [0] }),
-    bite: () => film(flat(), (t) => ({ heavy: Math.abs(t - 0.5) < 0.005 }), [0.55, 0.65, 0.75, 0.82, 0.88, 0.92, 0.97, 1.05, 1.15, 1.25, 1.35, 1.6]), pounce: () => film(flat(), (t) => ({ ...R, attack: Math.abs(t - 1) < 0.005 }), range(1, 1.6, 8)), dodge: () => film(flat(), (t) => (t < 0.5 ? {} : { x: 0, y: 1, dodge: Math.abs(t - 0.5) < 0.005 }), range(0.5, 0.95, 8), { fix: 0, views: [0] }),
-    climb: () => film(flat(wall), () => R, range(0.6, 1.9, 12), { solid: [] }), hang: () => { const s = flat(wall); let up = 0; return film(s, (t) => { const p = s.player; if (p.state === 'hang') up = up || t; return p.state === 'hang' ? (t - up < 0.5 ? {} : t - up < 1.3 ? { x: 0, y: 1 } : E) : p.state === 'climb' && p.z > 215 ? { x: 0.35, y: 0 } : R; }, range(1.7, 4.2, 16)); },
-    change: () => film(flat([], { form: 'man' }), (t) => ({ change: Math.abs(t - 0.3) < 0.005 }), range(0.3, 2.2, 12)), changeb: () => film(flat(), (t) => ({ change: Math.abs(t - 0.3) < 0.005 }), range(0.3, 1.8, 8)), man: () => film(flat([], { form: 'man' }), (t) => (t < 1.2 ? E : R), [...range(1, 1.2, 3), ...range(1.8, 2.2, 5)]), crouch: () => film(flat(), (t) => ({ drop: true, x: t > 0.6 ? 1 : 0, y: 0 }), range(0.5, 1.6, 8)),
-    eat: () => { const s = flat(); s.people = [{ id: 900, group: 'person', kind: 'porter', look: 12, x: 2026, y: 2000, z: 0, r: 10, tall: 66, heading: 1.5, hp: 0, mode: 'dead', t: 0, speed: 0 }]; return film(s, () => ({ use: true }), range(0.3, 1.4, 8)); },
-  }; for (const w of what.split(',')) { const fr = go[w](), t = process.argv[3] || 4; shot(fr, dir + 'f_' + w + '.png', { cols: +t, w: 300, h: 230, scale: +(process.argv[4] || 1.9) }); }
+    stand: () => film(four({}), [1], { views: [PI / 2, 0, PI, PI * 0.8] }), idle: () => film(four({}), range(0.5, 11, 16)), walk: () => film(four({ inp: () => S }), range(1.5, 1.5 + 1.15, 12)), trot: () => film(four({ inp: () => E }), range(1, 1.55, 12)), gallop: () => film(four({ inp: () => R }), range(1.2, 1.2 + 0.35, 12)), front: () => film(four({ inp: () => S }), range(1.5, 2.6, 8), { views: [PI] }),
+    start: () => film(four({ inp: () => R, after: ((f) => (p, t) => { f(p, t); p.sprint = sat(t / 0.5); })(fours()) }), range(0.03, 0.7, 12)), stop: () => film(four({ inp: (t) => (t < 1.2 ? R : {}) }), range(1.2, 2.3, 16)), stopf: () => film(four({ inp: (t) => (t < 1.2 ? R : {}) }), range(1.25, 1.9, 8), { views: [PI * 0.8] }),
+    turn: () => film(four({ inp: (t) => (t < 1.1 ? R : { x: 0, y: 1, run: true }) }), range(1.1, 1.65, 8), { views: [PI, PI * 0.5] }), circle: () => film(four({ inp: ring(1, 2.4) }), range(2, 2.4, 6), { views: [PI, PI * 0.5], tilt: 0.4 }), circlew: () => film(four({ inp: ring(0.6, 2.4) }), range(2, 2.7, 6), { views: [PI, PI * 0.5], tilt: 0.7 }), back: () => film(four({ inp: (t) => (t < 1.1 ? R : { x: -1, y: 0, run: true }) }), range(1.1, 2.0, 12), { fix: 0 }),
+    rise: () => film({ after: fours((t) => t > 0.6) }, range(0.55, 1.3, 12)), down: () => film({ after: fours((t) => t < 0.8) }, range(0.75, 1.5, 12)), risew: () => film({ inp: () => E, after: fours((t) => t > 1 && t < 1.9) }, range(1, 2.6, 16)), upright: () => film({ inp: () => E, after: fours(() => true) }, range(1, 1.62, 8)), upstand: () => film({ after: fours(() => true) }, [1], { views: [PI / 2, 0, PI, PI * 0.8] }),
+    coil: () => film(four({ inp: (t) => ({ jump: t > 0.2 && t < 1.2 }) }), range(0.2, 1.2, 8)), leap: () => film(four({ inp: (t) => ({ x: t > 0.7 ? 1 : 0, y: 0, jump: t < 1 }) }), [0.2, 0.5, 0.95, 1.02, 1.05, 1.1, 1.2, 1.4, 1.75, 2.1, 2.3, 2.45, 2.52, 2.56, 2.65, 2.9]), hop: () => film(four({ inp: (t) => ({ ...R, jump: t > 1 && t < 1.05 }) }), range(1, 1.8, 12)),
+    edge: () => over({}, 20, -0.2, 1.3), edgehang: () => over({ hang: 1 }, 16, -0.05, 2.2), edgelow: () => over({ low: true, top: 56, wait: 0.7 }, 12, -0.08, 0.6), edgebig: () => over({ size: 2 }, 16, -0.2, 1.3), edgeback: () => { const g = grab({ hang: 1.6, along: true }); return film(g, range(g.T1 - 0.05, g.T1 + 2.2, 16), { fix: 0, views: [0.5], z: g.top - 75, v: 0.9 }); },
+    climb: () => film(four({ parts: wall, inp: () => R }), range(0.6, 1.9, 12)), hang: () => { let up = 0; return film(four({ parts: wall, inp: (t, s) => { const p = s.player; if (p.state === 'hang') up = up || t; return p.state === 'hang' ? (t - up < 0.5 ? {} : t - up < 1.3 ? { x: 0, y: 1 } : E) : p.state === 'climb' && p.z > 215 ? { x: 0.35, y: 0 } : R; } }), range(1.7, 4.2, 16)); },
+    claws: () => hit([['claw', 0], ['claw', 1], ['claw', 2]], { gap: 0.02 }, { views: [PI * 0.72] }), clawf: () => hit([['claw', 0], ['claw', 1], ['claw', 2]], { gap: 0.02 }, { views: [PI] }), power: () => film(blows(['slam'], { power: 0.39 }), range(0, 0.4, 8)), strafe: () => film({ rules: false, after(p) { p.low = 1; p.strafe = 1; p.vy = 90; p.speed = 90; p.y += 90 * DT; } }, range(1, 1.8, 8), { views: [PI] }),
+    dodge: () => film(four({ inp: (t) => (t < 0.5 ? {} : { x: 0, y: 1, dodge: at(t, 0.5) }) }), range(0.5, 0.95, 8), { fix: 0, views: [0] }),
+    change: () => film({ opt: { form: 'man' }, inp: (t) => ({ change: at(t, 0.3) }), after: fours() }, range(0.3, 2.2, 12)), man: () => film({ opt: { form: 'man' }, inp: (t) => (t < 1.2 ? E : R) }, [...range(1, 1.2, 3), ...range(1.8, 2.2, 5)]), crouch: () => film(four({ inp: (t) => ({ drop: true, x: t > 0.6 ? 1 : 0, y: 0 }) }), range(0.5, 1.6, 8)),
+    eat: () => film(four({ start(s) { s.people = [{ id: 900, group: 'person', kind: 'porter', look: 12, x: 2026, y: 2000, z: 0, r: 10, tall: 66, heading: 1.5, hp: 0, mode: 'dead', t: 0, speed: 0 }]; }, inp: () => ({ use: true }) }), range(0.3, 1.4, 8)),
+  };
+  for (const k in ACT) if (k !== 'claw' && k !== 'claw2') go[k] = () => hit([k]); for (const k of ['spin', 'shake', 'reap', 'throw', 'shred', 'uproot', 'back']) go[k + 'f'] = () => hit([k], {}, { views: [PI] });
+  for (const [a, b] of [['hopleft', [-1, 0]], ['hopright', [1, 0]], ['hopback', [0, -1]], ['hopahead', [0, 1]]]) go[a] = () => film({ rules: false, after(p, t) { p.low = 1; const u = t - 0.4, on = u >= 0 && u < 0.3; p.state = on ? 'dodge' : 'free'; p.t = max(0, u); p.hop = on ? { side: b[0], ahead: b[1], n: 1 } : null; p.speed = on ? 560 : 0; p.vx = b[1] * p.speed; p.vy = b[0] * p.speed; p.x += p.vx * DT; p.y += p.vy * DT; } }, range(0.4, 0.95, 8), { views: b[0] ? [PI] : [PI / 2] });
+  require('fs').mkdirSync(dir, { recursive: true }); for (const w of what === 'all' ? Object.keys(go) : what.split(',')) { const fr = go[w](); shot(fr, dir + 'f_' + w + '.png', { cols: +(process.argv[3] || 4), w: 300, h: 230, scale: +(process.argv[4] || 1.9) }); }
 }
