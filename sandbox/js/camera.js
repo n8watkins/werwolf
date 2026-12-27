@@ -10,9 +10,9 @@
     for (const p of geo.near(x, y, pad)) if (p.room && p.thin && z > p.base - pad && z < p.peak + pad) { const [u, v] = geo.local(p, x, y); if (Math.abs(u) < p.hw + pad && Math.abs(v) < p.hd + pad) return true; }
     return false;
   }
-  /* How near he is to going through a door, 0..1: in line with it and close on either side. */
-  function doorway(x, y) {
-    let most = 0; for (const r of geo.world.rooms || []) for (const d of r.doors) { const dx = x - d.x, dy = y - d.y; if (!d.open || Math.abs(dx) > 170 || Math.abs(dy) > 170) continue; const out = dx * cos(d.a) + dy * sin(d.a), side = Math.abs(dy * cos(d.a) - dx * sin(d.a)); most = Math.max(most, (1 - smooth(20, 100, Math.abs(out))) * (1 - smooth(d.w / 2, d.w / 2 + 45, side))); }
+  /* How near he is to going through a door, 0..1: in line with it and close on either side. Not from up on the roof over it, and outside only when he is heading through, not running by. */
+  function doorway(x, y, z, heading) {
+    let most = 0; for (const r of geo.world.rooms || []) for (const d of r.doors) { const dx = x - d.x, dy = y - d.y; if (!d.open || z > r.floor + 92 || Math.abs(dx) > 170 || Math.abs(dy) > 170) continue; const out = dx * cos(d.a) + dy * sin(d.a), side = Math.abs(dy * cos(d.a) - dx * sin(d.a)); const through = geo.room(x, y, z + 5, WALL) ? 1 : smooth(0.35, 0.75, Math.abs(cos(heading - d.a))); most = Math.max(most, (1 - smooth(20, 100, Math.abs(out))) * (1 - smooth(d.w / 2, d.w / 2 + 45, side)) * through); }
     return most;
   }
   /* Does the way from his head back to where the camera would hang go into a house? */
@@ -40,7 +40,7 @@
     c.steer = (side, ahead) => { const a = cos(c.yaw), b = sin(c.yaw), x = a * ahead - b * side, y = b * ahead + a * side, m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; };
 
     c.update = function (s, me, dt, follow) {
-      const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), room = geo.room(me.x, me.y, me.z + 5, WALL), gate = doorway(me.x, me.y), speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull' || !!(p.leap && p.leap.n), sprint = WW.still ? 0 : p.sprint || 0; // whoever wants it still gets no pulling back and widening on the run
+      const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), room = geo.room(me.x, me.y, me.z + 5, WALL), gate = doorway(me.x, me.y, me.z, p.heading), speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull' || !!(p.leap && p.leap.n), sprint = WW.still ? 0 : p.sprint || 0; // whoever wants it still gets no pulling back and widening on the run
       const wantH = lerp(K.manHeight, K.wolfHeight * lerp(1, 0.8, p.low), w) + K.peek * lerp(0.6, 1, w) * clamp(p.charge * 3, 0, 1) /* while he gathers it rises a little: over his back you see where he will land. Not for a tap */, wantD = lerp(K.man, lerp(K.wolf, K.run, sprint), w) * (p.eat ? 0.75 : 1) * (1 - 0.12 * p.charge);
       // In a house it comes closer and lower and a little to one side, and near a door it lines up with the doorway and stays under the board over it
       const inn = room ? 1 : gate, first = !c.ready; c.inn += (inn - c.inn) * (first ? 1 : e(4)); c.door += (gate - c.door) * (first ? 1 : e(6)); if (c.inn < 1e-3) c.inn = 0;
@@ -82,8 +82,11 @@
       const D = c.room, X = px + eye[0] * D, Y = py + eye[2] * D, H = pz + eye[1] * D, L = D + 60, most = 30 * clamp(1 - D / (far * 0.7), 0, 1); c.near = clamp((lerp(58, 44, c.inn) - D) / 40, 0, 1);
       let lift = 0; while (lift < most && !solid(X, Y, H + lift + 5, 4)) lift += 3; c.lift = lift = Math.min(lift, most, c.lift + 120 * dt); // near him it looks down on him a little, unless there are eaves above
       // About a house it does not leap: what is left of the way to its place it takes over a few pictures, as long as nothing is in between
-      let ex = X, ey = Y, eh = H + lift; const was = c.held; if (was && c.inn > 0.01) { const gx = ex - was.x - (me.x - was.mx), gy = ey - was.y - (me.y - was.my), gh = eh - was.h - (me.z - was.mz), gap = Math.hypot(gx, gy, gh), most2 = 420 * dt; if (gap > most2) { const k = most2 / gap, x = ex - gx * (1 - k), y = ey - gy * (1 - k), h = eh - gh * (1 - k); if (!solid(x, y, h, 5) && geo.ray(x, y, h, me.x, me.y, me.z + 30) === 1) { ex = x; ey = y; eh = h; } } }
-      c.held = { x: ex, y: ey, h: eh, mx: me.x, my: me.y, mz: me.z };
+      // His own turn of the mouse is not held back: what is remembered turns with it
+      let ex = X, ey = Y, eh = H + lift; const was = c.held;
+      if (was) { const q = wrap(c.yaw - was.yaw), u = was.x - was.mx, v = was.y - was.my; was.x = was.mx + u * cos(q) - v * sin(q); was.y = was.my + u * sin(q) + v * cos(q); }
+      if (was && c.inn > 0.01) { const gx = ex - was.x - (me.x - was.mx), gy = ey - was.y - (me.y - was.my), gh = eh - was.h - (me.z - was.mz), gap = Math.hypot(gx, gy, gh), most2 = 420 * dt; if (gap > most2) { const k = most2 / gap, x = ex - gx * (1 - k), y = ey - gy * (1 - k), h = eh - gh * (1 - k); if (!solid(x, y, h, 5) && geo.ray(x, y, h, me.x, me.y, me.z + 30) === 1) { ex = x; ey = y; eh = h; } } }
+      c.held = { yaw: c.yaw, x: ex, y: ey, h: eh, mx: me.x, my: me.y, mz: me.z };
       c.shake *= exp(-9 * dt); const j = c.shake > 0.05 ? c.shake * 0.35 : 0, r = () => (Math.random() - 0.5) * j;
       c.eye = [ex + r(), Math.max(geo.world.ground(ex, ey) + 5, eh + r()), ey + r()]; c.at = [ex - dx * L, eh - lift * 0.6 - dy * L, ey - dz * L];
       return c;

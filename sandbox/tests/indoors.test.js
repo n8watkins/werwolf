@@ -59,3 +59,33 @@ test('the first picture of a day is the street before his door, not the dark of 
   }
   geo.use(town);
 });
+
+/* A camera that has come to rest behind him, and how far to the side of the middle of its picture he is, in radians. */
+const settled = (s, pitch) => { const c = WW.makeCamera(); c.snap(s); if (pitch !== undefined) c.pitch = pitch; for (let k = 0; k < 90; k++) c.update(s, me(s.player), 1 / 60, false); return c; };
+const aside = (c, p) => { const [ex, , ey] = c.eye, [ax, , ay] = c.at; return Math.abs(WW.m.wrap(atan2(p.y - ey, p.x - ex) - atan2(ay - ey, ax - ex))); };
+
+test('a quick half turn of the mouse, in a room or at a door, keeps him in the picture', () => {
+  const s = game('man'), p = s.player;
+  for (const r of town.rooms) for (const [where, x, y, a] of [['in the middle', r.x, r.y, r.a], ['before the door', r.doors[0].x + cos(r.doors[0].a) * 30, r.doors[0].y + sin(r.doors[0].a) * 30, r.doors[0].a]]) {
+    stand(s, x, y, a); const c = settled(s);
+    for (let k = 0; k < 90; k++) { if (k < 18) c.look(PI / 18, 0); c.update(s, me(p), 1 / 60, false); assert.ok(aside(c, p) < 0.55, `${where} of the ${r.id}, picture ${k}: he is ${aside(c, p).toFixed(2)} off the middle`); }
+  }
+});
+
+test('on the roof over a door he can look down: the doorway below is not his', () => {
+  const s = game('wolf'), p = s.player;
+  for (const r of town.rooms) for (const d of r.doors) for (const back of [0, 30]) {
+    const x = d.x - cos(d.a) * back, y = d.y - sin(d.a) * back; stand(s, x, y, d.a + PI); p.z = p.pz = geo.floorAt(x, y, 600); assert.ok(p.z > r.floor + 92, 'a roof over the door of the ' + r.id);
+    const c = settled(s, 0.8), [ex, eh, ey] = c.eye, [ax, ah, ay] = c.at, down = atan2(eh - ah, far(ax - ex, ay - ey));
+    assert.ok(down > 0.7 && far(ex - x, eh - p.z, ey - y) > 250, `${r.id}: looks down ${down.toFixed(2)} from ${far(ex - x, eh - p.z, ey - y).toFixed(0)}`);
+  }
+});
+
+test('running along a house front, past the door, the camera neither dips nor comes closer', () => {
+  for (const r of town.rooms) for (const off of [30, 60]) {
+    const s = game('man'), p = s.player, d = r.doors[0], at = (k) => [d.x + cos(d.a) * off - sin(d.a) * k, d.y + sin(d.a) * off + cos(d.a) * k], a = d.a + PI / 2;
+    stand(s, ...at(-200), a); const c = WW.makeCamera(); c.snap(s); for (let k = 0; k < 20; k++) c.update(s, me(p), 1 / 60, true);
+    for (let k = 0; k < 160; k++) { sim.step(s, { x: cos(a), y: sin(a), run: true }); c.update(s, me(p), 1 / 60, true); const [ex, eh, ey] = c.eye; assert.ok(eh - p.z > 88 && far(ex - p.x, ey - p.y) > 152, `${r.id} at ${off}, picture ${k}: height ${(eh - p.z).toFixed(0)}, distance ${far(ex - p.x, ey - p.y).toFixed(0)}`); }
+    assert.ok((p.x - d.x) * cos(a) + (p.y - d.y) * sin(a) > 100, 'he got past the door');
+  }
+});
