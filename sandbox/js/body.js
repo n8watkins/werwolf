@@ -143,11 +143,19 @@
 
   // ---- Edges ----------------------------------------------------------------------
   /* The place on the edge of a part nearest to (x, y). u and v are in the part's own measures, so that it stays put on a moving cart. */
-  function edge(h, x, y) {
+  function edge(h, x, y, side) {
     const [u, v] = geo.local(h, x, y); if (h.round) { const d = hypot(u, v) || 1, a = u / d, b = v / d; return place({ h, u: a * h.hw, v: b * h.hw, nu: a, nv: b, wide: 99, deep: 2 * h.hw }); }
-    const k = abs(u) - h.hw > abs(v) - h.hd, clip = (a, b) => { b = max(0, b - 8); return clamp(a, -b, b); }, a = k ? sign(u) || 1 : 0, b = k ? 0 : sign(v) || 1; return place({ h, u: k ? a * h.hw : clip(u, h.hw), v: k ? clip(v, h.hd) : b * h.hd, nu: a, nv: b, wide: k ? h.hd : h.hw, deep: 2 * (k ? h.hw : h.hd) });
+    const k = side ? side === 1 : abs(u) - h.hw > abs(v) - h.hd, clip = (a, b) => { b = max(0, b - 8); return clamp(a, -b, b); }, a = k ? sign(u) || 1 : 0, b = k ? 0 : sign(v) || 1; return place({ h, u: k ? a * h.hw : clip(u, h.hw), v: k ? clip(v, h.hd) : b * h.hd, nu: a, nv: b, wide: k ? h.hd : h.hw, deep: 2 * (k ? h.hw : h.hd) });
   }
   function place(e) { const h = e.h, [x, y] = geo.at(h, e.u, e.v); e.x = x; e.y = y; e.z = geo.topAt(h, e.u, e.v); e.nx = e.nu * h.c - e.nv * h.s; e.ny = e.nu * h.s + e.nv * h.c; return e; }
+  /* The sides of a part he is in front of: one, or two at a corner. Each has the way it faces, how far off he is (d) and how far past its end (past). */
+  function sides(h, x, y) {
+    const [u, v] = geo.local(h, x, y); if (h.round) { const f = geo.face(h, x, y); f.past = -99; f.side = 0; return [f]; }
+    const du = abs(u) - h.hw, dv = abs(v) - h.hd, a = sign(u) || 1, b = sign(v) || 1, U = { nx: a * h.c, ny: a * h.s, d: du, past: dv, side: 1 }, V = { nx: -b * h.s, ny: b * h.c, d: dv, past: du, side: 2 };
+    return du > 0 && dv > 0 ? [U, V] : [du > dv ? U : V];
+  }
+  /* What claws can climb: not a chimney, a beam or a fence, and not the smooth foot of a wall. */
+  const climbs = (h) => !h.thin && !h.low && h.kind !== 'chimney' && (h.climb !== false || h.base >= 1);
   /* What to remember of an edge, and the edge again from that: carts have a key, everything else its number. */
   const keep = (e) => ({ id: e.h.key ? -1 : e.h.id, key: e.h.key || 0, kind: e.h.kind, u: e.u, v: e.v, nu: e.nu, nv: e.nv, nx: e.nx, ny: e.ny });
   function again(c) { const h = c.key ? geo.moving.find((o) => o.key === c.key && o.kind === c.kind) : geo.world.parts[c.id]; return h ? place({ h, u: c.u, v: c.v, nu: c.nu, nv: c.nv, wide: 99, deep: 2 * (h.round || c.nu ? h.hw : h.hd) }) : null; }
@@ -155,13 +163,22 @@
   function ends(p, e, fast) {
     const thin = e.deep < 2 * p.r, at = (d) => [e.x - e.nx * d, e.y - e.ny * d];
     if (e.h.low && !e.h.soft && (thin || (fast && e.deep <= 70))) { const d = e.deep + p.r * 1.1, [x, y] = at(d), [mx, my] = at(e.deep / 2); if (geo.clear(mx, my, p.r * 0.7, e.z + 2, least(p)) && geo.clear(x, y, p.r * 0.8, max(e.z - 34, geo.world.ground(x, y)), 60)) return { d, z: e.z + 3, over: true }; if (thin) return null; }
-    const d = min(p.r + 6, e.deep / 2), [x, y] = at(d), top = geo.topOf(e.h, x, y), z = geo.floorAt(x, y, top + 4); return z > top - 6 && geo.clear(x, y, p.r * 0.7, z + 2, least(p)) ? { d, z, over: false } : null;
+    for (const d of [min(p.r + 6, e.deep / 2), p.r * 0.65]) { const [x, y] = at(d), top = geo.topOf(e.h, x, y), z = geo.floorAt(x, y, top + 4); if (z > top - 6 && geo.clear(x, y, p.r * 0.7, z + 2, least(p))) return { d, z, over: false }; } return null; // well in from the edge, or just on it
+  }
+  /* The same edge, or with something in the way up there (a chimney, a dormer) the nearest place along it where he gets over. */
+  function room(p, e, to) {
+    if (ends(p, e)) return e; if (e.h.round) return null; const h = e.h, most = (e.nu ? h.hd : h.hw) - 8;
+    for (let k = 10; k <= to; k += 10) for (const j of [k, -k]) { const t = (e.nu ? e.v : e.u) + j; if (abs(t) > most) continue; const g = place({ ...e, u: e.nu ? e.u : t, v: e.nu ? t : e.v }); if (ends(p, g) && geo.clear(g.x + g.nx * p.r, g.y + g.ny * p.r, p.r - 2, p.z, max(20, g.z - p.z))) return g; }
+    return null;
   }
   /* The edge his paws can take from (x, y, z), if he wants to go that way (wx, wy). `most` is how high above the feet they get. */
   function seek(p, x, y, z, wx, wy, most, want) {
     let best = null, bd = 1e9; for (const h of geo.near(x, y, p.r + K.out).slice()) {
-      if (h.peak <= z + geo.STEP || h.top > z + most) continue; const e = edge(h, x, y), rise = e.z - z, dx = x - e.x, dy = y - e.y, d = dx * e.nx + dy * e.ny, far = d - e.z * 0.01;
-      if (rise <= geo.STEP || rise > most || d < p.r * 0.4 || d > p.r + K.out || abs(dy * e.nx - dx * e.ny) > 16 || e.wide < 10 || -(wx * e.nx + wy * e.ny) < want || far >= bd || !ends(p, e)) continue; bd = far; best = e;
+      if (h.peak <= z + geo.STEP || h.top > z + most) continue;
+      for (const f of sides(h, x, y)) {
+        const e = edge(h, x, y, f.side), rise = e.z - z, dx = x - e.x, dy = y - e.y, d = dx * e.nx + dy * e.ny, far = d - e.z * 0.01;
+        if (rise <= geo.STEP || rise > most || d < p.r * 0.4 || d > p.r + K.out || abs(dy * e.nx - dx * e.ny) > 8 + p.r * 0.7 || e.wide < 10 || -(wx * e.nx + wy * e.ny) < want || far >= bd) continue; const g = room(p, e, 30); if (g) { bd = far; best = g; }
+      }
     }
     return best;
   }
@@ -183,7 +200,7 @@
   function grab(s, p, e, first) {
     ease(p); const wolf = p.form === 'wolf', k = size(p), r = p.r, rise = e.z - p.z, into = max(0, -(p.vx * e.nx + p.vy * e.ny)), fast = into > 200, low = first === 0 && (rise < 40 || (rise <= K.step * k && (p.ground || !!e.h.low || fast))), end = ends(p, e, fast), dx = p.x - e.x, dy = p.y - e.y, o = dx * e.nx + dy * e.ny, a = dy * e.nx - dx * e.ny, u = -rise, hang = max(-K.hang * k, min(u, geo.floorAt(p.x, p.y, p.z) - e.z));
     const wait = (low ? K.low : K.phase).map((t) => t * (fast ? K.leap : 1) * (wolf ? 1 : K.man)), pace = end.over ? clamp(into * 0.75, 110, 330) : fast ? 230 : wolf ? 130 : 60;
-    const way = low ? [[min(o, r + 4), 0, u * 0.85], [r, 0, u * 0.65], [r * 0.8, 0, u * 0.36], [end.over ? -r * 0.35 : r * 0.1, 0, end.over ? 4 : -3]] : [[lerp(o, r, 0.6), 0, lerp(u, hang, 0.35)], [r, 0, hang], [r * 0.95, 0, hang * 0.52], [r * 0.12, 0, -7]];
+    const way = low ? [[min(o, r + 4), a * 0.6, u * 0.85], [r, a * 0.25, u * 0.65], [r * 0.8, 0, u * 0.36], [end.over ? -r * 0.35 : r * 0.1, 0, end.over ? 4 : -3]] : [[lerp(o, r, 0.6), a * 0.6, lerp(u, hang, 0.35)], [r, a * 0.25, hang],[r * 0.95, 0, hang * 0.52], [r * 0.12, 0, -7]];
     if (end.over) wait[4] = max(wait[4], (end.d - r * 0.35) / 420); const pts = [[o, a, u], ...way.slice(first), [-end.d, 0, end.z - e.z]], at = [0]; for (let i = first; i < 5; i++) at.push(at[at.length - 1] + wait[i]);
     const roof = (d) => geo.topOf(e.h, e.x - e.nx * d, e.y - e.ny * d), slope = end.over ? 0 : clamp(roof(end.d + 1) - roof(end.d), -1, 1.2), x1 = e.x - e.nx * end.d, y1 = e.y - e.ny * end.d;
     p.climb = Object.assign(keep(e), { first, pts, at, v0: [-into * 0.35, 0, first ? 0 : clamp(p.vz, -420, 160)], v1: [-pace, 0, end.over ? -40 : slope * pace], over: end.over, duck: !geo.clear(x1, y1, r * 0.7, end.z + 2, p.tall), pace, x0: p.x, y0: p.y, z0: p.z, x1, y1, z1: end.z });
@@ -212,9 +229,14 @@
   // ---- Walls ----------------------------------------------------------------------
   /* Pushing against something: over it when it is low, or dig the claws in. An edge higher up is for the paws: leap for it or climb. */
   function meet(s, p, hits, inp, m, run, wolf) {
-    const wx = inp.x / m, wy = inp.y / m; let b = null, bt = -1e9; for (const h of hits) { const f = geo.face(h, p.x, p.y), t = geo.topOf(h, p.x, p.y); if (t > bt && -(wx * f.nx + wy * f.ny) >= 0.55) { bt = t; b = { h, f }; } } if (!b) { p.press = 0; return; } p.press = (p.press || 0) + DT;
-    if (p.ground && (run || p.press > 0.18)) { const e = seek(p, p.x, p.y, p.z, wx, wy, wolf ? K.step * size(p) : K.manStep, 0.55); if (e) { grab(s, p, e, 0); return; } } if (!wolf || b.h.climb === false || p.reach || (p.leap && p.vz > -60) || p.deaf > 0 || bt - p.z < geo.STEP) return;
-    if ((!p.ground || run || p.press > 0.3) && p.stamina >= 4) claws(s, p, { id: b.h.id, nx: b.f.nx, ny: b.f.ny }, clamp(p.vz, 60, 260), 0);
+    const w = { x: inp.x / m, y: inp.y / m }; if (!hits.some((h) => sides(h, p.x, p.y).some((f) => f.past < p.r * 0.8 && -(w.x * f.nx + w.y * f.ny) >= 0.55))) { p.press = 0; return; } p.press = (p.press || 0) + DT;
+    if (p.ground && (run || p.press > 0.18)) { const e = seek(p, p.x, p.y, p.z, w.x, w.y, wolf ? K.step * size(p) : K.manStep, 0.55); if (e) { grab(s, p, e, 0); return; } } if (!wolf || p.reach || (p.leap && p.vz > -60) || p.deaf > 0 || p.stamina < 4 || !(p.ground ? run || p.press > 0.3 : true)) return;
+    const b = hold(p, p.x, p.y, { nx: -w.x, ny: -w.y }, 0, w, 0.55), c = b && { id: b.h.id, nx: b.f.nx, ny: b.f.ny }; if (b && b.t - p.z >= geo.STEP && leads(p, b, c, w)) claws(s, p, c, clamp(p.vz, 60, 260), 0);
+  }
+  /* Is there any use in climbing this wall: not when a floor is right above his head with no way round it, or when he reaches the edge from here and cannot get over. */
+  function leads(p, b, c, w) {
+    const o = lid(p, p.x, p.y, p.z + 36); if (o && !round(p, c, o)) return false; if (b.t - p.z > K.hang * size(p) + 20) return true;
+    const e = edge(b.h, p.x, p.y, b.f.side), far = hold(p, p.x, p.y, c, p.r * 2, w, 0.35); return !!(room(p, e, 80) || above(p, e) || (far && far.h !== b.h));
   }
   /* Claws into the wall. `far` is how much deeper than the body reaches they may look for it: behind the edge of a low wing there may be a taller wall. */
   function claws(s, p, c, vz, far) { ease(p); p.state = 'climb'; p.t = 0; p.climb = { id: c.id, nx: c.nx, ny: c.ny, k: 0, n: 0, far }; p.vz = vz; p.ground = false; p.charge = p.press = 0; p.arc = p.leap = p.grab = null; emit(s, 'grab', { x: p.x, y: p.y, z: p.z + 50 }); }
@@ -222,28 +244,60 @@
   function kickOff(s, p, inp, c, up, side, hang) {
     if (!inp.jump || s.prev.jump) return false; const { nx, ny } = c, away = up < -0.3 || (abs(side) < 0.4 && !hang && up < 0.3), k = p.stamina > 12; if (away) fall(p, nx * 330, ny * 330); else fall(p, -ny * side * 300 + nx * 12, nx * side * 300 + ny * 12); p.vz = away ? 330 : k ? 430 : 250; if (away) p.heading = atan2(ny, nx); p.launch = 380; p.deaf = 0.12; spend(p, 10); emit(s, 'jump', { high: 0.3 }); return true;
   }
-  /* The wall within reach of the body that the claws take. */
-  function hold(p, x, y, c, far, turn) {
-    const q = geo.push(x, y, p.r, p.z, p.tall * 0.8), qx = q.x, qy = q.y, over = K.hang * size(p); let best = null;
-    for (const h of geo.near(qx, qy, p.r + 14 + far)) { if (h.base > p.z + over * 1.15 || (h.climb === false && h.base < 1) || h.thin || h.low) continue; const t = geo.topOf(h, qx, qy); if (t < p.z + (far ? over + 20 : 8)) continue; const f = geo.face(h, qx, qy); if (f.d > p.r + 12 + far || f.nx * c.nx + f.ny * c.ny < (turn ? -0.1 : 0.35)) continue; if (!best || f.d < best.f.d - 2 || (f.d < best.f.d + 2 && t > best.t)) best = { h, f, t, x: qx, y: qy }; }
+  /* The wall within reach of the body that the claws take. Of all the sides he touches it is the one he pushes into (w), and he keeps
+   * the one he has (c) when it makes little difference. `alike` is how nearly it must face the same way, unless he pushes into it. */
+  function hold(p, x, y, c, far, w, alike) {
+    const q = geo.push(x, y, p.r, p.z, p.tall * 0.8), qx = q.x, qy = q.y, over = K.hang * size(p); let best = null, most = -1e9;
+    for (const h of geo.near(qx, qy, p.r + 14 + far)) {
+      if (!climbs(h) || h.base > p.z + over * 1.15) continue; const t = geo.topOf(h, qx, qy); if (t < p.z + (far ? over + 2 : 8)) continue;
+      for (const f of sides(h, qx, qy)) {
+        const same = f.nx * c.nx + f.ny * c.ny, into = w ? -(w.x * f.nx + w.y * f.ny) : 0; if (f.past > p.r + (h.id === c.id ? 8 : 2) || f.d > p.r + 12 + far || (same < alike && (into < 0.5 || f.d > p.r + 12))) continue;
+        const v = 50 * (max(0, into) + (same > 0.9 ? 0.25 : 0)) - f.d - max(0, f.past) * 0.5 + min(t - p.z, 300) * 0.01; if (v > most) { most = v; best = { h, f, t, x: qx, y: qy }; }
+      }
+    }
     return best;
   }
   /* A wall that goes on right above this edge: an upper floor that sticks out, or a parapet. */
-  function above(p, e) { for (const h of geo.near(e.x, e.y, 24)) if (h !== e.h && !h.thin && !h.low && (h.climb !== false || h.base > 1) && h.base <= e.z + 6 && geo.topOf(h, e.x, e.y) > e.z + geo.STEP && geo.face(h, e.x, e.y).d < 4) return h; return null; }
+  function above(p, e) { for (const h of geo.near(e.x, e.y, 24)) if (h !== e.h && climbs(h) && h.base <= e.z + 6 && geo.topOf(h, e.x, e.y) > e.z + geo.STEP && geo.face(h, e.x, e.y).d < 4) return h; return null; }
+
+  /* How far a part goes on from (x, y) in a direction. */
+  const reach = (o, x, y, dx, dy) => (o.round ? o.hw : o.hw * abs(dx * o.c + dy * o.s) + o.hd * abs(dy * o.c - dx * o.s)) - ((x - o.x) * dx + (y - o.y) * dy);
+  /* A floor or a stair over his head that he must climb round: the part, or null. A small step out is left to the wall itself. */
+  function lid(p, x, y, z) {
+    let best = null, most = 20; for (const o of geo.near(x, y, p.r)) {
+      if (o.base <= p.z + 8 || o.base >= z + p.tall * 0.8) continue; const [u, v] = geo.local(o, x, y), du = abs(u) - o.hw, dv = abs(v) - o.hd, d = o.round ? hypot(u, v) - o.hw : du > 0 || dv > 0 ? hypot(max(0, du), max(0, dv)) : max(du, dv); if (p.r - d > most) { most = p.r - d; best = o; }
+    } return best;
+  }
+  /* The way round it along its underside: out or to the side, whichever is shorter, or null. */
+  function round(p, c, h) {
+    const W = geo.world.parts[c.id], out = (x, y) => { const [u, v] = geo.local(h, p.x, p.y), a = x * h.c + y * h.s, b = y * h.c - x * h.s, r = p.r + 0.5; if (h.round) return reach(h, p.x, p.y, x, y) + r; return min(a ? (sign(a) * (h.hw + r) - u) / a : 1e9, b ? (sign(b) * (h.hd + r) - v) / b : 1e9); }; let best = null;
+    for (const [x, y, side] of [[c.nx, c.ny, 0], [-c.ny, c.nx, 1], [c.ny, -c.nx, 1]]) {
+      const t = out(x, y); if (t > 100 || (best && t >= best.t) || (side ? !W || reach(W, p.x, p.y, x, y) < t - p.r * 0.4 : !climbs(h))) continue;
+      if (!geo.push(p.x + x * t, p.y + y * t, p.r - 3, p.z, h.base - p.z - 0.1).hits.length) best = { x, y, t, v: side ? 150 : 240 };
+    }
+    return best;
+  }
+  /* On the wall with something over his head: round it (true while he goes), or no higher when there is no way. */
+  function jetty(p, c) {
+    const h = lid(p, p.x, p.y, p.z + p.vz * DT); if (!h) return false; const b = round(p, c, h); p.vz = 0; p.reach = null; if (!b) return false;
+    p.vx = b.x * b.v; p.vy = b.y * b.v; p.x += p.vx * DT; p.y += p.vy * DT; p.speed = b.v; if (b.v === 240) c.id = h.id; return true;
+  }
 
   /* One claw after the other. Ahead is up, sideways is sideways, back is down. At an edge the paws take over. */
   function cling(s, p, inp, m) {
     const c = p.climb; if (!c) { fall(p, 0, 0); return; } const sx = -c.ny, sy = c.nx, up = m ? -(inp.x * c.nx + inp.y * c.ny) : 0, side = m ? inp.x * sx + inp.y * sy : 0, over = K.hang * size(p); p.brake = p.sprint = p.charge = 0; p.low = near(p.low, 0, DT * 6);
     if (inp.drop || p.stamina <= 0) { letGo(s, p, c); return; } if (kickOff(s, p, inp, c, up, side, false)) return;
-    const go = abs(up) + abs(side) > 0.2, beat = clawing(c, go); spend(p, T.climb * DT * (go ? 1 : 0.4)); p.vz = near(p.vz, up > 0.25 ? K.up * up * beat : up < -0.25 ? K.down * up : 0, 1100 * DT); p.z += p.vz * DT;
-    let v = abs(side) > 0.3 ? side * K.side * beat : 0; const at = (w, turn) => hold(p, p.x + sx * w * DT - c.nx * 3, p.y + sy * w * DT - c.ny * 3, c, c.far || 0, turn); let b = at(v); if (!b && v) { v = 0; b = at(0); } if (!b) b = at(0, true); // round a corner there may be nothing to hold: stay where the claws are; right on a corner the other side will do
-    if (!b) { fall(p, 0, 0); return; } const gap = min(0, p.r - b.f.d); toward(p, b.x + b.f.nx * gap, b.y + b.f.ny * gap, p.z, 420); if (c.far && b.f.d < p.r + 12) c.far = 0;
-    p.vx = sx * v; p.vy = sy * v; p.speed = hypot(v, p.vz); c.id = b.h.id; c.nx = b.f.nx; c.ny = b.f.ny; face(p, c.nx, c.ny); const e = edge(b.h, p.x, p.y), left = e.z - p.z; p.reach = up > 0.25 && left < over + 34 ? { x: e.x, y: e.y, z: e.z, t: max(0, left - over) / K.up } : null;
-    if (left <= over + 2 && up >= -0.25) {
-      if (ends(p, e)) { p.vz = min(p.vz, 120); if (up > 0.25) grab(s, p, e, 0); else hang(p, e); return; } // room above: over it, or hang there
-      if (!c.far && up > 0.25 && hold(p, p.x, p.y, c, p.r * 2)) c.far = p.r * 2; if (!c.far && !above(p, e)) { hang(p, e); return; } // a taller wall behind this edge: on up that one
+    const go = abs(up) + abs(side) > 0.2, beat = clawing(c, go); spend(p, T.climb * DT * (go ? 1 : 0.4)); p.vz = near(p.vz, up > 0.25 ? K.up * up * beat : up < -0.25 ? K.down * up : 0, 1100 * DT); if (p.vz > 0 && jetty(p, c)) return; p.z += p.vz * DT;
+    const w = m > 0.1 ? { x: inp.x / m, y: inp.y / m } : null, at = (q, alike) => hold(p, p.x + sx * q * DT - c.nx * 3, p.y + sy * q * DT - c.ny * 3, c, c.far || 0, w, alike), mid = (b) => sign((b.x - b.h.x) * b.f.ny - (b.y - b.h.y) * b.f.nx); // mid: which way along the wall is its middle
+    let v = abs(side) > 0.3 ? side * K.side * beat : 0, b = at(v, 0.35); if (v && (!b || (b.f.past > -2 && mid(b) * v < 0))) { v = 0; b = at(0, 0.35); } if (!b) b = at(0, -0.1); // the end of the wall stops him; right on a corner the other side will do
+    if (!b) { fall(p, 0, 0); return; } const f = b.f, gap = f.past > 0 ? p.r - f.d : min(0, p.r - f.d), in0 = f.past > -8 && !v ? mid(b) * K.side * DT : 0, x = b.x + f.nx * gap, y = b.y + f.ny * gap, fits = in0 && !lid(p, x - f.ny * in0, y + f.nx * in0, p.z + 8) && !geo.push(x - f.ny * in0, y + f.nx * in0, p.r - 1, p.z, p.tall * 0.8).hits.length, q = geo.push(fits ? x - f.ny * in0 : x, fits ? y + f.nx * in0 : y, p.r, p.z, p.tall * 0.8);
+    toward(p, q.x, q.y, p.z, 420); if (c.far && f.d < p.r + 12) c.far = 0; // half past a corner: in, until the claws have wall under them
+    p.vx = sx * v; p.vy = sy * v; p.speed = hypot(v, p.vz); c.id = b.h.id; c.nx = f.nx; c.ny = f.ny; face(p, c.nx, c.ny); const e = edge(b.h, p.x, p.y, f.side), left = e.z - p.z, on = m ? -(inp.x * c.nx + inp.y * c.ny) : 0; p.reach = on > 0.25 && left < over + 34 ? { x: e.x, y: e.y, z: e.z, t: max(0, left - over) / K.up } : null;
+    if (left <= over + 2 && on >= -0.25) {
+      const g = on > 0.25 ? room(p, e, 80) : ends(p, e) && e; if (g) { p.vz = min(p.vz, 120); if (on > 0.25 && hypot(g.x - p.x, g.y - p.y) < p.r + 24) grab(s, p, g, 0); else hang(p, on > 0.25 ? e : g); return; } // room above: over it, or hang there, or hang and go along to it
+      if (!c.far && on > 0.25 && hold(p, p.x, p.y, c, p.r * 2, w, 0.35)) c.far = p.r * 2; if (!c.far && !above(p, e)) { hang(p, e); return; } // a taller wall behind this edge: on up that one
     }
-    const f = geo.floorAt(p.x + c.nx * 2, p.y + c.ny * 2, p.z); if (p.vz <= 0 && p.z <= f + 1) stood(p, f);
+    const floor = geo.floorAt(p.x + c.nx * 2, p.y + c.ny * 2, p.z); if (p.vz <= 0 && p.z <= floor + 1) stood(p, floor);
   }
   const stood = (p, f) => { p.z = f; p.state = 'free'; p.climb = p.reach = p.grab = null; p.ground = true; p.airFrom = p.z; p.vx = p.vy = p.vz = p.speed = 0; };
   /* Which claw is moving (c.n) and how far it is (c.k). The answer is how fast the body goes with it: it stops between two pulls. */
@@ -253,9 +307,10 @@
   function hang(p, e) { p.state = 'hang'; p.t = 0; p.climb = Object.assign(keep(e), { k: 0, n: 0 }); p.grab = { phase: 'swing', t: 1, x: e.x, y: e.y, z: e.z, nx: e.nx, ny: e.ny, low: false }; p.vx = p.vy = p.vz = p.speed = 0; p.reach = null; }
   function hanging(s, p, inp, m) {
     const c = p.climb; let e = c && again(c); if (!e || !p.grab) { fall(p, 0, 0); return; } const side = m ? inp.y * e.nx - inp.x * e.ny : 0, up = m ? -(inp.x * e.nx + inp.y * e.ny) : 0; c.nx = e.nx; c.ny = e.ny; p.brake = p.sprint = p.charge = 0; p.low = near(p.low, 0, DT * 6);
-    if (inp.drop) { letGo(s, p, c); return; } if (kickOff(s, p, inp, c, up, side, true)) return; let v = 0; if (abs(side) > 0.3) { const w = side * K.side * clawing(c, true), b = next(p, e, w); if (b) { e = b; v = w; Object.assign(c, keep(b)); } }
+    if (inp.drop) { letGo(s, p, c); return; } if (kickOff(s, p, inp, c, up, side, true)) return; const g = up > 0.4 && p.t > 0.12 ? room(p, e, 80) : null, go = g && g !== e ? sign((g.y - e.y) * e.nx - (g.x - e.x) * e.ny) : abs(side) > 0.3 ? side : 0; let v = 0; // something in the way up there: along to where he gets over
+    if (go) { const w = go * K.side * clawing(c, true), b = next(p, e, w); if (b) { e = b; v = w; Object.assign(c, keep(b)); } else if (g) { grab(s, p, g, 2); return; } }
     Object.assign(p.grab, { x: e.x, y: e.y, z: e.z, nx: e.nx, ny: e.ny }); toward(p, e.x + e.nx * p.r, e.y + e.ny * p.r, e.z - K.hang * size(p), 260); const f = geo.floorAt(p.x, p.y, p.z); if (p.z < f) p.z = near(p.z, f, 8); p.vx = -e.ny * v; p.vy = e.nx * v; p.speed = abs(v); face(p, e.nx, e.ny);
-    if (up > 0.4 && p.t > 0.12) { if (ends(p, e)) { p.vx = p.vy = 0; grab(s, p, e, 2); return; } if (p.stamina < 4) return; const far = hold(p, p.x, p.y, c, p.r * 2) ? p.r * 2 : 0; if (far || above(p, e)) claws(s, p, c, 60, far); } // up and over, or on up the wall behind
+    if (up > 0.4 && p.t > 0.12) { if (ends(p, e)) { p.vx = p.vy = 0; grab(s, p, e, 2); return; } if (g || p.stamina < 4) return; const far = hold(p, p.x, p.y, c, p.r * 2, null, 0.35) ? p.r * 2 : 0; if (far || above(p, e)) claws(s, p, c, 60, far); } // up and over, or on up the wall behind
     else if (up < -0.4) { if (p.z <= f + 2) stood(p, p.z); else if (e.h.climb === false || p.stamina < 4) letGo(s, p, c); else claws(s, p, c, -80, 0); }
   }
   /* Paw over paw to the next hold, also onto the edge of the next house when it is level enough. */
