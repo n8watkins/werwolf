@@ -57,7 +57,7 @@
       }
       if (p.brake > 0.5 && s.frame % 5 === 0) emit(s, 'skid', { x: p.x, y: p.y, z: p.z }); if (haste && wolf && p.speed > 300) bowl(s, p);
     } else { // in the air it keeps its way, and comes down where the mark was: what was held when he leapt changes nothing. Another way, held a moment, steers a little
-      p.brake = p.strafe = 0; const L = p.leap; if (L) { L.off = m > 0.1 && (L.a === null || abs(wrap(ia - L.a)) > 0.6) ? L.off + DT : 0; if (L.off > 0.07 || still) p.leap = null; } let to = null, k = 4;
+      p.brake = p.strafe = 0; const L = p.leap; if (L) { const q = m < 0.1 ? 0 : L.a === null ? 9 : wrap(ia - L.a); if (abs(q) > 0.6) L.off += DT; else { L.off = 0; if (q) L.a = wrap(L.a + clamp(q, -7 * DT, 7 * DT)); } if (L.off > 0.07 || still) p.leap = null; } let to = null, k = 4; // when the camera swings in behind him the same key points another way bit by bit: that is not steering
       if (p.leap) { if (p.speed > 60) { to = atan2(p.vy, p.vx); k = 9; } } else if (m > 0.1) { p.vx += inp.x * J.air * DT; p.vy += inp.y * J.air * DT; to = ia; } if (to !== null) p.heading = wrap(p.heading + clamp(wrap(to - p.heading), -k * DT, k * DT)); const cap = max(p.launch || 0, Q.walk * 1.2), q = hypot(p.vx, p.vy); if (q > cap) { p.vx *= cap / q; p.vy *= cap / q; } p.speed = hypot(p.vx, p.vy);
     }
     p.turn += (wrap(p.heading - was) / DT - p.turn) * 0.25;
