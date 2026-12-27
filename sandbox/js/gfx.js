@@ -174,28 +174,37 @@
       a *= vC.a; if (a < .003) discard; o = vec4(vC.rgb * a, vK.x < .5 && vC.r > .97 || vK.x > 2.5 ? a * .15 : a); }`;
   const V_FAN = 'layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; out vec4 vC; void main() { vC = aC; gl_Position = uVP * vec4(aP, 1.); }';
   const F_FAN = 'in vec4 vC; out vec4 o; void main() { float a = abs(vC.a); o = vec4(vC.rgb * a, vC.a < 0. ? 0. : a); }';
-  /* The small pictures on surfaces, painted once at the start. r: how light (.5 is as it is), gb: which way it leans, a: a second pattern. They repeat without a seam. */
-  const F_TEX = `uniform int uLayer; uniform float uSize; in vec2 vQ; out vec4 o; vec3 K; // K is tint, shine, spare
+  /* The small pictures on surfaces, painted once at the start. r: how light (.5 is as it is), gb: which way it leans, a: a second pattern. They repeat without a seam.
+   * In two steps: F_TEX paints how light and how high it is (the height in ba, sixteen bits), F_LEAN sees from the heights next door which way it leans.
+   * One program that works out five heights by itself keeps a Windows browser busy for ten seconds the first time the page opens. For the same reason ground, cobbles and leaves (CELLS) have a program of their own. */
+  const F_TEX = `uniform int uLayer; in vec2 vQ; out vec4 o; vec3 K; // K is tint, shine, spare
     float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float pn(vec2 p, vec2 n) { p *= n; vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 a = mod(i, n), b = mod(i + 1., n); return mix(mix(h2(a), h2(vec2(b.x, a.y)), f.x), mix(h2(vec2(a.x, b.y)), h2(b), f.x), f.y); }
     float fb(vec2 u, float n) { return pn(u, vec2(n)) * .5 + pn(u + .37, vec2(n * 2.)) * .27 + pn(u + .11, vec2(n * 4.)) * .15 + pn(u + .73, vec2(n * 8.)) * .08; }
     vec3 cell(vec2 u, float n) { u *= n; vec2 i = floor(u), f = fract(u); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), c = mod(i + g, n), r = g + .5 + .36 * (vec2(h2(c), h2(c + 17.)) * 2. - 1.) - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = h2(c + 5.); } else if (d < b) b = d; } return vec3(sqrt(a), sqrt(b) - sqrt(a), id); }
     float H(vec2 u) {
+      #ifdef CELLS
       if (uLayer == 1) { float g = fb(u, 9.), p = cell(u, 34.).x; K = vec3(.66 + .52 * g + .16 * pn(u, vec2(90.)) - .10 * smoothstep(.30, .16, p), 0., 0.); return g * 1.5 + .4 * pn(u, vec2(90.)); }
+      if (uLayer == 5) { vec3 c = cell(u, 17.); float m = smoothstep(.02, .30, c.y), g = pn(u, vec2(80.)); K = vec3((.66 + .42 * c.z + .14 * g) * mix(.55, 1., m), m * .9, 0.); return m * 2.2 - c.x * .9; }
+      vec3 c = cell(u, 15.), e = cell(u + .31, 30.); K = vec3(.52 + .42 * c.z + .34 * e.z - .24 * c.x, 0., 0.); return (1. - c.x) * 1.4;
+      #else
       if (uLayer == 2) { float g = fb(u, 7.), s = pn(u, vec2(30., 3.)); K = vec3(.80 + .28 * g + .10 * s, 0., 0.); return g * .8 + pn(u, vec2(60.)) * .25; }
       if (uLayer == 3) { float r = fract(u.y * 5. + .04 * pn(u, vec2(24., 5.))), s = pn(u, vec2(110., 7.)), t = pn(u + .3, vec2(200., 16.)); K = vec3((.62 + .36 * s + .26 * t) * mix(.74, 1.05, smoothstep(0., .22, r)), 0., 0.); return s * 1.3 + t * .7 + (1. - r) * 1.6; }
       if (uLayer == 4) { vec2 w = u * vec2(8., 12.); w.x += mod(floor(w.y), 2.) * .5; vec2 c = mod(floor(w), vec2(8., 12.)), f = abs(fract(w) - .5) * vec2(1., .75); float m = smoothstep(0., .07, min(.5 - f.x, .375 - f.y)), g = fb(u, 12.); K = vec3((.72 + .30 * h2(c) + .26 * g) * mix(.62, 1., m), .4 * m, 0.); return m * 1.5 + g * 1.1 + h2(c + 3.) * .3; }
-      if (uLayer == 5) { vec3 c = cell(u, 17.); float m = smoothstep(.02, .30, c.y), g = pn(u, vec2(80.)); K = vec3((.66 + .42 * c.z + .14 * g) * mix(.55, 1., m), m * .9, 0.); return m * 2.2 - c.x * .9; }
       if (uLayer == 6) { vec2 w = u * vec2(14., 12.); w.x += mod(floor(w.y), 2.) * .5; vec2 c = mod(floor(w), vec2(14., 12.)), f = fract(w); float e = smoothstep(.0, .10, f.x) * smoothstep(1., .90, f.x), v = smoothstep(0., .14, f.y); K = vec3((.70 + .42 * h2(c) + .12 * fb(u, 12.)) * mix(.60, 1., v) * mix(.80, 1., e), .55 * v, 0.); return (1. - f.y) * 1.8 * v + e * .5 + sin(f.x * 3.14) * .5; }
-      if (uLayer == 7) { vec3 c = cell(u, 15.), e = cell(u + .31, 30.); K = vec3(.52 + .42 * c.z + .34 * e.z - .24 * c.x, 0., 0.); return (1. - c.x) * 1.4; }
       if (uLayer == 8) { float s = pn(u + vec2(.03 * pn(u, vec2(5.)), 0.), vec2(17., 3.)), t = pn(u, vec2(40., 9.)); K = vec3(.58 + .56 * s + .22 * t, 0., 0.); return s * 2.4 + t * .8; }
       if (uLayer == 9) { float g = fb(u, 6.); K = vec3(.5 + g, 0., g); return g * 3.2; }
       if (uLayer == 10) { float s = pn(u, vec2(26., 5.)), t = pn(u + .5, vec2(6., 40.)); K = vec3(.76 + .24 * s + .22 * t, 0., 0.); return s * .5 + t * .5; }
       if (uLayer == 11) { K = vec3(0.); return 0.; }
       float g = fb(u, 10.); K = vec3(.84 + .32 * g, 0., 0.); return g * .4;
+      #endif
     }
     void main() { vec2 u = vQ * .5 + .5; if (uLayer == 11) { o = vec4(clamp((fb(u, 5.) - .5) * 1.5 + .5, 0., 1.), clamp((fb(u + .5, 8.) - .5) * 1.4 + .5, 0., 1.), .5, .5); return; }
-      float e = 1.5 / uSize, x = H(u + vec2(e, 0.)) - H(u - vec2(e, 0.)), y = H(u + vec2(0., e)) - H(u - vec2(0., e)); H(u); vec2 n = clamp(-vec2(x, y) * uSize / 512. * .75, -.48, .48); o = vec4(clamp(K.x * .5, 0., 1.), n + .5, uLayer == 9 ? K.z : K.y); }`;
+      float h = floor(clamp((H(u) + 1.) / 5., 0., 1.) * 65535.), a = floor(h / 256.); o = vec4(clamp(K.x * .5, 0., 1.), uLayer == 9 ? K.z : K.y, a / 255., (h - a * 256.) / 255.); }`;
+  const F_LEAN = `uniform sampler2D uPic; uniform int uLayer; out vec4 o;
+    float h(int x, int y) { int n = textureSize(uPic, 0).x; vec4 t = texelFetch(uPic, (ivec2(gl_FragCoord.xy) + ivec2(x, y) + n) % n, 0); return (floor(t.b * 255. + .5) * 256. + floor(t.a * 255. + .5)) / 13107.; }
+    void main() { vec4 t = texelFetch(uPic, ivec2(gl_FragCoord.xy), 0); if (uLayer == 11) { o = t; return; }
+      vec2 d = .5 * vec2(h(1, 0) + h(2, 0) - h(-1, 0) - h(-2, 0), h(0, 1) + h(0, 2) - h(0, -1) - h(0, -2)); o = vec4(t.r, clamp(-d * float(textureSize(uPic, 0).x) / 512. * .75, -.48, .48) + .5, t.g); }`;
 
   WW.makeGfx = function (canvas) {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -219,11 +228,11 @@
       for (const s of p.log) gl.deleteShader(s); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
       for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), l = gl.getUniformLocation(p, a.name); if (l) u[a.name.replace('[0]', '')] = l; }
       const b = gl.getUniformBlockIndex(p, 'Frame'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, b, 0);
-      gl.useProgram(p); if (u.uShadow) gl.uniform1i(u.uShadow, 0); if (u.uShadowFar) gl.uniform1i(u.uShadowFar, 1); if (u.uTex) gl.uniform1i(u.uTex, 2); return { p, u };
+      gl.useProgram(p); if (u.uShadow) gl.uniform1i(u.uShadow, 0); if (u.uShadowFar) gl.uniform1i(u.uShadowFar, 1); if (u.uTex) gl.uniform1i(u.uTex, 2); if (u.uPic) gl.uniform1i(u.uPic, 3); return { p, u };
     }
     function programs() {
       const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = LIGHT + AIR, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, lit + F_MESH, L), cut: begin(V_MESH, lit + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
-      const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DArray uTex;' + AIR + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX) };
+      const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DArray uTex;' + AIR + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN) };
       if (T) for (const k in T) P[k] = finish(T[k]); if (S) { for (const k in S) S[k] = finish(S[k]); P[key] = S; } Object.assign(P, P[key]);
     }
 
@@ -255,10 +264,11 @@
     function maps() { if (!near || near.size !== Z.near) { drop(near); near = depth(Z.near); } if (!far || far.size !== Z.far) { drop(far); far = depth(Z.far); } farAt = null; }
     /* Paints the pictures for surfaces, one layer at a time. */
     function paint() {
-      if (tex && tex.size === Z.tex) return; if (tex) gl.deleteTexture(tex.tex); const n = Z.tex, t = gl.createTexture(), fb = gl.createFramebuffer(), A = gl.TEXTURE_2D_ARRAY; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(A, t); gl.texStorage3D(A, Math.log2(n) + 1, gl.RGBA8, n, n, 12);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.viewport(0, 0, n, n); gl.useProgram(P.tex.p); gl.bindVertexArray(skyVao); gl.uniform1f(P.tex.u.uSize, n);
-      for (let i = 0; i < 12; i++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); gl.uniform1i(P.tex.u.uLayer, i); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.bindVertexArray(null); gl.generateMipmap(A); gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(A, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(A, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(A, gl.TEXTURE_WRAP_T, gl.REPEAT); tex = { tex: t, size: n }; sharp();
+      if (tex && tex.size === Z.tex) return; if (tex) gl.deleteTexture(tex.tex); const n = Z.tex, t = gl.createTexture(), one = gl.createTexture(), fb = gl.createFramebuffer(), A = gl.TEXTURE_2D_ARRAY, D = gl.TEXTURE_2D;
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(D, one); gl.texStorage2D(D, 1, gl.RGBA8, n, n); gl.texParameteri(D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(A, t); gl.texStorage3D(A, Math.log2(n) + 1, gl.RGBA8, n, n, 12);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.viewport(0, 0, n, n); gl.bindVertexArray(skyVao); const by = (p, i) => { gl.useProgram(p.p); gl.uniform1i(p.u.uLayer, i); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+      for (let i = 0; i < 12; i++) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, D, one, 0); by(i === 1 || i === 5 || i === 7 ? P.cells : P.tex, i); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); by(P.lean, i); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(one); gl.bindVertexArray(null); gl.generateMipmap(A); gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(A, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(A, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(A, gl.TEXTURE_WRAP_T, gl.REPEAT); tex = { tex: t, size: n }; sharp();
     }
     function sharp() { const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex.tex); gl.texParameterf(gl.TEXTURE_2D_ARRAY, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(Z.aniso, gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); } }
 
