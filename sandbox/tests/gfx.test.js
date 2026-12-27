@@ -1,17 +1,18 @@
 /* The drawing programs, as they are handed to the browser. No card is needed: a stand-in for WebGL writes down what it is given. */
 const test = require('node:test'), assert = require('node:assert');
-globalThis.window = globalThis; require('../js/config.js'); require('../js/geo.js'); require('../js/gfx.js');
+globalThis.window = globalThis; require('../js/config.js'); require('../js/geo.js'); require('../js/gfx.js'); require('../js/mood.js');
 
-/* Every program the game builds: [first half, second half]. */
+/* Every program the game builds: [first half, second half]. ran: which of them filled a whole picture, in order. */
 function programs(quality) {
-  const src = new Map(), made = [], listen = {}, gl = new Proxy({}, { get(o, k) {
+  const src = new Map(), made = [], listen = {}, ran = []; let now = null; const gl = new Proxy({}, { get(o, k) {
     if (k in o) return o[k]; if (/^[A-Z_0-9]+$/.test(String(k))) return k;
     if (k === 'createShader') return (t) => ({ t }); if (k === 'createProgram') return () => { const p = []; made.push(p); return p; };
     if (k === 'shaderSource') return (s, t) => { src.set(s, t); }; if (k === 'attachShader') return (p, s) => { p.push(src.get(s)); };
+    if (k === 'useProgram') return (p) => { now = p; }; if (k === 'drawArrays') return () => { ran.push(now[1]); };
     if (k === 'getProgramParameter') return (p, q) => (q === 'LINK_STATUS' ? true : 0); if (k === 'getParameter') return () => ''; if (k === 'getExtension') return () => null; if (k === 'isContextLost') return () => false;
     return () => ({});
   } });
-  const G = WW.makeGfx({ width: 10, height: 10, getContext: () => gl, addEventListener: (k, f) => { listen[k] = f; } }); if (quality) G.setQuality(quality); return { made, G, listen };
+  const G = WW.makeGfx({ width: 10, height: 10, getContext: () => gl, addEventListener: (k, f) => { listen[k] = f; } }); if (quality) G.setQuality(quality); return { made, G, listen, ran };
 }
 
 test('no first half of a program reads a shadow map: Windows browsers cannot build one, and the whole picture turns white', () => {
@@ -21,4 +22,45 @@ test('no first half of a program reads a shadow map: Windows browsers cannot bui
 test('when the browser loses the picture the game is told, and told again when it is back', () => {
   const { G, listen, made } = programs(), said = []; G.onLost = () => said.push('lost'); G.onBack = () => said.push('back'); let kept = false; const n = made.length;
   listen.webglcontextlost({ preventDefault: () => { kept = true; } }); assert.ok(kept, 'or the browser never brings it back'); assert.deepEqual(said, ['lost']); listen.webglcontextrestored(); assert.deepEqual(said, ['lost', 'back']); assert.ok(made.length > n, 'everything is built again');
+});
+
+test('the map of dark corners is read in second halves only, by everything that has a surface', () => {
+  for (const q of ['low', 'mid', 'high']) { const { made } = programs(q), read = made.filter(([, f]) => f.includes('uDim')); for (const [v] of made) assert.ok(!v.includes('uDim'), 'a first half reads it'); assert.ok(read.length >= 6, q + ': near and far ground, melting trees, bodies, boxes: ' + read.length); assert.ok(read.some(([, f]) => f.includes('#define PLAIN')), q + ': the far one too, or there is an edge where it takes over'); }
+});
+
+test('the map of dark corners is made once when the world comes, and again when the browser had lost the picture', () => {
+  const { G, listen, ran } = programs(), made = () => ran.filter((f) => /uniform sampler2D uPic; uniform vec2 uBox/.test(f)).length, evened = () => ran.filter((f) => f.includes('ivec2 p = ivec2(gl_FragCoord.xy), top')).length, list = [{ data: new Int8Array(72), n: 3, x: 0, y: 0, z: 0, r: 1 }];
+  assert.equal(made(), 0, 'nothing to look at yet'); G.setWorld(list); assert.equal(made(), 1); assert.equal(evened(), 1, 'and smoothed, or narrow alleys get stripes'); G.setQuality('low'); G.setQuality('high'); assert.equal(made(), 1, 'another quality keeps it');
+  listen.webglcontextlost({ preventDefault() {} }); listen.webglcontextrestored(); assert.equal(made(), 2); assert.equal(evened(), 2);
+});
+
+// ---- The light (js/mood.js) ------------------------------------------------------------
+const state = (mode, more) => Object.assign({ mode, time: 10, player: { x: 8000, y: 6000, z: 0 }, people: [], guards: [], bosses: [], animals: [], strays: [], night: mode === 'night' ? { t: 150, length: 420, weather: { kind: 'fog', k: 0, flash: 0 } } : undefined }, more), copy = (o) => JSON.parse(JSON.stringify(o));
+/* Seconds go by, a tenth at a time. */
+const pass = (s, seconds, each) => { let L; for (let i = 0; i < Math.round(seconds * 10); i++) { s.time += 0.1; L = WW.moodOf(s); if (each) each(L); } return L; };
+
+test('every hour of the day says the same things about the light, or a change from one to the next gives nonsense', () => {
+  const all = Object.entries(WW.MOOD), keys = Object.keys(WW.MOOD.day).sort(); for (const [name, m] of all) { assert.deepEqual(Object.keys(m).sort(), keys, name); for (const k of keys) { assert.equal(m[k].length, WW.MOOD.day[k].length, name + ' ' + k); for (const v of m[k]) assert.ok(Number.isFinite(v), name + ' ' + k); } }
+});
+
+test('by day the sun stands at about 42 degrees, is warm, and is far stronger than the cool light of the sky: shade is dark', () => {
+  const L = WW.moodOf(state('day')), up = Math.asin(L.sun[1]) * 180 / Math.PI, sum = (c) => c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15; assert.ok(up > 40 && up < 45, 'at ' + up.toFixed(1)); assert.ok(L.sunC[0] > L.sunC[2] * 1.4, 'warm'); assert.ok(L.sky[2] > L.sky[0] * 1.6, 'cool');
+  const ratio = (sum(L.sunC) * L.sun[1] + sum(L.sky)) / sum(L.sky); assert.ok(ratio > 5.5, 'ground in the sun against ground in the shade, ' + ratio.toFixed(1) + ' to 1'); assert.equal(L.dark[0], 1);
+});
+
+test('plain rain has no lightning and only a thin veil; a storm has both', () => {
+  const at = (kind, flash) => { const s = state('night'); WW.moodOf(state('day')); s.night.weather = { kind, k: kind ? 1 : 0, wet: 0, flash }; return copy(pass(s, 12)); }, dry = at('', 0), rain = at('rain', 0), bolt = at('rain', 1), storm = at('storm', 0), flash = at('storm', 1), fog = at('fog', 0);
+  assert.deepEqual(bolt.sky, rain.sky); assert.deepEqual(bolt.fog, rain.fog); assert.ok(flash.sky[0] > storm.sky[0] + 0.5, 'a storm does flash');
+  assert.ok(rain.fogD[0] > dry.fogD[0] && rain.fogD[0] < storm.fogD[0] * 0.5 && storm.fogD[0] < fog.fogD[0], 'how thick the air is'); assert.ok(rain.sunC[1] > dry.sunC[1] * 0.6 && rain.sunC[1] > storm.sunC[1] * 1.4, 'the moon is still there'); assert.equal(rain.rain, 1); assert.equal(fog.rain, 0);
+});
+
+test('the ground is as wet as the rules say, and never from one moment to the next', () => {
+  WW.moodOf(state('day')); const s = state('night'); pass(s, 4); s.night.weather = { kind: 'rain', k: 1, wet: 0.8, flash: 0 }; let was = WW.moodOf(s).wet, most = 0; assert.ok(was < 0.05); const see = (L) => { most = Math.max(most, Math.abs(L.wet - was)); was = L.wet; };
+  assert.ok(Math.abs(pass(s, 8, see).wet - 0.8) < 1e-6); s.night.weather.k = 0; s.night.weather.wet = 0.5; const L = pass(s, 8, see); assert.ok(Math.abs(L.wet - 0.5) < 1e-6, 'wet stones after the rain'); assert.equal(L.rain, 0, 'but no drops'); s.night.weather.wet = 0; assert.equal(pass(s, 8, see).wet, 0); assert.ok(most < 0.05, 'in a tenth of a second at most ' + most);
+  s.night.weather = { kind: 'storm', k: 1, flash: 0 }; assert.equal(pass(s, 8).wet, 1, 'where the rules say nothing, rain makes it wet');
+});
+
+test('a dark spot lies under everybody near who stands on something, moves with them between two steps, and fades far away', () => {
+  const at = (x, more) => Object.assign({ x: 8000 + x, y: 6000, z: 0, px: 8000 + x - 4, py: 6000, pz: 0, r: 12, mode: 'walk' }, more), spots = (l, a) => copy(WW.moodOf(state('day', { people: l }), a).feet);
+  const [q] = spots([at(100)], 0.5); assert.equal(q.x, 8098); assert.ok(q.r > 20 && q.k > 0.4); assert.equal(spots([at(100)])[0].x, 8100); assert.equal(spots([at(100, { mode: 'gone' }), at(100, { mode: 'fly' }), at(100, { mode: 'in' }), at(100, { held: true }), at(2000)]).length, 0); assert.ok(spots([at(990)])[0].k < 0.02, 'nearly gone before it is left out');
 });
