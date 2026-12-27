@@ -39,6 +39,6 @@
     guard: { hp: 100, walk: 62, run: 262, day: 1050, night: 720, half: 1.0, hit: 17, wind: 0.55, rest: 0.9, reach: 74, search: 14, count: 46 },
     people: { day: 230, night: 120, walk: 50, run: 205, hp: 18, see: 480 },
     carts: 14,
-    camera: { man: 165, wolf: 250, run: 335, manHeight: 62, wolfHeight: 74, pitch: 0.2, fov: 62, runFov: 14, mouse: 0.0024, follow: 2.4 },
+    camera: { man: 165, wolf: 250, run: 335, manHeight: 62, wolfHeight: 74, pitch: 0.2, up: 1.13, close: 88 /* how far up he can look, and how near the camera comes for that */, fov: 62, runFov: 14, mouse: 0.0024, follow: 2.4 },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

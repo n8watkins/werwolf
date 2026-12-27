@@ -1,18 +1,18 @@
 /* The camera sits behind whoever you are. It never goes through a wall: it pulls in at once and eases back out. */
 (function (root) {
-  const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap } = WW.m, { cos, sin, exp, PI } = Math;
+  const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, smooth } = WW.m, { cos, sin, asin, exp } = Math;
 
   WW.makeCamera = function () {
     const K = C.camera, c = { yaw: 0, pitch: K.pitch, dist: K.man, room: K.man, h: K.manHeight, fov: K.fov, x: 0, y: 0, z: 0, quiet: 9, over: 0, shake: 0, eye: [0, 0, 0], at: [0, 0, 0], ready: false, near: 0 };
     /* Mouse, finger or arrow keys, in radians. */
-    c.look = (dx, dy) => { if (!dx && !dy) return; c.yaw = wrap(c.yaw + dx); c.pitch = clamp(c.pitch + dy, -0.42, 0.95); c.quiet = 0; };
+    c.look = (dx, dy) => { if (!dx && !dy) return; c.yaw = wrap(c.yaw + dx); c.pitch = clamp(c.pitch + dy, -K.up, 0.95); c.quiet = 0; };
     c.snap = (s) => { c.yaw = s.player.heading; c.pitch = K.pitch; c.ready = false; c.quiet = 9; };
     c.kick = (v) => { c.shake = Math.max(c.shake, v); };
     /* World direction for keys pressed: ahead is where the camera points. */
     c.steer = (side, ahead) => { const a = cos(c.yaw), b = sin(c.yaw), x = a * ahead - b * side, y = b * ahead + a * side, m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; };
 
     c.update = function (s, me, dt, follow) {
-      const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), sc = C.wolf.scale[p.size], speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull', sprint = p.sprint || 0;
+      const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), sc = C.wolf.scale[p.size], speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull', sprint = WW.still ? 0 : p.sprint || 0; // whoever wants it still gets no pulling back and widening on the run
       const wantH = lerp(K.manHeight, K.wolfHeight * sc * lerp(1, 0.8, p.low), w), wantD = lerp(K.man, lerp(K.wolf, K.run, sprint) * sc ** 0.35, w) /* only a little further off, or a grown wolf would look no bigger */ * (p.eat ? 0.75 : 1) * (1 - 0.12 * p.charge);
       if (!c.ready) { c.x = me.x; c.y = me.y; c.z = me.z; c.h = wantH; c.dist = c.room = wantD; c.ready = true; }
       // Sideways it keeps up; upward it is a little late, so that a jump reads as a jump
@@ -24,15 +24,20 @@
       }
       const rush = w * sprint; c.fov += (K.fov + K.runFov * rush - c.fov) * e(5);
       const px = c.x, pz = c.z + c.h, py = c.y;
-      const reach = (pitch) => { const q = cos(pitch), a = -cos(c.yaw) * q, b = sin(pitch), e2 = -sin(c.yaw) * q; for (let d = 12; d <= c.dist; d += 5) if (geo.solid(px + a * d, py + e2 * d, pz + b * d, 7)) return Math.max(16, d - 5); return c.dist; };
+      // Looking up it sinks no lower than just over the ground he stands on. From there it slides in close behind him and only the point it looks at goes on rising
+      const far = lerp(c.dist, Math.min(c.dist, K.close * sc ** 0.35), smooth(0.1, K.up, -c.pitch)), sink = (pitch) => Math.max(pitch, -asin(clamp((c.h - 12) / far, 0, 1)));
+      const way = (pitch) => [-cos(c.yaw) * cos(pitch), sin(pitch), -sin(c.yaw) * cos(pitch)], bad = (q, d) => geo.solid(px + q[0] * d, py + q[2] * d, pz + q[1] * d, 7);
+      const reach = (pitch) => { const q = way(pitch); for (let d = 12; d <= far; d += 5) if (bad(q, d)) { let a = d - 5, b = d; for (let i = 0; i < 3; i++) { const m = (a + b) / 2; if (bad(q, m)) b = m; else a = m; } return Math.max(16, a); } return far; };
+      // The same, but no further than he can be seen from: both his sides, with no corner of a roof in front of him
+      const side = (q, d, k) => geo.ray(px + q[0] * d, py + q[2] * d, pz + q[1] * d, me.x - sin(c.yaw) * k, me.y + cos(c.yaw) * k, me.z + 26) === 1 || (geo.met && (geo.met.thin || geo.met.kind === 'tree')), sight = (pitch) => { const q = way(pitch); let d = reach(pitch); while (d > 60 && !(side(q, d, p.r) && side(q, d, -p.r))) d -= 10; return d; };
       // With its back to a wall it goes up a little and looks over your shoulder, never straight down
-      let up = 0; if (reach(c.pitch) < c.dist * 0.62) { let best = reach(c.pitch); for (let k = 0.12; c.pitch + k < 0.72; k += 0.12) { const r2 = reach(c.pitch + k); if (r2 > best + 12) { best = r2; up = k; } if (best > c.dist * 0.7) break; } }
+      let up = 0; const base = sink(c.pitch), now = reach(base); if (now < far * 0.62 && c.pitch > -0.3) { let best = now; for (let k = 0.12; base + k < 0.72; k += 0.12) { const r2 = sight(base + k); if (r2 > best + 12) { best = r2; up = k; } if (best > far * 0.7) break; } up *= smooth(-0.3, 0.2, c.pitch); } // the less, the further up he looks
       c.over += (up - c.over) * e(up > c.over ? 7 : 2.2);
-      const pitch = Math.min(0.95, c.pitch + c.over), cp = cos(pitch), dx = -cos(c.yaw) * cp, dy = sin(pitch), dz = -sin(c.yaw) * cp, free = reach(pitch);
-      c.room = free < c.room ? free : c.room + (free - c.room) * e(3.2);
-      const D = c.room, lift = 30 * clamp(1 - D / (c.dist * 0.7), 0, 1); c.near = clamp((58 - D) / 40, 0, 1);
+      const high = Math.min(0.95, base + c.over), eye = way(high), [dx, dy, dz] = way(Math.min(0.95, c.pitch + c.over)), free = reach(high), good = c.over > 0.03 ? Math.min(free, sight(high)) : free; // where the eye goes from his head, and which way it looks
+      c.room = free < c.room ? free : c.room + (good - c.room) * e(good < c.room ? 9 : 3.2);
+      const D = c.room, lift = 30 * clamp(1 - D / (far * 0.7), 0, 1), X = px + eye[0] * D, Y = py + eye[2] * D, H = pz + eye[1] * D, L = D + 60; c.near = clamp((58 - D) / 40, 0, 1);
       c.shake *= exp(-9 * dt); const j = c.shake > 0.05 ? c.shake * 0.35 : 0, r = () => (Math.random() - 0.5) * j;
-      c.eye = [px + dx * D + r(), Math.max(geo.world.ground(px + dx * D, py + dz * D) + 5, pz + lift + dy * D + r()), py + dz * D + r()]; c.at = [px - dx * 60, pz + lift * 0.4 - dy * 60, py - dz * 60];
+      c.eye = [X + r(), Math.max(geo.world.ground(X, Y) + 5, H + lift + r()), Y + r()]; c.at = [X - dx * L, H + lift * 0.4 - dy * L, Y - dz * L];
       return c;
     };
     return c;

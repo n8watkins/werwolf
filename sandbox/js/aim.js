@@ -1,17 +1,17 @@
 /* Where a leap comes down: a ring lying on the ground or the roof, a paw hooked over an edge he will catch, claw marks where he will hang on a wall,
  * and a thin line of the way there. body.js works it out (p.arc while he gathers, p.leap in the air). Here it is only drawn, and kept calm. */
 (function (root) {
-  const WW = root.WW, geo = WW.geo, { clamp } = WW.m, { cos, sin, hypot, exp, max, min, abs, PI } = Math;
+  const WW = root.WW, geo = WW.geo, { clamp, lerp } = WW.m, { cos, sin, hypot, exp, max, min, abs, PI } = Math;
   const INK = [0.98, 0.95, 0.87], GOLD = [1, 0.82, 0.3], DARK = [0.03, 0.03, 0.05], N = 26, FAR = 70; // the parts of a ring, and how far a mark may slide before it is a new one
   let marks = [], of = null, last = null;
 
   /* One mark follows the leap; one that no longer holds fades where it is while the next comes up, so that nothing jumps about.
    * On the run the way he goes is not lag: a mark on the ground moves along with him and also keeps the pace at which it runs ahead. */
-  function follow(s, me, dt) {
+  function follow(s, me, dt, alpha) {
     const p = s.player, a = p.rage ? null : p.arc && p.arc.end ? p.arc : p.leap && p.leap.end && !p.ground ? p.leap : null, t = clamp(dt, 0.002, 0.08); if (of !== s) { of = s; marks = []; last = null; }
     const run = p.arc === a && a && a.kind === 'floor', dx = last ? me.x - last[0] : 0, dy = last ? me.y - last[1] : 0; last = [me.x, me.y]; let now = null;
     if (a) {
-      const x = a.end[0] + (run ? me.x - p.x : 0), y = a.end[1] + (run ? me.y - p.y : 0), z = a.end[2]; for (const m of marks) if (m.kind === a.kind) { if (m.run && run && hypot(dx, dy) < 60) { m.x += dx; m.y += dy; } if (!now && hypot(x - m.x, y - m.y) < FAR && abs(z - m.z) < 40) now = m; }
+      const b = a.from || a.end, k = hypot(a.end[0] - b[0], a.end[1] - b[1]) < FAR ? alpha : 1, x = lerp(b[0], a.end[0], k), y = lerp(b[1], a.end[1], k), z = a.end[2]; for (const m of marks) if (m.kind === a.kind) { if (m.run && run && hypot(dx, dy) < 60) { m.x += dx; m.y += dy; } if (!now && hypot(x - m.x, y - m.y) < FAR && abs(z - m.z) < 40) now = m; }
       if (!now) { now = { kind: a.kind, x, y, z, vx: 0, vy: 0, k: 0.45, n: a.n }; marks.push(now); } const g = exp(-24 * t), rx = x - now.x - now.vx * t, ry = y - now.y - now.vy * t, h = (1 - g) * (1 - g); // catches up without falling behind
       now.x += now.vx * t + rx * (1 - g * g); now.y += now.vy * t + ry * (1 - g * g); now.vx = run ? now.vx + (h * rx) / t : 0; now.vy = run ? now.vy + (h * ry) / t : 0; now.run = run; now.z = z; now.r = p.r; now.tall = p.tall; now.n = a.n; now.pts = a.pts; now.from = p.arc === a; now.dx = me.x - p.x; now.dy = me.y - p.y;
     }
@@ -33,7 +33,7 @@
   function stroke(G, put, a, b, wa, wb, q0, q1) { const l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; four(G, put(a[0] - nx * wa, a[1] - ny * wa), put(b[0] - nx * wb, b[1] - ny * wb), put(a[0] + nx * wa, a[1] + ny * wa), put(b[0] + nx * wb, b[1] + ny * wb), q0, q1); }
 
   function sign(G, m) {
-    const e = G.eye, d = hypot(e[0] - m.x, e[1] - m.z, e[2] - m.y), R = max(m.r * 1.15, d * 0.026), w = max(1.5, d * 0.0034), k = m.k;
+    const e = G.eye, d = hypot(e[0] - m.x, e[1] - m.z, e[2] - m.y), R = max(m.r * 1.15, d * (m.kind === 'floor' ? 0.042 : 0.034)), w = max(1.5, d * (m.kind === 'floor' ? 0.005 : 0.0036)), k = m.k; // far off it is bigger, or nobody would see it
     if (m.kind === 'floor') { // lies on what is there; past the end of a roof it goes on level with it
       const f = (x, y) => geo.floorAt(x, y, m.z + 12), c = f(m.x, m.y), z = abs(c - m.z) < 40 ? c : m.z, slope = (x, y) => { const a = f(m.x + x, m.y + y) - z, b = z - f(m.x - x, m.y - y), A = abs(a) < 12, B = abs(b) < 12; return (A && B ? (a + b) / 2 : A ? a : B ? b : 0) / 9; }, gx = slope(9, 0), gy = slope(0, 9);
       ring(G, (u, v) => { const x = m.x + u, y = m.y + v, plane = z + u * gx + v * gy, h = f(x, y); return over(e, x, (abs(h - plane) < 9 ? h : plane) + 1, y); }, R, w, INK, k, 0.2); return;
@@ -56,7 +56,7 @@
     for (let i = from; i < Q.length - 1; i++) { const a = S[i], b = S[i + 1]; if (a + b <= 0) continue; for (const [w, q, j] of [[0.0042, DARK, 0.5], [0.0015, c, 1]]) { const [p0, p1, r0, r1] = [at(i, -w), at(i + 1, -w), at(i, w), at(i + 1, w)]; four(G, p0, p1, r0, r1, ink(q, a * j), ink(q, b * j)); } }
   }
 
-  /* Before G.draw, once a picture. me is where he is drawn. */
-  function draw(G, s, me, dt) { follow(s, me, dt); if (!G.eye) return; for (const m of marks) line(G, m, me); for (const m of marks) sign(G, m); }
+  /* Before G.draw, once a picture. me is where he is drawn, alpha how far that is between the last two steps. */
+  function draw(G, s, me, dt, alpha) { follow(s, me, dt, alpha === undefined ? 1 : alpha); if (!G.eye) return; for (const m of marks) line(G, m, me); for (const m of marks) sign(G, m); }
   WW.aim = { draw, get marks() { return marks; } };
 })(typeof window === 'undefined' ? globalThis : window);

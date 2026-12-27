@@ -146,8 +146,9 @@
     if (!inp.jump || blocked(p, wolf)) { leap(s, p, m, inp, wolf); return; }
     p.held += DT; p.wait = max(p.wait, 0.2); const was = p.charge, want = clamp((p.held - J.tap) / J.charge, 1e-4, 1), cost = (want - was) * T.leap; if (cost > 0 && p.stamina >= cost) { p.charge = want; p.stamina -= cost; } if (was < 0.02 && p.charge >= 0.02) emit(s, 'charge');
   }
-  /* The leap as it would be from here, made when the step is over: letting go makes this very leap, so that he lands on the mark that was shown. */
-  function mark(p, wolf) { const l = plan(p, wolf); p.arc = { pts: l.pts, end: l.end, kind: l.kind, n: l.n, edge: l.kind === 'edge', v: hypot(l.vx, l.vy), a: p.gather.a, vx: l.vx, vy: l.vy, vz: l.vz, launch: l.launch }; }
+  /* The leap as it would be from here, made when the step is over: letting go makes this very leap, so that he lands on the mark that was shown.
+   * from is where it ended a step ago, for the pictures in between. */
+  function mark(p, wolf) { const l = plan(p, wolf), was = p.arc; p.arc = { pts: l.pts, end: l.end, from: was && was.kind === l.kind ? was.end : l.end, kind: l.kind, n: l.n, edge: l.kind === 'edge', v: hypot(l.vx, l.vy), a: p.gather.a, vx: l.vx, vy: l.vy, vz: l.vz, launch: l.launch }; }
   /* After two claws Space rips: that comes first, right after the claw. */
   const rips = (p) => p.jumped > 0 && p.combo >= 2 && p.known.includes('uproot') && p.fury >= WW.MOVES.uproot.cost;
   /* Which way the leap will go (a) and how far the stick is pushed (m). From standing he stays where he is and turns to where the stick points. On the run
@@ -159,8 +160,8 @@
   }
   /* A low thing just ahead, or a wall: his paws would take it and the leap would be lost. */
   function blocked(p, wolf) {
-    const v = hypot(p.vx, p.vy); if (p.gather.still || v < 60) return false; const c = p.vx / v, n = p.vy / v; for (const t of [0.03, 0.06, 0.09]) if (seek(p, p.x + p.vx * t, p.y + p.vy * t, p.z, c, n, wolf ? K.step * size(p) : K.manStep, 0.55)) return true;
-    const hits = geo.push(p.x + p.vx * DT * 2, p.y + p.vy * DT * 2, p.r, p.z, height(p)).hits.slice(); return hits.length > 0 && faces(p, hits, { x: c, y: n });
+    const v = hypot(p.vx, p.vy); if (p.gather.still || v < 60) return false; const c = p.vx / v, n = p.vy / v; let z = p.z; // z goes with the ground: a roof he runs up is not in his way
+    for (let i = 1; i < 6; i++) { const x = p.x + p.vx * DT * i, y = p.y + p.vy * DT * i; if (i === 2) { const hits = geo.push(x, y, p.r, z, height(p)).hits.slice(); if (hits.length && faces(p, hits, { x: c, y: n })) return true; } if (i % 2 && seek(p, x, y, z, c, n, wolf ? K.step * size(p) : K.manStep, 0.55)) return true; z = max(z - geo.STEP, geo.floorAt(x, y, z)); } return false;
   }
   /* Off he goes. p.leap keeps where it comes down (end, kind, n, pts) and which way the stick pointed (a), for the way through the air and for the mark. */
   function leap(s, p, m, inp, wolf) {
