@@ -107,7 +107,7 @@
     for (const f of s.flocks) if ((s.frame + f.id) % 3 === 0) group(s, f, DT * 3);
     for (const o of s.animals) { if (o.own) continue; // boss.js moves the hounds
       const ad = max(abs(o.x - p.x), abs(o.y - p.y)), n = ad < 900 ? 1 : ad < 1700 ? 2 : 10; if ((s.frame + o.id) % n) continue; const dt = n * DT; o.t += dt; if (o.mode === 'gone') { if (o.hole > 0 && (o.hole -= dt) <= 0) come(s, o); else paid(s, o); continue; }
-      if (o.mode === 'dead') { o.speed = 0; o.up = 0; if (o.fell && !p.ground && p.form === 'wolf' && o.t < 0.3) { snatch(s, o); continue; } const f = geo.floorAt(o.x, o.y, o.z); if (o.z > f) { o.vz -= 900 * dt; o.z = max(f, o.z + o.vz * dt); } if (o.t > 60) { o.mode = 'gone'; o.t = 0; o.paid = true; } continue; }
+      if (o.mode === 'dead') { o.speed = 0; o.up = 0; if (o.fell && !p.ground && p.form === 'wolf' && o.t < 0.3) { snatch(s, o); continue; } const f = geo.floorAt(o.x, o.y, o.z); if (o.z > f) { o.vz -= 900 * dt; o.z = max(f, o.z + o.vz * dt); } if (o.eaten > 0) paid(s, o); if (o.t > 60) { o.mode = 'gone'; o.t = 0; o.paid = true; } continue; }
       const K = KIND[o.kind], d = hypot(p.x - o.x, p.y - o.y, (p.z - o.z) * 0.6); o.fell = o.mode === 'fly' || !!o.hop; if (o.stagger > 0) { o.stagger -= dt; o.speed = 0; if (o.stagger <= 0 && o.mode === 'down') o.mode = 'idle'; o.alert = 1; continue; } if (o.mode === 'down') o.mode = 'idle';
       const off = d < K.see * 2.2 || s.noises.length ? wary(s, o, K, dt, d) : ((o.alert = max(0, o.alert - 0.4 * dt)), false); if (o.hop) springing(o, dt); else WAYS[o.kind](s, o, K, dt, d, off, p, night); if (p.form === 'wolf' && !p.ground && p.state === 'free' && d < 90 && o.hp > 0 && SMALL(o)) bite(s, o, p);
     }
