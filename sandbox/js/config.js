@@ -17,7 +17,7 @@
     stamina: { max: 100, run: 11, burst: 4, runMan: 13, climb: 6, leap: 38, dodge: 18, chain: 8, back: 26, wait: 0.55, tired: 22 },
     jump: { gravity: 1000, hop: 330, high: 760, manHop: 235, manHigh: 330, charge: 0.75, tap: 0.13, coyote: 0.11, air: 520, ahead: [230, 340], help: 0.3 }, // ahead: how far forward a charged leap from standing goes; help: from this charge on it bends toward an edge
     climb: {
-      up: 120, side: 90, down: 190, claw: 0.32, // speeds in a wall, and the time one claw takes
+      up: 140, side: 90, down: 190, claw: 0.32, // speeds in a wall, and the time one claw takes
       step: 62, manStep: 40,               // climbed over straight from the ground: fences, carts
       reach: 82, manReach: 62, hang: 62,   // how far above the feet the paws get hold of an edge, and how far the feet hang below it
       out: 10, fast: 760,                  // paws reach this far past the body, and no grip when falling faster than this
