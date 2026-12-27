@@ -10,10 +10,11 @@
   const least = (p) => (p.form === 'wolf' ? C.wolf.low * size(p) : p.tall - 2); // and how low he can get
 
   function init(s) { const p = s.player; Object.assign(p, { stance: 0, low: p.form === 'wolf' ? 1 : 0, rear: 0, sprint: 0, burst: 0, arc: null, leap: null, grab: null, reach: null, hop: null, hopT: 0, chain: 0, foe: 0, strafe: 0, deaf: 0, gather: null, jumpT: 0, coyote: 0, dodgeT: 0, dodgeA: null }); }
-  /* A press that comes a moment too early is kept: a dodge until his paws are on the ground again, a jump until he lands or his claw is done. In a rage no dodge is kept. */
+  /* A press that comes a moment too early is kept: a dodge until his paws are on the ground again, a jump until he lands or his claw or his hop is done. In a rage no dodge is kept.
+   * A jump key that is still down has not had its jump yet, so it is kept for as long as it is down: only the leap itself, or the blow that Space is for, uses it up. */
   function remember(s, p, inp, m) {
     if (p.rage) { p.dodgeT = 0; p.dodgeA = null; } else if (inp.dodge) { p.dodgeT = H.keep; p.dodgeA = m > 0.1 ? atan2(inp.y, inp.x) : null; } else p.dodgeT = max(0, p.dodgeT - DT);
-    p.jumpT = inp.jump && !s.prev.jump ? J.early : p.attack && p.attack.k === 'claw' ? p.jumpT : max(0, p.jumpT - DT);
+    const k = p.attack && p.attack.k; p.jumpT = k === 'uproot' ? 0 : inp.jump && !s.prev.jump ? J.early : k === 'claw' || p.state === 'dodge' ? p.jumpT : max(inp.jump && p.jumpT > 0 ? 1e-3 : 0, p.jumpT - DT);
   }
 
   function step(s, inp) {
@@ -62,7 +63,7 @@
     p.turn += (wrap(p.heading - was) / DT - p.turn) * 0.25;
     jumping(s, p, inp, m, wolf, still);
     if (p.ground && haste && wolf && v > 240 && !p.charge && !p.hold) spring(s, p, ia);
-    const hits = shift(s, p).hits.slice(); gravity(s, p); const paws = !p.drag && (!still || (!p.ground && !p.eat && loose(s, p.attack))); if (p.ground) { p.leap = null; p.reach = null; } else if (paws && air(s, p, inp, m)) { p.attack = null; return; }
+    const hits = shift(s, p).hits.slice(); gravity(s, p); const paws = !p.drag && !(p.gather && p.gather.still) /* leaning on a wall while he gathers is not climbing it */ && (!still || (!p.ground && !p.eat && loose(s, p.attack))); if (p.ground) { p.leap = null; p.reach = null; } else if (paws && air(s, p, inp, m)) { p.attack = null; return; }
     const way = !paws || !hits.length ? null : p.leap && p.speed > 40 ? { x: p.vx / p.speed, y: p.vy / p.speed } : m > 0.1 ? { x: inp.x / m, y: inp.y / m } : null; // on a leap he takes the wall he flies at
     if (way) { meet(s, p, hits, way, haste, wolf); if (p.state !== 'free') { p.attack = null; return; } } else p.press = 0;
     const w = geo.world.water(p.x, p.y), wet = w !== null && w !== undefined && p.z < w - 22; if (wet && !p.wet) emit(s, 'splash', { x: p.x, y: p.y }); p.wet = wet; if (wet && p.z < w - DEEP) { p.z = w - DEEP; p.vz = max(0, p.vz); p.ground = true; } if (p.charge > 0 && p.gather) mark(p, wolf);
@@ -141,9 +142,9 @@
    * With the ground gone from under him, or with something in his way, he springs with what he has: a leap half ready is never thrown away. */
   function jumping(s, p, inp, m, wolf, still) {
     p.coyote = p.ground ? J.coyote : still ? 0 : max(0, p.coyote - DT); const wait = p.struck && rips(p); p.struck = !!still; if (still || p.drag) { p.charge = 0; p.arc = p.gather = null; return; }
-    if (!(p.charge > 0)) { if (!(p.jumpT > 0) || !(p.ground || p.coyote > 0) || wait) return; p.charge = 1e-4; p.held = p.jumpT = 0; gather(p, inp, m); } else swing(p, inp, m);
+    if (!(p.charge > 0)) { if (!(p.jumpT > 0) || !(p.ground || p.coyote > 0) || wait) return; p.charge = 1e-4; p.held = 0; gather(p, inp, m); } else swing(p, inp, m);
     if (!p.ground) { if (p.z - geo.floorAt(p.x, p.y, p.z) < 45 ? inp.jump || p.coyote <= 0 : false) return; leap(s, p, m, inp, wolf); return; } // only a step down: he goes on gathering when he is down it
-    if (!inp.jump || blocked(p, wolf)) { leap(s, p, m, inp, wolf); return; }
+    const stop = inp.jump ? blocked(p, wolf) : ''; if (stop === 'wall' && p.charge < 0.02) p.gather.still = true; else if (!inp.jump || stop) { leap(s, p, m, inp, wolf); return; } // nothing gathered yet and already at the wall: he gathers at the foot of it
     p.held += DT; p.wait = max(p.wait, 0.2); const was = p.charge, want = clamp((p.held - J.tap) / J.charge, 1e-4, 1), cost = (want - was) * T.leap; if (cost > 0 && p.stamina >= cost) { p.charge = want; p.stamina -= cost; } if (was < 0.02 && p.charge >= 0.02) emit(s, 'charge');
   }
   /* The leap as it would be from here, made when the step is over: letting go makes this very leap, so that he lands on the mark that was shown.
@@ -158,10 +159,10 @@
     const g = p.gather, v = hypot(p.vx, p.vy); if (v < 30) g.still = true; g.m = near(g.m, m, 20 * DT); const run = v > 5 ? atan2(p.vy, p.vx) : p.heading, to = m > 0.1 ? atan2(inp.y, inp.x) : g.still ? g.a : run;
     g.a = g.still ? wrap(g.a + clamp(wrap(to - g.a), -14 * DT, 14 * DT)) : wrap(run + clamp(near(wrap(g.a - run), clamp(wrap(to - run), -J.swing, J.swing), 6 * DT), -J.swing, J.swing));
   }
-  /* A low thing just ahead, or a wall: his paws would take it and the leap would be lost. */
+  /* What is just ahead of him: 'low' for something his paws would take, 'wall' for a wall, or nothing. The leap would be lost there. */
   function blocked(p, wolf) {
-    const v = hypot(p.vx, p.vy); if (p.gather.still || v < 60) return false; const c = p.vx / v, n = p.vy / v; let z = p.z; // z goes with the ground: a roof he runs up is not in his way
-    for (let i = 1; i < 6; i++) { const x = p.x + p.vx * DT * i, y = p.y + p.vy * DT * i; if (i === 2) { const hits = geo.push(x, y, p.r, z, height(p)).hits.slice(); if (hits.length && faces(p, hits, { x: c, y: n })) return true; } if (i % 2 && seek(p, x, y, z, c, n, wolf ? K.step * size(p) : K.manStep, 0.55)) return true; z = max(z - geo.STEP, geo.floorAt(x, y, z)); } return false;
+    const v = hypot(p.vx, p.vy); if (p.gather.still || v < 60) return ''; const c = p.vx / v, n = p.vy / v; let z = p.z; // z goes with the ground: a roof he runs up is not in his way
+    for (let i = 1; i < 6; i++) { const x = p.x + p.vx * DT * i, y = p.y + p.vy * DT * i; if (i === 2) { const hits = geo.push(x, y, p.r, z, height(p)).hits.slice(); if (hits.length && faces(p, hits, { x: c, y: n })) return 'wall'; } if (i % 2 && seek(p, x, y, z, c, n, wolf ? K.step * size(p) : K.manStep, 0.55)) return 'low'; z = max(z - geo.STEP, geo.floorAt(x, y, z)); } return '';
   }
   /* Off he goes. p.leap keeps where it comes down (end, kind, n, pts) and which way the stick pointed (a), for the way through the air and for the mark. */
   function leap(s, p, m, inp, wolf) {
