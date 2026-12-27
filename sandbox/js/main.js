@@ -126,7 +126,7 @@
     if (!started) { started = true; begin(where || 'night'); } else if (paused) paused = false; else if (s.over) begin(where || 'night');
     acc = 0; capture();
   }
-  function begin(where) { s = fresh(where === 'day' ? { mode: 'day', form: 'man' } : {}); view.F.reset(); view.fresh(); cam.snap(s); }
+  function begin(where) { s = fresh(where === 'day' ? { mode: 'day', form: 'man', at: 'home' } : {}); view.F.reset(); view.fresh(); cam.snap(s); }
   function openKeys() { if (sub) return; from = !panelOpen() ? 'play' : 'panel'; if (from === 'play') setPaused(true); sub = 'keys'; }
   function closeKeys() { sub = ''; if (from === 'play' && paused) { paused = false; acc = 0; capture(); } }
   /* Day and night at any moment, with you where you are. */
