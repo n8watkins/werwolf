@@ -10,7 +10,7 @@
   const height = (p) => (p.form === 'wolf' ? lerp(p.tall, C.wolf.low, p.low) : p.tall);
   const least = (p) => (p.form === 'wolf' ? C.wolf.low : p.tall - 2); // and how low he can get
 
-  function init(s) { const p = s.player; Object.assign(p, { stance: 0, low: p.form === 'wolf' ? 1 : 0, rear: 0, sprint: 0, burst: 0, arc: null, leap: null, grab: null, reach: null, hop: null, hopT: 0, chain: 0, foe: 0, strafe: 0, deaf: 0, slip: 0, glide: 0, graze: 0, gather: null, jumpT: 0, coyote: 0, dodgeT: 0, dodgeA: null }); }
+  function init(s) { const p = s.player; where(p); Object.assign(p, { stance: 0, low: p.form === 'wolf' ? 1 : 0, rear: 0, sprint: 0, burst: 0, arc: null, leap: null, grab: null, reach: null, hop: null, hopT: 0, chain: 0, foe: 0, strafe: 0, deaf: 0, slip: 0, glide: 0, graze: 0, gather: null, jumpT: 0, coyote: 0, dodgeT: 0, dodgeA: null }); }
   /* A press that comes a moment too early is kept: a dodge until his paws are on the ground again, a jump until he lands or his claw or his hop is done. In a rage no dodge is kept.
    * A jump key that is still down has not had its jump yet, so it is kept for as long as it is down: only the leap itself, or the blow that Space is for, uses it up. */
   function remember(s, p, inp, m) {
@@ -18,7 +18,10 @@
     const k = p.attack && p.attack.k; p.jumpT = k === 'uproot' ? 0 : inp.jump && !s.prev.jump ? J.early : k === 'claw' || p.state === 'dodge' ? p.jumpT : max(inp.jump && p.jumpT > 0 ? 1e-3 : 0, p.jumpT - DT);
   }
 
-  function step(s, inp) {
+  /* p.room: the room he is in, or null. Half of a doorway counts as inside, so rain and light change in the middle of the wall. */
+  const where = (p) => { const r = geo.room(p.x, p.y, p.z + 5, 7); p.room = r ? r.id : null; };
+  function step(s, inp) { move(s, inp); where(s.player); }
+  function move(s, inp) {
     const p = s.player, wolf = p.form === 'wolf', m = hypot(inp.x, inp.y); if (p.stance === undefined) init(s); p.t += DT; p.hurt = max(0, p.hurt - DT); p.safe = max(0, p.safe - DT); p.deaf = max(0, p.deaf - DT); p.hopT = max(0, p.hopT - DT);
     p.wait -= DT; if (p.wait <= 0) p.stamina = min(T.max, p.stamina + T.back * DT); if (p.stamina > T.tired) p.tired = false;
     if (p.state !== 'pull' && p.state !== 'hang') p.grab = null; if (p.state !== 'free' || !p.charge) p.arc = p.gather = null; if (p.state !== 'free') p.strafe = 0; if (p.state !== 'free' && p.state !== 'climb') p.reach = null; if (p.state !== 'dodge') p.hop = null; remember(s, p, inp, m);
