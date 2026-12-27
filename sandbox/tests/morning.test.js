@@ -7,7 +7,7 @@ const game = (n, o) => { const s = sim.newGame(n || 5, Object.assign({ form: 'wo
 const apart = (s) => { const p = s.player; p.x = p.px = 1200; p.y = p.py = 9400; p.z = p.pz = geo.world.ground(p.x, p.y); s.animals = []; s.bosses.forEach((b) => { b.mode = 'idle'; }); return s; };
 
 test('there is no score, no chain and no goal anywhere, and what still asks for points gets nothing', () => {
-  const s = game(); for (const k of ['score', 'goals']) assert.ok(!(k in s), k); assert.ok(!('bonus' in s.night)); const was = JSON.stringify(s); assert.equal(WW.points(s, 'person', 100, 0, 0, 0, 'x'), undefined); assert.equal(JSON.stringify(s), was);
+  const s = game(); for (const k of ['score', 'goals']) assert.ok(!(k in s), k); assert.ok(!('bonus' in s.night)); assert.ok(!('points' in WW) && !('points' in WW.CONFIG));
   const log = new Set(); for (let i = 0; i < 60 * 20; i++) { sim.step(s, { x: 1, y: 0, run: true, attack: i % 14 === 0 }); for (const f of s.fx) log.add(f.k); } for (const k of ['score', 'chain', 'chainlost', 'goal', 'goalstep']) assert.ok(!log.has(k), k);
 });
 test('every man of the watch has a name, and no name is there twice in one night', () => {

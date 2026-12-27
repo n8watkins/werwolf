@@ -27,7 +27,6 @@
     lost: (s) => { if (s.tally) s.tally.lost++; }, jump: (s, o) => { if (o.high > 0.55) used(s, 'leap'); },
     hurt: (s, o) => { const r = s.player.rage; if (r && r.part === 'fight' && o.n > 0) r.hold = max(0, (r.hold || 0) - RAGE.hit); },
   };
-  WW.points = function () {}; // nobody counts points any more. moves.js and animals.js still call it; it goes with the last of those calls
   const secs = (t) => round(t * 10) / 10, first = (s) => { const T = s.tally; if (T && T.kill === null) T.kill = secs(s.night.t); }, used = (s, k) => { const T = s.tally; if (T && T.first[k] === undefined) T.first[k] = secs(s.night.t); }, the = (n) => n.replace(/^The /, 'the ');
   /* Somebody has seen you with their own eyes. face: they saw you change, and know who you are. */
   function saw(s, id, face) { let q = s.saw.find((o) => o.id === id); if (!q) { const p = s.player, o = s.people.find((v) => v.id === id) || s.guards.find((v) => v.id === id); if (!o || !(p.form === 'wolf' || p.state === 'change' || o.knows > s.time)) return; s.saw.push((q = Object.assign(S0.who(o), { t: s.time, face: 0 }))); } if (face) q.face = 1; }
