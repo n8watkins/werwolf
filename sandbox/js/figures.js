@@ -28,6 +28,20 @@
     let d = hypot(x - m.x, y - m.y); if (d > 60) { d = 0; m.fresh = true; } if (dt > 0) { m.v += (d / dt - m.v) * (1 - exp(-14 * dt)); m.len = m.v < 60 ? lerp(34, 56, clamp(m.v / 45, 0, 1)) : lerp(56, 112, clamp((m.v - 60) / 130, 0, 1)); m.ph = (m.ph + d / (m.len * m.k)) % 1; } m.x = x; m.y = y; return m;
   }
   const arm = (m, i, r, u, f, swing) => { const w = m.want, o = i * 3; w[o] = r; w[o + 1] = u; w[o + 2] = f; m.swing[i] = swing || 0; }, ease = (m, key, to, rate, dt) => { m[key] = m.fresh ? to : m[key] + (to - m[key]) * (1 - exp(-rate * dt)); };
+  /* The flesh on a person's frames: hips FH, chest FC and head FD, then a leg and an arm from the joints in JL. */
+  function trunk(b, m, k, w) {
+    seg(b, I.pelvis, FH, 0, -k, 0, 6.3 * k * w, FH, 0, 3 * k, 0, 6.4 * k * w); seg(b, I.belly, FH, 0, 3 * k, 0.2, 6.4 * k * w, FC, 0, 9 * k, 0.6 * k, 7 * k * w); seg(b, I.ribs, FC, 0, 10 * k, 0.5 * k, 7.5 * k * w, FC, 0, 15.6 * k, 0, 6.6 * k * w); seg(b, I.hackle, FC, 0, 8 * k, -1.5 * k, 6 * k, FC, 0, 16 * k, -1.6 * k, 5.6 * k);
+    seg(b, I.yoke, FC, -6.2 * w * k, 17 * k, -0.4 * k, 3.6 * k, FC, 6.2 * w * k, 17 * k, -0.4 * k, 3.6 * k); seg(b, I.neck, FC, 0, 17 * k, 0, 3 * k, FD, 0, 3 * k, 0.4 * k, 2.8 * k); const hd = m.head || 1;
+    seg(b, I.skull, FD, 0, 5.6 * k, 0.4 * k, 4.2 * k * hd, FD, 0, 8 * k, 0, 4.3 * k * hd); seg(b, I.muzzle, FD, 0, 5 * k, 2.2 * k, 2.7 * k, FD, 0, 4.7 * k, 4.3 * k, 1.1 * k); seg(b, I.nose, FD, 0, 5.3 * k, 4.7 * k, 0.7 * k, FD, 0, 5 * k, 4.9 * k, 0.7 * k); seg(b, I.jaw, FD, 0, 3.4 * k, 1.2 * k, 2.7 * k, FD, 0, (2.8 - (m.gape || 0) * 1.4) * k, 2.9 * k, (m.beard ? 2.6 : 1.9) * k);
+    const hood = m.hood; seg(b, I.cap, FD, 0, 7.8 * k, (hood ? -1.7 : -0.8) * k, (hood ? 5.2 : 4.6) * k, FD, 0, (m.tallhat ? 12.6 : 9.6) * k, -1.5 * k, (hood ? 4.6 : m.tallhat ? 3.2 : 4) * k); seg(b, I.cowl, FC, 0, 18.6 * k, -1.6 * k, (hood ? 5.6 : 2.6) * k, FD, 0, 4 * k, -2.6 * k, (hood ? 4.7 : m.hair || 2.4) * k);
+    for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; seg(b, EAR[i], FD, 4.1 * s * k, 5.8 * k, 0, k, FD, 4.5 * s * k, 6.8 * k, -0.2 * k, 0.7 * k); seg(b, EYE[i], FD, 1.7 * s * k, 6.4 * k, 3.9 * k, 0.55 * k, FD, 1.7 * s * k, 6.4 * k, 4 * k, 0.55 * k); seg(b, CHEEK[i], FD, 1.7 * s * k, 4.4 * k, 1.9 * k, 2.4 * k, FD, 1.7 * s * k, 4.4 * k, 1.9 * k, 2.4 * k); }
+    for (let i = 1; i < 4; i++) seg(b, I['tail' + i], FH, 0, 0, -5 * k, 0.05, FH, 0, 0, -5.2 * k, 0.05);
+  }
+  function leg(b, m, i, k, w) { if (m.hem < 15) { const e = m.hem < 9 ? 0.1 : 0.42; bone(b, THIGH[i], JL, 0, 3, 5.6 * k * w, 6 * k * w); bone(b, SHIN[i], JL, 3, 6, 6 * k * w, 5.4 * k * w); const o = SHIN[i] * 8; for (let j = 0; j < 3; j++) b[o + 4 + j] += (b[o + j] - b[o + 4 + j]) * (e + 0.1); } else { bone(b, THIGH[i], JL, 0, 3, 3.8 * k * w, 2.8 * k); bone(b, SHIN[i], JL, 3, 6, 2.9 * k, 1.9 * k); } bone(b, META[i], JL, 6, 9, 2.2 * k, 1.8 * k); bone(b, TOE[i], JL, 9, 12, 1.8 * k, 1.3 * k); }
+  function sleeve(b, m, i, k, w) {
+    for (let j = 0; j < 3; j++) JL[9 + j] = JL[6 + j] + (JL[6 + j] - JL[3 + j]) * 0.26; bone(b, UARM[i], JL, 0, 3, (m.sleeve || 2.9) * k * w, 2.3 * k * w); bone(b, FARM[i], JL, 3, 6, 2.3 * k * w, 1.7 * k); bone(b, HAND[i], JL, 6, 9, 1.9 * k, 1.5 * k);
+    bone(b, DELT[i], JL, 0, 0, 2 * k, 2 * k); bone(b, C1[i], JL, 9, 9, 0.05, 0.05); bone(b, C2[i], JL, 9, 9, 0.05, 0.05); bone(b, C3[i], JL, 9, 9, 0.05, 0.05);
+  }
   /* Builds a person 68 units tall out of m. rate: how quickly the hands go where they should. */
   function man(b, m, dt, rate) {
     const k = m.k, w = m.broad, th = m.fall, lying = min(1, abs(th) / 1.5), amp = clamp(m.v / 38, 0, 1) * (1 - lying), run = clamp((m.len - 62) / 45, 0, 1) * amp, S = min(m.len * lerp(0.6, 0.37, run), 41) * amp, Z = S / m.len || 0.6, ph = m.ph, e = m.fresh ? 1 : 1 - exp(-(rate || 14) * dt), t = m.t || 0; for (let i = 0; i < 6; i++) m.hand[i] += (m.want[i] - m.hand[i]) * e; m.fresh = false;
@@ -35,26 +49,73 @@
     const c4 = cos(2 * TAU * (ph - Z / 2)), side = sin(TAU * (ph - Z / 2 + 0.25)), cr = m.crouch + lying * (1 - lying) * 1.6, uh = 34.4 - cr * 14 - S * S / 700 - run * 1.6 + c4 * lerp(0.8, -1.8, run) * amp, le = m.lean + run * 0.2 + m.jolt * -0.35, tw = -0.13 * cos(TAU * ph) * amp;
     pt(FB, -side * 1.3 * amp * k + m.hip * 2 * k, uh * k, 0, FH, 0); orient(FH, FB, -tw * 0.7, 0, side * 0.05 * amp - m.hip * 0.06); pt(FH, 0, 3 * k, 0, FC, 0); orient(FC, FB, tw * 1.5 + m.twist, -le, m.hip * 0.05 + m.roll * 0.3); // the chest, measured from the waist up
     pt(FC, 0, 20.5 * k, 0.4 * k, FD, 0); orient(FD, FB, m.turn + m.twist * 0.4, -le * 0.35 - m.nod, m.roll * 0.4 + m.jolt * 0.2);
-    seg(b, I.pelvis, FH, 0, -k, 0, 6.3 * k * w, FH, 0, 3 * k, 0, 6.4 * k * w); seg(b, I.belly, FH, 0, 3 * k, 0.2, 6.4 * k * w, FC, 0, 9 * k, 0.6 * k, 7 * k * w); seg(b, I.ribs, FC, 0, 10 * k, 0.5 * k, 7.5 * k * w, FC, 0, 15.6 * k, 0, 6.6 * k * w); seg(b, I.hackle, FC, 0, 8 * k, -1.5 * k, 6 * k, FC, 0, 16 * k, -1.6 * k, 5.6 * k);
-    seg(b, I.yoke, FC, -6.2 * w * k, 17 * k, -0.4 * k, 3.6 * k, FC, 6.2 * w * k, 17 * k, -0.4 * k, 3.6 * k); seg(b, I.neck, FC, 0, 17 * k, 0, 3 * k, FD, 0, 3 * k, 0.4 * k, 2.8 * k); const hd = m.head || 1;
-    seg(b, I.skull, FD, 0, 5.6 * k, 0.4 * k, 4.2 * k * hd, FD, 0, 8 * k, 0, 4.3 * k * hd); seg(b, I.muzzle, FD, 0, 5 * k, 2.2 * k, 2.7 * k, FD, 0, 4.7 * k, 4.3 * k, 1.1 * k); seg(b, I.nose, FD, 0, 5.3 * k, 4.7 * k, 0.7 * k, FD, 0, 5 * k, 4.9 * k, 0.7 * k); seg(b, I.jaw, FD, 0, 3.4 * k, 1.2 * k, 2.7 * k, FD, 0, (2.8 - (m.gape || 0) * 1.4) * k, 2.9 * k, (m.beard ? 2.6 : 1.9) * k);
-    const hood = m.hood; seg(b, I.cap, FD, 0, 7.8 * k, (hood ? -1.7 : -0.8) * k, (hood ? 5.2 : 4.6) * k, FD, 0, (m.tallhat ? 12.6 : 9.6) * k, -1.5 * k, (hood ? 4.6 : m.tallhat ? 3.2 : 4) * k); seg(b, I.cowl, FC, 0, 18.6 * k, -1.6 * k, (hood ? 5.6 : 2.6) * k, FD, 0, 4 * k, -2.6 * k, (hood ? 4.7 : m.hair || 2.4) * k);
+    trunk(b, m, k, w);
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1, q = frac(ph + (i ? 0.5 : 0)), x = q < Z ? q / Z : (q - Z) / (1 - Z), down = q < Z, g = down ? S * (0.5 - x) : S * (sm(0, 1, x) - 0.5), up = down ? 0 : sin(PI * min(1, x * 1.15)) * amp * lerp(3.2, 10, run), heel = (down ? sm(0.55, 1, x) : 1 - sm(0, 0.6, x)) * amp * lerp(0.55, 0.9, run), limp = m.limp && i ? 0.55 : 1;
-      seg(b, EAR[i], FD, 4.1 * s * k, 5.8 * k, 0, k, FD, 4.5 * s * k, 6.8 * k, -0.2 * k, 0.7 * k); seg(b, EYE[i], FD, 1.7 * s * k, 6.4 * k, 3.9 * k, 0.55 * k, FD, 1.7 * s * k, 6.4 * k, 4 * k, 0.55 * k); seg(b, CHEEK[i], FD, 1.7 * s * k, 4.4 * k, 1.9 * k, 2.4 * k, FD, 1.7 * s * k, 4.4 * k, 1.9 * k, 2.4 * k);
       // the leg: ankle, ball of the foot, toes; the heel comes up as it trails
       const bend = lying * (((m.id || 0) + i) % 3 === 0 ? 9 : 1), fx = (g * limp + cr * (i ? 7 : -5) + (m.stance || 0) * (i ? -7 : 9)) * k, fo = (3.6 + (m.stance ? 1.5 : 0) + lying * 2 + cr * 1.5) * s * k; pt(FH, 3.5 * s * k * w, -1 * k, 0, JL, 0);
       pt(FB, fo, (3.3 + up * limp + heel * 4.2 + bend) * k, fx + heel * 3 * k + bend * k * 0.6, JL, 6); pt(FB, fo * 1.06, (1.8 + up * limp * 0.8 + bend * 0.7) * k, fx + (5 + bend * 0.5) * k, JL, 9); pt(FB, fo * 1.12, (1.6 + max(0, up * limp * 0.7 - heel * 1.5) + bend * 0.5) * k, fx + (8 + bend * 0.5) * k, JL, 12);
-      const ff = 3 * i; ik(JL, 0, 3, 6, 17.2 * k, 15.8 * k, FB[9] + FB[3] * s * 0.22, FB[10] + FB[4] * s * 0.22, FB[11] + FB[5] * s * 0.22); if (m.hem < 15) { const e = m.hem < 9 ? 0.1 : 0.42; bone(b, THIGH[i], JL, 0, 3, 5.6 * k * w, 6 * k * w); bone(b, SHIN[i], JL, 3, 6, 6 * k * w, 5.4 * k * w); const o = SHIN[i] * 8; for (let j = 0; j < 3; j++) b[o + 4 + j] += (b[o + j] - b[o + 4 + j]) * (e + 0.1); } else { bone(b, THIGH[i], JL, 0, 3, 3.8 * k * w, 2.8 * k); bone(b, SHIN[i], JL, 3, 6, 2.9 * k, 1.9 * k); } bone(b, META[i], JL, 6, 9, 2.2 * k, 1.8 * k); bone(b, TOE[i], JL, 9, 12, 1.8 * k, 1.3 * k);
+      const ff = 3 * i; ik(JL, 0, 3, 6, 17.2 * k, 15.8 * k, FB[9] + FB[3] * s * 0.22, FB[10] + FB[4] * s * 0.22, FB[11] + FB[5] * s * 0.22); leg(b, m, i, k, w);
       // the arm: swings against the leg on its side when it has nothing to do
       const sw = m.swing[i] * amp, c = -cos(TAU * (q - Z / 2 + Z / 2)) * sw, hr = m.hand[ff] * s * k, hu = m.hand[ff + 1] + (run * 8 + max(0, -c) * 3) * m.swing[i] + (1 - amp) * sin(t * 1.4 + i) * 0.25, hf = m.hand[ff + 2] + c * lerp(7, 12, run) + run * 6 * m.swing[i], sh = 7.9 * s * w * k;
       pt(FC, sh, 17 * k, -0.2 * k, JL, 0); pt(FC, sh + hr, (17 + hu) * k, (hf - 0.2) * k, JL, 6); const high = clamp((hu + 12) / 24, 0, 1), po = s * (0.3 + high * 0.9), pd = -0.35 - high * 0.2, pf = -0.9 + high * 0.6; ik(JL, 0, 3, 6, 12.4 * k, 11.4 * k, FC[3] * po + FC[6] * pd + FC[9] * pf, FC[4] * po + FC[7] * pd + FC[10] * pf, FC[5] * po + FC[8] * pd + FC[11] * pf);
-      for (let j = 0; j < 3; j++) JL[9 + j] = JL[6 + j] + (JL[6 + j] - JL[3 + j]) * 0.26; bone(b, UARM[i], JL, 0, 3, (m.sleeve || 2.9) * k * w, 2.3 * k * w); bone(b, FARM[i], JL, 3, 6, 2.3 * k * w, 1.7 * k); bone(b, HAND[i], JL, 6, 9, 1.9 * k, 1.5 * k);
-      bone(b, DELT[i], JL, 0, 0, 2 * k, 2 * k); bone(b, C1[i], JL, 9, 9, 0.05, 0.05); bone(b, C2[i], JL, 9, 9, 0.05, 0.05); bone(b, C3[i], JL, 9, 9, 0.05, 0.05);
+      sleeve(b, m, i, k, w);
     }
     const long = m.hem < 15, low = long ? 21 : m.hem + 6.5, wide = (long ? 8.2 : 7.7) + S * 0.03 + cr * 1.5; seg(b, I.cloth, FC, 0, 2 * k, 0, 7 * k * w, FB, 0, (low + (uh - 34.4) * 0.5 + lying * 4) * k, (cr * 3 - c4 * amp * 0.6) * k, wide * k * w * (1 - lying * 0.15));
-    for (let i = 1; i < 4; i++) seg(b, I['tail' + i], FH, 0, 0, -5 * k, 0.05, FH, 0, 0, -5.2 * k, 0.05); return b;
+    if (lying > 0.3) for (let i = 0; i < I.tail1; i++) { const o = i * 8; b[o + 1] = max(b[o + 1], m.z + b[o + 3] * 0.7); b[o + 5] = max(b[o + 5], m.z + b[o + 7] * 0.7); } return b; // on his face the knees bend into the ground
   }
+
+  // ---- A body that does not hold itself up -------------------------------------------
+  /* Somebody in the jaws, and what is left of him: seven weights (chest, hips, head, feet, hands) tied together. The jaws pull the chest and the rest has to follow, late.
+   * While he lives he pulls at the others himself: kicks, and pushes at the muzzle. When he is dead nothing does, so he only hangs and falls. */
+  const CHEST = 0, HIPS = 3, HEAD = 6, FOOT = [9, 12], WRIST = [15, 18], ROUND = [8, 7, 4.4, 2.6, 2.6, 2, 2];
+  const HUNG = NAMES.map((n) => (/^(ribs|hackle|yoke|delt|uarm)/.test(n) ? 0 : /^(neck|skull|muzzle|nose|jaw|ear|eye|cheek|cap|cowl)/.test(n) ? 2 : /^(shin|meta|toe)/.test(n) ? (n.endsWith('R') ? 4 : 3) : /^(farm|hand)/.test(n) ? (n.endsWith('R') ? 6 : 5) : 1)); // which weight each part goes with
+  const doll = () => ({ on: false, w: 0, p: new Float64Array(21), v: new Float64Array(21), old: new Float64Array(21), to: new Float64Array(21), pull: new Float64Array(7), low: new Float64Array(7), face: [0, 1, 0], want: [0, 1, 0], life: 1, prone: false, calm: 0, asleep: false, side: 1, roll: 0, x: 0, h: 0, y: 0, b: buf(), was: '' });
+  const U = [0, 1, 0], R = [1, 0, 0], F = [0, 0, 1], F2 = [0, 0, 1], LD = [0, -1, 0], V0 = [0, 0, 0];
+  const len3 = (x, h, y) => sqrt(x * x + h * h + y * y) || 1e-6, unit = (v) => { const l = 1 / len3(v[0], v[1], v[2]); v[0] *= l; v[1] *= l; v[2] *= l; return v; };
+  /* Out of a body already drawn, so that nothing jumps when it lets go. */
+  function slump(d, b, m) {
+    const p = d.p, j = SHIN.map((i) => i * 8 + 4), h = FARM.map((i) => i * 8 + 4); pt(FC, 0, 15 * m.k, 0, p, CHEST); pt(FH, 0, 0, 0, p, HIPS); pt(FD, 0, 7 * m.k, 0, p, HEAD); for (let i = 0; i < 2; i++) for (let q = 0; q < 3; q++) { p[FOOT[i] + q] = b[(m.hem < 15 ? META[i] * 8 : j[i]) + q]; p[WRIST[i] + q] = b[h[i] + q]; }
+    d.v.fill(0); d.pull.fill(0); d.to.set(p); for (let q = 0; q < 3; q++) d.face[q] = d.want[q] = FC[9 + q]; d.on = true; d.asleep = false; d.calm = 0; d.life = 1; d.roll = 0;
+  }
+  /* Weights a and b no nearer than lo and no further than hi. wa: how much of it a has to give. */
+  function tie(p, a, b, lo, hi, wa) { const x = p[b] - p[a], h = p[b + 1] - p[a + 1], y = p[b + 2] - p[a + 2], l = len3(x, h, y), t = l > hi ? hi : l < lo ? lo : l; if (t === l) return; const e = (l - t) / l, g = wa * e, q = (1 - wa) * e; p[a] += x * g; p[a + 1] += h * g; p[a + 2] += y * g; p[b] -= x * q; p[b + 1] -= h * q; p[b + 2] -= y * q; }
+  /* Which way his spine and his front point. */
+  function facing(d) {
+    const p = d.p; for (let i = 0; i < 3; i++) U[i] = p[CHEST + i] - p[HIPS + i]; unit(U); const f = d.face, q = f[0] * U[0] + f[1] * U[1] + f[2] * U[2]; for (let i = 0; i < 3; i++) F[i] = f[i] - U[i] * q; if (len3(F[0], F[1], F[2]) < 0.05) { F[0] = -U[1]; F[1] = U[0]; F[2] = 0.01; } unit(F);
+    R[0] = F[1] * U[2] - F[2] * U[1]; R[1] = F[2] * U[0] - F[0] * U[2]; R[2] = F[0] * U[1] - F[1] * U[0];
+  }
+  /* Moves the weights on by dt. k: his size. */
+  function fallOn(d, k, w, dt) {
+    const { p, v, old, to, pull, low } = d, n = max(1, min(10, Math.ceil(dt * 240))), h = dt / n, turn = 1 - exp(-13 * h), held = pull[0] > 0 ? 0.06 : 0.5;
+    for (let s = 0; s < n; s++) {
+      for (let i = 0; i < 7; i++) { const o = i * 3, e = pull[i] > 0 ? 1 - exp(-pull[i] * h) : 0; v[o + 1] -= 1000 * h; for (let j = 0; j < 3; j++) { const q = o + j; old[q] = p[q]; p[q] += v[q] * h; if (e) p[q] += (to[q] - p[q]) * e; } }
+      for (let j = 0; j < 3; j++) d.face[j] += (d.want[j] - d.face[j]) * turn;
+      for (let it = 0; it < 4; it++) {
+        tie(p, CHEST, HIPS, 18 * k, 18 * k, held); facing(d); tie(p, CHEST, HEAD, 12.6 * k, 12.6 * k, held * 0.3); const up = (p[HEAD] - p[CHEST]) * U[0] + (p[HEAD + 1] - p[CHEST + 1]) * U[1] + (p[HEAD + 2] - p[CHEST + 2]) * U[2]; if (up < 7.5 * k) for (let j = 0; j < 3; j++) p[HEAD + j] += U[j] * (7.5 * k - up); // the neck only bends so far
+        for (let i = 0; i < 2; i++) { const z = i ? 1 : -1, a = FOOT[i], q = WRIST[i], g = 2 * k, l = 7.9 * z * w * k, e = 3.5 * z * k * w; for (let j = 0; j < 3; j++) { V0[j] = p[CHEST + j] + U[j] * g + R[j] * l; } cord(p, V0, q, 7 * k, 23.4 * k); for (let j = 0; j < 3; j++) V0[j] = p[HIPS + j] - U[j] * k + R[j] * e; const c = cord(p, V0, a, 11 * k, 32.4 * k); if (c > 0) { const x = p[a] - V0[0], y = p[a + 1] - V0[1], t = p[a + 2] - V0[2], l2 = len3(x, y, t), m = (c * 0.35) / l2; p[HIPS] += x * m; p[HIPS + 1] += y * m; p[HIPS + 2] += t * m; } } // a leg that drags holds the hips back
+        tie(p, FOOT[0], FOOT[1], 6 * k, 60 * k, 0.5); for (let i = 0; i < 7; i++) { const o = i * 3, f = low[i] + ROUND[i] * k; if (p[o + 1] < f) { p[o + 1] = f; const g = i < 2 ? 0.16 : 0.1; p[o] += (old[o] - p[o]) * g; p[o + 2] += (old[o + 2] - p[o + 2]) * g; } }
+      }
+      const damp = exp(-(d.life > 0 ? 1.5 : 3.5) * h); for (let o = 0; o < 21; o += 3) { let x = (p[o] - old[o]) / h, y = (p[o + 1] - old[o + 1]) / h, z = (p[o + 2] - old[o + 2]) / h; const l = len3(x, y, z), c = (l > 620 ? 620 / l : 1) * damp; v[o] = x * c; v[o + 1] = y * c; v[o + 2] = z * c; }
+    }
+  }
+  /* A hand or a foot on its cord: it is light, so only it moves. Returns how much too far it was. */
+  function cord(p, a, b, lo, hi) { const x = p[b] - a[0], h = p[b + 1] - a[1], y = p[b + 2] - a[2], l = len3(x, h, y); if (l <= hi && l >= lo) return 0; const e = (l > hi ? hi : lo) / l; p[b] = a[0] + x * e; p[b + 1] = a[1] + h * e; p[b + 2] = a[2] + y * e; return l - hi; }
+  /* The body over the weights, built like a person who stands. */
+  function drape(b, m, d) {
+    const { p, low } = d, k = m.k, w = m.broad; facing(d); for (let i = 0; i < 3; i++) LD[i] = (p[FOOT[0] + i] + p[FOOT[1] + i]) / 2 - p[HIPS + i]; unit(LD);
+    for (let i = 0; i < 3; i++) { FC[i] = p[CHEST + i] - U[i] * 15 * k; FC[3 + i] = R[i]; FC[6 + i] = U[i]; FC[9 + i] = F[i]; FH[i] = p[HIPS + i]; FH[6 + i] = U[i] - LD[i] * 0.35; FD[i] = p[CHEST + i] + U[i] * 5.5 * k + F[i] * 0.4 * k; }
+    square(FH, F); for (let i = 0; i < 3; i++) FD[6 + i] = p[HEAD + i] - FD[i] + U[i] * 2 * k; const c = cos(d.roll), s = sin(d.roll); for (let i = 0; i < 3; i++) F2[i] = F[i] * c + R[i] * s; square(FD, F2); trunk(b, m, k, w);
+    for (let i = 0; i < 2; i++) {
+      const z = i ? 1 : -1, a = FOOT[i], q = WRIST[i], g = 0.45 * z; pt(FH, 3.5 * z * k * w, -k, 0, JL, 0); for (let j = 0; j < 3; j++) JL[6 + j] = p[a + j]; ik(JL, 0, 3, 6, 17.2 * k, 15.8 * k, FH[9] + FH[3] * g, FH[10] + FH[4] * g, FH[11] + FH[5] * g); JL[4] = max(JL[4], low[i + 3] + 3.6 * k);
+      for (let j = 0; j < 3; j++) V0[j] = FH[9 + j] * 0.9 + ((JL[6 + j] - JL[3 + j]) / (15.8 * k)) * 0.55; unit(V0); for (let j = 0; j < 3; j++) { JL[9 + j] = JL[6 + j] + V0[j] * 5.4 * k; JL[12 + j] = JL[6 + j] + V0[j] * 8.6 * k; } JL[10] = max(JL[10], low[i + 3] + 1.8 * k); JL[13] = max(JL[13], low[i + 3] + 1.4 * k); leg(b, m, i, k, w);
+      pt(FC, 7.9 * z * w * k, 17 * k, -0.2 * k, JL, 0); for (let j = 0; j < 3; j++) JL[6 + j] = p[q + j]; ik(JL, 0, 3, 6, 12.4 * k, 11.4 * k, FC[3] * z * 0.8 - FC[9] * 0.45 - FC[6] * 0.3, FC[4] * z * 0.8 - FC[10] * 0.45 - FC[7] * 0.3, FC[5] * z * 0.8 - FC[11] * 0.45 - FC[8] * 0.3); JL[4] = max(JL[4], low[i + 5] + 2.6 * k); sleeve(b, m, i, k, w);
+    }
+    const long = m.hem < 15, hem = (34.4 - (long ? 21 : m.hem + 6.5)) * k, r = (long ? 8.2 : 7.7) * k * w * 0.9, o = I.cloth * 8; pt(FC, 0, 2 * k, 0, b, o); b[o + 3] = 7 * k * w; for (let j = 0; j < 3; j++) b[o + 4 + j] = p[HIPS + j] + LD[j] * hem; b[o + 7] = r;
+    for (let i = 0; i < N; i++) { const o = i * 8, f = low[HUNG[i]]; b[o + 1] = max(b[o + 1], f + b[o + 3] * 0.7); b[o + 5] = max(b[o + 5], f + b[o + 7] * 0.7); } return b;
+  }
+  /* Makes a frame's up and forward true again: up stays, forward is as near f as it can be. */
+  function square(q, f) { const l = 1 / len3(q[6], q[7], q[8]); for (let i = 6; i < 9; i++) q[i] *= l; let e = f[0] * q[6] + f[1] * q[7] + f[2] * q[8], x = f[0] - q[6] * e, h = f[1] - q[7] * e, y = f[2] - q[8] * e; e = len3(x, h, y); if (e < 0.02) { x = -q[7]; h = q[6]; y = 0; e = len3(x, h, y); } q[9] = x / e; q[10] = h / e; q[11] = y / e; q[3] = q[10] * q[8] - q[11] * q[7]; q[4] = q[11] * q[6] - q[9] * q[8]; q[5] = q[9] * q[7] - q[10] * q[6]; }
 
   // ---- The wolf's fur over its skeleton ---------------------------------------------
   /* The pit bear, hung on the older skeleton in beast.js. */
@@ -107,6 +168,46 @@
     }
     const talking = (s, o) => { for (const q of s.said) if (q.id === o.id) return true; return false; };
 
+    // ---- In the jaws ------------------------------------------------------------------
+    const JAWS = [0, 0, 0], VICTIM = (WW.parts.victim = { id: 0, x: 0, h: 0, y: 0 }), WET = [0.13, 0.018, 0.015]; // victim: where the teeth belong on whoever is in them, for wolf.js
+    /* Where the wolf's teeth were drawn last, or null. */
+    function mouth(s) { const r = wolf.beast; if (s.player.form !== 'wolf' || r.fresh) return null; if (r.mouth && r.mouth[0]) { JAWS[0] = r.mouth[0]; JAWS[1] = r.mouth[1]; JAWS[2] = r.mouth[2]; } else { const k = wolf.P.vis; pt(r.D, 0, -1.8 * k, 15 * k, JAWS, 0); } return JAWS; }
+    /* The same, where they will be by the time the wolf is drawn, which is after his victim. */
+    function teeth(s, d) { const J = mouth(s), j = d.j; if (!J) { d.j = null; return null; } if (!j) { d.j = [J[0], J[1], J[2]]; return J; } const same = j[0] === J[0] && j[1] === J[1] && j[2] === J[2], e = same || hypot(J[0] - j[0], J[1] - j[1], J[2] - j[2]) > 26 ? 0 : 1; for (let i = 0; i < 3; i++) { const v = J[i]; J[i] += (v - j[i]) * e; j[i] = v; } return J; }
+    /* Somebody bitten, and his body afterwards. A chomp has three beats: pinned on the ground, shaken, torn loose. b is the body as it would stand; what comes back is the body to draw. */
+    function limp(s, o, at, dt, m, b) {
+      let d = m.doll; const p = s.player, held = !!o.bitten && o.hp > 0; if (!held && !(d && d.on)) return null; if (!d) d = m.doll = doll(); if (d.on && hypot(at.x - d.x, at.y - d.y) > 70) d.on = false;
+      const k = m.k, t = s.time, ca = cos(p.heading), sa = sin(p.heading), { to, pull, p: q, want } = d;
+      if (held && (!d.on || d.life <= 0)) { if (!d.on) slump(d, b, m); d.w = 1; d.life = 1; d.t = 0; d.torn = false; d.asleep = false; d.prone = cos(m.a - p.heading) > 0.2; d.side = o.id % 2 ? 1 : -1; d.lay = { x: at.x, y: at.y, z: geo.floorAt(at.x, at.y, at.z), a: m.a }; } if (!d.on) return null;
+      d.x = at.x; d.y = at.y; d.t += dt; const z = geo.floorAt(at.x, at.y, at.z + 2), up = d.prone ? -1 : 1, eaten = p.eat && p.eat.id === o.id; pull.fill(0); if (eaten) d.asleep = false;
+      if (!d.asleep) for (let i = 0; i < 7; i++) { const j = i * 3; if (i !== 0) { const w = geo.push(q[j], q[j + 2], 3, q[j + 1] - 3, 6); q[j] = w.x; q[j + 2] = w.y; } d.low[i] = clamp(geo.floorAt(q[j], q[j + 2], q[j + 1] - 6), z - 70, z + 16); }
+      const set = (i, x, h, y, e) => { const j = i * 3; to[j] = x; to[j + 1] = h; to[j + 2] = y; pull[i] = e; };
+      if (held) {
+        const a = p.attack, ch = a && a.chomp && a.id === o.id ? a : null, u = ch ? clamp((ch.t - ch.at) / (ch.end - ch.at), 0, 1) : 0, J = teeth(s, d), near = J ? 1 - sm(16, 38, hypot(J[0] - at.x, J[1] - at.z - 9, J[2] - at.y)) : 0, pinned = ch && ch.beat === 'clamp', torn = ch && ch.beat === 'rip', S = p.size + 1;
+        const jerk = ch ? (pinned ? 0 : torn ? (u - 0.72) / 0.28 : (u - 0.35) / 0.37) : a && a.k === 'shake' && a.t > a.wind && a.t < a.over ? (a.t - a.wind) / (a.over - a.wind) : 0, sway = torn ? 0 : sin(jerk * (ch ? 2.5 : 1.5) * TAU) * (11 + S) * sm(0, 0.12, jerk) * d.side, life = (d.life = torn ? 0.15 : ch && !pinned ? lerp(0.8, 0.3, jerk) : pinned ? 0.1 + 0.9 * sm(0.02, 0.2, d.t) : 0.7);
+        if (torn && jerk > 0.3) { if (!d.torn) { d.torn = true; d.v[0] += ca * 170 - sa * 60 * d.side; d.v[1] -= 30; d.v[2] += sa * 170 + ca * 60 * d.side; } d.life = 0; set(0, at.x + ca * 9, q[1], at.y + sa * 9, 4); } // torn loose, and dropped
+        else { // the teeth have his shoulder
+          let x = at.x - sa * sway, y = at.y + ca * sway, h = pinned ? z + 10.5 * k : lerp(z + 10.5 * k, at.z + 5 * k, torn || !ch ? 1 : sm(0, 0.22, jerk)) + abs(sway) * 0.25; if (torn) { const e = sm(0, 0.3, jerk); x += -sa * d.side * 17 * e - ca * 3 * e; y += ca * d.side * 17 * e - sa * 3 * e; h += 11 * e; }
+          if (near) { x = lerp(x, J[0], near); y = lerp(y, J[2], near); h = lerp(h, pinned ? clamp(J[1] - 6.5 * k, z + 9 * k, z + 15 * k) : max(J[1] - 6.5 * k, z + 9 * k), near); }
+          const l = hypot(x - to[0], h - to[1], y - to[2]), e = min(1, (820 * dt + 1e-6) / (l || 1)); x = to[0] + (x - to[0]) * e; h = to[1] + (h - to[1]) * e; y = to[2] + (y - to[2]) * e; set(0, x, h, y, 4 + 14 * sm(0, 0.05, d.t) + 150 * sm(0.14, 0.4, d.t));
+        }
+        if (d.life > 0) { // he fights it: heels in the ground, hands at the muzzle, or clawing at the earth when he is on his face
+          const c = q[0], g = q[2], w1 = sin(t * 12 + o.id), hx = c - ca * 17 * k, hy = g - sa * 17 * k; set(1, hx - sa * w1 * 3, z + (7 + max(0, sin(t * 13.7)) * 5) * k, hy + ca * w1 * 3, (pinned ? 16 : 3) * life);
+          for (let i = 0; i < 2; i++) { const e = i ? 1 : -1, f = sin(t * 13 + i * PI + o.id), l = (pinned ? 22 + 8 * f : 24) * k, sd = e * up * 6 * k; set(3 + i, q[3] - ca * l - sa * sd, z + (3 + max(0, -cos(t * 13 + i * PI + o.id)) * 13) * k, q[5] - sa * l + ca * sd, (pinned ? 24 : 7) * life);
+            const r = d.prone ? (17 + 6 * f) * k : 4 * k, sh = e * up * (d.prone ? 9 : 5.5) * k, gone = i === (d.side > 0 ? 0 : 1) && !pinned; if (gone) continue; if (d.prone) set(5 + i, c + ca * r - sa * sh, z + 2.5 * k + max(0, f) * 4, g + sa * r + ca * sh, 20 * life); else if (near > 0.3) set(5 + i, J[0] - ca * 5 - sa * sh, J[1] + sin(t * 21 + i * 2) * 1.6, J[2] - sa * 5 + ca * sh, 22 * life); else set(5 + i, c - ca * 3 - sa * sh, q[1] + (17 + sin(t * 17 + i * 2) * 3) * k, g - sa * 3 + ca * sh, 20 * life); }
+          set(2, c + ca * 9 * k, q[1] + (d.prone ? 5 : 7 + 2 * sin(t * 9)) * k, g + sa * 9 * k, 14 * life);
+        }
+        const v = clamp((-sa * d.v[0] + ca * d.v[2]) / 260, -0.8, 0.8); want[0] = -ca * 0.45 * up + sa * v; want[1] = up; want[2] = -sa * 0.45 * up - ca * v; ease(d, 'roll', sin(t * 9) * 0.45 * life, 14, dt);
+      } else { // nothing is left in him
+        const alive = o.hp > 0; if (alive) { d.w -= dt / 0.32; if (d.w <= 0) { d.on = false; return null; } } d.life = 0; const lie = d.side * 0.42, lx = d.face[2], ly = -d.face[0]; want[0] = lx * 0 - sa * lie; want[1] = up; want[2] = ca * lie; ease(d, 'roll', d.side * 1.05, 5, dt); if (hypot(q[0] - at.x, q[2] - at.y) > 14) set(0, at.x, q[1], at.y, 4);
+        if (eaten) { const g = max(0, sin(t * 8.5)); set(0, at.x - ca * g * 5, z + (8 + g * 5) * k, at.y - sa * g * 5, 14); }
+      }
+      if (!d.asleep) { if (dt > 0) fallOn(d, k, m.broad, dt); let v = 0; for (let i = 0; i < 21; i++) v = max(v, abs(d.v[i])); d.calm = held || v > 9 ? 0 : d.calm + dt; if (d.calm > 0.4) { d.asleep = true; d.v.fill(0); } }
+      if (held) { VICTIM.id = o.id; VICTIM.x = q[0]; VICTIM.h = q[1] + 6.5 * k; VICTIM.y = q[2]; } drape(d.b, m, d); if (d.w >= 1) return d.b; const e = sm(0, 1, d.w); for (let i = 0; i < N * 8; i++) b[i] += (d.b[i] - b[i]) * e; return b;
+    }
+    /* A small dark patch where the teeth were. That is all there is. */
+    const patch = (m) => { if (m.doll && m.doll.on && m.doll.torn) { const k = m.k, f = m.doll.prone ? -1 : 1; cone(FC, 3.6 * m.doll.side * k, 14.5 * k, 4.6 * f * k, 2.1 * k, FC, 2 * m.doll.side * k, 11.5 * k, 5.6 * f * k, 1.7 * k, WET); } };
+
     // ---- The people of the town ------------------------------------------------------
     function person(s, o, at, dt, far, night) {
       const L = looks[o.id] || (looks[o.id] = outfit(o)), down = o.hp <= 0 || o.mode === 'down', scared = o.mode === 'flee', m = body(o.id, at); m.hem = L.hem; if (far) { speck(m, at, o.heading, L.c, down, scared, dt); return; }
@@ -124,7 +225,7 @@
         else if (act === 'draw') { arm(m, 0, -3, -8 + w * 8, 14); arm(m, 1, -3, -8 - w * 8, 14); lean = 0.22; } else if (act === 'sleep') { crouch = 1; nod = 0.6; lean = -0.1; turn = 0; } else if (act === 'buy') { arm(m, 0, 2, -12 + w * 2, 16); nod = 0.2; } else if (act === 'peek') turn = sin(t * 3) * 0.8;
         if (carry === 'crate' || carry === 'barrel') { arm(m, 0, 1, -11, 12); arm(m, 1, 1, -11, 12); lean = -0.06; } else if (carry === 'barrow') { arm(m, 0, 2, -18, 8); arm(m, 1, 2, -18, 8); lean = 0.12; } else if (carry === 'broom') { arm(m, 0, 0, -9, 12 + w * 2); arm(m, 1, 0, -14, 13 + w * 2); lean = 0.18; } else if (carry === 'lantern') arm(m, 0, 3, -9, 11); else if (carry === 'candle' || carry === 'bundle') { arm(m, 0, -5, -8, 12); arm(m, 1, -5, -8, 12); } }
       if (scared && act === 'cower') { arm(m, 0, -2, 10, 4); arm(m, 1, -2, 10, 4); crouch = 1; lean = 0.35; nod = 0.5; turn = 0; } else if (scared && (act === 'aim' || act === 'throw')) { arm(m, 0, 6, 0, 12); arm(m, 1, 4, act === 'throw' ? 6 : 15, act === 'throw' ? 18 : -8); lean = act === 'throw' ? 0.25 : -0.05; turn = 0; }
-      ease(m, 'lean', lean, 7, dt); ease(m, 'nod', nod, 7, dt); ease(m, 'turn', turn, 6, dt); ease(m, 'crouch', crouch, 8, dt); man(A, m, dt, scared ? 16 : 11); if (d > 520) G.low = true; emit(A, L.c, 0.35 * night, 0, 0, mid, o.hurt > 0.1 && !down ? 0.5 : 0, WHITE);
+      ease(m, 'lean', lean, 7, dt); ease(m, 'nod', nod, 7, dt); ease(m, 'turn', turn, 6, dt); ease(m, 'crouch', crouch, 8, dt); if (o.bitten) m.gape = 1; man(A, m, dt, scared ? 16 : 11); const lax = limp(s, o, at, dt, m, A); if (d > 520) G.low = true; emit(lax || A, L.c, 0.35 * night, 0, 0, mid, o.hurt > 0.1 && !down ? 0.5 : 0, WHITE); if (lax) patch(m);
       if (L.brim && !down) cone(FD, -3.4 * m.k, 8.4 * m.k, -0.6, 4.6, FD, 3.4 * m.k, 8.4 * m.k, -0.6, 4.6, L.brim); if (!mid && !down && m.hem > 15) cone(FC, 0, 2.6, 6.2 * m.broad, 1.5, FC, 0, 3.2, 6.4 * m.broad, 1.5, leather); if (carry) goods(m, carry, L, mid); G.low = false;
     }
     /* What they carry, held where the hands are. */
@@ -158,11 +259,11 @@
       else if (wind) { const h = sm(0, 0.55, wind), q = wind > 0.5 ? sin(t * 60) * 0.5 : 0; arm(m, 1, -2, lerp(-15, 7, h) + q, lerp(0, -3, h)); lean = 0.05 - 0.27 * h; crouch = 0.22 * h; twist = 0.40 * h; wp = lerp(0.3, 1.95, h); wy = 0; on = 17; rate = 26; } // up and back over the shoulder, and held there
       else if (struck) { const h = sm(0.14, 0.34, m.hit); arm(m, 1, -3, lerp(-14, -16, h), lerp(13, 1, h)); lean = lerp(0.50, 0.15, h); crouch = lerp(0.48, 0.1, h); twist = lerp(-0.25, 0.1, h); wp = lerp(-0.20, 0.15, h); wy = 0.03; on = lerp(-11, 15, h); rate = 55; }
       else if (block) { const r = o.block > 0.13 ? 5 : 0; arm(m, 1, 6, -5, 14 - r); lean = -0.04 - r * 0.035; crouch = 0.28; wp = 0.42; wy = -1.35; on = 24; rate = 30; } else if (hot) { arm(m, 1, 0, -17, -1); lean = 0.15; crouch = 0.08; wp = 0.17 + sin(TAU * m.ph * 2) * 0.03; wy = -0.05; on = 18; } else { arm(m, 1, 4, -13, 8); if (night) arm(m, 0, 4, o.mode === 'search' ? -2 : -13, 13); else arm(m, 0, 1, -21.5, 2, 1); }
-      ease(m, 'lean', lean, rate, dt); ease(m, 'crouch', crouch, rate, dt); ease(m, 'twist', twist, rate, dt); ease(m, 'turn', turn, 7, dt); m.wp += (wp - m.wp) * (1 - exp(-(rate + 2) * dt)); m.wy += (wy - m.wy) * (1 - exp(-(rate + 2) * dt)); man(A, m, dt, rate); if (!down && on) hold(m, m.wp, m.wy, on); emit(A, L.c, 0.35 * night, 0, 0, mid, o.hurt > 0.08 && !dead ? 0.55 : 0, WHITE);
-      if (!down || m.fall > -1.2) { for (let i = 0; i < (mid ? 1 : 2); i++) { const a = i * PI / 4, c = cos(a) * 14.5, d = sin(a) * 14.5; G.box(FD[0] + FD[6] * 9, FD[1] + FD[7] * 9, FD[2] + FD[8] * 9, [FD[3] * c + FD[9] * d, FD[4] * c + FD[10] * d, FD[5] * c + FD[11] * d], [FD[6] * 1.5, FD[7] * 1.5, FD[8] * 1.5], [FD[9] * c - FD[3] * d, FD[10] * c - FD[4] * d, FD[11] * c - FD[5] * d], steel, 0, 0, 0.6 * night); } cone(FD, 0, 9.4, 0, 5.4, FD, 0, 13, 0, 2.4, steel, 0, 0.5 * night); } // an iron hat
+      ease(m, 'lean', lean, rate, dt); ease(m, 'crouch', crouch, rate, dt); ease(m, 'twist', twist, rate, dt); ease(m, 'turn', turn, 7, dt); m.wp += (wp - m.wp) * (1 - exp(-(rate + 2) * dt)); m.wy += (wy - m.wy) * (1 - exp(-(rate + 2) * dt)); m.gape = o.bitten ? 1 : 0; man(A, m, dt, rate); const lax = limp(s, o, at, dt, m, A), lie = lax ? m.doll.lay : at, la = lax ? lie.a : m.a; if (!down && on && !lax) hold(m, m.wp, m.wy, on); emit(lax || A, L.c, 0.35 * night, 0, 0, mid, o.hurt > 0.08 && !dead ? 0.55 : 0, WHITE); if (lax) patch(m);
+      if (!lax && (!down || m.fall > -1.2)) { for (let i = 0; i < (mid ? 1 : 2); i++) { const a = i * PI / 4, c = cos(a) * 14.5, d = sin(a) * 14.5; G.box(FD[0] + FD[6] * 9, FD[1] + FD[7] * 9, FD[2] + FD[8] * 9, [FD[3] * c + FD[9] * d, FD[4] * c + FD[10] * d, FD[5] * c + FD[11] * d], [FD[6] * 1.5, FD[7] * 1.5, FD[8] * 1.5], [FD[9] * c - FD[3] * d, FD[10] * c - FD[4] * d, FD[11] * c - FD[5] * d], steel, 0, 0, 0.6 * night); } cone(FD, 0, 9.4, 0, 5.4, FD, 0, 13, 0, 2.4, steel, 0, 0.5 * night); } // an iron hat
       if (!mid) cone(FC, -5 * m.broad, 3, 3.6, 1.7, FC, 5 * m.broad, 3, 3.6, 1.7, leather);
-      if (bow) { if (down) { const x = at.x - sin(m.a) * 20, y = at.y + cos(m.a) * 20; G.cap(x, at.z + 2, y, x + cos(m.a) * 24, at.z + 2, y + sin(m.a) * 24, 1.6, 1.2, wood); } else { pole(m, 1, m.wp, m.wy, 8, 25); const [x, h, y, e, f, g] = X6, l = 1 / hypot(e - x, f - h, g - y), dx = (e - x) * l, dh = (f - h) * l, dy = (g - y) * l, q = 1 / (hypot(dx, dy) || 1), rx = -dy * q, ry = dx * q, on = wind ? wind * 2.2 : 0; G.cap(x, h, y, e, f, g, 1.9, 1.3, wood); const d = wind || !struck ? 6 : 1; for (let i = -1; i < 2; i += 2) { G.cap(e, f, g, e + rx * i * 14 - dx * d, f - dh * d, g + ry * i * 14 - dy * d, 1.2, 0.7, steel, 0, 0, 0.6 * night); if (!mid) G.cap(e + rx * i * 14 - dx * d, f - dh * d, g + ry * i * 14 - dy * d, e - dx * (wind ? 14 : 7), f - dh * (wind ? 14 : 7) + 1, g - dy * (wind ? 14 : 7), 0.35, 0.35, sacking); } if (wind) G.cap(e - dx * 12, f + 2 - dh * 12, g - dy * 12, e + dx * 5, f + 2 + dh * 5, g + dy * 5, 0.7, 0.9, glint, on); } }
-      else if (down) { const c = cos(m.a + 0.5), d = sin(m.a + 0.5), x = at.x - sin(m.a) * 17, y = at.y + cos(m.a) * 17; X6[0] = x - c * 42; X6[1] = at.z + 1.6; X6[2] = y - d * 42; X6[3] = x + c * 40; X6[4] = at.z + 1.8; X6[5] = y + d * 40; bill(0, 0); }
+      if (bow) { if (down) { const x = lie.x - sin(la) * 20, y = lie.y + cos(la) * 20; G.cap(x, lie.z + 2, y, x + cos(la) * 24, lie.z + 2, y + sin(la) * 24, 1.6, 1.2, wood); } else { pole(m, 1, m.wp, m.wy, 8, 25); const [x, h, y, e, f, g] = X6, l = 1 / hypot(e - x, f - h, g - y), dx = (e - x) * l, dh = (f - h) * l, dy = (g - y) * l, q = 1 / (hypot(dx, dy) || 1), rx = -dy * q, ry = dx * q, on = wind ? wind * 2.2 : 0; G.cap(x, h, y, e, f, g, 1.9, 1.3, wood); const d = wind || !struck ? 6 : 1; for (let i = -1; i < 2; i += 2) { G.cap(e, f, g, e + rx * i * 14 - dx * d, f - dh * d, g + ry * i * 14 - dy * d, 1.2, 0.7, steel, 0, 0, 0.6 * night); if (!mid) G.cap(e + rx * i * 14 - dx * d, f - dh * d, g + ry * i * 14 - dy * d, e - dx * (wind ? 14 : 7), f - dh * (wind ? 14 : 7) + 1, g - dy * (wind ? 14 : 7), 0.35, 0.35, sacking); } if (wind) G.cap(e - dx * 12, f + 2 - dh * 12, g - dy * 12, e + dx * 5, f + 2 + dh * 5, g + dy * 5, 0.7, 0.9, glint, on); } }
+      else if (down) { const c = cos(la + 0.5), d = sin(la + 0.5), x = lie.x - sin(la) * 17, y = lie.y + cos(la) * 17; X6[0] = x - c * 42; X6[1] = lie.z + 1.6; X6[2] = y - d * 42; X6[3] = x + c * 40; X6[4] = lie.z + 1.8; X6[5] = y + d * 40; bill(0, 0); }
       else { pole(m, 1, m.wp, m.wy, lerp(38, 22, on ? 1 : 0), on ? 60 : 46); bill(wind ? 0.4 + wind * wind * 2.6 : struck && m.hit < 0.1 ? 1.2 : 0, 0.6 * night); if (struck && m.hit < 0.2) sweepMark(m, X6[3], X6[4], X6[5], true); else m.mark = 0; }
       if (!down && night > 0) { const free = !hot && !(bow && m.stance); let lx, ly, lz; if (free) { palm(A, 0); lx = HX[0] + cos(m.a) * 2; ly = HX[1] - 6; lz = HX[2] + sin(m.a) * 2; } else { pt(FH, -9.5 * m.broad, -3, 3, X6, 0); lx = X6[0]; ly = X6[1]; lz = X6[2]; } // the lantern goes to the belt when both hands are needed
         G.box(lx, ly, lz, [4.4, 0, 0], [0, 6, 0], [0, 0, 4.4], flame, 3.2 * night); if (!mid) G.cap(lx, ly + 3, lz, lx, ly + 5.5, lz, 1.6, 0.6, iron); G.sprite(lx, ly, lz, 30, [1, 0.72, 0.36], 0.55 * night, 0); const f = cos(m.a), g = sin(m.a); lamps.push({ x: lx + f * 5, y: ly + 4, z: lz + g * 5, r: 620, dx: f * 0.985, dy: -0.17, dz: g * 0.985, cos: 0.6 }); }
