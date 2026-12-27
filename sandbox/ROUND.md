@@ -84,7 +84,7 @@ In this order, each pushed by itself:
 In this order, each pushed by itself:
 1. **The village outside the walls.** Eight to twelve poor cottages with a well, a small chapel, pens, strips of field and the lord's mill, and a road to the west gate. Low, crooked, thatched, dark, and clearly poorer than anything inside the walls. One cottage is his home. New: `spots.village` and `spots.home`, and by day the man starts there.
    The picture budget stays: under 700,000 triangles and 50 MB. The town is close to it now, so save somewhere else first and say where.
-2. **Rooms.** First his home and one tavern in town that people really use, with a hearth, tables, benches and a back door. By the rules above. A test walks the wolf and the man in through every door, round the room and out again.
+2. **Rooms.** First his home and one tavern that people really use, with a hearth, tables, benches and a back door. The tavern stands in the village, on the west road: no curfew watch goes there, so people sit in it and talk at night as well. By the rules above. A test walks the wolf and the man in through every door, round the room and out again.
 3. **Names, homes and families** for everybody. Whoever is dead does not come back, is missing from his door and his trade, and his people look for him by name.
 4. **Talking**, as above, by day and by night: two to four lines from what that person knows and has seen, in plain natural speech. Someone who is afraid does not want to talk. Someone who saw him change runs.
 5. **What happens to the dead.** Somebody finds a body, screams, people gather, a sheet is laid over it, two men carry it off. A body that was eaten from is worse than one that was not, and they say so.
