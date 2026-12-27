@@ -47,8 +47,11 @@ Aim for a median of 28 to 40 and a 99th percentile above 160.
 
 - The warm lights are the key light: lanterns and windows, small, bright, low (1.2 to 2.8 m).
 - The moon is the second light: cold, from ahead and a little right, 23 degrees up, so it rims his back and lays a road of shine toward the viewer.
+  The disc in the sky stands a little higher and farther right than that light comes from, where the concept picture has it, clear of the church (`js/street.js`, the sky).
 - The sky fills the shade, dim and blue. The wet street throws a little warm light back up.
-- There is no other light. A thing with no lamp near it is nearly black and reads as a shape against something brighter.
+- A thing with no lamp near it is nearly black and reads as a shape against something brighter.
+- The town also carries painted light: soft warm and pale fills baked into each vertex when the street is built, for what sixteen lamps cannot reach (house fronts, the mist down the lane, the barrels).
+- The tavern room is painted the same way, with lamps of its own that do not count among the sixteen.
 
 ### Haze by distance
 
@@ -135,6 +138,8 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 - Nothing is straight: upper floors jetty out, walls lean a few degrees, ridges sag, eaves differ, timbers are uneven and slightly bent.
 - Steep roofs with rows of wet slates whose lower edges catch the moon.
 - Windows with small leaded panes, warm and uneven, with people as dark shapes behind them that move a little.
+- The tavern is different: its windows are open into a real room with a table, a candle, mugs, shelves and drinkers, and its front is turned a little toward whoever comes down the lane.
+- People in the street are baked shapes (hooded cloaks, hands, boots), drawn once per shape for all who wear it; they walk or stand, some turn their heads to him, and whoever stands between him and the eye is faded out.
 - A church tower with pinnacles and a lit rose window under a large moon with a face, clouds round it.
 - Near clutter at the sides frames the picture: barrels with hoops, a cart wheel, a hanging sign, a lantern on a bracket, a banner.
 
@@ -190,11 +195,14 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `js/gl.js` | context, programs, meshes, render targets, baking, matrices, lost context |
 | `js/light.js` | palette, moon, per-frame block, lamp picking, shadow, mirror lookup, haze, shared noise, the shading function |
 | `js/main.js` | camera, input, time, quality step, the passes |
-| `js/street.js` | the world: geometry, materials, wetness, windows, the list of lamps, rain, sky, moon, far skyline, what one bumps into |
+| `js/street.js` | the world: geometry, materials, wetness, windows, the tavern room, the people, the list of lamps, rain, sky, moon, far skyline, what one bumps into |
+| `js/street_folk.js` | the people's shapes, written by `tools/street_bake.js`; loads before `js/street.js` |
 | `js/wolf.js` | the wolf: body, fur, cloth, pose, movement |
 | `index.html` | canvas, buttons, script order |
 | `tools/shot.js` | pictures, time per picture, brightness |
 | `tools/street_shot.js` | pictures of single places in the street |
+| `tools/street_match.js` | the opening view alone or beside a picture, the wolf hidden or not, from any place |
+| `tools/street_bake.js` | makes `js/street_folk.js` |
 | `tools/wolf_bake.js` | makes `js/wolf_mesh.js` |
 
 Street and wolf draw only through what `gl.js` and `light.js` give them.
@@ -204,6 +212,7 @@ Neither keeps a card handle anywhere but in what `init` makes, because after a l
 
 Metres, y up.
 The lane runs toward -z and bends right.
+The house fronts stand 3.5 m left and 3.15 m right of its middle; the kerb on the right runs about 1.9 m out near the start and closer by the tavern.
 A heading `h` means forward `(sin h, 0, -cos h)`: 0 looks down the lane.
 
 ### `LOOK.street`
@@ -259,6 +268,7 @@ The wolf stands and breathes, turns his head, walks and runs on all fours and ri
 - For fur or anything with its own highlight, use `lampAt(i, P, L)`, `lampCount()`, `moonShadow(P, N)` and `uMoonDir`, `uMoonCol`, `uSkyAmb`, `uGndAmb`.
 - Glowing things write values above 1 (a lantern about 5 to 9): bloom does the rest.
 - Texture units: 0 shadow, 1 mirror, 2 noise (`uShadow`, `uReflect`, `uNoise`, set for you). Use 3 to 6 for your own. 7 is for making textures.
+- A vertex attribute of bytes or shorts has four components: three are not a format cards under Windows read, and the driver then rewrites the whole mesh on every picture (it cost 90 ms a picture here).
 - Culling is on (back faces, counter-clockwise front, flipped for you in the mirror). Turn it on again if you turn it off. Leave blend and depth state as you found them.
 
 ## What is taken from the game
