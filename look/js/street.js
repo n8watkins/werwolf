@@ -771,7 +771,9 @@
       box(x + a * 3.6, 9, z - 3.0, 0.55, 9, 0.55, 0, S, MAT.stone); spire(x + a * 3.6, 18, z - 3.0, 0.62, 5.2, S);
     }
     for (const a of [-1.5, -0.75, 0.75, 1.5]) spire(x + a, 27.0, z + 2.55, 0.2, 1.7, S);
-    spire(x, 27, z, 1.5, 6.3, S);
+    spire(x, 27, z, 1.5, 9.5, S);
+    for (const a of [-1, 1]) spire(x + a * 1.25, 27, z + 1.0, 0.6, 5.6, S);
+    for (const a of [-0.95, 0.95]) lancet(x + a, 15.2, z + 3.2, 0.6, 3.6, 1.15);
     // the gable over the clock
     for (const a of [-1, 1]) rod([x + a * 2.1, 23.2, z + 3.05], [x, 25.9, z + 3.05], 0.11, S, MAT.stone), rod([x + a * 2.1, 23.34, z + 3.1], [x, 26.04, z + 3.1], 0.03, EDGE, MAT.glow);
     for (const a of [-1.3, -0.45, 0.45, 1.3]) lancet(x + a, 24.5, z + 2.56, 0.23, 1.3, Math.abs(a) < 1 ? 0.3 : 0.14); // the bells
@@ -785,7 +787,6 @@
     }
     rod([x, ry, rz + 0.12], [x + 0.55, ry + 0.45, rz + 0.12], 0.07, C.iron, MAT.iron); rod([x, ry, rz + 0.12], [x - 0.1, ry + 1.1, rz + 0.12], 0.05, C.iron, MAT.iron);
     // tiers of windows down the face of the tower: the great lit ones low, where the eye comes to rest
-    for (const a of [-1.3, 0, 1.3]) lancet(x + a, 16.3, z + 3.05, 0.24, 1.9, a ? 0.07 : 0.2);
     for (const a of [-2.0, -0.68, 0.68, 2.0]) lancet(x + a, 10.3, z + 3.05, 0.42, 3.5, Math.abs(a) < 1 ? 0.95 : 0.5);
     for (const a of [-1.8, -0.6, 0.6, 1.8]) lancet(x + a, 6.1, z + 3.05, 0.28, 1.8, a > 1 ? 0.3 : 0.08);
     // the nave and its roof, with flying buttresses
@@ -863,6 +864,8 @@
     [1096, 500, 5, 9, 1.8, 'l'], [1112, 505, 6, 11, 1.0, 'w'], [1136, 515, 9, 20, 1.2, 'w'], [1150, 462, 6, 16, 0.8, 'w'],
     [1166, 430, 7, 18, 0.6, 'w'], [1176, 522, 7, 10, 2.0, 'l'], [1192, 500, 8, 18, 1.0, 'w'], [938, 432, 6, 16, 0.7, 'w'],
     [1086, 478, 6, 14, 0.6, 'w'], [842, 300, 8, 22, 0.6, 'w'], [1204, 470, 8, 22, 0.7, 'w'],
+    // high on the left, near
+    [400, 62, 40, 76, 0.55, 'w'], [455, 40, 26, 66, 0.4, 'w'], [768, 150, 14, 38, 0.7, 'w'],
   ];
   function beacons() {
     // found first, built after: a light must not be put on another light
@@ -905,7 +908,7 @@
     [3, 1.0, 1.0, -31.0, Math.PI, 0.45, 4.0, 0], [0, 0.97, 3.6, -31.5, 0.1, 0.3, 3.0, 0], [4, 1.0, 1.9, -34.0, 1.3, 0, 0, 0], [1, 1.0, 2.8, -34.4, -1.4, 0, 0, 0],
     [2, 1.0, 5.0, -38.0, 0.0, 0.3, 3.0, 0], [0, 1.0, 3.4, -41.0, Math.PI, 0.4, 3.0, 0], [3, 0.95, 6.5, -43.0, 0.3, 0.3, 2.0, 0], [1, 1.05, 2.0, -44.0, 0.0, 0.25, 3.0, 0],
     // by the left wall, close: going the other way
-    [4, 1.0, -2.92, -1.2, Math.PI - 0.25, 0.0, 0, 0],
+    [0, 1.0, -3.05, -1.5, Math.PI - 0.25, 0.0, 0, 0],
   ];
   /* Drinkers: [kind, x, z, turn, dye]. turn: 0 faces +z, pi/2 faces the window. */
   const DRINK = [
@@ -1015,7 +1018,7 @@
     house({ side: -1, z0: -8.8, len: 4.6, floors: 2, g: 2.45, h1: 1.9, h2: 1.65, jet: 0.42, gable: true, rise: 2.5, set: 0.5, over: 0.55, litUp: 0.6 });
     house({ side: -1, z0: -13.4, len: 4.4, floors: 2, g: 2.6, h1: 2.3, h2: 2.0, jet: 0.45, gable: false, rise: 2.6, set: -0.25, litUp: 0.55, dormers: [1.2, 3.2] });
     let z = -17.8, i = 0;
-    while (z > -34) { const len = span(3.2, 4.2); house({ side: -1, z0: z, len, floors: 2, h1: span(2.0, 2.5), h2: span(1.8, 2.4), set: i % 2 ? -0.3 : 0.45, over: 0.55, jet: span(0.35, 0.5), gable: i % 2 === 0, rise: span(2.2, 3.0), litUp: 0.55, dormers: i % 2 ? [len * 0.5] : [] }); z -= len; i++; }
+    while (z > -34) { const len = span(3.2, 4.2); house({ side: -1, z0: z, len, floors: z > -23 ? 2 : 1, h1: span(2.0, 2.5), h2: span(1.8, 2.4), set: i % 2 ? -0.3 : 0.45, over: 0.55, jet: span(0.35, 0.5), gable: i % 2 === 0, rise: span(2.2, 3.0), litUp: 0.55, dormers: i % 2 ? [len * 0.5] : [] }); z -= len; i++; }
     // the right side beyond the tavern: lower, so that the sky and the church stand over it
     house({ side: 1, z0: -6.5, len: 2.6, floors: 1, g: 2.3, h1: 1.6, gable: false, rise: 1.2, set: 0.25, litUp: 0.9, stone: true });
     z = -8.7; i = 0;
@@ -1044,7 +1047,7 @@
     for (const [bx, bz, k] of [[2.9, -12.6, 1.05], [2.95, -13.3, 0.85], [-3.05, -17.5, 1], [2.9, -20.5, 1]]) barrel(bx + center(bz), bz, k);
     crate(center(-10.4) + 3.0, 0.1, -10.4, 0.55, 0.4); sack(center(-16) - 3.05, 0, -16, 1.1);
 
-    lantern(-3.08, 2.22, -2.05, -1, 0.42, 3.8);
+    lantern(-3.08, 2.22, -2.05, -1, 0.42, 2.9);
     lantern(center(-8.6) - 2.9, 2.5, -8.6, -1, 0.6, 3.4);
     lantern(center(-13.2) - 2.85, 2.6, -13.2, -1, 0.65, 3.6);
     lantern(center(-17) + 2.55, 2.45, -17, 1, 0.65, 3.6);
