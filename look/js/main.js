@@ -6,9 +6,9 @@
 
   /* pixels: most that are drawn. lamps: lights per frame. shells: fur layers. rain: drops. */
   const QUALITY = {
-    low: { name: 'low', pixels: 0.62e6, samples: 0, shadow: 1024, softShadow: 0, mirror: 0.33, lamps: 8, shells: 10, rain: 1600, bloom: 4, ms: 33.4 },
-    mid: { name: 'mid', pixels: 1.3e6, samples: 4, shadow: 1536, softShadow: 1, mirror: 0.45, lamps: 12, shells: 20, rain: 3500, bloom: 5, ms: 16.7 },
-    high: { name: 'high', pixels: 2.1e6, samples: 4, shadow: 2048, softShadow: 1, mirror: 0.5, lamps: 16, shells: 28, rain: 6000, bloom: 6, ms: 16.7 },
+    low: { name: 'low', pixels: 0.62e6, samples: 0, shadow: 1024, softShadow: 0, mirror: 0.33, lamps: 8, shells: 10, rain: 4000, bloom: 4, ms: 33.4 },
+    mid: { name: 'mid', pixels: 1.3e6, samples: 4, shadow: 1536, softShadow: 1, mirror: 0.45, lamps: 12, shells: 20, rain: 9000, bloom: 5, ms: 16.7 },
+    high: { name: 'high', pixels: 2.1e6, samples: 4, shadow: 2048, softShadow: 1, mirror: 0.5, lamps: 16, shells: 28, rain: 16000, bloom: 6, ms: 16.7 },
   };
   const WET = 1.0, RAIN = 1.0;
   const VFOV = 46, HFOV_MIN = 46, VFOV_MAX = 74; // the lens: LOOK.md, "Camera"
@@ -17,16 +17,55 @@
   // ---- Passes -------------------------------------------------------------
   const FOG_FS = () => `${L.FRAME} ${L.NOISE} ${L.SKY}
     uniform sampler2D uColor, uDepth; in vec2 vUV; out vec4 o;
+    /* The farther rain, as sheets standing round the eye at set distances: a hair of a line to a column. uv is
+     * the way the eye looks, round and up, so the rain stays in the world when the eye turns. */
+    float sheet(vec2 uv, float far, float column) {
+      vec2 p = vec2(uv.x + uv.y * .115, uv.y) * far;
+      float px = far * uRes.w * .85, col = floor(p.x / column), k = hash12(vec2(col, far));
+      float across = 1. - smoothstep(0., px, abs(p.x - (col + .2 + .6 * hash12(vec2(col, far + 3.))) * column));
+      float y = p.y / (1.6 + k) + uCam.w * 9.5 / (1.6 + k) + hash12(vec2(col, far + 7.));
+      float along = fract(y) / (.2 + .2 * k);
+      return across * step(along, 1.) * sin(3.14159 * min(along, 1.)) * (.35 + .65 * hash12(vec2(col, floor(y))));
+    }
+    /* Metres along the eye's axis of what the depth picture holds (near .1, far 300, as the lens has them). */
+    float deep(vec2 uv) { return 60. / (300.1 - (texture(uDepth, uv).r * 2. - 1.) * 299.9); }
+    /* How much light is left where things meet: a point is shut in if, on both sides of it, something stands
+     * nearer than it. One over the depth runs straight across a flat thing, so floors and walls stay clean. */
+    float shut(float here, vec2 px) {
+      float turn = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), sum = 0.;
+      float reach = clamp(.16 / (here * uRes.w * .85), 3., 60.); // about 16 cm round the point, in pixels
+      for (int i = 0; i < 6; i++) {
+        float a = (float(i) + turn) * .5236, r = reach * (i % 2 == 0 ? 1. : .45);
+        vec2 o = vec2(cos(a), sin(a)) * r * px;
+        float under = (.5 / deep(vUV + o) + .5 / deep(vUV - o) - 1. / here) * here * here;
+        sum += smoothstep(.006, .09, under) * (1. - smoothstep(.35, .8, under));
+      }
+      return 1. - .55 * min(sum / 3., 1.);
+    }
     void main() {
       vec3 c = texture(uColor, vUV).rgb; float z = texture(uDepth, vUV).r;
       vec4 q = uInvViewProj * vec4(vec3(vUV, z) * 2. - 1., 1.); vec3 P = q.xyz / q.w, ray = P - uCam.xyz; float D = length(ray); vec3 d = ray / max(D, 1e-4);
+      // a lens: the far air a little soft, and the very edge of the glass
+      vec2 px = uRes.zw;
+      float soft = max(smoothstep(16., 55., D) * .85, smoothstep(.34, .62, length((vUV - .5) * vec2(1., .85))));
+      if (soft > 0. && z < .99999) c = mix(c, .25 * (texture(uColor, vUV + px * vec2(1.2, .5)).rgb + texture(uColor, vUV + px * vec2(-.5, 1.2)).rgb
+                                                  + texture(uColor, vUV + px * vec2(-1.2, -.5)).rgb + texture(uColor, vUV + px * vec2(.5, -1.2)).rgb), soft);
+      if (z < .99999 && uMoonCol.w > .5) c *= mix(shut(deep(vUV), px), 1., smoothstep(.45, 1.4, max(c.r, c.g))); // flames and panes keep their light
       if (z < .99999) c = haze(c, P); else D = 90.;
       // light scattered in the wet air around each lamp: the integral of 1/r^2 along the ray
+      vec3 air = vec3(0.);
       for (int i = 0; i < int(uWet.z); i++) {
         vec3 to = uLampPos[i].xyz - uCam.xyz; float t = dot(to, d), h = sqrt(max(dot(to, to) - t * t, .02)), R = uLampPos[i].w;
         float s = (atan((D - t) / h) + atan(t / h)) / h, w = clamp(1. - h / R, 0., 1.);
-        c += uLampCol[i].rgb * (s * w * w * w * uLampCol[i].w * .0016);
+        air += uLampCol[i].rgb * (s * w * w * w * uLampCol[i].w * .0019);
       }
+      c += air;
+      vec2 round_ = vec2(atan(d.x, -d.z), d.y / max(length(d.xz), .2));
+      float wet = 0.;
+      if (D > 8.) wet += sheet(round_, 8., .10);
+      if (D > 14.) wet += sheet(round_, 14., .12) * .8;
+      if (D > 24.) wet += sheet(round_, 24., .17) * .6;
+      c += (uHorizon.rgb * .55 + uMist.rgb * .2 + air * 1.6) * wet * .45 * uWet.y;
       o = vec4(c, 1.);
     }`;
   const DOWN_FS = `uniform sampler2D uPic; uniform vec2 uTexel; uniform float uCut; in vec2 vUV; out vec4 o;
@@ -47,7 +86,7 @@
     float luma(vec3 x) { return dot(x, vec3(.2126, .7152, .0722)); }
     float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     void main() {
-      vec3 glow = texture(uBloom, vUV).rgb * .09;
+      vec3 glow = texture(uBloom, vUV).rgb * .1;
       vec3 c = tone(texture(uPic, vUV).rgb + glow);
       // no multisampling on the low step: smooth the stair steps here, along the edge (FXAA, the short form)
       if (uSmooth > 0.) {
@@ -64,7 +103,7 @@
         }
       }
       float l = dot(c, vec3(.2126, .7152, .0722));
-      c += mix(vec3(.004, -.003, -.005), vec3(-.006, .000, .010), smoothstep(.06, .40, l)) * (1. - smoothstep(.55, .9, l)); // blacks a touch warm, middle tones cold
+      c += mix(vec3(.004, -.001, .004), vec3(-.004, .001, .012), smoothstep(.06, .40, l)) * (1. - smoothstep(.55, .9, l)); // blacks a touch warm, middle tones cold
       vec2 e = vUV - .5; c *= 1. - .42 * smoothstep(.20, .62, dot(e, e) * 1.25);
       float g = h(gl_FragCoord.xy + fract(uTime * 7.3) * 517.) + h(gl_FragCoord.xy * 1.7 + fract(uTime * 3.1) * 233.) - 1.;
       o = vec4(c + g * (.022 - .012 * l), 1.);
@@ -73,7 +112,7 @@
   /* The opening view, set to match the night picture of the cobbled lane: the eye low, beside and a little
    * behind him. One set for a wide screen, one for an upright one. */
   const HERO = {
-    wide: { wolf: { x: -0.5, z: 0.35, heading: 0.88 }, cam: { yaw: -0.14, pitch: 0, dist: 2.2, side: 0.66, lift: -0.13 } },
+    wide: { wolf: { x: -0.55, z: 0.42, heading: 0.95 }, cam: { yaw: -0.14, pitch: 0, dist: 2.138, side: 0.719, lift: -0.13 } },
     tall: { wolf: { x: -0.13, z: 0.35, heading: 0.95 }, cam: { yaw: -0.08, pitch: 0.06, dist: 2.45, side: 0, lift: -0.06 } },
   };
   const FOLLOW = { pitch: 0.05, dist: 3.4, side: 0.8, lift: 0.12 }; // behind him while he is driven
@@ -215,7 +254,7 @@
       gl.disable(gl.BLEND);
       // 7. tone curve, grade, grain
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); progs.final.use(); G.bind(3, targets.fog.color); G.bind(4, src.color);
-      gl.uniform1i(progs.final.u.uPic, 3); gl.uniform1i(progs.final.u.uBloom, 4); gl.uniform1f(progs.final.u.uTime, time); gl.uniform1f(progs.final.u.uExposure, 1.0); gl.uniform1f(progs.final.u.uSmooth, q.samples ? 0 : 1); G.full();
+      gl.uniform1i(progs.final.u.uPic, 3); gl.uniform1i(progs.final.u.uBloom, 4); gl.uniform1f(progs.final.u.uTime, time); gl.uniform1f(progs.final.u.uExposure, 1.12); gl.uniform1f(progs.final.u.uSmooth, q.samples ? 0 : 1); G.full();
     }
 
     // ---- Input --------------------------------------------------------------

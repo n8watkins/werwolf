@@ -432,7 +432,7 @@
   }
   /* An iron lantern hung from a bracket on the wall. dir: +1 the wall is at +x of the lantern. */
   function lantern(x, y, z, dir, reach, strength) {
-    const h = 0.16, w = 0.105, wallX = x + dir * reach, I = C.iron, glow = [L.PAL.lamp[0] * 6.5, L.PAL.lamp[1] * 6.5, L.PAL.lamp[2] * 6.5];
+    const h = 0.16, w = 0.105, wallX = x + dir * reach, I = C.iron, glow = [L.PAL.lamp[0] * 5.0, L.PAL.lamp[1] * 4.6, L.PAL.lamp[2] * 4.6];
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rod([x + a * w * 0.75, y - h, z + b * w * 0.75], [x + a * w, y + h, z + b * w], 0.011, I, MAT.iron);
     for (const [yy, ww] of [[y - h, w * 0.75], [y + h, w]]) for (const a of [-1, 1]) { rod([x - ww, yy, z + a * ww], [x + ww, yy, z + a * ww], 0.014, I, MAT.iron); rod([x + a * ww, yy, z - ww], [x + a * ww, yy, z + ww], 0.014, I, MAT.iron); }
     lathe([x, y + h, z], [[w * 1.6, 0], [w * 0.9, 0.07], [w * 0.3, 0.1], [w * 0.34, 0.14], [0.001, 0.17]], 4, I, MAT.iron);
@@ -442,7 +442,7 @@
     // the horn panes: thin glowing sides seen as a soft wash behind the flame
     for (const [a, b] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) {
       const lo = (q) => [x + q[0] * w * 0.72, y - h * 0.96, z + q[1] * w * 0.72], hi = (q) => [x + q[0] * w * 0.97, y + h * 0.96, z + q[1] * w * 0.97];
-      quad(lo(a), lo(b), hi(b), hi(a), [L.PAL.lamp[0] * 1.5, L.PAL.lamp[1] * 1.5, L.PAL.lamp[2] * 1.5], MAT.glow);
+      quad(lo(a), lo(b), hi(b), hi(a), [L.PAL.lamp[0] * 1.0, L.PAL.lamp[1] * 0.9, L.PAL.lamp[2] * 0.9], MAT.glow);
     }
     rod([x, y + h + 0.17, z], [x, y + 0.45, z], 0.008, I, MAT.iron);
     rod([x - dir * 0.05, y + 0.45, z], [wallX, y + 0.45, z], 0.022, I, MAT.iron);
@@ -731,7 +731,7 @@
   }
   /* A tall pointed window: stone round it, a mullion, bars. glow 0 is a dark one. */
   function lancet(x, y, z, w, h, glow) {
-    const col = [L.PAL.window[0] * glow * 5, L.PAL.window[1] * glow * 5, L.PAL.window[2] * glow * 5], top = y + h + w * 1.7;
+    const col = [L.PAL.window[0] * glow * 3.2, L.PAL.window[1] * glow * 3.2, L.PAL.window[2] * glow * 3.2], top = y + h + w * 1.7;
     quad([x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z], col, MAT.glow);
     tri([x - w, y + h, z], [x + w, y + h, z], [x, top, z], col, MAT.glow, [0, 0], [1, 0], [0.5, 1], X0);
     rod([x, y, z + 0.04], [x, top - 0.25, z + 0.04], 0.055, C.iron, MAT.iron);
@@ -782,7 +782,7 @@
     const rz = z + 3.1, R = 1.4, N = 32, ry = 21.6;
     for (let i = 0; i < N; i++) {
       const a0 = (i / N) * 6.2832, a1 = ((i + 1) / N) * 6.2832, p = (a, r, k) => [x + Math.cos(a) * r, ry + Math.sin(a) * r, rz + (k || 0)];
-      tri([x, ry, rz], p(a0, R), p(a1, R), L.PAL.window.map((v) => v * 1.25), MAT.rose, [0, 0], [Math.cos(a0), Math.sin(a0)], [Math.cos(a1), Math.sin(a1)], X0);
+      tri([x, ry, rz], p(a0, R), p(a1, R), L.PAL.window.map((v) => v * 0.8), MAT.rose, [0, 0], [Math.cos(a0), Math.sin(a0)], [Math.cos(a1), Math.sin(a1)], X0);
       rod(p(a0, R), p(a1, R), 0.17, S, MAT.stone); rod(p(a0, R + 0.32, 0.1), p(a1, R + 0.32, 0.1), 0.1, S, MAT.stone);
       if (a0 < 3.14) rod(p(a0, R + 0.42, 0.14), p(a1, R + 0.42, 0.14), 0.03, EDGE, MAT.glow);
     }
@@ -1048,14 +1048,16 @@
     for (const [bx, bz, k] of [[2.9, -12.6, 1.05], [2.95, -13.3, 0.85], [-3.05, -17.5, 1], [2.9, -20.5, 1]]) barrel(bx + center(bz), bz, k);
     crate(center(-10.4) + 3.0, 0.1, -10.4, 0.55, 0.4); sack(center(-16) - 3.05, 0, -16, 1.1);
 
-    lantern(-3.08, 2.22, -2.05, -1, 0.42, 2.9);
+    lantern(-3.08, 2.22, -2.05, -1, 0.42, 1.5);
     lantern(center(-8.6) - 2.9, 2.5, -8.6, -1, 0.6, 3.4);
     lantern(center(-13.2) - 2.85, 2.6, -13.2, -1, 0.65, 3.6);
     lantern(center(-17) + 2.55, 2.45, -17, 1, 0.65, 3.6);
     lantern(center(-23) - 2.8, 2.6, -23, -1, 0.75, 4.2);
     lantern(center(-28) + 2.5, 2.6, -28, 1, 0.75, 4.2);
     lantern(2.1, 2.5, 6.4, 1, 1.0, 2.4);
-    lamp(2.25, 1.25, 2.3, L.PAL.window, 1.5, 6, 0.06, 0.0); // a low window behind the viewer: the light along his flank
+    lamp(2.25, 1.25, 2.3, L.PAL.window, 1.1, 6, 0.06, 0.0); // a low window behind the viewer: the light along his flank
+    // the open sky over the start of the lane: a thin cold light on whatever faces up there
+    lamp(0.4, 2.7, -0.6, L.PAL.moon, 3.2, 5, 0, 0.0);
     carriage(center(-27.5) + 2.0, -27.5, -0.32);
     // straw and grit along the walls
     for (let k = 0; k < 700; k++) { const zz = span(-22, 6), s = rnd() < 0.5 ? -1 : 1, x = center(zz) + (s > 0 ? span(1.5, 1.9) : -span(2.4, 3.3)), a = span(0, 6.28), l = span(0.03, 0.09); rod([x, 0.006, zz], [x + Math.cos(a) * l, 0.009, zz + Math.sin(a) * l], 0.0022, [0.05, 0.036, 0.018], MAT.cloth); }
@@ -1068,8 +1070,8 @@
     const MIST = [0.55, 0.50, 0.55]; // the pale light that hangs in the wet air down the lane
     for (let zz = -10; zz > -50; zz -= 5.5) { fill(center(zz) - 0.4, 3.6, zz, MIST, 1.3, 7.5); fill(center(zz) + 0.8, 1.6, zz - 2.7, L.PAL.window, 0.9, 5.5); }
     // and the street's own light on the near fronts
-    for (const [x, y, zz, k, R] of [[-1.3, 2.6, -1.0, 0.9, 4.5], [-1.4, 4.6, -4.2, 0.5, 4.0], [-1.6, 2.4, -10.0, 0.8, 4.5], [1.2, 3.6, -3.0, 0.4, 3.2]]) fill(x, y, zz, L.PAL.window, k, R);
-    for (const [x, y, zz, k, R] of [[-0.6, 4.6, -2.6, 0.8, 5.5], [-0.4, 5.2, -9.0, 1.0, 6.5], [0.0, 5.5, -17.0, 1.1, 7.0]]) fill(x, y, zz, MIST, k, R);
+    for (const [x, y, zz, k, R] of [[-1.3, 2.6, -1.0, 0.15, 4.5], [-1.4, 4.6, -4.2, 0.35, 4.0], [-1.6, 2.4, -10.0, 0.8, 4.5], [1.2, 3.6, -3.0, 0.4, 3.2]]) fill(x, y, zz, L.PAL.window, k, R);
+    for (const [x, y, zz, k, R] of [[-0.6, 4.6, -2.6, 0.3, 5.5], [-0.4, 5.2, -9.0, 1.0, 6.5], [0.0, 5.5, -17.0, 1.1, 7.0]]) fill(x, y, zz, MIST, k, R);
 
     beacons();
     const a = (k) => new Float32Array(out[k]), d = { p: a('p'), n: a('n'), c: a('c'), u: a('u'), x: a('x'), g: glows() };
@@ -1591,7 +1593,7 @@
     float fbm(vec2 p) { float a = .55, s = 0.; for (int i = 0; i < 4; i++) { vec4 t = texture(uNoise, p); s += a * (i == 0 ? t.r : i == 1 ? t.g : i == 2 ? t.b : t.a); p = p * 2.13 + .17; a *= .5; } return s / 1.03; }
     void main() {
       vec4 q = uInvViewProj * vec4(vUV * 2. - 1., .5, 1.); vec3 d = normalize(q.xyz / q.w - uCam.xyz);
-      vec3 m = normalize(vec3(.142, .4395, -1.030)), c = skyBase(d) * vec3(.62, .66, .74); // where the disc is seen: clear of the church, to its upper right
+      vec3 m = normalize(vec3(.142, .4395, -1.030)), c = skyBase(d) * vec3(.50, .54, .57); // where the disc is seen: clear of the church, to its upper right
       float a = max(dot(d, m), 0.);
       vec2 p = d.xz / (max(d.y, 0.) + .2); p.y *= 1.5;
       vec2 wind = uCam.w * vec2(.0021, .0006);
@@ -1615,9 +1617,9 @@
       float crater = smoothstep(.55, .75, texture(uNoise, md * .46 + .2).a);
       float limb = sqrt(max(0., 1. - r * r));
       float ray = 1. - smoothstep(.04, .30, length(md - vec2(.06, -.66)));
-      vec3 moon = vec3(.97, 1.04, 1.13) * (.74 + .26 * limb) * mix(vec3(1.), vec3(.48, .53, .62), mare) * (.90 + .26 * texture(uNoise, md * .9).b - .12 * crater + .25 * ray);
-      c = mix(c * .72, moon * 1.08, disc);
-      c += vec3(.22, .31, .45) * (exp(-max(r - 1., 0.) * 2.6) * .26 + exp(-max(r - 1., 0.) * .55) * .16 + pow(a, 60.) * .08) * (1. - disc) * step(0., dot(d, m));
+      vec3 moon = vec3(.97, 1.04, 1.13) * (.74 + .26 * limb) * mix(vec3(1.), vec3(.38, .44, .55), mare) * (.90 + .26 * texture(uNoise, md * .9).b - .12 * crater + .25 * ray);
+      c = mix(c * .72, moon * .72, disc);
+      c += vec3(.19, .26, .36) * (exp(-max(r - 1., 0.) * 2.6) * .2 + exp(-max(r - 1., 0.) * .55) * .12 + pow(a, 30.) * .03) * (1. - disc) * step(0., dot(d, m));
       // clouds: dark bellies, edges lit where they pass near the moon
       vec3 belly = uZenith.rgb * .55 + uHorizon.rgb * .08;
       float near_ = pow(a, 14.), edge = 1. - thick;
@@ -1639,23 +1641,25 @@
     out float vA; out vec2 vK; out vec3 vC;
     void main() {
       float i = float(gl_InstanceID);
-      vec3 h = vec3(hash12(vec2(i, 1.)), hash12(vec2(i, 2.)), hash12(vec2(i, 3.))), size = vec3(14., 8., 20.);
-      vec3 p = h * size; p.y -= uCam.w * (8.0 + 3.5 * h.x); p.x += uCam.w * .55;
-      vec3 mid = uCam.xyz + vec3(0., 1., -6.);
+      vec3 h = vec3(hash12(vec2(i, 1.)), hash12(vec2(i, 2.)), hash12(vec2(i, 3.))), size = vec3(15., 9., 20.);
+      vec3 p = h * size; p.y -= uCam.w * (8.0 + 3.5 * h.x); p.x += uCam.w * 1.1;
+      vec3 mid = uCam.xyz + vec3(0., 1.5, -7.);
       p = mod(p - mid + size * .5, size) - size * .5 + mid;
       vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-      vec3 fall = normalize(vec3(.075 + .02 * h.z, -1., .03)), across = normalize(cross(fall, p - uCam.xyz));
+      vec3 fall = normalize(vec3(.11 + .025 * h.z, -1., .03)), across = normalize(cross(fall, p - uCam.xyz));
       float d = length(p - uCam.xyz);
-      // near drops are seen as longer strokes than far ones
-      float len = (.09 + .18 * h.y) * mix(1.3, .5, smoothstep(2., 13., d));
-      float thin = .0019 + .00022 * d, wide = max(thin, d * 1.1 * uRes.w); // never thinner than a pixel, or it breaks into dots
+      // long hair-thin lines: a drop is seen as the whole way it falls while the eye looks
+      float len = .22 + .34 * h.y;
+      float thin = .0011 + .0001 * d, wide = max(thin, d * 1.1 * uRes.w); // never thinner than a pixel, or it breaks into dots
       vec3 v = p + fall * (k.y - .5) * len + across * (k.x - .5) * wide;
       vec3 lit = lampsOn(p); vK = k;
-      vC = uHorizon.rgb * .20 + uMoonCol.rgb * .02 + lit * 1.7;
-      vA = (.08 + .15 * h.z * h.z) * (.45 + .55 * clamp(dot(lit, vec3(.9)), 0., 1.)) * smoothstep(.9, 3.5, d) * (1. - .5 * smoothstep(9., 16., d)) * uWet.y * step(0., v.y) * sqrt(thin / wide);
+      float glow = dot(lit, vec3(.33));
+      // cool everywhere; before a lamp or a window brighter and only a little warmer
+      vC = uHorizon.rgb * 2.2 + uMoonCol.rgb * .16 + mix(vec3(glow) * vec3(.92, .96, 1.08), lit, .22) * .8;
+      vA = (.05 + .12 * h.z * h.z) * smoothstep(.8, 3.0, d) * (1. - .45 * smoothstep(10., 19., d)) * uWet.y * step(0., v.y) * sqrt(thin / wide);
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
-  const RAIN_FS = 'in float vA; in vec2 vK; in vec3 vC; out vec4 o; void main() { float a = vA * sin(3.14159 * vK.y) * (1. - abs(vK.x * 2. - 1.) * .6); o = vec4(vC * a, a * .2); }';
+  const RAIN_FS = 'in float vA; in vec2 vK; in vec3 vC; out vec4 o; void main() { float a = vA * sin(3.14159 * vK.y) * (1. - abs(vK.x * 2. - 1.) * .6); o = vec4(vC * a, a * .12); }';
   const DRIP_VS = () => `${L.FRAME} ${L.NOISE} ${LAMPLIGHT}
     layout(location=0) in vec4 aD; out float vA; out vec2 vK; out vec3 vC;
     void main() {
@@ -1673,15 +1677,16 @@
     void main() {
       float i = float(gl_InstanceID), T = .26 + .2 * hash12(vec2(i, 9.)), n = floor(uCam.w / T + hash12(vec2(i, 4.))), ph = fract(uCam.w / T + hash12(vec2(i, 4.)));
       vec2 h = vec2(hash12(vec2(i, n)), hash12(vec2(n, i + 7.)));
-      vec3 p = vec3(uCam.x + (h.x - .5) * 6.5, .0, uCam.z - 1. - h.y * h.y * 9.);
+      vec3 p = vec3(uCam.x + (h.x - .5) * 7.5, .0, uCam.z - .8 - h.y * h.y * 11.);
       // two in three fall where a lamp will show them
       int lampsN = int(uWet.z);
       if (lampsN > 0 && gl_InstanceID % 3 > 0) { vec4 at = uLampPos[(gl_InstanceID / 3) % lampsN]; p.xz = at.xz + (h - .5) * vec2(2.6, 2.6); }
       vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1);
       vec3 across = normalize(cross(vec3(0., 1., 0.), p - uCam.xyz));
-      float wide = .012 + .032 * ph, up = .026 * sin(3.14159 * min(ph * 1.3, 1.));
+      float wide = .014 + .04 * ph, up = .03 * sin(3.14159 * min(ph * 1.3, 1.));
       vec3 v = p + across * (k.x - .5) * wide + vec3(0., k.y * up, 0.);
-      vC = uHorizon.rgb * 1.4 + uMoonCol.rgb * .15 + lampsOn(p + vec3(0., .1, 0.)) * 2.0; vK = k; vA = .11 * (1. - ph) * uWet.y;
+      vec3 lit = lampsOn(p + vec3(0., .1, 0.));
+      vC = uHorizon.rgb * 2.6 + uMoonCol.rgb * .3 + mix(vec3(dot(lit, vec3(.33))), lit, .5) * 1.4; vK = k; vA = .16 * (1. - ph) * uWet.y;
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const SPLASH_FS = `in float vA; in vec2 vK; in vec3 vC; out vec4 o;

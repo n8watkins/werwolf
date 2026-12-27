@@ -10,14 +10,15 @@
   const PAL = {
     moonDir: norm([0.035, 0.385, -0.91]),    // ahead and a little right, 23 degrees up: rim on his back, a shine down the road
     moon: mul(lin('#9db8e0'), 1.15),       // moonlight on things
-    zenith: mul(lin('#182535'), 1.0),
-    horizon: mul(lin('#3b4d66'), 1.05),
-    skyAmb: mul(lin('#47597a'), 0.55),     // light from above on everything
+    zenith: mul(lin('#111720'), 1.0),
+    horizon: mul(lin('#232b37'), 1.0),
+    skyAmb: mul(lin('#4c6390'), 0.78),     // light from above on everything
     gndAmb: mul(lin('#3a2a24'), 0.30),     // warm bounce from the wet street
-    fog: mul(lin('#3d4a5e'), 0.85),
+    fog: mul(lin('#343c4c'), 0.82),
+    mist: mul(lin('#606070'), 1.0),       // the pale, faintly warm light held in the wet air down the lane
     fogDensity: 0.022,
-    lamp: lin('#ffb060'),                  // lantern flame
-    window: lin('#ff9a48'),                // tallow light through horn and glass
+    lamp: lin('#ffb97a'),                  // lantern flame
+    window: lin('#ffa468'),                // tallow light through horn and glass
   };
 
   const FRAME = `
@@ -30,6 +31,7 @@
       vec4 uFogCol;   // rgb, w density
       vec4 uWet;      // x wetness, y rain, z lamp count, w 1/shadow map size
       vec4 uZenith, uHorizon;
+      vec4 uMist;
       vec4 uLampPos[${LAMPS}];  // xyz, w reach in metres
       vec4 uLampCol[${LAMPS}];  // rgb times strength, w how much halo in the air
     };
@@ -46,13 +48,16 @@
     vec3 skyBase(vec3 d) {
       vec3 c = mix(uHorizon.rgb, uZenith.rgb, pow(clamp(d.y * 1.8, 0., 1.), .6));
       float a = max(dot(d, uMoonDir.xyz), 0.);
-      return c + uMoonCol.rgb * (pow(a, 12.) * .16 + pow(a, 90.) * .35);
+      return c + uMoonCol.rgb * (pow(a, 12.) * .035 + pow(a, 90.) * .22);
     }
-    /* Haze by distance, thicker low down, in the colour of the sky behind it. P is what is seen from uCam. */
+    /* Haze by distance, thicker low down, in the colour of the sky behind it; low and far it is the paler mist
+     * against which people and roofs stand as dark shapes. P is what is seen from uCam. */
     vec3 haze(vec3 c, vec3 P) {
       vec3 ray = P - uCam.xyz; float D = length(ray); vec3 d = ray / max(D, 1e-4);
       float low = 1. + 1.1 * exp(-max((abs(P.y) + abs(uCam.y)) * .5, 0.) / 1.6), f = 1. - exp(-max(D - 3., 0.) * uFogCol.w * low);
-      return mix(c, mix(uFogCol.rgb, skyBase(normalize(vec3(d.x, max(abs(d.y), .02), d.z))), .45), f * .96);
+      vec3 air = mix(uFogCol.rgb, skyBase(normalize(vec3(d.x, max(abs(d.y), .02), d.z))), .45);
+      float lane = smoothstep(7., 34., D) * exp(-max(P.y - 1.2, 0.) / 4.5);
+      return mix(c, mix(air, uMist.rgb, lane), max(f * .96, lane * .72));
     }
   `;
   /* Fragment half only: everything here may read the shadow map. Needs FRAME and NOISE in front; brings SKY with it. */
@@ -112,7 +117,7 @@
   const DEPTH_FS = 'void main() {}';
 
   let noise = null, ubo = null, black = null;
-  const data = new Float32Array(16 * 3 + 4 * 10 + 4 * LAMPS * 2);
+  const data = new Float32Array(16 * 3 + 4 * 11 + 4 * LAMPS * 2);
 
   /* A repeating value noise, four channels with their own seeds, made on the processor so it is the same everywhere. */
   function noisePixels(n) {
@@ -157,11 +162,11 @@
     data.set(o.viewProj, 0); data.set(o.shadowMat, 16); data.set(o.invViewProj, 32);
     const v = (i, a, b, c, d) => { const k = 48 + i * 4; data[k] = a; data[k + 1] = b; data[k + 2] = c; data[k + 3] = d; };
     v(0, o.eye[0], o.eye[1], o.eye[2], o.time); v(1, o.w, o.h, 1 / o.w, 1 / o.h); v(2, ...PAL.moonDir, o.pass); v(3, ...PAL.moon, o.softShadow); v(4, ...PAL.skyAmb, 0); v(5, ...PAL.gndAmb, 0);
-    v(6, ...PAL.fog, PAL.fogDensity); v(7, o.wet, o.rain, o.lamps.length, 1 / o.shadowSize); v(8, ...PAL.zenith, 0); v(9, ...PAL.horizon, 0);
+    v(6, ...PAL.fog, PAL.fogDensity); v(7, o.wet, o.rain, o.lamps.length, 1 / o.shadowSize); v(8, ...PAL.zenith, 0); v(9, ...PAL.horizon, 0); v(10, ...PAL.mist, 0);
     for (let i = 0; i < LAMPS; i++) {
       const l = o.lamps[i];
-      v(10 + i, l ? l.x : 0, l ? l.y : -100, l ? l.z : 0, l ? l.radius : 1);
-      v(10 + LAMPS + i, l ? l.r : 0, l ? l.g : 0, l ? l.b : 0, l ? l.halo : 0);
+      v(11 + i, l ? l.x : 0, l ? l.y : -100, l ? l.z : 0, l ? l.radius : 1);
+      v(11 + LAMPS + i, l ? l.r : 0, l ? l.g : 0, l ? l.b : 0, l ? l.halo : 0);
     }
     gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, data);
   }
