@@ -20,8 +20,8 @@ for (const [group, name, opt] of [...Object.keys(cases).map((k) => ['person', k,
   const sc = scene(group, opt), fr = run(sc, 3.2), clamp = beats(fr, 'clamp'), shake = beats(fr, 'shake'), rip = beats(fr, 'rip'), end = fr[fr.length - 1]; assert.ok(clamp.length > 20 && shake.length > 20 && rip.length > 15, 'three beats'); assert.strictEqual(end.hp, 0);
   // pinned: on the ground, by the paws, and still fighting
   const pin = clamp.slice(12); for (const f of pin) { const c = at(f.l, 'ribs', 1); assert.ok(c[1] < 24, 'his chest is down: ' + c[1]); assert.ok(hypot(c[0] - f.x, c[2] - f.y) < 16, 'and under the paws'); } const kick = pin.map((f) => at(f.l, 'shinL', 1)); assert.ok(max(...kick.map((k) => k[1])) - min(...kick.map((k) => k[1])) > 5, 'he kicks');
-  // shaken: the chest goes from side to side, and the hips swing after it, later and not much further. How far depends on the drawn wolf
-  const side = (f, k) => -sin(sc.p.heading) * (at(f.l, k, 1)[0] - f.x) + cos(sc.p.heading) * (at(f.l, k, 1)[2] - f.y), c = shake.map((f) => side(f, 'ribs')), h = shake.map((f) => side(f, 'pelvis')); assert.ok(max(...c) > 7 && min(...c) < -7, `both ways: ${min(...c).toFixed(0)} to ${max(...c).toFixed(0)}`); const turn = (l) => { let k = 0; l.forEach((v, i) => { if (v > l[k]) k = i; }); return k; }; assert.ok(max(...h) - min(...h) < (max(...c) - min(...c)) * 1.35 && turn(h) >= turn(c), `the hips come after: ${turn(c)}, ${turn(h)}`);
+  // shaken: the chest goes from side to side, and the hips swing after it, later and less far: his heels hold him back
+  const side = (f, k) => -sin(sc.p.heading) * (at(f.l, k, 1)[0] - f.x) + cos(sc.p.heading) * (at(f.l, k, 1)[2] - f.y), c = shake.map((f) => side(f, 'ribs')), h = shake.map((f) => side(f, 'pelvis')); assert.ok(max(...c) > 7 && min(...c) < -7, `both ways: ${min(...c).toFixed(0)} to ${max(...c).toFixed(0)}`); const turn = (l) => { let k = 0; l.forEach((v, i) => { if (v > l[k]) k = i; }); return k; }; assert.ok(max(...h) - min(...h) < (max(...c) - min(...c)) * 0.95 && turn(h) >= turn(c), `the hips come after: ${turn(c)}, ${turn(h)}`);
   // limp: down where the rules say he is, and then quite still
   const last = at(end.l, 'ribs', 1); assert.ok(hypot(last[0] - end.x, last[2] - end.y) < 20, 'he lies where he can be eaten'); assert.ok(high(end) < 26, 'flat: ' + high(end)); assert.strictEqual(jump(fr.slice(-30)), 0, 'and does not stir');
   const w = jump(fr), g = min(...fr.map(low)); console.log(`# ${name}: quickest part ${w.toFixed(1)} a picture, chest ${min(...c).toFixed(0)}..${max(...c).toFixed(0)}, lowest ${g.toFixed(1)}, ends ${high(end).toFixed(0)} high`); assert.ok(w < 16.5, 'nothing jumps: ' + w); assert.ok(g > 0, 'nothing goes into the ground: ' + g);
@@ -29,7 +29,7 @@ for (const [group, name, opt] of [...Object.keys(cases).map((k) => ['person', k,
   for (const f of fr) for (const [a, b, l] of [['thighL', 'thighL', 17.2], ['uarmR', 'uarmR', 12.4], ['farmL', 'farmL', 11.4]]) if (!(opt.kind === 'wife' || opt.kind === 'monk')) assert.ok(far(at(f.l, a), at(f.l, b, 1)) < l * 1.22, a);
 });
 
-test('the same chomp at 30 and at 144 pictures a second', () => { for (const fps of [30, 144]) { const fr = run(scene('person', { a: 0 }), 3, { fps }), end = fr[fr.length - 1], w = jump(fr) * fps; assert.ok(w < 1300, fps + ': ' + w); assert.ok(high(end) < 26 && min(...fr.map(low)) > 0); } });
+test('the same chomp at 30 and at 144 pictures a second', () => { for (const fps of [30, 144]) { const fr = run(scene('person', { a: 0 }), 3, { fps }), end = fr[fr.length - 1], w = jump(fr) * fps; assert.ok(w < 1250, fps + ': ' + w); assert.ok(high(end) < 26 && min(...fr.map(low)) > 0); } });
 
 test('let go of before the end, he is himself again', () => {
   const sc = scene('person', { a: 3 }), fr = run(sc, 3, { each: (n, s) => { if (n === 50) WW.hurtPlayer(s, 12, { x: s.player.x - 40, y: s.player.y }, { stun: 0.3 }); if (n > 100) sc.o.mode = 'walk'; } }), end = fr[fr.length - 1]; assert.ok(sc.o.hp > 0 && !sc.o.bitten); assert.ok(at(end.l, 'skull')[1] > 50, 'on his feet'); const w = jump(fr); assert.ok(w < 16.5, 'and got there without a jump: ' + w);
@@ -37,7 +37,7 @@ test('let go of before the end, he is himself again', () => {
 
 test('a guard held in the jaws is carried, shaken, and dropped alive', () => {
   const sc = scene('guard', { kind: 'bill', a: 3.1 }); sc.o.hp = 100; sc.o.max = 100; sc.o.mode = 'chase'; sc.o.aware = 100; sc.p.fury = 0; let shook = 0, held = 0; const fr = run(sc, 3, { inp: (n) => ({ attack: n === 50, x: n > 90 && n < 140 ? 1 : 0, drop: n === 150 }), each: (n, s) => { if (s.player.hold) held++; for (const f of s.fx) if (f.k === 'shake') shook++; } });
-  assert.ok(held > 60, 'held: ' + held); assert.ok(shook, 'shaken'); assert.ok(jump(fr) < 19.5, 'no jump, only the head whips about as fast as the wolf shakes: ' + jump(fr)); assert.ok(min(...fr.map(low)) > -0.5);
+  assert.ok(held > 60, 'held: ' + held); assert.ok(shook, 'shaken'); assert.ok(jump(fr) < 16.5, 'no jump: ' + jump(fr)); assert.ok(min(...fr.map(low)) > -0.5);
 });
 
 test('on a roof, by a wall, and at an edge he stays out of the stone', () => {
