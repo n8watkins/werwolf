@@ -220,7 +220,7 @@
   function hounds(s, p) {
     let busy = false, gone = false; for (const h of s.animals) if (h.own && h.hp > 0 && (h.due > 0 || h.dash > 0)) busy = true;
     for (const h of s.animals) {
-      if (!h.own) continue; if (h.mode === 'gone' || (h.hp <= 0 && h.t > 40)) { h.mode = 'gone'; gone = true; continue; } if (h.hp <= 0) { h.t = max(h.t, 0) + DT; h.tell = null; continue; }
+      if (!h.own) continue; if (h.mode === 'gone') { gone = true; continue; } if (h.hp <= 0) { h.t = max(h.t, 0) + DT; h.tell = null; continue; }
       const m = s.bosses.find((o) => o.id === h.master); if (h.stagger > 0.26) h.lie = max(h.lie, h.stagger); h.stagger = 0.25; h.t += DT; h.rest = max(0, h.rest - DT); h.act = 'run';
       if (!m || m.hp <= 0 || m.mode === 'idle' || p.form !== 'wolf') { h.mode = 'hunt'; h.due = h.dash = 0; h.tell = null; if (h.t > 25 || hypot(h.home[0] - h.x, h.home[1] - h.y) < 40) { h.mode = 'gone'; gone = true; } else walk(s, h, h.home[0], h.home[1], 200, DT, 6); continue; }
       h.t = 0; if (h.lie > 0) { h.lie -= DT; h.speed = 0; h.due = h.dash = 0; h.tell = null; h.act = 'down'; continue; }
