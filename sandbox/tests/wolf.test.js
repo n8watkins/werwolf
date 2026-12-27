@@ -14,8 +14,8 @@ function paws(o, from) {
 const GAITS = { walk: () => S, trot: () => E, gallop: () => R, 'walk in a circle': ring(0.35, 1.4), 'trot in a circle': ring(0.6, 2.4), 'gallop in a circle': ring(1, 2.4), 'right angles': corner, 'there and back': (t) => (((t / 0.9) | 0) % 2 ? { x: -1, y: 0, run: true } : R), 'stop and go': (t) => (t % 1.6 < 0.9 ? R : {}) };
 for (const k in GAITS) test(`all fours: paws do not slide, ${k}`, () => { const o = paws({ secs: 8, inp: GAITS[k], after: fours() }, 0.6); assert.ok(o.worst < 2, `${o.worst.toFixed(2)}, ${o.why}`); for (const l of o.land) assert.ok(l.length > 2, 'every paw steps'); });
 
-/* When a paw comes down, as a part of the stride of the left hind paw. */
-function beat(inp) { const { land } = paws({ secs: 5, inp, after: fours() }, 1.5), a = land[0], L = (a[a.length - 1] - a[0]) / (a.length - 1), t0 = a[1]; return land.map((l) => { const t = l.find((x) => x >= t0 - 1e-6); return ((t - t0) / L) % 1; }); }
+/* When a paw comes down, as a part of the stride of the left hind paw. The first of each is left out: that paw may have been down already when the watching began. */
+function beat(inp) { const land = paws({ secs: 8, inp, after: fours() }, 1.5).land.map((l) => l.slice(1)), a = land[0], L = (a[a.length - 1] - a[0]) / (a.length - 1), t0 = a[1]; return land.map((l) => { const t = l.find((x) => x >= t0 - 1e-6); return ((t - t0) / L) % 1; }); }
 const apart = (a, b) => { const d = abs(a - b) % 1; return min(d, 1 - d); };
 test('the walk has four beats', () => { const b = beat(GAITS.walk); for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) assert.ok(apart(b[i], b[j]) > 0.12, `paws ${j} and ${i}: ${b.map((v) => v.toFixed(2))}`); });
 test('the trot goes in diagonal pairs', () => { const b = beat(GAITS.trot); assert.ok(apart(b[0], b[3]) < 0.12 && apart(b[1], b[2]) < 0.12 && apart(b[0], b[1]) > 0.35, `${b.map((v) => v.toFixed(2))}`); });

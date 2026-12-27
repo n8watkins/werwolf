@@ -3,14 +3,16 @@
   const WW = (root.WW = root.WW || {});
   WW.CONFIG = {
     night: { length: 420, warn: 60 },
-    man: { r: 10, tall: 68, walk: 112, run: 215, tired: 165, accel: 1500, stop: 1900, turn: 14, hp: 60 },
+    man: { r: 10, tall: 68, walk: 70, run: 215, tired: 150, push: 560, accel: 320, coast: 420, brake: 420, turn: 10, grip: 640, hp: 60 },
     wolf: {
       r: 17, tall: 80, low: 46,            // upright, and on all fours
-      walk: 130, trot: 225, run: 460, tired: 320, // upright, on all fours, flat out with Shift, and what is left of that when he is out of breath
-      accel: 1150, push: 1500, burst: 2600, // building speed, the first push off from standing, and off the hind legs into a sprint
-      coast: 900, brake: 1450,             // letting go, and sitting down into a stop
-      turn: 11, turnRun: 2.7,              // radians a second at a walk or trot, and flat out
-      side: 200, circle: 180, face: 300, notice: 420, // stepping sideways round a foe, how near he must be for that, from where a standing wolf turns to him, and from where he is watched
+      walk: 84, trot: 165, fight: 215, run: 460, tired: 300, // upright, on all fours, on all fours with somebody after him close by, flat out with Shift, and what is left of that when he is out of breath
+      push: 680, accel: 380, burst: 640,   // what one step does while he is slow, starting or stopping; building speed, and off the hind legs into a sprint: a body of his weight takes a second to get going
+      coast: 340, brake: 480,              // letting go flat out (the slower he is, the more it is like push), and sitting down into a stop
+      turn: 9, grip: 900, wet: 600,        // radians a second on the spot, and what his paws hold sideways on dry and on wet ground: the faster he goes, the wider he turns
+      slide: 320, sharp: 0.87, slip: 0.61, swing: 6, // from this speed on, and with the stick this far (radians) from the way he goes, his paws lose their grip: how far his nose gets ahead of his way at most, and how fast (radians a second)
+      step: 1000,                          // how hard he pushes off for the small steps round a foe
+      side: 190, circle: 180, face: 300, notice: 420, // stepping sideways round a foe, how near he must be for that, from where a standing wolf turns to him, and from where he is watched
       stand: 4.5, bump: 0.7,               // how fast it gets up or down (1 = a second), and the speed kept after running somebody over
       hp: [100, 130, 165, 215], grow: [0, 2, 6, 14], // four steps of strength (p.might), by growth points: a person or a guard eaten is two. He never gets any bigger
     },

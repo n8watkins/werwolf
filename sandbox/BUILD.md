@@ -62,6 +62,15 @@ A press claws at once; still holding when that claw ends starts the charge, so a
 `p.dodgeT` and `p.dodgeA` are a dodge pressed too early and its direction (`body.js`), `p.lungeT` the seconds left to lunge back in after a hop back.
 `p.foe` is the id of the enemy the wolf keeps facing, or 0; `p.strafe` is -1..1, sideways steps while circling.
 
+**Weight, and the slide.** Getting going, stopping and turning take time (`config.js`: `push, accel, burst, coast, brake, grip`).
+The faster he goes, the wider he turns: his paws hold `grip` sideways, `wet` on wet ground.
+Walking and trotting never slip: the way he goes is `p.heading`.
+Flat out (from `slide` on) with the stick more than `sharp` off his way he glides: his nose swings ahead of the way he goes by `p.slip` radians (left or right, never more than `CONFIG.wolf.slip`), and `p.glide` counts the seconds, 0 when his paws hold.
+While he glides `atan2(p.vy, p.vx)` is the way he goes, and `p.heading` is only where he looks.
+`p.graze` is 1 while he touches a wall.
+Events: `skid` has `v` (0..1, how hard) and `wet` (0..1), in a slide also `slip`; `grip` says that the paws hold again, with the same `v` and `wet`.
+An event keeps its name in `k`, so nothing else may be called `k` in it.
+
 **Climbing.** `CONFIG.climb.ledges` says how: 1 from hold to hold (the page starts with this, and the pause menu has a switch), 0 the old way, with claws in any wall.
 From hold to hold: claws only take trees and masts (`CLAWED` in body.js).
 On a house he springs to a ledge (`part.ledges`), hangs from it, and springs on to the next; `p.climb.led` is the number of the ledge plus one, 0 for the edge of a roof.
@@ -137,7 +146,7 @@ Above all, only the fragment half of a program may read a shadow map (`tests/gfx
 `node tests/boss.sim.js rage 24`, `node tests/guards.bots.js` and `node tests/wood.bots.js` measure how hard things are.
 
 ## What the player asked for
-A city region to explore, not one street. On all fours by default, up on the hind legs to fight or by choice. No sliding: paws grip, legs relate to the turn and the speed, stopping looks like a dog sitting back into it. Climb any wall, grab edges, go over roofs. No double jump: hold Space to put stamina into a high leap. Clear attacks with instructions on screen. Fight and eat guards. Buildings of many heights. Carts, crowds, life. Escape over roofs while guards with a bar over their heads search and lose you. A real wood with squirrels, owls and birds to catch in the air, as a small mini game. Change shape whenever you like from the top right. A timer to dawn, a score, a visible hunger; if you do not eat you lose control, run off and fight a random boss, and may die. Always third person, never from above. Scent: not now.
+A city region to explore, not one street. On all fours by default, up on the hind legs to fight or by choice. He has weight: he takes time to get going, to stop and to turn, and round a corner flat out he slides like a dog on a smooth floor, all four paws scrabbling, until they grip. Walking and trotting never slip. Legs relate to the turn and the speed, stopping looks like a dog sitting back into it. Climb any wall, grab edges, go over roofs. No double jump: hold Space to put stamina into a high leap. Clear attacks with instructions on screen. Fight and eat guards. Buildings of many heights. Carts, crowds, life. Escape over roofs while guards with a bar over their heads search and lose you. A real wood with squirrels, owls and birds to catch in the air, as a small mini game. Change shape whenever you like from the top right. A timer to dawn, a score, a visible hunger; if you do not eat you lose control, run off and fight a random boss, and may die. Always third person, never from above. Scent: not now.
 
 ## Taste
 Greybox: plain shapes, good light. People may be eaten: little blood, nothing detailed, no children, the unclothed farmer never shown. No names or assets from other games. Words on screen short and plain.
