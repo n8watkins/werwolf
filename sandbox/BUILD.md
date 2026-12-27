@@ -71,7 +71,7 @@ Flat out (from `slide` on) with the stick more than `sharp` off his way he glide
 While he glides `atan2(p.vy, p.vx)` is the way he goes, and `p.heading` is only where he looks.
 `p.graze` is 1 while he touches a wall.
 The paws leave scratches where they slide (`wolf.js`, `scratch`).
-Events: `skid` has `v` (0..1, how hard) and `wet` (0..1), in a slide also `slip`; `grip` says that the paws hold again, with the same `v` and `wet`.
+Events: `skid` has `v` (0..1, how hard) and `wet` (0..1), in a slide also `slip`; `grip` says that the paws hold again, with the same `v` and `wet`. Dust, spray, the scrape and his claws on the stone go by those two numbers (`view.js`, `audio.js`).
 An event keeps its name in `k`, so nothing else may be called `k` in it.
 
 **Climbing.** `CONFIG.climb.ledges` says how: 1 from hold to hold (the page starts with this, and the pause menu has a switch), 0 the old way, with claws in any wall.
