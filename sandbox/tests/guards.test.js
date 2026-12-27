@@ -88,3 +88,11 @@ test('a body put away in the hay is not found by looking, only by a hand in that
   const other = geo.world.hides.find((v) => v.kind === 'hay' && hypot(v.x - h.x, v.y - h.y) > 400); const look = (at) => { g.mode = 'search'; g.been = []; g.pause = 0.05; g.aware = 95; g.last = { x: at.x, y: at.y, z: 0, vx: 0, vy: 0, t: s.time }; g.spot = { k: 'hay', x: at.x, y: at.y, a: 0 }; run(s, 0.2, {}, log); };
   look(other); assert.ok(log.includes('poke') && !q.found, 'a hand in another heap finds nothing'); look(h); has(log, 'found'); assert.equal(q.stash, 0); assert.ok(s.watch.trouble > 18);
 });
+
+// ---- What they call out
+test('the watch has plenty to say and every list is used', () => { const src = require('fs').readFileSync(__dirname + '/../js/guards.js', 'utf8'), W = WW.WATCH; for (const k of ['got', 'up', 'wall', 'round', 'now']) assert.ok(W[k].length >= 6 && W[k].length <= 10, k); const all = Object.values(W).flat(); for (const l of all) assert.ok(l.length < 46, l); for (const k in W) assert.ok(new RegExp('W\\.' + k + '\\b|\'' + k + '\'').test(src.slice(src.indexOf('function talk'))), k + ' is never said'); });
+test('no line comes twice within 20 seconds, and there is a breath between two shouts', () => {
+  let n = 0; for (const seed of [2, 3, 4]) { const s = B.arena(seed, ['captain', 'bill', 'bill', 'bow', 'lantern', 'bill'], { r: 300 }), p = s.player, said = []; for (let i = 0; i < 60 * 40; i++) { p.hp = WW.maxHp(p); p.hunger = 0; p.stun = 0; const a = s.time * 0.8; sim.step(s, { x: cos(a), y: sin(a), run: s.time % 9 < 4 }); for (const q of s.watch.said) if (!said.includes(q)) said.push(q); }
+    for (let i = 0; i < said.length; i++) for (let j = 0; j < i; j++) { const a = said[j], b = said[i]; if (a.text === b.text) assert.ok(b.t - a.t >= 20 - 1e-6, b.text + ' again after ' + (b.t - a.t)); if (a.id !== b.id && hypot(a.x - b.x, a.y - b.y) < 600) assert.ok(b.t - a.t >= 0.6 - 1e-6, a.text + ' / ' + b.text); } n += said.length; }
+  assert.ok(n > 20, 'said ' + n);
+});

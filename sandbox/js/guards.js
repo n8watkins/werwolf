@@ -29,21 +29,30 @@
     captain: { hp: 2.1, dmg: 28, wind: 0.5, rest: 0.6, reach: 66, block: 0, guard: 1, wear: 20, poise: [120, 120, 130, 200], hard: [0.62, 0.92, 1.45, 1.75], weak: 0.4, up: 70 },
     lantern: { hp: 1, dmg: 11, wind: 0.6, rest: 1.2, reach: 50, block: 0, guard: 0.25, wear: 60, poise: 50, weak: 0.4, up: 60 },
   });
-  const W = {
-    see: ['Who goes there?', 'What was that?', 'Something moved.'], got: ['There! The beast!', 'Wolf! To me!', 'Kill it!'], man: ['Halt! It is past curfew.', 'You there! Slow down.'],
-    lost: ['Where did it go?', 'I don’t see it any more.', 'It was right here.'], lostUp: ['It went over the roof!', 'It’s on the tiles somewhere!'], quit: ['Gone. Back to it.', 'Must have been a dog.', 'I’m not paid enough.', 'It’s far away by now.'],
-    up: ['Up on the roof!', 'It climbs! Get round the house!', 'Stones! Bring it down!'], stair: ['The stairs! Up the wall!'], wall: ['It’s on the wall!', 'Up on the wall!'], ask: ['Did you see it?', 'Which way?'], yes: ['That way!', 'It went down there!'], yesUp: ['Up on the roof!', 'Over the tiles!'], no: ['No. Nothing.', 'Not a hair of it.'],
-    hay: ['Check the hay.', 'In the hay?'], stall: ['Behind the stall?'], alley: ['Nothing down here.', 'Not this way.'], roof: ['Watch the roofs.', 'Anything up there?'], found: ['Got you! In here!'], body: ['Murder!', 'God. Look at this.', 'It has killed again!'],
-    round: ['Round it! Don’t let it through!'], now: ['Together! Now!'], split: ['Split up! Alleys and roofs!'], alarm: ['Ring the bell!', 'Sound the alarm!'], open: ['Agh!'], cut: ['It’s in the water!', 'It can’t stay there!', 'Stones! Throw!'], fetch: ['Fetch a crossbow!', 'I’ll get a crossbow!'], bow: ['Here! A crossbow!'], cover: ['Get up! Get up!', 'Back! Leave him!'],
-  };
-  const pick = (s, l) => l[(WW.rnd(s) * l.length) | 0], hot = (o) => o.mode === 'chase' || o.mode === 'attack', pack = [], seek = [], fallen = [];
+  /* What they call out. Spoken as people speak; whoever makes voices for them finds the list in WW.WATCH. */
+  const W = (WW.WATCH = {
+    see: ['Who’s there?', 'What was that?', 'Did you hear that?', 'Something moved over there.'], man: ['You there. Go home.', 'It’s past curfew. Off the street.', 'Bit late to be out, isn’t it?'],
+    got: ['There it is! With me!', 'Oh God. It’s here!', 'Over here! I can see it!', 'That’s it! That’s the thing!', 'Get after it!', 'Don’t let it get away!', 'Come on, all of you!', 'It’s right there!'],
+    up: ['It’s up on the roof!', 'Look up! Up there!', 'How did it get up there?', 'Keep your eyes on it!', 'Get some stones! Knock it down!', 'Go round! It has to come down somewhere!', 'It’s right above us!', 'Watch your heads!'],
+    wall: ['It’s on the wall!', 'Up there, on the wall!', 'Somebody get up those stairs!', 'It’s running along the wall!', 'Cut it off up there!', 'Don’t let it get out of the city!', 'Wake them up on the wall!'],
+    round: ['Get round it!', 'Spread out! Go round!', 'Don’t bunch up!', 'You two, get behind it!', 'Close it in!', 'Keep it in the middle!', 'Don’t let it through!'],
+    now: ['Now! All of you!', 'Go! Go!', 'All together!', 'Now! Hit it!', 'Everybody, now!', 'Take it! Take it now!', 'In! Get in there!'],
+    lost: ['Where did it go?', 'I can’t see it any more.', 'It was right here.', 'It can’t have gone far.'], lostUp: ['It went over the roof!', 'It’s up on the tiles somewhere.', 'Can anybody see it up there?'], quit: ['It’s gone. Come on.', 'Must have been a dog.', 'I’m not paid enough for this.', 'It’ll be miles away by now.'],
+    split: ['Split up! Alleys and roofs!', 'Split up and find it!', 'Two that way, two with me!'], ask: ['Did you see it?', 'Which way did it go?', 'Anything?'], yes: ['That way!', 'It went down there!', 'Down there, quick!'], yesUp: ['Up on the roof!', 'It went over the tiles!'],
+    hay: ['Check the hay.', 'It could be in the hay.', 'Stick your bill in there.'], stall: ['Look behind the stall.', 'Anything behind there?'], alley: ['Nothing down here.', 'Not this way.', 'Empty.'], roof: ['Watch the roofs.', 'Can you see anything up there?'],
+    found: ['Here! It’s in here!', 'Got you!'], body: ['There’s somebody dead here!', 'Oh no. Come and look at this!', 'It’s killed again!', 'Over here! Quick! They’re dead!'],
+    stair: ['The stairs! Up to the wall!', 'Take the stairs!'], alarm: ['Ring the bell!', 'Somebody ring that bell!', 'Get the bell going!'], cut: ['It’s in the water!', 'It can’t stay in there!', 'Throw something at it!', 'I’m not going in after it!'],
+    fetch: ['I’ll get a crossbow!', 'Keep it there! I’m getting a crossbow!'], bow: ['Out of the way! Crossbow!', 'Here! I’ve got one!'], cover: ['Get up! Come on, get up!', 'Leave him alone!', 'I’ve got you. Get up!'],
+  });
+  const hot = (o) => o.mode === 'chase' || o.mode === 'attack', pack = [], seek = [], fallen = [];
   let crowd = 0, stairs = null, stairsOf = null;
-  const watch = (s) => s.watch || (s.watch = { trouble: 0, alarm: 0, wave: 0, waves: 0, talk: 0, blows: 0, gap: 0, order: 0, fear: 0, gave: 0, on: '', x: 0, y: 0, z: 0, next: 0, cut: 0, foot: null, idle: 0, stone: null, answer: null, keen: 0 });
-  /* One of them speaks at a time within 15 metres, and nobody says what is being said already. now 1: before his turn to speak; 2: it matters, and the others near him fall silent. */
+  const watch = (s) => s.watch || (s.watch = { trouble: 0, alarm: 0, wave: 0, waves: 0, talk: 0, blows: 0, gap: 0, order: 0, fear: 0, gave: 0, on: '', x: 0, y: 0, z: 0, next: 0, cut: 0, foot: null, idle: 0, stone: null, answer: null, keen: 0, said: [] });
+  /* One of them speaks at a time within 15 metres, with a breath between two of them, and nobody says what was said in the last 20 seconds. now 1: before his turn to speak; 2: it matters, and the others near him fall silent.
+   * Which line it is comes from the clock and not from the dice, so that talk never changes how a night goes. */
   function talk(s, o, l, now) {
-    const w = watch(s); if (!now && s.time < w.talk) return; const near = (q) => { if (q.id === o.id) return false; const g = s.guards.find((v) => v.id === q.id); return !!g && hypot(g.x - o.x, g.y - o.y) < 600; };
-    if (now > 1) s.said = s.said.filter((q) => !near(q)); else if (s.said.some(near)) return;
-    const k = l.filter((v) => !s.said.some((q) => q.text === v)); if (!k.length) return; w.talk = s.time + 1.1; say(s, o, pick(s, k), 2.4);
+    const w = watch(s), t = s.time; if (!now && t < w.talk) return; w.said = w.said.filter((q) => t - q.t < 20); const near = (q) => q.id !== o.id && hypot(q.x - o.x, q.y - o.y) < 600, by = w.said.filter(near);
+    if (by.some((q) => (now > 1 ? t < q.t + 0.6 : t < q.end + 0.35))) return; const k = l.filter((v) => !w.said.some((q) => q.text === v)); if (!k.length) return; if (now > 1) s.said = s.said.filter((q) => !by.some((v) => v.id === q.id));
+    const text = k[(o.id * 7 + s.frame) % k.length], long = min(2.8, 1.1 + text.length * 0.045); w.talk = t + 1.1; w.said.push({ id: o.id, text, t, end: t + long, x: o.x, y: o.y }); say(s, o, text, long);
   }
   function mark(o, x, y, z, vx, vy, t) { const l = o.last || (o.last = { x: 0, y: 0, z: 0, vx: 0, vy: 0, t: 0 }); l.x = x; l.y = y; l.z = z; l.vx = vx; l.vy = vy; l.t = t; }
   /* What one man knows, another now knows too, if it is newer. */
