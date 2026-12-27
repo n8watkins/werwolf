@@ -26,7 +26,7 @@
     for (const c of s.carts) { c.px = c.x; c.py = c.y; c.pa = c.a; }
     const i = Object.assign({ x: 0, y: 0 }, inp), m = hypot(i.x, i.y); if (m > 1) { i.x /= m; i.y /= m; }
     s.noises = s.noises.filter((n) => (n.t -= DT) > 0); s.said = s.said.filter((n) => (n.t -= DT) > 0); s.stains = s.stains.filter((n) => (n.t -= DT) > 0);
-    for (const k of ORDER) if (WW.mod[k]) WW.mod[k].step(s, i); if (WW.mod.night && WW.mod.night.late) WW.mod.night.late(s, i); const k = s.player.rage ? i : inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what a rage made of it: a key still down when the rage ends is not a new press
+    const lane = s.lane && WW.mod.lane; /* in Perkin's lane the town stands still (lane.js) */ for (const k of lane ? ['lane', 'body', 'fight', 'moves'] : ORDER) if (WW.mod[k]) WW.mod[k].step(s, i); if (lane) lane.late(s, i); else if (WW.mod.night && WW.mod.night.late) WW.mod.night.late(s, i); const k = s.player.rage ? i : inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what a rage made of it: a key still down when the rage ends is not a new press
   }
   /* A sound others may hear. Kinds: step, land, crash, scream, howl, fight, shout. */
   const noise = (s, x, y, r, kind, by) => { s.noises.push({ x, y, r, kind, by, t: 0.1 }); };
