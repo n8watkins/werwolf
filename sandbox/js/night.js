@@ -47,6 +47,7 @@
   /* The great bell calls the watch together. Up on the church tower the strongest wolf can tear it down: after that nobody can call for help. */
   function deed(s) { const p = s.player, T = p.might >= BELL.might && s.mode === 'night' && !s.deed && geo.world.parts.find((q) => q.kind === 'belltower'); if (T) s.deed = { id: 'bell', x: T.x, y: T.y, z: T.top - 40, k: 0, done: false, bell: null }; }
   function late(s, inp) {
+    if (s.frame % 20 === 0) { for (const o of s.guards) if (o.hp > 0 && o.see > 0 && (o.mode === 'chase' || o.mode === 'attack')) saw(s, o.id); for (const o of s.people) if (o.mode === 'flee' && o.gen === 0) saw(s, o.id); } // not everybody who sees him cries out first
     for (const b of s.bosses) if (b.away > 0) aside(s, b); const D = s.deed, p = s.player, w = s.watch; if (w && s.mode === 'night' && s.night.t < CALM) w.trouble = min(w.trouble, 45); if (!D || s.mode !== 'night') return; if (D.bell && D.bell.vz !== null) drop(s, D.bell);
     if (D.done) { if (w) { w.alarm = 0; w.waves = 0; w.trouble = min(w.trouble, 10); } return; }
     if (p.rage || p.form !== 'wolf' || p.might < BELL.might || p.eat || p.z < BELL.high || hypot(p.x - D.x, p.y - D.y) > BELL.near) { D.k = max(0, D.k - DT); return; }

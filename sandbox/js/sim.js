@@ -33,9 +33,9 @@
   /* Somebody says something over their head. */
   const say = (s, who, text, t) => { s.said = s.said.filter((q) => q.id !== who.id); s.said.push({ id: who.id, text, t: t || 2.2 }); };
   /* Who that is, for the morning: his name if he has one, and what he is. */
-  const TRADE = { porter: 'a porter', carter: 'a carter', smith: 'a smith', monk: 'a monk', beggar: 'a beggar', drunk: 'a drunk', baker: 'a baker', fishwife: 'a fishwife', merchant: 'a merchant', wife: 'a goodwife' };
+  const TRADE = { porter: 'a porter', carter: 'a carter', smith: 'a smith', monk: 'a monk', beggar: 'a beggar', drunk: 'a drunk', baker: 'a baker', fishwife: 'a fishwife', merchant: 'a merchant', wife: 'a goodwife', burner: 'a charcoal burner', poacher: 'a poacher' };
   const WATCH = { bill: 'a man of the watch', bow: 'a crossbowman of the watch', captain: 'a captain of the watch', lantern: 'a lantern bearer of the watch' };
-  function who(o) { if (o.group === 'boss') { const [name, what] = o.name.split(', '); return { id: o.id, name, what: what || '' }; } return { id: o.id, name: o.name || '', what: o.group === 'guard' ? WATCH[o.kind] : o.job === 'watch' ? 'a night watchman' : TRADE[o.kind] }; }
+  function who(o) { if (o.group === 'boss') { const [name, what] = o.name.split(', '); return { id: o.id, name, what: what || '' }; } return { id: o.id, name: o.name || '', what: o.group === 'guard' ? WATCH[o.kind] : o.job === 'watch' ? 'a night watchman' : TRADE[o.kind] || 'one of the townspeople' }; }
   /* Can `o` see the player? 0 no, up to 1 plainly. */
   function sight(s, o, range, half) {
     const p = s.player, dx = p.x - o.x, dy = p.y - o.y, d = hypot(dx, dy, (p.z - o.z) * 0.7); if (d > range || p.hidden) return 0; const near = d < 70, off = abs(wrap(atan2(dy, dx) - o.heading)); if (!near && off > half) return 0;
