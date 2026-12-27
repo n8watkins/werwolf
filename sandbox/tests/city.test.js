@@ -60,6 +60,20 @@ test('every building can be climbed from the ground to its roof by ledges: 125 u
     console.log(`# seed ${seed}: ${v.houses.length} houses, ${v.parts.reduce((n, p) => n + (p.ledges || []).length, 0)} ledges, one side only ${l.one.length}`); for (const k of ['house', 'front', 'dead', 'rest']) assert.deepEqual(l[k].slice(0, 8), [], `seed ${seed}, ${k}: ${l[k].length}`); assert.deepEqual(bare.map((h) => v.houses.indexOf(h)), [], 'another free side without a way up'); assert.ok(l.one.length < v.houses.length * 0.08); }
   geo.use(w);
 });
+/* The longest stretch of one side of a building with room for a climber from the ground to over its edge. */
+const wideOpen = (h, f, v) => { const p = h.solid[h.solid.length - 1], L = f < 2 ? p.hd : p.hw; let from = null, best = 0; for (let t = -L; t <= L; t += 4) { const [x, y] = inFront(p, f, t, 18), g = v.ground(x, y); if (geo.clear(x, y, 17, g + 20, edgeAt(p, f, t) - g + 30)) { if (from === null) from = t; best = max(best, min(L, t + 17) - max(-L, from - 17)); } else from = null; } return best; };
+test('a board across a gap never takes the last way up a wall it only passes', () => {
+  for (const seed of [1, 2, 3, 7]) { const v = seed === 7 ? geo.use(w) : WW.buildWorld(seed), all = [...v.houses, ...v.wings], shut = []; for (const p of v.parts.filter((q) => q.kind === 'plank')) { const ends = [-1, 1].map((s) => geo.at(p, 0, s * (p.hd + 3)));
+    for (const h of all) { if (hypot(h.x - p.x, h.y - p.y) > h.r + p.r + 40 || ends.some(([x, y]) => { const [a, b] = geo.local(h, x, y); return abs(a) < h.hw + 12 && abs(b) < h.hd + 12; })) continue;
+      for (let f = 0; f < 4; f++) { if (wideOpen(h, f, v) >= 40) continue; const was = [p.base, p.top, p.rise]; p.base = 5000; p.top = 5001; p.rise = 0; geo.turn(p); const then = wideOpen(h, f, v); [p.base, p.top, p.rise] = was; geo.turn(p); if (then >= 56) shut.push(`board ${p.id} before house ${all.indexOf(h)} side ${f}`); } } } assert.deepEqual(shut, [], 'seed ' + seed); }
+  geo.use(w);
+});
+test('no closed yard is a trap: whoever drops into one finds a ledge or something low to climb out by', () => {
+  const N = 10, X = 6250, Y = 560, nx = 950, ny = 1040, can = new Uint8Array(nx * ny), seen = new Uint8Array(nx * ny), at = (k) => [X + ((k % nx) + 0.5) * N, Y + (((k / nx) | 0) + 0.5) * N]; for (let k = 0; k < nx * ny; k++) { const [x, y] = at(k), q = w.water(x, y), g = w.ground(x, y); if ((q === null || q < g) && geo.clear(x, y, 17, g, 44)) can[k] = 1; }
+  const yards = []; for (let k = 0; k < nx * ny; k++) if (can[k] && !seen[k]) { const l = [k]; seen[k] = 1; for (let i = 0; i < l.length; i++) for (const d of [1, -1, nx, -nx]) { const n = l[i] + d; if (can[n] && !seen[n]) { seen[n] = 1; l.push(n); } } yards.push(l); } yards.sort((a, b) => b.length - a.length); const shut = [];
+  for (const l of yards.slice(1)) if (!l.some((k) => { const [x, y] = at(k), g = w.ground(x, y); return geo.ledges(x, y, g + 20, 33, FIRST - 20).length || geo.near(x, y, 29).slice().some((p) => { if (p.base > g + 60) return false; const [a, b] = geo.local(p, x, y), u = max(-p.hw, min(p.hw, a)), t = max(-p.hd, min(p.hd, b)), z = geo.topAt(p, u, t); return hypot(a - u, b - t) < 29 && z > g + 20 && z < g + FIRST && geo.clear(...geo.at(p, u, t), 8, z, 40); }); })) shut.push(at(l[0]).map(Math.round) + ' of ' + l.length);
+  console.log(`# ${yards.length - 1} closed yards`); assert.ok(yards.length > 60); assert.deepEqual(shut, []);
+});
 test('every ledge is drawn exactly where it is listed', () => {
   const at = new Map(), key = (x, y, z) => `${Math.round(x)},${Math.round(y)},${Math.round(z)}`; for (const m of WW.buildMeshes(w)) { const f = new Float32Array(m.data); for (let i = 0; i < f.length; i += 6) { const k = key(f[i], f[i + 2], f[i + 1]); if (!at.has(k)) at.set(k, []); at.get(k).push([f[i], f[i + 2], f[i + 1]]); } }
   const seen = (x, y, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const q of at.get(key(x + a, y + b, z + c)) || []) if (hypot(q[0] - x, q[1] - y, q[2] - z) < 0.3) return true; return false; }; const off = []; let n = 0;
