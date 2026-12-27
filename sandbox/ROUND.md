@@ -1,8 +1,8 @@
-# This round: who does what
+# This round: heavier, more serious, and nothing without a price
 
 Read `BUILD.md` first, it says how the game is built.
 This file says who owns which file right now and what each place is building.
-Where the two disagree about owners, this file wins.
+Where the two disagree, this file wins.
 The PC joins everything on `claude/feel`, tests it on a graphics card and updates the game page.
 
 ## Rules for everybody
@@ -11,96 +11,87 @@ The PC joins everything on `claude/feel`, tests it on a graphics card and update
 - Merge `claude/feel` into your branch before each push, and run all tests after the merge.
 - Commit messages are plain, with no co-author lines and no session links. The repository is public: no private names, paths or addresses in it.
 - Never loosen a test to make it pass. If a rule has changed on purpose, change the test to the new rule and say so.
-- Extra calls of `WW.rnd(s)` shift every seeded game. Avoid them where you can.
-- Words on screen are short and plain. Little blood, nothing detailed, no children.
+- Take things out for real. No dead code behind a switch.
+- Words on screen are short and plain, and nobody is funny.
+- Dark and serious, but held back: weight, sound, shadow and what is left behind, not detailed gore. Children are never hurt.
+- At most four helpers at once in the cloud, and no picture tests there beyond a quick look: the PC does those on its card.
+
+## Where the game is going
+The player found it arcade-like, too quick, and killing too easy: a feeding frenzy without consequences.
+It becomes a dark, grounded story. A poor farmer from a village outside the walls is cursed, and looks for his child in a town that belongs to a few hidden lords.
+He does not grow any more. He gets stronger, hairier and more like a wolf, but he always fits through the same doors, because he will go into houses.
+People have names, homes and families. Whoever he kills stays dead, lies where he fell, is found, and is missed.
+The full story comes in its own document. Nothing below depends on its details.
 
 ## Owners
 
 | Who | Files |
 |---|---|
-| PC, movement | `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js` (new), `tests/body.test.js`, `tests/edges.js` |
-| PC, attacks | `js/moves.js`, the lines `fight` and `eat` in `js/config.js`, `tests/moves.test.js` |
-| PC, wolf's body | `js/beast.js`, `js/wolf.js`, `tests/wolf.test.js`, `tests/bodies_film.js`, `tests/chomp_film.js`, `tests/chomp.test.js` |
-| PC, light | `js/mood.js`, `js/gfx.js`, `tests/gfx.test.js` |
-| PC, voices | `tools/voices/`, `js/voices.js` (new) |
-| Thread a | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, `js/view.js`, `js/main.js`, `index.html`, `js/audio.js` and their tests |
-| Thread a, until its enemies are pushed, then thread b | `js/figures.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js` and their tests |
-| Thread b | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js` and their tests |
+| PC | `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `js/moves.js`, `js/beast.js`, `js/wolf.js`, `js/figures.js`, `js/mood.js`, `js/gfx.js`, `js/voices.js`, `tools/voices/` and their tests (`body`, `moves`, `chomp`, `hides`, `ledges`, `bodies`, `wolf`, `figures`, `gfx`) |
+| Thread a | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, `js/view.js`, `js/main.js`, `index.html`, `js/audio.js` and their tests (`guards`, `boss`, `fight`, `night`, `play`, `senses`, `screen`) |
+| Thread b | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js` and their tests (`city`, `geo`, `crowd`, `wood`) |
 
-`mood.js` and `gfx.js` moved from thread a to the PC, because light has to be judged on a graphics card.
-PC, movement may also add the script tag of `aim.js` to `index.html` and replace the landing ring in `view.js` (the lines that read `p.arc`). Thread a leaves those lines alone.
-
-## What the player said
-- Jumping is clumsy: it is not clear where he will land, he cannot half charge while running, and a slightly late press between two roofs should still count. No double jump.
-- He is trapped in animations while trying to dodge, gets stuck in combat, and is very slow after a fight.
-- Losing control: it must be clear how he gets back in control.
-- Killing is too easy. He wants to shake a body like a dog shakes a rat, grab somebody by the leg and drag them, and drag bodies out of sight.
-- Eating is too fast and too plain. Slashes should vary, be quicker and look better.
-- Standing still he should rise on his hind legs, sniff, and drop back.
-- He must not walk up walls like Spider-Man. He should leap, catch an edge and pull himself up.
-- Days need darker darks and dark corners. Nights need rain.
-- No ring circling round a bird: aim at the bird itself.
-- The Black Knight needs better animations. Talk should sound natural.
-
-Decided: timed dodges make losing control end sooner. Later the man can take a sword from a dead guard, and then guards and the knight fight him as a man too.
+`figures.js` is the PC's this round, because bodies in the jaws, dragged and eaten belong together with the wolf's movements.
+Numbers in `config.js` that only your files read: say which value you want, or keep them in your own file.
 
 ## Names the lanes share
 A name here may be added to, never renamed.
 
-**Dodge.** `p.dodgeT` is the seconds a dodge press is still remembered (0.25 from the press) and `p.dodgeA` the way it was meant to go, or null. `body.js` writes and uses both. A dodge ends a meal and hops in the same step.
+**Strength.** `p.might` 0..3 takes the place of `p.size`. It says how strong he is and how much of a wolf he looks, never how big he is.
+Every wolf is 80 tall upright, 46 on all fours and 17 in radius. `CONFIG.wolf.scale` is gone.
+How he gets there stays as it is for now (`p.growth`, `CONFIG.wolf.grow`).
 
-**Swipes.** `p.attack.v` 0..3 is which swipe is drawn: 0 right paw across, 1 left paw across, 2 right paw up from below, 3 left paw down from above. `moves.js` picks another one at every swing, hit or miss. `n` keeps its meaning (0, 1, 2 = both paws).
+**A meal goes in pulls, and the body stays.** `p.eat` is `{id, t, total, on, n, k}`.
+`n` counts the pulls and `k` runs 0..1 through each. One pull lasts 1.1 s: he bites in, braces his front paws and tears back.
+The event `tug {x, y, z, id, n}` comes at `k` 0.55, when it gives way.
+A person or a guard is eight pulls, a deer, a cow or a boar six, somebody great ten, a hare two.
+Only what he can swallow whole is gone afterwards: birds, squirrels, rats, mice.
+Hunger, health and strength come with every pull and not at the end, so he can stop after any of them.
+`o.eaten` 0..1 stays on the body for good. At 1 there is nothing left worth having (`o.done: 1`): it cannot be eaten again, but it can be dragged, hidden and found.
+The body never goes under and never turns `gone` because of a meal.
+`fight.js` keeps these numbers, `beast.js` and `figures.js` draw from them.
 
-**Shaking.** In the beat `shake` of a chomp, `p.attack.whip` is `{side, n, t}`: side -1 or 1, n counts the whips, t runs 0..1 through each. Holding the bite button keeps it going for up to 1.5 s more. The event is `whip {x, y, z, id, side}`. A chomp takes about 2 s for a person and 0.9 s for a small animal.
+**The dead.** `s.dead[]` is `{id, name, who, x, y, z, how, eaten, t, found, by}`: `how` is `claw`, `bite`, `fall`, `throw` or `trap`, `found` is null or the time, `by` who found him.
+`fight.js` adds the line when somebody dies, `crowd.js` and `guards.js` fill in `found` and `by`.
+A body lies there until somebody carries it off. At most 24 lie about; the one furthest away that nobody has found goes first, and its line in `s.dead` stays.
 
-**Dragging.** Tap E eats, as before. Hold E next to somebody who lies there, dead or alive: the wolf takes a leg and drags, until E is let go.
-`p.drag` is null or `{id, t, back, v}`: `back` 0..1 is how much he walks backwards, `v` his speed.
-The dragged one has `dragged: 1` and `grip {x, y, z}`, the point his ankle is held at. `moves.js` moves `x, y, z` so that he trails behind the grip.
-While `p.drag` is set, `body.js` keeps the wolf at or under `CONFIG.fight.drag`, without sprint, jump or climbing, and lets him pull backwards with his face to the body.
-A dodge or being hurt lets go. The events are `drag` and `letgo {id}`.
+**Names.** Every person has `name`, `home` (the number of a door, or null) and `kin` (ids). Guards have a `name`. No name twice in one night.
 
-**Hiding a body.** A dead body let go of inside one of `geo.world.hides` gets `stash: 1`. Guards and townspeople do not notice it, unless a guard pokes at that very place.
+**Rooms.** `geo.world.rooms[]` is `{id, kind, name, x, y, a, hw, hd, floor, ceil, doors, lamps}`: a box one can walk into, given by its inside.
+`doors[]` is `{x, y, a, w, open}`. `lamps[]` is `{x, y, z, r}`, a hearth or a candle.
+`geo.room(x, y, z)` gives the room a point is in, or null.
+Doors are at least 48 wide and 92 high, ceilings at least 112, and between the furniture there is a way at least 52 wide, so that the wolf gets in and out on all fours and upright.
+Walls, lid and furniture are ordinary solid parts, so everything that asks `geo` keeps working.
+The PC does the camera and the light inside, and writes `p.room` (the id, or null).
 
-**Hurt and crawling.** The first claw never kills a bystander: `fight.js` leaves him `hp` 1 and `maim: 1`, and he goes `down`. `crowd.js` then has him in mode `crawl`: slowly away from the wolf, crying out. A second blow, a bite, being shaken or eaten finishes him. Anything that would have knocked him down hard (`heavy`) still kills at once.
-
-**Meals.** `p.eat` is `{id, t, total}` as before: about 3 s for a person, 1.2 s for a small animal, 5 s for a great one. `o.eaten` 0..1 stays on the body, so a meal that was broken off goes on where it stopped.
-By `t / total`: up to 0.2 he tears in, up to 0.5 he tugs and shakes, up to 0.8 he chews with his head up, then the last pull. The body sinks away over the last fifth.
-
-**Ledges.** `part.ledges[]` is `{f, z, a, b, out}`: `f` the side in the part's own frame (0 is +u, 1 is -u, 2 is +v, 3 is -v, with `geo.local`), `z` the height of its upper side, `a..b` from where to where along that side, `out` how far it sticks out.
-They are not solid. They are drawn exactly where they are listed.
-From standing the first one is at most 125 up, from one to the next at most 100, and the last one at most 100 under the edge of the roof. The next one overlaps the one below or starts within 40 of it.
-
-**Rain.** `s.night.weather` is `{kind, k, wet, ...}`. `kind` may also be `rain`: plain rain, no lightning, and guards see a little less far. `wet` 0..1 is how wet the ground is: up within 20 s, dry again within 60 s. `night.js` writes it, `mood.js` passes it on as `L.wet`, `gfx.js` makes the ground darker and shiny.
-
-**Landing.** `WW.aim.draw(G, s, me, dt)` in `aim.js` draws where a leap comes down, on the ground or the roof itself, from the first moment of the press.
+**Talking.** As a man, E next to somebody who is not running talks to him.
+`s.talk` is null or `{id, name, lines, i, t}`: `crowd.js` starts it, goes on with every press of E, and ends it when he walks away or somebody screams.
+`crowd.js` sets `s.tip = {key: 'E', text: 'Talk to Alice', act: 'talk'}`. `view.js` paints the name and the line at the bottom of the screen, large enough for a phone.
+While `s.talk` is set the crowd's other words are not painted.
 
 ## Thread a
-First finish and push what you are building now: guards, bosses, the new looks, the animals. While you are at it, know that the player finds killing too easy and the knight's blows too alike.
-At most four helpers at once: you have four cores. No picture tests in software beyond a quick look, the PC does those on its card.
-
-Then, in this order, each pushed by itself:
-1. **Losing control.** Say what ends it ("It ends when the Black Knight is dead and eaten"), and which part it is in: running to him with the distance, fighting, feeding, or the seconds left of a rampage. Show the health of that boss the whole time. In the fight draw the dodge cue in two states from `o.soon`: dim until 0.35 s, then a bright key. Say "You can still dodge" only while it counts. Every timed dodge makes it end sooner, shown on a bar. `calm()`: about 30 stamina, not winded, 0.2 s of stun, 3 s safe.
-2. **Not stuck.** `main.js`: a direction still held when a meal begins counts for nothing for 0.25 s only, then it ends the meal. The slow motion of the dodge lesson clearly says that it is a lesson, and comes at most twice. Show "Winded" while he is.
-3. **Hurt, meals.** The rules above for `maim`, `eaten` and the longer meals, in `fight.js`.
-4. **Bodies.** Guards leave a `stash` alone unless they poke there. A body found raises more trouble than today, so that hiding one pays.
-5. **Birds.** No ring at the meeting point any more: a small mark on the bird itself, white, then gold when a leap now would catch it. `main.js` hands on where the player looks as `inp.look {yaw, pitch}`, and a leap goes for the bird nearest to that. The camera will let him look up to 65 degrees. Keep `s.ring` as data.
-6. **Rain.** Plain rain on most nights for most of the night, with the storm as its peak.
-7. **Lines of the watch.** Six to ten each for got, up, wall, round and now, in natural spoken speech. No line twice within 20 s, and a short gap between two shouts. Drop the unused ones.
+In this order, each pushed by itself:
+1. **No more score.** Points, chains, multipliers, the three goals of a night, ranks, best moments and everything on the screen that belongs to them are gone. On the screen stay health, breath and hunger, and those only while they matter. `WW.points` stays as an empty function until the last caller in the other lanes is gone.
+   In the place of the results, the morning says plainly what he did: who is dead, by name, who was found and who is only missing, and who saw him.
+2. **A meal in pulls, and the body stays.** The rules above, in `fight.js` and `night.js`. `s.dead`. Sounds for `tug`: cloth, a low growl, breath. Nothing wet for its own sake.
+3. **Killing is hard, and it costs.** A guard who sees him coming is a real fight: the weakest wolf loses about a third of his health against one man with a bill, two are dangerous, three are a reason to run. Unseen, from behind or from above, one man still goes down in one move.
+   A scream is heard and answered by guards who really walk there from somewhere. Nobody appears out of nowhere.
+   What a street has seen it does not forget after a minute: it stays warned until dawn, with more light, fewer people and men in pairs.
+   The PC makes the wolf slower to start, to turn and to strike at the same time. Do the rules first and the last fine tuning once that is on `claude/feel`.
+4. **The words of a talk** on the screen, once thread b has pushed `s.talk`.
 
 ## Thread b
-Leave `figures.js`, `animals.js`, `wood.js` and `draw_wood.js` alone until thread a has pushed its enemies.
-
 In this order, each pushed by itself:
-1. **Ledges.** Beams, sills, string courses and jetties as real `ledges` on every house, on the front and on at least one more side, and on the keep, the bell tower, the gate towers and the town wall. Draw them where they are. Add `geo.ledges(x, y, z, r, up)`, which gives those within reach. A test walks every building from the ground to the roof by the distances above and names any that fails. Nothing uses them yet: the PC switches climbing over once they are there, so today's climbing must still work.
-2. **Ways up.** About one roof in ten has none. Known ones: the plank above the shed of part 3203, and the board on house 2151.
-3. **Hurt people.** Mode `crawl` as above, others who scream, run for the watch or drag a friend away. People do not notice a `stash`.
-4. **Places to hide a body.** More of them near where people walk: hay, bushes, barrels, a cellar hatch, an open cart. Within about 12 m of most alleys.
-5. **Bodies**, once `figures.js` is yours: dragged by the ankle with arms trailing and nails scraping, kicking while alive, crawling on the elbows.
-6. **Talk of the town.** Rewrite the stiff lines as natural speech. A drunk at most once in 25 s. Voices behind shutters at night, two or three people who really answer one another. The watchman says the hour it is.
+1. **The village outside the walls.** Eight to twelve poor cottages with a well, a small chapel, pens, strips of field and the lord's mill, and a road to the west gate. Low, crooked, thatched, dark, and clearly poorer than anything inside the walls. One cottage is his home. New: `spots.village` and `spots.home`, and by day the man starts there.
+   The picture budget stays: under 700,000 triangles and 50 MB. The town is close to it now, so save somewhere else first and say where.
+2. **Rooms.** First his home and one tavern in town that people really use, with a hearth, tables, benches and a back door. By the rules above. A test walks the wolf and the man in through every door, round the room and out again.
+3. **Names, homes and families** for everybody. Whoever is dead does not come back, is missing from his door and his trade, and his people look for him by name.
+4. **Talking**, as above, by day and by night: two to four lines from what that person knows and has seen, in plain natural speech. Someone who is afraid does not want to talk. Someone who saw him change runs.
+5. **What happens to the dead.** Somebody finds a body, screams, people gather, a sheet is laid over it, two men carry it off. A body that was eaten from is worse than one that was not, and they say so.
 
 ## PC
-Movement: remembered dodge and jump presses, half charge at full run, a leap you can steer while charging, the landing mark, looking up, `p.drag`.
-Attacks: claws that do not stop him, `v`, the longer shake, dragging and hiding, less creeping after a claw.
-Wolf's body: four swipes with a trail, a charge that looks strong, clean flight, staged eating, dragging, resting moves.
-Light: darker shadows by day, a lower sun, dark corners and alleys, wet ground.
-Voices: a page with samples first, and the owner picks by ear.
+1. Nobody grows any more: one height, and strength that shows in fur, shoulders, scars and eyes.
+2. Weight: he starts, stops and turns like a heavy animal, and strikes with a wind-up one can see.
+3. Round a corner at a run his hind legs go out, he glides, his paws scrabble for a hold, and then they catch. Worse on wet stone.
+4. Head and prey: slow heavy throws of the head, each a little different, and a limp body that follows the jaws late and drags on the ground. A meal in pulls. A body that shows what was done to it, under torn cloth.
+5. The camera and the light in rooms, once the first room is there.
