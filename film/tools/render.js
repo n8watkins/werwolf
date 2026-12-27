@@ -10,4 +10,4 @@ if (process.env.FILM_BROWSER) args.push(`--browser-executable=${process.env.FILM
 args.push('--timeout=240000'); // the face is worked out once in every tab, which takes a while
 run('node', ['tools/check.js']); run('node', ['tools/sound.js']);
 if (still) run('npx', ['remotion', 'still', 'src/index.jsx', size, out, ...args]);
-else run('npx', ['remotion', 'render', 'src/index.jsx', size, out, '--codec=h264', '--pixel-format=yuv420p', '--color-space=bt709', '--image-format=png', ...(has('crf') ? [] : ['--crf=21']), ...args]);
+else run('npx', ['remotion', 'render', 'src/index.jsx', size, out, '--codec=h264', '--pixel-format=yuv420p', '--color-space=bt709', '--image-format=png', ...(has('crf') || has('video-bitrate') ? [] : ['--video-bitrate=2350K']), ...args]);
