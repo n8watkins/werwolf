@@ -23,7 +23,7 @@
   /* wind: the time you have to see a blow coming. guard: how often he raises his guard first when it is his turn. wear: what a parry costs, out of 100.
    * poise: the harm that makes him stagger (by the size of the wolf, if there are four), hard: the same for how hard he strikes. weak: the share of his health below which he can be eaten at once. up: how high above him he can reach. */
   const KIND = (WW.GUARD = {
-    bill: { hp: 1.8, dmg: 16, wind: 0.55, rest: 0.7, reach: 74, block: 0, guard: 0.6, wear: 36, poise: [88, 104, 124, 150], hard: [1.13, 1.35, 1.9, 2.6], weak: 0.55, up: 96 },
+    bill: { hp: 1.6, dmg: 16, wind: 0.55, rest: 0.7, reach: 74, block: 0, guard: 0.6, wear: 36, poise: [88, 104, 124, 150], hard: [1.13, 1.35, 1.9, 2.6], weak: 0.6, up: 96 },
     bow: { hp: 1, dmg: 17, wind: 0.95, rest: 2.3, reach: 46, block: 0, guard: 0, wear: 100, poise: 50, hard: [1.1, 1.1, 1.1, 1.15], weak: 0.4, up: 60 },
     captain: { hp: 2.1, dmg: 28, wind: 0.5, rest: 0.6, reach: 66, block: 0, guard: 1, wear: 20, poise: [120, 120, 130, 200], hard: [0.62, 0.92, 1.45, 1.75], weak: 0.4, up: 70 },
     lantern: { hp: 1, dmg: 11, wind: 0.6, rest: 1.2, reach: 50, block: 0, guard: 0.25, wear: 60, poise: 50, weak: 0.4, up: 60 },
