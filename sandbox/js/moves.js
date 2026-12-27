@@ -36,6 +36,7 @@
     chomp: 2, snack: 0.9, weak: 0.3, reel: 0.25, // a chomp on a person and on an animal, how little health counts as nearly dead, and how long he must still be reeling: more than a claw does
     whip: 0.18, more: 1.5, rip: 0.72,  // one whip of the shaking, how much longer holding the button keeps it going, and the part of a chomp after which he rips
     tap: 0.18, ask: 0.25, lies: 66,    // E held this long drags instead of eating; a press of E is remembered this long; how near somebody lies
+    over: 0.8,                         // he keeps his hold when he drops off something, unless he falls longer than this
     leg: 38, room: 24, haul: 300, turned: 2.1, loose: 4.5, // the length of a leg, how far past his jaws somebody lies while it is not clear yet whether he eats or drags, how fast a body is pulled at most, how far round to the side the head drags, and how long until a living guard kicks himself free
     mark: 64, beside: 70, touch: 30, sling: 300, hidden: 40, // dragged this far he leaves a small mark; how near a hiding place is near enough, for him and for the wolf's own flank, how fast he is slung in, and the points for it
     chain: 0.7, aside: 0.55, again: 0.35, // a combo stays open; a finisher after a side hop; a lunge back in after a hop back
@@ -301,7 +302,9 @@
   }
   function chomping(s, inp, press) {
     const p = s.player, a = p.attack, o = byId(s, a.id); a.t += DT; if (press) a.fed = 1; a.asked = inp.use ? a.asked + DT : 0; if (!o || o.hp <= 0 || !o.held) { unjaw(s); p.attack = null; return; }
-    ease(p, 0, 0); o.t = 0; o.stagger = 2; o.kx = o.ky = 0; o.speed = 0; o.aware = 0; o.heading = wrap(p.heading - PI / 2); /* across the jaws */ bring(p, o, p.r + 6, 0, p.z + (o.group === 'animal' ? 16 : 22) * scale(p));
+    ease(p, 0, 0); o.t = 0; o.stagger = 2; o.kx = o.ky = 0; o.speed = 0; o.aware = 0; o.heading = wrap(p.heading - PI / 2); /* across the jaws */
+    const far = p.r + 6 + min(N.room, (a.out || 0) + N.room * 4 * DT); if (a.beat === 'rip' && geo.clear(p.x + cos(p.heading) * far, p.y + sin(p.heading) * far, o.r + 10, p.z, 40)) a.out = far - p.r - 6; // ripped open he falls in front of him where there is room, not between his paws
+    bring(p, o, p.r + 6 + (a.out || 0), 0, p.z + (o.group === 'animal' ? 16 : 22) * scale(p));
     const k = (a.t - a.at) / (a.end - a.at), say = (beat) => { a.beat = beat; emit(s, 'chomp', { x: o.x, y: o.y, z: o.z + 20, id: o.id, beat }); }; if (a.beat === 'clamp' && k >= 0.35) { say('shake'); shaking(p, a, inp, (N.rip - 0.35) * (a.end - a.at)); }
     if (a.beat === 'shake') { if (whipping(s, inp, p, a, o)) return; a.whip = null; say('rip'); }
     if (a.t < a.end) return;
@@ -352,8 +355,8 @@
   const apart = (o) => o.group === 'boss' || (o.group === 'animal' && o.r < 8); // too heavy to drag, or only a mouthful
   /* The nearest who lies within reach, dead or alive. */
   function lying(s) {
-    const p = s.player, far = (o) => hypot(o.x - p.x, o.y - p.y) - o.r, f = fallen(s); let b = food(s); if (f && (!b || far(f) < far(b))) b = f;
-    for (const o of s.people) if (o.hp > 0 && (o.mode === 'down' || o.mode === 'crawl') && !o.held && !o.air && abs(o.x - p.x) < 90 && abs(o.y - p.y) < 90 && abs((o.z || 0) - p.z) < 50 && far(o) < N.lies && (!b || far(o) < far(b))) b = o; return b;
+    const p = s.player, far = (o) => hypot(o.x - p.x, o.y - p.y) - o.r, f = fallen(s), near = N.lies + max(0, p.r - C.wolf.r); let b = food(s); if (f && (!b || far(f) < far(b))) b = f; // a grown wolf has his jaws further out
+    for (const o of s.people) if (o.hp > 0 && (o.mode === 'down' || o.mode === 'crawl') && !o.held && !o.air && abs(o.x - p.x) < 90 && abs(o.y - p.y) < 90 && abs((o.z || 0) - p.z) < 50 && far(o) < near && (!b || far(o) < far(b))) b = o; return b;
   }
   /* E pressed: he is on him at once, so that a tap feels like one. Letting go soon means eat; whoever still holds it wants to drag him. */
   function stoop(s, o) {
@@ -380,7 +383,7 @@
   /* Pulling him along. The living pull against it and cry out, and one that is stuck somewhere holds the wolf back. */
   function dragging(s, inp) {
     const p = s.player, d = p.drag, o = byId(s, d.id); if (!o || !o.dragged || o.mode === 'gone') { p.drag = null; return; } const live = o.hp > 0, g = o.group === 'guard'; d.t += DT; d.air = p.ground ? 0 : d.air + DT;
-    const made = p.state !== 'free' || d.air > 0.25 || p.form !== 'wolf' || p.rage || p.stun > 0; if (d.sling && !made) { slinging(s, p, d, o); return; }
+    const made = p.state !== 'free' || d.air > N.over || p.form !== 'wolf' || p.rage || p.stun > 0; if (d.sling && !made) { slinging(s, p, d, o); return; }
     if (made || !inp.use || p.buffer > 0 || d.tight > 45 || (live && g && d.t > N.loose)) { if (made || inp.use || !sling(p, d, o)) letgo(s, !made && !inp.use); return; } if (d.t > 0.8) p.learnt.drag = 1;
     const b = d.bend[0] || o, off = p.vx * (b.x - p.x) + p.vy * (b.y - p.y) < 0; slow(p, F.drag * (g ? 0.88 : 1) * (live ? 0.82 + 0.18 * sin(d.t * 8.5) : 1) * (off ? clamp(1.5 - d.tight / 10, 0, 1) : 1));
     reach(p, d, o); trail(p, d, o); o.kx = o.ky = 0; o.speed = 0; o.t = min(o.t, 20); // the dead are cleared away after a while, but not out of his jaws
@@ -391,13 +394,13 @@
   function trail(p, d, o) {
     const g = o.grip, B = d.bend, open = (a, za, b, zb) => geo.sees(a.x, a.y, za + 20, b.x, b.y, zb + 20), end = B[B.length - 1] || o, x0 = o.x, y0 = o.y; if (d.at && B.length < 24 && hypot(d.at.x - end.x, d.at.y - end.y) > 2 && !open(end, B.length ? p.z : o.z, g, p.z)) B.push(d.at);
     while (B.length && (hypot(B[0].x - o.x, B[0].y - o.y) < 5 || open(o, o.z, B[1] || g, p.z))) B.shift(); d.at = { x: g.x, y: g.y };
-    const n = B[0] || g, long = hypot(n.x - o.x, n.y - o.y); let rest = 0; for (let i = 0; i < B.length; i++) { const q = B[i + 1] || g; rest += hypot(q.x - B[i].x, q.y - B[i].y); } d.rope = max(leg(o), d.rope - 160 * DT); const k = clamp(long + rest - d.rope, 0, min(long, N.haul * DT));
+    const n = B[0] || g, long = hypot(n.x - o.x, n.y - o.y); let rest = 0; for (let i = 0; i < B.length; i++) { const q = B[i + 1] || g; rest += hypot(q.x - B[i].x, q.y - B[i].y); } d.rope = max(leg(o), d.rope - 160 * DT); const over = max(0, o.z - p.z - geo.STEP), k = clamp(long + rest + over - d.rope, 0, min(long, N.haul * DT)); // once the wolf is over an edge his weight pulls the other one after him
     if (k > 0) { const q = geo.push(o.x + ((n.x - o.x) / long) * k, o.y + ((n.y - o.y) / long) * k, o.r, o.z, 24), dx = q.x - o.x, dy = q.y - o.y, f = min(1, (N.top * DT) / (hypot(dx, dy) || 1)); o.x += dx * f; o.y += dy * f; } d.tight = max(0, hypot(n.x - o.x, n.y - o.y) + rest - d.rope); d.gone += hypot(o.x - x0, o.y - y0);
     const z = geo.floorAt(o.x, o.y, o.z), a = atan2(o.y - g.y, o.x - g.x); if (o.z > z + 1) { d.fall += G * DT; o.z = max(z, o.z - d.fall * DT); } else { d.fall = 0; o.z = min(z, o.z + 240 * DT); } if (hypot(o.x - g.x, o.y - g.y) > 8) o.heading = wrap(o.heading + clamp(wrap(a - o.heading), -9 * DT, 9 * DT)); // his head away from the wolf
   }
   /* own: he opened his jaws by himself, and was not made to. */
   function letgo(s, own) {
-    const p = s.player, d = p.drag; if (!d) return; p.drag = null; const o = byId(s, d.id); if (!o) return; o.held = o.dragged = 0; o.grip = null; if (o.hp > 0) { o.mode = 'down'; o.t = 0; o.stagger = 0.9; } const q = own && !d.sling && within(p, o), h = own ? (d.sling ? d.sling.h : q && q.h) : o.hp <= 0 && cover(o, 0); emit(s, 'letgo', { x: o.x, y: o.y, z: o.z, id: o.id, hidden: !!h }); if (h) hide(s, o, h);
+    const p = s.player, d = p.drag; if (!d) return; p.drag = null; const o = byId(s, d.id); if (!o) return; o.held = o.dragged = 0; o.grip = null; if (o.hp > 0) { o.mode = 'down'; o.t = 0; o.stagger = 0.9; } const q = own && !d.sling && within(p, o), h = own ? (d.sling ? d.sling.h : q && q.h) : o.hp <= 0 && cover(o, 0); emit(s, 'letgo', { x: o.x, y: o.y, z: o.z, id: o.id, hidden: !!h }); if (h) hide(s, o, h); else if ((o.z || 0) > geo.floorAt(o.x, o.y, o.z || 0) + 1) o.air = { vx: 0, vy: 0, vz: -d.fall, from: o.z, own: 0 }; // over an edge he falls the rest of the way
   }
   /* The hiding place a dead man ends up in if he lets go of him now, and how far round (way) he swings him to it, on whichever side there is room; way 0: he only slides in.
    * It counts from the wolf as well: backing into the hay, he stands between it and the body, and a big wolf keeps him far away from it. */

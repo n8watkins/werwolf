@@ -94,6 +94,10 @@ test('a tap of E during the chomp goes straight on into eating, holding it into 
 });
 /* In the jaws and shaken: runs until the shaking begins, then on with this input, and gives back every whip as it began. */
 const shaken = (s, inp, secs) => { const p = s.player, l = []; if (!p.jaws) run(s, 0.4, (i) => ({ heavy: i === 0 })); for (let i = 0; i < 90 && !(p.attack && p.attack.whip); i++) run(s, 1 / 60, inp(-1)); let was = -1; run(s, secs === undefined ? 3 : secs, (i) => { const w = p.attack && p.attack.whip; if (w) { assert.equal(p.attack.beat, 'shake'); assert.ok(w.t >= 0 && w.t <= 1 && Math.abs(w.side) === 1); if (w.n !== was) l.push({ n: w.n, side: w.side, at: i }); was = w.n; } return inp(i); }); return l; };
+test('ripped open he falls in front of him, so that the leg is there to take; against a wall he stays where he is', () => {
+  const dead = (parts) => { const s = flat(parts), p = s.player, o = person(s, 60); bite(s, 0.3); let jolt = 0; run(s, 2.4, () => { jolt = Math.max(jolt, hypot(o.x - o.px, o.y - o.py)); return {}; }); assert.equal(o.mode, 'dead'); assert.ok(jolt < 13.4); return [hypot(o.x - p.x, o.y - p.y) - p.r, o, p]; };
+  assert.ok(dead()[0] > 28, 'in front'); const [d, o] = dead([{ x: 2090, y: 2000, hw: 10, hd: 200, top: 200 }]); assert.ok(d < 28 && o.x < 2080 - o.r - 8, 'clear of the wall, at ' + o.x);
+});
 test('he is shaken from side to side, each whip hurts, is heard, and he lives until the end', () => {
   const s = flat(), p = s.player, o = person(s, 60); let least = 99; const l = shaken(s, () => { if (p.attack && p.attack.chomp && o.held) least = Math.min(least, o.hp); return {}; }); assert.deepEqual(l.map((w) => w.n), [0, 1, 2, 3]); assert.deepEqual(l.map((w) => w.side * l[0].side), [1, -1, 1, -1]); assert.equal(events(s, 'whip').length, 4); for (const f of events(s, 'whip')) assert.ok(f.id === o.id && Number.isFinite(f.x + f.y + f.z) && Math.sign(f.y - 2000) === f.side, 'over to that side'); assert.ok(least >= 1 && least < 12, 'left ' + least); assert.equal(o.mode, 'dead'); assert.ok(events(s, 'scream').length >= 1); const end = s.log.findIndex((f) => f.k === 'kill'); assert.ok(end > s.log.findIndex((f) => f.beat === 'rip')); assert.ok(s.far <= 800 / 60 + 0.01);
 });
@@ -211,6 +215,9 @@ test('holding E takes him by the leg after a fifth of a second, dead or alive, p
   }
   const s = flat(), o = body('animal', 'hare', 2040, 2000, 6, 5, { hp: 0, mode: 'dead' }); s.animals.push(o); run(s, 0.3, { use: true }); assert.ok(s.player.eat && !s.player.drag, 'a mouthful is eaten, not dragged');
 });
+test('a grown wolf reaches somebody crawling as far from his jaws as a small one does', () => {
+  for (let size = 0; size < 4; size++) for (const [more, want] of [[52, true], [72, false]]) { const s = flat(undefined, size), p = s.player; lying(s, p.r + more, 0, { hp: 1, mode: 'crawl' }); run(s, 1 / 60, { use: true }); assert.equal(!!p.eat, want, 'size ' + size + ', ' + more + ' from his flank'); }
+});
 test('while it is not clear yet whether he eats or drags he does not climb onto him, and a tap goes on to the meal', () => {
   for (const dx of [50, 34]) { const s = flat(), p = s.player, o = lying(s, dx); let near = 1e9; run(s, 0.18, () => { near = Math.min(near, between(o, p)); return { use: true }; }); assert.ok(near >= Math.min(dx, p.r + 32), 'came as near as ' + near + ' from ' + dx); run(s, 0.2, { use: true }); assert.ok(p.drag, 'has the leg'); }
   const s = flat(), p = s.player, o = lying(s, 60); run(s, 0.6, (i) => ({ use: i < 5 })); assert.ok(p.eat && between(o, p) < p.r + 12, 'over his meal, ' + between(o, p));
@@ -246,7 +253,13 @@ function drags2(s, o, secs, inp) { let up = 0; run(s, secs, () => { up = Math.ma
 test('letting go of E, a hop, a blow and a click let him go; a stone does not', () => {
   const on = (f, still) => { const s = flat(), p = s.player, o = lying(s, 45, 0, { hp: 9, mode: 'down' }); run(s, 0.6, { use: true }); assert.ok(p.drag); f(s); assert.equal(!!p.drag, !!still); assert.equal(!!o.dragged, !!still); return [s, o]; };
   on((s) => run(s, 1 / 60, {})); on((s) => { run(s, 1 / 60, { use: true, dodge: true }); assert.equal(s.player.state, 'dodge'); run(s, 0.6, { use: true }); }); on((s) => { WW.hurtPlayer(s, 5, null, {}); run(s, 0.3, { use: true }); }); on((s) => { WW.hurtPlayer(s, 2, null, { light: true }); run(s, 1 / 60, { use: true }); }, true); const [s, o] = on((s) => run(s, 0.3, (i) => ({ use: true, attack: i === 0 }))); assert.ok(s.seen.has('claw')); assert.equal(o.hp, 0, 'and the claw is for him');
-  const t = flat(), q = t.player; lying(t, 45); run(t, 0.6, { use: true }); q.z = q.airFrom = 200; q.ground = false; run(t, 0.3, { use: true }); assert.equal(q.drag, null, 'nor through the air');
+  const t = flat(), q = t.player; lying(t, 45); run(t, 0.6, { use: true }); q.z = q.airFrom = 900; q.ground = false; run(t, 0.7, { use: true }); assert.ok(q.drag, 'in a short fall he keeps his hold'); run(t, 0.2, { use: true }); assert.equal(q.drag, null, 'but not in a long one');
+});
+test('off a ledge or a roof he pulls him over the edge after him, and let go of in the air he falls all the way', () => {
+  for (const top of [25, 60, 140]) for (const alive of [false, true]) for (let cut = 40; cut <= 160; cut += 6) {
+    const s = flat([{ x: 1900, y: 2000, hw: 100, hd: 100, top }]), p = s.player; Object.assign(p, { x: 1950, z: top, pz: top, heading: Math.PI }); const o = lying(s, -94, 0, Object.assign({ z: top }, alive ? { hp: 18, mode: 'down' } : {})); let gap = 0, fall = 0; const say = 'ledge ' + top + (alive ? ', alive' : ', dead') + ', let go after ' + cut;
+    run(s, cut / 60, (i) => { if (p.drag) gap = Math.max(gap, o.z - p.z); return { use: true, x: i > 16 ? 1 : 0, y: 0 }; }); assert.ok(p.drag, 'still has him, ' + say); assert.ok(gap <= Math.min(top, 105), gap + ' above him, ' + say); run(s, 1.2, () => { fall = Math.max(fall, Math.abs(o.z - o.pz)); return {}; }); assert.equal(o.z, geo.floorAt(o.x, o.y, o.z), 'lies on something, ' + say); assert.ok(fall < 12, 'fell ' + fall + ' in a step, ' + say); if (cut === 160) assert.equal(o.z, 0, 'came down with him, ' + say);
+  }
 });
 test('the living scream while they are dragged, slow him down and stay down; a guard kicks himself free', () => {
   const s = flat(), p = s.player, o = lying(s, 45, 0, { hp: 9, mode: 'down' }); let loud = 0; run(s, 5, (i) => { for (const n of s.noises) if (n.kind === 'scream') loud = Math.max(loud, n.r); return { use: true, x: i > 20 ? 1 : 0, y: 0 }; }); assert.ok(p.drag); assert.equal(o.mode, 'down'); assert.equal(o.hp, 9); assert.ok(loud > 400, 'heard ' + loud); const n = events(s, 'scream').length; assert.ok(n >= 3 && n <= 5, n + ' screams'); const alive = p.x;
