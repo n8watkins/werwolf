@@ -1,54 +1,64 @@
 /* The world of the preview: one bend of a narrow lane at night in the rain. See LOOK.md, "The contract".
- * Everything is made here by code: the houses, the things in the street, the baked surface pictures, the windows
- * with a room behind them, the wet cobbles, the rain and the sky. */
+ * Everything is made here by code: the houses, the tavern with the room behind its windows, the things in the
+ * street, the church and the town beyond, the people (their shapes baked by tools/street_bake.js), the baked
+ * surface pictures, the wet cobbles, the rain and the sky. */
 (function (root) {
   const LOOK = root.LOOK, L = LOOK.light;
   const { sub, cross, norm } = LOOK.gl.v;
   const mix = (a, b, t) => a + (b - a) * t;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
   // ---- The lane: metres, y up, walking down it is toward -z. One bend to the right. --------------
-  const BEND_AT = -14, BEND = 0.012, FACE = 2.85; // FACE: from the middle of the lane to the house fronts
+  const BEND_AT = -14, BEND = 0.012;
+  const LEFT = 3.5, RIGHT = 3.15; // from the middle of the lane to the house fronts
   const center = (z) => (z < BEND_AT ? (z - BEND_AT) * (z - BEND_AT) * BEND : 0);
-  const halfWidth = () => 2.55; // beyond it lies the raised walk, where the barrels stand
+  const halfWidth = () => 2.9; // beyond it lie the walls' own things
   const ground = () => 0;
-  const FAR_END = -24.4; // he stops short of the carriage's shafts: it closes the lane, and the eye never has to go through it
+  const FAR_END = -24.4; // he stops short of the carriage
+  /* The raised walk on the right: its kerb, from the middle of the lane. It runs close under the tavern. */
+  const kerb = (z) => (z > -2 ? 1.92 : z > -6 ? mix(1.92, 1.55, (-2 - z) / 4) : z > -10 ? mix(1.55, 2.75, (-6 - z) / 4) : 2.75);
   function wall_(x, z, r) {
-    let zz = Math.min(7.5, Math.max(FAR_END, z));
-    const c = center(zz), h = halfWidth(zz) - r;
-    let xx = Math.min(c + h, Math.max(c - h, x));
-    // round the tavern's bay, and round people
-    if (zz > BAY.z0 - r && zz < BAY.z1 + r) xx = Math.min(xx, BAY.x0 + Math.max(0, zz - BAY.z0) - r * 0.8);
-    return [xx, zz];
+    const zz = clamp(z, FAR_END, 7.5), c = center(zz);
+    const right = zz > -6 && zz < 1.9 ? Math.min(1.95, kerb(zz) + 0.1) : zz > -10 && zz <= -6 ? mix(1.65, 2.8, (-6 - zz) / 4) : 2.8;
+    return [clamp(x, c - 3.05 + r, c + right - r * 0.8), zz];
   }
   function collide(x, z, r) {
     let [xx, zz] = wall_(x, z, r);
-    for (const [px, pz, size] of folk) {
-      const dx = xx - px, dz = zz - pz, d = Math.hypot(dx, dz), min = r + size;
-      if (d < min && d > 1e-4) [xx, zz] = wall_(px + (dx / d) * min, pz + (dz / d) * min, r);
+    for (const w of walkers) {
+      const dx = xx - w.x, dz = zz - w.z, d = Math.hypot(dx, dz), min = r + 0.3;
+      if (d < min && d > 1e-4) [xx, zz] = wall_(w.x + (dx / d) * min, w.z + (dz / d) * min, r);
     }
     return [xx, zz];
   }
 
+  // ---- The opening view, so that things can be stood where the concept picture has them -----------
+  /* The eye and lens of the wide opening view (main.js, HERO): pixels of a 1672 x 941 picture. */
+  const EYE = [0.46, 0.6, 2.44], YAW = -0.14, FOCAL = 1108.4, MIDDLE = 836, HORIZON = 565;
+  /* The point d metres ahead of that eye that shows at pixel (sx, sy). */
+  function at(sx, sy, d) {
+    const k = ((sx - MIDDLE) / FOCAL) * d, s = Math.sin(YAW), c = Math.cos(YAW);
+    return [EYE[0] + s * d + c * k, EYE[1] + ((HORIZON - sy) / FOCAL) * d, EYE[2] - c * d + s * k];
+  }
+
   // ---- Lights and places that move --------------------------------------------------------------
-  const lamps = [], drips = [], fumes = [];
+  const lamps = [], drips = [], fumes = [], fills = [];
   const lamp = (x, y, z, col, strength, radius, flicker, halo) => lamps.push({ x, y, z, r: col[0] * strength, g: col[1] * strength, b: col[2] * strength, radius, flicker, halo });
+  /* A light that is painted into the walls once, for places the sixteen live lamps cannot reach: no cost, no popping. */
+  const fill = (x, y, z, col, strength, radius) => fills.push([x, y, z, col[0] * strength, col[1] * strength, col[2] * strength, radius]);
 
   // ---- Geometry ---------------------------------------------------------------------------------
-  /* material: what the fragment program makes of a surface. */
-  const MAT = { plaster: 0, timber: 1, slate: 2, flag: 3, room: 4, stone: 5, glow: 6, iron: 7, stave: 8, cloth: 9, sign: 10, plank: 11, glass: 12, dot: 13, figure: 14, rose: 15 };
+  /* material: what the fragment program makes of a surface. lit: its colour is already the light that leaves it. */
+  const MAT = { plaster: 0, timber: 1, slate: 2, flag: 3, room: 4, stone: 5, glow: 6, iron: 7, stave: 8, cloth: 9, sign: 10, plank: 11, glass: 12, dot: 13, rose: 15, lit: 16 };
   let out = null, seed = 7;
   const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
   const span = (a, b) => a + (b - a) * rnd();
   const C = {
-    plaster: [0.219, 0.190, 0.159], plaster2: [0.154, 0.143, 0.131], timber: [0.024, 0.015, 0.010], plank: [0.050, 0.030, 0.018],
-    slate: [0.034, 0.037, 0.047], stone: [0.078, 0.070, 0.066], flag: [0.062, 0.060, 0.064], iron: [0.018, 0.018, 0.021],
-    stave: [0.085, 0.048, 0.026], sack: [0.075, 0.055, 0.035], red: [0.040, 0.007, 0.006], coach: [0.020, 0.010, 0.010], figure: [0.016, 0.014, 0.016],
+    plaster: [0.34, 0.32, 0.29], plaster2: [0.24, 0.23, 0.22], timber: [0.012, 0.009, 0.008], plank: [0.050, 0.030, 0.018],
+    slate: [0.034, 0.037, 0.047], stone: [0.082, 0.072, 0.066], flag: [0.062, 0.060, 0.064], iron: [0.016, 0.016, 0.019],
+    stave: [0.070, 0.044, 0.028], sack: [0.075, 0.055, 0.035], red: [0.040, 0.007, 0.006], coach: [0.020, 0.010, 0.010],
   };
   const X0 = [0, 0, 0, 1];
-  /* Whose a vertex is: [x, z, 1] of the person it belongs to, so that all of them can be faded at once. */
-  const NOBODY = [0, 0, 0];
-  let owner = NOBODY;
-  function vert(p, n, col, mat, uv, x) { out.p.push(p[0], p[1], p[2]); out.n.push(n[0], n[1], n[2]); out.c.push(col[0], col[1], col[2], mat); out.u.push(uv[0], uv[1]); out.x.push(x[0], x[1], x[2], x[3]); out.f.push(owner[0], owner[1], owner[2]); }
+  function vert(p, n, col, mat, uv, x) { out.p.push(p[0], p[1], p[2]); out.n.push(n[0], n[1], n[2]); out.c.push(col[0], col[1], col[2], mat); out.u.push(uv[0], uv[1]); out.x.push(x[0], x[1], x[2], x[3]); }
   function tri(a, b, c, col, mat, ua, ub, uc, x) {
     const n = norm(cross(sub(b, a), sub(c, a)));
     vert(a, n, col, mat, ua, x); vert(b, n, col, mat, ub, x); vert(c, n, col, mat, uc, x);
@@ -176,14 +186,15 @@
     for (let i = 1; i < cols; i++) { const uu = mix(u0, u1, i / cols); beam(H, uu, y0, uu, y1, 0.055, g, g + 0.07); }
     if (hh > 0.4) beam(H, u0, y0 + hh * 1.35, u1, y0 + hh * 1.35, 0.05, g, g + 0.06);
     if (o.light) { const p = H.W(uc, yc, d + 0.55); lamp(p[0], p[1], p[2], L.PAL.window, o.light * 0.65, 4.5, 0.07, 0.22); }
+    else if (lit) { const p = H.W(uc, yc, d + 0.5); fill(p[0], p[1], p[2], L.PAL.window, 0.55, 2.4); } // it warms the wall round it
   }
 
   // ---- Slates ------------------------------------------------------------------------------------
   /* f(a, t) -> world point on the roof, a along the eave 0..1, t up the slope 0..1. Every slate is its own piece,
-   * its lower edge standing up off the one under it. */
+   * its lower edge standing up off the one under it. size: how large a slate, far off they may be larger. */
   function slates(f, lenA, lenT, o) {
     o = o || {};
-    const rows = Math.max(3, Math.round(lenT / 0.17)), per = Math.max(3, Math.round(lenA / 0.23));
+    const rows = Math.max(3, Math.round(lenT / (0.17 * (o.size || 1)))), per = Math.max(3, Math.round(lenA / (0.23 * (o.size || 1))));
     for (let r = 0; r < rows; r++) {
       let a = r % 2 ? -0.5 / per : 0;
       while (a < 1) {
@@ -213,7 +224,7 @@
       return H.W(u, eave + t * rise - sag * s * (0.35 + 0.65 * t) + drop * (a - 0.5), mix(over, -depth, t));
     };
     const slope = Math.hypot(rise, over + depth), a0 = u0 - 0.16, a1 = u1 + 0.16;
-    slates((a, t) => pt(mix(a0, a1, a), t), a1 - a0, slope, { drips: true });
+    slates((a, t) => pt(mix(a0, a1, a), t), a1 - a0, slope, { drips: H.z0 > -16, size: H.z0 < -16 ? 1.6 : 1 });
     const n = Math.ceil((u1 - u0) / 0.6);
     for (let i = 0; i < n; i++) { // the boards under the slates, seen from the street
       const a = mix(u0, u1, i / n), b = mix(u0, u1, (i + 1) / n), dn = (u, t) => { const p = pt(u, t); p[1] -= 0.05; return p; };
@@ -228,25 +239,40 @@
       beam(H, u, eave, u, eave + rise * 0.3, 0.1, -0.02, 0.05);
       rod(pt(u + (u === u0 ? -0.12 : 0.12), 0), pt(u + (u === u0 ? -0.12 : 0.12), 1), 0.045, C.timber, MAT.timber);
     }
+    return pt;
   }
   /* A gable turned to the lane: timbered triangle, ridge running back from the street. */
   function roofGable(H, u0, u1, eave, rise, d, o) {
-    const um = (u0 + u1) / 2 + span(-0.25, 0.25), over = 0.34, back = 3.2, hw = (u1 - u0) / 2;
+    const um = (u0 + u1) / 2 + span(-0.25, 0.25), over = o.over || 0.34, back = 3.2, hw = (u1 - u0) / 2;
     const apex = eave + rise;
     for (const [ua, ub] of [[u0 - 0.24, um], [u1 + 0.24, um]]) {
       const k = 0.24 / hw, ye = eave - rise * k * 0.85;
       const f = (a, t) => H.W(mix(ua, ub, t), mix(ye, apex, t) - 0.10 * Math.sin(Math.PI * t) - 0.05 * Math.sin(Math.PI * a) + 0.05, mix(d + over, -back, a));
-      slates(f, d + over + back, Math.hypot(ub - ua, apex - ye), {});
-      for (let i = 0; i < 4; i++) { const t0 = i / 4, t1 = (i + 1) / 4; rod(f(0, t0), f(0, t1), 0.055, C.timber, MAT.timber); }
+      slates(f, d + over + back, Math.hypot(ub - ua, apex - ye), { size: H.z0 < -16 ? 1.6 : 1 });
+      for (let i = 0; i < 4; i++) { const t0 = i / 4, t1 = (i + 1) / 4; rod(f(0, t0), f(0, t1), 0.075, C.timber, MAT.timber); }
       for (let i = 0; i < 10; i++) { const q = f(rnd() * 0.3, 0); drips.push(q[0], q[1] - 0.05, q[2], rnd()); }
     }
     const tri3 = (a, b, c, col) => { const A = H.W(...a), B = H.W(...b), Cc = H.W(...c); if (H.side > 0) tri(B, A, Cc, col, MAT.plaster, [b[0], b[1]], [a[0], a[1]], [c[0], c[1]], [0, 0, 0, 0.85]); else tri(A, B, Cc, col, MAT.plaster, [a[0], a[1]], [b[0], b[1]], [c[0], c[1]], [0, 0, 0, 0.85]); };
     tri3([u0, eave, d], [um, eave, d], [um, apex, d], o.col); tri3([um, eave, d], [u1, eave, d], [um, apex, d], o.col);
     beam(H, u0, eave, um, apex - 0.08, 0.13, d - 0.02, d + 0.07); beam(H, u1, eave, um, apex - 0.08, 0.13, d - 0.02, d + 0.07);
+    beam(H, u0, eave + 0.02, u1, eave + 0.02, 0.15, d - 0.02, d + 0.08);
     beam(H, um, eave, um, apex - 0.15, 0.12, d - 0.02, d + 0.055);
     beam(H, mix(u0, um, 0.5), eave + rise * 0.5, mix(u1, um, 0.5), eave + rise * 0.5, 0.11, d - 0.02, d + 0.05);
     beam(H, mix(u0, um, 0.15), eave, um, eave + rise * 0.48, 0.09, d - 0.02, d + 0.042); beam(H, mix(u1, um, 0.15), eave, um, eave + rise * 0.48, 0.09, d - 0.02, d + 0.042);
     if (o.lit !== undefined && rise > 1.5) window_(H, um + 0.02, eave + 0.55, 0.3, 0.32, d + 0.06, { lit: o.lit, kind: 1, people: false });
+    rod(H.W(um, apex, d + over), H.W(um, apex + 0.45, d + over), 0.03, C.iron, MAT.iron); // the finial
+  }
+  /* A small gabled window standing out of a roof. pt is the roof (from roofAlong). */
+  function dormer(H, pt, u, lit) {
+    const base = pt(u, 0.16), y = base[1], d = (H.face - Math.abs(base[0] - center(base[2]))) + 0.04, w = 0.42, h = 0.78;
+    wall(H, u - w, u + w, y, y + h, d, [[u - 0.24, u + 0.24, y + 0.14, y + 0.66]], C.plaster2, MAT.plaster, 0.95, 0.7);
+    window_(H, u, y + 0.40, 0.24, 0.26, d, { lit, kind: 1, people: false });
+    for (const k of [-1, 1]) {
+      H.q([u + k * w, y, d], [u + k * w, y, d - 0.9], [u + k * w, y + h, d - 0.9], [u + k * w, y + h, d], C.plaster2, MAT.plaster, null, [0, 0, 0, 0.6]);
+      slates((a, t) => H.W(u + k * (w + 0.14) * (1 - t), y + h - 0.06 + t * 0.5, d + 0.18 - a * 1.2), 1.3, 0.72, {});
+      rod(H.W(u + k * (w + 0.14), y + h - 0.06, d + 0.2), H.W(u, y + h + 0.45, d + 0.2), 0.045, C.timber, MAT.timber);
+    }
+    tri(H.W(u - w, y + h, d), H.W(u + w, y + h, d), H.W(u, y + h + 0.4, d), C.plaster2, MAT.plaster, [0, 0], [1, 0], [0.5, 0.5], X0);
   }
   function chimney(H, u, y, d, h) {
     const p = H.W(u, y + h / 2, d);
@@ -257,24 +283,25 @@
   }
 
   // ---- A whole house -----------------------------------------------------------------------------
-  /* o: z0 (near end), len, side, and whatever is to differ from chance. */
+  /* o: z0 (near end), len, side, and whatever is to differ from chance. ups: the upper windows, floor by floor,
+   * as [u, hw, hh, lit]. */
   function house(o) {
-    const side = o.side, len = o.len, face = FACE + (o.set === undefined ? span(0, 0.18) : o.set);
+    const side = o.side, len = o.len, face = (side < 0 ? LEFT : RIGHT) + (o.set === undefined ? span(0, 0.18) : o.set);
     const H = frame(side, o.z0, len, face, o.lean === undefined ? span(-0.028, 0.018) : o.lean, span(0, 6));
     const g = o.g || span(2.35, 2.7), floors = o.floors || (rnd() < 0.45 ? 2 : 1), jet = o.jet === undefined ? span(0.24, 0.42) : o.jet;
     const stoneFoot = o.stone === undefined ? rnd() < 0.4 : o.stone;
-    const tone = span(0.75, 1.2), pc = (rnd() < 0.5 ? C.plaster : C.plaster2).map((v) => v * tone);
+    const tone = span(0.8, 1.2), pc = (rnd() < 0.5 ? C.plaster : C.plaster2).map((v) => v * tone);
     // ground floor: openings first, then the wall round them
     const holes = [], wins = o.windows || [];
     if (!o.windows) {
-      if (rnd() < 0.85) wins.push({ u: len * span(0.55, 0.72), y: span(1.3, 1.5), hw: span(0.4, 0.75), hh: span(0.34, 0.48), lit: rnd() < 0.55, kind: rnd() < 0.5 ? 1 : 0 });
+      if (rnd() < 0.9) wins.push({ u: len * span(0.55, 0.72), y: span(1.3, 1.5), hw: span(0.4, 0.75), hh: span(0.34, 0.48), lit: rnd() < 0.65, kind: rnd() < 0.5 ? 1 : 0, people: false });
     }
     for (const w of wins) holes.push([w.u - w.hw, w.u + w.hw, w.y - w.hh, w.y + w.hh]);
     const door = o.door === undefined ? { u: len * span(0.14, 0.3), w: 0.5, h: span(1.9, 2.1) } : o.door;
     if (door) holes.push([door.u - door.w, door.u + door.w, 0, door.h]);
     const foot = stoneFoot ? 1.0 : 0.32;
     wall(H, 0, len, 0, foot, 0.06, holes, C.stone, MAT.stone, 0.55, 0.9);
-    wall(H, 0, len, foot, g, 0, holes, stoneFoot ? pc : [pc[0] * 0.8, pc[1] * 0.75, pc[2] * 0.7], MAT.plaster, 0.95, 0.42);
+    wall(H, 0, len, foot, g, 0, holes, stoneFoot ? pc : [pc[0] * 0.85, pc[1] * 0.8, pc[2] * 0.76], MAT.plaster, 0.95, 0.5);
     slab(H, 0, len, foot - 0.06, foot, 0, 0.09, C.stone, MAT.stone, { noBottom: true });
     for (const u of [0, len]) { H.q([u, 0, u ? 0 : -3], [u, 0, u ? -3 : 0], [u, g, u ? -3 : 0], [u, g, u ? 0 : -3], C.stone, MAT.stone, [[0, 0], [3, 0], [3, g], [0, g]]); }
     for (const w of wins) window_(H, w.u, w.y, w.hw, w.hh, 0.02, w);
@@ -289,40 +316,44 @@
     // the upper floors, each hanging further out over the lane
     let y = g, d = 0;
     for (let f = 0; f < floors; f++) {
-      const h = f === 0 ? o.h1 || span(2.0, 2.5) : span(1.7, 2.2), dn = d + (f === 0 ? jet : jet * 0.6);
+      const h = f === 0 ? o.h1 || span(2.0, 2.5) : o.h2 || span(1.7, 2.2), dn = d + (f === 0 ? jet : jet * 0.6);
       for (let u = 0.12; u < len; u += span(0.42, 0.55)) beam(H, u, y - 0.02, u, y - 0.02 + 0.001, 0.13, d - 0.05, dn + 0.05); // joist ends
       for (const u of [0.1, len - 0.1, len * 0.5]) rod(H.W(u, y - 0.55, d + 0.05), H.W(u, y - 0.04, dn), 0.055, C.timber, MAT.timber); // braces
-      const n = o.upper && f === 0 ? o.upper : len > 3.8 && rnd() < 0.6 ? 2 : 1, up = [], uh = [];
-      for (let i = 0; i < n; i++) {
-        const hw = span(0.3, 0.5), hh = span(0.32, 0.46), u = (len * (i + 0.5)) / n + span(-0.25, 0.25), yy = y + h * 0.52 + span(-0.05, 0.12);
-        up.push({ u, y: yy, hw, hh, lit: rnd() < (f === 0 ? 0.34 : 0.2) + (H.z0 < -9 ? 0.34 : 0), kind: rnd() < 0.6 ? 1 : 0 });
-        uh.push([u - hw, u + hw, yy - hh, yy + hh]);
+      const up = [], uh = [];
+      const put = (u, hw, hh, lit) => { const yy = y + h * 0.52 + span(-0.05, 0.1); up.push({ u, y: yy, hw, hh, lit, kind: rnd() < 0.6 ? 1 : 0, people: false }); uh.push([u - hw, u + hw, yy - hh, yy + hh]); };
+      if (o.ups && o.ups[f]) for (const w of o.ups[f]) put(...w);
+      else {
+        const n = o.upper && f === 0 ? o.upper : len > 3.8 && rnd() < 0.7 ? 2 : 1;
+        for (let i = 0; i < n; i++) put((len * (i + 0.5)) / n + span(-0.25, 0.25), span(0.3, 0.5), span(0.32, 0.46), rnd() < (o.litUp === undefined ? (f === 0 ? 0.3 : 0.2) : o.litUp));
       }
-      wall(H, 0, len, y, y + h, dn, uh, pc, MAT.plaster, 0.95, f === floors - 1 ? 0.6 : 0.5);
+      wall(H, 0, len, y, y + h, dn, uh, pc, MAT.plaster, 0.95, f === floors - 1 ? 0.7 : 0.6);
       // the underside of the jetty, cut as the walls are so that it meets their crooked tops
       for (let i = 0, n = Math.ceil(len / 0.7); i < n; i++) { const a = (len * i) / n, b = (len * (i + 1)) / n; H.q([a, y, d - 0.12], [b, y, d - 0.12], [b, y, dn + 0.02], [a, y, dn + 0.02], C.timber, MAT.plank, [[a, 0], [b, 0], [b, dn - d], [a, dn - d]], [0, 0, 0, 0.45]); }
       for (const u of [0, len]) H.q([u, y, u ? dn : -3], [u, y, u ? -3 : dn], [u, y + h, u ? -3 : dn], [u, y + h, u ? dn : -3], pc, MAT.plaster, [[0, y], [3, y], [3, y + h], [0, y + h]], [0, 0, 0, 0.7]);
       for (const w of up) window_(H, w.u, w.y, w.hw, w.hh, dn, w);
-      beam(H, -0.03, y + 0.09, len + 0.03, y + 0.09, 0.2, dn - 0.03, dn + 0.09);
-      beam(H, -0.03, y + h - 0.07, len + 0.03, y + h - 0.07, 0.15, dn - 0.03, dn + 0.07);
+      beam(H, -0.03, y + 0.09, len + 0.03, y + 0.09, 0.22, dn - 0.03, dn + 0.09);
+      beam(H, -0.03, y + h - 0.07, len + 0.03, y + h - 0.07, 0.17, dn - 0.03, dn + 0.07);
       const posts = [0.08, len - 0.08];
-      for (let u = span(0.6, 0.9); u < len - 0.45; u += span(0.6, 0.95)) if (!uh.some((q) => u > q[0] - 0.14 && u < q[1] + 0.14)) posts.push(u);
+      for (let u = span(0.6, 0.9); u < len - 0.45; u += span(0.55, 0.85)) if (!uh.some((q) => u > q[0] - 0.14 && u < q[1] + 0.14)) posts.push(u);
       for (const w of uh) posts.push(w[0] - 0.14, w[1] + 0.14);
       posts.sort((a, b) => a - b);
-      for (const u of posts) beam(H, u, y + 0.1, u + span(-0.05, 0.05), y + h - 0.1, span(0.09, 0.14), dn - 0.02, dn + 0.042);
+      for (const u of posts) beam(H, u, y + 0.1, u + span(-0.05, 0.05), y + h - 0.1, span(0.11, 0.17), dn - 0.02, dn + 0.042);
       for (let i = 0; i < posts.length - 1; i++) { // braces and rails between the posts
         const a = posts[i], b = posts[i + 1]; if (b - a < 0.35 || uh.some((q) => a < q[1] && b > q[0])) continue;
         const r = rnd();
-        if (r < 0.4) beam(H, a, y + 0.14, b, y + h - 0.14, 0.09, dn - 0.02, dn + 0.03);
-        else if (r < 0.75) beam(H, a, y + h - 0.14, b, y + 0.14, 0.09, dn - 0.02, dn + 0.03);
-        else beam(H, a, y + h * 0.5, b, y + h * 0.5 + span(-0.06, 0.06), 0.09, dn - 0.02, dn + 0.033);
+        if (r < 0.4) beam(H, a, y + 0.14, b, y + h - 0.14, 0.11, dn - 0.02, dn + 0.03);
+        else if (r < 0.75) beam(H, a, y + h - 0.14, b, y + 0.14, 0.11, dn - 0.02, dn + 0.03);
+        else beam(H, a, y + h * 0.5, b, y + h * 0.5 + span(-0.06, 0.06), 0.11, dn - 0.02, dn + 0.033);
       }
       y += h; d = dn;
     }
     // the roof
     const rise = o.rise || span(1.6, 2.5);
-    if (o.gable !== undefined ? o.gable : rnd() < 0.42) roofGable(H, 0, len, y, Math.min(rise + 0.4, len * 0.62), d, { col: pc, lit: rnd() < 0.3 });
-    else roofAlong(H, 0, len, y, rise, d + 0.42, 2.4);
+    if (o.gable !== undefined ? o.gable : rnd() < 0.42) roofGable(H, 0, len, y, Math.min(rise + 0.4, len * 0.66), d, { col: pc, lit: rnd() < 0.5, over: o.over });
+    else {
+      const pt = roofAlong(H, 0, len, y, rise, d + 0.42, 2.4);
+      for (const u of o.dormers || []) dormer(H, pt, u, rnd() < 0.7);
+    }
     if (rnd() < 0.55) chimney(H, len * span(0.2, 0.8), y + 0.5, -1.4, span(1.6, 2.4));
     return H;
   }
@@ -341,11 +372,21 @@
 
   // ---- Things in the street ----------------------------------------------------------------------
   function barrel(x, z, k, y) {
-    const s = k || 1, r = 0.27 * s, h = 0.82 * s, y0 = y || 0, prof = [], col = C.stave.map((v) => v * span(0.7, 1.2));
-    for (let i = 0; i <= 8; i++) { const t = i / 8; prof.push([r * (1 + 0.2 * Math.sin(Math.PI * t)), t * h]); }
-    lathe([x, y0, z], prof, 18, col, MAT.stave);
-    lathe([x, y0 + h - 0.035, z], [[r * 0.97, 0], [0.001, 0.0]], 18, col.map((v) => v * 0.6), MAT.stave);
-    for (const t of [0.07, 0.25, 0.75, 0.93]) { const rr = r * (1 + 0.2 * Math.sin(Math.PI * t)) + 0.008; lathe([x, y0 + t * h - 0.022, z], [[rr - 0.006, 0], [rr, 0.006], [rr, 0.038], [rr - 0.006, 0.044]], 18, C.iron, MAT.iron); }
+    const s = k || 1, r = 0.27 * s, h = 0.82 * s, y0 = y || 0, col = C.stave.map((v) => v * span(0.8, 1.15)), bulge = (t) => r * (1 + 0.17 * Math.sin(Math.PI * t));
+    // stave by stave, so that each catches the light on its own and a dark line lies between
+    const staves = 20, turn = span(0, 1);
+    for (let i = 0; i < staves; i++) {
+      const tone = span(0.7, 1.3), c = col.map((v) => v * tone), a0 = ((i + turn + 0.04) / staves) * 6.2832, a1 = ((i + turn + 0.96) / staves) * 6.2832;
+      const P = (a, t) => [x + Math.cos(a) * bulge(t), y0 + t * h, z + Math.sin(a) * bulge(t)];
+      for (let j = 0; j < 7; j++) {
+        const t0 = j / 7, t1 = (j + 1) / 7;
+        const v = [[a0, t0], [a1, t0], [a1, t1], [a0, t1]].map(([a, t]) => ({ p: P(a, t), n: norm([Math.cos(a), -0.17 * r * Math.PI * Math.cos(Math.PI * t) / h, Math.sin(a)]), uv: [a * r, t * h] }));
+        for (const k2 of [0, 2, 1, 0, 3, 2]) vert(v[k2].p, v[k2].n, c, MAT.timber, v[k2].uv, X0);
+      }
+    }
+    lathe([x, y0, z], [[bulge(0) - 0.012, 0.0], [bulge(0.5) - 0.014, h * 0.5], [bulge(1) - 0.012, h]], 20, col.map((v) => v * 0.15), MAT.stave);
+    lathe([x, y0 + h - 0.04, z], [[r * 0.96, 0], [0.001, 0.0]], 20, col.map((v) => v * 0.6), MAT.stave);
+    for (const t of [0.05, 0.24, 0.76, 0.95]) { const rr = bulge(t) + 0.006; lathe([x, y0 + t * h - 0.024, z], [[rr - 0.006, 0], [rr + 0.004, 0.008], [rr + 0.004, 0.04], [rr - 0.006, 0.048]], 20, C.iron.map((v) => v * 2.4), MAT.iron); }
   }
   /* A spoked wheel about axis n, standing at m. */
   function wheel(m, n, R, col) {
@@ -408,187 +449,24 @@
     for (let i = 0; i < 9; i++) { const t0 = (i / 9) * 4.6, t1 = ((i + 1) / 9) * 4.6, r = (t) => 0.1 * (1 - t / 7), p = (t) => [x + dir * reach * 0.62 - dir * Math.sin(t) * r(t), y + 0.34 + Math.cos(t) * r(t), z]; rod(p(t0), p(t1), 0.01, I, MAT.iron); }
     lamp(x, y - 0.02, z, L.PAL.lamp, strength || 4.6, 9, 0.11, 1.0);
   }
-  /* A painted board on an iron arm, swaying a little. */
-  function hangingSign(x, y, z, dir, reach) {
-    const wallX = x + dir * reach, I = C.iron, top = y + 0.44;
-    rod([x - dir * 0.42, top + 0.12, z], [wallX, top + 0.12, z], 0.03, I, MAT.iron);
-    rod([x + dir * 0.1, top + 0.12, z], [wallX, top - 0.42, z], 0.018, I, MAT.iron);
-    lathe([x - dir * 0.45, top + 0.09, z], [[0.001, 0], [0.045, 0.03], [0.001, 0.07]], 8, I, MAT.iron);
-    const sway = [top + 0.1, 0.07, 1.3, 1];
-    for (const k of [-0.24, 0.24]) rod([x + k, top + 0.1, z], [x + k, y + 0.3, z], 0.008, I, MAT.iron, sway);
-    const w = 0.34, pts = [[-w, 0.3], [-w, -0.18], [0, -0.40], [w, -0.18], [w, 0.3]];
-    for (const s of [-1, 1]) {
-      const P = pts.map(([a, b]) => [x + a, y + b, z + s * 0.03]), col = [0.11, 0.055, 0.018];
-      for (let i = 1; i < 4; i++) { const a = P[0], b = P[i], c = P[i + 1], uv = (p) => [p[0] - x, p[1] - y]; if (s > 0) tri(a, b, c, col, MAT.sign, uv(a), uv(b), uv(c), sway); else tri(a, c, b, col, MAT.sign, uv(a), uv(c), uv(b), sway); }
+  /* A painted banner on a long iron arm from the wall, swaying a little: a black beast on old ochre. */
+  function hangingSign(x, y, z, dir, reach, s) {
+    const wallX = x + dir * reach, I = C.iron, top = y + 0.40 * s, arm = top + 0.14;
+    rod([x - dir * 0.55 * s, arm, z], [wallX, arm, z], 0.035, I, MAT.iron);
+    rod([x + dir * 0.2, arm, z], [wallX, arm - 0.5, z], 0.022, I, MAT.iron);
+    lathe([x - dir * 0.58 * s, arm - 0.035, z], [[0.001, 0], [0.055, 0.035], [0.001, 0.09]], 8, I, MAT.iron);
+    const sway = [arm, 0.05, 1.3, 1];
+    for (const k of [-0.26, 0.26]) rod([x + k * s, arm, z], [x + k * s, top, z], 0.01, I, MAT.iron, sway);
+    const w = 0.33, pts = [[-w, 0.40], [-w, -0.22], [-w * 0.55, -0.36], [0, -0.46], [w * 0.55, -0.36], [w, -0.22], [w, 0.40]].map(([a, b]) => [a * s, b * s]);
+    for (const side of [-1, 1]) {
+      const P = pts.map(([a, b]) => [x + a, y + b, z + side * 0.025]), col = [0.050, 0.034, 0.018];
+      for (let i = 1; i < pts.length - 1; i++) { const a = P[0], b = P[i], c = P[i + 1], uv = (p) => [(p[0] - x) * 0.55 / s, (p[1] - y) * 0.55 / s]; if (side > 0) tri(a, b, c, col, MAT.sign, uv(a), uv(b), uv(c), sway); else tri(a, c, b, col, MAT.sign, uv(a), uv(c), uv(b), sway); }
     }
-    for (let i = 0; i < 5; i++) { const a = pts[i], b = pts[(i + 1) % 5]; rod([x + a[0], y + a[1], z], [x + b[0], y + b[1], z], 0.034, C.timber, MAT.timber, sway); }
-  }
-  /* An old banner hanging from a rod, moving in the wind: faded in streaks, holed, its foot in tatters. */
-  function banner(x, y, z, col) {
-    const n = 12, m = 16, w = 0.34, h = 1.55, sway = [y, 0.05, 2.7, 1];
-    rod([x - 0.45, y + 0.02, z], [x + 0.45, y + 0.02, z], 0.022, C.timber, MAT.timber);
-    const end = Array.from({ length: n }, (_, i) => span(0.66, 1.0) - (i % 3 === 1 ? span(0.05, 0.2) : 0)); // how far each strip still reaches
-    const at = (i, t) => [x - w + (2 * w * i) / n + 0.012 * Math.sin(t * 17 + i), y - t * h, z + Math.sin(i * 0.95) * 0.055 * (0.3 + t)];
-    for (let i = 0; i < n; i++) {
-      const streak = span(0.55, 1.25);
-      for (let j = 0; j < m; j++) {
-        const t0 = j / m; if (t0 >= end[i]) break;
-        if (j > 6 && rnd() < 0.035) continue; // moth and weather
-        const t1 = Math.min(end[i], (j + 1) / m), thin = t1 === end[i] ? 0.42 : 0, cc = col.map((v) => v * streak * (0.94 + 0.12 * rnd()) * (1 - 0.35 * t0));
-        const a = at(i, t1), b = at(i + 1, t1), c = at(i + 1, t0), d = at(i, t0);
-        a[0] += thin * (2 * w) / n; b[0] -= thin * (2 * w) / n;
-        quad(a, b, c, d, cc, MAT.cloth, null, sway);
-      }
-      if (rnd() < 0.6) { const p = at(i + 0.5, end[i]); rod(p, [p[0] + span(-0.02, 0.02), p[1] - span(0.06, 0.18), p[2]], 0.003, col, MAT.cloth, sway); } // a loose thread
-    }
-  }
-  /* People are made as the wolf's body is (tools/wolf_bake.js): a distance field of cloth and limbs, turned into
-   * triangles by surface nets. Four kinds, made once when the page starts; every person is one of them, moved and
-   * turned. Figure space: x right, y up, z forward. Parts: 0 cloak, 1 boot, 2 hand, 3 the dark inside the hood. */
-  const smin = (a, b, k) => { const t = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - t * t * k * 0.25; };
-  /* a round cone from a (radius ra) to b (radius rb); sz below 1 flattens it front to back */
-  const cone = (p, a, ra, b, rb, sz) => {
-    const k = sz || 1, px = p[0] - a[0], py = p[1] - a[1], pz = (p[2] - a[2]) / k, dx = b[0] - a[0], dy = b[1] - a[1], dz = (b[2] - a[2]) / k;
-    const t = Math.min(1, Math.max(0, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz || 1)));
-    return (Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - (ra + (rb - ra) * t)) * Math.min(1, k);
-  };
-  const oval = (p, c, r) => { const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2], k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / r[0], y / r[1], z / r[2]); return k1 < 1e-9 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1; };
-  /* o: stoop (how far head and shoulders hang forward), step, hem height, flare of the skirt, what is carried */
-  const KINDS = [
-    { stoop: 0.07, step: 0.04, hem: 0.15, flare: 0.33, seed: 1 },
-    { stoop: 0.11, step: 0.16, hem: 0.29, flare: 0.31, seed: 2 },
-    { stoop: 0.19, step: 0.08, hem: 0.18, flare: 0.36, seed: 3, staff: true },
-    { stoop: 0.16, step: 0.12, hem: 0.23, flare: 0.33, seed: 4, bundle: true },
-  ];
-  function parts(o) {
-    const t = o.stoop, head = [0, 1.585 - t * 0.45, 0.04 + t * 1.15], chest = [0, 1.31 - t * 0.12, t * 0.45];
-    const open = [head[0], head[1] - 0.04, head[2] + 0.135];
-    const boots = (p) => {
-      let d = 9;
-      for (const k of [-1, 1]) {
-        const f = k * o.step, ankle = [k * 0.115, 0.085, f];
-        d = Math.min(d, cone(p, [k * 0.095, 0.62, f * 0.45], 0.082, [k * 0.115, 0.30, f * 0.8], 0.068), cone(p, [k * 0.115, 0.30, f * 0.8], 0.072, ankle, 0.05), cone(p, [k * 0.115, 0.058, f - 0.03], 0.064, [k * 0.14, 0.032, f + 0.17], 0.034));
-      }
-      return Math.max(d, -p[1]); // flat soles
-    };
-    const hands = (p) => Math.min(oval(p, [-0.265, 0.80 - t * 0.2, 0.11 + t * 0.4], [0.034, 0.058, 0.04]), oval(p, [0.265, o.staff ? 0.98 : 0.80 - t * 0.2, o.staff ? 0.33 : 0.11 + t * 0.4], [0.034, 0.058, 0.04]));
-    const cloth = (p) => {
-      const ang = Math.atan2(p[0], p[2] - t * 0.2), low = Math.min(1, Math.max(0, (1.15 - p[1]) / 0.8));
-      // the skirt, in deep folds that open toward the hem
-      let d = cone(p, [0, 1.05, t * 0.22], 0.195, [0, o.hem - 0.14, t * 0.06], o.flare, 0.72);
-      d -= low * (0.030 * Math.sin(ang * 7 + o.seed * 2.1) + 0.014 * Math.sin(ang * 13 + p[1] * 3 + o.seed));
-      d = smin(d, cone(p, [0, 1.0, t * 0.24], 0.165, chest, 0.19, 0.72), 0.08);
-      d = smin(d, oval(p, [0, chest[1] + 0.085, chest[2] - 0.015], [0.265, 0.115, 0.165]), 0.08); // shoulders
-      d = smin(d, oval(p, [0, chest[1] + 0.09, chest[2] - 0.085], [0.17, 0.17, 0.125]), 0.07);    // the bowed back
-      for (const k of [-1, 1]) { // arms in wide sleeves
-        const shoulder = [k * 0.215, chest[1] + 0.085, chest[2]], elbow = [k * 0.305, 1.065 - t * 0.15, 0.0 + t * 0.2];
-        const staffArm = o.staff && k > 0, wrist = [k * 0.265, staffArm ? 1.0 : 0.87 - t * 0.2, staffArm ? 0.3 : 0.09 + t * 0.4];
-        d = smin(d, Math.min(cone(p, shoulder, 0.082, elbow, 0.062), cone(p, elbow, 0.064, wrist, 0.052)), 0.028);
-      }
-      // the mantle over the shoulders, its lower edge cut in points
-      const mantle = Math.max(oval(p, [0, chest[1] + 0.02, chest[2] - 0.02], [0.355, 0.30, 0.235]), chest[1] - 0.17 + 0.085 * Math.abs(Math.sin(ang * 4.5 + o.seed)) + 0.02 * Math.sin(ang * 11) - p[1]);
-      d = smin(d, mantle, 0.014);
-      d = Math.max(d, o.hem + 0.055 * Math.sin(ang * 5 + o.seed * 3) + 0.04 * Math.abs(Math.sin(ang * 11.5 + o.seed)) - 0.02 - p[1]); // ragged hem
-      // the hood: a deep cowl with a peak over the face and a tail that falls behind
-      let h = oval(p, head, [0.135, 0.16, 0.165]);
-      h = smin(h, cone(p, [head[0], head[1] + 0.07, head[2]], 0.09, [head[0], head[1] + 0.085, head[2] + 0.13], 0.018), 0.05);
-      h = smin(h, cone(p, [head[0], head[1] + 0.02, head[2] - 0.06], 0.095, [head[0], head[1] - 0.17, head[2] - 0.22], 0.015), 0.06);
-      h = smin(h, cone(p, [head[0], head[1] - 0.06, head[2] - 0.03], 0.11, [0, chest[1] + 0.08, chest[2]], 0.20, 0.8), 0.07);
-      d = smin(d, h, 0.035);
-      if (o.bundle) d = smin(d, smin(oval(p, [0.05, chest[1] + 0.03, chest[2] - 0.25], [0.19, 0.17, 0.15]), oval(p, [-0.1, chest[1] - 0.1, chest[2] - 0.2], [0.13, 0.13, 0.12]), 0.04), 0.02);
-      return Math.max(d, -oval(p, open, [0.084, 0.125, 0.125]));
-    };
-    const field = (p) => Math.min(cloth(p), boots(p), hands(p));
-    const part = (p) => {
-      const c = cloth(p), b = boots(p), h = hands(p);
-      if (b < c && b < h) return 1;
-      if (h < c) return 2;
-      return oval(p, open, [0.094, 0.135, 0.135]) < 0.008 && oval(p, head, [0.122, 0.148, 0.150]) < 0.002 ? 3 : 0;
-    };
-    return { field, part };
-  }
-  /* Surface nets over the field in a box, with the normal and the shade of each point. */
-  function nets({ field, part }) {
-    const cell = 0.029, lo = [-0.48, -0.02, -0.50], hi = [0.48, 1.80, 0.60], n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / cell) + 1);
-    const at = (x, y, z) => x + n[0] * (y + n[1] * z), pos = (x, y, z) => [lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell];
-    const val = new Float32Array(n[0] * n[1] * n[2]);
-    // blocks that the surface is nowhere near are only marked in or out: a fifth of the work
-    const B = 4, far = cell * B * 1.1;
-    for (let bz = 0; bz < n[2]; bz += B) for (let by = 0; by < n[1]; by += B) for (let bx = 0; bx < n[0]; bx += B) {
-      const mid = field(pos(bx + 1.5, by + 1.5, bz + 1.5));
-      for (let z = bz; z < Math.min(bz + B, n[2]); z++) for (let y = by; y < Math.min(by + B, n[1]); y++) for (let x = bx; x < Math.min(bx + B, n[0]); x++) val[at(x, y, z)] = Math.abs(mid) > far ? Math.sign(mid) : field(pos(x, y, z));
-    }
-    const vid = new Int32Array(val.length).fill(-1), P = [], N = [], K = [], AO = [], F = [];
-    for (let z = 0; z < n[2] - 1; z++) for (let y = 0; y < n[1] - 1; y++) for (let x = 0; x < n[0] - 1; x++) {
-      const v = []; let inside = 0;
-      for (let i = 0; i < 8; i++) { v.push(val[at(x + (i & 1), y + ((i >> 1) & 1), z + (i >> 2))]); if (v[i] < 0) inside++; }
-      if (!inside || inside === 8) continue;
-      const sum = [0, 0, 0]; let m = 0;
-      for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) {
-        if (i & bit) continue; const j = i | bit; if ((v[i] < 0) === (v[j] < 0)) continue;
-        const t = v[i] / (v[i] - v[j]); m++;
-        for (let k = 0; k < 3; k++) sum[k] += ((i >> k) & 1) + t * (((j >> k) & 1) - ((i >> k) & 1));
-      }
-      const p = pos(x + sum[0] / m, y + sum[1] / m, z + sum[2] / m), e = 0.006;
-      const nn = norm([0, 1, 2].map((i) => { const a = p.slice(), b = p.slice(); a[i] += e; b[i] -= e; return field(a) - field(b); }));
-      let open = 0; for (const [d, w] of [[0.03, 0.4], [0.08, 0.35], [0.17, 0.25]]) open += w * Math.min(1, Math.max(0, field([p[0] + nn[0] * d, p[1] + nn[1] * d, p[2] + nn[2] * d]) / d));
-      vid[at(x, y, z)] = P.length; P.push(p); N.push(nn); K.push(part(p)); AO.push(0.25 + 0.75 * open);
-    }
-    const axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    for (let z = 1; z < n[2] - 1; z++) for (let y = 1; y < n[1] - 1; y++) for (let x = 1; x < n[0] - 1; x++) for (let a = 0; a < 3; a++) {
-      const d = axes[a], v0 = val[at(x, y, z)], v1 = val[at(x + d[0], y + d[1], z + d[2])];
-      if ((v0 < 0) === (v1 < 0)) continue;
-      const u = axes[(a + 1) % 3], w = axes[(a + 2) % 3];
-      const q = [[1, 1], [0, 1], [0, 0], [1, 0]].map(([i, j]) => vid[at(x - u[0] * i - w[0] * j, y - u[1] * i - w[1] * j, z - u[2] * i - w[2] * j)]);
-      if (q.some((i) => i < 0)) continue;
-      if (v0 >= 0) q.reverse();
-      F.push(q[0], q[1], q[2], q[0], q[2], q[3]);
-    }
-    return { P, N, K, AO, F };
-  }
-  const folk = []; // where people stand, for whoever walks into them
-  /* A walker's own light: a small lantern held low. */
-  function held(x, z, side) {
-    const hx = x + side * 0.33, hz = z + 0.15; owner = [x, z, 1];
-    lathe([hx, 0.56, hz], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 6), MAT.glow);
-    rod([hx, 0.66, hz], [x + side * 0.27, 0.80, hz - 0.02], 0.007, C.iron, MAT.iron); // hung from his hand by its ring
-    for (const k of [-1, 1]) rod([hx + k * 0.052, 0.51, hz], [hx + k * 0.062, 0.63, hz], 0.007, C.iron, MAT.iron);
-    lathe([hx, 0.62, hz], [[0.075, 0], [0.001, 0.05]], 6, C.iron, MAT.iron);
-    lamp(hx + side * 0.05, 0.66, hz + 0.08, L.PAL.lamp, 0.9, 4.0, 0.14, 0.45);
-    owner = NOBODY;
-  }
-  let kinds = null; // made once: a lost context builds the street again, not the people
-  const crowd = []; // who stands where, filled by person()
-  function figures() {
-    kinds = kinds || KINDS.map((o) => nets(parts(o)));
-    const p = [], n = [], c = [], u = [], x = [], own = [], idx = [];
-    for (const who of crowd) {
-      const m = kinds[who.kind], base = p.length / 3, cs = Math.cos(who.turn), sn = Math.sin(who.turn), s = who.s;
-      const tone = [null, [0.012, 0.008, 0.006], [0.085, 0.048, 0.030], [0.001, 0.001, 0.001]];
-      for (let i = 0; i < m.P.length; i++) {
-        const q = m.P[i], nn = m.N[i], col = tone[m.K[i]] || who.col;
-        p.push(who.x + (q[0] * cs - q[2] * sn) * s, q[1] * s, who.z + (q[0] * sn + q[2] * cs) * s);
-        n.push(nn[0] * cs - nn[2] * sn, nn[1], nn[0] * sn + nn[2] * cs);
-        c.push(col[0], col[1], col[2], MAT.figure); u.push(q[0] + q[2], q[1]);
-        x.push(who.sway[0], who.sway[1], who.sway[2], m.K[i] === 3 ? 0.05 : m.AO[i]);
-        own.push(who.x, who.z, 1);
-      }
-      for (const i of m.F) idx.push(base + i);
-    }
-    const f = (a) => new Float32Array(a);
-    return G.mesh({ attribs: [{ loc: 0, size: 3, data: f(p) }, { loc: 1, size: 3, data: f(n) }, { loc: 2, size: 4, data: f(c) }, { loc: 3, size: 2, data: f(u) }, { loc: 4, size: 4, data: f(x) }, { loc: 5, size: 3, data: f(own) }], index: new Uint32Array(idx) });
-  }
-  function person(x, z, s, turn) {
-    const dye = [C.figure, [0.030, 0.020, 0.013], [0.022, 0.022, 0.016], [0.028, 0.013, 0.011]][Math.floor(rnd() * 4)];
-    const col = dye.map((v) => v * span(0.7, 1.3)), sway = [0, 0.005, span(0, 6), 1];
-    const kind = crowd.length % KINDS.length;
-    folk.push([x, z, 0.3]); crowd.push({ x, z, s, turn, kind, col, sway });
-    const cs = Math.cos(turn), sn = Math.sin(turn), at = (r, y, f) => [x + (r * cs - f * sn) * s, y * s, z + (r * sn + f * cs) * s];
-    if (KINDS[kind].staff) { owner = [x, z, 1]; rod(at(0.31, 0.02, 0.44), at(0.262, 1.42, 0.31), 0.019, C.plank, MAT.plank); owner = NOBODY; }
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; rod([x + a[0], y + a[1], z], [x + b[0], y + b[1], z], 0.032, C.stave.map((v) => v * 0.7), MAT.timber, sway); }
+    fill(x - dir * 0.2, y, z + 0.9, L.PAL.lamp, 0.35, 1.7);
   }
   function carriage(x, z, yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw), at = (a, y, b) => [x + a * c - b * s, y, z + a * s + b * c];
-    for (const b of [-0.75, 0.2, 1.1]) { const p = at(0, 0, b); folk.push([p[0], p[2], 0.85]); } // solid, like the people
     const slabC = (a, y, b, hx, hy, hz, col, mat) => { const p = at(a, y, b); box(p[0], p[1], p[2], hx, hy, hz, yaw, col, mat); };
     slabC(0, 0.95, 0, 0.66, 0.14, 1.0, C.coach, MAT.plank); slabC(0, 1.55, 0, 0.74, 0.5, 1.12, C.coach, MAT.plank);
     for (let i = 0; i < 10; i++) { // a hooped roof of tarred leather
@@ -607,39 +485,182 @@
     const p = at(-1.1, 1.7, 1.2); lamp(p[0], p[1], p[2], L.PAL.window, 0.8, 4.5, 0.08, 0.5);
   }
 
-  // ---- The tavern on the right: the big lit room by which he stands -------------------------------
-  function tavern() {
-    const len = 7.4, z0 = 1.6;
-    const H = house({ side: 1, z0, len, set: 0.02, lean: -0.008, g: 2.62, h1: 2.25, floors: 1, jet: 0.12, stone: true, gable: false, rise: 1.8, door: { u: 0.55, w: 0.45, h: 2.0 }, windows: [
-      { u: 2.2, y: 1.68, hw: 0.84, hh: 0.72, lit: true, kind: 0 }, { u: 4.1, y: 1.68, hw: 0.84, hh: 0.72, lit: true, kind: 0, light: 2.0 }, { u: 6.0, y: 1.68, hw: 0.84, hh: 0.72, lit: true, kind: 0, light: 1.5 }], upper: 2 });
-    for (const u of [1.2, 3.15, 5.05, 7.0]) beam(H, u, 1.0, u + span(-0.02, 0.02), 2.62, 0.17, -0.02, 0.13);
-    beam(H, 0.9, 0.9, len - 0.1, 0.9, 0.16, -0.02, 0.17);
-    // a low slated hood over the windows
-    const pt = (u, t) => H.W(u, mix(2.5, 2.98, t) - 0.07 * Math.sin((Math.PI * (u - 1.0)) / 6.3), mix(0.62, 0.08, t));
-    slates((a, t) => pt(mix(1.0, len - 0.05, a), t), len - 1.05, 0.72, { drips: true });
-    for (let u = 1.0; u < len - 0.3; u += 0.7) { const a = pt(u, 0), b = pt(u + 0.7 > len ? len : u + 0.7, 0); a[1] -= 0.04; b[1] -= 0.04; rod(a, b, 0.045, C.timber, MAT.timber); }
-    for (const u of [1.1, 3.15, 5.05, 7.15]) { rod(H.W(u, 2.05, 0.06), H.W(u, 2.46, 0.55), 0.04, C.timber, MAT.timber); rod(H.W(u, 2.46, 0.03), H.W(u, 2.46, 0.58), 0.04, C.timber, MAT.timber); }
-    const l = H.W(2.2, 1.6, 0.5); lamp(l[0], l[1], l[2], L.PAL.window, 1.25, 4.5, 0.08, 0.25);
+  // ---- The tavern on the right: a wide front of windows and a real room behind them -------------
+  /* The room is lit once, into its colours: candles on the tables, a lamp under the beams and the hearth.
+   * The drinkers are lit by the same lights in their shader (ROOM below). */
+  const ROOM = [ // x, y, z, r, g, b
+    [3.62, 1.45, -2.45, 2.2, 1.0, 0.30], [3.9, 1.45, -4.2, 1.8, 0.82, 0.25], [5.15, 2.35, -3.1, 4.2, 1.95, 0.60],
+    [5.0, 1.1, -0.9, 3.0, 1.05, 0.26], [4.4, 2.3, 0.5, 2.0, 0.92, 0.28], [5.15, 2.3, -4.6, 3.4, 1.55, 0.47],
+  ];
+  const ROOM_AMB = [0.26, 0.115, 0.038];
+  /* The front stands a little turned toward whoever comes down the lane, as in the picture: everything built for it
+   * square to the lane is leaned over by this, x by z. */
+  const TURN = 0.2;
+  const turned = (x, z) => x + TURN * (z + 2.5) - 0.02;
+  function roomLight(p, n, al) {
+    let r = ROOM_AMB[0], g = ROOM_AMB[1], b = ROOM_AMB[2];
+    for (const [x, y, z, cr, cg, cb] of ROOM) {
+      const dx = x - p[0], dy = y - p[1], dz = z - p[2], r2 = dx * dx + dy * dy + dz * dz;
+      const k = (Math.max(0, (dx * n[0] + dy * n[1] + dz * n[2]) / Math.sqrt(r2 + 1e-6)) * 0.82 + 0.18) / (0.3 + r2 * 1.5);
+      r += cr * k; g += cg * k; b += cb * k;
+    }
+    return [al[0] * r, al[1] * g, al[2] * b];
   }
-  /* A bay built out from the tavern and turned toward who comes down the lane, so that the lit room and the
-   * people in it are seen face on. BAY: its inner corner, its outer corner at the wall. */
-  const BAY = { x0: 1.80, z0: -5.05, x1: 2.90, z1: -3.95 };
-  function tavernBay() {
-    const len = Math.hypot(BAY.x1 - BAY.x0, BAY.z1 - BAY.z0), ax = (BAY.x1 - BAY.x0) / len, az = (BAY.z1 - BAY.z0) / len;
-    const W = (u, y, dd) => [BAY.x0 + ax * u - az * dd, y, BAY.z0 + az * u + ax * dd];
-    const H = { side: -1, W, q: (a, b, c, e, col, mat, uv, x) => quad(W(...a), W(...b), W(...c), W(...e), col, mat, uv, x) };
-    const uc = len / 2, hw = len / 2 - 0.15, yc = 1.66, hh = 0.70;
-    wall(H, 0, len, 0.86, 2.66, 0, [[uc - hw, uc + hw, yc - hh, yc + hh]], C.plaster2, MAT.plaster, 0.9, 0.8);
-    slab(H, -0.04, len, 0, 0.86, -0.3, 0.02, C.stone, MAT.stone);
-    window_(H, uc, yc, hw, hh, 0, { lit: true, kind: 0 });
-    for (const u of [0.03, len - 0.02]) beam(H, u, 0.8, u, 2.68, 0.14, -0.02, 0.11);
-    beam(H, -0.06, 0.88, len, 0.88, 0.14, -0.02, 0.16);
-    const top = (u, t) => W(u, mix(2.52, 3.05, t), mix(0.36, -0.5, t));
-    slates((a, t) => top(mix(-0.2, len + 0.1, a), t), len + 0.3, 1.0, { drips: true });
-    rod(top(-0.2, 0), top(len + 0.1, 0), 0.045, C.timber, MAT.timber);
-    // its far side, back to the wall
-    quad([2.95, 0, BAY.z0 - 0.1], [BAY.x0, 0, BAY.z0], [BAY.x0, 2.7, BAY.z0], [2.95, 2.7, BAY.z0 - 0.1], C.plaster2, MAT.plaster);
-    const p = W(uc, 1.6, 0.6); lamp(p[0], p[1], p[2], L.PAL.window, 2.0, 4.5, 0.07, 0.3);
+  /* Give everything emitted since `from` the light of the room. */
+  function lit(from) {
+    for (let v = from / 3; v < out.p.length / 3; v++) {
+      const p = out.p.slice(v * 3, v * 3 + 3); let n = out.n.slice(v * 3, v * 3 + 3);
+      if (n[0] * (3.2 - p[0]) + n[1] * (1.7 - p[1]) < 0 && out.x[v * 4 + 3] > 0.99) n = [-n[0], -n[1], -n[2]]; // toward the window
+      const c = roomLight(p, n, [out.c[v * 4], out.c[v * 4 + 1], out.c[v * 4 + 2]]), ao = out.x[v * 4 + 3];
+      out.c[v * 4] = c[0] * ao; out.c[v * 4 + 1] = c[1] * ao; out.c[v * 4 + 2] = c[2] * ao; out.c[v * 4 + 3] = MAT.lit;
+    }
+  }
+  /* A flat face cut fine, so that the light painted on it has a soft edge. */
+  function grid(a, b, d, nu, nv, col) {
+    const P = (i, j) => [0, 1, 2].map((k) => a[k] + ((b[k] - a[k]) * i) / nu + ((d[k] - a[k]) * j) / nv);
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const t = (0.72 + 0.56 * rnd()) * (0.75 + 0.35 * Math.sin(i * 0.37 + j * 0.21) * Math.sin(i * 0.13 - j * 0.45)), cc = col.map((v) => v * t);
+      quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), cc, MAT.plank);
+    }
+  }
+  const flame = (x, y, z, k) => {
+    lathe([x, y - 0.13, z], [[0.03, 0], [0.022, 0.008], [0.014, 0.01], [0.012, 0.1], [0.001, 0.11]], 8, [0.75, 0.5, 0.2], MAT.glow);
+    lathe([x, y - 0.015, z], [[0.001, 0], [0.014, 0.018], [0.009, 0.045], [0.001, 0.075]], 8, [11 * k, 6.4 * k, 2.1 * k], MAT.glow);
+  };
+  const FACE_X = RIGHT, ROOM_Z = [-5.55, 1.9], FLOOR = 0.4;
+  const OPENINGS = [[-5.3, -3.45], [-3.2, -0.75], [-0.5, 1.6]], SILL = 1.1, HEAD = 2.72;
+  /* The eave over the tavern climbs toward its far corner. */
+  const eaveY = (z) => mix(3.0, 3.75, clamp((0.5 - z) / 6.0, 0, 1));
+  function interior() {
+    const from = out.p.length, back = 5.55, [z1, z0] = ROOM_Z;
+    const plaster = [0.48, 0.30, 0.14], wood = [0.16, 0.072, 0.026], dark = [0.07, 0.034, 0.015];
+    grid([back, FLOOR, z0], [back, FLOOR, z1], [back, 2.95, z0], 60, 18, plaster);
+    for (const z of [z1, z0]) grid([FACE_X + 0.2, FLOOR, z], [back, FLOOR, z], [FACE_X + 0.2, 2.95, z], 10, 12, plaster);
+    grid([FACE_X + 0.1, 2.9, z0], [back, 2.9, z0], [FACE_X + 0.1, 2.9, z1], 8, 50, wood);
+    grid([FACE_X + 0.2, FLOOR, z0], [back, FLOOR, z0], [FACE_X + 0.2, FLOOR, z1], 8, 40, dark);
+    // the back wall: studs and rails, shelves with jugs and bottles, hams and herbs from the beams
+    for (let z = z1 + 0.5; z < z0; z += 0.92) box(back - 0.05, 1.7, z, 0.05, 1.3, 0.055, 0, dark, MAT.timber);
+    for (const y of [1.18, 2.62]) box(back - 0.06, y, (z0 + z1) / 2, 0.05, 0.06, (z0 - z1) / 2, 0, dark, MAT.timber);
+    for (const [za, zb, y] of [[-5.2, -3.9, 1.85], [-3.2, -1.9, 1.7], [-3.2, -1.9, 2.2], [-0.6, 1.0, 1.9]]) {
+      box(back - 0.17, y, (za + zb) / 2, 0.13, 0.022, (zb - za) / 2, 0, wood, MAT.plank);
+      for (let z = za + 0.1; z < zb - 0.05; z += span(0.14, 0.24)) {
+        const h = span(0.12, 0.3), r = span(0.035, 0.085), col = [[0.3, 0.12, 0.05], [0.08, 0.07, 0.035], [0.2, 0.17, 0.12], [0.06, 0.03, 0.02]][Math.floor(rnd() * 4)];
+        lathe([back - 0.17, y + 0.02, z], [[0.001, 0], [r, 0.01], [r * 1.05, h * 0.5], [r * 0.45, h * 0.72], [r * 0.4, h], [0.001, h]], 8, col, MAT.plank);
+      }
+    }
+    for (let z = z1 + 0.6; z < z0; z += 1.15) box((FACE_X + back) / 2 + 0.1, 2.82, z, (back - FACE_X) / 2 - 0.05, 0.075, 0.07, 0, dark, MAT.timber);
+    for (const [x, z] of [[4.3, -4.9], [4.6, -2.2], [4.4, -0.3], [4.1, -1.6]]) { rod([x, 2.85, z], [x, 2.62, z], 0.008, dark, MAT.plank); lathe([x, 2.3, z], [[0.001, 0], [0.075, 0.06], [0.085, 0.17], [0.03, 0.3], [0.001, 0.32]], 8, [0.16, 0.05, 0.025], MAT.plank); }
+    // posts inside, and the hearth with its stone hood
+    for (const z of [-3.33, -0.62]) box(FACE_X + 0.42, 1.65, z, 0.06, 1.25, 0.06, 0, dark, MAT.timber);
+    box(back - 0.28, 0.85, -0.9, 0.26, 0.55, 0.62, 0, [0.05, 0.03, 0.02], MAT.stone);
+    box(back - 0.28, 2.1, -0.9, 0.3, 0.55, 0.7, 0, plaster, MAT.plaster);
+    // tables on their trestles, benches, mugs, plates and bread
+    const table = (x, z, hx, hz) => {
+      box(x, 1.11, z, hx, 0.035, hz, 0, wood.map((v) => v * 1.5), MAT.plank);
+      for (const k of [-1, 1]) box(x, 0.75, z + k * (hz - 0.14), hx * 0.6, 0.36, 0.035, 0, dark, MAT.plank);
+    };
+    const mug = (x, z, y) => {
+      lathe([x, y, z], [[0.001, 0], [0.044, 0.004], [0.039, 0.115], [0.046, 0.12], [0.001, 0.12]], 9, [0.2, 0.17, 0.14], MAT.plank);
+      for (const [a, b] of [[[0.04, 0.095], [0.075, 0.085]], [[0.075, 0.085], [0.072, 0.04]], [[0.072, 0.04], [0.038, 0.028]]]) rod([x, y + a[1], z + a[0]], [x, y + b[1], z + b[0]], 0.009, [0.2, 0.17, 0.14], MAT.plank);
+    };
+    table(3.66, -2.5, 0.27, 0.62); table(3.85, -4.25, 0.3, 0.45); table(3.75, 0.25, 0.3, 0.6);
+    for (const [x, z] of [[3.5, -2.9], [3.8, -2.15], [3.5, -2.1], [3.72, -4.0], [3.95, -4.55], [3.62, 0.05], [3.9, 0.5], [3.33, -1.3]]) mug(x, z, z === -1.3 ? SILL + 0.03 : 1.15);
+    for (const [x, z] of [[3.75, -2.7], [3.8, -4.25], [3.7, 0.4]]) { lathe([x, 1.15, z], [[0.001, 0], [0.12, 0.008], [0.14, 0.022], [0.001, 0.012]], 12, [0.22, 0.16, 0.1], MAT.plank); lathe([x, 1.165, z], [[0.001, 0], [0.085, 0.01], [0.07, 0.06], [0.001, 0.08]], 10, [0.34, 0.16, 0.05], MAT.plank); }
+    for (const z of [-3.2, -1.7, -4.7, 0.9]) { box(4.05, 0.62, z, 0.16, 0.03, 0.4, 0, wood, MAT.plank); box(4.05, 0.5, z, 0.04, 0.12, 0.3, 0, dark, MAT.plank); }
+    lit(from);
+    // the flames themselves, over the painted light
+    flame(3.55, 1.38, -2.45, 1.1); flame(3.85, 1.38, -4.2, 0.9); flame(3.75, 1.38, 0.2, 0.8);
+    for (let i = 0; i < 5; i++) { const z = -0.9 + span(-0.3, 0.3), h = span(0.1, 0.28); lathe([back - 0.55, 0.62, z], [[0.001, 0], [0.05, 0.05], [0.025, h * 0.7], [0.001, h]], 6, [5.5, 2.0, 0.4], MAT.glow); }
+    for (const [x, y, z, k] of [[3.75, 2.05, -4.75, 1], [5.0, 2.32, -3.1, 1], [4.4, 2.28, 0.5, 0.8]]) { // lamps under the beams
+      lathe([x, y - 0.09, z], [[0.001, 0], [0.055, 0.03], [0.07, 0.12], [0.04, 0.17], [0.001, 0.18]], 8, [5 * k, 2.7 * k, 0.9 * k], MAT.glow);
+      rod([x, y + 0.08, z], [x, 2.85, z], 0.006, C.iron, MAT.iron); lathe([x, y + 0.08, z], [[0.09, 0], [0.001, 0.07]], 6, C.iron, MAT.iron);
+    }
+  }
+  /* Lead cames: thin lines across an opening at x, not quite straight, a few panes cracked across. */
+  function leading(x, za, zb) {
+    const lead = [0.010, 0.006, 0.004], j = (k) => span(-k, k);
+    const casements = Math.max(2, Math.round((zb - za) / 0.82)), w = (zb - za) / casements;
+    for (let c = 0; c < casements; c++) {
+      const a = za + c * w, b = a + w;
+      for (let z = a + w / 3; z < b - 0.05; z += w / 3) rod([x, SILL, z + j(0.008)], [x, HEAD, z + j(0.008)], 0.005, lead, MAT.plank);
+      for (let y = SILL + 0.3; y < HEAD - 0.1; y += 0.31) for (let k = 0; k < 3; k++) rod([x, y + j(0.012), a + (k * w) / 3], [x, y + j(0.012), a + ((k + 1) * w) / 3], 0.005, lead, MAT.plank);
+      for (let i = 0; i < 4; i++) { const z = a + span(0, 0.66) * w, y = span(SILL, HEAD - 0.3); rod([x, y, z], [x, y + span(0.16, 0.3), z + (rnd() < 0.5 ? 1 : -1) * w / 3], 0.004, lead, MAT.plank); }
+      // the casement's own oak frame
+      for (const z of [a + 0.016, b - 0.016]) box(x, (SILL + HEAD) / 2, z, 0.02, (HEAD - SILL) / 2, 0.016, 0, C.timber, MAT.timber);
+    }
+    box(x, 2.2, (za + zb) / 2, 0.03, 0.028, (zb - za) / 2, 0, C.timber, MAT.timber);
+  }
+  function tavern() {
+    const X = FACE_X, [z1, z0] = ROOM_Z, wallC = C.plaster2.map((v) => v * 0.55);
+    const start = out.p.length, firstLamp = lamps.length, firstDrip = drips.length;
+    interior();
+    // the front, round the openings
+    const face = (za, zb, ya, yb, col, mat) => quad([X, ya, za], [X, ya, zb], [X, yb, zb], [X, yb, za], col, mat, [[za, ya], [zb, ya], [zb, yb], [za, yb]]);
+    face(z1, z0, 0, SILL, C.timber.map((v) => v * 1.3), MAT.plank);
+    face(z1, z0, HEAD, 2.95, C.timber, MAT.plank);
+    let z = z1;
+    for (const [a, b] of [...OPENINGS, [z0, z0]]) { if (a > z) face(z, a, SILL, HEAD, C.timber, MAT.plank); z = b; }
+    for (const [a, b] of OPENINGS) {
+      leading(X + 0.03, a, b);
+      for (const [ya, yb] of [[SILL, SILL], [HEAD, HEAD]]) quad([X, ya, a], [X, ya, b], [X + 0.22, yb, b], [X + 0.22, yb, a], C.timber, MAT.timber);
+      for (const zz of [a, b]) quad([X, SILL, zz], [X + 0.22, SILL, zz], [X + 0.22, HEAD, zz], [X, HEAD, zz], C.timber, MAT.timber);
+    }
+    // boards under the windows, the counter ledge they stand on, and the head beam
+    for (let zz = z1 + 0.1; zz < z0; zz += 0.21) box(X - 0.025, 0.66, zz, 0.025, 0.42, 0.092, 0, C.stave.map((v) => v * span(0.2, 0.42)), MAT.timber);
+    box(X - 0.05, 0.14, (z0 + z1) / 2, 0.09, 0.14, (z0 - z1) / 2, 0, C.stone, MAT.stone);
+    for (let zz = z1; zz < z0 - 0.1; zz += 1.48) { const len = Math.min(1.46, z0 - zz); box(X - 0.12, SILL - 0.045, zz + len / 2, 0.17, 0.045, len / 2, span(-0.006, 0.006), C.stave.map((v) => v * span(0.45, 0.65)), MAT.timber); }
+    box(X - 0.04, SILL - 0.16, (z0 + z1) / 2, 0.05, 0.05, (z0 - z1) / 2, 0, C.timber, MAT.timber);
+    box(X - 0.05, HEAD + 0.09, (z0 + z1) / 2, 0.08, 0.09, (z0 - z1) / 2, 0, C.timber.map((v) => v * 1.5), MAT.timber);
+    // posts between the windows, crooked, with brackets to the eave
+    for (const zz of [-5.45, -3.33, -0.62, 1.75]) {
+      const top = eaveY(zz) - 0.12;
+      rod([X - 0.03, 0.1, zz + span(-0.02, 0.02)], [X - 0.03, top, zz + span(-0.03, 0.03)], 0.085, C.timber.map((v) => v * 1.4), MAT.timber);
+      rod([X - 0.08, HEAD + 0.2, zz], [X - 0.62, top, zz], 0.06, C.timber, MAT.timber);
+      rod([X, top, zz], [X - 0.72, top, zz], 0.07, C.timber, MAT.timber);
+    }
+    // the gallery above the windows: plaster and braces up to the eave
+    for (let za = z1; za < z0 - 0.1; za += 0.62) {
+      const zb = Math.min(z0, za + 0.62);
+      quad([X, 2.95, za], [X, 2.95, zb], [X, eaveY(zb) + 0.3, zb], [X, eaveY(za) + 0.3, za], wallC, MAT.plaster);
+      rod([X - 0.02, 2.9, za], [X - 0.02, eaveY(za), za], 0.055, C.timber, MAT.timber);
+      rod([X - 0.025, 2.95, za], [X - 0.025, eaveY(zb) - 0.1, zb], 0.04, C.timber, MAT.timber);
+    }
+    // the deep eave and the steep slates above it
+    const roof = (a, t) => { const zz = mix(z1 - 0.35, z0 + 0.4, a); return [mix(2.38, 5.3, t), eaveY(zz) + t * 2.5 - 0.1 * Math.sin(Math.PI * a) - 0.12 * Math.sin(Math.PI * t), zz]; };
+    slates(roof, z0 - z1 + 0.75, 3.8, { drips: true });
+    for (let i = 0; i < 14; i++) {
+      const a = roof(i / 14, 0), b = roof((i + 1) / 14, 0); rod([a[0], a[1] - 0.06, a[2]], [b[0], b[1] - 0.06, b[2]], 0.075, C.timber.map((v) => v * 1.3), MAT.timber);
+      const c = roof(i / 14, 0.34), d = roof((i + 1) / 14, 0.34);
+      quad([a[0], a[1] - 0.04, a[2]], [b[0], b[1] - 0.04, b[2]], [d[0], d[1] - 0.04, d[2]], [c[0], c[1] - 0.04, c[2]], C.timber, MAT.plank, null, [0, 0, 0, 0.5]);
+    }
+    for (let zz = z1; zz < z0; zz += 0.52) rod([X - 0.02, eaveY(zz) + 0.05, zz], [2.42, eaveY(zz) - 0.1, zz], 0.045, C.timber, MAT.timber);
+    // the carved end of the beam at the far corner, and the bargeboard up the gable
+    for (let i = 0; i < 8; i++) { const a = roof(0, i / 8), b = roof(0, (i + 1) / 8); rod([a[0], a[1] - 0.04, a[2]], [b[0], b[1] - 0.04, b[2]], 0.09, C.timber.map((v) => v * 1.4), MAT.timber); }
+    lathe([2.38, eaveY(z1) - 0.62, z1 - 0.35], [[0.001, 0], [0.07, 0.07], [0.045, 0.16], [0.085, 0.3], [0.1, 0.55]], 8, C.timber.map((v) => v * 1.3), MAT.timber);
+    tri([X, 2.95, z1], [5.3, 2.95, z1], [5.3, eaveY(z1) + 2.4, z1], wallC, MAT.plaster, [0, 0], [2, 0], [2, 3], X0);
+    quad([X, 2.95, z1], [5.6, 2.95, z1], [5.6, 5.2, z1], [X, eaveY(z1), z1], wallC, MAT.plaster);
+    quad([X + 0.2, 0, z1 - 0.02], [5.6, 0, z1 - 0.02], [5.6, 2.95, z1 - 0.02], [X + 0.2, 2.95, z1 - 0.02], wallC, MAT.plaster);
+    // what the windows throw into the street
+    lamp(2.55, 1.72, -4.4, L.PAL.window, 1.6, 4.6, 0.07, 0.22);
+    lamp(2.55, 1.72, -2.0, L.PAL.window, 1.8, 4.6, 0.08, 0.2);
+    lamp(2.55, 1.72, 0.5, L.PAL.window, 1.25, 4.5, 0.06, 0.0);
+    lean(start, firstLamp, firstDrip);
+    // the banner on its arm from the corner post, and the lantern under it
+    const corner = turned(X - 0.05, -5.5);
+    hangingSign(1.92, 2.28, -5.5, 1, corner - 1.92, 0.95);
+    lantern(2.0, 1.55, -5.75, 1, corner - 2.0, 2.6);
+    // the light off the wet street on the barrels' near sides
+    fill(1.1, 1.1, -0.2, L.PAL.window, 0.8, 2.4); fill(1.2, 1.3, -2.6, L.PAL.window, 0.85, 2.6); fill(0.9, 1.3, -4.4, L.PAL.window, 0.7, 2.6);
+  }
+
+  /* Lean what was built square to the lane, from these marks on. */
+  function lean(from, lamp0, drip0) {
+    for (let i = from; i < out.p.length; i += 3) {
+      out.p[i] = turned(out.p[i], out.p[i + 2]);
+      const n = norm([out.n[i], out.n[i + 1], out.n[i + 2] - TURN * out.n[i]]); out.n[i] = n[0]; out.n[i + 1] = n[1]; out.n[i + 2] = n[2];
+    }
+    for (let i = lamp0; i < lamps.length; i++) lamps[i].x = turned(lamps[i].x, lamps[i].z);
+    for (let i = drip0; i < drips.length; i += 4) drips[i] = turned(drips[i], drips[i + 2]);
   }
   /* A small lantern hanging from the point p: chain, pointed cap, four posts, horn panes, foot. burn 0 is out. */
   function hungLantern(p, drop, w, h, burn) {
@@ -659,7 +680,7 @@
   }
   /* The lantern mender's house: the first story scene happens at this door. */
   function mender() {
-    const H = house({ side: -1, z0: -3.4, len: 4.2, set: 0.0, lean: 0.012, g: 2.45, floors: 1, jet: 0.34, stone: false, gable: true, door: { u: 1.8, w: 0.46, h: 1.92 }, windows: [{ u: 3.25, y: 1.38, hw: 0.36, hh: 0.34, lit: true, kind: 1, light: 1.3, people: false }] });
+    const H = house({ side: -1, z0: -4.6, len: 4.2, set: 0.0, lean: 0.012, g: 2.45, h1: 1.95, h2: 1.7, floors: 2, jet: 0.3, stone: false, gable: true, rise: 2.1, litUp: 0.55, door: { u: 1.8, w: 0.46, h: 1.92 }, windows: [{ u: 3.25, y: 1.38, hw: 0.36, hh: 0.34, lit: true, kind: 1, light: 1.3, people: false }] });
     // light from under the door and past its edge: dim, and broken where the boards and the sill are uneven
     const spill = (u0, u1, y0, y1, k) => H.q([u0, y0, -0.093], [u1, y0, -0.093], [u1, y1, -0.093], [u0, y1, -0.093], L.PAL.window.map((v) => v * k), MAT.glow);
     for (let u = 1.37; u < 2.2;) { const w = span(0.03, 0.14); spill(u, Math.min(2.23, u + w), 0.137, 0.137 + span(0.008, 0.026), span(0.10, 0.55)); u += w + (rnd() < 0.3 ? span(0.02, 0.09) : 0); }
@@ -694,7 +715,7 @@
   }
 
   // ---- The church and the town beyond ------------------------------------------------------------
-  const EDGE = [0.15, 0.21, 0.33]; // stone that the moon catches, brighter than the haze it stands in
+  const EDGE = [0.085, 0.125, 0.21]; // stone that the moon catches, brighter than the haze it stands in
   /* A spire of eight sides with knobs of leaf (crockets) up its edges and a moonlit side. */
   function spire(x, y, z, r, h, col) {
     lathe([x, y, z], [[r, 0], [r * 0.80, h * 0.14], [r * 0.40, h * 0.55], [0.04, h]], 8, col, MAT.slate);
@@ -707,12 +728,12 @@
   }
   /* A tall pointed window: stone round it, a mullion, bars. glow 0 is a dark one. */
   function lancet(x, y, z, w, h, glow) {
-    const col = [L.PAL.window[0] * glow, L.PAL.window[1] * glow, L.PAL.window[2] * glow], top = y + h + w * 1.7;
+    const col = [L.PAL.window[0] * glow * 5, L.PAL.window[1] * glow * 5, L.PAL.window[2] * glow * 5], top = y + h + w * 1.7;
     quad([x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z], col, MAT.glow);
     tri([x - w, y + h, z], [x + w, y + h, z], [x, top, z], col, MAT.glow, [0, 0], [1, 0], [0.5, 1], X0);
     rod([x, y, z + 0.04], [x, top - 0.25, z + 0.04], 0.055, C.iron, MAT.iron);
     for (let yy = y + 0.7; yy < y + h; yy += 0.7) rod([x - w, yy, z + 0.04], [x + w, yy, z + 0.04], 0.04, C.iron, MAT.iron);
-    const S = [0.07, 0.075, 0.092];
+    const S = [0.05, 0.055, 0.07];
     for (const k of [-1, 1]) { rod([x + k * (w + 0.09), y - 0.1, z + 0.08], [x + k * (w + 0.09), y + h, z + 0.08], 0.09, S, MAT.stone); rod([x + k * (w + 0.09), y + h, z + 0.08], [x, top + 0.18, z + 0.08], 0.09, S, MAT.stone); }
     box(x, y - 0.18, z + 0.1, w + 0.25, 0.09, 0.14, 0, S, MAT.stone);
     rod([x + w + 0.2, y + h, z + 0.14], [x, top + 0.34, z + 0.14], 0.028, EDGE, MAT.glow);
@@ -721,7 +742,7 @@
   function buttress(x, z, w, deep, steps) {
     let y = 0;
     steps.forEach((top, i) => {
-      const d = deep * (1 - i * 0.2), B = [0.066, 0.070, 0.086];
+      const d = deep * (1 - i * 0.2), B = [0.050, 0.054, 0.068];
       box(x, (y + top) / 2, z + d / 2, w * (1 - i * 0.08), (top - y) / 2, d / 2, 0, B, MAT.stone);
       quad([x - w, top, z + d + 0.06], [x + w, top, z + d + 0.06], [x + w, top + 0.55, z + d * 0.55], [x - w, top + 0.55, z + d * 0.55], B, MAT.slate);
       rod([x - w - 0.04, top, z + d + 0.09], [x + w + 0.04, top, z + d + 0.09], 0.05, EDGE, MAT.glow);
@@ -731,53 +752,63 @@
     return y;
   }
   function church() {
-    const x = -0.8, z = -74, S = [0.046, 0.049, 0.062], S2 = [0.034, 0.036, 0.047];
-    box(x, 11.5, z, 3.3, 11.5, 3.0, 0, S, MAT.stone); box(x, 24.6, z, 2.8, 2.4, 2.6, 0, S, MAT.stone);
-    for (const [y, w] of [[5.2, 3.6], [9.4, 3.55], [14.2, 3.5], [18.6, 3.55], [23, 3.6], [27, 3.15]]) {
+    const x = 2.3, z = -74, S = [0.030, 0.032, 0.042], S2 = [0.022, 0.024, 0.032];
+    box(x, 11.5, z, 3.3, 11.5, 3.0, 0, S, MAT.stone); box(x, 24.4, z, 2.7, 2.4, 2.5, 0, S, MAT.stone);
+    for (const [y, w] of [[5.2, 3.6], [9.4, 3.55], [15.6, 3.5], [19.4, 3.55], [23, 3.6], [26.8, 3.05]]) {
       const d = w - 0.3;
       box(x, y, z, w, 0.2, d, 0, S, MAT.stone); rod([x - w, y + 0.2, z + d + 0.02], [x + w, y + 0.2, z + d + 0.02], 0.055, EDGE, MAT.glow);
       for (let i = -w + 0.35; i < w - 0.2; i += 0.55) box(x + i, y - 0.33, z + d - 0.14, 0.09, 0.14, 0.14, 0, S2, MAT.stone); // corbels
     }
-    for (let i = -2.6; i <= 2.6; i += 0.65) box(x + i, 27.5, z + 2.75, 0.14, 0.3, 0.14, 0, S, MAT.stone); // the parapet
+    for (let i = -2.5; i <= 2.5; i += 0.62) box(x + i, 27.3, z + 2.65, 0.13, 0.32, 0.13, 0, S, MAT.stone); // the parapet
     for (const a of [-1, 1]) {
       const top = buttress(x + a * 3.15, z + 2.7, 0.55, 1.7, [7.5, 13.5, 18.6]);
-      spire(x + a * 3.15, top + 0.3, z + 3.2, 0.5, 4.2, S);
-      box(x + a * 2.6, 26, z + 2.5, 0.44, 3, 0.44, 0, S, MAT.stone); spire(x + a * 2.6, 29, z + 2.5, 0.55, 4.8, S);
-      rod([x + a * 3.02, 23.2, z + 2.9], [x + a * 3.02, 29, z + 2.9], 0.03, EDGE.map((v) => v * 0.7), MAT.glow);
-      box(x + a * 3.25, 9, z - 3.0, 0.55, 9, 0.55, 0, S, MAT.stone); spire(x + a * 3.25, 18, z - 3.0, 0.62, 3.4, S);
+      spire(x + a * 3.15, top + 0.3, z + 3.2, 0.55, 5.2, S);
+      box(x + a * 2.5, 25.5, z + 2.4, 0.4, 2.6, 0.4, 0, S, MAT.stone); spire(x + a * 2.5, 28, z + 2.4, 0.5, 4.2, S);
+      spire(x + a * 3.3, 23.3, z + 2.2, 0.28, 2.8, S);
+      rod([x + a * 2.9, 23.2, z + 2.8], [x + a * 2.9, 28, z + 2.8], 0.03, EDGE.map((v) => v * 0.7), MAT.glow);
+      box(x + a * 3.6, 9, z - 3.0, 0.55, 9, 0.55, 0, S, MAT.stone); spire(x + a * 3.6, 18, z - 3.0, 0.62, 5.2, S);
     }
-    for (const a of [-1, 0, 1]) spire(x + a * 1.2, 27.2, z + 2.6, 0.26, 1.9, S);
-    spire(x, 27, z, 1.7, 9, S);
-    for (const a of [-1.45, -0.5, 0.5, 1.45]) lancet(x + a, 24.15, z + 2.66, 0.27, 1.6, Math.abs(a) < 1 ? 0.55 : 0.3); // the bells
-    // the rose
-    const rz = z + 3.08, R = 1.75, N = 32, ry = 21.4;
+    for (const a of [-1.5, -0.75, 0.75, 1.5]) spire(x + a, 27.0, z + 2.55, 0.2, 1.7, S);
+    spire(x, 27, z, 1.5, 6.3, S);
+    // the gable over the clock
+    for (const a of [-1, 1]) rod([x + a * 2.1, 23.2, z + 3.05], [x, 25.9, z + 3.05], 0.11, S, MAT.stone), rod([x + a * 2.1, 23.34, z + 3.1], [x, 26.04, z + 3.1], 0.03, EDGE, MAT.glow);
+    for (const a of [-1.3, -0.45, 0.45, 1.3]) lancet(x + a, 24.5, z + 2.56, 0.23, 1.3, Math.abs(a) < 1 ? 0.3 : 0.14); // the bells
+    // the clock, lit from behind like a rose
+    const rz = z + 3.1, R = 1.4, N = 32, ry = 21.6;
     for (let i = 0; i < N; i++) {
       const a0 = (i / N) * 6.2832, a1 = ((i + 1) / N) * 6.2832, p = (a, r, k) => [x + Math.cos(a) * r, ry + Math.sin(a) * r, rz + (k || 0)];
-      tri([x, ry, rz], p(a0, R), p(a1, R), L.PAL.window, MAT.rose, [0, 0], [Math.cos(a0), Math.sin(a0)], [Math.cos(a1), Math.sin(a1)], X0);
-      rod(p(a0, R), p(a1, R), 0.2, S, MAT.stone); rod(p(a0, R + 0.34, 0.1), p(a1, R + 0.34, 0.1), 0.1, S, MAT.stone);
-      if (a0 < 3.14) rod(p(a0, R + 0.45, 0.14), p(a1, R + 0.45, 0.14), 0.03, EDGE, MAT.glow);
+      tri([x, ry, rz], p(a0, R), p(a1, R), L.PAL.window.map((v) => v * 1.25), MAT.rose, [0, 0], [Math.cos(a0), Math.sin(a0)], [Math.cos(a1), Math.sin(a1)], X0);
+      rod(p(a0, R), p(a1, R), 0.17, S, MAT.stone); rod(p(a0, R + 0.32, 0.1), p(a1, R + 0.32, 0.1), 0.1, S, MAT.stone);
+      if (a0 < 3.14) rod(p(a0, R + 0.42, 0.14), p(a1, R + 0.42, 0.14), 0.03, EDGE, MAT.glow);
     }
-    // tiers of lit windows down the face of the tower
-    for (const a of [-1.9, -0.65, 0.65, 1.9]) lancet(x + a, 15.2, z + 3.05, 0.3, 2.2, Math.abs(a) < 1 ? 0.42 : 0.16);
-    for (const a of [-1.6, 0, 1.6]) lancet(x + a, 10.4, z + 3.05, 0.42, 2.6, a ? 0.24 : 0.5);
+    rod([x, ry, rz + 0.12], [x + 0.55, ry + 0.45, rz + 0.12], 0.07, C.iron, MAT.iron); rod([x, ry, rz + 0.12], [x - 0.1, ry + 1.1, rz + 0.12], 0.05, C.iron, MAT.iron);
+    // tiers of windows down the face of the tower: the great lit ones low, where the eye comes to rest
+    for (const a of [-1.3, 0, 1.3]) lancet(x + a, 16.3, z + 3.05, 0.24, 1.9, a ? 0.07 : 0.2);
+    for (const a of [-2.0, -0.68, 0.68, 2.0]) lancet(x + a, 10.3, z + 3.05, 0.42, 3.5, Math.abs(a) < 1 ? 0.95 : 0.5);
     for (const a of [-1.8, -0.6, 0.6, 1.8]) lancet(x + a, 6.1, z + 3.05, 0.28, 1.8, a > 1 ? 0.3 : 0.08);
     // the nave and its roof, with flying buttresses
-    box(x - 11, 7, z - 1, 8, 7, 4, 0, S2, MAT.stone);
-    slates((a, t) => [x - 19 + a * 16, 14 + t * 6, z + 3.2 - t * 4.2], 16, 7.3, {});
-    rod([x - 19, 20.05, z - 1], [x - 3, 20.05, z - 1], 0.07, EDGE, MAT.glow); rod([x - 19, 14, z + 3.3], [x - 3.4, 14, z + 3.3], 0.06, EDGE, MAT.glow);
+    box(x - 11, 6, z - 1, 8, 6, 4, 0, S2, MAT.stone);
+    slates((a, t) => [x - 19 + a * 16, 12 + t * 7, z + 3.2 - t * 4.2], 16, 8.2, { size: 3 });
+    rod([x - 19, 19.05, z - 1], [x - 3, 19.05, z - 1], 0.07, EDGE, MAT.glow); rod([x - 19, 12, z + 3.3], [x - 3.4, 12, z + 3.3], 0.06, EDGE, MAT.glow);
     for (let i = 0; i < 5; i++) {
-      const bx = x - 17.5 + i * 3.2, top = buttress(bx, z + 3.0, 0.34, 1.5, [6, 11.5]);
-      spire(bx, top + 0.2, z + 3.6, 0.4, 3, S);
-      rod([bx, 9.5, z + 4.2], [bx, 13.6, z + 3.0], 0.12, S, MAT.stone); rod([bx, 9.62, z + 4.25], [bx, 13.7, z + 3.05], 0.03, EDGE, MAT.glow);
-      lancet(bx + 1.6, 5, z + 3.05, 0.5, 4, i % 2 ? 0.22 : 0.07);
+      const bx = x - 17.5 + i * 3.2, top = buttress(bx, z + 3.0, 0.34, 1.5, [6, 10]);
+      spire(bx, top + 0.2, z + 3.6, 0.4, 4, S);
+      rod([bx, 8.5, z + 4.2], [bx, 11.8, z + 3.0], 0.12, S, MAT.stone); rod([bx, 8.62, z + 4.25], [bx, 11.9, z + 3.05], 0.03, EDGE, MAT.glow);
+      lancet(bx + 1.6, 4, z + 3.05, 0.5, 4, i % 2 ? 0.22 : 0.07);
     }
-    box(x + 6.5, 6, z, 3, 6, 3, 0, S2, MAT.stone); spire(x + 6.5, 12, z, 3.4, 7, S);
-    for (const a of [-0.9, 0.9]) lancet(x + 6.5 + a, 6.5, z + 3.05, 0.34, 2.4, a < 0 ? 0.25 : 0.06);
-    for (const a of [-1, 1]) spire(x + 6.5 + a * 2.8, 10.5, z + 2.8, 0.35, 3, S);
+    // the towers and turrets of the town to the right of it, one behind the other
+    for (const [sx, top, d, r, lit_] of [[1087, 250, 72, 0.9, 0.3], [1128, 280, 82, 1.0, 0.18], [1178, 300, 90, 1.1, 0.0], [1062, 300, 80, 0.7, 0.0], [938, 262, 84, 0.8, 0.2], [906, 300, 92, 0.9, 0.0]]) {
+      const p = at(sx, top, d), h = r * 6, base = p[1] - h;
+      box(p[0], base / 2, p[2], r, base / 2, r, 0, S2, MAT.stone); spire(p[0], base, p[2], r * 1.15, h, S);
+      for (const a of [-1, 1]) spire(p[0] + a * r, base - 1.4, p[2] + r, r * 0.28, 3.0, S);
+      if (lit_) lancet(p[0], base - 3.6, p[2] + r + 0.05, r * 0.3, 1.5, lit_);
+    }
   }
+  /* What was built at its distance in the picture, drawn in toward the opening view's eye: the same shapes there. */
+  function nearer(from, k) { for (let i = from; i < out.p.length; i++) out.p[i] = EYE[i % 3] + (out.p[i] - EYE[i % 3]) * k; }
   /* Houses far off: a body, a steep roof, timbers and a light or two on the front, which faces `to` (+1 or -1 in z). */
-  function farHouse(x, z, h, w, lit, gabled, to) {
-    const col = C.plaster2.map((v) => v * 0.55), rise = span(1.6, 3.2), f = to || 1, fz = z + f * 2.02;
+  function farHouse(x, z, h, w, lit_, gabled, to) {
+    const col = C.plaster2.map((v) => v * 0.6), rise = span(1.6, 3.2), f = to || 1, fz = z + f * 2.02;
     box(x, h / 2, z, w, h / 2, 2, 0, col, MAT.plaster);
     const front = (a, b, c, d, cc, mat) => (f > 0 ? quad(a, b, c, d, cc, mat) : quad(b, a, d, c, cc, mat));
     if (!gabled && rnd() < 0.5) {
@@ -788,98 +819,267 @@
       for (const k of [-1, 1]) rod([x + k * (w + 0.2), h - 0.1, z + f * 2.25], [x, h + rise + 0.05, z + f * 2.25], 0.11, C.timber, MAT.timber);
       rod([x, h, fz + f * 0.01], [x, h + rise, fz + f * 0.01], 0.08, C.timber, MAT.timber);
     }
-    for (const k of [-1, -0.45, 0.3, 1]) rod([x + k * (w - 0.06), 0, fz], [x + k * (w - 0.06) + span(-0.08, 0.08), h, fz], span(0.06, 0.1), C.timber, MAT.timber);
-    for (const y of [0.5, h * 0.55, h]) rod([x - w, y + span(-0.06, 0.06), fz + f * 0.02], [x + w, y + span(-0.06, 0.06), fz + f * 0.02], 0.1, C.timber, MAT.timber);
+    for (const k of [-1, -0.45, 0.3, 1]) rod([x + k * (w - 0.06), 0, fz], [x + k * (w - 0.06) + span(-0.08, 0.08), h, fz], span(0.07, 0.11), C.timber, MAT.timber);
+    for (const y of [0.5, h * 0.55, h]) rod([x - w, y + span(-0.06, 0.06), fz + f * 0.02], [x + w, y + span(-0.06, 0.06), fz + f * 0.02], 0.11, C.timber, MAT.timber);
     for (const k of [-1, 1]) rod([x + k * w * 0.95, h * 0.56, fz], [x + k * w * 0.35, h * 0.97, fz], 0.06, C.timber, MAT.timber);
     // a plank door, and a few windows: some lit, most shut and dark
     const dx = x + span(-0.5, 0.5) * w;
     front([dx - 0.45, 0, fz + f * 0.05], [dx + 0.45, 0, fz + f * 0.05], [dx + 0.45, 1.9, fz + f * 0.05], [dx - 0.45, 1.9, fz + f * 0.05], C.plank, MAT.plank);
     const spots = [[-0.6, h * 0.72], [0.55, h * 0.74], [-0.05, h * 0.32], [0.62, h * 0.28], [-0.65, h * 0.3]];
-    let left = lit;
+    let left = lit_;
     for (const [k, y] of spots) {
       const wx = x + k * w, on = left > 0 && rnd() < 0.55; if (on) left--;
-      const glow = on ? span(0.3, 0.7) : 0, cc = on ? L.PAL.window.map((v) => v * glow) : [0.008, 0.01, 0.016], zz = fz + f * 0.06;
+      const glow = on ? span(0.4, 0.9) : 0, cc = on ? L.PAL.window.map((v) => v * glow) : [0.008, 0.01, 0.016], zz = fz + f * 0.06;
       front([wx - 0.24, y - 0.28, zz], [wx + 0.24, y - 0.28, zz], [wx + 0.24, y + 0.28, zz], [wx - 0.24, y + 0.28, zz], cc, on ? MAT.dot : MAT.plank);
       for (const e of [-1, 0, 1]) rod([wx + e * 0.25, y - 0.3, zz], [wx + e * 0.25, y + 0.3, zz], 0.025, C.timber, MAT.timber);
       for (const e of [-1, 0.1, 1]) rod([wx - 0.27, y + e * 0.29, zz], [wx + 0.27, y + e * 0.29, zz], 0.025, C.timber, MAT.timber);
+      if (on) fill(wx, y, zz + f * 0.8, L.PAL.window, 1.6, 4);
     }
     if (rnd() < 0.5) { box(x + span(-w, w) * 0.6, h + rise, z, 0.3, 0.9, 0.3, 0, col, MAT.stone); }
+  }
+  /* The first thing already built that the eye sees at pixel (sx, sy): how far off and which way it faces. */
+  function seen(sx, sy) {
+    const o = EYE, e = at(sx, sy, 1), d = sub(e, o), p = out.p;
+    let best = 1e9, normal = null;
+    for (let i = 0; i < p.length; i += 9) {
+      const ax = p[i], ay = p[i + 1], az = p[i + 2], e1x = p[i + 3] - ax, e1y = p[i + 4] - ay, e1z = p[i + 5] - az, e2x = p[i + 6] - ax, e2y = p[i + 7] - ay, e2z = p[i + 8] - az;
+      const qx = d[1] * e2z - d[2] * e2y, qy = d[2] * e2x - d[0] * e2z, qz = d[0] * e2y - d[1] * e2x, det = e1x * qx + e1y * qy + e1z * qz;
+      if (det > -1e-9 && det < 1e-9) continue;
+      const tx = o[0] - ax, ty = o[1] - ay, tz = o[2] - az, u = (tx * qx + ty * qy + tz * qz) / det; if (u < 0 || u > 1) continue;
+      const rx = ty * e1z - tz * e1y, ry = tz * e1x - tx * e1z, rz = tx * e1y - ty * e1x, v = (d[0] * rx + d[1] * ry + d[2] * rz) / det; if (v < 0 || u + v > 1) continue;
+      const t = (e2x * rx + e2y * ry + e2z * rz) / det; if (t > 0.5 && t < best) { best = t; normal = [e1y * e2z - e1z * e2y, e1z * e2x - e1x * e2z, e1x * e2y - e1y * e2x]; }
+    }
+    return normal && { d: best, n: norm(normal) };
+  }
+  /* The small lights that lead the eye down the lane to the church: [pixel x, pixel y, width, height, strength,
+   * 'w' a window or 'l' a lantern]. Each is put on whatever wall stands at that pixel. */
+  const BEACONS = [
+    [872, 432, 15, 40, 1.3, 'w'], [894, 436, 9, 34, 0.9, 'w'], [858, 385, 10, 30, 0.7, 'w'], [884, 355, 7, 22, 0.8, 'w'],
+    [924, 498, 9, 13, 2.2, 'l'], [908, 470, 8, 20, 0.8, 'w'], [948, 478, 11, 26, 1.0, 'w'], [966, 478, 8, 26, 0.6, 'w'],
+    [915, 540, 16, 18, 0.9, 'w'], [952, 535, 9, 14, 1.0, 'w'], [976, 516, 7, 10, 2.0, 'l'], [1000, 532, 8, 12, 1.0, 'w'],
+    [1022, 522, 6, 9, 1.8, 'l'], [1040, 540, 9, 13, 1.1, 'w'], [1060, 512, 6, 14, 0.8, 'w'], [1082, 527, 16, 18, 1.3, 'w'],
+    [1096, 500, 5, 9, 1.8, 'l'], [1112, 505, 6, 11, 1.0, 'w'], [1136, 515, 9, 20, 1.2, 'w'], [1150, 462, 6, 16, 0.8, 'w'],
+    [1166, 430, 7, 18, 0.6, 'w'], [1176, 522, 7, 10, 2.0, 'l'], [1192, 500, 8, 18, 1.0, 'w'], [938, 432, 6, 16, 0.7, 'w'],
+    [1086, 478, 6, 14, 0.6, 'w'], [842, 300, 8, 22, 0.6, 'w'], [1204, 470, 8, 22, 0.7, 'w'],
+  ];
+  function beacons() {
+    // found first, built after: a light must not be put on another light
+    const spots = BEACONS.map((b) => ({ b, hit: seen(b[0], b[1]) }));
+    for (const { b, hit } of spots) {
+      const [sx, sy, wp, hp, k, kind] = b, d = hit ? Math.min(hit.d, 60) : 60;
+      const P = at(sx, sy, d - 0.12), w = (wp / 2 / FOCAL) * d, h = (hp / 2 / FOCAL) * d;
+      let n = hit ? hit.n : [0, 0, 1];
+      if (n[0] * (EYE[0] - P[0]) + n[2] * (EYE[2] - P[2]) < 0) n = [-n[0], -n[1], -n[2]];
+      const flat = Math.hypot(n[0], n[2]) > 0.3 ? norm([n[0], 0, n[2]]) : [0, 0, 1];
+      const t = [flat[2], 0, -flat[0]], wide = w / Math.max(0.45, Math.abs(flat[2] * 0.99 - flat[0] * 0.14));
+      const Q = (a, c, off) => [P[0] + t[0] * a * wide + flat[0] * off, P[1] + c * h, P[2] + t[2] * a * wide + flat[2] * off];
+      if (kind === 'l') {
+        lathe([P[0], P[1] - h, P[2]], [[0.001, 0], [w * 0.8, h * 0.3], [w, h * 1.6], [0.001, h * 2]], 6, L.PAL.lamp.map((v) => v * 3.5 * k), MAT.glow);
+        lathe([P[0], P[1] + h, P[2]], [[w * 1.4, 0], [0.001, h * 0.7]], 4, C.iron, MAT.iron);
+        lamp(P[0], P[1], P[2] + 0.2, L.PAL.lamp, 2.2, 6, 0.1, 1.0);
+      } else {
+        const glow = L.PAL.window.map((v) => v * k * 2.2);
+        quad(Q(-1, -1, 0.05), Q(1, -1, 0.05), Q(1, 1, 0.05), Q(-1, 1, 0.05), glow, MAT.dot, [[0, 0], [0.4, 0], [0.4, 0.6], [0, 0.6]]);
+        const bar = Math.max(0.018, d * 0.0007);
+        for (const e of [-1.08, 0, 1.08]) rod(Q(e, -1.1, 0.08), Q(e, 1.1, 0.08), bar, C.timber, MAT.timber);
+        for (const e of [-1.08, 0.2, 1.08]) rod(Q(-1.15, e, 0.08), Q(1.15, e, 0.08), bar, C.timber, MAT.timber);
+      }
+      fill(P[0] + flat[0] * 0.9, P[1], P[2] + flat[2] * 0.9, L.PAL.window, 1.1 * k, 2.2 + d * 0.05);
+    }
+  }
+
+  // ---- The people ---------------------------------------------------------------------------------
+  /* Shapes are baked (js/street_folk.js). Walkers: [kind, scale, x, z, turn, walking speed, how far to and fro,
+   * looks at the wolf]. Where they stand two seconds in is where the concept picture has them. */
+  const PEOPLE = [
+    // the near group of the picture, coming up the lane
+    [0, 1.06, -1.42, -8.9, 0.05, 0.22, 1.6, 1], [1, 1.0, -0.86, -11.0, -0.1, 0.2, 1.8, 0], [0, 0.95, -0.18, -13.6, 0.12, 0.3, 2.5, 0],
+    [1, 1.03, -2.5, -14.3, 0.4, 0, 0, 1], [4, 0.97, -1.95, -14.8, -1.9, 0, 0, 0],
+    // on the right, by the kerb and under the eaves
+    [0, 1.04, 2.72, -11.4, 0.55, 0, 0, 1], [3, 0.96, 3.0, -9.3, -0.4, 0, 0, 0], [1, 0.98, 3.1, -17.0, 0.7, 0, 0, 0], [2, 1.0, 2.55, -17.6, -2.3, 0, 0, 1],
+    [3, 1.0, 2.6, -20.2, 0.0, 0.4, 3.0, 0],
+    // farther off, going about in the mist
+    [2, 0.98, 0.2, -23.8, Math.PI, 0.3, 3.0, 0], [4, 1.02, -1.6, -26.0, 0.2, 0.35, 3.0, 0], [1, 0.96, 1.6, -27.5, 0.0, 0, 0, 0], [0, 1.0, 2.2, -28.0, -0.8, 0, 0, 0],
+    [3, 1.0, 1.0, -31.0, Math.PI, 0.45, 4.0, 0], [0, 0.97, 3.6, -31.5, 0.1, 0.3, 3.0, 0], [4, 1.0, 1.9, -34.0, 1.3, 0, 0, 0], [1, 1.0, 2.8, -34.4, -1.4, 0, 0, 0],
+    [2, 1.0, 5.0, -38.0, 0.0, 0.3, 3.0, 0], [0, 1.0, 3.4, -41.0, Math.PI, 0.4, 3.0, 0], [3, 0.95, 6.5, -43.0, 0.3, 0.3, 2.0, 0], [1, 1.05, 2.0, -44.0, 0.0, 0.25, 3.0, 0],
+    // by the left wall, close: going the other way
+    [4, 1.0, -2.92, -1.2, Math.PI - 0.25, 0.0, 0, 0],
+  ];
+  /* Drinkers: [kind, x, z, turn, dye]. turn: 0 faces +z, pi/2 faces the window. */
+  const DRINK = [
+    [0, 3.55, -2.92, 0.45, 0], [1, 3.95, -2.55, 1.35, 3], [2, 3.58, -1.6, Math.PI - 0.5, 1], [4, 4.5, -1.45, 2.1, 2],
+    [2, 3.55, -4.72, 0.5, 2], [3, 3.6, -3.78, Math.PI - 0.55, 1], [1, 4.25, -4.9, 0.9, 0], [4, 4.6, -3.8, 1.7, 3],
+    [0, 3.6, -0.15, 0.2, 1], [3, 3.7, 1.0, Math.PI - 0.2, 2],
+  ];
+  const DYES = [[0.030, 0.022, 0.018], [0.075, 0.030, 0.016], [0.040, 0.038, 0.022], [0.016, 0.014, 0.018]];
+  const walkers = []; // where the people are now, for whoever walks into them
+  let clock = -1;
+  const wolfAt = [0, 0, 100];
+  function people() {
+    walkers.length = 0; clock = -1;
+    let s = 97;
+    const r = () => ((s = (s * 48271) % 2147483647) / 2147483647);
+    for (const [kind, scale, x, z, turn, speed, range, looks] of PEOPLE) {
+      const dye = [[0.020, 0.017, 0.019], [0.030, 0.021, 0.015], [0.022, 0.021, 0.018], [0.030, 0.015, 0.012]][Math.floor(r() * 4)], t = 0.75 + 0.5 * r();
+      walkers.push({ kind, scale, x0: x, z0: z, x, z, turn0: turn, turn, speed, range, looks, dye: dye.map((v) => v * t), phase: r() * 6.28, seed: r() * 6.28, ox: 0, oz: 0, walk: 0, look: 0 });
+    }
+    move(0, 0);
+  }
+  /* Everyone to where they are at `time`. Walkers go to and fro along the lane; all step out of each other's way and
+   * out of the wolf's. */
+  function move(dt, time) {
+    if (time < clock) for (const w of walkers) w.ox = w.oz = 0;
+    clock = time;
+    for (const w of walkers) {
+      let z = w.z0, facing = w.turn0, going = 0, dist = 0;
+      if (w.speed) {
+        const u = ((time - 2) * w.speed) / w.range, saw = (2 / Math.PI) * Math.asin(Math.sin(u)), rate = clamp(Math.cos(u) * 4, -1, 1);
+        const ahead = Math.cos(w.turn0) >= 0 ? 1 : -1;
+        z = w.z0 + saw * w.range * ahead; going = Math.abs(rate); facing = w.turn0 + (rate < 0 ? Math.PI * Math.min(1, -rate) : 0);
+        dist = (time - 2) * w.speed;
+      }
+      const x = w.x0 + (w.speed ? center(z) - center(w.z0) : 0);
+      // room for him, and for each other
+      let px = 0, pz = 0;
+      const dx = x + w.ox - wolfAt[0], dz = z + w.oz - wolfAt[2], d = Math.hypot(dx, dz);
+      if (d < 1.35 && d > 1e-3) { px += (dx / d) * (1.35 - d) * 3; pz += (dz / d) * (1.35 - d) * 1.5; }
+      for (const o of walkers) {
+        if (o === w) continue;
+        const ex = w.x - o.x, ez = w.z - o.z, e = Math.hypot(ex, ez);
+        if (e < 0.68 && e > 1e-3) { px += (ex / e) * (0.68 - e) * 2; pz += (ez / e) * (0.68 - e) * 2; }
+      }
+      const back = Math.exp(-0.5 * dt);
+      w.ox = w.ox * (px ? 1 : back) + px * dt; w.oz = w.oz * (pz ? 1 : back) + pz * dt;
+      [w.x, w.z] = wall_far(x + w.ox, z + w.oz);
+      w.turn = facing; w.walk = going; w.gait = w.phase + dist * 4.6;
+      // some turn their heads to him
+      let look = Math.sin(time * 0.31 + w.seed * 3) * 0.3;
+      if (w.looks) {
+        const want = Math.atan2(-(wolfAt[0] - w.x), wolfAt[2] - w.z) - facing;
+        const a = Math.atan2(Math.sin(want), Math.cos(want));
+        if (Math.abs(a) < 2.0) look = clamp(a, -1.0, 1.0);
+      }
+      w.look = dt ? w.look + (look - w.look) * Math.min(1, 2.5 * dt) : look;
+    }
+  }
+  const wall_far = (x, z) => (z > FAR_END && z < 7 ? [wall_(x, z, 0.3)[0], z] : [x, z]);
+  const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+  /* One mesh per shape, drawn once for all who have it: where each is goes into buffers written every picture. */
+  function figureMeshes() {
+    const make = (shape, who, drinker) => {
+      const n = who.length, a = new Float32Array(n * 4), b = new Float32Array(n * 4), c = new Float32Array(n * 3);
+      who.forEach((w, i) => c.set(w.dye, i * 3));
+      const mesh = G.mesh({
+        attribs: [
+          { loc: 0, size: 3, type: gl.SHORT, data: new Int16Array(bytes(shape.p)) }, { loc: 1, size: 3, type: gl.BYTE, normalized: true, data: new Int8Array(bytes(shape.n)) },
+          { loc: 2, size: 2, type: gl.UNSIGNED_BYTE, data: new Uint8Array(bytes(shape.k)) },
+          { loc: 3, size: 4, data: a, divisor: 1, dynamic: true }, { loc: 4, size: 4, data: b, divisor: 1, dynamic: true }, { loc: 5, size: 3, data: c, divisor: 1 },
+        ],
+        index: new Uint16Array(bytes(shape.i)),
+      });
+      return { mesh, who, a, b, neck: shape.neck, drinker };
+    };
+    const sets = [];
+    LOOK.folkData.walkers.forEach((shape, k) => { const who = walkers.filter((w) => w.kind === k); if (who.length) sets.push(make(shape, who, false)); });
+    LOOK.folkData.drinkers.forEach((shape, k) => {
+      const who = DRINK.filter((d) => d[0] === k).map(([, x, z, turn, dye], i) => ({ x, z, turn, scale: 1, dye: DYES[dye], seed: x * 7 + z * 3 + i, gait: 0, walk: 0, look: 0 }));
+      if (who.length) sets.push(make(shape, who, true));
+    });
+    return sets;
+  }
+  function placeFigures(time) {
+    for (const set of folkSets) {
+      set.who.forEach((w, i) => {
+        if (set.drinker) { w.look = 0.45 * Math.sin(time * 0.37 + w.seed) * Math.sin(time * 0.13 + w.seed * 2); w.gait = w.seed; }
+        set.a.set([set.drinker ? turned(w.x, w.z) : w.x, set.drinker ? FLOOR : 0, w.z, w.turn], i * 4);
+        set.b.set([w.scale, set.drinker ? w.seed : w.gait, w.walk, w.look], i * 4);
+      });
+      set.mesh.update(3, set.a); set.mesh.update(4, set.b);
+    }
   }
 
   // ---- Everything, in one go ---------------------------------------------------------------------
   function build() {
-    out = { p: [], n: [], c: [], u: [], x: [], f: [] }; seed = 11; folk.length = 0; crowd.length = 0; lamps.length = 0; drips.length = 0; fumes.length = 0;
+    out = { p: [], n: [], c: [], u: [], x: [] }; seed = 11; lamps.length = 0; fills.length = 0; drips.length = 0; fumes.length = 0;
     // nearest things first, so that what hides others is drawn before what it hides
     tavern();
-    tavernBay();
     mender();
-    house({ side: -1, z0: 2.0, len: 5.4, floors: 1, g: 2.6, jet: 0.3, stone: true, gable: false, set: 0.08, windows: [{ u: 3.9, y: 1.55, hw: 0.45, hh: 0.45, lit: true, kind: 1, light: 1.0, people: false }] });
-    house({ side: -1, z0: 8.0, len: 6.0, stone: true }); house({ side: 1, z0: 7.2, len: 5.6 }); house({ side: -1, z0: 13.4, len: 5.4 }); house({ side: 1, z0: 13.0, len: 5.8 });
-    house({ side: 1, z0: -5.8, len: 3.6, floors: 2, gable: true, set: 0.1, stone: false });
-    let z = -7.6; while (z > -33) { const len = span(3.3, 4.8); house({ side: -1, z0: z, len }); z -= len; }
-    z = -9.4; while (z > -33) { const len = span(3.3, 4.8); house({ side: 1, z0: z, len }); z -= len; }
-    // across the far end, and behind the start
-    const ex = center(-35.5);
-    farHouse(ex - 2.4, -35.5, 3.4, 1.9, 2, true); farHouse(ex + 1.5, -36.2, 3.8, 1.8, 3, true); farHouse(ex + 5.2, -35.2, 3.1, 1.7, 2, true); farHouse(ex - 6.2, -36.5, 3.9, 1.9, 2, true);
-    lamp(ex - 0.5, 2.6, -32.8, L.PAL.window, 1.05, 4.5, 0.08, 0.7);
+    // the left side: tall fronts, jutting out, gable after gable
+    house({ side: -1, z0: 2.4, len: 7.0, floors: 2, g: 2.6, h1: 2.15, h2: 1.9, jet: 0.3, stone: true, gable: false, rise: 2.0, set: 0.02, lean: 0.004, door: { u: 1.2, w: 0.5, h: 2.05 }, windows: [{ u: 3.2, y: 1.55, hw: 0.4, hh: 0.42, lit: true, kind: 1, light: 0.8, people: false }], ups: [[[2.4, 0.38, 0.42, true], [5.35, 0.34, 0.44, true]], [[1.6, 0.34, 0.4, false], [4.3, 0.3, 0.4, true], [6.3, 0.34, 0.4, true]]], dormers: [3.4] });
+    house({ side: -1, z0: 8.4, len: 6.0, stone: true, litUp: 0.4 }); house({ side: -1, z0: 13.8, len: 5.4 });
+    house({ side: -1, z0: -8.8, len: 4.6, floors: 2, g: 2.45, h1: 1.9, h2: 1.65, jet: 0.42, gable: true, rise: 2.5, set: 0.5, over: 0.55, litUp: 0.6 });
+    house({ side: -1, z0: -13.4, len: 4.4, floors: 2, g: 2.6, h1: 2.3, h2: 2.0, jet: 0.45, gable: false, rise: 2.6, set: -0.25, litUp: 0.55, dormers: [1.2, 3.2] });
+    let z = -17.8, i = 0;
+    while (z > -34) { const len = span(3.2, 4.2); house({ side: -1, z0: z, len, floors: 2, h1: span(2.0, 2.5), h2: span(1.8, 2.4), set: i % 2 ? -0.3 : 0.45, over: 0.55, jet: span(0.35, 0.5), gable: i % 2 === 0, rise: span(2.2, 3.0), litUp: 0.55, dormers: i % 2 ? [len * 0.5] : [] }); z -= len; i++; }
+    // the right side beyond the tavern: lower, so that the sky and the church stand over it
+    z = -8.0; i = 0;
+    while (z > -33) { const len = span(3.3, 4.4); house({ side: 1, z0: z, len, floors: 1, g: span(2.3, 2.5), h1: span(1.7, 2.0), gable: i % 3 === 1, rise: span(1.2, 1.7), set: i ? span(0.0, 0.2) : 0.2, litUp: 0.55, stone: i % 2 === 0 }); z -= len; i++; }
+    house({ side: 1, z0: 7.3, len: 5.6 }); house({ side: 1, z0: 13.1, len: 5.8 });
+    // the town closing the far end, and behind the start
+    for (const [sx, d, h, w] of [[870, 41, 4.4, 2.0], [940, 45, 3.6, 1.7], [1000, 47, 3.3, 1.6], [1066, 43, 3.3, 1.7], [1140, 40, 3.2, 1.8], [1225, 44, 4.0, 2.2], [800, 50, 6.2, 2.6], [900, 54, 5.6, 2.2], [1105, 52, 5.0, 2.2]]) { const p = at(sx, HORIZON, d); farHouse(p[0], p[2] - 2, h, w, 3, true); }
     farHouse(-4.4, 16.5, 4.6, 2.3, 2, true, -1); farHouse(0.3, 17.2, 5.4, 2.4, 2, true, -1); farHouse(5.0, 16.3, 4.2, 2.2, 1, true, -1);
     lamp(-1.6, 2.6, 13.6, L.PAL.window, 0.72, 4.5, 0.08, 0.6);
 
-    // the raised walk and kerb on the right, and a lower one on the left
-    for (let zz = 9; zz > -31; zz -= span(0.55, 1.1)) {
-      const zm = zz - 0.4, slope = Math.atan(center(zm - 0.5) - center(zm + 0.5));
-      box(center(zm) + 2.93, 0.045 + span(-0.006, 0.006), zm, 0.32, 0.06, 0.43, slope + span(-0.02, 0.02), C.flag.map((v) => v * span(0.7, 1.25)), MAT.flag);
-      box(center(zm) - 2.95 + span(-0.02, 0.02), 0.02, zm, 0.22, 0.04, 0.42, slope + span(-0.04, 0.04), C.flag.map((v) => v * span(0.6, 1.1)), MAT.flag);
+    // the raised walk on the right behind its kerb, and a low edge on the left
+    for (let zz = 9; zz > -31; zz -= span(0.55, 0.9)) {
+      const zm = zz - 0.36, slope = Math.atan(center(zm - 0.5) + kerb(zm - 0.5) - center(zm + 0.5) - kerb(zm + 0.5));
+      const k = center(zm) + kerb(zm), w = center(zm) + (zm > -5.6 && zm < 1.9 ? turned(RIGHT, zm) : RIGHT) + 0.15;
+      box(k + 0.1, 0.055 + span(-0.008, 0.008), zm, 0.12, 0.075, 0.355, slope + span(-0.02, 0.02), C.flag.map((v) => v * span(1.0, 1.7)), MAT.flag);
+      for (let xx = k + 0.23; xx < w - 0.05;) { const wide = Math.min(w - xx, span(0.28, 0.55)); box(xx + wide / 2, 0.04 + span(-0.008, 0.008), zm, wide / 2 - 0.008, 0.06, 0.36, slope + span(-0.015, 0.015), C.flag.map((v) => v * span(0.6, 1.2)), MAT.flag); xx += wide; }
+      box(center(zm) - 3.28 + span(-0.02, 0.02), 0.02, zm, 0.22, 0.04, 0.38, Math.atan(center(zm - 0.5) - center(zm + 0.5)) + span(-0.04, 0.04), C.flag.map((v) => v * span(0.6, 1.1)), MAT.flag);
     }
 
-    // barrels, crates, sacks and a wheel about the tavern
-    barrel(2.62, 0.25, 1.08, 0.1); barrel(2.68, -0.45, 0.82, 0.1); barrel(2.66, -5.35, 1.1, 0.1); barrel(2.62, -6.0, 1.0, 0.1); barrel(2.72, -5.7, 0.7, 1.0);
-    barrel(2.56, -1.85, 0.98, 0.1); barrel(2.62, -2.55, 0.82, 0.1);
-    wheel([-2.62, 0.6, -2.95], norm([1, 0.24, 0.12]), 0.56);
-    crate(2.66, 0.1, -3.0, 0.42, 0.2); sack(2.62, 0.52, -3.0, 0.7); sack(2.6, 0.1, -3.55, 1.0); sack(2.72, 0.1, -3.92, 0.85);
-    // the mender's side
-    barrel(-2.66, -3.55, 0.9); crate(-2.7, 0, -6.9, 0.5, 0.15); crate(-2.72, 0.5, -6.95, 0.36, -0.3); barrel(-2.62, -7.55, 1.0);
-    for (let i = 0; i < 16; i++) { const a = i % 5, b = Math.floor(i / 5); if (a + b < 5) rod([-2.95, 0.09 + b * 0.14, 0.9 - a * 0.17 - b * 0.08], [-2.5 + span(-0.06, 0.06), 0.09 + b * 0.14, 0.9 - a * 0.17 - b * 0.08], 0.07, C.plank.map((v) => v * span(0.8, 1.6)), MAT.plank); }
-    for (const [bx, bz, k] of [[-2.6, -11.2, 1], [2.55, -12.6, 1.05], [2.6, -13.3, 0.85], [-2.55, -17.5, 1], [2.55, -20, 1]]) barrel(bx + center(bz), bz, k);
-    crate(center(-10.4) + 2.6, 0.1, -10.4, 0.55, 0.4); sack(center(-16) - 2.55, 0, -16, 1.1);
-    // a buttress of old stone and the post by it, close on the left
-    for (let i = 0; i < 6; i++) box(-2.9 + i * 0.012, 0.16 + i * 0.3, -0.9, 0.3 - i * 0.03, 0.15, 0.34 - i * 0.02, span(-0.04, 0.04), C.stone.map((v) => v * span(0.7, 1.2)), MAT.stone);
-    lathe([-2.5, 0, -1.75], [[0.11, 0], [0.09, 0.1], [0.075, 0.72], [0.1, 0.76], [0.06, 0.86], [0.001, 0.88]], 8, C.timber.map((v) => v * 1.6), MAT.timber);
+    // barrels about the tavern's door, as they stand in the picture
+    barrel(2.2, -1.05, 0.93, 0.09); barrel(2.12, -3.55, 1.1, 0.09); barrel(1.9, -4.65, 1.0, 0.09); barrel(2.85, 0.45, 1.0, 0.09); barrel(2.9, -0.15, 0.8, 0.09);
+    // the left side's things
+    wheel([-3.28, 0.6, -3.1], norm([1, 0.2, 0.1]), 0.56);
+    barrel(-3.15, -3.9, 0.95); crate(-3.25, 0, -11.4, 0.5, 0.15); crate(-3.27, 0.5, -11.45, 0.36, -0.3); barrel(-3.1, -12.1, 1.0); sack(-3.1, 0, -9.2, 1.1); sack(-3.2, 0, -8.7, 0.85);
+    for (let k = 0; k < 16; k++) { const a = k % 5, b = Math.floor(k / 5); if (a + b < 5) rod([-3.5, 0.09 + b * 0.14, 1.3 - a * 0.17 - b * 0.08], [-3.05 + span(-0.06, 0.06), 0.09 + b * 0.14, 1.3 - a * 0.17 - b * 0.08], 0.07, C.plank.map((v) => v * span(0.8, 1.6)), MAT.plank); }
+    for (const [bx, bz, k] of [[2.9, -12.6, 1.05], [2.95, -13.3, 0.85], [-3.05, -17.5, 1], [2.9, -20.5, 1]]) barrel(bx + center(bz), bz, k);
+    crate(center(-10.4) + 3.0, 0.1, -10.4, 0.55, 0.4); sack(center(-16) - 3.05, 0, -16, 1.1);
 
-    lantern(-2.3, 2.3, -2.3, -1, 0.68, 3.6);
-    lantern(center(-8.6) + 2.2, 2.55, -8.6, 1, 0.7, 4.0);
-    lantern(center(-15) - 2.2, 2.5, -15, -1, 0.7, 4.6);
-    lantern(-2.32, 2.45, -7.7, -1, 0.66, 3.4);
-    lantern(center(-11.8) + 2.2, 2.5, -11.8, 1, 0.7, 3.4);
-    lantern(center(-23) + 2.15, 2.6, -23, 1, 0.75, 4.2);
-    lantern(center(-30) - 2.0, 2.6, -30, -1, 0.8, 4.0);
-    lantern(2.1, 2.5, 6.4, 1, 0.8, 2.4);
+    lantern(-3.08, 2.22, -2.05, -1, 0.42, 3.8);
+    lantern(center(-8.6) - 2.9, 2.5, -8.6, -1, 0.6, 3.4);
+    lantern(center(-13.2) - 2.85, 2.6, -13.2, -1, 0.65, 3.6);
+    lantern(center(-17) + 2.55, 2.45, -17, 1, 0.65, 3.6);
+    lantern(center(-23) - 2.8, 2.6, -23, -1, 0.75, 4.2);
+    lantern(center(-28) + 2.5, 2.6, -28, 1, 0.75, 4.2);
+    lantern(2.1, 2.5, 6.4, 1, 1.0, 2.4);
     lamp(2.25, 1.25, 2.3, L.PAL.window, 1.5, 6, 0.06, 0.0); // a low window behind the viewer: the light along his flank
-    hangingSign(2.1, 2.62, -6.55, 1, 0.82);
-    hangingSign(center(-19) + 2.2, 2.7, -19, 1, 0.75);
-    banner(-2.32, 3.5, -9.2, C.red);
-    banner(center(-18) - 2.3, 3.7, -18, [0.045, 0.029, 0.009]);
-    carriage(center(-27.5) + 0.7, -27.5, -0.28);
-    owner = [center(-25.5) + 0.4, -25.5, 1]; // the lantern that one holds
-    lathe([center(-25.5) + 0.07, 0.82, -25.4], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 5), MAT.glow);
-    owner = NOBODY;
-    lamp(center(-25.5) + 0.02, 0.85, -25.2, L.PAL.lamp, 0.9, 4, 0.14, 0.5);
-    // by the walls, out of his way: the middle of the lane is his and the camera's
-    person(center(-12.2) - 1.95, -12.2, 0.96, 1.2); person(center(-17) + 2.0, -17, 1.0, -1.0); person(center(-17.8) + 2.15, -17.8, 0.9, 0.2);
-    person(center(-22.5) - 1.95, -22.5, 1.0, 0.3); person(center(-23.2) - 1.55, -23.2, 0.92, -0.4); person(center(-25.5) + 0.4, -25.5, 1.02, -0.2);
-    // going home in the wet
-    person(center(-24.5) - 0.9, -24.5, 1.0, 0.2); person(center(-26) - 1.35, -26, 0.93, -0.2); person(center(-29) + 0.9, -29, 0.97, 0.3);
-    person(-1.72, -9.3, 1.02, 0.15); held(-1.72, -9.3, 1); person(-2.0, -10.2, 0.92, -0.3); person(1.85, -12.2, 1.0, 0.4);
-    person(center(-19) - 1.6, -19, 0.98, 0.1); person(center(-20.2) + 1.65, -20.2, 0.9, -0.2); held(center(-20.2) + 1.65, -20.2, -1); person(1.9, -8.6, 0.97, -0.7);
-    person(center(-15.8) - 1.9, -15.8, 1.0, 0.5); person(center(-30.5) - 1.3, -30.5, 1.0, 0); person(center(-32) + 0.2, -32, 0.95, 0.6);
+    carriage(center(-27.5) + 2.0, -27.5, -0.32);
     // straw and grit along the walls
-    for (let i = 0; i < 700; i++) { const zz = span(-22, 6), s = rnd() < 0.5 ? -1 : 1, x = center(zz) + s * span(1.9, 2.55), a = span(0, 6.28), l = span(0.03, 0.09); rod([x, 0.006, zz], [x + Math.cos(a) * l, 0.009, zz + Math.sin(a) * l], 0.0025, [0.16, 0.11, 0.045], MAT.cloth); }
+    for (let k = 0; k < 700; k++) { const zz = span(-22, 6), s = rnd() < 0.5 ? -1 : 1, x = center(zz) + (s > 0 ? span(1.5, 1.9) : -span(2.4, 3.3)), a = span(0, 6.28), l = span(0.03, 0.09); rod([x, 0.006, zz], [x + Math.cos(a) * l, 0.009, zz + Math.sin(a) * l], 0.0025, [0.16, 0.11, 0.045], MAT.cloth); }
 
-    church();
-    for (let i = 0; i < 46; i++) { const x = span(-42, 44), zz = -span(44, 76); if (Math.abs(x + 1) < 6 && zz < -55) continue; farHouse(x, zz, span(3, 7.5), span(1.8, 3.4), rnd() < 0.55 ? 1 : 0); }
-    for (let i = 0; i < 12; i++) { const x = span(-50, 50), zz = -span(84, 110), h = span(12, 24); if (Math.abs(x) < 14) continue; box(x, h / 2, zz, 1.2, h / 2, 1.2, 0, C.stone, MAT.stone); spire(x, h, zz, 1.5, span(4, 9), C.slate); }
-    const a = (k) => new Float32Array(out[k]), d = { p: a('p'), n: a('n'), c: a('c'), u: a('u'), x: a('x'), f: a('f') };
+    { const from = out.p.length; church(); nearer(from, 0.7); }
+    for (let k = 0; k < 46; k++) { const x = span(-42, 46), zz = -span(46, 80); if (Math.abs(x - 2) < 11) continue; farHouse(x, zz, span(3, 7.5), span(1.8, 3.4), rnd() < 0.7 ? 2 : 0); }
+    for (let k = 0; k < 12; k++) { const x = span(-50, 50), zz = -span(84, 110), h = span(12, 24); if (Math.abs(x) < 16) continue; box(x, h / 2, zz, 1.2, h / 2, 1.2, 0, C.stone, MAT.stone); spire(x, h, zz, 1.5, span(4, 9), C.slate); }
+
+    // the glow that lies over the far end of the lane and up its walls
+    const MIST = [0.55, 0.50, 0.55]; // the pale light that hangs in the wet air down the lane
+    for (let zz = -10; zz > -50; zz -= 5.5) { fill(center(zz) - 0.4, 3.6, zz, MIST, 1.3, 7.5); fill(center(zz) + 0.8, 1.6, zz - 2.7, L.PAL.window, 0.9, 5.5); }
+    // and the street's own light on the near fronts
+    for (const [x, y, zz, k, R] of [[-1.3, 2.6, -1.0, 0.9, 4.5], [-1.4, 4.6, -4.2, 0.5, 4.0], [-1.6, 2.4, -10.0, 0.8, 4.5], [1.2, 3.6, -3.0, 0.4, 3.2]]) fill(x, y, zz, L.PAL.window, k, R);
+    for (const [x, y, zz, k, R] of [[-0.6, 4.6, -2.6, 0.8, 5.5], [-0.4, 5.2, -9.0, 1.0, 6.5], [0.0, 5.5, -17.0, 1.1, 7.0]]) fill(x, y, zz, MIST, k, R);
+
+    beacons();
+    const a = (k) => new Float32Array(out[k]), d = { p: a('p'), n: a('n'), c: a('c'), u: a('u'), x: a('x'), g: glows() };
     out = null; return d;
+  }
+  /* What the painted lights give each point of the walls. */
+  function glows() {
+    const P = out.p, N = out.n, g = new Float32Array(P.length);
+    for (const [x, y, z, r, gg, b, R] of fills) {
+      const R2 = R * R;
+      for (let i = 0; i < P.length; i += 3) {
+        const dx = x - P[i]; if (dx > R || dx < -R) continue;
+        const dz = z - P[i + 2]; if (dz > R || dz < -R) continue;
+        const dy = y - P[i + 1], r2 = dx * dx + dy * dy + dz * dz; if (r2 >= R2) continue;
+        const q = r2 / R2, w = (1 - q * q) * (1 - q * q), face = Math.abs(dx * N[i] + dy * N[i + 1] + dz * N[i + 2]) / Math.sqrt(r2 + 1e-6);
+        const k = (w * (0.3 + 0.7 * face)) / (r2 * 0.35 + 1);
+        g[i] += r * k; g[i + 1] += gg * k; g[i + 2] += b * k;
+      }
+    }
+    return g;
   }
   /* The ground: a ribbon under the whole lane, following the bend. */
   function floor_() {
@@ -893,28 +1093,21 @@
 
   // ---- Shaders -----------------------------------------------------------------------------------
   const VS = () => `${L.FRAME}
-    layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU; layout(location=4) in vec4 aX; layout(location=5) in vec3 aF;
-    uniform vec3 uHide; // where the wolf is: whoever stands between him and the eye is faded out
-    out vec3 vP; out vec3 vN; out vec4 vC; out vec2 vU; out vec4 vX; out float vGone;
+    layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU; layout(location=4) in vec4 aX; layout(location=5) in vec3 aG;
+    out vec3 vP; out vec3 vN; out vec4 vC; out vec2 vU; out vec4 vX; out vec3 vG;
     void main() {
       vec3 p = aP; int m = int(aC.a + .5);
       // things that hang or stand and move: x the height they hang from, y how far, z their own time
-      if ((m == 9 || m == 10 || m == 1 || m == 7 || m == 14) && aX.y > 0.) {
-        float k = max(0., aX.x - p.y); if (m == 14) k = p.y * .8;
+      if ((m == 9 || m == 10 || m == 1 || m == 7) && aX.y > 0.) {
+        float k = max(0., aX.x - p.y);
         float w = sin(uCam.w * 1.3 + aX.z) + .45 * sin(uCam.w * 3.1 + aX.z * 2. + p.x * 4.);
-        if (m == 14) p.x += w * aX.y * k; else p.z += w * aX.y * k;
+        p.z += w * aX.y * k;
       }
-      vGone = 0.;
-      if (aF.z > .5) {
-        vec2 a = uCam.xz, b = uHide.xz, ab = b - a, q = aF.xy - a;
-        float t = clamp(dot(q, ab) / max(dot(ab, ab), 1e-3), 0., 1.), off = length(q - ab * t);
-        vGone = max(smoothstep(2.1, 1.6, length(q)), smoothstep(1.25, .85, off) * smoothstep(.97, .85, t));
-      }
-      vP = p; vN = aN; vC = aC; vU = aU; vX = aX; gl_Position = uViewProj * vec4(p, 1.);
+      vP = p; vN = aN; vC = aC; vU = aU; vX = aX; vG = aG; gl_Position = uViewProj * vec4(p, 1.);
     }`;
   const FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE}
     uniform sampler2D uPlaster, uWood, uStone;
-    in vec3 vP; in vec3 vN; in vec4 vC; in vec2 vU; in vec4 vX; in float vGone; out vec4 o;
+    in vec3 vP; in vec3 vN; in vec4 vC; in vec2 vU; in vec4 vX; in vec3 vG; out vec4 o;
 
     /* A baked surface: rg the lean of it, b how sunk (0 deep), a a tone. Leans N by the screen's own measure of uv. */
     vec3 bump(vec3 N, vec4 t, float k) {
@@ -1016,10 +1209,12 @@
 
     void main() {
       clipMirror(vP);
-      if (vGone > 0. && vGone > hash12(gl_FragCoord.xy)) discard;
       int m = int(vC.a + .5); vec3 V = normalize(uCam.xyz - vP);
       vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; // thin things are seen from either side
       if (m == 6) { float f = .92 + .08 * sin(uCam.w * 13. + vP.x * 7.) * sin(uCam.w * 7.7 + vP.z * 3.); o = vec4(vC.rgb * f, 1.); return; }
+      if (m == 16) { // the tavern's room: its light is painted in; grain, and a flicker
+        float g = .72 + .56 * texture(uNoise, vec2(vP.x + vP.z, vP.y) * .9).r, f = .94 + .06 * sin(uCam.w * 11. + vP.z * 2.) * sin(uCam.w * 6.3 + vP.y * 3.);
+        o = vec4(vC.rgb * g * f, 1.); if (uMoonDir.w > .5) o.rgb = haze(o.rgb, vP); return; }
       if (m == 13) { // a far window: warm, with glazing bars
         float bars = mix(1., .25, step(.8, fract(vU.x * 5.))) * mix(1., .25, step(.82, fract(vU.y * 3.3)));
         o = vec4(vC.rgb * (.6 + .8 * texture(uNoise, vP.xy * .6).g) * bars, 1.); if (uMoonDir.w > .5) o.rgb = haze(o.rgb, vP); return; }
@@ -1091,7 +1286,6 @@
         if (m == 3) s.albedo *= .7;
       } else if (m == 7) { float n = texture(uNoise, vec2(vP.x + vP.z, vP.y) * 2.3).g; s.albedo *= .6 + n; s.albedo = mix(s.albedo, vec3(.05, .018, .006), smoothstep(.55, .75, n) * .6); s.rough = .32; s.f0 = .22; }
       else if (m == 9) { float weave = .85 + .3 * texture(uNoise, vU * 3.7).a; s.albedo *= weave * (.55 + .9 * texture(uNoise, vU * .9).r); s.rough = .8; }
-      else if (m == 14) { s.albedo *= .55 + .9 * texture(uNoise, vec2(vP.x * 2., vP.y * 1.3)).r; s.rough = .9; s.f0 = .008; s.rim = .035; }
       else if (m == 10) { // the painted sign: a red hound in a ring on old ochre
         vec2 p = vU - vec2(0., -.01); float r = length(p);
         float ring = smoothstep(.022, .012, abs(r - .215));
@@ -1109,8 +1303,73 @@
       s.ao *= .5 + .5 * smoothstep(0., 1.3, vP.y);
       s.f0 *= smoothstep(.02, .3, dot(s.N, V)); if (dot(s.N, V) < .2) s.rough = max(s.rough, .5);
       vec3 c = shade(s);
+      c += s.albedo * vG * (uMoonDir.w > .5 ? 1. : mix(.6, 1.4, clamp(dot(s.N, normalize(N + vec3(0., .35, 0.))), 0., 1.)));
       // the edge of things catches the cold sky
-      float e = m == 14 ? 0. : pow(1. - max(dot(s.N, V), 0.), 4.); c += skyBase(reflect(-V, s.N)) * e * wet * .10 * s.ao; // not on people: it made them glow round the edge
+      float e = pow(1. - max(dot(s.N, V), 0.), 4.); c += skyBase(reflect(-V, s.N)) * e * wet * .10 * s.ao;
+      o = vec4(c, 1.);
+    }`;
+
+  /* People: one shape drawn for each who has it. walk below 0 does not occur; drinkers have their own fragments. */
+  const FIG_VS = () => `${L.FRAME}
+    layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aK;
+    layout(location=3) in vec4 aA; // x, floor, z, turn
+    layout(location=4) in vec4 aB; // scale, gait or own time, how much walking, head turned
+    layout(location=5) in vec3 aDye;
+    uniform float uNeck, uDrinker; uniform vec3 uHide; // where the wolf is: whoever stands between him and the eye is faded out
+    out vec3 vP; out vec3 vN; out vec3 vC; out float vAo; out float vGone; flat out int vPart;
+    void main() {
+      vec3 p = aP * .001, n = aN; int part = int(aK.x + .5);
+      float side = p.x < 0. ? 3.14159 : 0., t = uCam.w;
+      // legs swing from the hip, the forward foot lifting
+      if (part == 1 && p.y < .88) { float a = sin(aB.y + side) * .38 * aB.z, r = .88 - p.y; p.z += sin(a) * r; p.y += (1. - cos(a)) * r + max(0., cos(aB.y + side)) * .07 * aB.z * clamp(r, 0., 1.); }
+      // the cloak sways after them, and everyone breathes and shifts
+      float low = clamp((1.1 - p.y) / .8, 0., 1.);
+      if (uDrinker < .5) {
+        if (part != 1) p.z += sin(aB.y * 2. + p.x * 7.) * .02 * low * aB.z + sin(t * 1.1 + aB.y + p.x * 5.) * .006 * low;
+        p.y += abs(cos(aB.y)) * .03 * aB.z * step(.2, p.y);
+        p.x += sin(t * .7 + aB.y) * .012 * p.y * (1. - aB.z);
+      } else {
+        float up = clamp((p.y - .62) / .6, 0., 1.);
+        p.z += sin(t * .63 + aB.y) * .035 * up * up; p.x += sin(t * .47 + aB.y * 2.) * .025 * up * up; p.y += sin(t * 1.9 + aB.y) * .004 * up;
+      }
+      // the head turns on the neck
+      float w = smoothstep(uNeck - .03, uNeck + .08, p.y), c = cos(aB.w * w), s = sin(aB.w * w);
+      p.x -= 0.; vec2 q = vec2(p.x, p.z); q = vec2(q.x * c - q.y * s, q.x * s + q.y * c); p.xz = mix(p.xz, q, step(.001, w)); n.xz = vec2(n.x * c - n.z * s, n.x * s + n.z * c);
+      float cs = cos(aA.w), sn = sin(aA.w);
+      p *= aB.x;
+      vP = vec3(aA.x + p.x * cs - p.z * sn, aA.y + p.y, aA.z + p.x * sn + p.z * cs);
+      vN = vec3(n.x * cs - n.z * sn, n.y, n.x * sn + n.z * cs);
+      vC = part == 1 ? vec3(.012, .008, .006) : part == 2 ? vec3(.32, .16, .095) : part == 3 ? vec3(.001) : part == 4 ? aDye * 1.35 + .004
+         : part == 5 ? vec3(.028, .015, .008) : part == 6 ? vec3(.050, .026, .012) : part == 7 ? vec3(.16, .14, .12) : aDye;
+      vAo = aK.y / 255.; vPart = part; vGone = 0.;
+      if (uDrinker < .5) {
+        vec2 a = uCam.xz, ab = uHide.xz - a, to = aA.xz - a;
+        float u = clamp(dot(to, ab) / max(dot(ab, ab), 1e-3), 0., 1.), off = length(to - ab * u);
+        vGone = max(smoothstep(2.1, 1.6, length(to)), smoothstep(1.25, .85, off) * smoothstep(.97, .85, u));
+      }
+      gl_Position = uViewProj * vec4(vP, 1.);
+    }`;
+  const FIG_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE}
+    uniform float uDrinker; in vec3 vP; in vec3 vN; in vec3 vC; in float vAo; in float vGone; flat in int vPart; out vec4 o;
+    void main() {
+      clipMirror(vP);
+      if (vGone > 0. && vGone > hash12(gl_FragCoord.xy)) discard;
+      vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = normalize(N - 2. * dot(N, V) * V);
+      float weave = texture(uNoise, vec2(vP.x + vP.z, vP.y) * 1.9).r;
+      vec3 albedo = vC * (vPart == 2 ? .9 + .2 * weave : .55 + .9 * weave);
+      if (uDrinker > .5) { // by candle, lamp and hearth: the same lights that are painted on the room
+        vec3 c = albedo * vec3(${ROOM_AMB.join(', ')}) * vAo * .7;
+        float flick = .93 + .07 * sin(uCam.w * 11.) * sin(uCam.w * 6.3);
+        float e = pow(1. - max(dot(N, V), 0.), 2.6);
+        ${ROOM.map((l) => `{ vec3 t = vec3(${turned(l[0], l[2]).toFixed(2)}, ${l[1].toFixed(2)}, ${l[2].toFixed(2)}) - vP; float r2 = dot(t, t); vec3 Ld = t * inversesqrt(r2 + 1e-4), E = vec3(${l[3].toFixed(2)}, ${l[4].toFixed(2)}, ${l[5].toFixed(2)}) / (.3 + r2 * 1.5) * flick;
+          c += albedo * E * clamp(dot(N, Ld) * .9 + .1, 0., 1.) * (.3 + .7 * vAo) * (vPart == 2 ? 1. : .8);
+          c += E * e * clamp(dot(N, Ld) * .7 + .45, 0., 1.) * clamp(-dot(V, Ld) + .55, 0., 1.) * (.02 + albedo * .5) * vAo; }`).join('\n        ')}
+        o = vec4(c, 1.); if (uMoonDir.w > .5) o.rgb = haze(o.rgb, vP); return;
+      }
+      Surf s; s.P = vP; s.N = N; s.albedo = albedo; s.rough = vPart == 7 ? .35 : .72; s.f0 = vPart == 2 ? .025 : .012; s.ao = vAo * (.5 + .5 * smoothstep(0., 1.3, vP.y)); s.rim = .09;
+      vec3 c = shade(s);
+      // a warm edge from the windows along the lane, on the side of each that is turned to them
+      c += vec3(.050, .022, .008) * pow(1. - max(dot(N, V), 0.), 2.5) * (.4 + .6 * abs(N.x)) * vAo;
       o = vec4(c, 1.);
     }`;
 
@@ -1274,7 +1533,7 @@
     float fbm(vec2 p) { float a = .55, s = 0.; for (int i = 0; i < 4; i++) { vec4 t = texture(uNoise, p); s += a * (i == 0 ? t.r : i == 1 ? t.g : i == 2 ? t.b : t.a); p = p * 2.13 + .17; a *= .5; } return s / 1.03; }
     void main() {
       vec4 q = uInvViewProj * vec4(vUV * 2. - 1., .5, 1.); vec3 d = normalize(q.xyz / q.w - uCam.xyz);
-      vec3 c = skyBase(d), m = uMoonDir.xyz;
+      vec3 m = normalize(vec3(.142, .4395, -1.030)), c = skyBase(d) * vec3(.62, .66, .74); // where the disc is seen: clear of the church, to its upper right
       float a = max(dot(d, m), 0.);
       vec2 p = d.xz / (max(d.y, 0.) + .2); p.y *= 1.5;
       vec2 wind = uCam.w * vec2(.0021, .0006);
@@ -1284,7 +1543,7 @@
       float cover = smoothstep(.44, .70, n + (torn - .5) * .65) * smoothstep(-.02, .14, d.y);
       float thick = smoothstep(.50, .78, n + (torn - .5) * .3);
       // the moon
-      vec3 rx = normalize(cross(m, vec3(0., 1., 0.))), ry = cross(rx, m); vec2 md = vec2(dot(d - m, rx), dot(d - m, ry)) / .044; float r = length(md);
+      vec3 rx = normalize(cross(m, vec3(0., 1., 0.))), ry = cross(rx, m); vec2 md = vec2(dot(d - m, rx), dot(d - m, ry)) / .047; float r = length(md);
       float aa = max(fwidth(r), .01), disc = (1. - smoothstep(1. - aa, 1. + aa, r)) * step(0., dot(d, m));
       // the seas: the old face in the moon, each with a ragged shore
       vec2 mw = md + (vec2(texture(uNoise, md * .31).r, texture(uNoise, md * .31 + .5).g) - .5) * .50 + (vec2(texture(uNoise, md * 1.1).b, texture(uNoise, md * 1.1 + .5).a) - .5) * .22;
@@ -1387,14 +1646,15 @@
   const FUME_FS = `uniform sampler2D uNoise; in float vA; in vec2 vK; in vec3 vC; in float vS; out vec4 o;
     void main() { float r = length(vK * 2. - 1.), n = texture(uNoise, vK * .33 + vS * .137).r + texture(uNoise, vK * .9 - vS * .21).g * .5; float a = vA * smoothstep(1., .15, r) * smoothstep(.45, 1.0, n); o = vec4(vC * a, a); }`;
 
-  let gl = null, G = null, mesh = null, folkMesh = null, floorMesh = null, dripMesh = null, fumeMesh = null, tex = null, prog = null;
+  let gl = null, G = null, mesh = null, folkSets = [], floorMesh = null, dripMesh = null, fumeMesh = null, tex = null, prog = null;
   const PUFFS = 14;
 
   function init(ctx) {
     G = ctx.G; gl = ctx.gl;
+    people();
     const d = build();
-    mesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: d.p }, { loc: 1, size: 3, data: d.n }, { loc: 2, size: 4, data: d.c }, { loc: 3, size: 2, data: d.u }, { loc: 4, size: 4, data: d.x }, { loc: 5, size: 3, data: d.f }] });
-    folkMesh = figures();
+    mesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: d.p }, { loc: 1, size: 3, data: d.n }, { loc: 2, size: 4, data: d.c }, { loc: 3, size: 2, data: d.u }, { loc: 4, size: 4, data: d.x }, { loc: 5, size: 3, data: d.g }] });
+    folkSets = figureMeshes();
     floorMesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: floor_() }] });
     dripMesh = G.mesh({ attribs: [{ loc: 1, size: 1, data: new Float32Array(4) }, { loc: 0, size: 4, data: new Float32Array(drips), divisor: 1 }] }); // four corners, one drop each
     // smoke at the chimneys, and mist lying in the far part of the lane
@@ -1403,7 +1663,7 @@
     const v = []; for (let i = 0; i < src.length; i += 4) for (let k = 0; k < PUFFS * 6; k++) v.push(src[i], src[i + 1], src[i + 2], src[i + 3]);
     fumeMesh = G.mesh({ attribs: [{ loc: 0, size: 4, data: new Float32Array(v) }] });
     prog = {
-      lit: G.program('street', VS(), FS()), depth: G.program('street depth', VS(), L.DEPTH_FS), ground: G.program('street ground', GROUND_VS(), GROUND_FS()),
+      lit: G.program('street', VS(), FS()), depth: G.program('street depth', VS(), L.DEPTH_FS), folk: G.program('people', FIG_VS(), FIG_FS()), folkDepth: G.program('people depth', FIG_VS(), L.DEPTH_FS), ground: G.program('street ground', GROUND_VS(), GROUND_FS()),
       sky: G.program('sky', SKY_VS, SKY_FS()), rain: G.program('rain', RAIN_VS(), RAIN_FS), drip: G.program('drips', DRIP_VS(), RAIN_FS),
       splash: G.program('splashes', SPLASH_VS(), SPLASH_FS), fume: G.program('smoke', FUME_VS(), FUME_FS),
     };
@@ -1415,12 +1675,22 @@
   /* pass: 'shadow', 'mirror' or 'scene'. */
   function draw(pass, frame) {
     const p = pass === 'shadow' ? prog.depth : prog.lit; p.use();
-    if (p.u.uHide) gl.uniform3fv(p.u.uHide, frame.focus);
+    wolfAt[0] = frame.focus[0]; wolfAt[2] = frame.focus[2];
+    if (pass === 'shadow') placeFigures(frame.time); // once a picture, before the first pass
     if (pass !== 'shadow') {
       G.bind(3, tex.plaster); G.bind(4, tex.wood); G.bind(5, tex.stone);
       gl.uniform1i(p.u.uPlaster, 3); gl.uniform1i(p.u.uWood, 4); gl.uniform1i(p.u.uStone, 5);
     }
-    gl.disable(gl.CULL_FACE); mesh.draw(); folkMesh.draw(); gl.enable(gl.CULL_FACE);
+    gl.disable(gl.CULL_FACE); mesh.draw();
+    const f = pass === 'shadow' ? prog.folkDepth : prog.folk; f.use();
+    if (f.u.uHide) gl.uniform3fv(f.u.uHide, frame.focus);
+    for (const set of folkSets) {
+      if (set.drinker && pass === 'shadow') continue; // the moon does not reach them
+      if (f.u.uNeck) gl.uniform1f(f.u.uNeck, set.neck);
+      if (f.u.uDrinker) gl.uniform1f(f.u.uDrinker, set.drinker ? 1 : 0);
+      set.mesh.draw(set.who.length);
+    }
+    gl.enable(gl.CULL_FACE);
     if (pass === 'scene') { // last, so that only the stones which show are shaded
       const g = prog.ground; g.use(); G.bind(6, tex.cobble); gl.uniform1i(g.u.uCobble, 6); gl.uniform1i(g.u.uReflect, 1);
       gl.disable(gl.CULL_FACE); floorMesh.draw(); gl.enable(gl.CULL_FACE);
@@ -1438,7 +1708,7 @@
   LOOK.street = {
     lamps, center, halfWidth, ground, collide, wall: wall_, farEnd: FAR_END,
     start: { x: -0.35, z: 0, heading: 0.42 },
-    door: { x: -2.6, z: -5.2, facing: Math.PI / 2 }, carriage: { x: center(-27.5) + 0.7, z: -27.5 },
-    init, draw, drawSky, drawRain, update() {},
+    door: { x: -3.2, z: -6.4, facing: Math.PI / 2 }, carriage: { x: center(-27.5) + 2.0, z: -27.5 },
+    init, draw, drawSky, drawRain, update: move,
   };
 })(window);
