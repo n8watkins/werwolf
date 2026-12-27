@@ -9,7 +9,7 @@
   function newGame(seed, opt) {
     const o = opt || {}, W = geo.world, S = W.spots.start, s = {
       v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length }, over: null, fx: [], noises: [], routes: 0,
-      score: { points: 0, chain: 0, chainT: 0, best: 0, counts: {}, lost: 0 }, people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
+      dead: [], saw: [], /* who died tonight, and who has seen the wolf */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
       player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: C.hunger.start, growth: 0, might: 0, rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
@@ -32,6 +32,10 @@
   const noise = (s, x, y, r, kind, by) => { s.noises.push({ x, y, r, kind, by, t: 0.1 }); };
   /* Somebody says something over their head. */
   const say = (s, who, text, t) => { s.said = s.said.filter((q) => q.id !== who.id); s.said.push({ id: who.id, text, t: t || 2.2 }); };
+  /* Who that is, for the morning: his name if he has one, and what he is. */
+  const TRADE = { porter: 'a porter', carter: 'a carter', smith: 'a smith', monk: 'a monk', beggar: 'a beggar', drunk: 'a drunk', baker: 'a baker', fishwife: 'a fishwife', merchant: 'a merchant', wife: 'a goodwife', burner: 'a charcoal burner', poacher: 'a poacher' };
+  const WATCH = { bill: 'a man of the watch', bow: 'a crossbowman of the watch', captain: 'a captain of the watch', lantern: 'a lantern bearer of the watch' };
+  function who(o) { if (o.group === 'boss') { const [name, what] = o.name.split(', '); return { id: o.id, name, what: what || '' }; } return { id: o.id, name: o.name || '', what: o.group === 'guard' ? WATCH[o.kind] : o.job === 'watch' ? 'a night watchman' : TRADE[o.kind] || 'one of the townspeople' }; }
   /* Can `o` see the player? 0 no, up to 1 plainly. */
   function sight(s, o, range, half) {
     const p = s.player, dx = p.x - o.x, dy = p.y - o.y, d = hypot(dx, dy, (p.z - o.z) * 0.7); if (d > range || p.hidden) return 0; const near = d < 70, off = abs(wrap(atan2(dy, dx) - o.heading)); if (!near && off > half) return 0;
@@ -57,5 +61,5 @@
   /* How often somebody this far away is moved: [move now?, seconds to move by]. */
   function pace(s, o, i) { const d = max(abs(o.x - s.player.x), abs(o.y - s.player.y)), n = d < 1500 ? 1 : d < 3200 ? 4 : 12; return (s.frame + i) % n === 0 ? n * DT : 0; }
 
-  WW.sim = { DT, VERSION, newGame, step, emit, noise, say, sight, walk, go, settle, pace };
+  WW.sim = { DT, VERSION, newGame, step, emit, noise, say, who, sight, walk, go, settle, pace };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

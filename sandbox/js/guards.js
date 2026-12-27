@@ -61,7 +61,14 @@
   WW.trouble = (s, n) => { const w = watch(s); w.trouble = min(100, w.trouble + n); };
 
   // ---- Who they are and where they stand ----------------------------------------
-  function recruit(s, kind, x, y, a) { const B = KIND[kind], hp = K.hp * B.hp; return { id: s.next++, group: 'guard', kind, look: (WW.rnd(s) * 1e6) | 0, r: 11, tall: 70, heading: a, hp, max: hp, mode: 'patrol', t: 0, speed: 0, aware: 0, wind: 0, rest: 0, open: 0, wear: 0, block: 0, act: '', reel: 0, reelOf: 0, rise: 0, last: null, to: 0, x, y, z: 0, px: x, py: y, pz: 0, d: 9e3 }; }
+  /* Every man of the watch has a name, and no name is there twice in one night. Which one it is comes from his number and not from the dice. */
+  const FIRST = ['John', 'William', 'Richard', 'Robert', 'Walter', 'Hugh', 'Ralph', 'Adam', 'Henry', 'Thomas', 'Roger', 'Geoffrey', 'Simon', 'Stephen', 'Gilbert', 'Nicholas', 'Peter', 'Philip', 'Edmund', 'Alan', 'Martin', 'Osbert', 'Laurence'],
+    LAST = ['Marsh', 'Hale', 'Frost', 'Reed', 'Hurst', 'Cole', 'Ashby', 'Wells', 'Thorne', 'Barrow', 'Lund', 'Kemp', 'Stroud', 'Holt', 'Ware', 'Dunn', 'Payne', 'Crane', 'Wick', 'Shore', 'Attwood', 'Blount', 'Harding', 'Osgood', 'Pell', 'Rudd', 'Tolley', 'Warin', 'Yarrow'];
+  WW.christen = function (s, id) {
+    const had = new Set(); for (const l of [s.people, s.guards, s.night.off || [], s.dead, s.saw]) for (const o of l) if (o.name) had.add(o.name);
+    for (let i = (id * 131 + s.seed * 17) % (FIRST.length * LAST.length); ; i = (i + 1) % (FIRST.length * LAST.length)) { const n = FIRST[i % FIRST.length] + ' ' + LAST[i % LAST.length]; if (!had.has(n)) return n; }
+  };
+  function recruit(s, kind, x, y, a) { const B = KIND[kind], hp = K.hp * B.hp, id = s.next++; return { id, name: WW.christen(s, id), group: 'guard', kind, look: (WW.rnd(s) * 1e6) | 0, r: 11, tall: 70, heading: a, hp, max: hp, mode: 'patrol', t: 0, speed: 0, aware: 0, wind: 0, rest: 0, open: 0, wear: 0, block: 0, act: '', reel: 0, reelOf: 0, rise: 0, last: null, to: 0, x, y, z: 0, px: x, py: y, pz: 0, d: 9e3 }; }
   const kindOf = (i, might) => (i % 5 === 4 || might > 1 && i % 10 === 1 ? 'bow' : i % 12 === 3 || might > 0 && i % 6 === 2 || might > 2 && i % 6 === 5 ? 'captain' : i % 6 === 1 ? 'lantern' : 'bill'); // the stronger the wolf, the better the men they send
   function init(s) {
     watch(s); const w = geo.world, g = w.streets, S = w.spots, posts = [S.gate, S.north, S.market, S.church, S.keep, S.hall].filter(Boolean); if (!g.nodes.length) return;
@@ -81,7 +88,7 @@
   }
   /* How plainly he sees you now: 0 not at all, 1 right in front of him. */
   function notice(s, o, p) {
-    const d = o.d, h = hot(o), known = o.knows > s.time; if (p.form !== 'wolf' && !known) return 0; if (p.hidden && !(o.found > s.time) && !(h && d < 60)) return 0;
+    const d = o.d, h = hot(o), known = o.knows > s.time; if (p.form !== 'wolf' && p.state !== 'change' && !known) return 0; if (p.hidden && !(o.found > s.time) && !(h && d < 60)) return 0;
     const range = (s.mode === 'day' ? K.day : K.night) * (h ? 1.25 : 1) * (o.kind === 'lantern' ? 1.15 : 1), dz = p.z - o.z; if (hypot(d, dz * 0.7) > range) return 0;
     if (p.form !== 'wolf' && crowd >= 4 && d > 150) return 0; // one man among many
     const off = abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)); if (d > 70 && off > (h || o.mode === 'search' ? 1.5 : K.half)) return 0; if (!h && off > 1.7 && p.crouch > 0.5) return 0; // crouched behind his back
@@ -99,7 +106,7 @@
     }
   }
   /* A body in the street. Whoever finds it shouts for the others, and they search the whole neighbourhood. One that was put away in the hay (o.stash) nobody sees, unless a guard puts his hand in at that very place. */
-  function bodies(s, o) { for (const l of [s.people, s.guards]) for (const q of l) { if (q.hp > 0 || q.mode !== 'dead' || q.found || q.stash || abs(q.x - o.x) > 330 || abs(q.y - o.y) > 330 || !geo.sees(o.x, o.y, o.z + 62, q.x, q.y, (q.z || 0) + 14)) continue; if (abs(wrap(atan2(q.y - o.y, q.x - o.x) - o.heading)) > 1.3) continue; q.found = 1; if (hot(o)) continue; report(s, o, q); return; } }
+  function bodies(s, o) { for (const l of [s.people, s.guards, s.bosses]) for (const q of l) { if (q.hp > 0 || q.mode !== 'dead' || q.found || q.stash || abs(q.x - o.x) > 330 || abs(q.y - o.y) > 330 || !geo.sees(o.x, o.y, o.z + 62, q.x, q.y, (q.z || 0) + 14)) continue; if (abs(wrap(atan2(q.y - o.y, q.x - o.x) - o.heading)) > 1.3) continue; q.found = 1; WW.foundDead(s, q, o); if (hot(o)) continue; report(s, o, q); return; } }
   function report(s, o, q) { const w = watch(s), more = s.time < w.keen; mark(o, q.x, q.y, 0, 0, 0, s.time); o.aware = max(o.aware, 88); begin(s, o, 1); talk(s, o, W.body, 2); WW.trouble(s, more ? N.again : N.body); w.keen = s.time + N.keen; emit(s, 'found', { x: q.x, y: q.y, z: 20, id: o.id, who: q.group, stash: q.stash ? 1 : 0 }); noise(s, o.x, o.y, N.call, 'shout', o.id); }
 
   // ---- Getting about ------------------------------------------------------------
@@ -178,7 +185,7 @@
     if (pack.length) { if (s.frame % 15 === 0) reach(s, w, p); turns(s, w, p); mates(s, w, p); crossbow(s, w, p); }
     for (let i = 0; i < s.guards.length; i++) { const o = s.guards[i], dt = pace(s, o, i); if (dt) guard(s, o, dt, p, i); }
     if (w.answer && s.time > w.answer.t) { const o = s.guards.find((q) => q.id === w.answer.id); if (o && o.hp > 0 && !hot(o)) talk(s, o, W[w.answer.k], 2); w.answer = null; }
-    w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.might * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) { WW.points(s, 'lost', C.points.lost, p.x, p.y, p.z + 90, 'Lost them'); emit(s, 'lost'); } w.gave = 0; } }
+    w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.might * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) emit(s, 'lost'); w.gave = 0; } }
     let a = 0; for (const o of s.guards) if (o.hp > 0 && o.aware > a) a = o.aware; p.seen = a; if (pack.length > 1) orders(s, w); alarm(s, w, p); flying(s, p);
     if (s.frame % 200 === 0) { s.guards = s.guards.filter((o) => o.mode !== 'gone' && !(o.mode === 'dead' && o.t > 80)); refill(s, p); }
   }
@@ -188,7 +195,7 @@
     o.t += dt; if (o.mode === 'dead' || o.mode === 'gone' || o.air || o.held) { o.act = ''; o.block = o.press = o.plan = o.reel = o.rise = 0; return; } o.rest = max(0, o.rest - dt); o.open = max(0, (o.open || 0) - dt); o.firm = max(0, (o.firm || 0) - dt); o.wear = max(0, (o.wear || 0) - 11 * dt); o.act = '';
     if (o.y > RIVER && o.z < -40 && !o.up && (geo.world.water(o.x, o.y) || -999) - 44 > o.z) { o.air = { vx: 0, vy: 0, vz: 0, from: o.z }; o.mode = 'down'; o.act = ''; return; } // pushed off the quay: nobody swims in mail
     if (o.stagger > 0) { reeling(s, o, dt, p); if (o.stagger > 0) return; const was = hot(o); if (!was) { o.mode = 'chase'; o.t = 0; o.lostT = 0; o.path = null; o.rest = max(o.rest, 0.35); if (o.d < 320 || !o.last) mark(o, p.x, p.y, p.z, 0, 0, s.time); if (o.d < 320) shout(s, o, p); } }
-    o.reel = o.rise = 0; const v = notice(s, o, p); o.see = v; if (v) { if (p.state === 'change' && p.to === 'man') o.knows = s.time + 30; if (!hot(o)) fill(s, o, p, v, dt); mark(o, p.x, p.y, p.z, p.vx, p.vy, s.time); }
+    o.reel = o.rise = 0; const v = notice(s, o, p); o.see = v; if (v) { if (p.state === 'change') o.knows = s.time + 30; if (!hot(o)) fill(s, o, p, v, dt); mark(o, p.x, p.y, p.z, p.vx, p.vy, s.time); }
     else if (!hot(o)) o.aware = max(0, o.aware - dt * (o.mode === 'search' ? 100 / (K.search * (s.watch.alarm > 0 || s.time < s.watch.keen ? 1.35 : 1)) : 13)); if (s.noises.length) hear(s, o, p, dt);
     if (!v && p.form === 'man' && s.mode === 'night' && o.mode !== 'search' && !hot(o) && o.d < 330 && (p.speed > 160 || p.z > 60) && !(o.knows > s.time) && abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < K.half && geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + 50)) { if (o.aware < 31 && o.aware + 60 * dt >= 31) talk(s, o, W.man); o.aware = min(42, o.aware + 60 * dt); mark(o, p.x, p.y, p.z, 0, 0, s.time); }
     if ((s.frame + i * 7) % 42 < dt * 60 - 0.5 && o.d < 1800) bodies(s, o);
@@ -248,7 +255,7 @@
     if (o.t > 1 && (s.frame + o.id) % 60 < dt * 60) meet(s, o); if (!o.spot) { o.spot = choose(s, o); o.path = null; if (!o.spot) { o.speed = 0; o.heading = wrap(o.heading + sin(o.t * 1.6) * 1.5 * dt); return; } } const g = o.spot;
     if (o.pause > 0) {
       o.pause -= dt; o.speed = 0; if (g.k === 'roof' || o.gaze) face(o, g.a + sin(o.t * 1.7) * 0.5, 5 * dt); else o.heading = wrap(o.heading + sin(o.t * 2.1) * 2.4 * dt); if (o.pause > 0) return;
-      if (g.k === 'hay' || g.k === 'last') for (const h of geo.world.hides) if (hypot(h.x - g.x, h.y - g.y) < 90) { emit(s, 'poke', { x: h.x, y: h.y, z: 30, id: o.id }); for (const l of [s.people, s.guards]) for (const q of l) if (q.stash && !q.found && q.mode === 'dead' && hypot(q.x - h.x, q.y - h.y) < h.r + 20) { q.found = 1; report(s, o, q); q.stash = q.sunk = 0; return; } if (p.hidden && hypot(p.x - h.x, p.y - h.y) < h.r + 20) { o.found = s.time + 4; o.aware = 100; mark(o, p.x, p.y, p.z, 0, 0, s.time); talk(s, o, W.found, 1); return; } }
+      if (g.k === 'hay' || g.k === 'last') for (const h of geo.world.hides) if (hypot(h.x - g.x, h.y - g.y) < 90) { emit(s, 'poke', { x: h.x, y: h.y, z: 30, id: o.id }); for (const l of [s.people, s.guards]) for (const q of l) if (q.stash && !q.found && q.mode === 'dead' && hypot(q.x - h.x, q.y - h.y) < h.r + 20) { q.found = 1; WW.foundDead(s, q, o); report(s, o, q); q.stash = q.sunk = 0; return; } if (p.hidden && hypot(p.x - h.x, p.y - h.y) < h.r + 20) { o.found = s.time + 4; o.aware = 100; mark(o, p.x, p.y, p.z, 0, 0, s.time); talk(s, o, W.found, 1); return; } }
       o.been.push([g.x, g.y]); if (o.been.length > 6) o.been.shift(); o.spot = null; o.gaze = 0; return;
     }
     const r = way(s, o, g.x, g.y, o.hurry ? K.run * 0.92 : o.aware > 40 ? K.run * N.hurry : K.walk * 1.5, dt, g.k === 'hay' ? 78 : 34); if (r === false) return; if (r === null && g.k !== 'last') { o.been.push([g.x, g.y]); o.spot = null; return; }

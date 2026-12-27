@@ -8,7 +8,6 @@
   const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf' }, o));
   /* Kept between visits when the browser allows it, and while the page is open when it does not. */
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not allowed here */ } } };
-  let best = +store.get('werwolf-best', 0) || 0;
   const set = Object.assign({ speed: 1, invert: false, fov: C.camera.fov, map: true, still: null, ledges: true }, store.get('werwolf-set', {})), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => (set.still === null ? less.matches : !!set.still); // still: null does as the system asks
   if (less.addEventListener) less.addEventListener('change', () => apply(true));
   let s = fresh();
@@ -86,7 +85,7 @@
     let q = null; try { for (const o of navigator.getGamepads()) if (o && o.connected && (!q || o.timestamp > q.timestamp)) q = o; } catch (e) { pad.on = false; return; } if (!q) { pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; return; }
     const ax = (i) => { const v = q.axes[i] || 0, a = Math.abs(v); return a < PAD.dead ? 0 : Math.sign(v) * (a - PAD.dead) / (1 - PAD.dead); }, down = (i) => { const b = q.buttons[i]; return !!b && (b.pressed || b.value > 0.4); }, hit = (i) => down(i) && !pad.was[i];
     const any = q.buttons.some((b) => b.pressed) || [0, 1, 2, 3].some((i) => Math.abs(ax(i)) > 0.2); if (any) { device('pad'); if (q.buttons.some((b) => b.pressed)) audio.start(); }
-    if (panelOpen()) { if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && (shown === 'title' || shown === 'end')) advance('day'); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
+    if (panelOpen()) { if (shown) $(shown).scrollTop += (ax(1) + ax(3)) * 700 * dt; if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && (shown === 'title' || shown === 'end')) advance('day'); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
     else {
       if (pad.block && !down(0)) pad.block = false; pad.x = ax(0); pad.y = ax(1); pad.jump = down(0) && !pad.block; pad.run = down(7); pad.drop = down(6); pad.use = down(5); pad.claw = down(2); pad.bite = down(3);
       if (hit(1)) taps.dodge = true; if (hit(2)) taps.attack = true; if (hit(3)) taps.heavy = true; if (hit(10)) taps.stance = true; if (hit(11)) taps.howl = true; if (hit(15)) taps.rush = true; if (hit(12)) taps.change = true; if (hit(13)) swap(); if (hit(14)) DO.map(); if (hit(9)) setPaused(true); if (hit(8)) openKeys();
@@ -132,7 +131,7 @@
   function closeKeys() { sub = ''; if (from === 'play' && paused) { paused = false; acc = 0; capture(); } }
   /* Day and night at any moment, with you where you are. */
   function swap() { if (panelOpen() || s.player.rage) return; diary('left'); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); n.player = Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading, might: p.might, growth: p.growth }); WW.become(n, p.form); s = n; view.fresh(true); }
-  for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights'))) return; advance(b ? b.dataset.start : undefined); });
+  for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights, #end > div > :last-child'))) return; advance(b ? b.dataset.start : undefined); });
   document.addEventListener('touchstart', () => { useTouch(); }, { passive: true, once: true });
   for (const [id, f] of [['change', () => { taps.change = true; }], ['swap', swap]]) { $(id).addEventListener('mousedown', (e) => e.preventDefault()); $(id).addEventListener('click', (e) => { e.stopPropagation(); audio.start(); f(); e.currentTarget.blur(); }); }
 
@@ -161,22 +160,21 @@
     try { Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 900))]).then(() => say('Copied'), old); } catch (e) { old(); }
   }
 
-  /* The end of the night. night.js has written it all down in s.score and s.over. */
+  /* The morning after: what he did, as WW.morning says it. Of those who only saw the wolf no more than a dozen are named. */
   function results() {
     diary();
-    const q = s.score, dead = s.over.why === 'dead', top = best, rec = q.points > top; if (rec) store.set('werwolf-best', (best = q.points));
-    $('endhead').textContent = dead ? 'They killed the wolf.' : 'Dawn. You lasted the night.'; $('endhow').textContent = s.over.how || '';
-    $('endscore').textContent = q.points; $('endbest').textContent = rec ? (top ? 'Your best night. Before it: ' + top : 'Your best night') : 'Your best: ' + top; $('endtitle').replaceChildren('You were', node('b', q.title || 'A Hungry Stray'));
-    $('endlist').replaceChildren(...(q.lines || []).filter((l, i) => l[0] !== 'Goals' && (i < 4 || parseFloat(l[1]) > 0)).flatMap(([k, n]) => [node('dt', k), node('dd', String(n || 0))]));
-    $('endgoals').replaceChildren(...(s.goals || []).filter((o) => o && o.text).slice(0, 5).map((o) => node('li', (o.done ? 'Done: ' : 'Not done: ') + o.text + (o.of > 1 ? ' ' + Math.min(o.n || 0, o.of) + '/' + o.of : ''), o.done ? 'done' : '')));
-    const l = (q.moments || []).slice().sort((x, y) => y.v - x.v).slice(0, 3).sort((x, y) => x.t - y.t); $('endmoments').replaceChildren(...l.map((m) => node('li', m.text))); $('endbesth').hidden = !l.length;
+    const M = WW.morning(s), few = 12; $('endhead').textContent = M.head; $('endhow').textContent = M.how; $('endsum').textContent = M.sum;
+    for (const k of ['found', 'missing', 'saw']) {
+      const l = M[k], more = k === 'saw' ? l.length - Math.max(few, l.filter((o) => o.face).length) : 0; $('end' + k + 'h').hidden = !l.length;
+      $('end' + k).replaceChildren(...(more > 0 ? l.slice(0, -more) : l).map((o) => { const n = node('li', ''); n.append(node('b', o.name), o.text ? ', ' + o.text : ''); return n; }), ...(more > 0 ? [node('li', 'and ' + more + (more === 1 ? ' other' : ' others'))] : []));
+    }
   }
-  /* You lived: five seconds of morning before the page with the points. Any key or click goes on. */
+  /* You lived: five seconds of morning before the page with the names. Any key or click goes on. */
   let lit = false; const sunrise = () => !!s.over && s.over.why === 'dawn' && s.over.t < 5 && !lit;
   function panels() {
     const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : s.over && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
     if ((tall || view.lost) && started && !paused && playing()) setPaused(true);
-    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && want !== 'end'; if (want === 'end') results(); for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want) release(); else goOn(); shown = want; panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
+    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && want !== 'end'; if (want === 'end') results(); for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want) release(); else goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
 
   let chew = 0; // seconds since the meal began. A direction still held then counts for nothing for the first MEAL of them, so that running up to a body does not end the meal; after that it ends it, like one pressed anew
