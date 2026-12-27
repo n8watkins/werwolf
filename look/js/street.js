@@ -35,9 +35,9 @@
   const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
   const span = (a, b) => a + (b - a) * rnd();
   const C = {
-    plaster: [0.235, 0.188, 0.135], plaster2: [0.160, 0.142, 0.122], timber: [0.024, 0.015, 0.010], plank: [0.050, 0.030, 0.018],
+    plaster: [0.219, 0.190, 0.159], plaster2: [0.154, 0.143, 0.131], timber: [0.024, 0.015, 0.010], plank: [0.050, 0.030, 0.018],
     slate: [0.034, 0.037, 0.047], stone: [0.078, 0.070, 0.066], flag: [0.062, 0.060, 0.064], iron: [0.018, 0.018, 0.021],
-    stave: [0.085, 0.048, 0.026], sack: [0.075, 0.055, 0.035], red: [0.085, 0.012, 0.009], coach: [0.020, 0.010, 0.010], figure: [0.016, 0.014, 0.016],
+    stave: [0.085, 0.048, 0.026], sack: [0.075, 0.055, 0.035], red: [0.040, 0.007, 0.006], coach: [0.020, 0.010, 0.010], figure: [0.016, 0.014, 0.016],
   };
   const X0 = [0, 0, 0, 1];
   function vert(p, n, col, mat, uv, x) { out.p.push(p[0], p[1], p[2]); out.n.push(n[0], n[1], n[2]); out.c.push(col[0], col[1], col[2], mat); out.u.push(uv[0], uv[1]); out.x.push(x[0], x[1], x[2], x[3]); }
@@ -167,7 +167,7 @@
     const cols = Math.max(2, Math.round((hw * 2) / 0.46));
     for (let i = 1; i < cols; i++) { const uu = mix(u0, u1, i / cols); beam(H, uu, y0, uu, y1, 0.055, g, g + 0.07); }
     if (hh > 0.4) beam(H, u0, y0 + hh * 1.35, u1, y0 + hh * 1.35, 0.05, g, g + 0.06);
-    if (o.light) { const p = H.W(uc, yc, d + 0.55); lamp(p[0], p[1], p[2], L.PAL.window, o.light, 5.5, 0.07, 0.22); }
+    if (o.light) { const p = H.W(uc, yc, d + 0.55); lamp(p[0], p[1], p[2], L.PAL.window, o.light * 0.65, 4.5, 0.07, 0.22); }
   }
 
   // ---- Slates ------------------------------------------------------------------------------------
@@ -195,7 +195,7 @@
         else { quad(p[0], p[1], p[2], p[3], col, MAT.slate, uv); quad(low0, low1, p[1], p[0], col, MAT.slate); }
       }
     }
-    if (o.drips) for (let i = 0; i < lenA * 3; i++) { const q = f(rnd(), 0); drips.push(q[0], q[1] - 0.04, q[2], rnd()); }
+    if (o.drips) for (let i = 0; i < lenA * 6; i++) { const q = f(rnd(), 0); drips.push(q[0], q[1] - 0.04, q[2], rnd()); }
   }
   /* A roof with its eave along the lane and its ridge behind, sagging in the middle. */
   function roofAlong(H, u0, u1, eave, rise, over, depth) {
@@ -230,7 +230,7 @@
       const f = (a, t) => H.W(mix(ua, ub, t), mix(ye, apex, t) - 0.10 * Math.sin(Math.PI * t) - 0.05 * Math.sin(Math.PI * a) + 0.05, mix(d + over, -back, a));
       slates(f, d + over + back, Math.hypot(ub - ua, apex - ye), {});
       for (let i = 0; i < 4; i++) { const t0 = i / 4, t1 = (i + 1) / 4; rod(f(0, t0), f(0, t1), 0.055, C.timber, MAT.timber); }
-      for (let i = 0; i < 5; i++) { const q = f(rnd() * 0.3, 0); drips.push(q[0], q[1] - 0.05, q[2], rnd()); }
+      for (let i = 0; i < 10; i++) { const q = f(rnd() * 0.3, 0); drips.push(q[0], q[1] - 0.05, q[2], rnd()); }
     }
     const tri3 = (a, b, c, col) => { const A = H.W(...a), B = H.W(...b), Cc = H.W(...c); if (H.side > 0) tri(B, A, Cc, col, MAT.plaster, [b[0], b[1]], [a[0], a[1]], [c[0], c[1]], [0, 0, 0, 0.85]); else tri(A, B, Cc, col, MAT.plaster, [a[0], a[1]], [b[0], b[1]], [c[0], c[1]], [0, 0, 0, 0.85]); };
     tri3([u0, eave, d], [um, eave, d], [um, apex, d], o.col); tri3([um, eave, d], [u1, eave, d], [um, apex, d], o.col);
@@ -287,11 +287,12 @@
       const n = o.upper && f === 0 ? o.upper : len > 3.8 && rnd() < 0.6 ? 2 : 1, up = [], uh = [];
       for (let i = 0; i < n; i++) {
         const hw = span(0.3, 0.5), hh = span(0.32, 0.46), u = (len * (i + 0.5)) / n + span(-0.25, 0.25), yy = y + h * 0.52 + span(-0.05, 0.12);
-        up.push({ u, y: yy, hw, hh, lit: rnd() < (f === 0 ? 0.34 : 0.2) + (H.z0 < -9 ? 0.2 : 0), kind: rnd() < 0.6 ? 1 : 0 });
+        up.push({ u, y: yy, hw, hh, lit: rnd() < (f === 0 ? 0.34 : 0.2) + (H.z0 < -9 ? 0.34 : 0), kind: rnd() < 0.6 ? 1 : 0 });
         uh.push([u - hw, u + hw, yy - hh, yy + hh]);
       }
       wall(H, 0, len, y, y + h, dn, uh, pc, MAT.plaster, 0.95, f === floors - 1 ? 0.6 : 0.5);
-      H.q([0, y, d - 0.1], [len, y, d - 0.1], [len, y, dn], [0, y, dn], C.timber, MAT.plank, [[0, 0], [len, 0], [len, dn - d], [0, dn - d]], [0, 0, 0, 0.45]);
+      // the underside of the jetty, cut as the walls are so that it meets their crooked tops
+      for (let i = 0, n = Math.ceil(len / 0.7); i < n; i++) { const a = (len * i) / n, b = (len * (i + 1)) / n; H.q([a, y, d - 0.12], [b, y, d - 0.12], [b, y, dn + 0.02], [a, y, dn + 0.02], C.timber, MAT.plank, [[a, 0], [b, 0], [b, dn - d], [a, dn - d]], [0, 0, 0, 0.45]); }
       for (const u of [0, len]) H.q([u, y, u ? dn : -3], [u, y, u ? -3 : dn], [u, y + h, u ? -3 : dn], [u, y + h, u ? dn : -3], pc, MAT.plaster, [[0, y], [3, y], [3, y + h], [0, y + h]], [0, 0, 0, 0.7]);
       for (const w of up) window_(H, w.u, w.y, w.hw, w.hh, dn, w);
       beam(H, -0.03, y + 0.09, len + 0.03, y + 0.09, 0.2, dn - 0.03, dn + 0.09);
@@ -320,6 +321,8 @@
   /* A plank door in a timber frame, with a stone step. */
   function doorway(H, o) {
     const u0 = o.u - o.w, u1 = o.u + o.w, h = o.h, back = -0.12;
+    // dark boards behind, cut in height as the wall is, so that no crooked edge shows the sky through
+    for (let y = 0; y < h + 0.22; y += 0.3) slab(H, u0 - 0.2, u1 + 0.2, y, Math.min(h + 0.22, y + 0.3), -0.34, -0.2, C.plank.map((v) => v * 0.3), MAT.plank, { noBottom: true });
     for (let u = u0; u < u1 - 0.01; u += (o.w * 2) / 5) slab(H, u + 0.006, u + (o.w * 2) / 5 - 0.006, 0, h, back - 0.05, back + span(-0.008, 0.008), C.plank.map((v) => v * span(0.7, 1.2)), MAT.plank, { ends: true, noBottom: true, ao0: 0.8, ao1: 0.6 });
     for (const y of [0.34, h - 0.4]) { slab(H, u0 + 0.02, u1 - 0.18, y, y + 0.055, back, back + 0.022, C.iron, MAT.iron); for (let u = u0 + 0.1; u < u1 - 0.2; u += 0.17) slab(H, u, u + 0.03, y + 0.012, y + 0.043, back, back + 0.04, C.iron, MAT.iron); }
     const r = H.W(u1 - 0.14, h * 0.5, back + 0.05); lathe(r, [[0.0, -0.045], [0.035, -0.02], [0.035, 0.02], [0.0, 0.045]], 8, C.iron, MAT.iron);
@@ -357,7 +360,18 @@
     for (const j of [-1, 1]) for (const i of [-1, 1]) { rod(p(i, j, -1), p(i, j, 1), 0.022, col, MAT.plank); rod(p(-1, j, i), p(1, j, i), 0.022, col, MAT.plank); }
     for (const i of [-1, 1]) { rod(p(i, -1, -1), p(i, 1, 1), 0.016, col, MAT.plank); rod(p(-1, -1, i), p(1, 1, i), 0.016, col, MAT.plank); }
   }
-  function sack(x, y, z, s) { lathe([x, y, z], [[0.01, 0], [0.19 * s, 0.01], [0.22 * s, 0.14 * s], [0.18 * s, 0.34 * s], [0.07 * s, 0.45 * s], [0.045 * s, 0.49 * s], [0.085 * s, 0.56 * s], [0.001, 0.55 * s]], 11, C.sack.map((v) => v * span(0.7, 1.2)), MAT.cloth, [0, 0, 0, 1], span(-0.15, 0.15)); }
+  /* A full sack: slumped to one side, creased, its neck tied off and flopped over. */
+  function sack(x, y, z, s) {
+    const col = C.sack.map((v) => v * span(0.6, 0.95)), sides = 18, f1 = span(0, 6), f2 = span(0, 6), lx = span(-0.09, 0.09), lz = span(-0.09, 0.09);
+    const prof = [[0.01, 0], [0.20, 0.008], [0.235, 0.07], [0.215, 0.16], [0.185, 0.25], [0.175, 0.33], [0.13, 0.41], [0.055, 0.45], [0.05, 0.47], [0.095, 0.52], [0.06, 0.545], [0.001, 0.52]];
+    const at = (i, k) => {
+      const a = (i / sides) * 6.2832, [r, h] = prof[k], mid = Math.sin(Math.PI * Math.min(1, h / 0.47));
+      const crease = 1 + 0.17 * Math.sin(a * 3 + f1 + h * 9) * mid + 0.10 * Math.sin(a * 7 + f2 - h * 17) + (k > 8 ? 0.35 * Math.sin(a * 4 + f1) : 0);
+      const slump = h / 0.5, droop = k > 7 ? (h - 0.45) * 1.6 : 0;
+      return [x + (Math.cos(a) * r * crease + lx * slump * slump + droop * Math.sign(lx)) * s, y + Math.max(0, h + 0.022 * Math.sin(a * 2 + f2) * mid - droop * 0.5) * s, z + (Math.sin(a) * r * crease * 0.85 + lz * slump * slump) * s];
+    };
+    for (let k = 0; k < prof.length - 1; k++) for (let i = 0; i < sides; i++) quad(at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), col.map((v) => v * ((i + k) % 5 === 0 ? 0.75 : 1)), MAT.cloth);
+  }
   /* An iron lantern hung from a bracket on the wall. dir: +1 the wall is at +x of the lantern. */
   function lantern(x, y, z, dir, reach, strength) {
     const h = 0.16, w = 0.105, wallX = x + dir * reach, I = C.iron, glow = [L.PAL.lamp[0] * 6.5, L.PAL.lamp[1] * 6.5, L.PAL.lamp[2] * 6.5];
@@ -393,14 +407,23 @@
     }
     for (let i = 0; i < 5; i++) { const a = pts[i], b = pts[(i + 1) % 5]; rod([x + a[0], y + a[1], z], [x + b[0], y + b[1], z], 0.034, C.timber, MAT.timber, sway); }
   }
-  /* A torn banner hanging from a rod, moving in the wind. */
+  /* An old banner hanging from a rod, moving in the wind: faded in streaks, holed, its foot in tatters. */
   function banner(x, y, z, col) {
-    const n = 6, m = 10, w = 0.34, h = 1.5, sway = [y, 0.05, 2.7, 1];
+    const n = 12, m = 16, w = 0.34, h = 1.55, sway = [y, 0.05, 2.7, 1];
     rod([x - 0.45, y + 0.02, z], [x + 0.45, y + 0.02, z], 0.022, C.timber, MAT.timber);
-    const at = (i, j) => { const t = j / m, fold = Math.sin(i * 1.9) * 0.05 * (0.4 + t); const torn = j === m ? (i % 2 ? -0.18 : 0.06) + Math.sin(i * 7) * 0.06 : 0; return [x - w + (2 * w * i) / n, y - t * h + torn, z + fold]; };
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-      const a = at(i, j + 1), b = at(i + 1, j + 1), c = at(i + 1, j), d = at(i, j), uv = [[i / n, (j + 1) / m], [(i + 1) / n, (j + 1) / m], [(i + 1) / n, j / m], [i / n, j / m]];
-      quad(a, b, c, d, col, MAT.cloth, uv, sway);
+    const end = Array.from({ length: n }, (_, i) => span(0.66, 1.0) - (i % 3 === 1 ? span(0.05, 0.2) : 0)); // how far each strip still reaches
+    const at = (i, t) => [x - w + (2 * w * i) / n + 0.012 * Math.sin(t * 17 + i), y - t * h, z + Math.sin(i * 0.95) * 0.055 * (0.3 + t)];
+    for (let i = 0; i < n; i++) {
+      const streak = span(0.55, 1.25);
+      for (let j = 0; j < m; j++) {
+        const t0 = j / m; if (t0 >= end[i]) break;
+        if (j > 6 && rnd() < 0.035) continue; // moth and weather
+        const t1 = Math.min(end[i], (j + 1) / m), thin = t1 === end[i] ? 0.42 : 0, cc = col.map((v) => v * streak * (0.94 + 0.12 * rnd()) * (1 - 0.35 * t0));
+        const a = at(i, t1), b = at(i + 1, t1), c = at(i + 1, t0), d = at(i, t0);
+        a[0] += thin * (2 * w) / n; b[0] -= thin * (2 * w) / n;
+        quad(a, b, c, d, cc, MAT.cloth, null, sway);
+      }
+      if (rnd() < 0.6) { const p = at(i + 0.5, end[i]); rod(p, [p[0] + span(-0.02, 0.02), p[1] - span(0.06, 0.18), p[2]], 0.003, col, MAT.cloth, sway); } // a loose thread
     }
   }
   /* People are made as the wolf's body is (tools/wolf_bake.js): a distance field of cloth and limbs, turned into
@@ -441,14 +464,14 @@
       d = smin(d, cone(p, [0, 1.0, t * 0.24], 0.165, chest, 0.19, 0.72), 0.08);
       d = smin(d, oval(p, [0, chest[1] + 0.085, chest[2] - 0.015], [0.265, 0.115, 0.165]), 0.08); // shoulders
       d = smin(d, oval(p, [0, chest[1] + 0.09, chest[2] - 0.085], [0.17, 0.17, 0.125]), 0.07);    // the bowed back
-      // the mantle over the shoulders, its lower edge cut in points
-      const mantle = Math.max(oval(p, [0, chest[1] + 0.02, chest[2] - 0.02], [0.325, 0.25, 0.225]), chest[1] - 0.14 + 0.075 * Math.abs(Math.sin(ang * 4.5 + o.seed)) + 0.02 * Math.sin(ang * 11) - p[1]);
-      d = smin(d, mantle, 0.014);
       for (const k of [-1, 1]) { // arms in wide sleeves
         const shoulder = [k * 0.215, chest[1] + 0.085, chest[2]], elbow = [k * 0.305, 1.065 - t * 0.15, 0.0 + t * 0.2];
         const staffArm = o.staff && k > 0, wrist = [k * 0.265, staffArm ? 1.0 : 0.87 - t * 0.2, staffArm ? 0.3 : 0.09 + t * 0.4];
         d = smin(d, Math.min(cone(p, shoulder, 0.082, elbow, 0.062), cone(p, elbow, 0.064, wrist, 0.052)), 0.028);
       }
+      // the mantle over the shoulders, its lower edge cut in points
+      const mantle = Math.max(oval(p, [0, chest[1] + 0.02, chest[2] - 0.02], [0.355, 0.30, 0.235]), chest[1] - 0.17 + 0.085 * Math.abs(Math.sin(ang * 4.5 + o.seed)) + 0.02 * Math.sin(ang * 11) - p[1]);
+      d = smin(d, mantle, 0.014);
       d = Math.max(d, o.hem + 0.055 * Math.sin(ang * 5 + o.seed * 3) + 0.04 * Math.abs(Math.sin(ang * 11.5 + o.seed)) - 0.02 - p[1]); // ragged hem
       // the hood: a deep cowl with a peak over the face and a tail that falls behind
       let h = oval(p, head, [0.135, 0.16, 0.165]);
@@ -470,10 +493,15 @@
   }
   /* Surface nets over the field in a box, with the normal and the shade of each point. */
   function nets({ field, part }) {
-    const cell = 0.026, lo = [-0.48, -0.02, -0.50], hi = [0.48, 1.80, 0.60], n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / cell) + 1);
+    const cell = 0.029, lo = [-0.48, -0.02, -0.50], hi = [0.48, 1.80, 0.60], n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / cell) + 1);
     const at = (x, y, z) => x + n[0] * (y + n[1] * z), pos = (x, y, z) => [lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell];
     const val = new Float32Array(n[0] * n[1] * n[2]);
-    for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) val[at(x, y, z)] = field(pos(x, y, z));
+    // blocks that the surface is nowhere near are only marked in or out: a fifth of the work
+    const B = 4, far = cell * B * 1.1;
+    for (let bz = 0; bz < n[2]; bz += B) for (let by = 0; by < n[1]; by += B) for (let bx = 0; bx < n[0]; bx += B) {
+      const mid = field(pos(bx + 1.5, by + 1.5, bz + 1.5));
+      for (let z = bz; z < Math.min(bz + B, n[2]); z++) for (let y = by; y < Math.min(by + B, n[1]); y++) for (let x = bx; x < Math.min(bx + B, n[0]); x++) val[at(x, y, z)] = Math.abs(mid) > far ? Math.sign(mid) : field(pos(x, y, z));
+    }
     const vid = new Int32Array(val.length).fill(-1), P = [], N = [], K = [], AO = [], F = [];
     for (let z = 0; z < n[2] - 1; z++) for (let y = 0; y < n[1] - 1; y++) for (let x = 0; x < n[0] - 1; x++) {
       const v = []; let inside = 0;
@@ -505,10 +533,12 @@
   const folk = []; // where people stand, for whoever walks into them
   /* A walker's own light: a small lantern held low. */
   function held(x, z, side) {
-    const hx = x + side * 0.36;
-    lathe([hx, 0.82, z], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 6), MAT.glow);
-    rod([hx, 0.92, z], [x + side * 0.22, 1.1, z], 0.012, C.iron, MAT.iron);
-    lamp(hx + side * 0.05, 0.9, z + 0.08, L.PAL.lamp, 1.1, 4.5, 0.14, 0.45);
+    const hx = x + side * 0.33, hz = z + 0.15;
+    lathe([hx, 0.56, hz], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 6), MAT.glow);
+    rod([hx, 0.66, hz], [x + side * 0.27, 0.80, hz - 0.02], 0.007, C.iron, MAT.iron); // hung from his hand by its ring
+    for (const k of [-1, 1]) rod([hx + k * 0.052, 0.51, hz], [hx + k * 0.062, 0.63, hz], 0.007, C.iron, MAT.iron);
+    lathe([hx, 0.62, hz], [[0.075, 0], [0.001, 0.05]], 6, C.iron, MAT.iron);
+    lamp(hx + side * 0.05, 0.66, hz + 0.08, L.PAL.lamp, 0.9, 4.0, 0.14, 0.45);
   }
   let kinds = null; // made once: a lost context builds the street again, not the people
   const crowd = []; // who stands where, filled by person()
@@ -555,7 +585,7 @@
     for (const a of [-1, 1]) { wheel(at(a * 0.86, 0.62, -0.85), [c, 0, s], 0.6); wheel(at(a * 0.86, 0.46, 0.9), [c, 0, s], 0.44); }
     for (const a of [-0.4, 0.4]) rod(at(a, 0.6, 1.1), at(a * 1.3, 0.35, 2.7), 0.04, C.plank, MAT.plank);
     for (const a of [-1, 1]) { const p = at(a * 0.83, 1.7, 1.16); lathe(p, [[0.001, -0.09], [0.055, -0.05], [0.065, 0.05], [0.001, 0.12]], 6, [1.6, 0.55, 0.16], MAT.glow); }
-    const p = at(-1.1, 1.7, 1.2); lamp(p[0], p[1], p[2], L.PAL.window, 1.2, 5, 0.08, 0.5);
+    const p = at(-1.1, 1.7, 1.2); lamp(p[0], p[1], p[2], L.PAL.window, 0.8, 4.5, 0.08, 0.5);
   }
 
   // ---- The tavern on the right: the big lit room by which he stands -------------------------------
@@ -570,7 +600,7 @@
     slates((a, t) => pt(mix(1.0, len - 0.05, a), t), len - 1.05, 0.72, { drips: true });
     for (let u = 1.0; u < len - 0.3; u += 0.7) { const a = pt(u, 0), b = pt(u + 0.7 > len ? len : u + 0.7, 0); a[1] -= 0.04; b[1] -= 0.04; rod(a, b, 0.045, C.timber, MAT.timber); }
     for (const u of [1.1, 3.15, 5.05, 7.15]) { rod(H.W(u, 2.05, 0.06), H.W(u, 2.46, 0.55), 0.04, C.timber, MAT.timber); rod(H.W(u, 2.46, 0.03), H.W(u, 2.46, 0.58), 0.04, C.timber, MAT.timber); }
-    const l = H.W(2.2, 1.6, 0.5); lamp(l[0], l[1], l[2], L.PAL.window, 1.9, 6, 0.08, 0.25);
+    const l = H.W(2.2, 1.6, 0.5); lamp(l[0], l[1], l[2], L.PAL.window, 1.25, 4.5, 0.08, 0.25);
   }
   /* A bay built out from the tavern and turned toward who comes down the lane, so that the lit room and the
    * people in it are seen face on. BAY: its inner corner, its outer corner at the wall. */
@@ -590,56 +620,141 @@
     rod(top(-0.2, 0), top(len + 0.1, 0), 0.045, C.timber, MAT.timber);
     // its far side, back to the wall
     quad([2.95, 0, BAY.z0 - 0.1], [BAY.x0, 0, BAY.z0], [BAY.x0, 2.7, BAY.z0], [2.95, 2.7, BAY.z0 - 0.1], C.plaster2, MAT.plaster);
-    const p = W(uc, 1.6, 0.6); lamp(p[0], p[1], p[2], L.PAL.window, 3.0, 6.5, 0.07, 0.3);
+    const p = W(uc, 1.6, 0.6); lamp(p[0], p[1], p[2], L.PAL.window, 2.0, 4.5, 0.07, 0.3);
+  }
+  /* A small lantern hanging from the point p: chain, pointed cap, four posts, horn panes, foot. burn 0 is out. */
+  function hungLantern(p, drop, w, h, burn) {
+    const I = C.iron.map((v) => v * 2.2), x = p[0], z = p[2], top = p[1] - drop;
+    for (let y = p[1]; y > top + 0.02; y -= 0.045) box(x, y - 0.022, z, 0.008, 0.026, 0.003, (y * 90) % 2 > 1 ? 0 : 1.57, I, MAT.iron);
+    lathe([x, top - 0.07, z], [[w * 1.45, 0], [w * 0.75, 0.04], [w * 0.2, 0.065], [w * 0.28, 0.085], [0.001, 0.1]], 4, I, MAT.iron);
+    const lo = top - 0.07 - h * 2;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rod([x + a * w * 0.62, lo, z + b * w * 0.62], [x + a * w * 0.8, top - 0.07, z + b * w * 0.8], 0.009, I, MAT.iron);
+    for (const [y, ww] of [[lo, w * 0.66], [top - 0.07, w * 0.84], [lo + h, w * 0.73]]) for (const a of [-1, 1]) { rod([x - ww, y, z + a * ww], [x + ww, y, z + a * ww], 0.008, I, MAT.iron); rod([x + a * ww, y, z - ww], [x + a * ww, y, z + ww], 0.008, I, MAT.iron); }
+    lathe([x, lo - 0.05, z], [[0.001, 0], [w * 0.3, 0.015], [w * 0.75, 0.05]], 4, I, MAT.iron);
+    const pane = burn ? L.PAL.lamp.map((v) => v * burn) : [0.028, 0.022, 0.014];
+    for (const [a, b] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) {
+      if (!burn && a[1] < 0) continue; // a pane is missing: that is why it is here
+      const P = (q, k, y) => [x + q[0] * w * k, y, z + q[1] * w * k];
+      quad(P(a, 0.6, lo + 0.01), P(b, 0.6, lo + 0.01), P(b, 0.76, top - 0.08), P(a, 0.76, top - 0.08), pane, burn ? MAT.glow : MAT.iron);
+    }
   }
   /* The lantern mender's house: the first story scene happens at this door. */
   function mender() {
     const H = house({ side: -1, z0: -3.4, len: 4.2, set: 0.0, lean: 0.012, g: 2.45, floors: 1, jet: 0.34, stone: false, gable: true, door: { u: 1.8, w: 0.46, h: 1.92 }, windows: [{ u: 3.25, y: 1.38, hw: 0.36, hh: 0.34, lit: true, kind: 1, light: 1.3, people: false }] });
-    const warm = L.PAL.window.map((v) => v * 0.55);
-    H.q([1.36, 0.112, -0.095], [2.24, 0.112, -0.095], [2.24, 0.135, -0.095], [1.36, 0.135, -0.095], warm, MAT.glow);
-    H.q([1.36, 0.135, -0.095], [1.372, 0.135, -0.095], [1.372, 1.6, -0.095], [1.36, 1.6, -0.095], warm, MAT.glow);
-    { const p = H.W(1.8, 0.3, 0.25); lamp(p[0], p[1], p[2], L.PAL.window, 0.35, 2.2, 0.1, 0.0); }
-    // the shutter, half open on its hinges
-    const hinge = 3.25 - 0.36 - 0.02, ang = 1.15;
-    for (let i = 0; i < 3; i++) {
-      const a = H.W(hinge - Math.cos(ang) * 0.12 * i, 1.04, 0.14 + Math.sin(ang) * 0.12 * i), b = H.W(hinge - Math.cos(ang) * 0.12 * (i + 0.94), 1.04, 0.14 + Math.sin(ang) * 0.12 * (i + 0.94));
-      const up = [0, 0.68, 0], col = C.plank.map((v) => v * span(0.9, 1.4));
-      quad(a, b, [b[0] + up[0], b[1] + up[1], b[2]], [a[0], a[1] + up[1], a[2]], col, MAT.plank);
+    // light from under the door and past its edge: dim, and broken where the boards and the sill are uneven
+    const spill = (u0, u1, y0, y1, k) => H.q([u0, y0, -0.093], [u1, y0, -0.093], [u1, y1, -0.093], [u0, y1, -0.093], L.PAL.window.map((v) => v * k), MAT.glow);
+    for (let u = 1.37; u < 2.2;) { const w = span(0.03, 0.14); spill(u, Math.min(2.23, u + w), 0.137, 0.137 + span(0.008, 0.026), span(0.10, 0.55)); u += w + (rnd() < 0.3 ? span(0.02, 0.09) : 0); }
+    for (let y = 0.17; y < 0.95;) { const h = span(0.05, 0.2); spill(1.362, 1.362 + span(0.003, 0.009), y, y + h, span(0.08, 0.3)); y += h + span(0.02, 0.16); }
+    { const p = H.W(1.8, 0.3, 0.25); lamp(p[0], p[1], p[2], L.PAL.window, 0.3, 2.2, 0.1, 0.0); }
+    // two worn stone steps out into the lane
+    slab(H, 1.16, 2.44, 0, 0.075, 0.28, 0.60, C.stone.map((v) => v * 1.3), MAT.stone, { ao0: 0.7 });
+    slab(H, 1.24, 2.36, 0.075, 0.135, -0.1, 0.34, C.stone.map((v) => v * 1.6), MAT.stone, { ao0: 0.8 });
+    // the shutter, half open on its hinges, and its fellow swung back against the wall
+    for (const [hinge, turn, out_] of [[3.25 - 0.36 - 0.02, 1.15, -1], [3.25 + 0.36 + 0.02, 0.28, 1]]) {
+      const at = (r, y) => H.W(hinge + out_ * Math.cos(turn) * r, y, 0.13 + Math.sin(turn) * r);
+      for (let i = 0; i < 3; i++) {
+        const a = at(0.12 * i, 1.03), b = at(0.12 * (i + 0.94), 1.03), c = at(0.12 * (i + 0.94), 1.73), d = at(0.12 * i, 1.73), col = C.plank.map((v) => v * span(1.2, 1.9));
+        quad(a, b, c, d, col, MAT.plank);
+      }
+      for (const y of [1.14, 1.61]) rod(at(0, y), at(0.35, y), 0.017, C.iron.map((v) => v * 2), MAT.iron);
+      rod(at(0.02, 1.16), at(0.34, 1.6), 0.012, C.plank, MAT.plank);
     }
-    for (const y of [1.14, 1.6]) rod(H.W(hinge, y, 0.135), H.W(hinge - Math.cos(ang) * 0.34, y, 0.135 + Math.sin(ang) * 0.34), 0.014, C.iron, MAT.iron);
-    // his lanterns, waiting to be mended
-    for (const [u, k] of [[0.55, 1], [0.85, 0.8]]) { const p = H.W(u, 1.75, 0.2); rod(H.W(u, 1.92, 0.02), H.W(u, 1.92, 0.22), 0.012, C.iron, MAT.iron); lathe(p, [[0.001, -0.1 * k], [0.07 * k, -0.09 * k], [0.09 * k, 0.08 * k], [0.11 * k, 0.09 * k], [0.001, 0.17 * k]], 6, C.iron.map((v) => v * 2), MAT.iron); }
+    // his lanterns, hung up to be mended: a rail on iron stays, and each on its own hook and chain
+    const I = C.iron.map((v) => v * 2.2), railY = 2.12;
+    rod(H.W(0.05, railY, 0.3), H.W(1.14, railY, 0.3), 0.017, I, MAT.iron);
+    rod(H.W(2.46, railY, 0.3), H.W(2.98, railY, 0.3), 0.017, I, MAT.iron);
+    for (const u of [0.1, 1.1, 2.5, 2.94]) { rod(H.W(u, railY, 0.3), H.W(u, railY, 0.0), 0.014, I, MAT.iron); rod(H.W(u, railY - 0.2, 0.02), H.W(u, railY, 0.24), 0.01, I, MAT.iron); }
+    for (const [u, drop, k, burn] of [[0.28, 0.22, 1.05, 0.22], [0.63, 0.40, 0.85, 1.6], [0.98, 0.20, 1.2, 0], [2.62, 0.14, 0.95, 0.3]]) hungLantern(H.W(u, railY, 0.3), drop, 0.11 * k, 0.15 * k, burn);
+    { const p = H.W(0.63, 1.62, 0.5); lamp(p[0], p[1], p[2], L.PAL.lamp, 0.45, 2.4, 0.16, 0.35); }
+    // a low bench with his tin and horn on it
+    slab(H, 0.22, 1.02, 0.44, 0.49, 0.08, 0.42, C.plank.map((v) => v * 1.6), MAT.plank);
+    for (const u of [0.27, 0.93]) slab(H, u, u + 0.05, 0, 0.44, 0.1, 0.38, C.plank, MAT.plank);
+    { const p = H.W(0.44, 0.49, 0.25); lathe(p, [[0.001, 0], [0.085, 0.005], [0.075, 0.13], [0.001, 0.15]], 6, I, MAT.iron); box(p[0], p[1] + 0.16, p[2], 0.012, 0.03, 0.012, 0, I, MAT.iron); }
+    { const p = H.W(0.78, 0.49, 0.27); rod([p[0], p[1] + 0.02, p[2] - 0.09], [p[0] + 0.04, p[1] + 0.02, p[2] + 0.09], 0.016, C.stave, MAT.plank); rod([p[0] - 0.05, p[1] + 0.012, p[2] - 0.05], [p[0] - 0.02, p[1] + 0.012, p[2] + 0.07], 0.008, I, MAT.iron); }
     return H;
   }
 
   // ---- The church and the town beyond ------------------------------------------------------------
-  function spire(x, y, z, r, h, col) { lathe([x, y, z], [[r, 0], [r * 0.82, h * 0.16], [r * 0.34, h * 0.6], [0.05, h]], 4, col, MAT.slate); rod([x, y + h - 0.2, z], [x, y + h + 0.6, z], 0.06, C.iron, MAT.iron); }
+  const EDGE = [0.15, 0.21, 0.33]; // stone that the moon catches, brighter than the haze it stands in
+  /* A spire of eight sides with knobs of leaf (crockets) up its edges and a moonlit side. */
+  function spire(x, y, z, r, h, col) {
+    lathe([x, y, z], [[r, 0], [r * 0.80, h * 0.14], [r * 0.40, h * 0.55], [0.04, h]], 8, col, MAT.slate);
+    for (let i = 1; i < 6; i++) {
+      const t = i / 6.4, rr = t < 0.14 ? r : t < 0.55 ? mix(r * 0.80, r * 0.40, (t - 0.14) / 0.41) : mix(r * 0.40, 0.04, (t - 0.55) / 0.45), k = 0.06 + r * 0.07;
+      for (const side of [-1, 1]) box(x + side * (rr + k * 0.5), y + t * h, z + 0.05, k, k * 0.7, k, 0, col, MAT.slate);
+    }
+    rod([x + r * 0.9, y + 0.05, z + r * 0.3], [x + 0.06, y + h - 0.1, z + 0.05], 0.022 + r * 0.012, EDGE, MAT.glow);
+    rod([x, y + h - 0.2, z], [x, y + h + 0.6, z], 0.05, C.iron, MAT.iron); box(x, y + h + 0.3, z, 0.22, 0.05, 0.05, 0, col, MAT.iron);
+  }
+  /* A tall pointed window: stone round it, a mullion, bars. glow 0 is a dark one. */
   function lancet(x, y, z, w, h, glow) {
-    const col = [L.PAL.window[0] * glow, L.PAL.window[1] * glow, L.PAL.window[2] * glow];
-    quad([x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z], col, MAT.dot);
-    tri([x - w, y + h, z], [x + w, y + h, z], [x, y + h + w * 1.7, z], col, MAT.dot, [0, 0], [1, 0], [0.5, 1], X0);
-    rod([x, y, z + 0.03], [x, y + h + w * 1.5, z + 0.03], 0.05, C.iron, MAT.iron);
+    const col = [L.PAL.window[0] * glow, L.PAL.window[1] * glow, L.PAL.window[2] * glow], top = y + h + w * 1.7;
+    quad([x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z], col, MAT.glow);
+    tri([x - w, y + h, z], [x + w, y + h, z], [x, top, z], col, MAT.glow, [0, 0], [1, 0], [0.5, 1], X0);
+    rod([x, y, z + 0.04], [x, top - 0.25, z + 0.04], 0.055, C.iron, MAT.iron);
+    for (let yy = y + 0.7; yy < y + h; yy += 0.7) rod([x - w, yy, z + 0.04], [x + w, yy, z + 0.04], 0.04, C.iron, MAT.iron);
+    const S = [0.07, 0.075, 0.092];
+    for (const k of [-1, 1]) { rod([x + k * (w + 0.09), y - 0.1, z + 0.08], [x + k * (w + 0.09), y + h, z + 0.08], 0.09, S, MAT.stone); rod([x + k * (w + 0.09), y + h, z + 0.08], [x, top + 0.18, z + 0.08], 0.09, S, MAT.stone); }
+    box(x, y - 0.18, z + 0.1, w + 0.25, 0.09, 0.14, 0, S, MAT.stone);
+    rod([x + w + 0.2, y + h, z + 0.14], [x, top + 0.34, z + 0.14], 0.028, EDGE, MAT.glow);
+  }
+  /* A buttress in steps, each shallower than the one below, each with a sloped cap the moon catches. */
+  function buttress(x, z, w, deep, steps) {
+    let y = 0;
+    steps.forEach((top, i) => {
+      const d = deep * (1 - i * 0.2), B = [0.066, 0.070, 0.086];
+      box(x, (y + top) / 2, z + d / 2, w * (1 - i * 0.08), (top - y) / 2, d / 2, 0, B, MAT.stone);
+      quad([x - w, top, z + d + 0.06], [x + w, top, z + d + 0.06], [x + w, top + 0.55, z + d * 0.55], [x - w, top + 0.55, z + d * 0.55], B, MAT.slate);
+      rod([x - w - 0.04, top, z + d + 0.09], [x + w + 0.04, top, z + d + 0.09], 0.05, EDGE, MAT.glow);
+      rod([x + w * 0.96, y + 0.1, z + d + 0.02], [x + w * 0.96, top, z + d + 0.02], 0.028, EDGE.map((v) => v * 0.6), MAT.glow);
+      y = top;
+    });
+    return y;
   }
   function church() {
-    const x = -0.8, z = -74, S = [0.05, 0.052, 0.062];
+    const x = -0.8, z = -74, S = [0.046, 0.049, 0.062], S2 = [0.034, 0.036, 0.047];
     box(x, 11.5, z, 3.3, 11.5, 3.0, 0, S, MAT.stone); box(x, 24.6, z, 2.8, 2.4, 2.6, 0, S, MAT.stone);
-    for (const y of [9, 17.4, 23, 27]) box(x, y, z, y < 23 ? 3.6 : 3.1, 0.22, y < 23 ? 3.3 : 2.9, 0, S, MAT.stone);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      box(x + a * 3.25, 9, z + b * 3.0, 0.55, 9, 0.55, 0, S, MAT.stone); spire(x + a * 3.25, 18, z + b * 3.0, 0.62, 3.4, S);
-      box(x + a * 2.7, 26, z + b * 2.5, 0.42, 3, 0.42, 0, S, MAT.stone); spire(x + a * 2.7, 29, z + b * 2.5, 0.55, 4.6, S);
+    for (const [y, w] of [[5.2, 3.6], [9.4, 3.55], [14.2, 3.5], [18.6, 3.55], [23, 3.6], [27, 3.15]]) {
+      const d = w - 0.3;
+      box(x, y, z, w, 0.2, d, 0, S, MAT.stone); rod([x - w, y + 0.2, z + d + 0.02], [x + w, y + 0.2, z + d + 0.02], 0.055, EDGE, MAT.glow);
+      for (let i = -w + 0.35; i < w - 0.2; i += 0.55) box(x + i, y - 0.33, z + d - 0.14, 0.09, 0.14, 0.14, 0, S2, MAT.stone); // corbels
+    }
+    for (let i = -2.6; i <= 2.6; i += 0.65) box(x + i, 27.5, z + 2.75, 0.14, 0.3, 0.14, 0, S, MAT.stone); // the parapet
+    for (const a of [-1, 1]) {
+      const top = buttress(x + a * 3.15, z + 2.7, 0.55, 1.7, [7.5, 13.5, 18.6]);
+      spire(x + a * 3.15, top + 0.3, z + 3.2, 0.5, 4.2, S);
+      box(x + a * 2.6, 26, z + 2.5, 0.44, 3, 0.44, 0, S, MAT.stone); spire(x + a * 2.6, 29, z + 2.5, 0.55, 4.8, S);
+      rod([x + a * 3.02, 23.2, z + 2.9], [x + a * 3.02, 29, z + 2.9], 0.03, EDGE.map((v) => v * 0.7), MAT.glow);
+      box(x + a * 3.25, 9, z - 3.0, 0.55, 9, 0.55, 0, S, MAT.stone); spire(x + a * 3.25, 18, z - 3.0, 0.62, 3.4, S);
     }
     for (const a of [-1, 0, 1]) spire(x + a * 1.2, 27.2, z + 2.6, 0.26, 1.9, S);
-    spire(x, 27, z, 1.7, 8, S);
-    for (const a of [-0.9, 0.9]) lancet(x + a, 24.1, z + 2.63, 0.42, 1.7, 0.5);
+    spire(x, 27, z, 1.7, 9, S);
+    for (const a of [-1.45, -0.5, 0.5, 1.45]) lancet(x + a, 24.15, z + 2.66, 0.27, 1.6, Math.abs(a) < 1 ? 0.55 : 0.3); // the bells
     // the rose
-    const rz = z + 3.05, R = 1.8, N = 32;
-    for (let i = 0; i < N; i++) { const a0 = (i / N) * 6.2832, a1 = ((i + 1) / N) * 6.2832, p = (a) => [x + Math.cos(a) * R, 21.7 + Math.sin(a) * R, rz]; tri([x, 21.7, rz], p(a0), p(a1), L.PAL.window, MAT.rose, [0, 0], [Math.cos(a0), Math.sin(a0)], [Math.cos(a1), Math.sin(a1)], X0); rod(p(a0), p(a1), 0.2, S, MAT.stone); }
-    for (const a of [-1.6, 0, 1.6]) lancet(x + a, 10.6, z + 3.05, 0.34, 2.6, 0.3);
+    const rz = z + 3.08, R = 1.75, N = 32, ry = 21.4;
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * 6.2832, a1 = ((i + 1) / N) * 6.2832, p = (a, r, k) => [x + Math.cos(a) * r, ry + Math.sin(a) * r, rz + (k || 0)];
+      tri([x, ry, rz], p(a0, R), p(a1, R), L.PAL.window, MAT.rose, [0, 0], [Math.cos(a0), Math.sin(a0)], [Math.cos(a1), Math.sin(a1)], X0);
+      rod(p(a0, R), p(a1, R), 0.2, S, MAT.stone); rod(p(a0, R + 0.34, 0.1), p(a1, R + 0.34, 0.1), 0.1, S, MAT.stone);
+      if (a0 < 3.14) rod(p(a0, R + 0.45, 0.14), p(a1, R + 0.45, 0.14), 0.03, EDGE, MAT.glow);
+    }
+    // tiers of lit windows down the face of the tower
+    for (const a of [-1.9, -0.65, 0.65, 1.9]) lancet(x + a, 15.2, z + 3.05, 0.3, 2.2, Math.abs(a) < 1 ? 0.42 : 0.16);
+    for (const a of [-1.6, 0, 1.6]) lancet(x + a, 10.4, z + 3.05, 0.42, 2.6, a ? 0.24 : 0.5);
+    for (const a of [-1.8, -0.6, 0.6, 1.8]) lancet(x + a, 6.1, z + 3.05, 0.28, 1.8, a > 1 ? 0.3 : 0.08);
     // the nave and its roof, with flying buttresses
-    box(x - 11, 7, z - 1, 8, 7, 4, 0, S, MAT.stone);
+    box(x - 11, 7, z - 1, 8, 7, 4, 0, S2, MAT.stone);
     slates((a, t) => [x - 19 + a * 16, 14 + t * 6, z + 3.2 - t * 4.2], 16, 7.3, {});
-    for (let i = 0; i < 5; i++) { const bx = x - 17.5 + i * 3.2; box(bx, 6, z + 3.6, 0.35, 6, 0.6, 0, S, MAT.stone); spire(bx, 12, z + 3.6, 0.45, 2.6, S); lancet(bx + 1.6, 5, z + 3.05, 0.5, 4, i % 2 ? 0.16 : 0.06); }
-    box(x + 6.5, 6, z, 3, 6, 3, 0, S, MAT.stone); spire(x + 6.5, 12, z, 3.6, 6, S);
+    rod([x - 19, 20.05, z - 1], [x - 3, 20.05, z - 1], 0.07, EDGE, MAT.glow); rod([x - 19, 14, z + 3.3], [x - 3.4, 14, z + 3.3], 0.06, EDGE, MAT.glow);
+    for (let i = 0; i < 5; i++) {
+      const bx = x - 17.5 + i * 3.2, top = buttress(bx, z + 3.0, 0.34, 1.5, [6, 11.5]);
+      spire(bx, top + 0.2, z + 3.6, 0.4, 3, S);
+      rod([bx, 9.5, z + 4.2], [bx, 13.6, z + 3.0], 0.12, S, MAT.stone); rod([bx, 9.62, z + 4.25], [bx, 13.7, z + 3.05], 0.03, EDGE, MAT.glow);
+      lancet(bx + 1.6, 5, z + 3.05, 0.5, 4, i % 2 ? 0.22 : 0.07);
+    }
+    box(x + 6.5, 6, z, 3, 6, 3, 0, S2, MAT.stone); spire(x + 6.5, 12, z, 3.4, 7, S);
+    for (const a of [-0.9, 0.9]) lancet(x + 6.5 + a, 6.5, z + 3.05, 0.34, 2.4, a < 0 ? 0.25 : 0.06);
+    for (const a of [-1, 1]) spire(x + 6.5 + a * 2.8, 10.5, z + 2.8, 0.35, 3, S);
   }
   /* Houses far off: a body, a steep roof, timbers and a light or two on the front, which faces `to` (+1 or -1 in z). */
   function farHouse(x, z, h, w, lit, gabled, to) {
@@ -687,9 +802,9 @@
     // across the far end, and behind the start
     const ex = center(-35.5);
     farHouse(ex - 2.4, -35.5, 3.4, 1.9, 2, true); farHouse(ex + 1.5, -36.2, 3.8, 1.8, 3, true); farHouse(ex + 5.2, -35.2, 3.1, 1.7, 2, true); farHouse(ex - 6.2, -36.5, 3.9, 1.9, 2, true);
-    lamp(ex - 0.5, 2.6, -32.8, L.PAL.window, 1.6, 7, 0.08, 0.7);
+    lamp(ex - 0.5, 2.6, -32.8, L.PAL.window, 1.05, 4.5, 0.08, 0.7);
     farHouse(-4.4, 16.5, 4.6, 2.3, 2, true, -1); farHouse(0.3, 17.2, 5.4, 2.4, 2, true, -1); farHouse(5.0, 16.3, 4.2, 2.2, 1, true, -1);
-    lamp(-1.6, 2.6, 13.6, L.PAL.window, 1.1, 6, 0.08, 0.6);
+    lamp(-1.6, 2.6, 13.6, L.PAL.window, 0.72, 4.5, 0.08, 0.6);
 
     // the raised walk and kerb on the right, and a lower one on the left
     for (let zz = 9; zz > -31; zz -= span(0.55, 1.1)) {
@@ -724,7 +839,7 @@
     hangingSign(2.1, 2.62, -6.55, 1, 0.82);
     hangingSign(center(-19) + 2.2, 2.7, -19, 1, 0.75);
     banner(-2.32, 3.5, -9.2, C.red);
-    banner(center(-18) - 2.3, 3.7, -18, [0.09, 0.055, 0.014]);
+    banner(center(-18) - 2.3, 3.7, -18, [0.045, 0.029, 0.009]);
     carriage(center(-27.5) + 0.7, -27.5, -0.28);
     lathe([center(-25.5) + 1.5, 0.82, -25.4], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 5), MAT.glow);
     lamp(center(-25.5) + 1.45, 0.85, -25.2, L.PAL.lamp, 0.9, 4, 0.14, 0.5);
@@ -732,6 +847,7 @@
     person(center(-12.2) - 1.95, -12.2, 0.96, 1.2); person(center(-17) + 2.0, -17, 1.0, -1.0); person(center(-17.8) + 2.15, -17.8, 0.9, 0.2);
     person(center(-22.5) - 1.95, -22.5, 1.0, 0.3); person(center(-23.2) - 1.55, -23.2, 0.92, -0.4); person(center(-25.5) + 1.85, -25.5, 1.02, -0.2);
     // going home in the wet
+    person(center(-24.5) - 0.9, -24.5, 1.0, 0.2); person(center(-26) - 1.35, -26, 0.93, -0.2); person(center(-29) + 0.9, -29, 0.97, 0.3);
     person(-1.72, -9.3, 1.02, 0.15); held(-1.72, -9.3, 1); person(-2.0, -10.2, 0.92, -0.3); person(1.85, -12.2, 1.0, 0.4);
     person(center(-19) - 1.6, -19, 0.98, 0.1); person(center(-20.2) + 1.65, -20.2, 0.9, -0.2); held(center(-20.2) + 1.65, -20.2, -1); person(1.9, -8.6, 0.97, -0.7);
     person(center(-15.8) - 1.9, -15.8, 1.0, 0.5); person(center(-30.5) - 1.3, -30.5, 1.0, 0); person(center(-32) + 0.2, -32, 0.95, 0.6);
@@ -835,20 +951,16 @@
           float e = body(pp * .66, (i == 1 ? -1. : 1.) * (.65 + .35 * sin(uCam.w * .23 + h * 31.)), hash12(vec2(sd + fi, 8.)));
           float inside = 1. - smoothstep(-.004, .004, e);
           float toward = clamp(dot(normalize(candle.xy - s.xy), normalize(pp - vec2(0., .06))), 0., 1.);
-          vec3 dark = vec3(.011, .005, .004) * (1. + fi * -.2) + vec3(.62, .26, .085) * smoothstep(-.035, 0., e) * toward * (z > candle.z ? 1. : .35) * flick;
+          vec3 dark = vec3(.009, .004, .003) * (1. + fi * -.2) + vec3(.62, .26, .085) * smoothstep(-.035, 0., e) * toward * (z > candle.z ? 1. : .35) * flick;
           float turn = (i == 1 ? -1. : 1.) * (.65 + .35 * sin(uCam.w * .23 + h * 31.));
           vec3 dye = hash12(vec2(sd, fi + 5.)) < .34 ? vec3(.16, .030, .018) : hash12(vec2(sd, fi + 5.)) < .67 ? vec3(.060, .055, .022) : vec3(.085, .048, .030);
-          dark += dye * (.25 + .75 * clamp(1. - length(s.xy - candle.xy) * 1.3, 0., 1.)) * (z > candle.z ? 1. : .4) * flick;
+          dark += dye * .3 * (.25 + .75 * clamp(1. - length(s.xy - candle.xy) * 1.3, 0., 1.)) * (z > candle.z ? 1. : .4) * flick;
+          // no faces: only a little warmth on the side of a head or a hand that is turned to the candle
           vec2 hp = pp * .66 - vec2(turn * .045, .165), hand = pp * .66 - vec2(turn * .34, -.29);
           float face = length((hp - vec2(turn * .026, -.016)) * vec2(1.2, .95)) - .064;
-          float skin = max(smoothstep(.006, -.006, face) * smoothstep(.04, -.02, hp.y - .03), smoothstep(.008, -.008, length(hand) - .030));
-          float eyes = smoothstep(.016, .006, length((hp - vec2(turn * .045, .0)) * vec2(1., 1.8))) + smoothstep(.016, .006, length((hp - vec2(turn * .008, .0)) * vec2(1., 1.8)));
-          vec3 flesh = vec3(.56, .23, .10) * (.22 + .90 * clamp(.5 + dot(hp, normalize(candle.xy - s.xy + 1e-3)) * 7., 0., 1.)) * (z > candle.z ? .8 : .35) * flick * (1. - .6 * min(eyes, 1.));
-          // mouth and beard, and hair low on the brow
-          flesh *= 1. - .65 * smoothstep(.022, .006, length((hp - vec2(turn * .03, -.043)) * vec2(1., 2.4)));
-          if (hash12(vec2(sd, fi + 9.)) > .5) flesh *= mix(1., .28, smoothstep(-.025, -.06, hp.y));
-          skin *= 1. - .85 * smoothstep(.012, .034, hp.y - abs(hp.x - turn * .02) * .25);
-          dark = mix(dark, flesh, skin);
+          float skin = max(smoothstep(.03, -.04, face), smoothstep(.012, -.012, length(hand) - .030));
+          vec3 flesh = vec3(.56, .23, .10) * clamp(.35 + dot(hp, normalize(candle.xy - s.xy + 1e-3)) * 7., 0., 1.) * (z > candle.z ? .8 : .35) * flick;
+          dark = mix(dark, flesh, skin * .25);
           c = mix(c, dark, inside);
         }
         if (t > 1.05) { // the table
@@ -866,6 +978,7 @@
     }
     /* Leaded panes: 1 on the lead. Also which pane, for the unevenness of old glass. */
     float leads(vec2 p, float kind, out vec2 cell, out vec2 in_) {
+      p += (texture(uNoise, p * .7).rg - .5) * .030 + (texture(uNoise, p * 2.3).ba - .5) * .005; // lead is soft: no line is ruled
       vec2 g = kind > .5 ? vec2(p.x * 1.35 + p.y, -p.x * 1.35 + p.y) / .2 : p / vec2(.15, .2);
       cell = floor(g); in_ = fract(g) - .5;
       vec2 e = .5 - abs(in_), w = fwidth(g) + 1e-4, k = kind > .5 ? vec2(.045) : vec2(.045, .035);
@@ -901,10 +1014,16 @@
         rl.xy += wob * .12 + in_ * .07; // uneven glass
         vec3 c = room(vU, rl, hw, hh, sd, folk);
         float grime = texture(uNoise, vU * .8 + sd * .37).g, edge = smoothstep(.0, .1, min(hw - abs(vU.x), hh - abs(vU.y)));
-        c *= (.62 + .7 * hash12(cell + sd + 2.)) * mix(vec3(1.), vec3(.9, .72, .5), smoothstep(.45, .75, grime)) * (.55 + .45 * edge);
+        // every pane its own thickness and tint, the light dying away from where it burns, dirt in the corners
+        float thick = hash12(cell + sd + 2.), tint = hash12(cell + sd + 11.);
+        c *= (.30 + 1.15 * thick * thick + .25 * thick) * mix(vec3(1.10, .86, .62), vec3(.92, 1.0, .86), tint);
+        vec2 from = (vU - vec2((hash12(vec2(sd, 1.)) - .5) * hw, -hh * .45)) / vec2(hw, hh);
+        c *= (.34 + .96 * exp(-dot(from, from) * .9)) * (.55 + .9 * texture(uNoise, vU * .55 + sd * .11).r);
+        float corner = smoothstep(.34, .68, length(in_) + (grime - .5) * .25);
+        c *= mix(vec3(1.), vec3(.40, .30, .20), corner * .8) * mix(vec3(1.), vec3(.72, .58, .40), smoothstep(.45, .75, grime)) * (.45 + .55 * edge);
         c += vec3(.016, .007, .002) * grime; // the glow that hangs in wet horn-yellow glass
-        c *= 1.45;
-        c = mix(c, vec3(.010, .006, .005), lead * .96) + refl * fres * .3;
+        c *= 1.5;
+        c = mix(c, vec3(.010, .006, .005), lead * .96) + refl * fres * .3 + uHorizon.rgb * .16 * (1. - lead) * smoothstep(-.3, .9, (vU.x + vU.y * 1.6) / (hw + hh) + (grime - .5) * .8);
         // drops running down the glass
         float col_ = floor(vU.x * 60.), run = fract(vU.y * 1.3 + uCam.w * (.05 + .08 * hash12(vec2(col_, sd))) + hash12(vec2(col_, sd + 1.)) * 7.);
         c += vec3(.12, .10, .09) * step(.83, hash12(vec2(col_, sd + 4.))) * smoothstep(.12, .0, run) * (1. - lead) * smoothstep(.4, .15, abs(fract(vU.x * 60.) - .5));
@@ -917,8 +1036,12 @@
         vec4 t = texture(uPlaster, vU / 1.7); s.N = bump(N, t, 1.0);
         float patch_ = smoothstep(.52, .56, texture(uNoise, vU * .13 + .27).b);
         s.albedo *= (.45 + 1.1 * t.a) * mix(.35, 1., smoothstep(.1, .7, t.b)) * mix(1., .62, patch_) * (.55 + .9 * big);
-        s.albedo *= mix(1., .45, smoothstep(.5, .75, run)) * mix(.45, 1., smoothstep(0., .9, vP.y + big * .5));
-        s.rough = .62;
+        s.albedo *= mix(1., .78, smoothstep(.52, .78, run) * smoothstep(.3, .6, big)) * mix(.45, 1., smoothstep(0., .9, vP.y + big * .5));
+        // damp: broad dark patches with ragged edges, climbing from the ground and spreading under the eaves
+        float soak = texture(uNoise, vec2((vP.x + vP.z) * .058, vP.y * .083) + .63).r * .75 + texture(uNoise, vec2(vP.x + vP.z, vP.y) * .31).g * .25;
+        float damp = smoothstep(.47, .60, soak + .10 * smoothstep(1.6, .2, vP.y));
+        s.albedo *= mix(vec3(1.), vec3(.42, .46, .46), damp);
+        s.rough = mix(.62, .36, damp);
       } else if (m == 1 || m == 11 || m == 8) { // oak: grain, splits, wet sheen
         vec2 uv = m == 8 ? vec2(vU.y, vU.x) : vU;
         vec4 t = texture(uWood, uv / vec2(1.6, .55) + floor(vC.r * 90.) * .137); s.N = bump(N, m == 8 ? vec4(t.g, t.r, t.b, t.a) : t, 1.1);
@@ -939,7 +1062,7 @@
         if (m == 3) s.albedo *= .7;
       } else if (m == 7) { float n = texture(uNoise, vec2(vP.x + vP.z, vP.y) * 2.3).g; s.albedo *= .6 + n; s.albedo = mix(s.albedo, vec3(.05, .018, .006), smoothstep(.55, .75, n) * .6); s.rough = .32; s.f0 = .22; }
       else if (m == 9) { float weave = .85 + .3 * texture(uNoise, vU * 3.7).a; s.albedo *= weave * (.55 + .9 * texture(uNoise, vU * .9).r); s.rough = .8; }
-      else if (m == 14) { s.albedo *= .55 + .9 * texture(uNoise, vec2(vP.x * 2., vP.y * 1.3)).r; s.rough = .68; s.rim = .035; }
+      else if (m == 14) { s.albedo *= .55 + .9 * texture(uNoise, vec2(vP.x * 2., vP.y * 1.3)).r; s.rough = .9; s.f0 = .008; s.rim = .035; }
       else if (m == 10) { // the painted sign: a red hound in a ring on old ochre
         vec2 p = vU - vec2(0., -.01); float r = length(p);
         float ring = smoothstep(.022, .012, abs(r - .215));
@@ -1027,18 +1150,18 @@
       // wind over the standing water, and the run of it in the gutter
       vec2 wind = vec2(texture(uNoise, w * .9 + uCam.w * vec2(.02, .05)).r, texture(uNoise, w * .9 + .5 - uCam.w * vec2(.04, .01)).g) - .5;
       vec2 flow = vec2(texture(uNoise, vec2(w.x * 3., w.y * .8 - uCam.w * .5)).r - .5, 0.) * gut;
-      slope += (ripple * .55 + wind * .07 + flow * .6) * water;
-      slope += ripple * .10 * (1. - water);
+      slope += (ripple * .085 + wind * .016 + flow * .22) * water;
+      slope += ripple * .03 * (1. - water);
 
       Surf s; s.P = vec3(vP.x, 0., vP.z); s.P.xz += (vec2(texture(uNoise, w * .31).g, texture(uNoise, w * .29 + .5).b) - .5) * .9 + (h - .5) * .12; s.N = normalize(vec3(slope.x, 1., slope.y));
       float tone = t.a, worn = smoothstep(.55, 1., h);
       vec3 stone = mix(vec3(.024, .023, .030), vec3(.070, .054, .048), smoothstep(.25, .85, tone)) * (.55 + .9 * grit) * (.75 + .5 * fine);
-      vec3 mud = vec3(.022, .015, .010) * (.6 + fine);
+      vec3 mud = vec3(.028, .022, .018) * (.6 + fine);
       s.albedo = mix(mud, stone, smoothstep(.06, .32, h));
       s.albedo = mix(s.albedo, s.albedo * .35, water);
-      s.rough = mix(mix(.40, .2, worn * (.5 + .5 * tone)) + .14 * grit - .06, .06, water);
-      s.f0 = mix(.005, .02, water);
-      s.ao = mix(mix(.3, 1., smoothstep(0., .6, h)), 1., water); s.rim = 0.;
+      s.rough = mix(max(.24, mix(.44, .28, worn * (.5 + .5 * tone)) + .14 * grit - .06), .22, water); // a truer mirror than this comes from the mirror picture
+      s.f0 = mix(.005, .011, water);
+      s.ao = mix(mix(.5, 1., smoothstep(0., .6, h)), 1., water); s.rim = 0.;
       // under the walls it is darker
       s.ao *= mix(1., .45, smoothstep(1.9, 2.8, abs(rel)));
       vec3 c = shade(s);
@@ -1048,7 +1171,7 @@
         float joint = smoothstep(.05, .3, h);
         float film = uWet.x * mix(mix(.75, 1., 1. - joint), 1., water) * mix(.55 + .7 * tone, 1., water);
         // flat water mirrors truly; a wet stone throws the picture about
-        vec2 push = mix(slope * vec2(.045, .085), slope * vec2(.05, .09), water);
+        vec2 push = mix(slope * vec2(.040, .075), slope * vec2(.016, .028), water);
         float len = mix(.04 + .07 * (1. - worn), .012, water) + .025 * smoothstep(2., 12., dist);
         vec3 r = mirrored(gl_FragCoord.xy * uRes.zw, push, s.rough * mix(.75, .12, water), len);
         float amount = clamp(mix(fres * 2.1 + .055, fres * 2.4 + .14, water), 0., .92);
@@ -1076,24 +1199,24 @@
       float tone; { vec2 uv = vUV; ${tone} }
       o = vec4(clamp(.5 - vec2(dx, dy) * ${strength}, 0., 1.), h, tone);
     }`;
-  /* Cobbles: sixteen courses to the tile, each stone domed, tilted, pitted and worn on top. */
+  /* Cobbles: twenty-two courses to the tile, each stone domed, tilted, pitted and worn on top. */
   const COBBLE = bakeOf(
     `vec2 wp = uv + (vec2(fbm(uv, vec2(7.)), fbm(uv + .37, vec2(7.))) - .5) * .045;
-     vec4 c = cells(wp * vec2(14., 17.), vec2(14., 17.), .72); vec2 id = c.zw, r = h2(id + 3.);
-     float edge = smoothstep(.02, .3 + .12 * r.x, c.x - .03);
+     vec4 c = cells(wp * vec2(18., 22.), vec2(18., 22.), .72); vec2 id = c.zw, r = h2(id + 3.);
+     float edge = smoothstep(.01, .18 + .08 * r.x, c.x - .012);
      float dome = pow(edge, .45) * (.66 + .22 * r.y) + .06 * (1. - c.y);
      dome += (fbm(uv, vec2(48.)) - .5) * .28 + (fbm(uv, vec2(130.)) - .5) * .10;
-     float tilt = dot(fract(wp * vec2(14., 17.)) - .5, (h2(id + 9.) - .5)) * .22;
+     float tilt = dot(fract(wp * vec2(18., 22.)) - .5, (h2(id + 9.) - .5)) * .22;
      float grit = fbm(uv, vec2(90.)) * .2;
-     return clamp(mix(grit * .9, dome + tilt, smoothstep(.0, .1, edge)), 0., 1.);`,
+     return clamp(mix(.15 + grit * .9, dome + tilt, smoothstep(.0, .1, edge)), 0., 1.);`,
     `vec2 wp = uv + (vec2(fbm(uv, vec2(7.)), fbm(uv + .37, vec2(7.))) - .5) * .045;
-     vec4 c = cells(wp * vec2(14., 17.), vec2(14., 17.), .72); tone = clamp(h2(c.zw + 5.).x * .8 + (fbm(uv, vec2(24.)) - .5) * .7 + .1, 0., 1.);`, '1.5');
+     vec4 c = cells(wp * vec2(18., 22.), vec2(18., 22.), .72); tone = clamp(h2(c.zw + 5.).x * .8 + (fbm(uv, vec2(24.)) - .5) * .7 + .1, 0., 1.);`, '1.5');
   const PLASTER = bakeOf(
     `float n = fbm(uv, vec2(5.)), m = fbm(uv + .5, vec2(19.));
      vec4 c = cells((uv + (vec2(n, m) - .5) * .12) * 5., vec2(5.), .9);
      float crack = smoothstep(.0, .035, c.x + (fbm(uv, vec2(40.)) - .5) * .05);
      crack = max(crack, smoothstep(.5, .42, fbm(uv + .2, vec2(3.))));
-     return clamp(.45 + n * .45 + m * .3 + fbm(uv, vec2(70.)) * .12 - .2, 0., 1.) * mix(.25, 1., crack);`,
+     return clamp(.45 + n * .45 + m * .3 + fbm(uv, vec2(70.)) * .12 - .2, 0., 1.) * mix(.65, 1., crack);`,
     `tone = clamp(.5 + (fbm(uv, vec2(3.)) - .5) * 1.5 + (fbm(uv + .3, vec2(30.)) - .5) * .7, 0., 1.);`, '1.7');
   const WOOD = bakeOf(
     `float warp = fbm(uv, vec2(3., 4.));
@@ -1134,17 +1257,31 @@
       // the moon
       vec3 rx = normalize(cross(m, vec3(0., 1., 0.))), ry = cross(rx, m); vec2 md = vec2(dot(d - m, rx), dot(d - m, ry)) / .044; float r = length(md);
       float aa = max(fwidth(r), .01), disc = (1. - smoothstep(1. - aa, 1. + aa, r)) * step(0., dot(d, m));
-      float mare = smoothstep(.40, .66, fbm(md * .17 + .62));
+      // the seas: the old face in the moon, each with a ragged shore
+      vec2 mw = md + (vec2(texture(uNoise, md * .31).r, texture(uNoise, md * .31 + .5).g) - .5) * .50 + (vec2(texture(uNoise, md * 1.1).b, texture(uNoise, md * 1.1 + .5).a) - .5) * .22;
+      float mare = 0.;
+      for (int i = 0; i < 6; i++) {
+        vec4 at = i == 0 ? vec4(-.36, .42, .30, .24) : i == 1 ? vec4(.14, .40, .22, .19) : i == 2 ? vec4(.36, .08, .24, .22)
+          : i == 3 ? vec4(-.52, -.04, .22, .42) : i == 4 ? vec4(-.12, -.30, .24, .19) : vec4(.56, .38, .12, .15);
+        mare = max(mare, 1. - smoothstep(.55, 1.30, length((mw - at.xy) / at.zw)));
+      }
+      mare = max(mare, smoothstep(.52, .70, fbm(md * .23 + .62)) * .55);
       float crater = smoothstep(.55, .75, texture(uNoise, md * .46 + .2).a);
       float limb = sqrt(max(0., 1. - r * r));
-      vec3 moon = vec3(.80, .87, .96) * (.66 + .34 * limb) * (1. - .62 * mare) * (.90 + .28 * texture(uNoise, md * .9).b - .14 * crater);
-      c = mix(c * .72, moon * .86, disc);
-      c += vec3(.20, .28, .40) * (exp(-max(r - 1., 0.) * 1.8) * .26 + pow(a, 60.) * .10) * (1. - disc) * step(0., dot(d, m));
+      float ray = 1. - smoothstep(.04, .30, length(md - vec2(.06, -.66)));
+      vec3 moon = vec3(.97, 1.04, 1.13) * (.74 + .26 * limb) * mix(vec3(1.), vec3(.48, .53, .62), mare) * (.90 + .26 * texture(uNoise, md * .9).b - .12 * crater + .25 * ray);
+      c = mix(c * .72, moon * 1.08, disc);
+      c += vec3(.22, .31, .45) * (exp(-max(r - 1., 0.) * 2.6) * .26 + exp(-max(r - 1., 0.) * .55) * .16 + pow(a, 60.) * .08) * (1. - disc) * step(0., dot(d, m));
       // clouds: dark bellies, edges lit where they pass near the moon
       vec3 belly = uZenith.rgb * .55 + uHorizon.rgb * .08;
       float near_ = pow(a, 14.), edge = 1. - thick;
       vec3 cloud = belly * (.7 + .6 * torn) + uMoonCol.rgb * (near_ * edge * .85 + edge * edge * .045 + .008);
-      c = mix(c, cloud, cover * mix(.93, .5, disc));
+      c = mix(c, cloud, cover * mix(.93, .3, disc));
+      // one long thin cloud drawn across the lower part of the moon
+      float bx = md.x + uCam.w * .012, tear = texture(uNoise, vec2(bx * .11, md.y * .55) + .3).g;
+      float band = 1. - smoothstep(.05, .30, abs(md.y + .34 - md.x * .11 + (tear - .5) * .75 + (texture(uNoise, vec2(bx * .27, md.y * .9)).b - .5) * .3));
+      band *= (1. - smoothstep(2.0, 4.6, abs(md.x - .4))) * (.45 + .75 * tear) * step(0., dot(d, m));
+      c = mix(c, belly * 1.25 + uMoonCol.rgb * .05 + vec3(.12, .15, .20) * exp(-abs(md.y + .2) * 2.2) * exp(-md.x * md.x * .3), clamp(band, 0., 1.) * .82);
       // smoke of many fires low over the town
       c = mix(c, uFogCol.rgb * .9, smoothstep(.16, .0, d.y) * .5);
       o = vec4(c, 1.);
@@ -1163,9 +1300,12 @@
       vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1);
       vec3 fall = normalize(vec3(.075 + .02 * h.z, -1., .03)), across = normalize(cross(fall, p - uCam.xyz));
       float d = length(p - uCam.xyz);
-      vec3 v = p + fall * (k.y - .5) * (.16 + .3 * h.y) + across * (k.x - .5) * (.0035 + .0004 * d);
-      vC = uHorizon.rgb * .9 + uMoonCol.rgb * .09 + lampsOn(p) * .75; vK = k;
-      vA = (.11 + .24 * h.z * h.z) * smoothstep(.9, 3.5, d) * (1. - .5 * smoothstep(9., 16., d)) * uWet.y * step(0., v.y);
+      // near drops are seen as longer strokes than far ones
+      float len = (.09 + .18 * h.y) * mix(1.3, .5, smoothstep(2., 13., d));
+      vec3 v = p + fall * (k.y - .5) * len + across * (k.x - .5) * (.0019 + .00022 * d);
+      vec3 lit = lampsOn(p); vK = k;
+      vC = uHorizon.rgb * .20 + uMoonCol.rgb * .02 + lit * 1.7;
+      vA = (.08 + .15 * h.z * h.z) * (.45 + .55 * clamp(dot(lit, vec3(.9)), 0., 1.)) * smoothstep(.9, 3.5, d) * (1. - .5 * smoothstep(9., 16., d)) * uWet.y * step(0., v.y);
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const RAIN_FS = 'in float vA; in vec2 vK; in vec3 vC; out vec4 o; void main() { float a = vA * sin(3.14159 * vK.y) * (1. - abs(vK.x * 2. - 1.) * .6); o = vec4(vC * a, a * .2); }';
@@ -1178,7 +1318,7 @@
       float len = .025 + min(fall * .09, .2);
       vec3 across = normalize(cross(vec3(0., 1., 0.), p - uCam.xyz));
       vec3 v = p + vec3(0., (k.y - .5) * len, 0.) + across * (k.x - .5) * .008;
-      vC = uHorizon.rgb * 1.6 + uMoonCol.rgb * .2 + lampsOn(p) * 1.2; vK = k; vA = .75 * step(fall, aD.y) * uWet.y * smoothstep(.8, 2.6, length(p - uCam.xyz));
+      vC = uHorizon.rgb * .9 + uMoonCol.rgb * .1 + lampsOn(p) * 1.3; vK = k; vA = .55 * step(fall, aD.y) * uWet.y * smoothstep(.8, 2.6, length(p - uCam.xyz));
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const SPLASH_VS = () => `${L.FRAME} ${L.NOISE} ${LAMPLIGHT}
@@ -1187,15 +1327,20 @@
       float i = float(gl_InstanceID), T = .26 + .2 * hash12(vec2(i, 9.)), n = floor(uCam.w / T + hash12(vec2(i, 4.))), ph = fract(uCam.w / T + hash12(vec2(i, 4.)));
       vec2 h = vec2(hash12(vec2(i, n)), hash12(vec2(n, i + 7.)));
       vec3 p = vec3(uCam.x + (h.x - .5) * 6.5, .0, uCam.z - 1. - h.y * h.y * 9.);
+      // two in three fall where a lamp will show them
+      int lampsN = int(uWet.z);
+      if (lampsN > 0 && gl_InstanceID % 3 > 0) { vec4 at = uLampPos[(gl_InstanceID / 3) % lampsN]; p.xz = at.xz + (h - .5) * vec2(2.6, 2.6); }
       vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1);
       vec3 across = normalize(cross(vec3(0., 1., 0.), p - uCam.xyz));
-      float wide = .01 + .045 * ph, up = .025 * sin(3.14159 * min(ph * 1.3, 1.));
+      float wide = .012 + .032 * ph, up = .026 * sin(3.14159 * min(ph * 1.3, 1.));
       vec3 v = p + across * (k.x - .5) * wide + vec3(0., k.y * up, 0.);
-      vC = uHorizon.rgb * 2.2 + uMoonCol.rgb * .25 + lampsOn(p + vec3(0., .1, 0.)) * 1.1; vK = k; vA = .05 * (1. - ph) * uWet.y;
+      vC = uHorizon.rgb * 1.4 + uMoonCol.rgb * .15 + lampsOn(p + vec3(0., .1, 0.)) * 2.0; vK = k; vA = .11 * (1. - ph) * uWet.y;
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const SPLASH_FS = `in float vA; in vec2 vK; in vec3 vC; out vec4 o;
-    void main() { float x = vK.x * 2. - 1.; float crown = smoothstep(.35, .0, abs(vK.y - (.25 + .65 * abs(x)))) * (1. - smoothstep(.7, 1., abs(x))) * (.5 + .5 * step(.4, fract(vK.x * 4.))); float a = vA * crown; o = vec4(vC * a, a * .2); }`;
+    float dot_(vec2 at, float r) { return smoothstep(r, r * .25, length((vK * vec2(2., 1.) - at) * vec2(1., 1.5))); }
+    // a spark where a drop breaks: a bright point and two flung specks
+    void main() { float a = vA * min(1., dot_(vec2(1., .22), .30) + .7 * dot_(vec2(.42, .55), .17) + .7 * dot_(vec2(1.55, .68), .15)); o = vec4(vC * a, a * .2); }`;
   const FUME_VS = () => `${L.FRAME} ${L.NOISE} ${LAMPLIGHT}
     layout(location=0) in vec4 aF; uniform float uPuffs; out float vA; out vec2 vK; out vec3 vC; out float vS;
     void main() {
@@ -1256,7 +1401,7 @@
     prog.fume.use(); gl.uniform1f(prog.fume.u.uPuffs, PUFFS); fumeMesh.draw();
     prog.rain.use(); gl.bindVertexArray(null); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.quality.rain);
     prog.drip.use(); dripMesh.draw(drips.length / 4, gl.TRIANGLE_STRIP);
-    prog.splash.use(); gl.bindVertexArray(null); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.quality.rain >> 3);
+    prog.splash.use(); gl.bindVertexArray(null); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, frame.quality.rain >> 2);
   }
 
   LOOK.street = {
