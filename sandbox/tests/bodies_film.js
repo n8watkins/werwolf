@@ -53,6 +53,24 @@ function blows(list, o) {
   } };
 }
 
+// ---- The real rules --------------------------------------------------------------
+const BLOCK = (top) => [{ x: 2300, y: 2000, hw: 120, hd: 300, top: top || 290, climb: true }], FENCE = [{ kind: 'fence', x: 2300, y: 2000, hw: 3, hd: 100, top: 44, low: true }], RUN = { x: 1, y: 0, run: true }, big = (n) => (s) => { if (n) { s.player.size = n; WW.become(s, 'wolf'); } };
+/* A button pressed at the given times; claw stays down for hold seconds after the first. */
+const press = (k, at, hold, more) => (t) => ({ aim: 0, ...more, [k]: at.some((a) => abs(t - a) < 0.005), claw: !!hold && t >= at[0] - 0.005 && t < at[0] + hold });
+const REAL = {
+  wall: (n) => ({ secs: 3.6, parts: BLOCK(), start: big(n), inp: () => RUN }), // runs at a house, climbs it, goes over its edge
+  leap: (n) => ({ secs: 3, parts: BLOCK(352), start: big(n), inp: (t) => ({ x: t > 0.9 ? 1 : 0.02, y: 0, jump: t < 0.95 }) }), // a charged leap from the street to the edge of a roof
+  fence: () => ({ secs: 1.6, parts: FENCE, inp: () => RUN }), fencetrot: () => ({ secs: 2.4, parts: FENCE, inp: () => ({ x: 1, y: 0 }) }),
+  hang: () => { let up = 0; return { secs: 5, parts: BLOCK(), start() { up = 0; }, inp: (t, s) => { const p = s.player; if (p.state === 'hang') up = up || t; return up ? (t - up < 0.6 ? {} : t - up < 1.4 ? { x: 0, y: 1 } : { x: 1, y: 0 }) : p.state === 'pull' ? {} : RUN; } }; },
+  chomp: (n) => ({ secs: 3.4, start(s) { big(n)(s); s.people = [man({ x: 2062, max: 18, hp: 18 })]; }, inp: (t) => ({ ...press('heavy', [0.3])(t), use: t > 1 }) }), // the jaws on somebody, then the meal
+  claws: (n) => ({ secs: 1.8, start(s) { big(n)(s); s.people = [man({ x: 2060, max: 900, hp: 900 })]; }, inp: press('attack', [0.3, 0.55, 0.8]) }),
+  lunge: (n) => ({ secs: 2.2, start(s) { big(n)(s); s.people = [man({ x: 2260, max: 900, hp: 900 })]; }, inp: press('attack', [0.2], 0.85) }), spin: (n) => ({ secs: 2.6, start: big(n), inp: press('attack', [0.2], 1.25) }), slam: (n) => ({ secs: 3.4, start(s) { big(n)(s); s.people = [man({ x: 2330, max: 900, hp: 900 })]; }, inp: press('attack', [0.2], 1.75) }),
+  hops: () => ({ secs: 2.2, start(s) { s.guards = [{ ...man({ x: 2160, max: 900, hp: 900 }), group: 'guard', kind: 'bill', mode: 'chase', aware: 100, wind: 0, rest: 0, open: 0, wear: 0, stagger: 0 }]; }, inp: (t) => ({ x: 0, y: t < 0.4 ? 0 : t < 1.2 ? 1 : -1, dodge: abs(t - 0.5) < 0.005 || abs(t - 1.3) < 0.005 }) }),
+  gaits: (n) => ({ secs: 5, start: big(n), inp: (t) => (t < 0.4 ? {} : t < 1.6 ? { x: 1, y: 0 } : t < 2.8 ? RUN : t < 3.6 ? { x: 0, y: 1, run: true } : {}) }),
+};
+/* The first second at which something is so. */
+const when = (o, is) => { let at = -1; play(o, (t, p, s) => { if (at < 0 && is(p, t, s)) at = t; }); return at; };
+
 // ---- Filming it ---------------------------------------------------------------
 const pale = (c, i) => { const n = PARTS[i] || '', l = c.map((v) => Math.pow(v, 0.72) * 1.6); if (/^(uarm|farm|hand|thigh|shin|meta|toe|delt)L/.test(n)) return [l[0] * 1.7 + 0.08, l[1] * 0.9, l[2] * 0.6]; if (/^(uarm|farm|hand|thigh|shin|meta|toe|delt)R/.test(n)) return [l[0] * 0.55, l[1] * 0.95, l[2] * 1.7 + 0.08]; return l; };
 /* Keeps a picture at each of the given seconds. views: camera headings measured from the body (PI / 2 looks from its left), or from the world with fix. */
@@ -65,7 +83,7 @@ function film(o, times, w) {
 const range = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1 || 1));
 /* A wall seen from the side: its face and its top, behind the body. */
 const face = (wx, top) => { const c = [0.3, 0.27, 0.22], y = 2070, l = []; for (let h = 4; h < top - 6; h += 9) l.push([wx + 7, h, y, wx + 170, h, y, 5, 5, c, 0]); l.push([wx + 3, top - 3, y, wx + 170, top - 3, y, 3, 3, [0.55, 0.4, 0.2], 0]); l.push([wx + 2, 0, y, wx + 2, top - 2, y, 2, 2, [0.55, 0.4, 0.2], 0]); return l; };
-module.exports = { WW, geo, sim, G, F, RIG, flat, play, film, range, fours, grab, blows, man, dead, ACT, PH };
+module.exports = { WW, geo, sim, G, F, RIG, flat, play, film, range, fours, grab, blows, man, dead, ACT, PH, REAL, when };
 
 const what = process.argv[2]; if (require.main === module && what) {
   const E = { x: 1, y: 0 }, R = { x: 1, y: 0, run: true }, S = { x: 0.35, y: 0 }, wall = [{ x: 2300, y: 2000, hw: 120, hd: 300, top: 290, climb: true }], at = (t, a) => abs(t - a) < 0.005, four = (o) => ({ after: fours(), ...o }), ring = (v, w) => (t) => ({ x: cos(t * w) * v, y: sin(t * w) * v, run: v === 1 });
@@ -84,6 +102,13 @@ const what = process.argv[2]; if (require.main === module && what) {
     change: () => film({ opt: { form: 'man' }, inp: (t) => ({ change: at(t, 0.3) }), after: fours() }, range(0.3, 2.2, 12)), man: () => film({ opt: { form: 'man' }, inp: (t) => (t < 1.2 ? E : R) }, [...range(1, 1.2, 3), ...range(1.8, 2.2, 5)]), crouch: () => film(four({ inp: (t) => ({ drop: true, x: t > 0.6 ? 1 : 0, y: 0 }) }), range(0.5, 1.6, 8)),
     eat: () => film(four({ start(s) { s.people = [dead({ x: 2030 })]; }, inp: () => ({ use: true }) }), range(0.05, 1.8, 24)), eatf: () => film(four({ start(s) { s.people = [dead({ x: 2030 })]; }, inp: () => ({ use: true }) }), range(0.05, 1.8, 24), { views: [PI * 0.8] }), carry: () => film(blows([], { hold: true, foe: man() }), [0.4], { views: [PI / 2, PI, PI * 0.75] }),
   };
+  const side = (o, a, n, wx, top) => film(o, a, { cx: wx - 20, fix: 0, z: top - 75, v: 0.9, ground: 0, solid: face(wx, top), tilt: 0.001 }), pulls = (p) => p.state === 'pull';
+  Object.assign(go, {
+    r_wall: () => { const t = when(REAL.wall(), pulls); return side(REAL.wall(), range(t - 0.2, t + 1.2, 20), 20, 2180, 290); }, r_leap: () => { const t = when(REAL.leap(), pulls); return side(REAL.leap(), range(t - 0.25, t + 1.15, 20), 20, 2180, 352); }, r_leapbig: () => { const t = when(REAL.leap(2), pulls); return side(REAL.leap(2), range(t - 0.25, t + 1.15, 20), 20, 2180, 352); },
+    r_fence: () => { const t = when(REAL.fence(), pulls); return film(REAL.fence(), range(t - 0.1, t + 0.5, 12), { fix: 0 }); }, r_fencetrot: () => { const t = when(REAL.fencetrot(), pulls); return film(REAL.fencetrot(), range(t - 0.1, t + 0.7, 12), { fix: 0 }); }, r_hang: () => { const t = when(REAL.hang(), (p) => p.state === 'hang'); return film(REAL.hang(), range(t - 0.2, t + 2.4, 20), { fix: 0, views: [0.6] }); },
+    r_climb: () => film(REAL.wall(), range(1.0, 1.7, 12), { fix: 0 }), r_chomp: () => film(REAL.chomp(), range(0.32, 1.6, 20)), r_chompf: () => film(REAL.chomp(), range(0.32, 1.6, 20), { views: [PI * 0.8] }), r_meal: () => film(REAL.chomp(), range(1.5, 3.2, 20)), r_claws: () => film(REAL.claws(), range(0.3, 1.25, 20), { views: [PI * 0.62] }), r_clawsf: () => film(REAL.claws(), range(0.3, 1.25, 20), { views: [PI * 0.9] }),
+    r_lunge: () => film(REAL.lunge(), range(0.5, 1.7, 16)), r_spin: () => film(REAL.spin(), range(1.0, 2.2, 16)), r_slam: () => film(REAL.slam(), range(1.3, 3.1, 20)), r_hops: () => film(REAL.hops(), range(0.45, 1.75, 16), { views: [PI] }), r_gaits: () => film(REAL.gaits(), range(0.4, 4.6, 24)),
+  });
   for (const k in ACT) if (k !== 'claw' && k !== 'claw2') go[k] = () => hit([k], /lunge|bite|pounce/.test(k) ? { foe: man({ x: k === 'bite' ? 2045 : 2110 }) } : /shake|throw/.test(k) ? { foe: man(), hold: true } : k === 'drop' ? { foe: man({ x: 2030, mode: 'down' }) } : {}); for (const k of ['spin', 'shake', 'reap', 'throw', 'shred', 'uproot', 'back']) go[k + 'f'] = () => hit([k], /shake|throw/.test(k) ? { foe: man(), hold: true } : {}, { views: [PI] });
   for (const [a, b] of [['hopleft', [-1, 0]], ['hopright', [1, 0]], ['hopback', [0, -1]], ['hopahead', [0, 1]]]) go[a] = () => film({ rules: false, after(p, t) { p.low = 1; const u = t - 0.4, on = u >= 0 && u < 0.3; p.state = on ? 'dodge' : 'free'; p.t = max(0, u); p.hop = on ? { side: b[0], ahead: b[1], n: 1 } : null; p.speed = on ? 560 : 0; p.vx = b[1] * p.speed; p.vy = b[0] * p.speed; p.x += p.vx * DT; p.y += p.vy * DT; } }, range(0.4, 0.95, 8), { views: b[0] ? [PI] : [PI / 2] });
   require('fs').mkdirSync(dir, { recursive: true }); for (const w of what === 'all' ? Object.keys(go) : what.split(',')) { const fr = go[w](); shot(fr, dir + 'f_' + w + '.png', { cols: +(process.argv[3] || 4), w: 300, h: 230, scale: +(process.argv[4] || 1.9) }); }
