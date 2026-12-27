@@ -17,7 +17,7 @@
   const HEAR = {
     snatch: (s) => goal(s, 'air', 1),
     losing: (s) => goal(s, 'lose', 1),
-    kill(s, o) { const p = s.player, drop = p.attack && p.attack.k === 'pounce' && p.airFrom - p.z > 90; if (o.who === 'guard') { s.score.kills++; if (drop) { goal(s, 'drop', 1); moment(s, 'Fell on a guard from ' + metres(p.airFrom - p.z) + ' up', 420); } } else if (o.who === 'boss') { goal(s, 'boss', 1); const b = s.bosses.find((q) => q.id === o.id); moment(s, 'Killed ' + (b ? the(b.name) : 'something great') + (p.rage ? ' in a blind rage' : ''), 5000); } },
+    kill(s, o) { const p = s.player, drop = p.attack && (p.attack.k === 'pounce' || p.attack.k === 'drop') && p.airFrom - p.z > 90; if (o.who === 'guard') { s.score.kills++; if (drop) { goal(s, 'drop', 1); moment(s, 'Fell on a guard from ' + metres(p.airFrom - p.z) + ' up', 420); } } else if (o.who === 'boss') { goal(s, 'boss', 1); const b = s.bosses.find((q) => q.id === o.id); moment(s, 'Killed ' + (b ? the(b.name) : 'something great') + (p.rage ? ' in a blind rage' : ''), 5000); } },
     dodge: (s, o) => { if (!o.id) s.score.dodges = (s.score.dodges || 0) + 1; },
     hurt: (s, o) => { s.score.harm = (s.score.harm || 0) + (o.n || 0); },
   };
