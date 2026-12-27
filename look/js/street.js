@@ -966,6 +966,9 @@
   }
   const wall_far = (x, z) => (z > FAR_END && z < 7 ? [wall_(x, z, 0.3)[0], z] : [x, z]);
   const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+  /* Widen packed triples to fours: cards under Windows cannot read three bytes or three shorts, and the driver
+   * would then rewrite the whole shape on every picture. */
+  const fours = (a, size) => { const out = new a.constructor((a.length / size) * 4); for (let i = 0, j = 0; i < a.length; i += size, j += 4) for (let k = 0; k < size; k++) out[j + k] = a[i + k]; return out; };
   /* One mesh per shape, drawn once for all who have it: where each is goes into buffers written every picture. */
   function figureMeshes() {
     const make = (shape, who, drinker) => {
@@ -973,8 +976,8 @@
       who.forEach((w, i) => c.set(w.dye, i * 3));
       const mesh = G.mesh({
         attribs: [
-          { loc: 0, size: 3, type: gl.SHORT, data: new Int16Array(bytes(shape.p)) }, { loc: 1, size: 3, type: gl.BYTE, normalized: true, data: new Int8Array(bytes(shape.n)) },
-          { loc: 2, size: 2, type: gl.UNSIGNED_BYTE, data: new Uint8Array(bytes(shape.k)) },
+          { loc: 0, size: 4, type: gl.SHORT, data: fours(new Int16Array(bytes(shape.p)), 3) }, { loc: 1, size: 4, type: gl.BYTE, normalized: true, data: fours(new Int8Array(bytes(shape.n)), 3) },
+          { loc: 2, size: 4, type: gl.UNSIGNED_BYTE, data: fours(new Uint8Array(bytes(shape.k)), 2) },
           { loc: 3, size: 4, data: a, divisor: 1, dynamic: true }, { loc: 4, size: 4, data: b, divisor: 1, dynamic: true }, { loc: 5, size: 3, data: c, divisor: 1 },
         ],
         index: new Uint16Array(bytes(shape.i)),
