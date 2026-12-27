@@ -123,13 +123,36 @@ Work on the branch `claude/people`, made from `claude/feel`. In this order, each
 
 ## Thread d
 Work on the branch `claude/film`. The story and the shots are in `docs/FILM.md`.
-Shots 5 and 9 as lamplit outlines are done, and the owner has rejected that style. The film becomes an ink comic.
-1. **One single picture, 1920x1080, as a PNG under 3 MB in `film/out/ink-1.png`:** the end of shot 5. Tom kneels, Osbert holds the lantern over him, its light stops on the boy, who holds his mother's skirt.
-   - The measure is the ink comic picture the owner puts into your chat. Never commit that picture, the repository is public.
-   - Hard black areas, brush lines that swell and thin out, hatching that follows the form, rough paper white, rain or smoke as scratched lines. Red only once, or not at all.
-   - People are real bodies: weight, hands, folds, faces half in shadow. Flat paper figures are what failed. It helps to build the figures as simple solid forms with one lamp first (distance fields, worked out offline), and to ink that: black where the light does not reach, hatching along the form at the edge of the light, brush lines where forms end.
-   - The care rules of `docs/WORLD.md` hold. The boy is never hurt.
-2. Then stop and show it. No film, no second picture before the owner's yes.
+The lamplit outlines are rejected. The change from man to wolf is only seen as a shadow.
+**The same shot, "The shadow" in `docs/FILM.md`, is made twice: once as an ink comic and once realistic.** The owner puts the two side by side and picks. Trying and trying again is part of it, so show early.
+Set up the realistic one first, and while it renders, draw the ink one.
+
+### Once in ink
+The measure is the comic picture the owner puts into the chat. Never commit it, the repository is public. What makes it work:
+- About two thirds of the picture are solid black. Paper white is warm, not pure white. Between them there are almost no flat greys, only strokes: close together is dark, far apart is light.
+- **Every stroke follows the form it lies on:** round a barrel, down a beam, along a muscle, with the fur. Strokes swell and thin out, break off, cross in the deep parts. Even parallel lines or a filter laid over a picture look dead at once.
+- Light is scratched out of the black: rain, rim light on hair and shoulders, the edge of a beam.
+- Outlines are of uneven weight, heavy on the dark side and gone on the lit side.
+- Red is the only colour besides the warm light of a flame, and there is one red thing in a picture. Here it is the flame of the lantern or a rag, never blood.
+- The rejected try failed because its people were flat paper. So build the room and the bodies as simple solid forms first, light them with the one lantern, and keep for every point which way the surface runs and how much light it gets. Then draw thousands of single strokes along those directions, long where the form is long. Draw outlines from the edges of the forms.
+1. One picture, 1920x1080: the third swing, the jaw pushing forward. Put it beside the owner's picture and go on until it holds. If the way of drawing does not get there after two honest tries, change the way, not the numbers.
+2. A comic page, 1920x1080: four narrow panels on top, one for each swing, and below them one wide panel with the wolf's shadow on the wall, the bowl on its side and the strip of moonlight under the door. Crooked gutters of paper white.
+3. The same six seconds as in the realistic one, drawn on twos (12 drawings a second), the strokes a little different in each drawing so that it lives, but calm, never flickering all over.
+4. Push `film/out/ink-1.png`, `ink-page.png` (under 4 MB each) and `ink.mp4` (under 6 MB). The code goes into `film/ink/`.
+
+### Once realistic
+Rendered with real light (path tracing).
+1. The tool to try is Bloodshot (https://github.com/anomalyco/bloodshot, MIT), a film studio in code. It is two days old, so treat it as an experiment.
+   - Only on the cloud machine. Take the official release or source at a fixed commit, check its SHA-256, and never pipe an installer into a shell.
+   - Render on the processor (`BLOODSHOT_TRACE=cpu`). Its folder and its build output stay out of the repository. Our own film code goes into `film/shadow/`.
+   - **Time limit: if there is no first picture of our own wall after about an hour, stop with it** and make the same shot with Blender's Cycles on the processor (the `bpy` package). Write down what went wrong. The shot matters, not the tool.
+2. The bodies cast the shadow and are hardly seen. The wolf: `look/js/wolf_mesh.js` on `claude/look`, he may be posed anew. The man: simple solid forms with right proportions, a long shirt and real hands. The two shapes between them are bodies of their own, each fully in light once. Judge them by their shadow only: it must be readable as a man, and then as a beast, within half a second.
+3. Three pictures first, 1920x1080: the man, halfway, the wolf. Look at them hard: does the wall look like a photograph of a wall, is the edge of the shadow soft where it should be, does the smoke hold the light? Go on until they do.
+4. Then the six seconds, 24 pictures a second, 1280x720 or smaller, whatever the machine manages in about three hours. Sounds from `sandbox/js/audio.js`: the lantern on the floor, breath, wood, rain.
+5. Push `film/out/shadow-1.png`, `shadow-2.png`, `shadow-3.png` and `film/out/shadow.mp4` (each under 6 MB), and say plainly: which tool, how long one picture takes, what it is good at, and what it cannot do for the shots with people.
+
+### Then stop
+Show both in the chat, the ink one and the realistic one, as soon as each has its first picture. No other shot before the owner has picked.
 
 ## PC
 1. Nobody grows any more: one height, and strength that shows in fur, shoulders, scars and eyes.
