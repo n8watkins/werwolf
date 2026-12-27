@@ -1,5 +1,5 @@
 /* Draws what WW.dressWood made: old oaks, logs, paths, ferns, reeds, the camp, the rock at the map's end. It adds its shapes to those of draw.js.
- * It also stands in for figures.js where an animal has no body there yet, and draws the ring that shows where to jump unless the screen does. */
+ * It also draws the glow of a rare animal, and the ring that shows where to jump unless the screen does. */
 (function (root) {
   const WW = root.WW, geo = WW.geo, hex = WW.hex, mixc = WW.mixc, dim = WW.dim, { clamp, lerp } = WW.m, { max, min, hypot, abs, cos, sin, sqrt, atan2, PI } = Math, SIZE = 800, TAU = PI * 2;
   const BARK = hex('#4b3c2d'), OLD = hex('#5a4a38'), MOSS = hex('#5a6b34'), LEAF = [hex('#46632f'), hex('#567238'), hex('#3b5a30'), hex('#6a7a3a')], FERN = [hex('#5d7f3a'), hex('#4c7034'), hex('#6f8a40')], ROCK = hex('#7d7b73'), CUT = hex('#b39467'), EARTH = hex('#5a4a36'), REED = hex('#8f9550');
@@ -78,28 +78,14 @@
     const all = w.parts; w.parts = all.filter((p) => !p.wood && !natural(p)); let list; try { list = build(w); } finally { w.parts = all; } return list.concat(woodMeshes(w));
   };
 
-  // ---- Bodies for animals that figures.js does not know, and the small lights of the wood -------------------------
-  const TONE = { squirrel: '#a4552a', hare: '#8d7455', bird: '#6b5a44', crow: '#1e1f25', pigeon: '#7f8894', owl: '#a58a63', duck: '#5b6b4a', deer: '#9a6a40', boar: '#3f342c', cow: '#7a5238', fox: '#b8602c', rat: '#57493e', mouse: '#7a6a5a', cat: '#3a3532' };
-  const bodies = {}, known = {}, memo = {}, count = (G) => { const c = G.counts; return c.caps + c.low + c.boxes; }; // whose body is whose: found out the first time one is drawn
-  /* Plain shapes from a few numbers. o.k is its size, o.tone its colour. */
-  function plain(G, s, o, at) {
-    const a = o.heading, fx = cos(a), fy = sin(a), k = o.k || 1, dead = o.hp <= 0, col = o.tone || memo[o.kind] || (memo[o.kind] = hex(TONE[o.kind] || '#7a6248')), t = s.time * 20 + o.id, climb = o.up || 0, cu = cos(climb * 1.45), su = sin(climb * 1.45);
-    const W = (x, h, z) => { const f = z * cu - h * su, u = z * su + h * cu; return [at.x - fy * x * k + fx * f * k, at.z + u * k, at.y + fx * x * k + fy * f * k]; }, cap = (p, q, ra, rb, c, em) => { const A = W(...p), B = W(...q); G.cap(A[0], A[1], A[2], B[0], B[1], B[2], ra * k, rb * k, c || col, em || 0); }; G.low = true;
-    if (o.tall < 26 && /bird|owl|crow|pigeon|duck/.test(o.kind)) {
-      const S = { owl: 1.7, crow: 1.35, duck: 1.4, pigeon: 1.05 }[o.kind] || 0.8, fly = o.mode === 'fly', w = fly ? (o.glide ? 1.5 : sin(t * (o.kind === 'bird' ? 1.8 : 1.1)) * 9) : -3, dark = dim(col, 0.72); cap([0, 5 * S, -5 * S], [0, 6 * S, 4 * S], 2.3 * S, 3 * S); cap([0, 9 * S, 6 * S], [0, 9 * S, 7 * S], 2.2 * S, 2 * S, o.kind === 'duck' ? hex('#2f5a3f') : col); cap([0, 8.6 * S, 8 * S], [0, 8.4 * S, 10.6 * S], 0.8 * S, 0.3 * S, hex('#c9963c')); cap([0, 5 * S, -6 * S], [0, 5 * S, -11 * S], 1.6 * S, 1 * S, dark);
-      if (fly) for (const q of [-1, 1]) { cap([q * 2 * S, 7 * S, 1], [q * 8 * S, 7 * S + w * 0.6 * S, 0], 1.9 * S, 1.6 * S, dark); cap([q * 8 * S, 7 * S + w * 0.6 * S, 0], [q * 15 * S, 7 * S + w * S, -4], 1.6 * S, 0.5 * S, dark); } if (o.kind === 'owl') for (const q of [-1, 1]) cap([q * 1.7, 15.6, 11], [q * 1.7, 15.6, 11.5], 1, 1, hex('#ffd75e'), 2.2);
-    } else {
-      const small = o.tall < 18, D = { rat: [3, 5, 4], mouse: [2, 3.4, 3], cat: [4, 9, 11], fox: [5.5, 13, 19], squirrel: [3, 4.6, 5], hare: [4.6, 9, 11] }[o.kind] || [o.r * 0.55, o.r, o.tall * 0.5], [th, len, h0] = D, h = dead ? th : h0, run = clamp(o.speed / 60, 0, 1) * 5; cap([0, h, -len * 0.7], [0, h, len * 0.7], th, th * 1.02); cap([0, h + (dead ? 0 : th * 0.9), len], [0, h + (dead ? 0 : th * 0.7), len + th * 1.4], th * 0.72, th * 0.36);
-      const tail = { fox: 1, squirrel: 1.3, cat: 0.35, rat: 0.16, mouse: 0.12 }[o.kind] || 0.4; cap([0, h, -len * 0.8], [0, h + (o.kind === 'squirrel' || o.kind === 'cat' ? len * 1.6 : 0), -len * 1.8], th * tail * 0.7, th * tail * 0.8, o.kind === 'rat' ? hex('#a58a80') : col); if (!dead && !small) for (const [x, z, p] of [[-0.5, 0.6, 0], [0.5, 0.6, PI], [-0.5, -0.65, PI * 1.5], [0.5, -0.65, PI / 2]]) cap([x * th, h, z * len], [x * th, 1, z * len + sin(t * 0.5 + p) * run], th * 0.32, th * 0.2); for (const q of [-1, 1]) cap([q * th * 0.5, h + th * 1.5, len], [q * th * 0.6, h + th * (o.kind === 'hare' ? 3.4 : 2.2), len - 1], th * 0.24, th * 0.1);
-    } G.low = false;
-  }
+  // ---- The small lights of the wood ----------------------------------------------------------------------------
   let ringed = false; // the screen draws the ring itself
   function stand() {
     const make = WW.makeFigures, mine = function (G) {
       const F = make(G), old = F.animal, lord = F.player;
-      F.animal = function (s, o, at, dt, far) { if (o.rare) { G.sprite(at.x, at.z + o.tall * 0.6, at.y, 34 + o.tall, o.kind === 'owl' ? [1, 0.75, 0.25] : [0.8, 0.9, 1], 0.4, 0); } if (bodies[o.kind] || (o.rare && !make.tones)) { plain(G, s, o, at); return; } if (known[o.kind]) { old(s, o, at, dt, far); return; } const n = count(G); try { old(s, o, at, dt, far); } catch (e) { G.low = false; } if (count(G) > n) known[o.kind] = 1; else { bodies[o.kind] = 1; plain(G, s, o, at); } };
+      F.animal = function (s, o, at, dt, far) { if (o.rare && o.hp > 0) G.sprite(at.x, at.z + o.tall * 0.6, at.y, 34 + o.tall, o.kind === 'owl' ? [1, 0.75, 0.25] : [0.8, 0.9, 1], 0.4, 0); old(s, o, at, dt, far); };
       F.player = function (s, me, dt, fade) { lights(G, s, me); return lord(s, me, dt, fade); }; return F;
-    }; ringed = !!WW.makeView && /\.ring\b/.test(String(WW.makeView)); mine.wood = true; make.tones = make.tones || /\.tone\b/.test(String(make)); WW.makeFigures = mine;
+    }; ringed = !!WW.makeView && /\.ring\b/.test(String(WW.makeView)); mine.wood = true; WW.makeFigures = mine;
   }
   function lights(G, s, me) {
     const w = geo.world, W = w.wood, t = s.time; if (s.ring) { const m = s.ring, c = m.ready ? [1, 0.84, 0.3] : [0.85, 0.9, 1], k = 1 + 0.08 * sin(t * 9); if (!ringed) G.sprite(m.x, m.z, m.y, m.r * (m.ready ? 1 : k), c, m.ready ? 0.95 : 0.5, 1, false, true, 0.1); if (m.ready && !ringed) G.sprite(m.x, m.z, m.y, m.r * 0.5, c, 0.3, 0, false, true); const o = s.animals.find((q) => q.id === m.id); if (o) G.sprite(o.x, o.z + 6, o.y, 20 + o.r, c, s.mode === 'night' ? 0.55 : 0.25, 0); }
