@@ -144,6 +144,12 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 - Fur light: Kajiya-Kay along the hair direction, a strong rim where a lamp or the moon is behind him, wet tips that glint, dark roots.
 - Cloth as ragged strips with torn edges cut out in the shader, hanging by their own simple physics.
 
+## The three buttons
+
+- **Look**: he stands, the viewer goes round him (drag, wheel, pinch).
+- **Walk**: keys, left thumb or gamepad drive him; Run and Rise appear; the camera settles behind him.
+- **Same view as my picture**: the opening view (`HERO` in `js/main.js`), one composition for a wide screen and one for an upright one.
+
 ## Quality steps
 
 | | low (phones) | mid | high |
@@ -186,6 +192,8 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `js/wolf.js` | the wolf: body, fur, cloth, pose, movement |
 | `index.html` | canvas, buttons, script order |
 | `tools/shot.js` | pictures, time per picture, brightness |
+| `tools/street_shot.js` | pictures of single places in the street |
+| `tools/wolf_bake.js` | makes `js/wolf_mesh.js` |
 
 Street and wolf draw only through what `gl.js` and `light.js` give them.
 Neither keeps a card handle anywhere but in what `init` makes, because after a lost context `init` is called again and every old handle is dead (do not delete the old ones).
@@ -221,7 +229,8 @@ The lane should be closed or lost in haze at both ends, since the viewer can tur
 init({ G, gl })
 place(x, z, heading)     put him down, at rest, pose reset (may be called before anything else moves)
 update(dt, input, street)
-draw(pass, frame)        'shadow', 'mirror' or 'scene'; fur layers in the scene pass only
+draw(pass, frame)        'shadow', 'mirror' or 'scene'; fur layers in the scene pass only, the contact shadow too
+drawAir(frame)           scene only, after the solid things: breath, rain breaking on his back
 focus()                  -> [x, y, z] for the camera to look at, smooth
 state                    { x, z, heading, speed, upright 0..1, ... }
 ```
@@ -257,7 +266,7 @@ The wolf stands and breathes, turns his head, walks and runs on all fours and ri
 ## Trying it
 
 ```
-node look/tools/shot.js <folder> [hero,two,side,run,near,far,phone,phone-low]
+node look/tools/shot.js <folder> [hero,two,side,run,near,far,phone,phone-low,close]
 ```
 
 It needs Playwright on `NODE_PATH`, and draws on the graphics card through Xvfb.

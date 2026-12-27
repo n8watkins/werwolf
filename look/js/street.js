@@ -12,8 +12,16 @@
   const halfWidth = () => 2.55; // beyond it lies the raised walk, where the barrels stand
   const ground = () => 0;
   function collide(x, z, r) {
-    const zz = Math.min(7.5, Math.max(-30, z)), c = center(zz), h = halfWidth(zz) - r;
-    return [Math.min(c + h, Math.max(c - h, x)), zz];
+    let zz = Math.min(7.5, Math.max(-30, z));
+    const c = center(zz), h = halfWidth(zz) - r;
+    let xx = Math.min(c + h, Math.max(c - h, x));
+    // round the tavern's bay, and round people
+    if (zz > BAY.z0 - r && zz < BAY.z1 + r) xx = Math.min(xx, BAY.x0 + Math.max(0, zz - BAY.z0) - r * 0.8);
+    for (const [px, pz] of folk) {
+      const dx = xx - px, dz = zz - pz, d = Math.hypot(dx, dz), min = r + 0.3;
+      if (d < min && d > 1e-4) { xx = px + (dx / d) * min; zz = pz + (dz / d) * min; }
+    }
+    return [xx, zz];
   }
 
   // ---- Lights and places that move --------------------------------------------------------------
@@ -409,13 +417,31 @@
       for (const v of [a, b, c, a, c, d]) vert(v.p, v.n, col, MAT.figure, [0, v.p[1]], sway);
     }
   }
+  const folk = []; // where people stand, for whoever walks into them
+  /* A walker's own light: a small lantern held low. */
+  function held(x, z, side) {
+    const hx = x + side * 0.36;
+    lathe([hx, 0.82, z], [[0.001, -0.08], [0.05, -0.05], [0.055, 0.06], [0.001, 0.1]], 6, L.PAL.lamp.map((v) => v * 6), MAT.glow);
+    rod([hx, 0.92, z], [x + side * 0.22, 1.1, z], 0.012, C.iron, MAT.iron);
+    lamp(hx + side * 0.05, 0.9, z + 0.08, L.PAL.lamp, 1.1, 4.5, 0.14, 0.45);
+  }
   function person(x, z, s, turn) {
     const dye = [C.figure, [0.040, 0.024, 0.014], [0.028, 0.026, 0.016], [0.034, 0.012, 0.010]][Math.floor(rnd() * 4)];
     const col = dye.map((v) => v * span(0.7, 1.3)), sway = [0, 0.006, span(0, 6), 1];
-    const R = (list) => list.map(([r, y, deep, fold]) => [r * s, y * s, deep, fold]);
-    cloak(x, z, R([[0.30, 0.10, 0.7, 0.13], [0.27, 0.40, 0.68, 0.12], [0.22, 0.80, 0.64, 0.08], [0.21, 1.05, 0.62, 0.05], [0.24, 1.22, 0.62, 0.03], [0.27, 1.34, 0.55, 0.02], [0.24, 1.43, 0.55, 0.01], [0.15, 1.50, 0.7, 0], [0.08, 1.55, 0.9, 0]]), col, sway, turn);
-    cloak(x, z, R([[0.12, 1.45, 0.9, 0.02], [0.135, 1.53, 1.05, 0.03], [0.145, 1.63, 1.1, 0.02], [0.125, 1.72, 1.15, 0.01], [0.075, 1.79, 1.2, 0], [0.004, 1.85, 1.0, 0]]), col.map((v) => v * 0.75), sway, turn);
-    for (const k of [-0.09, 0.09]) box(x + k * Math.cos(turn), 0.09, z + k * Math.sin(turn), 0.055, 0.09, 0.09, turn, C.iron, MAT.figure, sway);
+    const R = (list) => list.map(([r, y, deep, fold]) => [r * s * 1.22, y * s, deep, fold]);
+    folk.push([x, z]);
+    const cs = Math.cos(turn), sn = Math.sin(turn), dim = (k) => col.map((v) => v * k), kind = Math.abs(Math.floor(x * 7.3 + z * 3.1)) % 3;
+    const at = (r, y, f) => [x + (r * cs - f * sn) * s, y * s, z + (r * sn + f * cs) * s];
+    cloak(x, z, R([[0.30, 0.20, 0.70, 0.22], [0.27, 0.42, 0.66, 0.20], [0.20, 0.86, 0.62, 0.13], [0.185, 1.08, 0.62, 0.08], [0.21, 1.30, 0.55, 0.03], [0.12, 1.48, 0.7, 0]]), col, sway, turn);
+    cloak(x, z, R([[0.285, 1.06 + 0.06 * kind, 0.68, 0.16], [0.27, 1.24, 0.60, 0.09], [0.235, 1.40, 0.56, 0.03], [0.13, 1.50, 0.72, 0], [0.07, 1.55, 0.9, 0]]), dim(0.8), sway, turn);
+    const lean = at(0, 0, 0.05);
+    cloak(lean[0], lean[2], R([[0.075, 1.46, 0.9, 0.03], [0.115, 1.55, 1.1, 0.07], [0.128, 1.63, 1.15, 0.05], [0.10, 1.71, 1.2, 0.02], [0.055, 1.77, 1.35, 0], [0.004, 1.80, 1.2, 0]]), dim(0.65), sway, turn);
+    for (const k of [-1, 1]) {
+      rod(at(k * 0.09, 0.40, 0), at(k * 0.11, 0.07, k * 0.08), 0.055 * s, C.iron, MAT.figure, sway); // a step taken
+      const foot = at(k * 0.11, 0.045, k * 0.08 + 0.05); box(foot[0], foot[1], foot[2], 0.06, 0.045, 0.11, turn, C.iron, MAT.figure, sway);
+    }
+    if (kind === 1) rod(at(0.34, 0.02, 0.16), at(0.29, 1.34, 0.05), 0.022, C.plank, MAT.figure, sway); // a staff
+    else if (kind === 2) sack(...at(-0.12, 1.02, -0.22), 0.62 * s);                                        // a sack on the back
   }
   function carriage(x, z, yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw), at = (a, y, b) => [x + a * c - b * s, y, z + a * s + b * c];
@@ -450,6 +476,26 @@
     for (let u = 1.0; u < len - 0.3; u += 0.7) { const a = pt(u, 0), b = pt(u + 0.7 > len ? len : u + 0.7, 0); a[1] -= 0.04; b[1] -= 0.04; rod(a, b, 0.045, C.timber, MAT.timber); }
     for (const u of [1.1, 3.15, 5.05, 7.15]) { rod(H.W(u, 2.05, 0.06), H.W(u, 2.46, 0.55), 0.04, C.timber, MAT.timber); rod(H.W(u, 2.46, 0.03), H.W(u, 2.46, 0.58), 0.04, C.timber, MAT.timber); }
     const l = H.W(2.2, 1.6, 0.5); lamp(l[0], l[1], l[2], L.PAL.window, 1.9, 6, 0.08, 0.25);
+  }
+  /* A bay built out from the tavern and turned toward who comes down the lane, so that the lit room and the
+   * people in it are seen face on. BAY: its inner corner, its outer corner at the wall. */
+  const BAY = { x0: 1.80, z0: -5.05, x1: 2.90, z1: -3.95 };
+  function tavernBay() {
+    const len = Math.hypot(BAY.x1 - BAY.x0, BAY.z1 - BAY.z0), ax = (BAY.x1 - BAY.x0) / len, az = (BAY.z1 - BAY.z0) / len;
+    const W = (u, y, dd) => [BAY.x0 + ax * u - az * dd, y, BAY.z0 + az * u + ax * dd];
+    const H = { side: -1, W, q: (a, b, c, e, col, mat, uv, x) => quad(W(...a), W(...b), W(...c), W(...e), col, mat, uv, x) };
+    const uc = len / 2, hw = len / 2 - 0.15, yc = 1.66, hh = 0.70;
+    wall(H, 0, len, 0.86, 2.66, 0, [[uc - hw, uc + hw, yc - hh, yc + hh]], C.plaster2, MAT.plaster, 0.9, 0.8);
+    slab(H, -0.04, len, 0, 0.86, -0.3, 0.02, C.stone, MAT.stone);
+    window_(H, uc, yc, hw, hh, 0, { lit: true, kind: 0 });
+    for (const u of [0.03, len - 0.02]) beam(H, u, 0.8, u, 2.68, 0.14, -0.02, 0.11);
+    beam(H, -0.06, 0.88, len, 0.88, 0.14, -0.02, 0.16);
+    const top = (u, t) => W(u, mix(2.52, 3.05, t), mix(0.36, -0.5, t));
+    slates((a, t) => top(mix(-0.2, len + 0.1, a), t), len + 0.3, 1.0, { drips: true });
+    rod(top(-0.2, 0), top(len + 0.1, 0), 0.045, C.timber, MAT.timber);
+    // its far side, back to the wall
+    quad([2.95, 0, BAY.z0 - 0.1], [BAY.x0, 0, BAY.z0], [BAY.x0, 2.7, BAY.z0], [2.95, 2.7, BAY.z0 - 0.1], C.plaster2, MAT.plaster);
+    const p = W(uc, 1.6, 0.6); lamp(p[0], p[1], p[2], L.PAL.window, 3.0, 6.5, 0.07, 0.3);
   }
   /* The lantern mender's house: the first story scene happens at this door. */
   function mender() {
@@ -489,10 +535,10 @@
     }
     for (const a of [-1, 0, 1]) spire(x + a * 1.2, 27.2, z + 2.6, 0.26, 1.9, S);
     spire(x, 27, z, 1.7, 8, S);
-    for (const a of [-0.9, 0.9]) lancet(x + a, 22.9, z + 2.63, 0.42, 2.0, 0.5);
+    for (const a of [-0.9, 0.9]) lancet(x + a, 24.1, z + 2.63, 0.42, 1.7, 0.5);
     // the rose
     const rz = z + 3.05, R = 1.8, N = 32;
-    for (let i = 0; i < N; i++) { const a0 = (i / N) * 6.2832, a1 = ((i + 1) / N) * 6.2832, p = (a) => [x + Math.cos(a) * R, 20.3 + Math.sin(a) * R, rz]; tri([x, 20.3, rz], p(a0), p(a1), L.PAL.window, MAT.rose, [0, 0], [Math.cos(a0), Math.sin(a0)], [Math.cos(a1), Math.sin(a1)], X0); rod(p(a0), p(a1), 0.2, S, MAT.stone); }
+    for (let i = 0; i < N; i++) { const a0 = (i / N) * 6.2832, a1 = ((i + 1) / N) * 6.2832, p = (a) => [x + Math.cos(a) * R, 21.7 + Math.sin(a) * R, rz]; tri([x, 21.7, rz], p(a0), p(a1), L.PAL.window, MAT.rose, [0, 0], [Math.cos(a0), Math.sin(a0)], [Math.cos(a1), Math.sin(a1)], X0); rod(p(a0), p(a1), 0.2, S, MAT.stone); }
     for (const a of [-1.6, 0, 1.6]) lancet(x + a, 10.6, z + 3.05, 0.34, 2.6, 0.3);
     // the nave and its roof, with flying buttresses
     box(x - 11, 7, z - 1, 8, 7, 4, 0, S, MAT.stone);
@@ -533,9 +579,10 @@
 
   // ---- Everything, in one go ---------------------------------------------------------------------
   function build() {
-    out = { p: [], n: [], c: [], u: [], x: [] }; seed = 11; lamps.length = 0; drips.length = 0; fumes.length = 0;
+    out = { p: [], n: [], c: [], u: [], x: [] }; seed = 11; folk.length = 0; lamps.length = 0; drips.length = 0; fumes.length = 0;
     // nearest things first, so that what hides others is drawn before what it hides
     tavern();
+    tavernBay();
     mender();
     house({ side: -1, z0: 2.0, len: 5.4, floors: 1, g: 2.6, jet: 0.3, stone: true, gable: false, set: 0.08, windows: [{ u: 3.9, y: 1.55, hw: 0.45, hh: 0.45, lit: true, kind: 1, light: 1.0, people: false }] });
     house({ side: -1, z0: 8.0, len: 6.0, stone: true }); house({ side: 1, z0: 7.2, len: 5.6 }); house({ side: -1, z0: 13.4, len: 5.4 }); house({ side: 1, z0: 13.0, len: 5.8 });
@@ -558,7 +605,8 @@
 
     // barrels, crates, sacks and a wheel about the tavern
     barrel(2.62, 0.25, 1.08, 0.1); barrel(2.68, -0.45, 0.82, 0.1); barrel(2.66, -5.35, 1.1, 0.1); barrel(2.62, -6.0, 1.0, 0.1); barrel(2.72, -5.7, 0.7, 1.0);
-    wheel([2.56, 0.73, -1.65], norm([-1, 0.22, 0.08]), 0.56);
+    barrel(2.56, -1.85, 0.98, 0.1); barrel(2.62, -2.55, 0.82, 0.1);
+    wheel([-2.62, 0.6, -2.95], norm([1, 0.24, 0.12]), 0.56);
     crate(2.66, 0.1, -3.0, 0.42, 0.2); sack(2.62, 0.52, -3.0, 0.7); sack(2.6, 0.1, -3.55, 1.0); sack(2.72, 0.1, -3.92, 0.85);
     // the mender's side
     barrel(-2.66, -3.55, 0.9); crate(-2.7, 0, -6.9, 0.5, 0.15); crate(-2.72, 0.5, -6.95, 0.36, -0.3); barrel(-2.62, -7.55, 1.0);
@@ -572,9 +620,12 @@
     lantern(-2.3, 2.3, -2.3, -1, 0.68, 3.6);
     lantern(center(-8.6) + 2.2, 2.55, -8.6, 1, 0.7, 4.0);
     lantern(center(-15) - 2.2, 2.5, -15, -1, 0.7, 4.6);
+    lantern(-2.32, 2.45, -7.7, -1, 0.66, 3.4);
+    lantern(center(-11.8) + 2.2, 2.5, -11.8, 1, 0.7, 3.4);
     lantern(center(-23) + 2.15, 2.6, -23, 1, 0.75, 4.2);
     lantern(center(-30) - 2.0, 2.6, -30, -1, 0.8, 4.0);
     lantern(2.1, 2.5, 6.4, 1, 0.8, 2.4);
+    lamp(2.25, 1.25, 2.3, L.PAL.window, 1.5, 6, 0.06, 0.0); // a low window behind the viewer: the light along his flank
     hangingSign(2.1, 2.62, -6.55, 1, 0.82);
     hangingSign(center(-19) + 2.2, 2.7, -19, 1, 0.75);
     banner(-2.32, 3.5, -9.2, C.red);
@@ -584,6 +635,9 @@
     lamp(center(-25.5) + 1.45, 0.85, -25.2, L.PAL.lamp, 0.9, 4, 0.14, 0.5);
     person(center(-12.2) - 2.1, -12.2, 0.96, 1.2); person(center(-17) + 2.05, -17, 1.0, -1.0); person(center(-17.8) + 2.2, -17.8, 0.9, 0.2);
     person(center(-22.5) - 2.0, -22.5, 1.0, 0.3); person(center(-23.2) - 1.55, -23.2, 0.92, -0.4); person(center(-25.5) + 1.85, -25.5, 1.02, -0.2);
+    // out in the middle of the lane, going home in the wet
+    person(-0.75, -9.6, 1.02, 0.15); held(-0.75, -9.6, 1); person(-1.3, -10.3, 0.92, -0.3); person(0.95, -12.4, 1.0, 0.4);
+    person(center(-19) - 0.2, -19, 0.98, 0.1); person(center(-20.2) + 0.45, -20.2, 0.9, -0.2); held(center(-20.2) + 0.45, -20.2, 1); person(1.55, -7.4, 0.97, -0.7);
     person(center(-15.8) - 2.05, -15.8, 1.0, 0.5); person(center(-30.5) - 1.3, -30.5, 1.0, 0); person(center(-32) + 0.2, -32, 0.95, 0.6);
     // straw and grit along the walls
     for (let i = 0; i < 700; i++) { const zz = span(-22, 6), s = rnd() < 0.5 ? -1 : 1, x = center(zz) + s * span(1.9, 2.55), a = span(0, 6.28), l = span(0.03, 0.09); rod([x, 0.006, zz], [x + Math.cos(a) * l, 0.009, zz + Math.sin(a) * l], 0.0025, [0.16, 0.11, 0.045], MAT.cloth); }
@@ -686,6 +740,19 @@
           float inside = 1. - smoothstep(-.004, .004, e);
           float toward = clamp(dot(normalize(candle.xy - s.xy), normalize(pp - vec2(0., .06))), 0., 1.);
           vec3 dark = vec3(.011, .005, .004) * (1. + fi * -.2) + vec3(.62, .26, .085) * smoothstep(-.035, 0., e) * toward * (z > candle.z ? 1. : .35) * flick;
+          float turn = (i == 1 ? -1. : 1.) * (.65 + .35 * sin(uCam.w * .23 + h * 31.));
+          vec3 dye = hash12(vec2(sd, fi + 5.)) < .34 ? vec3(.16, .030, .018) : hash12(vec2(sd, fi + 5.)) < .67 ? vec3(.060, .055, .022) : vec3(.085, .048, .030);
+          dark += dye * (.25 + .75 * clamp(1. - length(s.xy - candle.xy) * 1.3, 0., 1.)) * (z > candle.z ? 1. : .4) * flick;
+          vec2 hp = pp * .66 - vec2(turn * .045, .165), hand = pp * .66 - vec2(turn * .34, -.29);
+          float face = length((hp - vec2(turn * .026, -.016)) * vec2(1.2, .95)) - .064;
+          float skin = max(smoothstep(.006, -.006, face) * smoothstep(.04, -.02, hp.y - .03), smoothstep(.008, -.008, length(hand) - .030));
+          float eyes = smoothstep(.016, .006, length((hp - vec2(turn * .045, .0)) * vec2(1., 1.8))) + smoothstep(.016, .006, length((hp - vec2(turn * .008, .0)) * vec2(1., 1.8)));
+          vec3 flesh = vec3(.56, .23, .10) * (.22 + .90 * clamp(.5 + dot(hp, normalize(candle.xy - s.xy + 1e-3)) * 7., 0., 1.)) * (z > candle.z ? .8 : .35) * flick * (1. - .6 * min(eyes, 1.));
+          // mouth and beard, and hair low on the brow
+          flesh *= 1. - .65 * smoothstep(.022, .006, length((hp - vec2(turn * .03, -.043)) * vec2(1., 2.4)));
+          if (hash12(vec2(sd, fi + 9.)) > .5) flesh *= mix(1., .28, smoothstep(-.025, -.06, hp.y));
+          skin *= 1. - .85 * smoothstep(.012, .034, hp.y - abs(hp.x - turn * .02) * .25);
+          dark = mix(dark, flesh, skin);
           c = mix(c, dark, inside);
         }
         if (t > 1.05) { // the table
@@ -740,6 +807,7 @@
         float grime = texture(uNoise, vU * .8 + sd * .37).g, edge = smoothstep(.0, .1, min(hw - abs(vU.x), hh - abs(vU.y)));
         c *= (.62 + .7 * hash12(cell + sd + 2.)) * mix(vec3(1.), vec3(.9, .72, .5), smoothstep(.45, .75, grime)) * (.55 + .45 * edge);
         c += vec3(.016, .007, .002) * grime; // the glow that hangs in wet horn-yellow glass
+        c *= 1.45;
         c = mix(c, vec3(.010, .006, .005), lead * .96) + refl * fres * .3;
         // drops running down the glass
         float col_ = floor(vU.x * 60.), run = fract(vU.y * 1.3 + uCam.w * (.05 + .08 * hash12(vec2(col_, sd))) + hash12(vec2(col_, sd + 1.)) * 7.);
@@ -775,7 +843,7 @@
         if (m == 3) s.albedo *= .7;
       } else if (m == 7) { float n = texture(uNoise, vec2(vP.x + vP.z, vP.y) * 2.3).g; s.albedo *= .6 + n; s.albedo = mix(s.albedo, vec3(.05, .018, .006), smoothstep(.55, .75, n) * .6); s.rough = .32; s.f0 = .22; }
       else if (m == 9) { float weave = .85 + .3 * texture(uNoise, vU * 3.7).a; s.albedo *= weave * (.55 + .9 * texture(uNoise, vU * .9).r); s.rough = .8; }
-      else if (m == 14) { s.albedo *= .7 + .6 * texture(uNoise, vec2(vP.x * 2., vP.y * 1.3)).r; s.rough = .65; s.rim = .16; s.ao = .8; }
+      else if (m == 14) { s.albedo *= .7 + .6 * texture(uNoise, vec2(vP.x * 2., vP.y * 1.3)).r; s.rough = .65; s.rim = .18; s.ao = .9; }
       else if (m == 10) { // the painted sign: a red hound in a ring on old ochre
         vec2 p = vU - vec2(0., -.01); float r = length(p);
         float ring = smoothstep(.022, .012, abs(r - .215));
@@ -839,11 +907,11 @@
       float lie = texture(uNoise, w * .052 + .11).r * .62 + texture(uNoise, w * .17 + .4).g * .38;
       float rut = exp(-pow((abs(rel - .1) - .95) / .26, 2.));
       float gut = smoothstep(.2, .1, abs(rel + 1.78 + .06 * sin(vP.z * 1.3)));
-      float level = smoothstep(.41, .60, lie + rut * .09) * .86 + .27;
+      float level = smoothstep(.38, .57, lie + rut * .09) * .80 + .36;
       level = max(level, gut * 1.3);
       level *= uWet.x;
       float water = smoothstep(-.015, .035, level - h);
-      vec2 slope = (t.rg - .5) * 1.05;
+      vec2 slope = (t.rg - .5) * .50;
       float grit = texture(uNoise, w * 2.9).a, fine = texture(uNoise, w * 8.3).b;
       slope += vec2(fine - .5, grit - .5) * .22;
       slope *= (1. - water);
@@ -873,7 +941,7 @@
       s.albedo = mix(mud, stone, smoothstep(.06, .32, h));
       s.albedo = mix(s.albedo, s.albedo * .35, water);
       s.rough = mix(mix(.40, .2, worn * (.5 + .5 * tone)) + .14 * grit - .06, .06, water);
-      s.f0 = mix(.010, .02, water);
+      s.f0 = mix(.005, .02, water);
       s.ao = mix(mix(.3, 1., smoothstep(0., .6, h)), 1., water); s.rim = 0.;
       // under the walls it is darker
       s.ao *= mix(1., .45, smoothstep(1.9, 2.8, abs(rel)));
@@ -889,6 +957,7 @@
         vec3 r = mirrored(gl_FragCoord.xy * uRes.zw, push, s.rough * mix(.75, .12, water), len);
         float amount = clamp(mix(fres * 2.1 + .055, fres * 2.4 + .14, water), 0., .92);
         r *= 1. + 2.6 * clamp((r.r - r.b) * 2., 0., 1.); // lamp and window light carries further on the wet than the eye expects
+        r *= mix(.72, 1., clamp((r.r - r.b) * 6. + .2, 0., 1.)); // and the sky less than it would
         c += r * amount * film * mix(1., .6, smoothstep(2.1, 2.9, abs(rel)));
       }
       o = vec4(c, 1.);
@@ -1000,7 +1069,7 @@
       float d = length(p - uCam.xyz);
       vec3 v = p + fall * (k.y - .5) * (.16 + .3 * h.y) + across * (k.x - .5) * (.0035 + .0004 * d);
       vC = uHorizon.rgb * .9 + uMoonCol.rgb * .09 + lampsOn(p) * .75; vK = k;
-      vA = (.16 + .30 * h.z * h.z) * smoothstep(.9, 3.5, d) * (1. - .5 * smoothstep(9., 16., d)) * uWet.y * step(0., v.y);
+      vA = (.11 + .24 * h.z * h.z) * smoothstep(.9, 3.5, d) * (1. - .5 * smoothstep(9., 16., d)) * uWet.y * step(0., v.y);
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const RAIN_FS = 'in float vA; in vec2 vK; in vec3 vC; out vec4 o; void main() { float a = vA * sin(3.14159 * vK.y) * (1. - abs(vK.x * 2. - 1.) * .6); o = vec4(vC * a, a * .2); }';
@@ -1013,7 +1082,7 @@
       float len = .025 + min(fall * .09, .2);
       vec3 across = normalize(cross(vec3(0., 1., 0.), p - uCam.xyz));
       vec3 v = p + vec3(0., (k.y - .5) * len, 0.) + across * (k.x - .5) * .008;
-      vC = uHorizon.rgb * 1.6 + uMoonCol.rgb * .2 + lampsOn(p) * 1.2; vK = k; vA = .75 * step(fall, aD.y) * uWet.y;
+      vC = uHorizon.rgb * 1.6 + uMoonCol.rgb * .2 + lampsOn(p) * 1.2; vK = k; vA = .75 * step(fall, aD.y) * uWet.y * smoothstep(.8, 2.6, length(p - uCam.xyz));
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const SPLASH_VS = () => `${L.FRAME} ${L.NOISE} ${LAMPLIGHT}
@@ -1026,7 +1095,7 @@
       vec3 across = normalize(cross(vec3(0., 1., 0.), p - uCam.xyz));
       float wide = .01 + .045 * ph, up = .025 * sin(3.14159 * min(ph * 1.3, 1.));
       vec3 v = p + across * (k.x - .5) * wide + vec3(0., k.y * up, 0.);
-      vC = uHorizon.rgb * 2.2 + uMoonCol.rgb * .25 + lampsOn(p + vec3(0., .1, 0.)) * 1.1; vK = k; vA = .10 * (1. - ph) * uWet.y;
+      vC = uHorizon.rgb * 2.2 + uMoonCol.rgb * .25 + lampsOn(p + vec3(0., .1, 0.)) * 1.1; vK = k; vA = .05 * (1. - ph) * uWet.y;
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const SPLASH_FS = `in float vA; in vec2 vK; in vec3 vC; out vec4 o;

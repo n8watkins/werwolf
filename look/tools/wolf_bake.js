@@ -84,24 +84,25 @@ for (const e of [-1, 1]) {
   cone(BODY, 'clav' + s, on('neck', e * 0.03, 0.02, -0.05), 0.085, add(S, [-e * 0.03, 0.045, 0]), 0.062, 0.05);                  // neck to shoulder
   blob(BODY, 'clav' + s, add(S, [e * 0.012, -0.015, 0]), [0.115, 0.145, 0.125], sub(E, S), 0.028);
   // arm
-  cone(BODY, 'upper' + s, S, 0.098, E, 0.060, 0.03);
+  cone(BODY, 'upper' + s, S, 0.104, E, 0.064, 0.03);
   blob(BODY, 'upper' + s, add(mix(S, E, 0.56), F(0, 0, 0.035)), [0.072, 0.155, 0.080], sub(E, S), 0.02);
   blob(BODY, 'upper' + s, add(mix(S, E, 0.42), F(e * 0.015, 0, -0.038)), [0.076, 0.175, 0.080], sub(E, S), 0.02);
   blob(BODY, 'fore' + s, add(E, F(0, 0, -0.022)), [0.052, 0.065, 0.052], sub(W, E), 0.02);
-  cone(BODY, 'fore' + s, E, 0.065, W, 0.041, 0.022);
+  cone(BODY, 'fore' + s, E, 0.074, W, 0.052, 0.022);
   blob(BODY, 'fore' + s, add(mix(E, W, 0.25), F(e * 0.02, 0, 0.012)), [0.078, 0.17, 0.082], sub(W, E), 0.026);
   blob(BODY, 'fore' + s, add(mix(E, W, 0.33), F(-e * 0.018, 0, -0.012)), [0.064, 0.17, 0.068], sub(W, E), 0.022);
   // hand: a broad palm, four long fingers and a thumb
-  cone(BODY, 'hand' + s, W, 0.052, mix(W, K, 0.75), 0.074, 0.025, F(0, 1, 1), 0.62);
-  const spread = [-0.078, -0.026, 0.026, 0.078], reach = [0.9, 1.06, 1.1, 0.96];
+  cone(BODY, 'hand' + s, W, 0.062, mix(W, K, 0.75), 0.096, 0.025, F(0, 1, 1), 0.68);
+  const spread = [-0.100, -0.034, 0.034, 0.100], reach = [0.9, 1.06, 1.1, 0.96];
   for (let i = 0; i < 4; i++) {
     const a = add(K, [spread[i] * 0.85, 0, 0]), tip = add(mix(K, T, reach[i]), [spread[i] * 1.55, 0, 0]), mid = add(mix(a, tip, 0.52), F(0, 0.012, 0.018));
-    cone(BODY, 'hand' + s, mix(W, a, 0.3), 0.027, a, 0.030, 0.014);
-    cone(BODY, 'finger' + s, a, 0.031, mid, 0.025, 0.007);
-    cone(BODY, 'finger' + s, mid, 0.0265, tip, 0.016, 0.006);
+    cone(BODY, 'hand' + s, mix(W, a, 0.3), 0.034, a, 0.043, 0.012);
+    cone(BODY, 'finger' + s, a, 0.040, mid, 0.033, 0.007);
+    blob(BODY, 'finger' + s, mid, [0.039, 0.036, 0.039], null, 0.006);
+    cone(BODY, 'finger' + s, mid, 0.034, tip, 0.022, 0.006);
   }
   const th0 = add(mix(W, K, 0.2), [-e * 0.035, 0, 0]), th1 = add(mix(W, K, 0.95), [-e * 0.085, -0.005, 0]), th2 = add(mix(K, T, 0.65), [-e * 0.11, 0, 0]);
-  cone(BODY, 'hand' + s, th0, 0.037, th1, 0.028, 0.015); cone(BODY, 'hand' + s, th1, 0.028, th2, 0.015, 0.008);
+  cone(BODY, 'hand' + s, th0, 0.050, th1, 0.037, 0.015); cone(BODY, 'hand' + s, th1, 0.037, th2, 0.021, 0.008);
   // hind leg: a dog's
   const H = J['hip' + s], N = J['knee' + s], O = J['hock' + s], Ba = J['ball' + s], Tt = J['toe' + s];
   blob(BODY, 'pelvis', add(H, F(-e * 0.02, 0.0, -0.07)), [0.11, 0.13, 0.115], spine, 0.035);                                       // haunch
@@ -117,7 +118,7 @@ for (const e of [-1, 1]) {
   const toes = [-0.056, -0.019, 0.019, 0.056];
   for (let i = 0; i < 4; i++) {
     const inner = i === 1 || i === 2, a = add(Ba, [toes[i] * 0.8, 0.004, inner ? -0.012 : 0.01]), t = add(Tt, [toes[i] * 1.45, -0.004, inner ? -0.014 : 0.028]), mid = add(mix(a, t, 0.55), [0, 0.022, 0]);
-    cone(BODY, 'toe' + s, a, 0.039, mid, 0.032, 0.008); cone(BODY, 'toe' + s, mid, 0.032, t, 0.022, 0.006);
+    cone(BODY, 'toe' + s, a, 0.048, mid, 0.040, 0.008); cone(BODY, 'toe' + s, mid, 0.040, t, 0.027, 0.006);
   }
 }
 // neck and head
@@ -287,7 +288,7 @@ function coat(p, n, w) {
   if (kind === 'chest' || kind === 'spine' || kind === 'pelvis' || kind === 'clav') {
     const hump = smooth(0.05, 0.75, top) * smooth(1.0, 1.28, u);
     breath = kind === 'chest' ? 1 : kind === 'spine' ? 0.6 : 0;
-    fur = 0.030 + 0.012 * smooth(0, 0.6, top) - 0.004 * smooth(0.3, 0.8, front);
+    fur = 0.016 + 0.024 * smooth(0, 0.6, top) - 0.004 * smooth(0.3, 0.8, front);
     tuft = Math.max(hump, smooth(0.45, 0.95, top) * 0.45, smooth(0.5, 0.9, -n[1]) * 0.25);
     const ridge = smooth(0.55, 0.95, top);
     tl = 0.050 + 0.095 * hump + 0.05 * ridge; lift = 0.08 + 0.30 * smooth(0.3, 0.9, top) + 0.34 * ridge; tuft = Math.max(tuft, ridge * (kind === 'pelvis' ? 0.3 : 0.85));
@@ -305,11 +306,11 @@ function coat(p, n, w) {
     if (kind === 'jaw') { mat = n[1] > 0.4 ? MAT.MOUTH : MAT.FUR; fur = mat === MAT.MOUTH ? 0 : 0.008; tuft = mat === MAT.MOUTH ? 0 : smooth(0.1, -0.02, hf) * smooth(0.2, -0.4, n[1]); tl = 0.045; }
     else if (hf > 0.04 && n[1] < -0.6 && hu < -0.035) { mat = MAT.MOUTH; fur = 0; tuft = 0; }
   } else if (kind === 'ear') { flow = along('ear' + side, 'earTip' + side); fur = dot(n, F(0, 0, 1)) > 0.45 ? 0.003 : 0.013; if (fur < 0.005) mat = MAT.SKIN; const t = smooth(0.11, 0.165, len(sub(p, J['ear' + side]))); tuft = t * 0.6; tl = 0.035; lift = 0.6; }
-  else if (kind === 'upper') { flow = along('shoulder' + side, 'elbow' + side); fur = 0.022; const b = smooth(-0.2, 0.7, n[2]), low = smooth(0.35, 0.85, dot(sub(p, J['shoulder' + side]), flow) / 0.47); tuft = b * (0.15 + 0.75 * low); tl = 0.05 + 0.045 * low; if (u > 1.28) { tuft = Math.max(tuft, 0.4 * smooth(0, 0.8, n[1])); tl = 0.08; } }
-  else if (kind === 'fore') { flow = along('elbow' + side, 'wrist' + side); const t = dot(sub(p, J['elbow' + side]), flow) / 0.53, b = smooth(-0.35, 0.6, n[2]); fur = 0.024 - 0.016 * smooth(0.72, 1, t); tuft = b * smooth(0.95, 0.55, t) * 0.9; tl = 0.10 - 0.055 * clamp(t, 0, 1); lift = 0.05; }
+  else if (kind === 'upper') { flow = along('shoulder' + side, 'elbow' + side); fur = 0.010; const b = smooth(-0.2, 0.7, n[2]), low = smooth(0.35, 0.85, dot(sub(p, J['shoulder' + side]), flow) / 0.47); tuft = b * (0.15 + 0.75 * low); tl = 0.05 + 0.045 * low; if (u > 1.28) { tuft = Math.max(tuft, 0.4 * smooth(0, 0.8, n[1])); tl = 0.08; } }
+  else if (kind === 'fore') { flow = along('elbow' + side, 'wrist' + side); const t = dot(sub(p, J['elbow' + side]), flow) / 0.53, b = smooth(-0.35, 0.6, n[2]); fur = 0.013 - 0.008 * smooth(0.72, 1, t); tuft = b * smooth(0.95, 0.55, t) * 0.9; tl = 0.10 - 0.055 * clamp(t, 0, 1); lift = 0.05; }
   else if (kind === 'hand' || kind === 'finger') { flow = along('wrist' + side, 'tip' + side); mat = MAT.SKIN; fur = kind === 'hand' && dot(n, F(0, 1, 1)) > 0.2 ? 0.009 : 0.003; }
-  else if (kind === 'thigh') { flow = along('hip' + side, 'knee' + side); fur = 0.03; const b = smooth(-0.2, 0.7, n[2]); tuft = b * 0.65; tl = 0.065; }
-  else if (kind === 'shin') { flow = along('knee' + side, 'hock' + side); const t = dot(sub(p, J['knee' + side]), flow) / 0.4; fur = 0.024 - 0.012 * smooth(0.5, 1, t); tuft = smooth(0.0, 0.7, n[2]) * smooth(0.9, 0.4, t) * 0.55; tl = 0.055; }
+  else if (kind === 'thigh') { flow = along('hip' + side, 'knee' + side); fur = 0.015; const b = smooth(-0.2, 0.7, n[2]); tuft = b * 0.65; tl = 0.065; }
+  else if (kind === 'shin') { flow = along('knee' + side, 'hock' + side); const t = dot(sub(p, J['knee' + side]), flow) / 0.4; fur = 0.013 - 0.007 * smooth(0.5, 1, t); tuft = smooth(0.0, 0.7, n[2]) * smooth(0.9, 0.4, t) * 0.55; tl = 0.055; }
   else if (kind === 'foot') { flow = along('hock' + side, 'ball' + side); const t = dot(sub(p, J['hock' + side]), flow) / 0.28; fur = 0.011 * (1 - smooth(0.6, 1, t)) + 0.002; if (t > 0.6 || n[1] < -0.5) mat = MAT.SKIN; tuft = smooth(0.2, 0.8, n[2]) * smooth(0.5, 0, t) * 0.5; tl = 0.05; }
   else if (kind === 'toe') { flow = F(0, 0, 1); fur = 0.002; mat = MAT.SKIN; }
   else if (kind.startsWith('tail')) { flow = along('tail0', 'tail3'); fur = 0.032; tuft = 0.55; tl = 0.055 + (kind === 'tail3' ? 0.03 : 0); lift = 0.3; }

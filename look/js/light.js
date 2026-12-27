@@ -8,7 +8,7 @@
 
   /* All colours linear, before the tone curve. The hex values are what they are meant to come out as on screen. */
   const PAL = {
-    moonDir: norm([0.06, 0.39, -0.91]),    // ahead and a little right, 23 degrees up: rim on his back, a shine down the road
+    moonDir: norm([0.035, 0.385, -0.91]),    // ahead and a little right, 23 degrees up: rim on his back, a shine down the road
     moon: mul(lin('#9db8e0'), 1.15),       // moonlight on things
     zenith: mul(lin('#182535'), 1.0),
     horizon: mul(lin('#3b4d66'), 1.05),

@@ -53,6 +53,14 @@
       o = vec4(c + g * (.022 - .012 * l), 1.);
     }`;
 
+  /* The opening view, set to match the night picture of the cobbled lane: the eye low, beside and a little
+   * behind him. One set for a wide screen, one for an upright one. */
+  const HERO = {
+    wide: { wolf: { x: -0.5, z: 0.35, heading: 0.70 }, cam: { yaw: -0.14, pitch: 0, dist: 2.42, side: 0.66, lift: -0.13 } },
+    tall: { wolf: { x: -0.25, z: 0.35, heading: 0.82 }, cam: { yaw: -0.10, pitch: 0.02, dist: 2.95, side: 0, lift: 0 } },
+  };
+  const FOLLOW = { pitch: 0.05, dist: 3.4, side: 0.8, lift: 0.12 }; // behind him while he is driven
+
   function start(canvas) {
     const params = new URLSearchParams(location.search);
     const forced = QUALITY[params.get('q')] ? params.get('q') : null;
@@ -60,7 +68,8 @@
     let q = QUALITY[forced || (coarse ? 'low' : 'high')];
     let G = null, lost = false, targets = null, progs = null, sizeKey = '', paused = false, time = 0, last = 0, slow = 0, frames = 0, spent = 0;
     const street = LOOK.street, wolf = LOOK.wolf;
-    const cam = { yaw: 0.02, pitch: 0.035, dist: 3.4, side: 0.9, eye: [0, 1.1, 4], at: [0, 1, 0], idle: 9 };
+    const cam = { yaw: 0, pitch: 0, dist: 3, side: 0, lift: 0, eye: [0, 1.1, 4], at: [0, 1, 0], follow: false };
+    let mode = 'same';
     const ask = { upright: false, run: false }; // what the buttons have set
     const fail = (e) => { const el = document.getElementById('error'); if (el) { el.textContent = String(e.message || e); el.hidden = false; } throw e; };
 
@@ -100,10 +109,11 @@
       return Math.min((VFOV_MAX * Math.PI) / 180, Math.max((VFOV * Math.PI) / 180, need));
     }
     function placeCamera(dt, snap) {
+      if (cam.follow && dt > 0) { const k = 1 - Math.exp(-2.5 * dt); for (const n in FOLLOW) cam[n] += (FOLLOW[n] - cam[n]) * k; }
       const f = wolf.focus(), aspect = canvas.width / canvas.height;
       const fw = [Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)], rt = [Math.cos(cam.yaw), 0, Math.sin(cam.yaw)];
       const side = cam.side * clamp((aspect - 0.5) / 1.2, 0, 1); // upright phone: he stays in the middle
-      const want = [f[0] + rt[0] * side, f[1], f[2] + rt[2] * side];
+      const want = [f[0] + rt[0] * side, f[1] + cam.lift, f[2] + rt[2] * side];
       const e = snap ? 1 : 1 - Math.exp(-10 * dt);
       for (let i = 0; i < 3; i++) cam.at[i] += (want[i] - cam.at[i]) * e;
       const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
@@ -163,6 +173,7 @@
       street.draw('scene', frame); wolf.draw('scene', frame); street.drawSky('scene', frame);
       // 4. rain, over the solid things and behind the haze
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+      wolf.drawAir(frame); // his breath, and the rain breaking on his back
       street.drawRain(frame);
       gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
       if (targets.draw) targets.draw.resolve(targets.scene);
@@ -187,28 +198,52 @@
 
     // ---- Input --------------------------------------------------------------
     const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, drag = new Map(), pad = { was: false };
-    function turnCamera(dx, dy) { cam.yaw += dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.12, 0.75); cam.idle = 0; }
-    function rise() { ask.upright = !ask.upright; const b = document.getElementById('rise'); if (b) b.setAttribute('aria-pressed', ask.upright); }
+    function turnCamera(dx, dy) { if (!dx && !dy) return; cam.yaw += dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.12, 0.75); if (dy) cam.follow = false; if (mode === 'same') setMode('look'); }
+    const press = (id, on) => { const b = document.getElementById(id); if (b) b.setAttribute('aria-pressed', on); };
+    /* 'look': he stays, the viewer goes round him. 'walk': the viewer drives him. 'same': the opening view again. */
+    function setMode(m) {
+      mode = m;
+      for (const n of ['look', 'walk', 'same']) press(n, n === m);
+      document.body.dataset.mode = m;
+      cam.follow = m === 'walk';
+      if (m !== 'walk') { ask.run = false; press('run', false); keys.clear(); stick.id = null; }
+      if (m === 'same') sameView();
+    }
+    const isTall = () => canvas.clientWidth < canvas.clientHeight;
+    function sameView() {
+      const h = HERO[isTall() ? 'tall' : 'wide'];
+      ask.upright = false; ask.run = false; press('rise', false); press('run', false);
+      Object.assign(cam, h.cam);
+      wolf.place(h.wolf.x, h.wolf.z, h.wolf.heading, true);
+      placeCamera(0, true);
+    }
+    function rise() { if (mode !== 'walk') setMode('walk'); ask.upright = !ask.upright; press('rise', ask.upright); }
     addEventListener('keydown', (e) => {
       if (/^(Arrow|Space|Key[WASD]|Shift)/.test(e.code)) e.preventDefault();
       if ((e.code === 'Space' || e.code === 'KeyR') && !e.repeat) rise();
+      if (/^(Arrow|Key[WASD])/.test(e.code) && mode !== 'walk') setMode('walk');
       keys.add(e.code);
     });
     addEventListener('keyup', (e) => keys.delete(e.code));
     addEventListener('blur', () => { keys.clear(); stick.id = null; drag.clear(); });
     canvas.addEventListener('pointerdown', (e) => {
       try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* a pointer that is already gone */ }
-      if (e.pointerType !== 'mouse' && e.clientX < canvas.clientWidth * 0.45 && stick.id === null) Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 });
+      if (mode === 'walk' && e.pointerType !== 'mouse' && e.clientX < canvas.clientWidth * 0.45 && stick.id === null) Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 });
       else drag.set(e.pointerId, [e.clientX, e.clientY]);
     });
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerId === stick.id) { stick.x = (e.clientX - stick.x0) / 60; stick.y = (e.clientY - stick.y0) / 60; return; }
       const p = drag.get(e.pointerId); if (!p) return;
+      if (drag.size === 2) { // two fingers: nearer and farther
+        const [a, b] = [...drag.values()], before = Math.hypot(a[0] - b[0], a[1] - b[1]); p[0] = e.clientX; p[1] = e.clientY;
+        zoom(before / Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]))); return;
+      }
       turnCamera(e.clientX - p[0], e.clientY - p[1]); p[0] = e.clientX; p[1] = e.clientY;
     });
     const up = (e) => { if (e.pointerId === stick.id) stick.id = null; drag.delete(e.pointerId); };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.001), 2.2, 7); }, { passive: false });
+    function zoom(k) { cam.follow = false; cam.dist = clamp(cam.dist * k, 1.9, 7); if (mode === 'same') setMode('look'); }
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     /* What the wolf is told: a direction on the ground (world axes, length 0..1), run, upright, where the camera looks. */
@@ -225,11 +260,12 @@
         const b = !!(gp.buttons[3] && gp.buttons[3].pressed) || !!(gp.buttons[0] && gp.buttons[0].pressed); if (b && !pad.was) rise(); pad.was = b;
         if ((gp.buttons[7] && gp.buttons[7].pressed) || (gp.buttons[5] && gp.buttons[5].pressed)) run = true;
       }
+      if (mode !== 'walk' && (Math.hypot(x, y) > 0.2)) setMode('walk');
       const len = Math.hypot(x, y), amount = Math.min(1, len), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
       const move = len > 0.05 ? [((s * y + c * x) / len) * amount, ((-c * y + s * x) / len) * amount] : [0, 0];
       return { move, run, upright: ask.upright, camYaw: cam.yaw };
     }
-    function step(dt, inp) { time += dt; cam.idle += dt; wolf.update(dt, inp, street); street.update(dt, time); }
+    function step(dt, inp) { time += dt; wolf.update(dt, inp, street); street.update(dt, time); }
 
     function loop(now) {
       requestAnimationFrame(loop);
@@ -257,12 +293,16 @@
     } catch (e) { fail(e); }
 
     const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', (e) => { fn(el); e.currentTarget.blur(); }); };
+    for (const m of ['look', 'walk', 'same']) bind(m, () => setMode(m));
     bind('rise', rise);
-    bind('run', (el) => { ask.run = !ask.run; el.setAttribute('aria-pressed', ask.run); });
+    bind('run', () => { if (mode !== 'walk') setMode('walk'); ask.run = !ask.run; press('run', ask.run); });
     bind('quality', () => setQuality({ low: 'mid', mid: 'high', high: 'low' }[q.name]));
     const qb = document.getElementById('quality'); if (qb) qb.textContent = 'Picture: ' + q.name;
 
-    wolf.place(street.start.x, street.start.z, street.start.heading);
+    setMode('same');
+    // turned to the other shape of screen while still on the opening view: compose it again
+    let tall = isTall();
+    addEventListener('resize', () => { if (isTall() !== tall) { tall = !tall; if (mode === 'same') sameView(); } });
     render(0);
     requestAnimationFrame(loop);
 
@@ -270,10 +310,12 @@
     LOOK.app = {
       pause() { paused = true; },
       play() { paused = false; },
-      set(o) { for (const k of ['yaw', 'pitch', 'dist', 'side']) if (o[k] !== undefined) cam[k] = o[k]; if (o.upright !== undefined) ask.upright = !!o.upright; },
+      set(o) { cam.follow = false; for (const k of ['yaw', 'pitch', 'dist', 'side', 'lift']) if (o[k] !== undefined) cam[k] = o[k]; if (o.upright !== undefined) ask.upright = !!o.upright; },
+      mode: setMode,
+      state() { return { mode, x: wolf.state.x, z: wolf.state.z, upright: wolf.state.upright, speed: wolf.state.speed, yaw: cam.yaw, dist: cam.dist }; },
       quality: setQuality,
       /* Start again from the beginning, then `seconds` of play with this input, in steps of 1/60. */
-      reset() { time = 0; ask.upright = false; ask.run = false; wolf.place(street.start.x, street.start.z, street.start.heading); },
+      reset() { time = 0; setMode('same'); },
       advance(seconds, inp) {
         for (let i = 0; i < Math.round(seconds * 60); i++) step(1 / 60, Object.assign({ move: [0, 0], run: false, upright: ask.upright, camYaw: cam.yaw }, inp));
       },
