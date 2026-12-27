@@ -51,7 +51,9 @@
   .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); } .bar .ghost { background: rgba(244, 238, 221, .65); }
   #health .fill { background: #c9483a; } #stamina .fill { background: #d9c65a; } #hunger .fill { background: #b06ab8; } #growth .fill { background: #8fbf6a; transition: transform .5s; } #growth.full .fill { background: #ffd75e; } .row[hidden] { display: none; }
   #stamina .spend { background: repeating-linear-gradient(115deg, #fff 0 3px, #e8763a 3px 7px); transform: none; inset: 0 auto 0 0; width: 0; }
-  #stamina.out .fill { background: #8a7a5a; } #stamina.out span { color: #d8b98a; } #stamina.no { animation: no .35s; } #stamina.no span { color: #ff8a6a; } #stamina.no .fill { background: #ff6a4a; } #stamina.no .bar { outline: 2px solid #ff6a4a; } .still #stamina.no { animation: none; }
+  #stamina b { display: none; font-weight: 400; } #stamina.out { flex-wrap: wrap; width: 17.9em; background: rgba(74, 52, 20, .9); margin: 0 -.3em; padding: .25em .3em .3em; outline: 1px solid #d8b98a; } #stamina.out b { display: block; flex: 0 0 100%; } #stamina.out .fill { background: #b99a5c; } #stamina.out .bar::after { content: ""; position: absolute; left: 22%; top: 0; bottom: 0; width: 2px; background: #fff; } /* winded: why he is slow, and where that ends */
+  .touch #stamina.out { width: 11.4em; } .touch #bars:has(#stamina.out) #growth { display: none; } @media (max-width: 620px) { .touch #stamina.out { width: 10.4em; } }
+  .touch #bars:has(#hunger.warn) #stamina.out { padding: 0; margin: 0; background: none; outline: 0; } .touch #bars:has(#hunger.warn) #stamina.out b { display: none; } .touch #bars:has(#hunger.warn) #stamina.out span { font-size: 0; width: 46px; } .touch #bars:has(#hunger.warn) #stamina.out span::after { content: "Winded"; font-size: 12px; } /* hungry and winded at once: the one word in place of the name */ #stamina.no { animation: no .35s; } #stamina.no span { color: #ff8a6a; } #stamina.no .fill { background: #ff6a4a; } #stamina.no .bar { outline: 2px solid #ff6a4a; } .still #stamina.no { animation: none; }
   @keyframes no { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-.35em); } 40%, 80% { transform: translateX(.35em); } }
   #hunger b { display: none; font-weight: 400; } #hunger .bar::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 12%; background: rgba(255, 90, 60, .5); } #hunger.look .bar { outline: 2px solid #ffd75e; outline-offset: 2px; }
   #hunger.warn { display: grid; gap: .35em; width: 17.9em; animation: starve .7s infinite alternate; background: rgba(120, 14, 8, .8); margin: .2em -.2em 0; padding: .4em .5em .5em; outline: 2px solid #ff6a4a; } #hunger.warn b { display: block; font-size: 1.05em; white-space: nowrap; } #hunger.warn span { display: none; } #hunger.warn .bar { width: 100%; height: .95em; } #hunger.warn .fill { background: #ff6a4a; }
@@ -153,7 +155,7 @@
   </div>
   <div id="bars">
     <div class="row" id="health"><span>Health</span><div class="bar"><i class="ghost"></i><i class="fill"></i></div></div>
-    <div class="row" id="stamina"><span>Stamina</span><div class="bar"><i class="ghost"></i><i class="fill"></i><i class="spend"></i></div></div>
+    <div class="row" id="stamina"><span>Stamina</span><div class="bar"><i class="ghost"></i><i class="fill"></i><i class="spend"></i></div><b>Winded: no running yet</b></div>
     <div class="row" id="growth" hidden><span>Growth</span><div class="bar"><i class="fill"></i></div></div>
     <div class="row" id="hunger"><b></b><span>Hunger</span><div class="bar"><i class="fill"></i></div></div>
   </div>

@@ -120,11 +120,14 @@ The biggest wolf gets `s.deed {id: 'bell', text, x, y, z, k, done, bell}`: hold 
 **Events added to `s.fx`:** door shut gasp spill bump stone clack fetched whoa neigh bark yelp, alarm quiet order shoot throw thud broken perfect grabbed poke giveup help dropkill, thunder midnight stagger phase net trap trip tired, hunt huntend rare hoot snort, goal chain chainlost, fed (`left`: meals until it grows).
 **Storeys** of a house each stick out a hair more than the one below, so a climber's claws pass on to the upper one instead of hanging at the joint.
 
+**Not stuck.** `main.js` turns fingers into the input of a step. A direction still held when a meal begins counts for nothing for 0.25 s, then it ends the meal, on keys, pad and touch alike (a stick or thumb pushed halfway is enough); Space during a meal counts as a dodge. When a panel closes, the ways still held go on. A press shorter than a picture is kept for the next step (`taps`). `s.prev` is what the fingers held, not what a rage made of it, so a key that is still down when control comes back is not a new press. The slow motion of the dodge lesson says that it is one, comes twice at most (`slowed` in `werwolf-learnt`, set back only by "Teach me again"; one broken off counts too) and never with a boss or more than two guards near. While `p.tired` the stamina bar says "Winded: no running yet"; the white mark on it is where that ends.
+
 ## Running it
 `node --test tests/*.test.js` is every rule (about a minute). `node tests/real.js` and `node tests/screen.real.js key|storage|sizes|pad|phone|upright` play the page with real input.
 `WIN_SCRATCH=/mnt/c/<folder> node tests/windows.js` plays it in a hidden Chrome on Windows, from WSL.
 Do that after every change to `gfx.js`: Windows builds the drawing programs its own way (Direct3D), and what it cannot build turns the whole picture white.
 Above all, only the fragment half of a program may read a shadow map (`tests/gfx.test.js`).
+`tests/page.js` runs main.js in node with a made-up page, so a test can press real keys at 60 steps a second (see `tests/play.test.js`).
 `node tests/boss.sim.js rage 24`, `node tests/guards.bots.js` and `node tests/wood.bots.js` measure how hard things are.
 
 ## What the player asked for

@@ -184,8 +184,8 @@
       if ((goalT -= dt) <= 0) { goalT = 0.25; goals(s, touch || V.h < 520); }
       const form = (p.state === 'change' ? p.to : p.form) === 'wolf'; if (diff(E.change, 'x', form + V.device)) line(E.change, [form ? 'Become a man' : 'Become the wolf', { key: touch ? '' : K.change }]); if (diff(E.swap, 'x', dark + V.device)) line(E.swap, [dark ? 'Make it day' : 'Make it night', { key: touch ? '' : K.swap }]); css(E.change, 'opacity', rage ? '.35' : '1'); css(E.swap, 'opacity', rage ? '.35' : '1');
       // Bottom left. The striped part of the stamina is what the held jump is using
-      const hp = p.hp / WW.maxHp(p), st = p.stamina / C.stamina.max, using = p.charge > 0.01 ? (p.charge * C.stamina.leap) / C.stamina.max : 0; wide(E.hpF, hp); wide(E.hpG, fade('hp', hp, dt)); wide(E.stF, st); wide(E.stG, fade('st', st + using, dt)); css(E.stS, 'left', (st * 100).toFixed(1) + '%'); css(E.stS, 'width', (using * 100).toFixed(1) + '%'); say(E.stN, p.tired ? 'Winded' : using ? 'Leap' : 'Stamina'); cls(E.stamina, 'out', p.tired); empty = max(0, empty - dt); cls(E.stamina, 'no', empty > 0); // a dodge he had no strength for
-     
+      const hp = p.hp / WW.maxHp(p), st = p.stamina / C.stamina.max, using = p.charge > 0.01 ? (p.charge * C.stamina.leap) / C.stamina.max : 0; wide(E.hpF, hp); wide(E.hpG, fade('hp', hp, dt)); wide(E.stF, st); wide(E.stG, fade('st', st + using, dt)); css(E.stS, 'left', (st * 100).toFixed(1) + '%'); css(E.stS, 'width', (using * 100).toFixed(1) + '%'); say(E.stN, using ? 'Leap' : 'Stamina'); cls(E.stamina, 'out', p.tired); empty = max(0, empty - dt); cls(E.stamina, 'no', empty > 0); // a dodge he had no strength for
+      // while he is winded the words under the bar say why he is slow, and the mark on it where that ends
       show(E.hunger, dark); if (dark) { const w = p.hunger >= C.hunger.warn && !rage; wide(E.huF, p.hunger / 100); cls(E.hunger, 'warn', w); if (w) say(E.huB, 'Eat now. You lose control in ' + clock((C.hunger.rage - p.hunger) / (WW.hungerRate ? WW.hungerRate(p) : C.hunger.rate))); cls(E.hunger, 'look', teach.now === 'hunger' && !w && !rage); }
       show(E.growth, dark && form); if (dark && form) { const l = C.wolf.grow, a = l[p.size], b = l[p.size + 1]; wide(E.grF, b === undefined ? 1 : (p.growth - a) / (b - a)); say(E.grN, b === undefined ? 'Full size' : 'Growth'); cls(E.growth, 'full', b === undefined); }
       // Top middle
@@ -232,11 +232,12 @@
       bird: { parts: () => ['Small prey. When its ring turns gold, ', D('jump'), 'to leap at it.'], touch: ['Small prey. When its ring turns gold: ', D('jump')] },
       hunger: { parts: () => ['That fed you. When the hunger bar is full, you lose control.'] },
       dodge: { parts: () => V.great ? ['Leave the marked ground before it fills. ', D('dodge'), 'to dodge.'] : ['He draws back, then he strikes. ', D('dodge'), 'to dodge.'], touch: ['He draws back: ', D('dodge')] },
+      slow: { parts: () => ['Slow motion, only for this lesson. He draws back: ', D('dodge'), 'to dodge.'], touch: ['Slow motion, only for this lesson: ', D('dodge')] },
       lose: { parts: () => ['They are after you. Get out of sight: round corners, over roofs.'] },
       bite: { parts: () => ['He blocks your claws. ', D('heavy'), 'to bite: it goes through his guard, and you hold him in your jaws.'] },
       change: { parts: (p) => (p.form === 'wolf' ? ['The watch hunts a wolf. Out of sight, ', D('change'), 'to become a man.'] : [D('change'), 'to become the wolf.']), touch: ['Top right: change your shape whenever you like.'] },
     }, WOLF = ['walk', 'run', 'jump', 'leap', 'climb'], MAN = ['walk', 'run', 'change'];
-    let prey = null, now = '', since = 0, good = 0, gap = 0.6, k = 0, late = {}, go = {}, scan = 0, near = {}, blockT = 0, blow = 0, slows = 6, slow = false, fed = 0, hits = 0, ringT = 0;
+    let prey = null, now = '', since = 0, good = 0, gap = 0.6, k = 0, late = {}, go = {}, scan = 0, near = {}, blockT = 0, blow = 0, slow = false, fed = 0, hits = 0, ringT = 0;
     const aims = () => !known.eat && near.food > 400 && ['', 'hunt', 'run', 'claw'].includes(now); // until the first meal somebody is always marked
     const reset = () => { prey = null; hits = 0; now = ''; good = 0; gap = 0.6; since = 0; late = {}; go = { x: null }; near = {}; k = 0; blockT = blow = 0; V.rate = 1; slow = false; };
     const done = (id) => { if (known[id]) return; known[id] = 1; keep(); if (now === id) { good = 1.1; k = 1; } };
@@ -244,7 +245,7 @@
 
     /* Called after every step of the rules, with what just happened. */
     function step(s, fx) {
-      const p = s.player, wolf = p.form === 'wolf'; if (s.over || p.rage) { V.rate = 1; V.threat = false; return; } since += DT; blockT -= DT; blow -= DT; good -= DT; gap -= DT;
+      const p = s.player, wolf = p.form === 'wolf'; if (s.over || p.rage) { V.rate = 1; V.threat = slow = false; return; } since += DT; blockT -= DT; blow -= DT; good -= DT; gap -= DT;
       if (go.x === null || go.x === undefined) { go.x = p.x; go.y = p.y; go.d = go.r = go.c = 0; } const d = hypot(p.x - go.x, p.y - go.y); go.x = p.x; go.y = p.y; if (d < 30) go.d += d; if (p.ground && (wolf ? p.sprint > 0.5 : p.speed > C.man.walk * 1.3)) go.r += DT; if (p.state === 'climb') go.c += max(0, p.z - (go.z || 0)); go.z = p.z;
       for (const f of fx) {
         if (f.k === 'jump' && wolf) { if (f.high > 0.55) { done('leap'); done('jump'); } else if (f.high < 0.3) done('jump'); } else if (f.k === 'hit') { if (f.heavy) done('bite'); if (++hits > 4) done('claw'); } else if (f.k === 'kill') done('claw'); else if (f.k === 'clang') blockT = 7; else if (f.k === 'lost') done('lose'); else if (f.k === 'changed') done('change'); else if (f.k === 'snatch') done('bird'); else if (f.k === 'windup' && hypot(f.x - p.x, f.y - p.y) < 260) blow = 1; else if (f.k === 'dodge' || f.k === 'miss') { if (blow > 0 || near.guard < 330) done('dodge'); }
@@ -256,12 +257,12 @@
       const want = good > 0 ? now : pick(s, p, wolf); if (want !== now && gap <= 0) { if (now && !known[now] && T[now] && !want) since = 0; now = want; since = 0; k = 0; }
       if (now && good <= 0 && since > 40 && [...WOLF, 'change', 'hunt', 'bird'].includes(now)) { late[now] = true; now = ''; gap = 2; } // not now, then: something else first
       if (good <= 0) k = { walk: go.d / 260, run: go.r / 1.1, leap: p.charge / 0.55, climb: go.c / 90, eat: fed, hunger: since / 6, wood: since / 6 }[now] || 0;
-      // The first few times a guard draws back, time runs slowly while you find the key
-      const g = V.threat && wolf && !known.dodge && slows > 0; if (slow && !g) slows--; slow = g; V.rate = g ? SLOW : 1; if (g) now = 'dodge';
+      // The first two times a guard draws back, time runs slowly while you find the key: twice for good, also after a reload, and never in a real fight, with a boss or with more than two guards near
+      const g = !!near.calm && V.threat && wolf && !known.dodge && (slow || (known.slowed || 0) < 2); if (g && !slow) { known.slowed = (known.slowed || 0) + 1; keep(); if (now !== 'dodge') { good = k = 0; since = 0; } } slow = g; V.rate = g ? SLOW : 1; if (g) now = 'dodge';
     }
     /* Who and what is near, a few times a second. */
     function look(s, p) {
-      near.guard = near.prey = near.food = 1e9; near.body = null; near.reach = !!(s.player.eat || WW.food(s)); const lies = (o, d) => { if (d < near.food && !o.stash) { near.food = d; near.body = o; } }; V.threat = false; let pd = 2400; const was = prey; prey = null; for (const o of s.guards) { const d = hypot(o.x - p.x, o.y - p.y); if (d > 700) continue; if (o.hp > 0) { if (o.mode === 'chase' || o.mode === 'attack') near.guard = min(near.guard, d); near.prey = min(near.prey, d); if (o.mode === 'attack' && o.wind > 0 && d < 240) V.threat = true; } else if (o.mode === 'dead') lies(o, d); }
+      near.guard = near.prey = near.food = 1e9; near.body = null; near.calm = s.guards.filter((o) => o.hp > 0 && hypot(o.x - p.x, o.y - p.y) < 600).length < 3 && !s.bosses.some((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')); near.reach = !!(s.player.eat || WW.food(s)); const lies = (o, d) => { if (d < near.food && !o.stash) { near.food = d; near.body = o; } }; V.threat = false; let pd = 2400; const was = prey; prey = null; for (const o of s.guards) { const d = hypot(o.x - p.x, o.y - p.y); if (d > 700) continue; if (o.hp > 0) { if (o.mode === 'chase' || o.mode === 'attack') near.guard = min(near.guard, d); near.prey = min(near.prey, d); if (o.mode === 'attack' && o.wind > 0 && d < 240) V.threat = true; } else if (o.mode === 'dead') lies(o, d); }
       for (const l of [s.people, s.animals]) for (const o of l) { const dx = o.x - p.x, dy = o.y - p.y; if (dx > 600 || dx < -600 || dy > 600 || dy < -600 || o.mode === 'gone' || o.mode === 'in') continue; const d = hypot(dx, dy); if (o.hp <= 0) { if (o.mode === 'dead') lies(o, d); } else if (l === s.people) near.prey = min(near.prey, d); }
       if (aims()) for (const o of s.people) { if (!(o.hp > 0) || o.mode === 'in' || o.mode === 'gone' || (o.z || 0) - p.z > 80) continue; const d = hypot(o.x - p.x, o.y - p.y) - (was && was.id === o.id ? 220 : 0); if (d < pd - 500 || (d < pd && geo.sees(p.x, p.y, p.z + 60, o.x, o.y, (o.z || 0) + 50))) { pd = d; prey = o; } } // the same one, unless another is much nearer; rather one in plain view
       V.great = false; for (const o of s.bosses) if (o.mode === 'strike' && o.wind > 0 && o.tell && WW.within(o.tell, p.x, p.y, 40)) V.threat = V.great = true;
@@ -280,9 +281,9 @@
     /* What the card says now. Another part of the game may ask for a line of its own through s.tip. */
     function card(s) {
       const p = s.player, tip = hint(s), press = ['dodge', 'eat', 'bite', 'lose', 'claw', 'hunger', 'hunt', 'wood', 'bird'].includes(now); if (tip && !press && good <= 0) { const h = /^Hold ./.test(tip.key || ''), a = BACK[h ? tip.key.slice(5) : tip.key]; return { id: 'tip' + tip.key + tip.text, parts: a ? (h ? ['Hold ', D(a), 'to ' + short(tip)] : [D(a), short(tip)]) : tip.key && String(tip.key).length < 12 && /^[A-Z]/.test(tip.key) ? [{ key: tip.key }, short(tip)] : [tip.text], good: false }; }
-      if (!now || !T[now]) return hello > 0 && (hello -= 1 / 60) > 0 ? { id: 'hello', parts: V.device === 'touch' ? ['Everything you can press is under Pause.'] : [D('keys'), 'shows everything you can press.'], good: false } : null; const t = T[now]; return { id: now + p.form + (now === 'eat' && !near.reach ? ' far' : ''), parts: (V.device === 'touch' && t.touch) || t.parts(p), good: good > 0, k };
+      if (!now || !T[now]) return hello > 0 && (hello -= 1 / 60) > 0 ? { id: 'hello', parts: V.device === 'touch' ? ['Everything you can press is under Pause.'] : [D('keys'), 'shows everything you can press.'], good: false } : null; const t = T[slow && good <= 0 ? 'slow' : now]; return { id: now + slow + p.form + (now === 'eat' && !near.reach ? ' far' : ''), parts: (V.device === 'touch' && t.touch) || t.parts(p), good: good > 0, k };
     }
     let hello = known.walk ? 6 : 0; reset();
-    return { step, card, reset, get now() { return now; }, get prey() { return now === 'eat' ? (near.reach ? null : near.body) : aims() ? prey : null; }, get known() { return known; }, again() { known = {}; keep(); slows = 6; reset(); } };
+    return { step, card, reset, get now() { return now; }, get prey() { return now === 'eat' ? (near.reach ? null : near.body) : aims() ? prey : null; }, get known() { return known; }, again() { known = {}; keep(); reset(); } };
   };
 })(window);
