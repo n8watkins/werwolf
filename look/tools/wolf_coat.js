@@ -2,7 +2,7 @@
  * it lies, bare hide or nose or mouth. The image: limbs, hands and feet are bare leather; the long fur is on
  * the mane, neck and back and hangs from the backs of the limbs. */
 'use strict';
-const { J, BONES, F, add, sub, mul, dot, len, norm, clamp, smooth, spine, frontT, backT } = require('./wolf_sculpt.js');
+const { HS, J, BONES, F, add, sub, mul, dot, len, norm, clamp, smooth, spine, frontT, backT } = require('./wolf_sculpt.js');
 const MAT = { FUR: 0, SKIN: 1, NOSE: 2, MOUTH: 3 };
 
 /* p, n: bind position and normal; bone: the name of the bone that holds it most.
@@ -26,15 +26,15 @@ function coat(p, n, bone) {
     fur = 0.012 + 0.024 * smooth(-0.3, 0.5, n[1]); tuft = 0.3 + 0.7 * smooth(-0.3, 0.6, n[1]); tl = 0.07 + 0.085 * smooth(-0.2, 0.8, n[1]); lift = 0.1 + 0.3 * smooth(0.1, 0.9, n[1]); flow = norm(sub(J.chest, J.head));
     if (-n[1] > 0.2 && Math.abs(p[0]) < 0.1) { tuft = 0.6; tl = 0.08; }
   } else if (kind === 'head' || kind === 'jaw') {
-    const rel = sub(p, J.head), hf = -rel[2], hu = rel[1], hr = Math.abs(rel[0]);
-    flow = F(0, -0.15, -1); fur = 0.012; lift = 0.1;
-    if (hf > 0.055) { fur = 0.002 + 0.007 * smooth(0.125, 0.055, hf); if (hf > 0.208 && hu > -0.018) { mat = MAT.NOSE; fur = 0; } else if (hu < -0.020 && hf > 0.08) { mat = MAT.SKIN; fur = 0; } }
+    const rel = mul(sub(p, J.head), 1 / HS), hf = -rel[2], hu = rel[1], hr = Math.abs(rel[0]);
+    flow = F(0, -0.15, -1); fur = 0.006; lift = 0.1;
+    if (hf > 0.02) { fur = 0.001 + 0.004 * smooth(0.125, 0.02, hf); if (hf > 0.214 && hu > -0.020) { mat = MAT.NOSE; fur = 0; } else if (hu < -0.020 && hf > 0.08) { mat = MAT.SKIN; fur = 0; } }
     if (hr < 0.085 && hu > -0.004 && hu < 0.050 && hf > 0.075 && hf < 0.14) { fur = 0.002; mat = MAT.SKIN; }
     const cheek = smooth(0.055, 0.095, hr) * smooth(0.09, 0.0, hf) * smooth(0.04, -0.04, hu), crown = smooth(0.04, -0.06, hf) * smooth(0.0, 0.07, hu), jowl = smooth(0.04, -0.03, hu) * smooth(0.02, -0.05, hf);
     tuft = Math.max(cheek * 0.8, crown * 0.9, jowl * 0.7); tl = 0.028 + 0.050 * crown + 0.028 * cheek + 0.03 * jowl; lift = 0.05 + crown * 0.3;
     if (kind === 'jaw') { mat = n[1] > 0.45 ? MAT.MOUTH : hf > 0.07 ? MAT.SKIN : MAT.FUR; fur = mat === MAT.FUR ? 0.008 : 0; tuft = mat === MAT.FUR ? smooth(0.05, -0.03, hf) * smooth(0.2, -0.4, n[1]) : 0; tl = 0.05; }
     else if (hf > 0.03 && n[1] < -0.55 && hu < -0.02) { mat = MAT.MOUTH; fur = 0; tuft = 0; }
-    if (hf > 0.075 && hr < 0.04 && hu < -0.02 && hu > -0.085 && kind === 'head') { mat = MAT.MOUTH; fur = 0; }
+    if (hf > 0.055 && hf < 0.215 && hr < 0.04 && hu < -0.045 && hu > -0.095 && n[1] < -0.45 && kind === 'head') { mat = MAT.MOUTH; fur = 0; } // the roof of the mouth, not the lip in front of it
   } else if (kind === 'ear') {
     flow = along('ear' + side, 'earTip' + side); const inside = dot(n, F(e * 0.35, 0.05, 1)) > 0.4; fur = inside ? 0.002 : 0.011; if (inside) mat = MAT.SKIN;
     const t = smooth(0.09, 0.15, len(sub(p, J['ear' + side]))); tuft = inside ? 0 : t * 0.55; tl = 0.032; lift = 0.6;
