@@ -88,6 +88,8 @@
     const cam = { yaw: 0, pitch: 0, dist: 3, side: 0, lift: 0, eye: [0, 1.1, 4], at: [0, 1, 0], follow: false };
     let mode = 'same';
     const ask = { upright: false, run: false }; // what the buttons have set
+    let comparing = false, composedTall = false; // the owner's picture laid beside the live view; the shape last composed for
+    const refEl = document.getElementById('ref'), spaceEl = document.getElementById('space');
     const fail = (e) => { const el = document.getElementById('error'); if (el) { el.textContent = String(e.message || e); el.hidden = false; } throw e; };
 
     // ---- Everything that lives on the card --------------------------------
@@ -218,7 +220,8 @@
 
     // ---- Input --------------------------------------------------------------
     const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, drag = new Map(), pad = { was: false };
-    function turnCamera(dx, dy) { if (!dx && !dy) return; cam.yaw += dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.12, 0.75); if (dy) cam.follow = false; if (mode === 'same') setMode('look'); }
+    /* While comparing, the view holds still. */
+    function turnCamera(dx, dy) { if (comparing || (!dx && !dy)) return; cam.yaw += dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.12, 0.75); if (dy) cam.follow = false; if (mode === 'same') setMode('look'); }
     const press = (id, on) => { const b = document.getElementById(id); if (b) b.setAttribute('aria-pressed', on); };
     /* The line of help is shown for a few seconds, then leaves the picture alone. */
     let helpTimer = 0;
@@ -229,6 +232,7 @@
     /* 'look': he stays, the viewer goes round him. 'walk': the viewer drives him. 'same': the opening view again. */
     function setMode(m) {
       mode = m;
+      if (m !== 'same') compare(false);
       for (const n of ['look', 'walk', 'same']) press(n, n === m);
       if (document.body.dataset.mode !== m) showHelp();
       document.body.dataset.mode = m;
@@ -238,11 +242,33 @@
     }
     const isTall = () => canvas.clientWidth < canvas.clientHeight;
     function sameView() {
-      const h = HERO[isTall() ? 'tall' : 'wide'];
+      composedTall = isTall();
+      const h = HERO[composedTall ? 'tall' : 'wide'];
       ask.upright = false; ask.run = false; press('rise', false); press('run', false);
       Object.assign(cam, h.cam);
       wolf.place(h.wolf.x, h.wolf.z, h.wolf.heading, true);
       placeCamera(0, true);
+    }
+    /* Compare: two panes of the picture's own shape, each as large as fits whole in its half: side by side on a
+     * wide screen, one over the other on an upright one. The canvas is really that size, so the lens is the one
+     * the opening view was composed for. */
+    function layout() {
+      if (!comparing) { canvas.style.cssText = ''; return; }
+      const r = spaceEl.getBoundingClientRect(), img = refEl.querySelector('img'), gap = 4;
+      const shape = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 16 / 9;
+      const over = innerWidth < innerHeight;
+      const w = Math.floor(Math.min(over ? r.width : (r.width - gap) / 2, (over ? (r.height - gap) / 2 : r.height) * shape)), h = Math.round(w / shape);
+      const left = Math.round(r.left + (r.width - (over ? w : 2 * w + gap)) / 2), top = Math.round(r.top + (r.height - (over ? 2 * h + gap : h)) / 2);
+      const put = (el, x, y) => Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+      put(refEl, left, top);
+      put(canvas, over ? left : left + w + gap, over ? top + h + gap : top);
+    }
+    function compare(on) {
+      if (on === comparing) return;
+      comparing = on; press('compare', on); refEl.hidden = !on; document.body.classList.toggle('compare', on);
+      keys.clear(); stick.id = null; drag.clear();
+      layout();
+      if (on) setMode('same'); else if (mode === 'same') sameView();
     }
     function rise() { if (mode !== 'walk') setMode('walk'); ask.upright = !ask.upright; press('rise', ask.upright); }
     addEventListener('keydown', (e) => {
@@ -256,6 +282,7 @@
     addEventListener('keyup', (e) => keys.delete(e.code));
     addEventListener('blur', () => { keys.clear(); stick.id = null; drag.clear(); });
     canvas.addEventListener('pointerdown', (e) => {
+      if (comparing) return;
       try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* a pointer that is already gone */ }
       if (mode === 'walk' && e.pointerType !== 'mouse' && e.clientX < canvas.clientWidth * 0.45 && stick.id === null) Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 });
       else drag.set(e.pointerId, [e.clientX, e.clientY]);
@@ -271,7 +298,7 @@
     });
     const up = (e) => { if (e.pointerId === stick.id) stick.id = null; drag.delete(e.pointerId); };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
-    function zoom(k) { cam.follow = false; cam.dist = clamp(cam.dist * k, 1.9, 7); if (mode === 'same') setMode('look'); }
+    function zoom(k) { if (comparing) return; cam.follow = false; cam.dist = clamp(cam.dist * k, 1.9, 7); if (mode === 'same') setMode('look'); }
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -322,7 +349,10 @@
     try {
       G = LOOK.gl.make(canvas, {
         lost: () => { lost = true; const el = document.getElementById('lost'); if (el) el.hidden = false; },
-        restored: () => { lost = false; G.forget(); build(); const el = document.getElementById('lost'); if (el) el.hidden = true; },
+        restored: () => {
+          G.forget(); const el = document.getElementById('lost'); if (el) el.hidden = true;
+          try { build(); lost = false; } catch (e) { fail(e); } // if it cannot be built again, say why and draw nothing
+        },
       });
       build();
     } catch (e) { fail(e); }
@@ -333,11 +363,15 @@
     bind('run', () => { if (mode !== 'walk') setMode('walk'); ask.run = !ask.run; press('run', ask.run); });
     bind('quality', () => setQuality({ low: 'mid', mid: 'high', high: 'low' }[q.name]));
     const qb = document.getElementById('quality'); if (qb) qb.textContent = 'Detail: ' + q.name;
+    bind('compare', () => compare(!comparing));
+    refEl.addEventListener('click', () => compare(false));
+    refEl.querySelector('img').addEventListener('load', layout);
+    const noPicture = () => { document.getElementById('compare').hidden = true; compare(false); }, refImg = refEl.querySelector('img'); // the picture is not in the repository
+    refImg.addEventListener('error', noPicture); if (refImg.complete && !refImg.naturalWidth) noPicture();
 
     setMode('same');
     // turned to the other shape of screen while still on the opening view: compose it again
-    let tall = isTall();
-    addEventListener('resize', () => { if (isTall() !== tall) { tall = !tall; if (mode === 'same') sameView(); } });
+    addEventListener('resize', () => { layout(); if (isTall() !== composedTall && mode === 'same') sameView(); });
     render(0);
     requestAnimationFrame(loop);
 

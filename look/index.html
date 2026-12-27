@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Werwolf - a lane at night</title>
+<title>Werwolf - the new look, first pass</title>
+<meta name="claude:search" content="A live 3D scene of a werewolf in a medieval lane on a rainy night, drawn with WebGL 2, as a first try at a new look for a game. You can look round him, walk and run him, and compare the view with a concept picture.">
 <style>
+  :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; background: #07090d; overflow: hidden; overscroll-behavior: none; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   canvas:active { cursor: grabbing; }
@@ -14,7 +16,7 @@
   #modes { bottom: max(10px, env(safe-area-inset-bottom)); }
   #acts { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 46px); }
   body:not([data-mode="walk"]) .drive { display: none; }
-  button { white-space: nowrap; font: inherit; font-size: 12px; color: rgba(207, 200, 188, .72); background: rgba(8, 10, 15, .5); border: 1px solid rgba(207, 200, 188, .16); border-radius: 20px; min-height: 40px; min-width: 52px; padding: 0 13px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button { white-space: nowrap; font: inherit; font-size: 12px; color: rgba(207, 200, 188, .72); background: rgba(8, 10, 15, .66); border: 1px solid rgba(207, 200, 188, .16); border-radius: 20px; min-height: 40px; min-width: 52px; padding: 0 13px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { button:hover { color: #e6dfd2; } }
   button[aria-pressed="true"] { color: #e6dfd2; border-color: rgba(207, 200, 188, .55); }
   .short { display: none; }
@@ -26,11 +28,23 @@
   .touch { display: none; }
   @media (pointer: coarse) { span.touch { display: inline; } button.touch { display: inline-block; } .keys { display: none; } }
   /* a phone, either way up */
-  @media (max-width: 480px), (max-height: 420px) { .long { display: none; } .short { display: inline; } }
+  @media (max-width: 480px), (max-height: 420px) { .long { display: none; } .short { display: inline; } #modes, #acts { gap: 4px; } button { padding: 0 10px; min-width: 48px; } }
+  /* the smallest phones upright: five in one row still */
+  @media (max-width: 360px) { #modes, #acts { gap: 3px; right: max(6px, env(safe-area-inset-right)); } button { padding: 0 7px; min-width: 44px; font-size: 11px; } }
+  /* Compare: main.js sizes and places the picture and the canvas inside #space, which keeps clear of the row of buttons */
+  #space { position: fixed; top: env(safe-area-inset-top); left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px); visibility: hidden; pointer-events: none; }
+  #ref { position: fixed; margin: 0; cursor: pointer; }
+  #ref[hidden] { display: none; }
+  #ref img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+  #ref figcaption { position: absolute; left: 4px; top: 4px; padding: 1px 8px; font-size: 11px; color: #e6dfd2; background: rgba(8, 10, 15, .7); border-radius: 10px; }
+  body.compare canvas { position: fixed; cursor: default; }
+  body.compare #help { display: none; }
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="A lane in the rain at night, with a wolf"></canvas>
+<div id="space"></div>
+<figure id="ref" hidden><img src="your-picture.jpg" width="1600" height="900" alt="Your picture" draggable="false"><figcaption>Your picture</figcaption></figure>
 <p id="help"><span class="walkhelp"><span class="keys">WASD walk, Shift run, Space rise or drop, drag to look, wheel to come closer</span><span class="touch">Left thumb walks (push far to run), right thumb looks</span></span><span class="lookhelp"><span class="keys">Drag to look round him, wheel to come closer</span><span class="touch">Drag to look round him, pinch to come closer</span></span></p>
 <div id="acts">
   <button id="run" type="button" class="drive touch" aria-pressed="false">Run</button>
@@ -40,6 +54,7 @@
   <button id="look" type="button" aria-pressed="false">Look</button>
   <button id="walk" type="button" aria-pressed="false">Walk</button>
   <button id="same" type="button" aria-pressed="true" aria-label="Same view as my picture"><span class="long">Same view as my picture</span><span class="short">My picture</span></button>
+  <button id="compare" type="button" aria-pressed="false">Compare</button>
   <button id="quality" type="button">Detail</button>
 </div>
 <div id="loading" class="note">Building the lane...</div>

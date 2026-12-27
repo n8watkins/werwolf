@@ -42,7 +42,8 @@
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('This page needs WebGL 2.');
     let floats = false;
-    const extensions = () => { floats = !!gl.getExtension('EXT_color_buffer_float'); if (!floats) throw new Error('This graphics card cannot draw into half-float pictures.'); };
+    // some phones offer only the half-float extension, which is all these targets (RGBA16F) need
+    const extensions = () => { floats = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); if (!floats) throw new Error('This graphics card cannot draw into half-float pictures.'); };
     extensions();
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); on && on.lost && on.lost(); });
     canvas.addEventListener('webglcontextrestored', () => { extensions(); on && on.restored && on.restored(); });
@@ -78,9 +79,9 @@
         count,
         update(i, data) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); },
         draw(instances, mode) {
-          gl.bindVertexArray(vao); const m = mode === undefined ? gl.TRIANGLES : mode;
-          if (instances === undefined) type ? gl.drawElements(m, count, type, 0) : gl.drawArrays(m, 0, count);
-          else type ? gl.drawElementsInstanced(m, count, type, 0, instances) : gl.drawArraysInstanced(m, 0, count, instances);
+          gl.bindVertexArray(vao); const m = mode === undefined ? gl.TRIANGLES : mode, n = this.count; // a caller may draw only a first part
+          if (instances === undefined) type ? gl.drawElements(m, n, type, 0) : gl.drawArrays(m, 0, n);
+          else type ? gl.drawElementsInstanced(m, n, type, 0, instances) : gl.drawArraysInstanced(m, 0, n, instances);
           gl.bindVertexArray(null);
         },
         free() { gl.deleteVertexArray(vao); for (const b of buffers) gl.deleteBuffer(b); },
@@ -99,7 +100,9 @@
     function target(w, h, o) {
       const fbo = gl.createFramebuffer(), owned = { textures: [], buffers: [] }; let color = null, depth = null;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      const samples = Math.min(o.samples || 0, gl.getParameter(gl.MAX_SAMPLES));
+      // no more samples than the card has for this kind of picture (with half floats alone that may be none)
+      let samples = Math.min(o.samples || 0, gl.getParameter(gl.MAX_SAMPLES));
+      if (samples && o.color) { const has = gl.getInternalformatParameter(gl.RENDERBUFFER, o.color === 'hdr' ? gl.RGBA16F : gl.RGBA8, gl.SAMPLES); samples = Math.min(samples, (has && has[0]) || 0); }
       const rb = (internal, attach) => { const r = gl.createRenderbuffer(); owned.buffers.push(r); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, internal, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attach, gl.RENDERBUFFER, r); };
       if (o.color) {
         const internal = o.color === 'hdr' ? gl.RGBA16F : gl.RGBA8;
