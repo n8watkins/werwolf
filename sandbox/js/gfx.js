@@ -30,8 +30,16 @@
 
   // ---- Shaders ---------------------------------------------------------------
   const HEAD = '#version 300 es\n', PREC = 'precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2DShadow;\n';
-  /* Everything that stays the same through a frame. uEye.w time, uSun.w and uRim.w size of a shadow pixel, uSunC.w windows, uSky.w fog, uGnd.w mist, uFog.w clouds, uDisc the glow round sun or moon, uLand: where wood and river begin, height of the mist, light near you. */
-  const FRAME = `layout(std140) uniform Frame { mat4 uVP, uSM, uSF; vec4 uEye, uSun, uSunC, uSky, uGnd, uFog, uRim, uDisc, uCut, uLand; vec4 uLamp[8]; vec4 uLampD[8]; vec4 uLampC[8]; };\n`;
+  /* Everything that stays the same through a frame. uEye.w time, uSun.w and uRim.w size of a shadow pixel, uSunC.w windows, uSky.w fog, uGnd.w mist, uFog.w clouds, uDisc the glow round sun or moon, uLand: where wood and river begin, height of the mist, light near you.
+   * uWet: how wet the ground is, how hard it rains, how dark dark corners get, how far whoever moves stands out. uMap: size of the region, for the map of dark corners. */
+  const FRAME = `layout(std140) uniform Frame { mat4 uVP, uSM, uSF; vec4 uEye, uSun, uSunC, uSky, uGnd, uFog, uRim, uDisc, uCut, uLand; vec4 uLamp[8]; vec4 uLampD[8]; vec4 uLampC[8]; vec4 uWet, uMap; };\n`;
+  /* How much of the sky reaches a place, from the map made by F_DIM: x for the light of the sky, y a guess whether the sun gets there, for where no shadow map reaches. `off` steps out of a wall into the street in front of it.
+   * The map says for every spot how open it is (r), how close a wall stands (g), how high the ground lies (b) and how high the sky is open again (a). */
+  const DIM = `uniform sampler2D uDim;
+    vec2 open(vec3 P, vec2 off) {
+      vec4 m = textureLod(uDim, (P.xz + off) * uMap.xy, 0.); float g = m.b * 1040. - 140., h = P.y - g, c = m.a * 1040. - 140. - g, up = 1. - smoothstep(.30, .96, h / max(c, 24.));
+      float a = 1. - (1. - m.r) * up; return vec2(1. - uWet.z * (1. - a * (1. - .62 * m.g * (1. - smoothstep(0., 52., h)))), mix(.30, 1., smoothstep(.42, .96, a)));
+    }\n`;
   /* Light, shadow and air, shared by everything solid. */
   const LIGHT = `uniform sampler2DShadow uShadow, uShadowFar; uniform sampler2DArray uTex; uniform ivec4 uPick[2]; uniform int uLamps;
     float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -51,10 +59,10 @@
         float t = 1.6 / float(textureSize(m, 0).x); return .25 * (soft(m, c + vec3(t, t, 0.)) + soft(m, c + vec3(-t, t, 0.)) + soft(m, c + vec3(t, -t, 0.)) + soft(m, c + vec3(-t, -t, 0.)));
       #endif
     }
-    /* Close to you the fine map, further out the wide one, and none beyond that. */
-    float shade(vec3 P, vec3 N, float nl) {
-      if (nl <= 0.) return 0.; vec3 o = N * (1.15 - nl); vec3 a = (uSM * vec4(P + o * uSun.w * 2.6, 1.)).xyz; vec2 e = abs(a.xy - .5); float m = max(e.x, e.y), s = 1.;
-      if (m > .43) { vec3 f = (uSF * vec4(P + o * uRim.w * 2.6, 1.)).xyz; vec2 g = abs(f.xy - .5); float k = max(g.x, g.y); if (k < .495) s = mix(soft(uShadowFar, f), 1., smoothstep(.42, .49, k)); }
+    /* Close to you the fine map, further out the wide one, and beyond that a guess. */
+    float shade(vec3 P, vec3 N, float nl, float far) {
+      if (nl <= 0.) return 0.; vec3 o = N * (1.15 - nl); vec3 a = (uSM * vec4(P + o * uSun.w * 2.6, 1.)).xyz; vec2 e = abs(a.xy - .5); float m = max(e.x, e.y), s = far;
+      if (m > .43) { vec3 f = (uSF * vec4(P + o * uRim.w * 2.6, 1.)).xyz; vec2 g = abs(f.xy - .5); float k = max(g.x, g.y); if (k < .495) s = mix(soft(uShadowFar, f), far, smoothstep(.42, .49, k)); }
       if (m < .49) s = mix(soft2(uShadow, a), s, smoothstep(.43, .49, m)); return s;
     }
     vec3 lamps(vec3 P, vec3 N) {
@@ -64,6 +72,17 @@
         d /= max(r, 1.); float k = 1. - r / q.w; k *= k; vec4 a = uLampD[j]; float cone = smoothstep(a.w - .06, a.w + .05, dot(-d, a.xyz)), near = max(0., 1. - r / 115.);
         L += uLampC[j].rgb * (max(dot(N, d), 0.) * .86 + .14) * (k * cone * 3. + near * near * .8);
       } return L;
+    }
+    /* The lamps in wet ground: long soft streaks toward you. */
+    vec3 mirror(vec3 P, vec3 N, vec3 V) {
+      vec3 L = vec3(0.); for (int i = 0; i < uLamps; i++) { int j = uPick[i >> 2][i & 3]; vec3 d = uLamp[j].xyz - P; float r = length(d), k = max(1. - r / (uLamp[j].w * 1.25), 0.), h = max(dot(N, normalize(d / max(r, 1.) + V)), 0.); L += uLampC[j].rgb * (pow(h, 260.) * 2.6 + pow(h, 40.) * .16) * k; } return L;
+    }
+    /* Where drops fall: small rings that widen and are gone. Each square of the ground gets one at a time, somewhere else every time. Gives which way the water leans. */
+    vec2 drops(vec2 p) {
+      vec2 g = vec2(0.);
+      for (int i = 0; i < 2; i++) { vec2 q = p / (22. + 9. * float(i)) + float(i) * vec2(.37, .71), c = floor(q); float h = fract(sin(dot(c, vec2(12.99, 78.23)) + float(i)) * 4375.85), t = uEye.w * (1.5 + .5 * h) + h * 9., n = floor(t), a = t - n; vec2 e = fract(sin(vec2(h * 91.7 + n * 1.7, h * 47.3 + n * 2.3)) * 437.58);
+        if (e.x * .999 + .001 > uWet.y * (.75 + .25 * e.y)) continue; vec2 v = q - c - .32 - .36 * fract(e * 7.7); float r = length(v), w = (r - a * .30) * 26.; g += v / max(r, .02) * exp(-w * w) * (1. - a) * (1. - a); }
+      return g;
     }`;
   /* Mist on the river and in the wood, then the far haze, a little brighter toward the moon or the sun. */
   const AIR = `vec3 haze(vec3 v) { return uFog.rgb + uDisc.rgb * pow(max(dot(v, uSun.xyz), 0.), 8.); }
@@ -99,25 +118,35 @@
       #endif
       vec3 N = normalize(vN), c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #ifdef PLAIN
-        c *= .96; if (vM.y == 9) c = mix(c, uFog.rgb * .8, .45);
-        vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) + uSunC.rgb * max(dot(N, S), 0.) * .92;
+        c *= .96; if (vM.y == 9) c = mix(c, uFog.rgb * .8, .45); vec2 q = open(vP, N.xz * 14.);
+        vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x + uSunC.rgb * max(dot(N, S), 0.) * .92 * q.y;
         o = show(air(pale(c) * L + vC.rgb * em, vP, -V, d));
       #else
         vec4 x = texture(uTex, vec3(vT, float(vM.x))); float wide = texture(uTex, vec3(vP.xz * .0011 + vP.y * .0007, 11.)).g, spec = 0.;
         if (vM.y == 9) { // water: slow waves, the sky in it, and a road of light toward the moon
           vec4 y = texture(uTex, vec3(vP.xz / 170. + uEye.w * vec2(-.021, .034), 9.)), z = texture(uTex, vec3(vP.xz / 640. + uEye.w * vec2(.013, .008), 9.)); vec2 w = (y.gb + z.gb - 1.) * (1. - smoothstep(300., 3000., d) * .7);
-          N = normalize(vec3(w.x * 1.1, 1., w.y * 1.1)); float fr = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.); vec3 R = reflect(-V, N); c = c * mix(uGnd.rgb, uSky.rgb, .8) * 1.3 * (.7 + .6 * z.a); c = mix(c, mix(haze(R), uSky.rgb * 1.2, clamp(R.y * 1.6, 0., 1.)), min(fr + .08, 1.));
-          float nl = max(S.y, 0.), g = pow(max(dot(R, S), 0.), 90.) * 3. + pow(max(dot(R, S), 0.), 12.) * .12; c += uSunC.rgb * g * shade(vP, vec3(0., 1., 0.), nl); if (uLamps > 0) c += lamps(vP, N) * .10; o = show(air(c, vP, -V, d)); return;
+          if (uWet.y > .01 && d < 1100.) w += drops(vP.xz) * smoothstep(1100., 500., d);
+          N = normalize(vec3(w.x * 1.1, 1., w.y * 1.1)); float fr = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.); vec3 R = reflect(-V, N); c = c * mix(uGnd.rgb, uSky.rgb, .8) * 1.3 * (.7 + .6 * z.a); c = mix(c, mix(haze(R), max(uSky.rgb * 1.2, uFog.rgb * .8), clamp(R.y * 1.6, 0., 1.)), min(fr + .08, 1.));
+          float nl = max(S.y, 0.), g = pow(max(dot(R, S), 0.), 90.) * 3. + pow(max(dot(R, S), 0.), 12.) * .12; c += uSunC.rgb * g * shade(vP, vec3(0., 1., 0.), nl, 1.); if (uLamps > 0) c += lamps(vP, N) * .10; o = show(air(c, vP, -V, d)); return;
         }
         c *= x.r * 2. * (.80 + .40 * wide);
         #if BUMP
           vec3 T = abs(N.y) > .985 || vM.y == 1 ? vec3(1., 0., 0.) : normalize(vec3(-N.z, 0., N.x)), B = abs(N.y) > .985 || vM.y == 1 ? vec3(0., 0., 1.) : cross(T, N); vec2 bm = x.gb - .5; if (vM.y != 7 && vM.y != 5) N = normalize(N + (T * bm.x + B * bm.y) * 1.5);
         #endif
-        if (vM.y == 2 || vM.y == 4) c *= mix(.62, 1., smoothstep(-4., 46., vP.y));
-        float nl = dot(N, S), leaf = vM.y == 7 ? .35 : 0., s = shade(vP, normalize(vN), max(dot(normalize(vN), S), leaf));
-        vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * (1. + uLand.w * exp(-d / 420.)) + uSunC.rgb * max((nl + leaf) / (1. + leaf), 0.) * s;
+        vec3 F = normalize(vN); vec2 q = open(vP, F.xz * 14.); if (vM.y == 2 || vM.y == 4) c *= mix(F.y > .7 ? .78 : .62, 1., smoothstep(-4., 46., vP.y)); // dirt at the foot of walls
+        float nl = dot(N, S), leaf = vM.y == 7 ? .35 : 0., s = shade(vP, F, max(dot(F, S), leaf), q.y);
+        vec3 K = mix(vec3(1.), vec3(.88, 1.14, .66), smoothstep(uLand.x + 300., uLand.x - 500., vP.x) * (1. - uDisc.w)); // under trees the light of the day comes through leaves
+        vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * K * q.x * (1. + uLand.w * exp(-d / 420.)) + uSunC.rgb * max((nl + leaf) / (1. + leaf), 0.) * s;
         if (vM.x == 5 || vM.x == 6 || vM.x == 4) { vec3 H = normalize(S + V); spec = pow(max(dot(N, H), 0.), 24.) * (x.a * .5 + .1) * s; }
-        vec3 l = pale(c) * L; if (uLamps > 0) l += c * lamps(vP, N);
+        vec3 l; float wet = vM.y == 7 ? 0. : uWet.x * smoothstep(.35, .8, F.y);
+        if (wet > .01) { // rain on it: darker, puddles in the hollows, and moon, sky and lamps in the water
+          float pud = F.y > .97 ? smoothstep(.52, .70, textureLod(uTex, vec3(vP.xz / 610. + .3, 11.), log2(1. + d / 500.)).r) * wet : 0.; c *= mix(1., mix(.62, .46, pud), wet); spec *= 1. - wet;
+          vec3 M = mix(N, F, .45 + .5 * pud); vec2 r = uWet.y > .01 && F.y > .9 && d < 900. ? drops(vP.xz) * smoothstep(900., 350., d) * wet * (vM.x == 1 ? .3 : 1.) : vec2(0.); M = normalize(M + vec3(r.x, 0., r.y) * .8);
+          float fr = pow(1. - max(dot(M, V), 0.), 4.), k = wet * (.30 + .70 * pud); vec3 R = reflect(-V, M); l = pale(c) * L + (mix(haze(R), uSky.rgb, clamp(R.y * 1.4, 0., 1.)) * (.05 + .75 * fr) * q.x + dot(abs(r), vec2(1.)) * uSky.rgb * .9) * k;
+          float road = pow(max(dot(normalize(S.xz), normalize(-V.xz)), 0.), 30.) * smoothstep(0., .35, dot(M.xz, V.xz + S.xz) + .16); // toward the moon the whole street shimmers
+          l += uSunC.rgb * (pow(max(dot(M, normalize(S + V)), 0.), 140.) * 1.5 + road * (.10 + .8 * fr)) * k * s; if (uLamps > 0) l += mirror(vP, M, V) * k;
+        } else l = pale(c) * L;
+        if (uLamps > 0) l += c * lamps(vP, N);
         o = show(air(l + uSunC.rgb * spec * .45 + vC.rgb * em, vP, -V, d));
       #endif
     }`;
@@ -138,8 +167,12 @@
         if (vM.x > 6.5 && vM.x < 8.5) { vec3 a = uCut.xyz - uEye.xyz; float D = length(a), t = dot(-V * d, a / D), r = length(-V * d - a / D * t) / max(t, 1.); if (t < D - 20. && max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) * 1.01 > ign(gl_FragCoord.xy)) discard; }
       #endif
       vec3 N = normalize(vN), c = vC.rgb; float nl = dot(N, uSun.xyz);
-      vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * (1.05 + uLand.w * exp(-d / 420.)) + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl);
-      o = show(air(mix(c, pale(c), .6) * L + c * lamps(vP, N) + c * vC.a + uRim.rgb * vM.y * pow(1. - max(dot(N, V), 0.), 2.6) * (.10 + .90 * max(N.y, 0.)), vP, -V, d));
+      vec2 q = open(vP, vec2(0.)); vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-d / 420.)) + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, q.y); float e = 1. - max(dot(N, V), 0.); vec3 R = uRim.rgb * vM.y * pow(e, 2.6) * (.10 + .90 * max(N.y, 0.));
+      float k = vM.x > 6.5 ? 0. : uWet.w * (1. - min(vM.y, 1.));
+      if (k > .01) { // so that you see who is there, animals most of all: a dark coat gets darker than any ground, with a pale edge round it; a pale one gets paler, but only out of the moonlight, where the ground is as pale. Asked for a step outside the body, or it would stand in its own shadow
+        float m = shade(vP + uSun.xyz * 24., uSun.xyz, 1., q.y) * smoothstep(.15, .45, uSunC.g), b = smoothstep(.05, .20, dot(c, vec3(.30, .55, .15))); L *= 1. - .72 * k * (1. - b); R += uRim.rgb * mix(vec3(1.), c / max(max(c.r, c.g), max(c.b, .01)) * vec3(1.9, 1.15, .75), .8 * b) * k * (mix(.14, .34, b) * e * e * e * (1. - .4 * m) + .13 * b * (1. - m)) * (.35 + .65 * max(N.y, 0.));
+      }
+      o = show(air(mix(c, pale(c), .6 - .35 * k) * L + c * lamps(vP, N) + c * vC.a + R, vP, -V, d));
     }`;
   /* Somebody far away: lit at the corners, one look at the wide shadow map for the whole shape. */
   // The shadow map may only be read in the second half of a program: Windows browsers cannot build a first half that reads one, and lose the whole picture (tests/windows.js)
@@ -151,6 +184,30 @@
   const V_DMESH = 'layout(location=0) in vec3 aP; uniform mat4 uTo; void main() { gl_Position = uTo * vec4(aP, 1.); }';
   const V_DCAP = `${CAP_IN} uniform mat4 uTo; void main() { ${CAP_AT} gl_Position = uTo * vec4(p, 1.); }`, V_DBOX = `${BOX_IN} uniform mat4 uTo; void main() { ${BOX_AT} gl_Position = uTo * vec4(p, 1.); }`;
   const F_NONE = 'void main() {}';
+  /* The map of dark corners, made once when the world is there. First the region from straight above, as heights (leaves and thin things left out); then for every spot how much sky it sees, in twelve directions out to a street's width.
+   * What stands under a roof is as light as the way out is short. A single wall takes half the sky and still counts as open: only where a second one stands opposite does it get dark. */
+  const V_TOPS = 'layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; flat out int vL; uniform vec2 uBox; void main() { vL = int(aN.w + .5); gl_Position = vec4(aP.xz / uBox * 2. - 1., (900. - aP.y) / 520. - 1., 1.); }';
+  const F_TOPS = 'flat in int vL; void main() { if (vL == 7) discard; }';
+  const F_DIM = `uniform sampler2D uPic; uniform vec2 uBox; in vec2 vQ; out vec4 o;
+    float top(vec2 p) { return 900. - 1040. * textureLod(uPic, p / uBox, 0.).r; }
+    void main() {
+      vec2 p = (vQ * .5 + .5) * uBox; float T = top(p), F = min(T, 0.), near = 0., sky = 0., high = 0., lid = 0., cov = 0.;
+      if (p.x < uLand.x + 300.) { F = T; for (int i = 0; i < 12; i++) { float a = float(i) * .5236; F = min(F, top(p + vec2(cos(a), sin(a)) * (i % 2 == 0 ? 34. : 60.))); } } // hills: the lowest place around, the town is flat
+      for (int i = 0; i < 8; i++) { float a = float(i) * .7854 + .39, t = top(p + vec2(cos(a), sin(a)) * 11.) - F; if (t > 14.) { lid = max(lid, t); cov += .125; } } bool in_ = T > F + 14.;
+      for (int i = 0; i < 12; i++) {
+        float a = (float(i) + .5) * .5236, j = .8 + .4 * fract(float(i) * .618), d = 8., s = 0., way = in_ ? -1. : 0., m = 0., n = 0.; vec2 u = vec2(cos(a), sin(a));
+        for (int k = 0; k < 8; k++) { float e = d * j, t = top(p + u * e) - F; if (t < 14.) { if (way < 0.) way = e; } else { if (n == 0.) n = max(0., 1. - e / 58.) * min(t / 34., 1.); if (way >= 0.) { s = max(s, (t - 3.) / e); m = max(m, t); } } d *= 1.62; }
+        near += n; high += m; if (way >= 0.) sky += 1. / ((1. + s * s) * (1. + way * way / 2000.));
+      }
+      if (lid < 14.) lid = high / 12.; o = vec4(mix(.24, 1., smoothstep(.10, .47, sky / 12.)) * (1. - .30 * (in_ ? .5 + .5 * cov : 0.)), min(near / 12., .496) + (in_ ? .5 : 0.), (F + 140.) / 1040., ((in_ ? T : F + max(lid, 24.)) + 140.) / 1040.);
+    }`;
+  /* Smooths it, or narrow alleys get stripes: the open air only with the open air and what is under a roof only with its like (that is what the upper half of g said), so nothing leaks through a wall. */
+  const F_EVEN = `uniform sampler2D uPic; in vec2 vQ; out vec4 o;
+    void main() {
+      ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(uPic, 0) - 1; vec4 m = texelFetch(uPic, p, 0), s = vec4(0.); bool in_ = m.g > .499;
+      for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++) { vec4 q = texelFetch(uPic, clamp(p + ivec2(x, y), ivec2(0), top), 0); if (q.g > .499 == in_) s += vec4(q.r, q.a, 1., 0.) * exp(-float(x * x + y * y) * .13); }
+      o = vec4(s.x / s.z, m.g - (in_ ? .5 : 0.), m.b, s.y / s.z);
+    }`;
   const V_FULL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, .99999, 1.); }';
   const F_SKY = `uniform vec3 uF, uR, uU; uniform vec4 uZen, uEast; uniform vec3 uCloud, uBall; uniform float uDiscR; uniform sampler2DArray uTex; in vec2 vQ; out vec4 o; AIRHERE
     float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -168,7 +225,7 @@
   /* Sprites are mixed so that bright warm ones add their light and dull ones cover. kind 0 soft, 1 ring, 2 disc, 3 the halo of a window */
   const V_SPR = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iC; layout(location=6) in vec4 iK; uniform vec3 uR, uU; out vec2 vQ; out vec4 vC; flat out vec4 vK;
     void main() { vQ = aP; vK = iK; vec3 c = iA.xyz, e = uEye.xyz - c; float d = length(e), q = d * uSky.w, a = iC.a * (iK.z > .5 ? 1. : exp(-q * sqrt(q))); if (iK.x > 2.5) { c += e / d * 13.; a *= uSunC.w * smoothstep(4200., 2400., d); }
-      if (a < .004) { gl_Position = vec4(2., 2., 2., 1.); return; } vec3 p = c + (iK.y < .5 ? uR * aP.x + uU * aP.y : vec3(aP.x, 0., aP.y)) * iA.w; vC = vec4(iC.rgb, a); gl_Position = uVP * vec4(p, 1.); }`;
+      if (a < .004) { gl_Position = vec4(2., 2., 2., 1.); return; } vec3 p = c + (iK.y < .5 ? uR * aP.x + uU * aP.y : vec3(aP.x, 0., aP.y)) * iA.w; vC = vec4(iC.rgb, a); gl_Position = uVP * vec4(p, 1.); if (iK.y > .5) gl_Position.z -= 28. / gl_Position.w; }`; // what lies on the ground wins over paving, which lies a little higher than the ground
   const F_SPR = `in vec2 vQ; in vec4 vC; flat in vec4 vK; out vec4 o;
     void main() { float r = length(vQ), a = 0.; if (vK.x < .5 || vK.x > 2.5) { a = max(0., 1. - r); a *= a; } else if (vK.x < 1.5) a = smoothstep(vK.w, 0., abs(r - (1. - vK.w))); else a = smoothstep(1., .82, r);
       a *= vC.a; if (a < .003) discard; o = vec4(vC.rgb * a, vK.x < .5 && vC.r > .97 || vK.x > 2.5 ? a * .15 : a); }`;
@@ -209,11 +266,11 @@
   WW.makeGfx = function (canvas) {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return null;
-    let P = {}, chunks = [], source = null, time = 0, q0 = 'mid', Z = QUALITY.mid, geo = null, dyn, turn = 0, near = null, far = null, tex = null, skyVao, ubo, halo = null, farAt = null, streetLamps = null;
+    let P = {}, chunks = [], source = null, time = 0, q0 = 'mid', Z = QUALITY.mid, geo = null, dyn, turn = 0, near = null, far = null, tex = null, skyVao, ubo, halo = null, farAt = null, dim = null;
     // ---- Room for one frame. Kinds sit one after the other in `data` and are packed together before the one upload
     const KIND = { full: [1600, 16], mid: [4200, 16], low: [3600, 16], away: [3200, 16], box: [1800, 20], spr: [1800, 12], thru: [500, 12], fan: [2400, 7] }, B = {}; let room = 0;
     for (const k in KIND) { B[k] = { from: room, max: KIND[k][0], size: KIND[k][1], n: 0, at: 0, vao: null }; room += KIND[k][0] * KIND[k][1]; }
-    const data = new Float32Array(room), LIST = Object.values(B), U = new Float32Array(184), stats = { calls: 0, tris: 0, shadow: 0 };
+    const data = new Float32Array(room), LIST = Object.values(B), U = new Float32Array(192), stats = { calls: 0, tris: 0, shadow: 0 };
     const spot = Array.from({ length: LAMPS }, () => ({ x: 0, y: 0, z: 0, r: 0, d: 0 })), best = new Array(LAMPS + 1).fill(null), bestD = new Float64Array(LAMPS + 1), pick = new Int32Array(8), planes = new Float64Array(16), nm = new Float32Array(16), fm = new Float32Array(16), shift = [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1];
     let order = [], lampN = 0, fading = false;
 
@@ -228,11 +285,11 @@
       for (const s of p.log) gl.deleteShader(s); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
       for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), l = gl.getUniformLocation(p, a.name); if (l) u[a.name.replace('[0]', '')] = l; }
       const b = gl.getUniformBlockIndex(p, 'Frame'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, b, 0);
-      gl.useProgram(p); if (u.uShadow) gl.uniform1i(u.uShadow, 0); if (u.uShadowFar) gl.uniform1i(u.uShadowFar, 1); if (u.uTex) gl.uniform1i(u.uTex, 2); if (u.uPic) gl.uniform1i(u.uPic, 3); return { p, u };
+      gl.useProgram(p); if (u.uShadow) gl.uniform1i(u.uShadow, 0); if (u.uShadowFar) gl.uniform1i(u.uShadowFar, 1); if (u.uTex) gl.uniform1i(u.uTex, 2); if (u.uPic) gl.uniform1i(u.uPic, 3); if (u.uDim) gl.uniform1i(u.uDim, 4); return { p, u };
     }
     function programs() {
-      const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = LIGHT + AIR, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, lit + F_MESH, L), cut: begin(V_MESH, lit + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
-      const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DArray uTex;' + AIR + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN) };
+      const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = LIGHT + AIR + DIM, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, lit + F_MESH, L), cut: begin(V_MESH, lit + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
+      const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DArray uTex;' + AIR + DIM + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
       if (T) for (const k in T) P[k] = finish(T[k]); if (S) { for (const k in S) S[k] = finish(S[k]); P[key] = S; } Object.assign(P, P[key]);
     }
 
@@ -248,7 +305,7 @@
     const INST = { 16: [4, 5, 6, 7], 20: [4, 5, 6, 7, 8], 12: [4, 5, 6] };
     function kindVao(b, g, parts) { b.vao = gl.createVertexArray(); b.count = g.count; gl.bindVertexArray(b.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); let o = 0; for (const [l, n] of parts) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, g.w * 4, o * 4); o += n; } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); for (const l of INST[b.size]) { gl.enableVertexAttribArray(l); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null); }
     function build() {
-      P = {}; near = far = tex = farAt = null; programs(); const G2 = (g) => { gl.bindVertexArray(null); return { vb: buffer(gl.ARRAY_BUFFER, new Float32Array(g.v)), ib: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.ix)), count: g.ix.length, w: g.w }; };
+      P = {}; near = far = tex = dim = farAt = null; programs(); const G2 = (g) => { gl.bindVertexArray(null); return { vb: buffer(gl.ARRAY_BUFFER, new Float32Array(g.v)), ib: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.ix)), count: g.ix.length, w: g.w }; };
       geo = { full: G2(ball(14, 4)), mid: G2(ball(8, 2)), low: G2(ball(5, 1)), box: G2(box()), spr: G2({ v: [-1, -1, 1, -1, 1, 1, -1, 1], ix: [0, 1, 2, 0, 2, 3], w: 2 }) };
       for (const k of ['full', 'mid', 'low']) kindVao(B[k], geo[k], [[0, 4]]); kindVao(B.away, geo.low, [[0, 4]]); kindVao(B.box, geo.box, [[0, 3], [1, 3]]); kindVao(B.spr, geo.spr, [[0, 2]]); kindVao(B.thru, geo.spr, [[0, 2]]);
       B.fan.vao = gl.createVertexArray(); gl.bindVertexArray(B.fan.vao); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); skyVao = gl.createVertexArray(); gl.bindVertexArray(null);
@@ -293,6 +350,19 @@
       chunks = source.filter((q) => q.n > 0).map((q) => { const m = shape(q.data, glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); return { m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], d: 0 }; }); order = chunks.slice(); farAt = null;
       // a soft halo in front of every lit window
       if (halo) { gl.deleteVertexArray(halo.vao); gl.deleteBuffer(halo.b); halo = null; } if (glow.length) { const a = new Float32Array(glow.length * 12); glow.forEach((g, i) => a.set([g[4] / g[3], g[5] / g[3], g[6] / g[3], 42, 1, 0.62, 0.28, 0.42, 3, 0, 0, 0], i * 12)); const k = { size: 12 }; kindVao(k, geo.spr, [[0, 2]]); halo = { vao: k.vao, b: buffer(gl.ARRAY_BUFFER, a), n: glow.length }; gl.bindVertexArray(k.vao); gl.bindBuffer(gl.ARRAY_BUFFER, halo.b); INST[12].forEach((l, i) => gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 48, i * 16)); gl.bindVertexArray(null); }
+      corners();
+    }
+    /* Works out the map of dark corners on the card. Only the squares are drawn, once, from above. */
+    function corners() {
+      const w = (WW.geo && WW.geo.world) || { W: 16000, H: 12000 }, k = q0 === 'low' ? 1 : 2, X = 1024 * k, Y = Math.round((X * w.H) / w.W), D = gl.TEXTURE_2D, big = gl.createTexture(), fb = gl.createFramebuffer(), set = (...l) => { for (let i = 0; i < l.length; i += 2) gl.texParameteri(D, l[i], l[i + 1]); };
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(D, big); gl.texStorage2D(D, 1, gl.DEPTH_COMPONENT24, X * 2, Y * 2); set(gl.TEXTURE_MIN_FILTER, gl.NEAREST, gl.TEXTURE_MAG_FILTER, gl.NEAREST, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, D, big, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.viewport(0, 0, X * 2, Y * 2); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(P.tops.p); gl.uniform2f(P.tops.u.uBox, w.W, w.H); for (const q of chunks) { gl.bindVertexArray(q.m.vao); gl.drawElements(gl.TRIANGLES, q.m.big, q.m.type, 0); }
+      const map = () => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(D, t); gl.texStorage2D(D, 1, gl.RGBA8, X, Y); set(gl.TEXTURE_MIN_FILTER, gl.LINEAR, gl.TEXTURE_MAG_FILTER, gl.LINEAR, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+      if (dim) gl.deleteTexture(dim); const rough = map(); dim = map(); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, D, null, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, D, rough, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.viewport(0, 0, X, Y); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(skyVao);
+      const L = WW.LAND || { WOOD: 5400 }; U[84] = L.WOOD; gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U); gl.useProgram(P.dim.p); gl.uniform2f(P.dim.u.uBox, w.W, w.H); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(D, rough); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, D, dim, 0); gl.useProgram(P.even.p); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(big); gl.deleteTexture(rough); U[188] = 1 / w.W; U[189] = 1 / w.H;
     }
 
     // ---- What a frame is made of ---------------------------------------------
@@ -335,7 +405,9 @@
       },
       draw(L, centre) {
         if (gl.isContextLost() || !P.sky) return; time = (performance.now() / 1000) % 2000; stats.calls = stats.tris = stats.shadow = 0; const W = canvas.width, H = canvas.height, sd = L.sun, E = G.eye;
-        lights(L, centre); if (WW.geo && WW.geo.world) { const f = WW.geo.floorAt(centre[0], centre[2], centre[1] + 6); if (Math.abs(centre[1] - f) < 9) G.sprite(centre[0], f + 1.3, centre[2], 24, DARK, 0.42, 0, true); } pack(); // in the shade too your feet touch the ground
+        // In the shade too feet touch the ground: a soft dark spot under everybody, yours fades as you leave the ground
+        lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true); }
+        if (WW.geo && WW.geo.world) { const f = WW.geo.floorAt(centre[0], centre[2], centre[1] + 6), k = 1 - Math.abs(centre[1] - f) / 70; if (k > 0) G.sprite(centre[0], f + 2, centre[2], 30, DARK, 0.5 * k, 0, true); } pack();
         // ---- Shadows. The fine map follows you a whole pixel at a time so that edges hold still; the wide one is kept until you have moved
         const v = M.look(sd, [0, 0, 0], Math.abs(sd[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0]), fl = Math.hypot(G.fwd[0], G.fwd[2]) || 1, ahead = Z.rn * 0.5; v[12] = v[13] = v[14] = 0;
         const place = (to, x, y, z, R, size) => { const t = (2 * R) / size, X = Math.round((v[0] * x + v[4] * y + v[8] * z) / t) * t, Y = Math.round((v[1] * x + v[5] * y + v[9] * z) / t) * t, D = v[2] * x + v[6] * y + v[10] * z; M.mul(M.ortho(X - R, X + R, Y - R, Y + R, -D - 3200, -D + 3200), v, to); return [X, Y, R]; };
@@ -344,8 +416,8 @@
         cast(near, nm, place(nm, centre[0] + (G.fwd[0] / fl) * ahead, centre[1], centre[2] + (G.fwd[2] / fl) * ahead, Z.rn, Z.near), v, true); gl.disable(gl.POLYGON_OFFSET_FILL);
         // ---- The picture
         M.mul(shift, nm, sub(16)); M.mul(shift, fm, sub(32)); U.set(G.vp, 0); four(48, E, time); four(52, sd, (2 * Z.rn) / Z.near); four(56, L.sunC, L.glow[0]); four(60, L.sky, L.fogD[0]); four(64, L.gnd, L.mist ? L.mist[0] : 0); four(68, L.fog, L.cover ? L.cover[0] : 0); four(72, L.rim, (2 * Z.rf) / Z.far); four(76, L.halo || L.rim, L.dull ? L.dull[0] : 0); four(80, G.cut, G.cut[3]);
-        const A = WW.LAND || { WOOD: 5400, QUAY: 10860 }; U[84] = A.WOOD; U[85] = A.QUAY; U[86] = 62; U[87] = L.near ? L.near[0] : 0; gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, near.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, far.tex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex.tex);
+        const A = WW.LAND || { WOOD: 5400, QUAY: 10860 }; U[84] = A.WOOD; U[85] = A.QUAY; U[86] = 62; U[87] = L.near ? L.near[0] : 0; U[184] = L.wet || 0; U[185] = L.rain || 0; U[186] = L.dark ? L.dark[0] : 1; U[187] = L.tell ? L.tell[0] : 0; gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, near.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, far.tex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex.tex); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, dim);
         // whoever moves first, they are the nearest
         for (let i = 0; i < 8; i++) pick[i] = i; let p = P[fading ? 'capCut' : 'cap']; if (B.full.n + B.mid.n + B.low.n) { gl.useProgram(p.p); lit(p, lampN); some(B.full); some(B.mid); some(B.low); } gl.disable(gl.CULL_FACE); if (B.box.n) { gl.useProgram(P.box.p); lit(P.box, lampN); some(B.box); } gl.enable(gl.CULL_FACE);
         world(); if (B.away.n) { gl.useProgram(P.away.p); some(B.away); }
