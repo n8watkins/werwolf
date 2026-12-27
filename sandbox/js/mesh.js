@@ -51,6 +51,10 @@ quad(p, q, r, t, col, mat, hint, em) { // flat ones share a normal; bent ones ge
       beam(k, at, to, t0, t1, h0, h1, col, mat, ends) {
         const skip = (k === 0 ? 'n' : k === 1 ? 's' : k === 2 ? 'w' : 'e') + (ends ? '' : k < 2 ? 'we' : 'ns'); if (k === 0) m.box(t0, h0, at, t1, h1, to, col, mat, 0, skip); else if (k === 1) m.box(t0, h0, -to, t1, h1, -at, col, mat, 0, skip); else if (k === 2) m.box(at, h0, t0, to, h1, t1, col, mat, 0, skip); else m.box(-to, h0, t0, -at, h1, t1, col, mat, 0, skip);
       },
+      /* A ledge to hold on to: its upper side at h, worn pale. */
+      ledge(k, at, to, t0, t1, h, thick, col, pale, mat, ends) {
+        const skip = (k === 0 ? 'n' : k === 1 ? 's' : k === 2 ? 'w' : 'e') + (ends ? '' : k < 2 ? 'we' : 'ns'), top = 'nswebt'.replace('t', ''), b = k === 0 ? [t0, at, t1, to] : k === 1 ? [t0, -to, t1, -at] : k === 2 ? [at, t0, to, t1] : [-to, t0, -at, t1]; m.box(b[0], h - thick, b[1], b[2], h, b[3], col, mat, 0, skip + 't'); m.box(b[0], h - thick, b[1], b[2], h, b[3], pale, mat, 0, top);
+      },
       /* From one rectangle [u0, v0, u1, v1] at height ha to another at hb. */
       taper(a, ha, d, hb, col, mat, top) {
         const p = (r, h) => [[r[0], h, r[1]], [r[2], h, r[1]], [r[2], h, r[3]], [r[0], h, r[3]]], A = p(a, ha), T = p(d, hb), H = [[0, 0.4, -1], [1, 0.4, 0], [0, 0.4, 1], [-1, 0.4, 0]];

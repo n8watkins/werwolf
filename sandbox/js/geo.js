@@ -153,6 +153,16 @@
   /* The height of a part's upper side at a place, or the nearest place on it. */
   const topOf = (p, x, y) => { const [u, v] = local(p, x, y); return topAt(p, clamp(u, -p.hw, p.hw), clamp(v, -p.hd, p.hd)); };
 
+  /* Every ledge within r of a place whose upper side lies between z and `up` above it, the highest first. part.ledges[] is { f, z, a, b, out }: f the side in the part's
+   * own measures (0 +u, 1 -u, 2 +v, 3 -v), z the height of its upper side, a..b from where to where along that side, out how far it sticks out.
+   * Each answer is { p, l, x, y, z, nx, ny, t, d }: the nearest place on its rim, the way it faces, where along the side that is, and how far away. */
+  function ledges(x, y, z, r, up) {
+    const list = []; for (const p of near(x, y, r + 12)) if (p.ledges) { const [u, v] = local(p, x, y); for (const l of p.ledges) {
+      if (l.z < z || l.z > z + up) continue; const s = l.f % 2 ? -1 : 1, side = l.f < 2, rim = s * ((side ? p.hw : p.hd) + l.out), t = clamp(side ? v : u, l.a, l.b), d = side ? hypot(u - rim, v - t) : hypot(u - t, v - rim); if (d > r || s * (side ? u : v) < abs(rim) - l.out - 16) continue; // behind the wall; a little less, for a storey that hangs over him
+      const [wx, wy] = side ? world(p, rim, t) : world(p, t, rim); list.push({ p, l, x: wx, y: wy, z: l.z, nx: side ? s * p.c : -s * p.s, ny: side ? s * p.s : s * p.c, t, d }); } }
+    return list.sort((a, b) => b.z - a.z || a.d - b.d);
+  }
+
   // ---- The way there, on foot: squares one metre wide ---------------------------
   const N = 40; let nav = null, nw = 0, nh = 0, cost, came, mark, run = 0; const heap = [];
   function buildNav() {
@@ -189,5 +199,5 @@
   /* "by the well", for what people say and for the map. The smallest named place wins. */
   function placeName(x, y) { let best = null, r = 1e9; for (const p of W.places) if (p.r < r && hypot(x - p.x, y - p.y) < p.r) { best = p.name; r = p.r; } return best || (x < 5400 ? 'in the wood' : 'in the back lanes'); }
 
-  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, solid, free, route, walkable, placeName });
+  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, solid, free, route, walkable, placeName, ledges });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
