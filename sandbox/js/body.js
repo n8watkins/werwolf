@@ -63,7 +63,7 @@
     p.turn += (wrap(p.heading - was) / DT - p.turn) * 0.25;
     jumping(s, p, inp, m, wolf, still);
     if (p.ground && haste && wolf && v > 240 && !p.charge && !p.hold) spring(s, p, ia);
-    const hits = shift(s, p).hits.slice(); gravity(s, p); const paws = !p.drag && !(p.gather && p.gather.still) /* leaning on a wall while he gathers is not climbing it */ && (!still || (!p.ground && !p.eat && loose(s, p.attack))); if (p.ground) { p.leap = null; p.reach = null; } else if (paws && air(s, p, inp, m)) { p.attack = null; return; }
+    const hits = shift(s, p).hits.slice(); gravity(s, p); const paws = !p.drag && !p.gather /* while he gathers the stick only aims: he does not climb what he leans on or runs past, and what is right in his way makes him leap */ && (!still || (!p.ground && !p.eat && loose(s, p.attack))); if (p.ground) { p.leap = null; p.reach = null; } else if (paws && air(s, p, inp, m)) { p.attack = null; return; }
     const way = !paws || !hits.length ? null : p.leap && p.speed > 40 ? { x: p.vx / p.speed, y: p.vy / p.speed } : m > 0.1 ? { x: inp.x / m, y: inp.y / m } : null; // on a leap he takes the wall he flies at
     if (way) { meet(s, p, hits, way, haste, wolf); if (p.state !== 'free') { p.attack = null; return; } } else p.press = 0;
     const w = geo.world.water(p.x, p.y), wet = w !== null && w !== undefined && p.z < w - 22; if (wet && !p.wet) emit(s, 'splash', { x: p.x, y: p.y }); p.wet = wet; if (wet && p.z < w - DEEP) { p.z = w - DEEP; p.vz = max(0, p.vz); p.ground = true; } if (p.charge > 0 && p.gather) mark(p, wolf);
