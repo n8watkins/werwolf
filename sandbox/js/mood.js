@@ -1,6 +1,6 @@
 /* The light at every hour. Colours are linear; directions point at the sun or the moon. */
 (function (root) {
-  const WW = root.WW, C = WW.CONFIG;
+  const WW = root.WW, C = WW.CONFIG, { sin } = Math;
   /* sunC sun or moon, sky and gnd light from above and below, fog the far haze, zen the top of the sky, disc the sun or moon itself, halo its glow, rim light on edges, east the glow where the sun will come up,
    * cloud, fogD how thick the haze, mist low over the river and in the wood, near a little extra sight close to you, dull how much colour moonlight takes away, glow windows and lamps,
    * dark how much of the light of the sky corners and alleys lose, tell how far whoever moves stands out from the ground.
@@ -16,18 +16,18 @@
   const DIR = { day: [0.44, 0.67, 0.60], low: [-0.80, 0.26, 0.40], moon0: [0.62, 0.66, 0.36], moon1: [0.10, 0.78, 0.60], morning: [0.86, 0.30, -0.24] }; // the day's sun stands at 42 degrees: a shadow is a little longer than the thing is high
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => t * t * (3 - 2 * t), KEYS = Object.keys(MOOD.day);
   // One light, kept and filled in again each time. wet and rain: see air(). feet: who stands where, for the dark spot under each
-  const L = { sun: [0, 1, 0], cover: [0], lamps: [], wet: 0, rain: 0, feet: [] }; for (const k of KEYS) L[k] = MOOD.day[k].slice();
+  const L = { sun: [0, 1, 0], cover: [0], lamps: [], wet: 0, rain: 0, feet: [], rooms: [], open: [0, 0, 0], exposure: 1 }; for (const k of KEYS) L[k] = MOOD.day[k].slice();
   const put = (a) => { for (const k of KEYS) for (let i = 0; i < L[k].length; i++) L[k][i] = a[k][i]; };
   const mix = (b, t) => { if (t > 0) for (const k of KEYS) for (let i = 0; i < L[k].length; i++) L[k][i] += (b[k][i] - L[k][i]) * t; };
   const scale = (a, n) => { for (let i = 0; i < a.length; i++) a[i] *= n; };
   const aim = (a, b, t) => { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t, l = Math.hypot(x, y, z); L.sun[0] = x / l; L.sun[1] = y / l; L.sun[2] = z / l; };
 
   // ---- Night turns to day and back: not at once, but through a low sun. `k` is 0 at night and 1 by day.
-  const was = { k: null, s: null, mode: '', at: 0, time: 0, x: 0, y: 0 }, sky = { fog: 0, storm: 0, rain: 0, wet: 0 };
+  const was = { k: null, s: null, mode: '', at: 0, time: 0, x: 0, y: 0, eye: 0, gone: 0 }, sky = { fog: 0, storm: 0, rain: 0, wet: 0 };
   function turn(s) {
     const now = performance.now() / 1000, p = s.player, goal = s.mode === 'day' ? 1 : 0, swap = was.s !== s && was.mode && was.mode !== s.mode && was.time > 0.3 && Math.hypot(p.x - was.x, p.y - was.y) < 60 && s.time < 3; // the same place in a fresh state, and the old one had been played (the title has not): somebody pressed the button
     const gone = Math.max(Math.min(0.12, now - was.at), was.s === s ? Math.min(3, s.time - was.time) : 0); if (was.k === null || (was.s !== s && !swap)) { was.k = goal; air(s, 99); } else { const d = goal - was.k; was.k += clamp(d, -gone / 2.6, gone / 2.6); air(s, gone); }
-    was.s = s; was.mode = s.mode; was.at = now; was.time = s.time; was.x = p.x; was.y = p.y; return was.k;
+    was.gone = was.s === s || swap ? gone : 99; was.s = s; was.mode = s.mode; was.at = now; was.time = s.time; was.x = p.x; was.y = p.y; return was.k;
   }
   /* What is in the air: fog, storm and rain each come and go in at least two seconds, so nothing jumps when one turns into another. The rules say how wet the ground is; where they do not, it is as wet as it rains. */
   function air(s, dt) {
@@ -67,13 +67,32 @@
     L.feet.length = spots;
   }
 
+  // ---- In the houses: the few rooms round you have their own light (js/gfx.js draws it). It takes this many rooms, and of each this many doors and lamps
+  const ROOMS = 3, DOORS = 3, LAMPS = 6, FAR = 1600, HEARTH = [2.7, 1.2, 0.42], CANDLE = [0.9, 0.52, 0.22];
+  /* Slowly, and only a little. */
+  const flicker = (t, i) => (WW.still ? 1 : 1 + 0.06 * sin(t * 2.3 + i * 7) * sin(t * 1.1 + i * 3) + 0.025 * sin(t * 6.1 + i * 5));
+  function houses(s, k) {
+    const p = s.player, all = (WW.geo && WW.geo.world && WW.geo.world.rooms) || [], near = all.map((r) => [Math.hypot(r.x - p.x, r.y - p.y), r]).filter((q) => q[0] < FAR).sort((a, b) => a[0] - b[0]).slice(0, ROOMS), night = 1 - k;
+    for (let i = 0; i < 3; i++) L.open[i] = L.sky[i] * 1.3 + L.gnd[i] * 0.6 + L.sunC[i] * 0.16; // what comes in at an open door: the day, or the moon
+    L.rooms = near.map(([, r]) => {
+      // the fire burns by day too, but beside the day it is not much
+      const lamps = r.lamps.slice(0, LAMPS).map((q, i) => { const hearth = q.r >= 200, c = hearth ? HEARTH : CANDLE, f = flicker(s.time, i) * (hearth ? 0.55 + 0.45 * night : 0.4 + 0.6 * night); return { x: q.x, y: q.y, z: q.z, r: q.r, c: [c[0] * f, c[1] * f, c[2] * f] }; }), sum = [0, 1, 2].map((i) => lamps.reduce((a, q) => a + q.c[i], 0));
+      return { id: r.id, x: r.x, y: r.y, a: r.a, hw: r.hw, hd: r.hd, floor: r.floor, ceil: r.ceil, doors: r.doors.filter((d) => d.open).slice(0, DOORS), lamps,
+        fill: sum.map((v, i) => v * 0.05 + L.open[i] * 0.16), spill: sum.map((v) => v * 0.6 * night) }; // what has gone round the room, and at night what falls out of the door
+    });
+    // the eye gets used to the dark in about a second, and to the light again when he goes out
+    const goal = p.room ? 1 : 0; was.eye += clamp(goal - was.eye, -was.gone, was.gone); L.exposure = 1 + ease(was.eye) * (0.15 + 0.55 * k);
+  }
+
   /* s.mode is 'day' or 'night'; the last part of the night turns to dawn. alpha: how far the picture is between two steps of the rules, 0..1. */
   WW.moodOf = function (s, alpha) {
-    const k = turn(s); L.cover[0] = 0; L.lamps = []; feet(s, alpha === undefined ? 1 : alpha);
-    if (k >= 1) { put(MOOD.day); aim(DIR.day, DIR.day, 0); return L; }
-    night(s); weather(s); if (k <= 0) return L;
-    // on the way: the moon goes out, a low sun comes up and climbs (or the other way round)
-    const u = clamp((k - 0.28) / 0.72, 0, 1), dim = k < 0.28 ? 1 - k / 0.28 : clamp(u * 4, 0, 1); mix(MOOD.evening, ease(clamp(k / 0.45, 0, 1))); mix(MOOD.day, ease(clamp((k - 0.45) / 0.55, 0, 1))); if (k >= 0.28) aim(DIR.low, DIR.day, ease(u)); scale(L.sunC, dim); scale(L.disc, dim); scale(L.halo, dim); return L;
+    const k = turn(s); L.cover[0] = 0; L.lamps = []; feet(s, alpha === undefined ? 1 : alpha); light(s, k); houses(s, k); return L;
   };
+  function light(s, k) {
+    if (k >= 1) { put(MOOD.day); aim(DIR.day, DIR.day, 0); return; }
+    night(s); weather(s); if (k <= 0) return;
+    // on the way: the moon goes out, a low sun comes up and climbs (or the other way round)
+    const u = clamp((k - 0.28) / 0.72, 0, 1), dim = k < 0.28 ? 1 - k / 0.28 : clamp(u * 4, 0, 1); mix(MOOD.evening, ease(clamp(k / 0.45, 0, 1))); mix(MOOD.day, ease(clamp((k - 0.45) / 0.55, 0, 1))); if (k >= 0.28) aim(DIR.low, DIR.day, ease(u)); scale(L.sunC, dim); scale(L.disc, dim); scale(L.halo, dim);
+  }
   WW.MOOD = MOOD;
 })(window);
