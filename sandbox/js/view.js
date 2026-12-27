@@ -227,7 +227,7 @@
       run: { parts: (p) => ['Walk and hold ', D('run'), p.form === 'wolf' ? 'to sprint. It takes stamina.' : 'to run.'], touch: ['Tap ', D('run'), ' and it stays on until you tap it again.'] },
       jump: { parts: () => ['Tap ', D('jump'), 'for a short hop.'] },
       leap: { parts: () => ['Now hold ', D('jump'), 'and then let go: a high leap. It takes stamina.'] },
-      climb: { parts: () => ['Run straight at a house and keep going. ', 'You climb it, and pull yourself over the edge.'] },
+      climb: { parts: () => ['Run straight at a house and keep going. ', 'You climb it from hold to hold, and pull yourself over the edge.'] },
       hunt: { parts: () => ['You are hungry. Hold ', D('run'), 'and run to the gold mark.'], touch: ['You are hungry. ', D('run'), ', and go to the gold mark.'] },
       claw: { parts: () => [D('attack'), 'to claw, and again, and again.'] },
       eat: { parts: () => (near.reach ? ['Tap ', D('use'), 'to eat, and keep still until it is gone.'] : ['Go to the body and eat.']) },
@@ -249,7 +249,7 @@
     /* Called after every step of the rules, with what just happened. */
     function step(s, fx) {
       const p = s.player, wolf = p.form === 'wolf'; if (s.over || p.rage) { V.rate = 1; V.threat = slow = false; return; } since += DT; blockT -= DT; blow -= DT; good -= DT; gap -= DT;
-      if (go.x === null || go.x === undefined) { go.x = p.x; go.y = p.y; go.d = go.r = go.c = 0; } const d = hypot(p.x - go.x, p.y - go.y); go.x = p.x; go.y = p.y; if (d < 30) go.d += d; if (p.ground && (wolf ? p.sprint > 0.5 : p.speed > C.man.walk * 1.3)) go.r += DT; if (p.state === 'climb') go.c += max(0, p.z - (go.z || 0)); go.z = p.z;
+      if (go.x === null || go.x === undefined) { go.x = p.x; go.y = p.y; go.d = go.r = go.c = 0; } const d = hypot(p.x - go.x, p.y - go.y); go.x = p.x; go.y = p.y; if (d < 30) go.d += d; if (p.ground && (wolf ? p.sprint > 0.5 : p.speed > C.man.walk * 1.3)) go.r += DT; if (p.state === 'climb' || p.state === 'hang' || (p.leap && p.leap.n)) go.c += max(0, p.z - (go.z || 0)); go.z = p.z;
       for (const f of fx) {
         if (f.k === 'jump' && wolf) { if (f.high > 0.55) { done('leap'); done('jump'); } else if (f.high < 0.3) done('jump'); } else if (f.k === 'hit') { if (f.heavy) done('bite'); if (++hits > 4) done('claw'); } else if (f.k === 'kill') done('claw'); else if (f.k === 'clang') blockT = 7; else if (f.k === 'lost') done('lose'); else if (f.k === 'changed') done('change'); else if (f.k === 'snatch') done('bird'); else if (f.k === 'windup' && hypot(f.x - p.x, f.y - p.y) < 260) blow = 1; else if (f.k === 'dodge' || f.k === 'miss') { if (blow > 0 || near.guard < 330) done('dodge'); }
       }

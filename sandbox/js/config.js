@@ -30,6 +30,7 @@
       low: [0.05, 0.04, 0.08, 0.11, 0.12], // the same for a low wall
       leap: 0.8, man: 1.2, pull: 0.8,      // a running leap carries him over quicker, a man is slower; pull is the length of the whole
       speed: 840,                          // nothing on an edge moves faster than this
+      ledges: 0, spring: 510, cost: 8,     // 1: from hold to hold, and claws only for trees and masts. 0: claws take any wall. How hard he springs from one hold to the next, and what that takes
     },
     hop: { time: 0.26, rest: 0.07, speed: 500, high: 9, safe: 0.24, chain: 0.5, keep: 0.25 }, // a quick hop: in the air, on the ground after it, how soon the next one counts as the same chain, and how long a press is remembered
     fight: { claw: [18, 18, 30], wind: 0.05, hit: 0.08, rest: [0.09, 0.09, 0.2], reach: 46, arc: 1.25, seek: 190, heavy: 60, heavyWind: 0.32, pounce: 45, dodge: 0.3, dodgeSpeed: 560, drag: 120 }, // one claw is enough for a bystander, whose life is people.hp; drag: how fast he goes with somebody by the leg

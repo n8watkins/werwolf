@@ -62,7 +62,12 @@ A press claws at once; still holding when that claw ends starts the charge, so a
 `p.dodgeT` and `p.dodgeA` are a dodge pressed too early and its direction (`body.js`), `p.lungeT` the seconds left to lunge back in after a hop back.
 `p.foe` is the id of the enemy the wolf keeps facing, or 0; `p.strafe` is -1..1, sideways steps while circling.
 
-**Climbing.** `p.climb` is `{id, nx, ny, n, k, far}`: n counts the claws set so far, k 0..1 is how far the moving one has come.
+**Climbing.** `CONFIG.climb.ledges` says how: 1 from hold to hold (the page starts with this, and the pause menu has a switch), 0 the old way, with claws in any wall.
+From hold to hold: claws only take trees and masts (`CLAWED` in body.js).
+On a house he springs to a ledge (`part.ledges`), hangs from it, and springs on to the next; `p.climb.led` is the number of the ledge plus one, 0 for the edge of a roof.
+A sprint goes on by itself, without one he hangs there and Space takes him up, back lets him down to the ledge below, C lets go.
+While he is between two holds `p.leap.n` is the way the wall faces, and `p.leap.z` and `p.leap.top` are the lowest and the highest hold he will take.
+In a tree `p.climb` is `{id, nx, ny, n, k, far}`: n counts the claws set so far, k 0..1 is how far the moving one has come.
 
 **Speed.** `WW.running(p)` says whether he counts as running for eyes, ears and hooves: a sprint or a leap, never the wolf's ordinary trot.
 

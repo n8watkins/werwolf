@@ -9,7 +9,7 @@
   /* Kept between visits when the browser allows it, and while the page is open when it does not. */
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not allowed here */ } } };
   let best = +store.get('werwolf-best', 0) || 0;
-  const set = Object.assign({ speed: 1, invert: false, fov: C.camera.fov, map: true, still: null }, store.get('werwolf-set', {})), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => (set.still === null ? less.matches : !!set.still); // still: null does as the system asks
+  const set = Object.assign({ speed: 1, invert: false, fov: C.camera.fov, map: true, still: null, ledges: true }, store.get('werwolf-set', {})), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => (set.still === null ? less.matches : !!set.still); // still: null does as the system asks
   if (less.addEventListener) less.addEventListener('change', () => apply(true));
   let s = fresh();
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
@@ -23,11 +23,11 @@
   const playing = () => !s.over, panelOpen = () => !started || paused || !playing() || !!sub, locked = () => document.pointerLockElement === canvas, device = (d) => { if (view.device !== d) { view.device = d; document.body.dataset.with = d; } };
 
   // ---- Settings ------------------------------------------------------------------
-  function apply(quiet) { C.camera.fov = set.fov; view.map = set.map; WW.still = still(); document.body.classList.toggle('still', WW.still); $('speed').value = set.speed; $('fov').value = set.fov; $('speedis').textContent = (+set.speed).toFixed(1); $('fovis').textContent = set.fov + '°'; for (const [k, v] of [['invert', set.invert], ['map', set.map], ['sound', !audio.isMuted()], ['still', still()]]) document.querySelector(`#pause [data-do=${k}]`).textContent = v ? 'On' : 'Off'; $('mute').hidden = !audio.isMuted(); if (!quiet) store.set('werwolf-set', set); }
+  function apply(quiet) { C.camera.fov = set.fov; C.climb.ledges = set.ledges ? 1 : 0; document.querySelector('#pause [data-do=ledges]').textContent = set.ledges ? 'Ledges' : 'Old way'; view.map = set.map; WW.still = still(); document.body.classList.toggle('still', WW.still); $('speed').value = set.speed; $('fov').value = set.fov; $('speedis').textContent = (+set.speed).toFixed(1); $('fovis').textContent = set.fov + '°'; for (const [k, v] of [['invert', set.invert], ['map', set.map], ['sound', !audio.isMuted()], ['still', still()]]) document.querySelector(`#pause [data-do=${k}]`).textContent = v ? 'On' : 'Off'; $('mute').hidden = !audio.isMuted(); if (!quiet) store.set('werwolf-set', set); }
   const near = (v, a, b, n) => +Math.max(a, Math.min(b, v)).toFixed(n), change = { speed: (n) => { set.speed = near(+set.speed + n * 0.1, 0.3, 3, 1); }, fov: (n) => { set.fov = near(+set.fov + n, 50, 80, 0); } };
   for (const id of ['speed', 'fov']) $(id).addEventListener('input', (e) => { set[id] = +e.target.value; apply(); });
   const DO = {
-    go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, still: () => { set.still = !still(); apply(); }, nights: () => copyNights(), upright: () => { upright = true; }, reload: () => location.reload(),
+    go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, still: () => { set.still = !still(); apply(); }, ledges: () => { set.ledges = !set.ledges; apply(); }, nights: () => copyNights(), upright: () => { upright = true; }, reload: () => location.reload(),
   };
   apply(true);
   const look = (dx, dy) => cam.look(dx * set.speed, (set.invert ? -dy : dy) * set.speed);
@@ -65,7 +65,7 @@
     if (k === 'KeyH' || (k === 'Tab' && !open)) { openKeys(); return; }
     if (k === 'Escape') { if (started && performance.now() - lostLockAt > 300) { if (paused) advance(); else setPaused(true); } return; }
     if (open) {
-      if (shown === 'pause') { if (k === 'BracketLeft') change.speed(-1); if (k === 'BracketRight') change.speed(1); if (k === 'Minus') change.fov(-1); if (k === 'Equal') change.fov(1); if (k === 'KeyI') { DO.invert(); return; } if (k === 'KeyL') { DO.teach(); return; } if (k === 'KeyO') { DO.still(); return; } apply(); }
+      if (shown === 'pause') { if (k === 'BracketLeft') change.speed(-1); if (k === 'BracketRight') change.speed(1); if (k === 'Minus') change.fov(-1); if (k === 'Equal') change.fov(1); if (k === 'KeyI') { DO.invert(); return; } if (k === 'KeyL') { DO.teach(); return; } if (k === 'KeyO') { DO.still(); return; } if (k === 'KeyK') { DO.ledges(); return; } apply(); }
       if (k === 'KeyN' && (shown === 'title' || shown === 'end')) { advance('day'); return; }
       if (GO.includes(k)) { if (b === 'BUTTON' && k !== 'KeyE') return; e.preventDefault(); advance(); } return;
     }
