@@ -157,6 +157,17 @@ test('out of a hop: aside rakes, forward bites, and after hopping back a press l
   [s, g] = out(1, 0, 110); tap(s, 0.8); assert.ok(s.seen.has('bite')); assert.equal(hits(s, g).length, 1); inTime(hits(s, g)[0], 'bite'); done(s, 'bite');
   [s, g] = out(-1, 0, 70); run(s, 0.25, {}); tap(s, 0.8); assert.ok(s.seen.has('lunge'), [...s.seen].join()); assert.equal(hits(s, g).length, 1); done(s, 'lunge');
 });
+test('out of a hop with its direction still held: with nobody that way the blow goes to the foe he has his eyes on', () => {
+  for (const y of [1, -1]) { const s = flat(), g = guard(s, 55); run(s, 0.2, {}); hop(s, 0, y); run(s, 0.6, (i) => ({ attack: i === 0, x: 0, y: i < 12 ? y : 0 })); assert.equal(hits(s, g).length, 1, 'raked him, hopping ' + y); }
+  const s = flat(), g = guard(s, 70); run(s, 0.2, {}); hop(s, -1, 0); run(s, 1, (i) => ({ attack: i === 0, x: i < 12 ? -1 : 0, y: 0 })); assert.ok(s.seen.has('lunge'), [...s.seen].join()); assert.equal(hits(s, g).length, 1, 'and back in, with S held'); done(s, 'lunge');
+  const t = flat(), a = guard(t, 55), b = guard(t, 0, 110); run(t, 0.2, {}); hop(t, 0, 1); run(t, 0.6, (i) => ({ attack: i === 0, x: 0, y: i < 12 ? 1 : 0 })); assert.equal(hits(t, b).length, 1, 'somebody that way comes first'); assert.equal(hits(t, a).length, 0);
+});
+test('running away from a guard and clicking does not turn him back to him', () => {
+  for (const [x, y] of [[1, 0], [0.8, 0.6], [0.6, -0.8]]) for (const quick of [false, true]) { const s = flat(), p = s.player; guard(s, -70); run(s, 0.3, { x, y, run: quick }); let least = 1; run(s, 1.5, (i) => { least = Math.min(least, Math.cos(p.heading) * x + Math.sin(p.heading) * y); return { x, y, run: quick, attack: i % 11 === 0 }; }); assert.ok(least > 0.9, 'turned to ' + least + ', running ' + x + ' ' + y); assert.ok((p.x - 2000) * x + (p.y - 2000) * y > 170, 'and gets away'); }
+});
+test('a blow out of a hop starts on the ground: under a low ceiling it does not throw him out to the side', () => {
+  const s = flat(), p = s.player; run(s, 1, (i) => ({ stance: i === 0 })); geo.world.parts = [geo.part({ x: 2000, y: 2000, hw: 200, hd: 200, base: p.tall + 5, top: 300 })]; geo.use(geo.world); hop(s, 1, 0); assert.ok(p.z > 5, 'in the middle of the hop, ' + p.z); let far = 0; run(s, 0.6, (i) => { if (i) far = Math.max(far, hypot(p.x - p.px, p.y - p.py)); if (i === 1) assert.equal(p.z, 0); return { attack: i === 0 }; }); assert.ok(far < 13.4, 'moved ' + far + ' in one step');
+});
 test('one press of Q is one hop, two presses are two', () => {
   for (const [second, want] of [[-1, 1], [10, 2], [3, 1]]) { const s = flat(); run(s, 1.5, (i) => ({ dodge: i === 0 || i === second })); assert.equal(events(s, 'hop').length, want, 'second press at ' + second); assert.ok(Number.isFinite(s.player.x + s.player.y + s.player.lungeT)); assert.equal(s.player.again, null); }
 });
@@ -199,6 +210,13 @@ test('holding E takes him by the leg after a fifth of a second, dead or alive, p
     const s = flat(), p = s.player, o = make(s); let at = 0; run(s, 0.5, (i) => { if (!at && p.drag) at = i / 60; return { use: true }; }); assert.ok(at > 0.15 && at < 0.22, name + ' at ' + at); assert.equal(p.eat, null); assert.deepEqual([o.dragged, o.held], [1, 1]); assert.ok(Number.isFinite(o.grip.x + o.grip.y + o.grip.z)); assert.equal(events(s, 'drag').length, 1); assert.equal(events(s, 'kill').length, 0, name + ' is not killed'); assert.ok(between(o.grip, p) < p.r + 12, 'the grip is at his jaws'); run(s, 0.1, {}); assert.equal(p.drag, null); assert.deepEqual([o.dragged, o.held, o.grip], [0, 0, null]); assert.equal(events(s, 'letgo').length, 1); assert.equal(events(s, 'letgo')[0].id, o.id);
   }
   const s = flat(), o = body('animal', 'hare', 2040, 2000, 6, 5, { hp: 0, mode: 'dead' }); s.animals.push(o); run(s, 0.3, { use: true }); assert.ok(s.player.eat && !s.player.drag, 'a mouthful is eaten, not dragged');
+});
+test('while it is not clear yet whether he eats or drags he does not climb onto him, and a tap goes on to the meal', () => {
+  for (const dx of [50, 34]) { const s = flat(), p = s.player, o = lying(s, dx); let near = 1e9; run(s, 0.18, () => { near = Math.min(near, between(o, p)); return { use: true }; }); assert.ok(near >= Math.min(dx, p.r + 32), 'came as near as ' + near + ' from ' + dx); run(s, 0.2, { use: true }); assert.ok(p.drag, 'has the leg'); }
+  const s = flat(), p = s.player, o = lying(s, 60); run(s, 0.6, (i) => ({ use: i < 5 })); assert.ok(p.eat && between(o, p) < p.r + 12, 'over his meal, ' + between(o, p));
+});
+test('a body pushed off a wall comes to the jaws no faster than anything else', () => {
+  for (let y = -75; y <= 75; y += 5) for (const dx of [40, 60, 66, 72]) { const s = flat([{ x: 2075, y: 2000, hw: 12, hd: 60, top: 46 }]), o = person(s, dx); o.mode = 'down'; o.y = o.py = 2000 + y; s.player.y = 2000 + y; bite(s, 2.5); assert.ok(s.far <= 800 / 60 + 0.01, 'at ' + dx + ' ' + y + ' moved ' + s.far); }
 });
 test('E held down on the way to him counts: he takes the leg as he gets there, once', () => {
   const s = flat(), p = s.player, o = lying(s, 250); run(s, 1.4, { use: true, x: 1, y: 0 }); assert.ok(p.drag && p.drag.id === o.id, 'has him'); assert.equal(events(s, 'eat').length, 0, 'and did not bite first'); run(s, 0.6, (i) => ({ use: true, dodge: i === 0, x: -1, y: 0 })); assert.ok(!p.drag, 'a hop lets go, and the same press does not take him again'); assert.equal(events(s, 'drag').length, 1);
