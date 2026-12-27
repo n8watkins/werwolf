@@ -106,3 +106,11 @@ test('small prey is not thrown about faster than a man: a short throw goes less 
   const fastest = (group, q) => { const sc = scene(group, q), { s, o, p } = sc; o.hp = 3; F.reset(); let was = null, w = 0; for (let i = 0; i < 180; i++) { sim.step(s, { heavy: i === 12 }); G.clear(); G.low = false; if (o.mode !== 'gone') F[group](s, o, { x: o.x, y: o.y, z: o.z || 0 }, 1 / 60, false, 0, []); const n = G.list.length; F.player(s, { x: p.x, y: p.y, z: p.z }, 1 / 60, 0); const l = G.list.slice(n).map((c) => c.slice(0, 6)); if (p.attack && p.attack.beat === 'shake' && was && was.length === l.length) l.forEach((c, k) => { w = max(w, far(c.slice(3), was[k].slice(3))); }); was = l; } assert.ok(w > 3, 'he shakes it'); return w; };
   const man = fastest('person', { a: 0 }); for (const kind of ['deer', 'boar', 'hare']) { const w = fastest('animal', { kind, a: 0, r: kind === 'hare' ? 6 : 14 }); assert.ok(w < man * 1.4, `${kind}: the wolf moves ${w.toFixed(1)} a picture, with a man ${man.toFixed(1)}`); }
 });
+
+test('one killed by a claw stays down while he is eaten: he is dragged, he does not sit up', () => {
+  for (const a of [0, 1.57, 3.14, -1.57]) {
+    const sc = scene('person', { a, dist: 40 }), { s, o } = sc; o.hp = 0; o.mode = 'dead'; F.reset(); let up = 0;
+    for (let i = 0; i < 700; i++) { sim.step(s, { use: i === 200 }); G.clear(); G.low = false; F.person(s, o, { x: o.x, y: o.y, z: o.z || 0 }, 1 / 60, false, 0); if (i > 200) up = max(up, at(G.list.map((c) => c.slice(0, 6)), 'ribs', 1)[1]); }
+    assert.ok(o.eaten > 0.9 && up < 22, `facing ${a}: chest ${up.toFixed(0)} high, eaten ${o.eaten}`);
+  }
+});
