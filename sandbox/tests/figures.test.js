@@ -80,3 +80,17 @@ test('a meal leaves the body where it is: clothes torn open over the middle, dar
     assert.ok(l[2][199].l.every((c, i) => c.every((v, j) => Math.abs(v - l[2][170].l[i][j]) < 0.05)), name + ': quite still');
   }
 });
+
+test('dragged by the ankle round a corner and up a step he comes late and swings wide, never stretched and never into the ground', () => {
+  const { WW, G, flat } = require('./bodies_pic.js'), F = WW.makeFigures(G), P = WW.parts, { hypot, cos, sin, min, max, PI } = Math;
+  F.reset(); const s = flat([{ x: 2300, y: 2000, hw: 120, hd: 300, top: 12 }]), o = { id: 701, group: 'person', kind: 'porter', look: 12, x: 2000, y: 2000, z: 0, r: 10, tall: 66, heading: 0, hp: 0, max: 18, mode: 'dead', t: 2, speed: 0, dragged: 1 }, at = (name) => G.list[P.I[name]];
+  let gx = 2040, gy = 2000, late = 0, up = 0; const reach = [];
+  for (let i = 0; i < 420; i++) {
+    const t = i / 60, a = t < 3 ? 0 : min(PI / 2, (t - 3) * 2); gx += cos(a) * 1.1; gy += sin(a) * 1.1; const gz = WW.geo.floorAt(gx, gy, 40) + 13; o.grip = { x: gx, y: gy, z: gz }; o.x = gx - cos(a) * 40; o.y = gy - sin(a) * 40; o.z = WW.geo.floorAt(o.x, o.y, 40); o.heading = a + PI; s.time += 1 / 60;
+    G.clear(); F.person(s, o, { x: o.x, y: o.y, z: o.z }, 1 / 60, false, 1); if (i < 30) continue;
+    const hips = at('pelvis'), head = at('skull'); reach.push(hypot(head[0] - hips[0], head[1] - hips[1], head[2] - hips[2]));
+    for (const c of G.list.slice(0, P.I.toeR + 1)) { if (c[6] < 0.5) continue; const floor = c[0] > 2180 + 14 ? 12 : 0 /* at the edge itself a limb lies over it */; assert.ok(c[1] > floor - 2, `at ${t.toFixed(2)} a part is ${(floor - c[1]).toFixed(1)} into the ground`); }
+    if (t > 3.3 && t < 4) late = max(late, Math.abs(head[0] - hips[0])); if (head[0] > 2180) up = max(up, head[1]);
+  }
+  assert.ok(late > 8, 'the head still trails the old way after the turn: ' + late.toFixed(1)); assert.ok(up > 12, 'he bumps up on to the step: ' + up.toFixed(1)); assert.ok(max(...reach) - min(...reach) < 14, 'not stretched: ' + min(...reach).toFixed(0) + ' to ' + max(...reach).toFixed(0));
+});
