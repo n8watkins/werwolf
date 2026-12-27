@@ -37,6 +37,9 @@
     if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low ? 30 : 58))) return 0; return clamp(1.15 - d / range, 0.12, 1) * (off > half * 0.6 ? 0.6 : 1);
   }
 
+  /* Is he running? The wolf's ordinary trot is faster than a man's hurry and does not count, however big he has grown; a sprint and a leap do. */
+  WW.running = (p) => p.speed > (p.form === 'wolf' ? 290 : 230);
+
   // ---- Walking for everybody who is not you ------------------------------------
   /* Moves o toward a point. Far from the player it takes the short way out and ignores small obstacles. Returns the distance left. */
   function walk(s, o, x, y, speed, dt, turn) {

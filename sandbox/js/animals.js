@@ -78,7 +78,7 @@
   // ---- What it makes of you -------------------------------------------------------------
   /* Seeing needs a clear line and depends on how you move; a noise goes round corners. */
   function wary(s, o, K, dt, d) {
-    const p = s.player, wolf = p.form === 'wolf', v = p.speed, range = K.see * (o.guard ? 1.35 : 1) * (s.mode === 'night' ? 0.92 : 1) * (p.hidden ? 0.15 : p.ground ? (v > 240 ? 1.5 : v < 15 ? 0.32 : p.crouch > 0.5 ? 0.42 : 0.8) : 1.25) * (wolf ? 1 : 0.6); let up = 0;
+    const p = s.player, wolf = p.form === 'wolf', v = p.speed, range = K.see * (o.guard ? 1.35 : 1) * (s.mode === 'night' ? 0.92 : 1) * (p.hidden ? 0.15 : p.ground ? (WW.running(p) ? 1.5 : v < 15 ? 0.32 : p.crouch > 0.5 ? 0.42 : 0.8) : 1.25) * (wolf ? 1 : 0.6); let up = 0;
     if (d < range) { if ((s.frame + o.id) % 8 === 0 || !o.los) o.los = geo.sees(o.x, o.y, o.z + o.tall * 0.8, p.x, p.y, p.z + (p.low > 0.5 ? 34 : 56)) ? 2 : 1; const behind = abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) > 2.2 && !FLYER[o.kind] ? 0.45 : 1; if (o.los === 2) up = 3.2 * (1 - d / range) * behind + 0.25; } else o.los = 0;
     for (const n of s.noises) { const q = hypot(n.x - o.x, n.y - o.y), r = n.kind === 'step' ? n.r * 1.1 : n.r * 0.8; if (q < r) up += 7 * (1 - q / r); }
     if (d < 34 + o.r && p.speed > 60) up += 5; o.alert = up > 0 ? min(1.2, o.alert + (up / o.nerve) * dt) : max(0, o.alert - 0.4 * dt); return o.alert >= 1;
@@ -120,7 +120,7 @@
   const at = [0, 0, 0]; function ahead(o, t) { const w = o.turn || 0, h = o.heading, v = o.speed; if (abs(w) > 0.05) { at[0] = o.x + (v / w) * (sin(h + w * t) - sin(h)); at[1] = o.y - (v / w) * (cos(h + w * t) - cos(h)); } else { at[0] = o.x + cos(h) * v * t; at[1] = o.y + sin(h) * v * t; } const g = o.alt === undefined ? o.z : o.alt; at[2] = g + (o.z - g) * exp(-1.9 * t) + (o.tall || 10) * 0.4; return at; }
   /* The ring in the air. It sits where the way of a bird and your leap can meet, and it is ready when letting go of the jump now would get you there. */
   function aim(s, p) {
-    if (p.form !== 'wolf' || p.eat || s.over || p.stun > 0 || !(p.state === 'free' || p.state === 'dodge')) return null; const old = s.ring, H = C.jump; let best = null, bv = 1e9, seen = 0; const cold = p.charge < 0.02, vz = cold ? H.hop : lerp(H.hop, H.high, p.charge), high = (vz * vz) / (2 * H.gravity), v = p.ground ? min(p.speed, p.speed) : 0, hx = cos(p.heading), hy = sin(p.heading), jz = p.z + p.tall * 0.6;
+    if (p.form !== 'wolf' || p.eat || s.over || p.stun > 0 || !(p.state === 'free' || p.state === 'dodge')) return null; const old = s.ring, H = C.jump; let best = null, bv = 1e9, seen = 0; const cold = p.charge < 0.02, vz = cold ? H.hop : lerp(H.hop, H.high, p.charge), high = (vz * vz) / (2 * H.gravity), v = !p.ground ? 0 : !cold && p.arc && p.arc.v !== undefined ? p.arc.v : p.speed, hx = cos(p.heading), hy = sin(p.heading), jz = p.z + p.tall * 0.6;
     for (const o of s.animals) {
       if (o.mode !== 'fly' || o.hp <= 0 || abs(o.x - p.x) > 640 || abs(o.y - p.y) > 640 || o.z < p.z - 60 || o.z > p.z + 470) continue; if (++seen > 14) break; const bonus = old && old.id === o.id ? -0.35 : 0;
       if (!p.ground) { if (!old || old.id !== o.id) continue; const c = ahead(o, 0); return { x: c[0], y: c[1], z: c[2], r: AIR.reach, ready: true, id: o.id, kind: o.kind, hold: old.hold, need: old.need, air: true }; }

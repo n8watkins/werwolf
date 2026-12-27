@@ -24,9 +24,9 @@
     function onFx(list, s) {
       teach.step(s, list);
       for (const f of list) {
-        const k = { hit: 6, hurt: 13, bite: 4, land: 0, crash: 10, grab: 2, rage: 12, strike: 0 }[f.k]; if (k) cam.kick(k); if (f.k === 'land') cam.kick(clamp(f.v / 90, 0, 9)); hud.hear(f, s);
+        const k = { hit: 6, hurt: 13, bite: 4, land: 0, crash: 10, grab: 2, rage: 12, strike: 0, slam: 9, level: 1.5 }[f.k]; if (k) cam.kick(k); if (f.k === 'bowl' && f.who === 'guard') cam.kick(6); if (f.k === 'land') cam.kick(clamp(f.v / 90, 0, 9)); hud.hear(f, s);
         const dust = (n, v, c) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; puffs.push({ x: f.x, y: (f.z || 0) + 3, z: f.y, vx: cos(a) * v, vz: sin(a) * v, vy: 20 + Math.random() * v * 0.4, t: 0.5, r: 6, c }); } };
-        if (f.k === 'land') dust(8, f.v * 0.16); else if (f.k === 'skid') dust(2, 40); else if (f.k === 'hit') dust(9, 130, [0.45, 0.03, 0.03]); else if (f.k === 'bite') dust(4, 60, [0.4, 0.03, 0.03]); else if (f.k === 'snatch') dust(10, 90, [0.8, 0.8, 0.8]); else if (f.k === 'clang') dust(6, 160, [1, 0.8, 0.4]);
+        if (f.k === 'land') dust(8, f.v * 0.16); else if (f.k === 'skid') dust(2, 40); else if (f.k === 'slam') dust(16, 170); else if (f.k === 'bowl') dust(6, 90); else if (f.k === 'hit') dust(9, 130, [0.45, 0.03, 0.03]); else if (f.k === 'bite') dust(4, 60, [0.4, 0.03, 0.03]); else if (f.k === 'snatch') dust(10, 90, [0.8, 0.8, 0.8]); else if (f.k === 'clang') dust(6, 160, [1, 0.8, 0.4]);
         if (f.k === 'score') { pops.push({ x: f.x, y: f.y, z: f.z, text: '+' + f.n, sub: f.label || (f.chain > 1 ? 'x' + f.chain + ' chain' : ''), t: 1.5 }); if (pops.length > 4) pops.shift(); }
         if (f.k === 'hit' || f.k === 'clang') hits.push({ x: f.x, y: f.y, z: f.z, t: 0.26, c: f.k === 'clang' ? '#cfd6de' : f.heavy ? RED : INK, big: !!f.heavy }); if (f.k === 'kill') hits.push({ x: f.x, y: f.y, z: (f.z || 0) + 45, t: 0.42, c: RED, big: true });
         if (f.k === 'strike') from = { x: f.x, y: f.y, t: s.time }; if (f.k === 'hurt') { if (f.ax !== undefined) blows.push({ x: f.ax, y: f.ay, t: 0.9 }); else if (from && s.time - from.t < 1.2) blows.push({ x: from.x, y: from.y, t: 0.9 }); }
@@ -89,6 +89,10 @@
       if (pops.length) { pops = pops.filter((q) => (q.t -= dt) > 0); let lx = -999, ly = 0; for (const q of pops) { const P = G.project(q.x, q.z + 40 + (1.5 - q.t) * 30, q.y); if (!P.on) continue; if (abs(P.x - lx) < 110 * u && abs(P.y - ly) < 46 * u) P.y = ly - 46 * u; lx = P.x; ly = P.y; g.globalAlpha = min(1, q.t * 2); text(q.text, P.x, P.y, 25 * u, GOLD); if (q.sub) text(q.sub, P.x, P.y + 22 * u, 16 * u, INK); g.globalAlpha = 1; } }
       if (hits.length) { hits = hits.filter((q) => (q.t -= dt) > 0); g.lineCap = 'round'; for (const q of hits) { const P = G.project(q.x, q.z, q.y); if (!P.on) continue; const k = 1 - q.t / (q.big ? 0.42 : 0.26), a = (6 + 9 * k) * u * (q.big ? 1.3 : 1), b = a + 9 * u * (q.big ? 1.4 : 1); g.globalAlpha = 1 - k * k; for (const [w, c] of [[5, 'rgba(12,11,14,.7)'], [2.5, q.c]]) { g.lineWidth = w * u; g.strokeStyle = c; g.beginPath(); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(P.x + i * a, P.y + j * a); g.lineTo(P.x + i * b, P.y + j * b); } g.stroke(); } g.globalAlpha = 1; } g.lineCap = 'butt'; }
       if (blows.length) { blows = blows.filter((q) => (q.t -= dt) > 0); for (const q of blows) { const a = atan2(q.y - me.y, q.x - me.x) - cam.yaw - PI / 2, r = min(W, H) * 0.27; g.globalAlpha = min(1, q.t * 1.6); g.beginPath(); g.arc(W / 2, H / 2, r, a - 0.34, a + 0.34); g.lineWidth = 9 * u; g.strokeStyle = 'rgba(214,60,38,.9)'; g.stroke(); g.globalAlpha = 1; } } // where that came from
+      if (p.arc && p.arc.pts.length > 3 && !p.rage) { // where letting go of the jump now would take you: dots along the way, a ring where you land, gold when it is an edge to catch
+        const l = p.arc.pts, n = l.length - 1, c = p.arc.edge ? GOLD : INK; for (let i = 2; i < n; i++) { const P = G.project(l[i][0], l[i][2] + 26 * (1 - i / n), l[i][1]); if (!P.on) continue; g.globalAlpha = 0.3 + 0.5 * (i / n); g.beginPath(); g.arc(P.x, P.y, clamp((4 / P.w) * H, 1.6 * u, 5 * u), 0, 7); g.fillStyle = c; g.fill(); }
+        const E = G.project(l[n][0], l[n][2] + 2, l[n][1]); if (E.on) { const r = clamp((20 / E.w) * H, 7 * u, 34 * u); g.globalAlpha = 1; for (const [w, q] of [[6, 'rgba(12,11,14,.6)'], [3, c]]) { g.beginPath(); g.ellipse(E.x, E.y, r, r * 0.45, 0, 0, 7); g.lineWidth = w * u; g.strokeStyle = q; g.stroke(); } } g.globalAlpha = 1;
+      }
       if (p.charge > 0.02) { const P = G.project(me.x, me.z + p.tall + 24, me.y), w = 84 * u; bar(P.x - w / 2, P.y, w, 8 * u, p.charge, p.charge > 0.98 ? '#fff' : '#e8a03a'); if (p.charge > 0.98) text('let go', P.x, P.y - 14 * u, 17 * u, INK); }
       if (wolf && s.mark && !p.rage) { const o = s.guards.find((v) => v.id === s.mark) || s.bosses.find((v) => v.id === s.mark); if (o) { const P = G.project(o.x, (o.z || 0) + (o.mode === 'down' ? 46 : (o.tall || 72) + 8), o.y); if (P.on) { const r = 6 * u; g.beginPath(); g.moveTo(P.x - r, P.y - r); g.lineTo(P.x + r, P.y - r); g.lineTo(P.x, P.y + r * 0.6); g.closePath(); g.fillStyle = INK; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(12,11,14,.8)'; g.stroke(); } } } // whoever the next blow would go to
       const M = s.ring; if (M && wolf) { const P = G.project(M.x, M.z || 0, M.y); if (P.on) { const r = clamp(((M.r || 30) / P.w) * H * 0.85, 15 * u, 90 * u); g.beginPath(); g.arc(P.x, P.y, r, 0, 7); g.lineWidth = (M.ready ? 4 : 2) * u; g.strokeStyle = M.ready ? GOLD : 'rgba(244,238,221,.65)'; g.stroke(); if (M.ready) chip(touch ? '' : K.jump, touch ? (M.hold ? 'Let go' : 'Jump') : M.hold ? 'let go' : 'now', P.x, P.y + r + 17 * u, 18 * u, GOLD); else if (M.hold && p.ground) chip(touch ? '' : K.jump, touch ? 'Hold Jump' : 'hold', P.x, P.y + r + 17 * u, 15 * u, INK); } if (s.hunt && s.hunt.n > 1) { const Q = G.project(me.x, me.z + p.tall + 46, me.y); text(s.hunt.n + ' in a row', Q.x, Q.y, 17 * u, GOLD); } else { const a = wrap(atan2(M.y - me.y, M.x - me.x) - cam.yaw), x = W / 2 + sin(a) * W * 0.27, y = H / 2 - cos(a) * H * 0.27; g.beginPath(); g.arc(x, y, 6 * u, 0, 7); g.lineWidth = 2.5 * u; g.strokeStyle = GOLD; g.stroke(); } }
@@ -181,7 +185,7 @@
     const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(known)); } catch (e) { /* as above */ } };
     const D = (k) => ({ do: k }), T = {
       walk: { parts: () => [D('move'), 'to walk. ', D('look'), 'to look round.'] },
-      run: { parts: (p) => ['Walk and hold ', D('run'), p.form === 'wolf' ? 'to run on all fours.' : 'to run.'], touch: ['Tap ', D('run'), ' and it stays on: you run on all fours.'] },
+      run: { parts: (p) => ['Walk and hold ', D('run'), p.form === 'wolf' ? 'to sprint. It takes stamina.' : 'to run.'], touch: ['Tap ', D('run'), ' and it stays on until you tap it again.'] },
       jump: { parts: () => ['Tap ', D('jump'), 'for a short hop.'] },
       leap: { parts: () => ['Now hold ', D('jump'), 'and then let go: a high leap. It takes stamina.'] },
       climb: { parts: () => ['Run straight at a house and keep going. ', 'You climb it, and pull yourself over the edge.'] },
@@ -189,7 +193,7 @@
       eat: { parts: () => ['Stand over what is down. ', D('use'), 'to eat, and keep still until it is gone.'] },
       dodge: { parts: () => ['A guard draws back before he strikes. ', D('dodge'), 'then, to throw yourself aside.'], touch: ['When he draws back: ', D('dodge')] },
       lose: { parts: () => ['They are after you. Get out of sight: over the roofs, round corners. ', 'The bar over a guard empties when he has lost you.'] },
-      bite: { parts: () => ['He blocks your claws. ', D('heavy'), 'to bite: slow, but it knocks a man down.'] },
+      bite: { parts: () => ['He blocks your claws. ', D('heavy'), 'to bite: it goes through his guard, and you hold him in your jaws.'] },
       change: { parts: (p) => (p.form === 'wolf' ? ['The watch hunts a wolf. Out of sight, ', D('change'), 'to become a man.'] : [D('change'), 'to become the wolf.']), touch: ['Top right: change your shape whenever you like.'] },
     }, WOLF = ['walk', 'run', 'jump', 'leap', 'climb'], MAN = ['walk', 'run', 'change'];
     let now = '', since = 0, good = 0, gap = 0.6, k = 0, late = {}, go = {}, scan = 0, near = {}, blockT = 0, blow = 0, slows = 6, slow = false, fed = 0;
@@ -200,7 +204,7 @@
     /* Called after every step of the rules, with what just happened. */
     function step(s, fx) {
       const p = s.player, wolf = p.form === 'wolf'; if (s.over || p.rage) { V.rate = 1; V.threat = false; return; } since += DT; blockT -= DT; blow -= DT; good -= DT; gap -= DT;
-      if (go.x === null || go.x === undefined) { go.x = p.x; go.y = p.y; go.d = go.r = go.c = 0; } const d = hypot(p.x - go.x, p.y - go.y); go.x = p.x; go.y = p.y; if (d < 30) go.d += d; if (p.ground && (wolf ? p.low > 0.7 : p.speed > C.man.walk * 1.3)) go.r += DT; if (p.state === 'climb') go.c += max(0, p.z - (go.z || 0)); go.z = p.z;
+      if (go.x === null || go.x === undefined) { go.x = p.x; go.y = p.y; go.d = go.r = go.c = 0; } const d = hypot(p.x - go.x, p.y - go.y); go.x = p.x; go.y = p.y; if (d < 30) go.d += d; if (p.ground && (wolf ? p.sprint > 0.5 : p.speed > C.man.walk * 1.3)) go.r += DT; if (p.state === 'climb') go.c += max(0, p.z - (go.z || 0)); go.z = p.z;
       for (const f of fx) {
         if (f.k === 'jump' && wolf) { if (f.high > 0.55) { done('leap'); done('jump'); } else if (f.high < 0.3) done('jump'); } else if (f.k === 'hit') done(f.heavy ? 'bite' : 'claw'); else if (f.k === 'clang') blockT = 7; else if (f.k === 'lost') done('lose'); else if (f.k === 'changed') done('change'); else if (f.k === 'windup' && hypot(f.x - p.x, f.y - p.y) < 260) blow = 1; else if (f.k === 'dodge' || f.k === 'miss') { if (blow > 0 || near.guard < 330) done('dodge'); }
       }

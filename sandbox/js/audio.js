@@ -165,6 +165,7 @@
     boss: (f) => { mood.drumN = 0; mood.drum = 0; one('drum', 0.7, { p: 4, wet: 0.4 }); if (f.kind === 'hunter') at('horn', 0.5, f, { p: 3, reach: 900 }); else if (f.kind === 'bear') at('roar', 0.7, f, { p: 3, reach: 700, rate: 0.8 }); else at('clang', 0.5, f, { p: 3, reach: 700, rate: 0.5 }); }, crash: (f) => at('crash', 0.75, f, { p: 3, reach: 420 }),
     flap: (f) => { if (again('flap', 0.08)) at('wings', 0.36, f, { p: 1, rate: 0.9 + Math.random() * 0.3 }); }, scurry: (f) => at('scurry', 0.26, f, { p: 1 }), bell: () => toll(0.55, 0), dawn: () => { for (let i = 0; i < 5; i++) toll(0.7 - i * 0.05, i * 0.62, i % 2 ? 1.19 : 1); one('cock', 0.3, { p: 2, late: 2.6, wet: 0.5, dull: 0.35, pan: -0.5 }); },
   };
+  ON.bowl = (f) => { if (f.who === 'guard') at('thump', 0.6, f, { p: 3, rate: 0.9 }); one('effort', 0.24, MID); }; ON.level = (f) => one('snarl', 0.12 + 0.08 * f.n, { p: 3, rate: 1.15 - 0.12 * f.n });
   ON.growl = () => one('snarl', 0.3, MID); ON.howl = () => one('howl', 0.6, { p: 4, wet: 0.5 });
   /* A guard calls out, and not two at the same moment. */
   function call(name, vol, f, gap) { if (now - mood.shout < (gap || 0.25)) return; mood.shout = now; at(name, vol, f, { p: 2, reach: 420, walls: true, rate: WHO(f.id || ((f.x | 0) % 50)) }); }
@@ -176,8 +177,8 @@
     const m = mood, d = hypot(p.x - m.x, p.y - m.y), up = abs(p.z - m.z); m.x = p.x; m.y = p.y; m.z = p.z; if (d > 60 || up > 60) return; const beast = wolf(s), wall = p.state === 'climb' || p.state === 'hang';
     if (wall) { m.wall += d + up; if (m.wall > (beast ? 46 : 60)) { m.wall = 0; m.step++; one('claw', 0.2 + min(0.12, up * 0.03), { p: 2, rate: 0.85 + Math.random() * 0.3, pan: m.step & 1 ? 0.15 : -0.15 }); } }
     else if (p.ground && p.state !== 'change') {
-      const v = p.speed || d * 60; m.foot += d; const run = beast && p.low > 0.5, quiet = p.crouch > 0.5 ? 0.35 : 1;
-      if (run) { const L = 78 + v * 0.23, G = [0, 0.13, 0.5, 0.64]; while (m.foot >= L * (G[m.gait] + (m.gait ? 0 : 0)) && m.gait < 4) { foot(p, (m.gait === 0 || m.gait === 2 ? 0.85 : 0.55) * clamp(v / 380, 0.4, 1.1), m.gait > 1 ? 0.94 : 1.06); m.gait++; m.step++; } if (m.foot >= L) { m.foot -= L; m.gait = 0; } }
+      const v = p.speed || d * 60; m.foot += d; const run = beast && p.low > 0.5 && WW.running(p), quiet = p.crouch > 0.5 ? 0.35 : 1;
+      if (run) { const L = 78 + v * 0.23, G = [0, 0.13, 0.5, 0.64]; while (m.foot >= L * G[m.gait] && m.gait < 4) { foot(p, quiet * (m.gait === 0 || m.gait === 2 ? 0.85 : 0.55) * clamp(v / 380, 0.4, 1.1), m.gait > 1 ? 0.94 : 1.06); m.gait++; m.step++; } if (m.foot >= L) { m.foot -= L; m.gait = 0; } }
       else { m.gait = 0; const L = beast ? 62 + v * 0.07 : 36 + v * 0.18; if (m.foot > L) { m.foot = 0; m.step++; foot(p, quiet * clamp(0.35 + v / (beast ? 420 : 260), 0.3, 1), 1); } }
     }
     const spent = p.tired ? 1 : clamp((38 - p.stamina) / 38, 0, 1); if (spent > 0.05 && !p.eat && !s.over) { if (now > m.breath) { m.breath = now + (beast ? 0.24 : 0.42) - spent * 0.05; m.n++; one('pant', (beast ? 0.2 : 0.14) * (0.35 + 0.65 * spent), { p: 2, rate: (beast ? 0.9 : 1.15) * (m.n & 1 ? 1 : 0.93) }); } }

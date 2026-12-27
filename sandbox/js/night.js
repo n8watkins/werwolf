@@ -115,7 +115,7 @@
 
   // ---- The rage -----------------------------------------------------------------------------------
   function begin(s) {
-    const p = s.player, l = s.bosses.filter((b) => b.hp > 0); if (p.form !== 'wolf') WW.become(s, 'wolf'); p.eat = null; p.attack = null; p.charge = 0; if (p.state === 'climb' || p.state === 'hang') { p.state = 'free'; p.climb = null; p.airFrom = p.z; }
+    const p = s.player, l = s.bosses.filter((b) => b.hp > 0); if (p.form !== 'wolf') WW.become(s, 'wolf'); p.eat = null; p.attack = null; p.charge = p.stance = 0; if (p.state === 'climb' || p.state === 'hang') { p.state = 'free'; p.climb = null; p.airFrom = p.z; }
     const b = l.length ? l[(WW.rnd(s) * l.length) | 0] : null; p.hp = WW.maxHp(p); p.stamina = 100; s.score.rages = (s.score.rages || 0) + 1;
     p.rage = { t: 0, boss: b ? b.id : 0, part: 'howl', way: null, i: 0, l: null, li: 0, over: false, x: p.x, y: p.y, z: p.z, check: 0, stuck: 0, side: 0, sideT: 0, leap: 0, bound: 2, prey: 0, n: 4, back: 0, turn: 1, guard: 0, late: 0, duck: -1, pull: 0, px: 0, py: 0, key: 0, jump: false }; emit(s, 'rage', { boss: b ? b.kind : null, name: b ? b.name : null, x: p.x, y: p.y, z: p.z }); noise(s, p.x, p.y, 1400, 'howl', 'player');
   }
@@ -124,7 +124,7 @@
   function drive(s, inp) {
     const p = s.player, r = p.rage, b = s.bosses.find((o) => o.id === r.boss), jump = inp.jump && !r.jump, press = inp.dodge || jump; r.jump = !!inp.jump;
     const key = inp.x || inp.y ? 1 + (round(atan2(inp.y, inp.x) * 4 / PI) + 8) % 8 : 0; if (key && key !== r.key) { r.pull = min(1, r.pull + 0.3); r.px = inp.x; r.py = inp.y; } r.key = key; r.pull = max(0, r.pull - 0.7 * DT);
-    for (const k of ['run', 'jump', 'attack', 'heavy', 'dodge', 'use', 'change', 'drop']) inp[k] = false; inp.x = inp.y = 0; inp.aim = p.heading; r.t += DT; p.stamina = max(p.stamina, 45); p.tired = false; r.guard = max(0, r.guard - DT); if (r.guard > 0) p.safe = max(p.safe, 0.06); r.late = max(0, r.late - DT);
+    for (const k of ['run', 'jump', 'attack', 'claw', 'heavy', 'dodge', 'use', 'change', 'drop', 'stance', 'howl', 'rush']) inp[k] = false; inp.x = inp.y = 0; inp.aim = p.heading; r.t += DT; p.stamina = max(p.stamina, 45); p.tired = false; r.guard = max(0, r.guard - DT); if (r.guard > 0) p.safe = max(p.safe, 0.06); r.late = max(0, r.late - DT);
     if (r.part === 'howl') { p.safe = max(p.safe, 0.1); if (r.t > RAGE.howl) r.part = b ? 'run' : 'maul'; return; }
     if (b && b.mode === 'gone') { calm(s, 0); return; }
     if (b && b.hp <= 0) { feed(s, inp, p, r, b); return; }

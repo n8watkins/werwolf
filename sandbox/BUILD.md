@@ -53,16 +53,21 @@ Attacks that rise on the hind legs set `p.rear` (0..1), and `low` follows it.
 A press claws at once; still holding when that claw ends starts the charge, so a tap is never late.
 
 **Hopping and circling.** `p.state` is `dodge` during a hop.
-`p.hop` is `{side, ahead, n}`: side and ahead are -1..1 seen from the body, n counts hops in the chain.
+`p.hop` is `{side, ahead, n, z}`: side and ahead are -1..1 seen from the body, n counts hops in the chain, z is how high the hop is now (already part of `p.z`).
+`p.again` is the hop pressed for next, `p.lungeT` the seconds left to lunge back in after a hop back.
 `p.foe` is the id of the enemy the wolf keeps facing, or 0; `p.strafe` is -1..1, sideways steps while circling.
 
-**Going over an edge.** `p.state` is `pull` and `p.grab` is `{phase, t, x, y, z, nx, ny, low}`.
+**Climbing.** `p.climb` is `{id, nx, ny, n, k, far}`: n counts the claws set so far, k 0..1 is how far the moving one has come.
+
+**Speed.** `WW.running(p)` says whether he counts as running for eyes, ears and hooves: a sprint or a leap, never the wolf's ordinary trot.
+
+**Going over an edge.** `p.state` is `pull` and `p.grab` is `{phase, t, x, y, z, nx, ny, low, over}`; `over` is a vault across something thin.
 `phase` is one of `catch`, `swing`, `kick`, `chest`, `legs`, in that order, and `t` runs 0..1 within each.
 (x, y, z) is the point on the real edge between the two paws; n points out of the wall; `low` marks a short wall.
 Hanging still is `p.state` `hang`, with the same `grab` point.
 A leap that will reach an edge sets `p.reach` `{x, y, z, t}`, so the arms go out before the paws arrive.
 
-**Charged jump.** `p.charge` 0..1 as before. `p.arc` is null or `{pts: [[x, y, z]...], edge}` while charging: where the leap would land, and whether that is an edge.
+**Charged jump.** `p.charge` 0..1 as before. `p.arc` is null or `{pts: [[x, y, z]...], edge, v}` while charging: where the leap would land, whether that is an edge, and how fast over the ground it goes.
 
 **Charged attack.** `p.power` 0..1 while it builds and `p.level` 0..3.
 Letting go starts `lunge` (1), `spin` (2) or `slam` (3).
@@ -70,13 +75,18 @@ Letting go starts `lunge` (1), `spin` (2) or `slam` (3).
 **Attacks.** `p.attack` is `{k, n, t, wind, over, end, hit, id}`: it lands between `wind` and `over` and is finished at `end`, all in seconds.
 The skeleton times itself by those numbers and never by its own.
 `k` is one of: `claw` (n 0 left, 1 right, 2 both), `lunge`, `spin`, `slam`, `bite`, `shake`, `throw`, `pounce`, `drop`, `back`, `shred`, `reap`, `uproot`.
-Until the attacks builder replaces it, `heavy` still means the old big bite.
+`end` may change during a blow (a slam in the air, a shred on a man who dies), so read it every frame.
+
+**The chomp.** A bite on a bystander, an animal or somebody nearly dead: `p.attack` is `{k: 'bite', chomp: true, beat}` and `beat` goes `clamp`, `shake`, `rip`.
+It takes 1.2 s for a person and 0.7 s for an animal.
+The victim has `bitten: 1` and `held: 1` and hangs from the jaws; the event `chomp {x, y, z, id, beat}` comes with each beat.
 
 **Claw combos.** `p.fury` 0..100 is the meter, `p.combo` the presses so far, `p.next` null or `{key, text}` for the button to show next, `p.known` the finishers learned.
 
 **Abilities.** `p.howl` and `p.rush` count down in seconds; `inp.howl` is F, `inp.rush` is R. `p.sprint` 0..1 is how far into a sprint; `p.stalk` 0..1 is C.
 
-**Events added to `s.fx`:** `stance hop catch kick over charge level howl rush combo shake back slam`.
+**Events added to `s.fx`:** `stance hop catch kick over sprint bowl charge level howl rush combo shake chomp back slam`.
+`bowl {who, id}` is somebody run down in a sprint, `level {n}` a charge reaching its next step.
 
 **Keys.** Click claw, hold click charge, right click bite, Shift sprint, Space jump (hold: charged), Q and a direction hop, E use and carry, C stalk, X stand up or drop down, F howl, R blood rush, T change shape, N day or night.
 
