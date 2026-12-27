@@ -1,6 +1,11 @@
 # The opening film
 
-90 seconds, in shadows, lit by one light at a time. Made with Remotion as a temporary film.
+90 seconds, lit by one light at a time.
+
+**Decided on 27 December 2026:** the film is an ink comic. Hard black, rain, paper white, and red as the only colour.
+The first try, flat lamplit outlines (shots 5 and 9 on `claude/film`), is rejected and no more shots are made in it.
+The story and the list of shots below still stand. "The look" and "Making it" describe the rejected try until the first ink picture is approved.
+No new film work before the owner has seen one single ink picture and said yes to it.
 The people and the world are in [WORLD.md](WORLD.md), its care rules apply to every outline here.
 
 ## The idea
