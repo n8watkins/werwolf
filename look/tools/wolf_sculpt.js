@@ -440,7 +440,7 @@ function horns() {
       const root = add(p3, mul(dir, -r * 0.35));
       const mid = add(add(root, mul(flatDir, long * 0.62)), [0, long * 0.07, 0]);
       const tip = add(add(root, mul(flatDir, long * 0.94)), [0, 0, 0]); tip[1] = Math.max(floor, root[1] - long * 0.56);
-      horn(bone, root, mid, tip, r, 5, o2);
+      horn(bone, add(root, mul(dir, -r * 1.3)), mid, tip, r, 5, o2); // the root lies deep in the digit, so the claw comes out of the flesh
     };
     FINGERS.forEach((d) => claw('finger' + s, W, d, 0.092, d.r * 0.68, W[1] - 0.19, { draws: true }));
     claw('hand' + s, W, THUMB, 0.084, THUMB.r * 0.66, W[1] - 0.19, { draws: true });
