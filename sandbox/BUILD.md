@@ -153,6 +153,8 @@ The strongest wolf gets `s.deed {id: 'bell', x, y, z, k, done, bell}`: hold E on
 `placed` is a boy of whom they say that he is in service, `paid` the husband of whom his wife was told that he has paid.
 `at(id)` and `of(door)` find them. The watch has names of its own in `guards.js`, and no last name is in both lists.
 
+**The village's animals** (`animals.js`): `land` knows the country `village`; `WANT.village` says what lives there, `penned` puts one cow in each pen (`o.pen`, 1 or 2) and never a second one in the same night. Deer and boars keep out (`shy`).
+
 ## What people say (`talks.js`)
 `WW.talks.pick(tags, facts, used, told, luck)` gives `{id, lines}` or null. `TAGS` lists every word a talk may ask for (trade, place, hour, what he knows), `MARKS` every `{mark}` a line may have.
 What weighs most comes first: his own dead, last night, somebody hurt, the man who has paid, the boy in service, what he saw. Then the more exact a talk fits, the more often it comes.
