@@ -145,6 +145,14 @@ The strongest wolf gets `s.deed {id: 'bell', x, y, z, k, done, bell}`: hold E on
 
 **Not stuck.** `main.js` turns fingers into the input of a step. A direction still held when a meal begins counts for nothing for 0.25 s, then it ends the meal, on keys, pad and touch alike (a stick or thumb pushed halfway is enough); Space during a meal counts as a dodge. When a panel closes, the ways still held go on. A press shorter than a picture is kept for the next step (`taps`). `s.prev` is what the fingers held, not what a rage made of it, so a key that is still down when control comes back is not a new press. The slow motion of the dodge lesson says that it is one, comes twice at most (`slowed` in `werwolf-learnt`, set back only by "Teach me again"; one broken off counts too) and never with a boss or more than two guards near. While `p.tired` the stamina bar says "Winded: no running yet"; the white mark on it is where that ends.
 
+## Who lives here (`names.js`)
+`WW.names.make(seed, {homes: [{door, village}], stalls})` gives the whole town, always the same for the same seed. It is never saved.
+`folk[]` is `{id, name, first, sex, age, kind, look, home, kin, as, house, trade, village}`: `id` from 100000 up, `home` the number of a door or null, `kin` the ids of his people, `as` what each of them is to him.
+`trade` is the one place that is his own (`stall 3`, `keeper`, `preacher`), and `gone` for the one man who went to the steward and never came home.
+`houses[]` is `{door, village, name, folk, kids, placed, paid}`. `kids` are first names to speak of and never anybody one can meet.
+`placed` is a boy of whom they say that he is in service, `paid` the husband of whom his wife was told that he has paid.
+`at(id)` and `of(door)` find them. The watch has names of its own in `guards.js`, and no last name is in both lists.
+
 ## The crowd: what the next owner should know
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
 Whoever leaves a table has `o.sated` and takes no seat for 150 s.
