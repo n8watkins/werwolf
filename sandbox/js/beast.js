@@ -345,7 +345,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
     lowRun: row({ hip: 31.5, hx: -17, p0: 0.02, p1: 0, p2: 0.24, p3: -0.04, jaw: 0.16, ear: 0.9, tail: -0.12 }),
     sneak: row({ hip: 25, hx: -13, p0: 0.62, p1: 0.30, p2: 0.42, p3: -0.08, kn: 0.6, hr: 6, hu: -22, hf: 16, tail: -0.5 }),
     gather: row({ hip: 17.5, hx: -13, p0: 0.10, p1: 0.34, p2: 0.72, p3: 0.14, ear: 0.7, kn: 0.95, el: 0.9, tail: -0.15 }),
-    coil: row({ hip: 13.5, hx: -17, p0: 0.16, p1: 0.15, p2: 0.50, p3: 0.06, ear: 1, kn: 0.95, el: 1.0, tail: -0.02 }), // before a leap: haunches loaded, chest low, eyes ahead
+    coil: row({ hip: 14, hx: -26, p0: 0.16, p1: 0.15, p2: 0.50, p3: 0.06, ear: 1, kn: 0.42, el: 0.8, tail: -0.02 }), // before a leap: haunches loaded, chest low, eyes ahead
     sit: row({ hip: 13, hx: -15, p0: 0.66, p1: 0.70, p2: 0.92, p3: 0.10, jaw: 0.2, ear: 0.6, kn: 0.95, tail: 0.15 }),
     rise: row({ hip: 36, hx: -17, p0: 0.72, p1: 0.86, p2: 0.62, p3: 0.42, ear: 0.9, kn: 0.05, tail: -0.9, hr: 1, hu: 22, hf: 32, fr: 0, fu: -37, ff: -27 }),
     top: row({ hip: 38, hx: -13, p0: 0.34, p1: -0.16, p2: 0.42, p3: 0, ear: 0.6, kn: 0.5, tail: -0.1, hr: 1, hu: -15, hf: 15, fr: 2, fu: -13, ff: 10 }),
@@ -436,10 +436,10 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
     const a = K[i], b = K[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, p = K[i - 1] || a, q = K[i + 2] || b, s1 = (0.8 * h) / (b[0] - p[0]), s2 = (0.8 * h) / (q[0] - a[0]), u2 = u * u, u3 = u2 * u, h1 = 2 * u3 - 3 * u2 + 1, h2 = u3 - 2 * u2 + u, h3 = 3 * u2 - 2 * u3, h4 = u3 - u2;
     for (let j = 1; j < o.length; j++) o[j] = h1 * a[j] + h2 * (b[j] - p[j]) * s1 + h3 * b[j] + h4 * (q[j] - a[j]) * s2;
   }
-  /* The head thrown from one side to the other, exactly with the rules' whip: the shoulders first, then the jaws, then the nose. */
-  function whip(W, o) {
-    const s = W.side < 0 ? -1 : 1, from = W.n ? -s : 0, to = (a, b) => lerp(from, s, smooth(a, b, W.t)), y = to(0, 0.62), m = to(0.04, 0.78), z = to(0.12, 0.96), big = min(1.12, 0.84 + 0.1 * (W.n || 0));
-    o[c.y] = 0.44 * y * big; o[c.hy] = -0.2 * y * big; o[c.ny] = 0.82 * z * big; o[c.rl] = 0.5 * z * big; o[c.lt] = -1.6 * y; o[c.mx] = 17 * m * big; o[c.mu] = 3 + 4 * m * m; o[c.mf] = -2; o[c.p1] = 0.04; o[c.p2] = 0; o[c.up] = -5; o[c.fwd] = -4 + 1.5 * m * m; o[c.jaw] = 0.03; o[c.bw] = 1;
+  /* The head thrown from one side to the other, exactly with the rules' whip: the shoulders first, then the jaws, then the nose. now and from: where those three are, and where the last whip left them. */
+  function whip(rig, W, o, k) {
+    const { now, from } = rig.whips, s = W.side < 0 ? -1 : 1, e = [smooth(0, 0.62, W.t), smooth(0.04, 0.78, W.t), smooth(0.12, 0.96, W.t)], big = min(1.12, 0.84 + 0.1 * (W.n || 0)); if (W.n !== rig.whips.n) { rig.whips.n = W.n; for (let i = 0; i < 3; i++) from[i] = now[i]; } for (let i = 0; i < 3; i++) now[i] = lerp(from[i], s, e[i]); const [y, m, z] = now;
+    o[c.y] = 0.44 * y * big; o[c.hy] = -0.2 * y * big; o[c.ny] = 0.82 * z * big; o[c.rl] = 0.5 * z * big; o[c.lt] = -1.6 * y; o[c.mx] = (16 * m * big) / sqrt(k) /* a big one swings him further, but not as much further as he is bigger */; o[c.mu] = 3 + 4 * m * m; o[c.mf] = -2; o[c.p1] = 0.04; o[c.p2] = 0; o[c.up] = -5; o[c.fwd] = -4 + 1.5 * m * m; o[c.jaw] = 0.03; o[c.bw] = 1;
   }
   /* Over an edge: 0 to 1 catch, 1 to 2 swing, 2 to 3 kick, 3 to 4 chest, 4 to 5 legs. Hips: out from the wall and below the edge, then the steepness of hips, chest, neck and head. */
   const EDGE = [[0, 30, 50, 0.95, 1.10, 1.05, 0.80], [0.9, 31, 60, 1.02, 1.30, 1.20, 1.0], [1.45, 12, 62, 1.72, 1.66, 1.36, 1.12], [2, 16, 61, 1.45, 1.57, 1.32, 1.10], [2.35, 17, 55, 1.40, 1.52, 1.25, 1.0], [3, 16, 42, 1.36, 1.38, 1.05, 0.75], [3.5, 17, 23, 1.12, 0.98, 0.75, 0.35], [4, 12, 6, 0.78, 0.48, 0.55, 0.10], [4.28, 7, -13, 0.50, 0.22, 0.55, 0.02], [4.55, 1, -26, 0.22, 0.06, 0.58, -0.04], [5, -4, -33, 0.04, 0.02, 0.62, -0.10]];
@@ -457,7 +457,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
       this.J = [0, 1, 2, 3].map(() => new Float64Array(15)); // hip, knee, hock, ball, toe (or shoulder, elbow, wrist, palm, fingers)
       this.feet = [0, 1, 2, 3].map(() => ({ x: 0, h: 0, y: 0, a: 0, a0: 0, ta: 0, on: false, free: false, s: 0, sx: 0, sh: 0, sy: 0, r: 0, u: 0, f: 0, skip: false, miss: 0, gr: -1e9, gx: 0, gh: 0, gy: 0, ox: 0, oy: 0, ep: 0, key: 0, dx: 0, dh: 0, dy: 0, ex: 0, eh: 0, ey: 0, fl: 0, sl: 1, grab: false, slide: false, wx: 0, wh: 0, wy: 0, bx: 0, bh: 0, by: 0, b0: 0, b1: 0, b2: 0 }));
       this.tail = new Float64Array(12); this.ty = [0, 0, 0]; this.tp = [-0.7, -0.7, -0.7]; this.ch = new Float64Array(NC); this.rs = new Float64Array(NC); this.sh = [0, 0, 0]; this.pr = [0, 0, 0]; this.mouth = [0, 0, 0]; // what the blow adds, what is left of the last one, how far the body is pulled, where the victim is, where the jaws are
-      this.ph = 0; this.lead = 1; this.time = 0; this.br = 0; this.side = 1; this.bz = 0; this.fallV = 0; this.lx = this.ly = this.lz = 0; this.gf = 0; this.acts = 0; this.last = null; this.reset();
+      this.ph = 0; this.lead = 1; this.time = 0; this.br = 0; this.side = 1; this.bz = 0; this.fallV = 0; this.lx = this.ly = this.lz = 0; this.gf = 0; this.acts = 0; this.last = null; this.whips = { n: -1, now: [0, 0, 0], from: [0, 0, 0] }; this.reset();
     }
     reset() {
       this.fresh = true; this.tab = null; this.an = 0; this.tau = 9; this.lt = -1; this.sub = 0; this.sit = this.go = this.squash = this.squashV = this.dip = this.dipV = this.late = this.lateF = this.hit = this.push = this.v0 = this.big = this.bst = this.sp0 = this.dl = this.mv = this.pw = this.rch = this.calm = this.lk = this.lkp = this.lean = this.curl = this.back = this.jw = this.stoop = this.run = this.coil = this.tense = this.full = this.snap = this.fly = this.brk = this.wait = this.did = this.bk = this.da = 0; this.doing = null;
@@ -473,8 +473,8 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
       else if (A.eat) { const e = A.eat, N = e.total; an = e.id || 0; clock = e.t; this.sub = e.t !== this.lt ? 0 : min(this.sub + dt, 1 / 60); t = min(1, (e.t + this.sub) / N); tab = N < 1.7 ? BLOW.snack : N < 4 ? BLOW.meal : BLOW.feast; if (an & 1) side = -1; } // the next one is eaten the other way round
       else if (A.grip) tab = BLOW.grip;
       else if (this.doing) { tab = this.doing; t = clock = this.did / tab.secs; an = this.acts; side = an & 1 ? -1 : 1; }
-      const W = a && a.whip && (a.beat === 'shake' || a.k === 'shake') ? a.whip : null; if (W) an += 64;
-      if (tab) { at(tab.K, t, NOW); if (W) whip(W, NOW); if (this.run > 0 && tab.hands) for (const j of DOWN) if (NOW[j] < 0) NOW[j] *= 1 - 0.55 * this.run; /* on the run he is low already */ if (tab.secs === undefined && A.eat) NOW[c.ny] *= 0.8 + 0.4 * noise(an); if (side < 0) { NOW[c.lt] *= -1; NOW[c.y] *= -1; NOW[c.hy] *= -1; NOW[c.ny] *= -1; NOW[c.rl] *= -1; NOW[c.mx] *= -1; NOW[c.sp] *= -1; for (let i = 0; i < 3; i++) flip(NOW, c.ar + i, c.br + i); } } else { NOW.fill(0); for (let j = c.ar; j < NC; j++) NOW[j] = ch[j] - rs[j]; }
+      const W = a && a.whip && (a.beat === 'shake' || a.k === 'shake') ? a.whip : null; if (W) an += 64; else if (this.whips.n !== -1) { this.whips.n = -1; this.whips.now.fill(0); }
+      if (tab) { at(tab.K, t, NOW); if (W) whip(this, W, NOW, A.k); if (this.run > 0 && tab.hands) for (const j of DOWN) if (NOW[j] < 0) NOW[j] *= 1 - 0.55 * this.run; /* on the run he is low already */ if (tab.secs === undefined && A.eat) NOW[c.ny] *= 0.8 + 0.4 * noise(an); if (side < 0) { NOW[c.lt] *= -1; NOW[c.y] *= -1; NOW[c.hy] *= -1; NOW[c.ny] *= -1; NOW[c.rl] *= -1; NOW[c.mx] *= -1; NOW[c.sp] *= -1; for (let i = 0; i < 3; i++) flip(NOW, c.ar + i, c.br + i); } } else { NOW.fill(0); for (let j = c.ar; j < NC; j++) NOW[j] = ch[j] - rs[j]; }
       if (tab !== this.tab || an !== this.an || (tab && clock < this.lt)) {
         const grip = this.tab && this.tab.hands; if (tab && tab.hands && !grip) for (let i = 2; i < 4; i++) { const f = this.feet[i], J = this.J[i], o = i === 3 ? c.ar : c.br, s = i === 3 ? 1 : -1, dx = f.x - J[0], dy = f.y - J[2]; ch[o] = ((dy * ca - dx * sa) * s) / A.k; ch[o + 1] = (f.h - J[1]) / A.k; ch[o + 2] = (dx * ca + dy * sa) / A.k; }
         for (let j = 1; j < NC; j++) rs[j] = cut ? 0 : ch[j] - NOW[j]; rs[c.sp] = wrap(rs[c.sp]); for (let j = c.lr; j < NC; j++) if (!this.tab) rs[j] = 0; this.tab = tab; this.an = an;
@@ -594,7 +594,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
           const e = cut ? 1 : slide ? 1 - exp(-26 * dt) : rate; f.r += (r - f.r) * e; f.u += (u - f.u) * e; f.f += (q - f.f) * e; f.x = J[0] - sa * f.r + ca * f.f; f.y = J[2] + ca * f.r + sa * f.f; f.h = J[1] + f.u; if (soft) { const h = floorAt(f.x, f.y) + (fr && !slide ? (1.5 + 6 * max(0, -f.dh)) * k : 0); if (f.h < h) { f.h = h; f.u = h - J[1]; } } f.gr = floorAt(f.x, f.y); f.slide = slide; f.a += wrap(A.a + ch[c.sp] - f.a) * (cut ? 1 : 1 - exp(-24 * dt)); f.ox = f.oy = 0;
         } else {
           // where it would like to stand, now and in the middle of its next stance
-          const out = (wall ? (fr ? 11 : 9) : hang ? 10 : fr ? lerp(7.5, 5, gal) : lerp(moving ? 6 : 7.6, 5, gal)) * s * k, ahead = wall || hang || mode === 'pull' ? A.wd : (fr ? sf0 + ch[c.sf] + (A.charge > 0.02 || this.hit > 0.1 ? 4 : 1.5) : hf0 + lerp(8.5, 3, this.front) + (eat ? 4 : 0) + (moving ? 0 : s * 2.6 * (1 - low))) * k;
+          const out = (wall ? (fr ? 11 : 9) : hang ? 10 : fr ? lerp(7.5, 5, gal) : lerp(moving ? 6 : 7.6, 5, gal)) * s * k, ahead = wall || hang || mode === 'pull' ? A.wd : (fr ? sf0 + ch[c.sf] + (A.charge > 0.02 || this.hit > 0.1 ? 4 : 1.5) : hf0 + lerp(8.5, 3, this.front) + 9 * cg /* he sits back over his hocks, so the knees point ahead and not out like a frog's */ + (eat ? 4 : 0) + (moving ? 0 : s * 2.6 * (1 - low))) * k;
           let hh = wall ? A.z + (fr ? 74 : 5) * k : A.edge + (g ? 1.2 * k : 0), tx, ty, th; const q = (((ph - off) % 1) + 1) % 1; if (q >= Z) f.skip = false; const rem = !moving ? 0 : q < Z && !f.skip ? 0 : 1 - q, was = f.free;
           if (f.free || cut) { f.free = false; f.on = cut; f.s = moving && rem > 0 && rem < 0.4 ? 0.3 : moving ? 0 : 0.35; f.sx = f.x; f.sh = f.h; f.sy = f.y; f.a0 = f.a; }
           if (wall || hang || mode === 'pull') { const d = moving ? rem * L + S / 2 : 0; tx = A.x + ca * ahead - sa * out + A.go[0] * d; ty = A.y + sa * ahead + ca * out + A.go[2] * d; th = wall ? min(hh + A.go[1] * d, A.edge + 1.2 * k) : hh; // no higher than there is a wall
