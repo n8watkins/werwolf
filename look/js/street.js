@@ -10,6 +10,7 @@
 
   // ---- The lane: metres, y up, walking down it is toward -z. One bend to the right. --------------
   const BEND_AT = -14, BEND = 0.012;
+  const PAVE = 4.6; // metres to one tile of the baked paving
   const LEFT = 3.5, RIGHT = 3.15; // from the middle of the lane to the house fronts
   const center = (z) => (z < BEND_AT ? (z - BEND_AT) * (z - BEND_AT) * BEND : 0);
   const halfWidth = () => 2.9; // beyond it lie the walls' own things
@@ -1057,7 +1058,7 @@
     lamp(2.25, 1.25, 2.3, L.PAL.window, 1.5, 6, 0.06, 0.0); // a low window behind the viewer: the light along his flank
     carriage(center(-27.5) + 2.0, -27.5, -0.32);
     // straw and grit along the walls
-    for (let k = 0; k < 700; k++) { const zz = span(-22, 6), s = rnd() < 0.5 ? -1 : 1, x = center(zz) + (s > 0 ? span(1.5, 1.9) : -span(2.4, 3.3)), a = span(0, 6.28), l = span(0.03, 0.09); rod([x, 0.006, zz], [x + Math.cos(a) * l, 0.009, zz + Math.sin(a) * l], 0.0025, [0.16, 0.11, 0.045], MAT.cloth); }
+    for (let k = 0; k < 700; k++) { const zz = span(-22, 6), s = rnd() < 0.5 ? -1 : 1, x = center(zz) + (s > 0 ? span(1.5, 1.9) : -span(2.4, 3.3)), a = span(0, 6.28), l = span(0.03, 0.09); rod([x, 0.006, zz], [x + Math.cos(a) * l, 0.009, zz + Math.sin(a) * l], 0.0022, [0.05, 0.036, 0.018], MAT.cloth); }
 
     { const from = out.p.length; church(); nearer(from, 0.7); }
     for (let k = 0; k < 46; k++) { const x = span(-42, 46), zz = -span(46, 80); if (Math.abs(x - 2) < 11) continue; farHouse(x, zz, span(3, 7.5), span(1.8, 3.4), rnd() < 0.7 ? 2 : 0); }
@@ -1386,19 +1387,22 @@
   const GROUND_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE}
     uniform sampler2D uCobble, uReflect;
     in vec3 vP; out vec4 o;
-    const float TILE = 2.3, DEEP = .04;
+    const float TILE = ${PAVE.toFixed(1)}, DEEP = .035;
     float centre(float z) { float k = min(z - ${BEND_AT.toFixed(1)}, 0.); return k * k * ${BEND.toFixed(4)}; }
-    /* The mirror picture, pushed by the lean of the stone and drawn out up and down into long streaks. */
-    vec3 mirrored(vec2 uv, vec2 push, float rough, float len) {
-      uv += push;
+    /* the foot of the kerb on the right, as kerb() has it */
+    float kerbAt(float z) { return z > -2. ? 1.92 : z > -6. ? mix(1.92, 1.55, (-2. - z) / 4.) : z > -10. ? mix(1.55, 2.75, (-6. - z) / 4.) : 2.75; }
+    /* The mirror picture drawn out up and down into a long streak, narrow across. Squares are averaged, so that
+     * a small bright window stays a bright streak and does not melt into the dark round it. */
+    vec3 mirrored(vec2 uv, float len, float lod) {
       vec3 c = vec3(0.); float w = 0.;
       float jit = hash12(gl_FragCoord.xy) - .5;
-      int reach = uMoonCol.w > .5 ? 5 : 3;
+      int reach = uMoonCol.w > .5 ? 8 : 4;
       for (int i = -reach; i <= reach; i++) {
-        float f = (float(i) + jit * .8) / float(reach), k = 1. - abs(f) * .72;
-        c += textureLod(uReflect, uv + vec2(f * len * .05, f * len), rough * 6.5 + abs(f) * len * 14.).rgb * k; w += k;
+        float f = (float(i) + jit) / float(reach), k = 1. - abs(f) * .8;
+        vec3 t = textureLod(uReflect, uv + vec2(f * len * .03, f * len), lod + abs(f) * 1.2).rgb;
+        k = max(k, 0.); c += t * t * k; w += k;
       }
-      return c / w;
+      return sqrt(c / w);
     }
     void main() {
       clipMirror(vP);
@@ -1419,19 +1423,19 @@
       }
       vec4 t = textureGrad(uCobble, at, gx, gy); h = t.b;
       vec2 w = at * TILE; w.x += centre(vP.z); // where the point really is
-      // water: a level that rises and falls with the lie of the street, so puddles have broken shores
+      // water: a film over everything, standing in broad shallow puddles and running in the two gutters
       float lie = texture(uNoise, w * .052 + .11).r * .62 + texture(uNoise, w * .17 + .4).g * .38;
       float rut = exp(-pow((abs(rel - .1) - .95) / .26, 2.));
-      float gut = smoothstep(.2, .1, abs(rel + 1.78 + .06 * sin(vP.z * 1.3)));
-      float level = smoothstep(.38, .57, lie + rut * .09) * .80 + .36;
-      level = max(level, gut * 1.3);
-      level *= uWet.x;
-      float water = smoothstep(-.015, .035, level - h);
-      vec2 slope = (t.rg - .5) * .50;
-      float grit = texture(uNoise, w * 2.9).a, fine = texture(uNoise, w * 8.3).b;
-      slope += vec2(fine - .5, grit - .5) * .22;
+      float toKerb = rel - (kerbAt(vP.z) - .2), toLeft = rel + 2.95;
+      float gutR = smoothstep(.17, .05, abs(toKerb)), gutL = smoothstep(.17, .05, abs(toLeft)), gut = max(gutR, gutL);
+      float level = smoothstep(.42, .62, lie + rut * .09) * .70 + .16;
+      level = max(level, gut * 1.2) * uWet.x;
+      float water = smoothstep(-.02, .045, level - h);
+      vec2 slope = (t.rg - .5) * .75;
+      float grit = texture(uNoise, w * 2.9).a, fine = texture(uNoise, w * 8.3).b, broad = texture(uNoise, w * .9 + .3).r;
+      slope += vec2(fine - .5, grit - .5) * .34 + (vec2(texture(uNoise, w * .8).g, texture(uNoise, w * .8 + .5).b) - .5) * .22;
       slope *= (1. - water);
-      slope.x += gut * (rel + 1.78) * -.6 * (1. - water);
+      slope.x -= (toKerb * gutR + toLeft * gutL) * 1.3 * (1. - water);
       // rings where drops land, two sizes of them
       vec2 ripple = vec2(0.);
       for (int k = 0; k < 2; k++) {
@@ -1444,37 +1448,56 @@
         }
       }
       ripple *= uWet.y * smoothstep(14., 4., dist);
-      // wind over the standing water, and the run of it in the gutter
+      // wind over the standing water, and the run of it in the gutters
       vec2 wind = vec2(texture(uNoise, w * .9 + uCam.w * vec2(.02, .05)).r, texture(uNoise, w * .9 + .5 - uCam.w * vec2(.04, .01)).g) - .5;
       vec2 flow = vec2(texture(uNoise, vec2(w.x * 3., w.y * .8 - uCam.w * .5)).r - .5, 0.) * gut;
-      slope += (ripple * .085 + wind * .016 + flow * .22) * water;
-      slope += ripple * .03 * (1. - water);
+      slope += (ripple * .10 + wind * .02 + flow * .22) * water;
+      slope += ripple * .04 * (1. - water);
 
-      Surf s; s.P = vec3(vP.x, 0., vP.z); s.P.xz += (vec2(texture(uNoise, w * .31).g, texture(uNoise, w * .29 + .5).b) - .5) * .9 + (h - .5) * .12; s.N = normalize(vec3(slope.x, 1., slope.y));
-      float tone = t.a, worn = smoothstep(.55, 1., h);
-      vec3 stone = mix(vec3(.024, .023, .030), vec3(.070, .054, .048), smoothstep(.25, .85, tone)) * (.55 + .9 * grit) * (.75 + .5 * fine);
-      vec3 mud = vec3(.028, .022, .018) * (.6 + fine);
-      s.albedo = mix(mud, stone, smoothstep(.06, .32, h));
-      s.albedo = mix(s.albedo, s.albedo * .35, water);
-      s.rough = mix(max(.24, mix(.44, .28, worn * (.5 + .5 * tone)) + .14 * grit - .06), .22, water); // a truer mirror than this comes from the mirror picture
-      s.f0 = mix(.005, .011, water);
-      s.ao = mix(mix(.5, 1., smoothstep(0., .6, h)), 1., water); s.rim = 0.;
-      // under the walls it is darker
-      s.ao *= mix(1., .45, smoothstep(1.9, 2.8, abs(rel)));
-      vec3 c = shade(s);
+      vec3 N = normalize(vec3(slope.x, 1., slope.y)), P = vec3(vP.x, 0., vP.z);
+      float tone = t.a, worn = smoothstep(.5, .9, h), joint = smoothstep(.12, .34, h);
+      vec3 albedo = mix(vec3(.010, .009, .011), vec3(.050, .038, .034), smoothstep(.15, .9, tone)) * (.45 + 1.1 * grit) * (.7 + .6 * fine);
+      albedo = mix(vec3(.006, .005, .005), albedo, joint) * mix(1., .4, water);
+      float ao = mix(mix(.3, 1., joint), 1., water) * mix(1., .5, smoothstep(2.2, 3.1, abs(rel)));
+      // the middle of the lane, where the sky and the moon can be seen from the stones
+      float middle = exp(-pow((rel - .25) / 1.15, 2.));
+      vec3 c = albedo * mix(uGndAmb.rgb, uSkyAmb.rgb, .85) * ao;
+      // the moon: small cold glints, not a sheet
+      float nl = dot(N, uMoonDir.xyz), sh = moonShadow(P, N);
+      float spark = smoothstep(.46, .74, texture(uNoise, w * 1.9 + .7).g * .6 + fine * .4);
+      if (nl > 0.) c += uMoonCol.rgb * sh * (albedo * nl * .8 + min(ggx(N, V, uMoonDir.xyz, mix(.24, .1, water), .018), 3.) * middle * spark * joint * .7);
+      // lamps and windows: their light on the stone, and a long streak of each running toward the viewer
+      vec3 R = reflect(-V, normalize(vec3(slope.x * .42, 1., slope.y * .55)));
+      vec2 Rf = normalize(R.xz + 1e-5); float Ry = R.y / max(length(R.xz), .05);
+      float fres = .025 + .975 * pow(1. - max(dot(N, V), 0.), 5.);
+      float polish = mix(.25 + 1.3 * smoothstep(.2, .85, tone), .9, water) * mix(.12, 1., max(joint, water));
+      vec3 streak = vec3(0.);
+      for (int i = 0; i < lampCount(); i++) {
+        vec3 to = uLampPos[i].xyz - P; float flat_ = max(length(to.xz), .05), r2 = dot(to, to), Rm = uLampPos[i].w, x = r2 / (Rm * Rm);
+        vec3 col = uLampCol[i].rgb;
+        float d = dot(N, to) * inversesqrt(r2);
+        float win = clamp(1. - x * x, 0., 1.);
+        if (d > 0.) c += col * (win * win / (r2 + 1.)) * albedo * d * ao;
+        if (dot(Rf, to.xz) <= 0.) continue;
+        float off = (Rf.x * to.z - Rf.y * to.x) / (.085 + .012 * flat_), el = (Ry - to.y / flat_) / (.07 + .22 * to.y / flat_);
+        streak += col * exp(-off * off - el * el) / (1. + flat_ * flat_ * .006);
+      }
+      c += streak * vec3(.95, .82, .80) * polish * (.08 + fres * .9) * uWet.x;
       if (uMoonDir.w < .5) {
-        float nv = max(dot(s.N, V), 0.);
-        float fres = .022 + .978 * pow(1. - nv, 5.);
-        float joint = smoothstep(.05, .3, h);
-        float film = uWet.x * mix(mix(.75, 1., 1. - joint), 1., water) * mix(.55 + .7 * tone, 1., water);
-        // flat water mirrors truly; a wet stone throws the picture about
-        vec2 push = mix(slope * vec2(.040, .075), slope * vec2(.016, .028), water);
-        float len = mix(.04 + .07 * (1. - worn), .012, water) + .025 * smoothstep(2., 12., dist);
-        vec3 r = mirrored(gl_FragCoord.xy * uRes.zw, push, s.rough * mix(.75, .12, water), len);
-        float amount = clamp(mix(fres * 2.1 + .055, fres * 2.4 + .14, water), 0., .92);
-        r *= 1. + 2.6 * clamp((r.r - r.b) * 2., 0., 1.); // lamp and window light carries further on the wet than the eye expects
-        r *= mix(.72, 1., clamp((r.r - r.b) * 6. + .2, 0., 1.)); // and the sky less than it would
-        c += r * amount * film * mix(1., .6, smoothstep(2.1, 2.9, abs(rel)));
+        // the mirror under the street, pushed about by the lean of each stone
+        vec2 push = slope * mix(vec2(.05, .085), vec2(.018, .03), water);
+        float len = mix(.075 + .03 * (1. - worn), .05, water) + .02 * smoothstep(2., 12., dist);
+        vec3 r = mirrored(gl_FragCoord.xy * uRes.zw + push, len, mix(2.2, .8, water));
+        float warm = clamp((r.r - r.b * 1.15) * 5., 0., 1.), lum = dot(r, vec3(.3, .5, .2));
+        // the dull sky hardly shows; lamps and windows carry far on the wet
+        vec3 refl = r * mix(.10 + .42 * middle * smoothstep(.38, .72, broad) + .12 * water, 1.5 + 2.2 * smoothstep(.04, .5, lum), warm);
+        refl *= mix(vec3(1.), vec3(.92, .80, .80), warm) / (1. + max(refl.r - .5, 0.) * .5); // old amber, not gold
+        float amount = clamp(mix(fres * 1.7 + .05, fres * 2.0 + .10, water), 0., .8);
+        // the joints stay dark lines even under the film, and tear the streaks into pieces
+        c += refl * amount * polish * mix(.4, 1., smoothstep(.05, .45, h)) * uWet.x * mix(1., .55, smoothstep(2.4, 3.2, abs(rel)));
+        // the cold of the sky lying on the wet crowns of the stones down the middle
+        float sheen = middle * joint * (1. - .6 * water) * smoothstep(.34, .70, broad * .7 + tone * .5) * (.35 + .65 * spark);
+        c += (uHorizon.rgb * .7 + uMoonCol.rgb * .10) * (.14 + fres * 2.2) * sheen * sh * uWet.x;
       }
       o = vec4(c, 1.);
     }`;
@@ -1496,18 +1519,44 @@
       float tone; { vec2 uv = vUV; ${tone} }
       o = vec4(clamp(.5 - vec2(dx, dy) * ${strength}, 0., 1.), h, tone);
     }`;
-  /* Cobbles: twenty-two courses to the tile, each stone domed, tilted, pitted and worn on top. */
-  const COBBLE = bakeOf(
-    `vec2 wp = uv + (vec2(fbm(uv, vec2(7.)), fbm(uv + .37, vec2(7.))) - .5) * .045;
-     vec4 c = cells(wp * vec2(18., 22.), vec2(18., 22.), .72); vec2 id = c.zw, r = h2(id + 3.);
-     float edge = smoothstep(.01, .18 + .08 * r.x, c.x - .012);
-     float dome = pow(edge, .45) * (.66 + .22 * r.y) + .06 * (1. - c.y);
-     dome += (fbm(uv, vec2(48.)) - .5) * .28 + (fbm(uv, vec2(130.)) - .5) * .10;
-     float tilt = dot(fract(wp * vec2(18., 22.)) - .5, (h2(id + 9.) - .5)) * .22;
-     float grit = fbm(uv, vec2(90.)) * .2;
-     return clamp(mix(.15 + grit * .9, dome + tilt, smoothstep(.0, .1, edge)), 0., 1.);`,
-    `vec2 wp = uv + (vec2(fbm(uv, vec2(7.)), fbm(uv + .37, vec2(7.))) - .5) * .045;
-     vec4 c = cells(wp * vec2(18., 22.), vec2(18., 22.), .72); tone = clamp(h2(c.zw + 5.).x * .8 + (fbm(uv, vec2(24.)) - .5) * .7 + .1, 0., 1.);`, '1.5');
+  /* The paving: uneven courses across the lane of broad worn slabs and rounded stones, some of them two small
+   * ones where one was lost, pitted, tilted and here and there cracked. One tile is PAVE metres, 16 courses. */
+  const COBBLE = `${BAKE_HEAD}
+    const float ROWS = 16., SIZE = ${PAVE.toFixed(1)};
+    float course(float i, float u) { float r = mod(i, ROWS); return (i + (h2(vec2(r, 3.)).x - .5) * .6 + (vn(vec2(u * 11., r), vec2(11., ROWS)) - .5) * .36) / ROWS; }
+    float side(float j, float n, float r, float v) { float c = mod(j, n); return j + (h2(vec2(c, r + 7.)).x - .5) * .62 + (vn(vec2(v * 48., c + r * 13.), vec2(48., 997.)) - .5) * .22; }
+    vec2 paving(vec2 uv) {
+      uv += (vec2(fbm(uv, vec2(17.)), fbm(uv + .37, vec2(17.))) - .5) * .012;
+      float i = floor(uv.y * ROWS); float lo = course(i, uv.x), hi = course(i + 1., uv.x);
+      if (uv.y < lo) { i -= 1.; hi = lo; lo = course(i, uv.x); } else if (uv.y >= hi) { i += 1.; lo = hi; hi = course(i + 1., uv.x); }
+      float r = mod(i, ROWS), n = 9. + floor(h2(vec2(r, 11.)).y * 7.), x = uv.x * n + h2(vec2(r, 5.)).x;
+      float j = floor(x), a = side(j, n, r, uv.y), b = side(j + 1., n, r, uv.y);
+      if (x < a) { j -= 1.; b = a; a = side(j, n, r, uv.y); } else if (x >= b) { j += 1.; a = b; b = side(j + 1., n, r, uv.y); }
+      vec2 id = vec2(mod(j, n), r), k = h2(id + 3.), k2 = h2(id + 19.);
+      float px = (x - a) / n, qx = (b - x) / n, py = uv.y - lo, qy = hi - uv.y;
+      if (k2.x > .74) { // two small ones
+        float m = (lo + hi) * .5 + (k2.y - .5) * .02 + (vn(uv * vec2(40.), vec2(40.)) - .5) * .012;
+        if (uv.y < m) { qy = m - uv.y; id += 31.; } else { py = uv.y - m; id += 57.; }
+        k = h2(id + 3.);
+      }
+      vec2 half_ = vec2(px + qx, py + qy) * .5 * SIZE, q = vec2(px - qx, py - qy) * .5 * SIZE;
+      float round_ = min(half_.x, half_.y) * mix(.2, .85, k.x * k.x);
+      vec2 d = abs(q) - (half_ - round_);
+      float e = round_ - length(max(d, 0.)) - min(max(d.x, d.y), 0.) - .009 + (fbm(uv, vec2(64.)) - .5) * .035;
+      float grit = fbm(uv, vec2(150.));
+      float tone = clamp(h2(id + 5.).x * .85 + (fbm(uv, vec2(30.)) - .5) * .8 + .08, 0., 1.);
+      if (e <= 0.) return vec2(.04 + .2 * grit, tone * .5);
+      vec2 s = q / max(half_, vec2(.02));
+      float h = .34 + .40 * pow(smoothstep(0., mix(.02, .055, k.y), e), .55) + .07 * (1. - dot(s, s) * .5) + dot(s, h2(id + 9.) - .5) * .16;
+      h += (fbm(uv, vec2(44.)) - .5) * .30 + (grit - .5) * .10;
+      if (k.y > .7) h -= .22 * smoothstep(.006, 0., abs(dot(q, normalize(h2(id + 23.) - .5)) + (fbm(uv, vec2(36.)) - .5) * .07));
+      return vec2(clamp(h, 0., 1.), tone);
+    }
+    void main() {
+      float e = 1.5 / 1024.; vec2 c = paving(vUV);
+      float dx = paving(vUV + vec2(e, 0.)).x - paving(vUV - vec2(e, 0.)).x, dy = paving(vUV + vec2(0., e)).x - paving(vUV - vec2(0., e)).x;
+      o = vec4(clamp(.5 - vec2(dx, dy) * 1.9, 0., 1.), c);
+    }`;
   const PLASTER = bakeOf(
     `float n = fbm(uv, vec2(5.)), m = fbm(uv + .5, vec2(19.));
      vec4 c = cells((uv + (vec2(n, m) - .5) * .12) * 5., vec2(5.), .9);
@@ -1679,7 +1728,7 @@
     tex = { cobble: G.bake(1024, 1024, COBBLE, 'cobble'), plaster: G.bake(512, 512, PLASTER, 'plaster'), wood: G.bake(512, 512, WOOD, 'wood'), stone: G.bake(512, 512, STONE, 'stone') };
     // the stones are seen at a glancing angle: sharpen them along the road
     const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-    if (aniso) for (const k in tex) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tex[k]); gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
+    if (aniso) for (const k in tex) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, tex[k]); gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, k === 'cobble' ? 8 : 4); }
   }
   /* pass: 'shadow', 'mirror' or 'scene'. */
   function draw(pass, frame) {
