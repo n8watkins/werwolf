@@ -12,7 +12,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 | PC, skeleton | `js/beast.js`, `js/wolf.js`, `tests/wolf.test.js`, `tests/bodies_film.js` |
 | PC, attacks | `js/moves.js`, `tests/moves.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
-| Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/figures.js`, their tests |
+| Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js`, `js/figures.js`, their tests |
 | Cloud, screen and sound | `js/view.js`, `js/main.js`, `index.html`, `js/gfx.js`, `js/mood.js`, `js/audio.js` |
 
 PC work lands in `claude/feel`, cloud work in `claude/third-person`.
@@ -79,6 +79,22 @@ Until the attacks builder replaces it, `heavy` still means the old big bite.
 **Events added to `s.fx`:** `stance hop catch kick over charge level howl rush combo shake back slam`.
 
 **Keys.** Click claw, hold click charge, right click bite, Shift sprint, Space jump (hold: charged), Q and a direction hop, E use and carry, C stalk, X stand up or drop down, F howl, R blood rush, T change shape, N day or night.
+
+## The world side: names the cloud builders share
+Player fields that belong to the world's files, so do not reuse them: `p.caught` ('net' or 'trap' while held fast; tear free with any key), `p.hold {id, t}` (somebody carried), `p.lit` 0.45..1, `p.rage {t, boss, part}`.
+**Two marks, not one.** `s.mark` is the id of whoever a blow would hit (set by `moves.js` every third step). `s.ring` `{x, y, z, r, ready, id, kind, hold, need, air}` is the ring in the air for hopping at a bird (set by `animals.js`).
+`s.tip` is `{key, text, act}`, the one thing worth pressing now. `moves.js` sets it every third step; in a rage or in a net the world sets it.
+`WW.can = { stance: 1, howl: 1, rush: 1 }`: the keys page lists those three only once the PC says they work.
+
+**Guards.** kind bill, bow, captain, lantern. `max, open` (s, wide open), `firm`, `wear` 0..100, `block, move` (stab, cut, shot, stone, butt), `wind` of `full`, `spot {k, x, y}, gaze, up, knows, see, d`. Anyone: `held`, `air {vx, vy, vz}`. `s.watch {trouble, alarm}`. `s.bolts[].kind` shot or stone.
+**Bosses.** knight, bear, hunter. `act` and `k` (0..1 through a blow), `open, poise, phase`, `block`; `s.nets[]`, `s.traps[]`. The huntsman's hounds stand in `s.animals` with `own` (boss.js moves them). `o.soon` is how many seconds until harm reaches you.
+**People.** `job`, `act`, `carry`, `talk`, `gaze`, `fear`, `knows` (saw you change). `wild` marks the wood's own people: `wood.js` moves them, `crowd.js` leaves them alone. `s.town, s.litter[], s.stones[], s.strays[]` (dogs and rats). Carts: kind cart or carriage, `hx, hy, ha` the horse, `loose`.
+**Night.** `s.goals[] {text, n, of, done}`, `s.hunt {n, best}`, `s.score.moments`, `s.over {how}` and `s.score.title, lines` for the results. Weather is in `s.night.weather`.
+**Events added to `s.fx`:** door shut gasp spill bump stone clack fetched whoa neigh bark yelp, alarm quiet order shoot throw thud broken perfect grabbed poke giveup help dropkill, thunder midnight stagger phase net trap trip tired, hunt huntend rare hoot snort, goal chain chainlost.
+**Storeys** of a house each stick out a hair more than the one below, so a climber's claws pass on to the upper one instead of hanging at the joint.
+
+## Running it
+`node --test tests/*.test.js` is every rule (about a minute). `node tests/real.js` and `node tests/screen.real.js key|storage|sizes|pad|phone|upright` play the page with real input. `node tests/boss.sim.js rage 24`, `node tests/guards.bots.js` and `node tests/wood.bots.js` measure how hard things are.
 
 ## What the player asked for
 A city region to explore, not one street. On all fours by default, up on the hind legs to fight or by choice. No sliding: paws grip, legs relate to the turn and the speed, stopping looks like a dog sitting back into it. Climb any wall, grab edges, go over roofs. No double jump: hold Space to put stamina into a high leap. Clear attacks with instructions on screen. Fight and eat guards. Buildings of many heights. Carts, crowds, life. Escape over roofs while guards with a bar over their heads search and lose you. A real wood with squirrels, owls and birds to catch in the air, as a small mini game. Change shape whenever you like from the top right. A timer to dawn, a score, a visible hunger; if you do not eat you lose control, run off and fight a random boss, and may die. Always third person, never from above. Scent: not now.

@@ -69,7 +69,7 @@
   function hear(s, o, p, dt) {
     for (const n of s.noises) {
       if (n.by === o.id) continue; const e = hypot(n.x - o.x, n.y - o.y), mine = n.by === 'player'; if (e > n.r * (mine && p.z > 120 ? 0.55 : 1)) continue;
-      if (n.kind === 'shout') { const q = s.guards.find((g) => g.id === n.by); if (!q) continue; const news = tell(o, q); if (!hot(o) && (news || o.mode !== 'search')) { if (!o.last) mark(o, n.x, n.y, 0, 0, 0, s.time); o.aware = max(o.aware, 88); if (o.mode !== 'search' || news) begin(s, o, 1); } continue; }
+      if (n.kind === 'shout') { const q = s.guards.find((g) => g.id === n.by); if (!q) { if (!hot(o)) { mark(o, n.x, n.y, 0, 0, 0, s.time); o.aware = max(o.aware, 88); if (o.mode !== 'search') begin(s, o, 1); } continue; } const news = tell(o, q); if (!hot(o) && (news || o.mode !== 'search')) { if (!o.last) mark(o, n.x, n.y, 0, 0, 0, s.time); o.aware = max(o.aware, 88); if (o.mode !== 'search' || news) begin(s, o, 1); } continue; }
       if (hot(o) || mine && p.form !== 'wolf' && n.kind !== 'howl') continue; if (n.kind === 'step') { o.aware = min(48, max(o.aware, o.aware + 75 * dt)); if (!o.last || o.mode !== 'search') mark(o, n.x, n.y, 0, 0, 0, s.time); continue; }
       const k = LOUD[n.kind] || 45, fresh = !o.last || s.time - o.last.t > 0.5; if (o.aware < k) o.aware = k; if (!fresh) continue; mark(o, n.x, n.y, mine ? p.z : 0, 0, 0, s.time); if (k > 55) begin(s, o, 1); else if (o.mode !== 'search' && o.mode !== 'wary') wary(s, o);
     }

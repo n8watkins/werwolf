@@ -1,131 +1,255 @@
 /* Lays out the whole region from one number: the walled quarter, the river, the farm outside the gate and the wood.
- * It only decides what is where. Drawing is somebody else's job; what is solid is world.parts and nothing else. */
+ * It only decides what is where. Drawing is somebody else's job; what is solid is world.parts and nothing else.
+ * Besides the parts it leaves lists for the drawing: houses, wings (back parts of houses, without a door), trees and dress (flat or thin things nobody can touch). */
 (function (root) {
-  const WW = (root.WW = root.WW || {}), geo = WW.geo, { clamp, lerp, smooth } = WW.m, { sin, cos, abs, hypot, atan2, max, min, PI } = Math;
+  const WW = (root.WW = root.WW || {}), geo = WW.geo, { clamp, lerp, smooth } = WW.m, { sin, cos, abs, hypot, atan2, max, min, sign, round, PI } = Math;
   const WEST = 6200, EAST = 15750, NORTH = 520, QUAY = 10860, WOOD = 5400;
+  const BOARD = 300, SQUARES = 400, NX = 41, NY = 31; // the longest board from roof to roof; squares for looking things up
   WW.LAND = { WEST, EAST, NORTH, QUAY, WOOD };
+  /* What gets built where. floors: how likely one, two, three... storeys are. */
+  const KIND = {
+    rich: { floors: [0, 0.1, 0.42, 0.36, 0.12], sty: ['plaster', 'lime', 'ochre', 'rose', 'red', 'stone'], tile: 0.92, wide: [120, 235], deep: [200, 310], jet: 0.8, shop: 0.6, end: 0.6, chimney: 0.85 },
+    plain: { floors: [0.16, 0.44, 0.32, 0.08], sty: ['plaster', 'plaster', 'ochre', 'sage', 'grey', 'board', 'rose'], tile: 0.4, wide: [115, 235], deep: [170, 270], jet: 0.65, shop: 0.22, end: 0.5, chimney: 0.6 },
+    smith: { floors: [0.2, 0.45, 0.3, 0.05], sty: ['stone', 'grey', 'grey', 'board'], tile: 0.6, wide: [140, 240], deep: [180, 260], jet: 0.3, shop: 0.7, end: 0.4, chimney: 1 },
+    poor: { floors: [0.46, 0.46, 0.08], sty: ['board', 'grey', 'sage', 'plaster'], tile: 0.06, wide: [105, 185], deep: [130, 200], jet: 0.45, shop: 0.06, end: 0.5, chimney: 0.3, lean: 0.022 },
+    tan: { floors: [0.6, 0.4], sty: ['board', 'board', 'grey'], tile: 0.1, wide: [170, 300], deep: [140, 210], jet: 0.1, shop: 0, end: 0.25, chimney: 0.3 },
+    ware: { floors: [0, 0.35, 0.45, 0.2], sty: ['board', 'stone', 'brown', 'stone'], tile: 0.75, wide: [170, 250], deep: [230, 320], jet: 0, shop: 0, end: 1, chimney: 0, hoist: 1 },
+    back: { floors: [0.4, 0.42, 0.18], sty: ['plaster', 'grey', 'board', 'sage', 'ochre'], tile: 0.25, wide: [100, 175], deep: [110, 180], jet: 0.4, shop: 0.04, end: 0.5, chimney: 0.4, lean: 0.016 },
+  };
 
   WW.buildWorld = function (seed) {
     const w = WW.newWorld(seed), rnd = WW.dice(seed * 7 + 11), R = (a, b) => a + (b - a) * rnd(), pick = (l) => l[(rnd() * l.length) | 0];
-    Object.assign(w, { houses: [], stalls: [] });
-    const add = (o) => { const p = geo.part(o); w.parts.push(p); return p; };
+    Object.assign(w, { houses: [], wings: [], stalls: [], blocks: [] });
+    const add = (o) => { const p = geo.part(o); w.parts.push(p); return p; }, dress = (k, o) => w.dress.push(Object.assign({ k }, o)), place = (name, x, y, r) => w.places.push({ name, x, y, r });
 
     // ---- The lie of the land: flat in town, hills, a stream and a pond in the wood
     const streamX = (y) => 3350 + 420 * sin(y / 1300 + 0.6) + 130 * sin(y / 470), POND = { x: 1450, y: 3300, r: 430 }, CLEAR = { x: 1900, y: 7300, r: 620 };
     const flat = (x, y) => min(smooth(130, 520, abs(x - streamX(y))), smooth(POND.r, POND.r + 420, hypot(x - POND.x, y - POND.y)), 0.25 + 0.75 * smooth(CLEAR.r, CLEAR.r + 500, hypot(x - CLEAR.x, y - CLEAR.y)));
-    w.ground = (x, y) => {
-      if (y > QUAY) return -100 * smooth(QUAY, QUAY + 70, y);
-      if (x > 5700) return 0;
-      const h = smooth(5700, 4300, x) * (72 + 62 * sin(x / 640 + 1) * cos(y / 830) + 40 * sin(x / 290 + y / 430)) * smooth(QUAY, QUAY - 700, y) * flat(x, y), d = abs(x - streamX(y)), q = hypot(x - POND.x, y - POND.y);
-      return h - 46 * smooth(95, 40, d) * min(...w.fords.map((f) => smooth(60, 150, abs(y - f)))) - 70 * smooth(POND.r, POND.r - 190, q);
-    };
     w.fords = [2350, 6890, 9400];
+    w.ground = (x, y) => {
+      if (y > QUAY) return -100 * (x > WEST ? smooth(QUAY, QUAY + 22, y) : smooth(QUAY, QUAY + 70, y));
+      if (x > 5700) return 0;
+      const h = smooth(5700, 4300, x) * (72 + 62 * sin(x / 640 + 1) * cos(y / 830) + 40 * sin(x / 290 + y / 430)) * smooth(QUAY, QUAY - 700, y) * flat(x, y), d = abs(x - streamX(y)), q = hypot(x - POND.x, y - POND.y); let ford = 1; for (const f of w.fords) ford = min(ford, smooth(60, 150, abs(y - f)));
+      return h - 46 * smooth(95, 40, d) * ford - 70 * smooth(POND.r, POND.r - 190, q);
+    };
     w.water = (x, y) => (y > QUAY ? -34 : x < 5700 && (abs(x - streamX(y)) < 95 || hypot(x - POND.x, y - POND.y) < POND.r) ? -16 : null);
     Object.assign(w, { streamX, POND, CLEAR });
 
-    // ---- Streets: a bent grid. Row 3 is the high street from the west gate, column 2 runs from the north gate to the bridge
-    const CX = [6900, 8550, 10450, 12250, 13900, 15280], RY = [1180, 2850, 4450, 6000, 7700, 9150, 10560], nodes = [], edges = [], id = (c, r) => r * CX.length + c;
+    // ---- Streets: a loose grid with bends. Row 3 is the high street from the west gate, column 2 runs from the north gate to the bridge
+    const CX = [6900, 8550, 10450, 12250, 13900, 15280], RY = [1180, 2850, 4450, 6000, 7700, 9150, 10560], nodes = [], edges = [], id = (c, r) => r * CX.length + c, node = (x, y) => nodes.push({ x, y }) - 1;
     const NAMES = ['Wall Lane', 'Tanner Row', 'Candle Street', 'Cheap Street', 'Fish Street', 'Rope Walk', 'the Quay'], DOWN = ['Westwall', 'Cow Lane', 'Bridge Street', 'Smith Street', 'Silver Lane', 'Eastwall'];
-    RY.forEach((y, r) => CX.forEach((x, c) => nodes.push({ x: x + (c === 2 || c === 0 || c === 5 ? R(-40, 40) : R(-170, 170)), y: y + (r === 3 || r === 6 ? R(-25, 25) : R(-150, 150)) })));
+    RY.forEach((y, r) => CX.forEach((x, c) => node(x + (c === 2 || c === 0 || c === 5 ? R(-40, 40) : R(-170, 170)), y + (r === 3 || r === 6 ? R(-25, 25) : R(-150, 150)))));
+    const gate = node(WEST, nodes[id(0, 3)].y), north = node(nodes[id(2, 0)].x, NORTH), farm = node(5650, 6080), wood = node(4300, 6500), clearing = node(CLEAR.x + 200, CLEAR.y - 120), south = node(nodes[id(2, 6)].x, 11850), SPECIAL = ['2,3', '1,2', '4,0', '3,5'], midH = {}, midV = {};
+    /* A street of two straight pieces that meet at a bend. */
+    const bent = (a, b, wide, name, k) => { const A = nodes[a], B = nodes[b], L = hypot(B.x - A.x, B.y - A.y), o = k * (rnd() < 0.5 ? -1 : 1), t = R(0.42, 0.58), m = node(lerp(A.x, B.x, t) - ((B.y - A.y) / L) * o, lerp(A.y, B.y, t) + ((B.x - A.x) / L) * o); edges.push({ a, b: m, w: wide, name }, { a: m, b, w: wide, name }); return m; };
     for (let r = 0; r < RY.length; r++) for (let c = 0; c < CX.length; c++) {
-      if (c < CX.length - 1) edges.push({ a: id(c, r), b: id(c + 1, r), w: r === 3 ? 250 : r === 6 ? 210 : R(115, 170), name: NAMES[r] });
-      if (r < RY.length - 1) edges.push({ a: id(c, r), b: id(c, r + 1), w: c === 2 ? 220 : R(110, 160), name: DOWN[c] });
+      const calm = (l) => l.some((q) => SPECIAL.includes(q));
+      if (c < CX.length - 1) midH[c + ',' + r] = bent(id(c, r), id(c + 1, r), r === 3 ? 250 : r === 6 ? 210 : R(112, 172), NAMES[r], r === 3 ? R(20, 50) : r === 6 ? 14 : calm([c + ',' + r, c + ',' + (r - 1)]) ? 40 : R(80, 190));
+      if (r < RY.length - 1) midV[c + ',' + r] = bent(id(c, r), id(c, r + 1), c === 2 ? 220 : R(108, 164), DOWN[c], c === 0 || c === 5 ? 35 : c === 2 ? R(25, 60) : calm([c + ',' + r, c - 1 + ',' + r]) ? 40 : R(80, 190));
     }
-    const gate = nodes.push({ x: WEST, y: nodes[id(0, 3)].y }) - 1, north = nodes.push({ x: nodes[id(2, 0)].x, y: NORTH }) - 1, farm = nodes.push({ x: 5650, y: 6080 }) - 1, wood = nodes.push({ x: 4300, y: 6500 }) - 1, clearing = nodes.push({ x: CLEAR.x + 200, y: CLEAR.y - 120 }) - 1, south = nodes.push({ x: nodes[id(2, 6)].x, y: 11850 }) - 1;
     edges.push({ a: gate, b: id(0, 3), w: 250, name: 'Cheap Street' }, { a: north, b: id(2, 0), w: 220, name: 'Bridge Street' }, { a: farm, b: gate, w: 200, name: 'the west road' }, { a: wood, b: farm, w: 130, name: 'the wood road' }, { a: clearing, b: wood, w: 90, name: 'the wood path' }, { a: id(2, 6), b: south, w: 150, name: 'the bridge' });
     w.streets = { nodes, edges };
 
     // ---- What may go where
-    const seg = (x, y, e) => { const a = nodes[e.a], b = nodes[e.b], dx = b.x - a.x, dy = b.y - a.y, k = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy), 0, 1); return hypot(x - a.x - dx * k, y - a.y - dy * k) - e.w / 2; };
-    const offStreet = (x, y) => { let d = 1e9; for (const e of edges) d = min(d, seg(x, y, e)); return d; };
-    const corners = (p) => [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]].map(([u, v]) => geo.at(p, u * p.hw, v * p.hd));
-    const taken = [], keep = []; // solid footprints, and open places nothing may be built on
-    const apart = (p, q, gap) => { const dx = q.x - p.x, dy = q.y - p.y; if (hypot(dx, dy) > p.r + q.r + gap) return true; for (const [c, s] of [[p.c, p.s], [-p.s, p.c], [q.c, q.s], [-q.s, q.c]]) { const e = (o) => o.hw * abs(o.c * c + o.s * s) + o.hd * abs(-o.s * c + o.c * s); if (abs(dx * c + dy * s) > e(p) + e(q) + gap) return true; } return false; };
-    const fits = (p, gap, road) => { const c = corners(p); return c.every(([x, y]) => x > WEST + 70 && x < EAST - 70 && y > NORTH + 70 && y < QUAY - 30 && offStreet(x, y) > road) && taken.every((q) => apart(p, q, gap)) && keep.every((q) => apart(p, q, 0)); };
-    const block = (c, r) => { const q = [id(c, r), id(c + 1, r), id(c + 1, r + 1), id(c, r + 1)].map((i) => nodes[i]), x0 = max(q[0].x, q[3].x) + 130, x1 = min(q[1].x, q[2].x) - 130, y0 = max(q[0].y, q[1].y) + 130, y1 = min(q[2].y, q[3].y) - 130; return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: (x1 - x0) / 2, hd: (y1 - y0) / 2, x0, x1, y0, y1 }; };
-    const reserve = (b, m) => keep.push(geo.part({ x: b.x, y: b.y, hw: b.hw + (m || 0), hd: b.hd + (m || 0) }));
+    const cells = () => Array.from({ length: NX * NY }, () => []), ci = (v, n) => clamp((v / SQUARES) | 0, 0, n - 1), roads = cells(), taken = cells();
+    const lay = (g, o, x0, y0, x1, y1) => { for (let j = ci(y0, NY); j <= ci(y1, NY); j++) for (let i = ci(x0, NX); i <= ci(x1, NX); i++) g[j * NX + i].push(o); };
+    const road = (e) => { const a = nodes[e.a], b = nodes[e.b], m = e.w / 2 + 130, dx = b.x - a.x, dy = b.y - a.y; lay(roads, { e, x: a.x, y: a.y, dx, dy, q: dx * dx + dy * dy, h: e.w / 2 }, min(a.x, b.x) - m, min(a.y, b.y) - m, max(a.x, b.x) + m, max(a.y, b.y) + m); };
+    edges.forEach(road);
+    /* How far a place is from the edge of the nearest street. Only true for streets close by. */
+    const offStreet = (x, y, skip) => { let d = 1e9; const l = roads[ci(y, NY) * NX + ci(x, NX)]; for (let i = 0; i < l.length; i++) { const r = l[i]; if (r.e === skip) continue; const px = x - r.x, py = y - r.y, k = clamp((px * r.dx + py * r.dy) / r.q, 0, 1), u = px - r.dx * k, w2 = py - r.dy * k, v = Math.sqrt(u * u + w2 * w2) - r.h; if (v < d) d = v; } return d; };
+    const RIM = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0], [0.5, -1], [-0.5, -1], [0.5, 1], [-0.5, 1]];
+    const box = (x, y, hw, hd, a) => ({ x, y, hw, hd, a, c: cos(a), s: sin(a), r: hypot(hw, hd) }); // a footprint to try
+    const reach = (o, c, s) => o.hw * abs(o.c * c + o.s * s) + o.hd * abs(o.c * s - o.s * c);
+    const apart = (p, q, gap) => { const dx = q.x - p.x, dy = q.y - p.y, far = p.r + q.r + gap; if (dx * dx + dy * dy > far * far) return true; return abs(dx * p.c + dy * p.s) > p.hw + reach(q, p.c, p.s) + gap || abs(dy * p.c - dx * p.s) > p.hd + reach(q, -p.s, p.c) + gap || abs(dx * q.c + dy * q.s) > q.hw + reach(p, q.c, q.s) + gap || abs(dy * q.c - dx * q.s) > q.hd + reach(p, -q.s, q.c) + gap; };
+    const take = (p, open) => { const q = { x: p.x, y: p.y, hw: p.hw, hd: p.hd, c: p.c, s: p.s, r: p.r, open: !!open }; lay(taken, q, p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r); return p; };
+    const bare = (p, gap) => { for (let j = ci(p.y - p.r - gap, NY); j <= ci(p.y + p.r + gap, NY); j++) for (let i = ci(p.x - p.r - gap, NX); i <= ci(p.x + p.r + gap, NX); i++) for (const q of taken[j * NX + i]) if (!apart(p, q, q.open ? 0 : gap)) return false; return true; };
+    const onLand = (p, gap, off, skip) => { for (let i = 0; i < RIM.length; i++) { const u = RIM[i][0], v = RIM[i][1], x = p.x + u * p.hw * p.c - v * p.hd * p.s, y = p.y + u * p.hw * p.s + v * p.hd * p.c; if (x < WEST + 62 || x > EAST - 62 || y < NORTH + 62 || y > QUAY - 90 || offStreet(x, y, skip) <= off) return false; } return true; };
+    const fits = (p, gap, off, skip) => bare(p, gap) && onLand(p, gap, off, skip), reserve = (x, y, hw, hd, a) => take(geo.part({ x, y, hw, hd, a: a || 0 }), true);
+    const block = (c, r) => { const q = [id(c, r), id(c + 1, r), id(c + 1, r + 1), id(c, r + 1)].map((i) => nodes[i]), t = nodes[midH[c + ',' + r]], b = nodes[midH[c + ',' + (r + 1)]], l = nodes[midV[c + ',' + r]], e = nodes[midV[c + 1 + ',' + r]], x0 = max(q[0].x, q[3].x, l.x) + 130, x1 = min(q[1].x, q[2].x, e.x) - 130, y0 = max(q[0].y, q[1].y, t.y) + 130, y1 = min(q[2].y, q[3].y, b.y) - 130; return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: (x1 - x0) / 2, hd: (y1 - y0) / 2, x0, x1, y0, y1 }; };
 
     // ---- The wall, its towers and gates
     const wallRun = (x0, y0, x1, y1, inX, inY) => {
-      const L = hypot(x1 - x0, y1 - y0), a = atan2(y1 - y0, x1 - x0), n = Math.round(L / 420), ox = -inX, oy = -inY;
-      for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k), y = lerp(y0, y1, k); add({ kind: 'wall', x, y, hw: L / n / 2, hd: 38, a, top: 230, climb: true }); add({ kind: 'parapet', x: x + ox * 31, y: y + oy * 31, hw: L / n / 2, hd: 7, a, base: 230, top: 266 }); }
-      for (let i = 0; i <= n; i += 4) add({ kind: 'tower', x: lerp(x0, x1, i / n), y: lerp(y0, y1, i / n), hw: 96, round: true, top: 330, climb: true });
+      const L = hypot(x1 - x0, y1 - y0), a = atan2(y1 - y0, x1 - x0), n = round(L / 420), ox = -inX, oy = -inY;
+      for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k), y = lerp(y0, y1, k); add({ kind: 'wall', x, y, hw: L / n / 2, hd: 38, a, top: 230, climb: true }); add({ kind: 'parapet', x: x + ox * 32, y: y + oy * 32, hw: L / n / 2, hd: 7, a, base: 0, top: 266, climb: true }); }
+      for (let i = 0; i <= n; i += 4) { const x = lerp(x0, x1, i / n), y = lerp(y0, y1, i / n); add({ kind: 'tower', x, y, hw: 96, round: true, top: 330, climb: true }); reserve(x, y, 104, 104); if (i % 8 === 0) add({ kind: 'cap', x, y, hw: 58, hd: 58, base: 330, top: 380, roof: 'hip', rise: 90, climb: true }); }
     };
     const G = nodes[gate], N = nodes[north];
     wallRun(WEST, NORTH, WEST, G.y - 260, 1, 0); wallRun(WEST, G.y + 260, WEST, QUAY - 20, 1, 0); wallRun(WEST, NORTH, N.x - 260, NORTH, 0, 1); wallRun(N.x + 260, NORTH, EAST, NORTH, 0, 1); wallRun(EAST, NORTH, EAST, QUAY - 20, -1, 0);
-    for (const [x, y, a] of [[G.x, G.y, PI / 2], [N.x, N.y, 0]]) { for (const k of [-1, 1]) add({ kind: 'gatetower', x: x + cos(a) * 190 * k, y: y + sin(a) * 190 * k, hw: 82, hd: 100, a, top: 400, climb: true }); add({ kind: 'lintel', x, y, hw: 110, hd: 70, a, base: 170, top: 300, climb: true }); }
-    for (const [x, y, a] of [[WEST + 60, G.y - 700, 0], [WEST + 60, G.y + 900, 0], [N.x - 900, NORTH + 60, PI / 2], [EAST - 60, 5000, PI]]) add({ kind: 'stair', x, y, hw: 24, hd: 230, a, top: 0, roof: 'lean', rise: 230 });
+    for (const [x, y, a] of [[G.x, G.y, PI / 2], [N.x, N.y, 0]]) { for (const k of [-1, 1]) add({ kind: 'gatetower', x: x + cos(a) * 190 * k, y: y + sin(a) * 190 * k, hw: 82, hd: 100, a, top: 420, climb: true }); reserve(x, y, a ? 118 : 290, a ? 290 : 118); add({ kind: 'lintel', x, y, hw: 110, hd: 70, a, base: 170, top: 300, climb: true }); }
+    for (const [x, y, a] of [[WEST + 60, G.y - 700, 0], [WEST + 60, G.y + 900, 0], [N.x - 900, NORTH + 60, PI / 2], [EAST - 60, 5000, PI]]) { add({ kind: 'stair', x, y, hw: 24, hd: 230, a, top: 0, roof: 'lean', rise: 230 }); reserve(x, y, 40, 262, a); }
+
+    /* Boards that zigzag up a wall: two lanes, a landing at every turn. (x, y) is on the wall, out points away from it. */
+    const scaffold = (x, y, ox, oy, L, n, step) => {
+      const ax = -oy, ay = ox, at = (t, d) => ({ x: x + ax * t + ox * d, y: y + ay * t + oy * d }), a = atan2(ay, ax);
+      for (let i = 0; i < n; i++) { const dir = i % 2 ? -1 : 1, d = i % 2 ? 72 : 25, q = at(0, d), z = i * step; add({ kind: 'ramp', x: q.x, y: q.y, hw: 21, hd: L / 2, a: atan2(-ax * dir, ay * dir), base: z - 6, top: z, roof: 'lean', rise: step, thin: true }); const e = at(dir * (L / 2 + 24), 48); add({ kind: 'deck', x: e.x, y: e.y, hw: 24, hd: 46, a, base: z + step - 6, top: z + step, thin: true, climb: true }); }
+      const p = at(0, 48), foot = geo.part({ x: p.x, y: p.y, hw: L / 2 + 50, hd: 52, a }); take(foot); dress('poles', { x: p.x, y: p.y, a, hw: L / 2 + 46, hd: 48, h: n * step + 50, step }); return foot;
+    };
+    const hay = (x, y, a, hw, hd, h, o) => { const p = add(Object.assign({ kind: 'hay', x, y, a, hw, hd, top: h, soft: true, low: true }, o)); w.hides.push({ x, y, r: max(hw, hd) + 14, kind: 'hay', part: w.parts.length - 1 }); return p; };
 
     // ---- Special places
     const sq = block(2, 3), ch = block(1, 2), kp = block(4, 0), bp = block(3, 5), gh = block(3, 3);
-    reserve(sq, 80); w.spots.market = { x: sq.x, y: sq.y }; w.places.push({ name: 'in the market', x: sq.x, y: sq.y, r: 820 });
-    add({ kind: 'cross', x: sq.x, y: sq.y, hw: 60, round: true, top: 26 }); add({ kind: 'crosspost', x: sq.x, y: sq.y, hw: 13, round: true, top: 190, climb: true }); add({ kind: 'well', x: sq.x0 + 260, y: sq.y1 - 220, hw: 34, round: true, top: 34, low: true });
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = lerp(sq.x0 + 120, sq.x1 - 120, c / 5) + R(-14, 14), y = lerp(sq.y0 + 110, sq.y1 - 110, r / 3) + R(-14, 14); if (hypot(x - sq.x, y - sq.y) < 200 || rnd() < 0.12) continue; const p = add({ kind: 'stall', x, y, hw: 46, hd: 28, a: R(-0.08, 0.08), top: 36, low: true, n: w.stalls.length }); add({ kind: 'awning', x, y, hw: 50, hd: 34, a: p.a, base: 84, top: 92, low: true, thin: true, n: w.stalls.length }); w.stalls.push({ x, y, a: p.a, n: w.stalls.length }); }
+    reserve(sq.x, sq.y, sq.hw + 80, sq.hd + 80); w.spots.market = { x: sq.x, y: sq.y }; place('in the market', sq.x, sq.y, 820); dress('paving', { x: sq.x, y: sq.y, hw: sq.hw + 60, hd: sq.hd + 60, a: 0 });
+    add({ kind: 'cross', x: sq.x, y: sq.y - 116, hw: 60, round: true, top: 13 }); add({ kind: 'cross', x: sq.x, y: sq.y - 116, hw: 40, round: true, top: 26 }); add({ kind: 'crosspost', x: sq.x, y: sq.y - 116, hw: 13, round: true, top: 190, climb: true }); add({ kind: 'well', x: sq.x0 + 230, y: sq.y1 - 190, hw: 34, round: true, top: 34, low: true });
+    // The weigh house stands on posts: you can walk under it, and its roof is the way from the stalls to the rooftops
+    const mh = { x: sq.x + 330, y: sq.y + sq.hd - 210, hw: 190, hd: 92 }; for (let i = 0; i < 4; i++) for (const k of [-1, 1]) add({ kind: 'post', x: mh.x + lerp(-172, 172, i / 3), y: mh.y + k * 76, hw: 9, round: true, top: 106, climb: true });
+    add({ kind: 'weighhouse', ...mh, base: 104, top: 205, roof: 'gable', rise: 96, climb: true }); add({ kind: 'turretlet', x: mh.x, y: mh.y, hw: 24, hd: 24, base: 280, top: 350, roof: 'hip', rise: 50, climb: true });
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = lerp(sq.x0 + 120, sq.x1 - 120, c / 5) + R(-14, 14), y = lerp(sq.y0 + 110, sq.y1 - 110, r / 3) + R(-14, 14); if (hypot(x - sq.x, y - sq.y) < 200 || (abs(x - mh.x) < mh.hw + 90 && abs(y - mh.y) < mh.hd + 80) || rnd() < 0.08) continue; const n = w.stalls.length, p = add({ kind: 'stall', x, y, hw: 46, hd: 28, a: R(-0.08, 0.08), top: 36, low: true, n }); add({ kind: 'awning', x, y, hw: 50, hd: 34, a: p.a, base: 84, top: 92, low: true, thin: true, soft: true, n }); w.stalls.push({ x, y, a: p.a, n }); }
 
-    reserve(ch, 20); w.spots.church = { x: ch.x, y: ch.y + 330 }; w.places.push({ name: 'by the church', x: ch.x, y: ch.y, r: 800 });
-    { const x = ch.x + 60, y = ch.y; add({ kind: 'nave', x, y, hw: 400, hd: 130, top: 270, roof: 'gable', rise: 170, climb: true }); for (const k of [-1, 1]) add({ kind: 'aisle', x, y: y + k * 178, hw: 380, hd: 50, a: k > 0 ? PI : 0, top: 130, roof: 'lean', rise: 70, climb: true }); add({ kind: 'belltower', x: x - 500, y, hw: 112, hd: 112, top: 700, climb: true }); add({ kind: 'transept', x: x + 150, y, hw: 90, hd: 280, top: 230, climb: true, roof: 'flat' });
-      for (let i = 0; i < 6; i++) add({ kind: 'buttress', x: x - 330 + i * 130, y: y + 240, hw: 12, hd: 16, top: 110 + (i % 2) * 30, climb: true }); for (let i = 0; i < 34; i++) { const gx = R(ch.x0 + 60, ch.x1 - 60), gy = pick([-1, 1]) * R(330, ch.hd - 40) + ch.y; add({ kind: 'grave', x: gx, y: gy, hw: 12, hd: 4, a: PI / 2 + R(-0.15, 0.15), top: 30, low: true }); } }
+    reserve(ch.x, ch.y, ch.hw + 20, ch.hd + 20); w.spots.church = { x: ch.x, y: ch.y + 350 }; place('by the church', ch.x, ch.y, 800);
+    { const x = ch.x + 60, y = ch.y; add({ kind: 'nave', x, y, hw: 400, hd: 130, top: 290, roof: 'gable', rise: 170, climb: true }); for (const k of [-1, 1]) add({ kind: 'aisle', x, y: y + k * 178, hw: 380, hd: 50, a: k > 0 ? PI : 0, top: 130, roof: 'lean', rise: 70, climb: true }); add({ kind: 'transept', x: x + 170, y, hw: 290, hd: 92, a: PI / 2, top: 270, climb: true, roof: 'gable', rise: 130 });
+      const T = x - 500; add({ kind: 'belltower', x: T, y, hw: 112, hd: 112, top: 700, climb: true }); add({ kind: 'spire', x: T, y, hw: 74, hd: 74, base: 700, top: 716, roof: 'hip', rise: 400, climb: true }); for (const a of [-1, 1]) for (const b of [-1, 1]) add({ kind: 'pinnacle', x: T + a * 100, y: y + b * 100, hw: 12, hd: 12, base: 700, top: 760, climb: true });
+      add({ kind: 'porch', x: x - 210, y: y + 262, hw: 46, hd: 34, a: PI / 2, top: 96, roof: 'gable', rise: 44, climb: true }); for (let i = 0; i < 6; i++) for (const k of [-1, 1]) if (i !== 1 && i !== 4) add({ kind: 'buttress', x: x - 330 + i * 130, y: y + k * 240, hw: 12, hd: 16, top: 122, climb: true });
+      scaffold(T - 112, y - 10, -1, 0, 170, 4, 112);
+      for (let i = 0; i < 46; i++) { const gx = R(ch.x0 + 60, ch.x1 - 60), gy = pick([-1, 1]) * R(330, ch.hd - 40) + ch.y; if (abs(gx - ch.x) < 60 && gy > ch.y) continue; add({ kind: 'grave', x: gx, y: gy, hw: 12, hd: 4, a: PI / 2 + R(-0.15, 0.15), top: R(22, 34), low: true }); }
+      for (const [dx, dy] of [[-0.86, -0.78], [0.86, -0.8], [0.88, 0.8], [-0.3, -0.86], [0.35, 0.86]]) { const tx = ch.x + dx * ch.hw, ty = ch.y + dy * ch.hd, h = R(130, 190); add({ kind: 'tree', x: tx, y: ty, hw: 12, round: true, top: h, climb: true }); w.trees.push({ x: tx, y: ty, r: 12, h, crown: R(70, 100), kind: 'yew', z: 0 }); }
+      dress('paving', { x: ch.x - 150, y: ch.y + 335, hw: 26, hd: max(20, ch.hd - 330), a: 0 }); dress('green', { x: ch.x, y: ch.y, hw: ch.hw + 40, hd: ch.hd + 40, a: 0 }); }
 
-    reserve(kp, 20); w.spots.keep = { x: kp.x, y: kp.y + 330 }; w.places.push({ name: 'at the keep', x: kp.x, y: kp.y, r: 760 });
-    add({ kind: 'keep', x: kp.x, y: kp.y - 170, hw: 260, hd: 220, top: 620, climb: true }); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add({ kind: 'turret', x: kp.x + a * 250, y: kp.y - 170 + b * 210, hw: 48, hd: 48, top: 720, climb: true });
-    for (const k of [-1, 1]) add({ kind: 'yardwall', x: kp.x + k * (kp.hw / 2 + 70), y: kp.y1 - 20, hw: kp.hw / 2 - 70, hd: 14, top: 120, climb: true });
+    reserve(kp.x, kp.y, kp.hw + 20, kp.hd + 20); w.spots.keep = { x: kp.x, y: kp.y + 330 }; place('at the keep', kp.x, kp.y, 760); dress('paving', { x: kp.x, y: kp.y + 210, hw: kp.hw - 60, hd: kp.hd - 240, a: 0 });
+    { const x = kp.x, y = kp.y - 170; add({ kind: 'keep', x, y, hw: 260, hd: 220, top: 620, climb: true }); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { add({ kind: 'turret', x: x + a * 250, y: y + b * 210, hw: 48, hd: 48, top: 730, climb: true }); } add({ kind: 'turretlet', x: x - 250, y: y - 210, hw: 30, hd: 30, base: 730, top: 770, roof: 'hip', rise: 110, climb: true }); dress('flag', { x: x + 250, y: y - 210, z: 730, h: 190, c: 0 });
+      add({ kind: 'forehouse', x: x + 330, y: y + 40, hw: 70, hd: 130, top: 210, climb: true }); add({ kind: 'stair', x: x + 330, y: y + 330, hw: 34, hd: 158, a: PI, top: 0, roof: 'lean', rise: 210 });
+      const ye = kp.y1 - 20; for (const k of [-1, 1]) { add({ kind: 'yardwall', x: x + k * (kp.hw / 2 + 70), y: ye, hw: kp.hw / 2 - 70, hd: 14, top: 120, climb: true }); add({ kind: 'yardwall', x: x + k * kp.hw, y: kp.y, hw: kp.hd - 20, hd: 14, a: PI / 2, top: 120, climb: true }); add({ kind: 'gatetower', x: x + k * 118, y: ye, hw: 44, hd: 44, top: 230, climb: true }); add({ kind: 'turret', x: x + k * kp.hw, y: ye, hw: 40, hd: 40, top: 200, climb: true }); add({ kind: 'turret', x: x + k * kp.hw, y: kp.y0 + 20, hw: 40, hd: 40, top: 200, climb: true }); }
+      add({ kind: 'lintel', x, y: ye, hw: 74, hd: 26, base: 150, top: 214, climb: true }); add({ kind: 'yardwall', x, y: kp.y0 + 20, hw: kp.hw - 40, hd: 14, top: 120, climb: true });
+      add({ kind: 'shed', x: x - kp.hw + 72, y: kp.y + 180, hw: 150, hd: 50, a: PI / 2, top: 74, roof: 'lean', rise: 40, climb: true }); hay(x - kp.hw + 190, kp.y + 250, 0.2, 52, 40, 52); add({ kind: 'well', x: x + 190, y: kp.y1 - 150, hw: 30, round: true, top: 34, low: true }); }
 
-    reserve(bp, 0); w.spots.pit = { x: bp.x, y: bp.y }; w.places.push({ name: 'at the bear pit', x: bp.x, y: bp.y, r: 620 });
-    for (let i = 0; i < 18; i++) { const a = (i / 18) * 2 * PI; if (i === 0 || i === 9) continue; add({ kind: 'pitwall', x: bp.x + cos(a) * 370, y: bp.y + sin(a) * 370, hw: 66, hd: 12, a: a + PI / 2, top: 70, climb: true }); if (i % 2) add({ kind: 'bench', x: bp.x + cos(a) * 415, y: bp.y + sin(a) * 415, hw: 60, hd: 22, a: a + PI / 2, top: 36, low: true }); }
+    reserve(bp.x, bp.y, bp.hw, bp.hd); w.spots.pit = { x: bp.x, y: bp.y }; place('at the bear pit', bp.x, bp.y, 620); dress('sand', { x: bp.x, y: bp.y, r: 372 });
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * 2 * PI; if (i === 0 || i === 9) { for (const k of [-1, 1]) add({ kind: 'post', x: bp.x + cos(a) * 400, y: bp.y + sin(a) * 400 + k * 78, hw: 9, round: true, top: 210, climb: true }); add({ kind: 'beam', x: bp.x + cos(a) * 400, y: bp.y, hw: 92, hd: 9, a: PI / 2, base: 192, top: 206, low: true, thin: true, climb: true }); continue; } add({ kind: 'pitwall', x: bp.x + cos(a) * 370, y: bp.y + sin(a) * 370, hw: 66, hd: 12, a: a + PI / 2, top: 70, climb: true }); if (i % 2) { add({ kind: 'bench', x: bp.x + cos(a) * 415, y: bp.y + sin(a) * 415, hw: 60, hd: 22, a: a + PI / 2, top: 36, low: true }); add({ kind: 'bench', x: bp.x + cos(a) * 462, y: bp.y + sin(a) * 462, hw: 72, hd: 22, a: a + PI / 2, top: 66, climb: true }); } else if (i % 4 === 2) dress('flag', { x: bp.x + cos(a) * 470, y: bp.y + sin(a) * 470, z: 0, h: 260, c: i % 6 }); }
+    for (const [u, v] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) { const x = bp.x + u * (bp.hw - 110), y = bp.y + v * (bp.hd - 90); if (u * v > 0) add({ kind: 'shed', x, y, hw: 90, hd: 55, a: v > 0 ? 0 : PI, top: 78, roof: 'lean', rise: 36, climb: true }); else hay(x, y, 0.4, 56, 46, 58); }
 
-    const hall = add({ kind: 'hall', x: gh.x0 + 190, y: gh.y, hw: 300, hd: 150, a: PI / 2, top: 330, roof: 'gable', rise: 210, climb: true }); taken.push(hall); w.spots.hall = { x: hall.x - 330, y: hall.y };
+    const hall = take(add({ kind: 'hall', x: gh.x0 + 210, y: gh.y, hw: 300, hd: 150, a: PI / 2, top: 330, roof: 'gable', rise: 210, climb: true })); w.spots.hall = { x: hall.x - 330, y: hall.y }; place('by the guildhall', hall.x, hall.y, 420); add({ kind: 'turretlet', x: hall.x, y: hall.y, hw: 34, hd: 34, base: 490, top: 620, roof: 'hip', rise: 130, climb: true });
+    scaffold(hall.x + 150, hall.y + 40, 1, 0, 200, 3, 110);
 
-    // ---- Houses along both sides of every street
-    const STY = ['plaster', 'plaster', 'ochre', 'rose', 'grey', 'board', 'stone'];
-    const sides = []; for (const e of edges.slice(0, edges.length - 5)) for (const k of [-1, 1]) sides.push([e, k]);
-    sides.sort((p, q) => q[0].w - p[0].w);
-    for (const [e, side] of sides) {
-      const A = nodes[e.a], B = nodes[e.b], L = hypot(B.x - A.x, B.y - A.y), a = atan2(B.y - A.y, B.x - A.x), nx = -sin(a) * side, ny = cos(a) * side, rich = e.w > 200 ? 1 : 0; let t = 60, last = 2;
-      while (t < L - 90) {
-        const wide = R(150, rich ? 330 : 280), deep = R(190, 330), back = e.w / 2 + R(4, 16), k = t + wide / 2, x = A.x + cos(a) * k + nx * (back + deep / 2), y = A.y + sin(a) * k + ny * (back + deep / 2);
-        const end = rnd() < 0.55, foot = geo.part({ x, y, hw: end ? deep / 2 : wide / 2, hd: end ? wide / 2 : deep / 2, a: end ? atan2(-ny, -nx) : side > 0 ? a + PI : a });
-        if (!fits(foot, 3, 3)) { t += 28; continue; }
-        const roll = rnd(), floors = clamp(roll < 0.16 ? 1 : roll < 0.58 ? 2 : roll < 0.9 ? 3 : 4, 1, rich ? 4 : 4), sty = floors === 1 ? pick(['plaster', 'board', 'grey']) : pick(STY), tower = sty === 'stone' && floors > 2 && rnd() < 0.5, jet = floors > 1 && sty !== 'stone' && rnd() < 0.7 ? R(9, 15) : 0;
-        const eave = R(94, 106) + (floors - 1) * R(82, 96), rise = tower ? 0 : foot.hd * R(0.8, 1.15), h = w.houses.length, roof = tower ? 'flat' : 'gable', common = { kind: 'house', h, a: foot.a, x, y, climb: true };
-        if (jet) { add({ ...common, hw: foot.hw - jet, hd: foot.hd - (end ? 0 : jet), base: 0, top: 92, level: 0 }); add({ ...common, hw: foot.hw, hd: foot.hd, base: 92, top: eave, roof, rise, level: 1 }); }
-        else add({ ...common, hw: foot.hw, hd: foot.hd, top: eave, roof, rise, level: 0 });
-        const front = [x - nx * deep / 2, y - ny * deep / 2]; w.houses.push({ h, x, y, a: foot.a, hw: foot.hw, hd: foot.hd, end, floors, eave, rise, roof, jet, sty, tile: rnd() < 0.35 + rich * 0.2, door: [front[0] - nx * 16, front[1] - ny * 16], out: [-nx, -ny], lit: rnd(), seed: (rnd() * 1e6) | 0 });
-        if (!tower && rnd() < 0.6) { const [cx, cy] = geo.at(foot, foot.hw * R(-0.6, 0.6), foot.hd * 0.35); add({ kind: 'chimney', x: cx, y: cy, hw: 13, hd: 13, a: foot.a, base: eave, top: eave + rise + R(16, 40), climb: true }); }
-        taken.push(foot); t += wide + (rnd() < 0.14 ? R(54, 90) : rnd() < 0.3 ? R(8, 26) : 2); last = floors;
+    // ---- Alleys through the blocks, small courts where they meet, and houses with a way under them
+    const ALLEY = ['Cat Alley', 'Needle Lane', 'Goose Passage', 'Pudding Yard', 'Lantern Alley', 'Ship Alley', 'Bell Yard', 'Turnagain Lane', 'Crooked Row', 'Dark Entry', 'Hook Alley', 'Plum Court'], arches = [], courts = []; let inns = 0;
+    const sides = []; for (const e of edges.slice(0, edges.length - 4)) for (const k of [-1, 1]) sides.push([e, k]); const main = sides.length;
+    for (let r = 0; r < RY.length - 1; r++) for (let c = 0; c < CX.length - 1; c++) {
+      const b = block(c, r); if (SPECIAL.includes(c + ',' + r)) continue; const hallBlock = c === 3 && r === 3, inn = !hallBlock && inns < 4 && ((c === 0 && r === 3) || (c === 2 && r === 1) || (c === 3 && r === 4) || (c === 1 && r === 5)), M = { t: midH[c + ',' + r], b: midH[c + ',' + (r + 1)], l: midV[c + ',' + r], r: midV[c + 1 + ',' + r] };
+      const k = rnd(), arms = inn || hallBlock ? ['t', 'b'] : k < 0.26 ? ['t', 'b'] : k < 0.48 ? ['l', 'r'] : k < 0.62 ? ['t', 'b', 'l'] : k < 0.76 ? ['t', 'b', 'r'] : k < 0.86 ? ['l', 'r', 't'] : ['l', 'r', 't', 'b'], name = ALLEY[(r * 5 + c) % ALLEY.length], width = R(60, 84);
+      const C = node(inn ? (nodes[M.t].x + nodes[M.b].x) / 2 : b.x + (hallBlock ? 190 : R(-1, 1) * b.hw * 0.2), b.y + R(-1, 1) * b.hd * 0.2), P = nodes[C]; let kind = inn ? 'inn' : arms.length > 2 || rnd() < 0.35 ? pick(['well', 'tree', 'cross', 'garden', 'well', 'tree']) : null; if (hallBlock) kind = null;
+      if (kind) { const hw = inn ? 178 : R(110, 160), hd = inn ? 210 : R(105, 150), z = reserve(P.x, P.y, hw, hd); courts.push({ x: P.x, y: P.y, hw: z.hw, hd: z.hd, kind, name, c, r }); if (inn) inns++; }
+      for (const q of arms) {
+        const m = nodes[M[q]], n = q === 't' || q === 'b' ? [0, q === 't' ? 1 : -1] : [q === 'l' ? 1 : -1, 0], through = inn ? q === 't' : rnd() < 0.36, o = edges.find((e) => e.a === M[q]) || edges.find((e) => e.b === M[q]); let to = M[q];
+        if (through) { const deep = R(150, 200), d = o.w / 2 + deep + 60; to = node(m.x + n[0] * d, m.y + n[1] * d); const e = { a: M[q], b: to, w: width, name }; edges.push(e); road(e); arches.push({ m, n, deep, w: width, e, street: o }); }
+        const e = { a: to, b: C, w: width, name }; edges.push(e); road(e); for (const s of [-1, 1]) sides.push([e, s, C]);
+      }
+      w.blocks.push({ c, r, x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 });
+    }
+
+    // ---- Houses
+    const storeys = (k) => { let v = rnd(); for (let i = 0; i < k.floors.length; i++) if ((v -= k.floors[i]) < 0) return i + 1; return 2; };
+    /* Puts up a house. o: x, y (its middle), out [x, y] (toward the street), wide (along it), deep, k (a KIND), floors, sty, end (gable to the street), flat, gap (half the width of a way under it), gallery. */
+    const raise = (o) => {
+      const [ox, oy] = o.out, end = !!o.end, k = o.k, n = o.floors, sty = o.sty || pick(k.sty), a = end ? atan2(oy, ox) : atan2(-ox, oy), hw = (end ? o.deep : o.wide) / 2, hd = (end ? o.wide : o.deep) / 2, g = R(94, 101), fh = R(80, 91), eave = g + (n - 1) * fh, h = w.houses.length, seedling = (rnd() * 1e6) | 0;
+      const flatTop = !!o.flat, rise = flatTop ? 0 : min(hd * R(0.8, 1.1), 165), roof = flatTop ? 'flat' : 'gable', jet = n > 1 && sty !== 'stone' && !o.gap && !o.gallery && rnd() < k.jet ? R(8, 11.5) : 0, steps = jet ? min(2, n - 1) : 0, lev = [], common = { kind: 'house', h, a, climb: true };
+      const body = (z0, z1, cut, level, last) => { lev.push({ z0, z1, cut }); add({ ...common, x: o.x - (ox * cut) / 2, y: o.y - (oy * cut) / 2, hw: hw - (end ? cut / 2 : 0) + level * 0.2, hd: hd - (end ? 0 : cut / 2) + level * 0.2, /* a hair wider than the one below, so that a climber's claws pass on to it */ base: z0, top: z1, level, ...(last ? { roof, rise } : {}) }); };
+      let along = 0; if (o.gap) { const leg = o.wide / 2 - o.gap; for (const s of [-1, 1]) { const d = s * (o.gap + leg / 2); add({ ...common, x: o.x - oy * d, y: o.y + ox * d, a: atan2(ox, -oy), hw: leg / 2, hd: o.deep / 2, top: g, level: 0 }); if (s > 0) along = d; } body(g - 2, eave, 0, 1, true); } else for (let i = 0; i <= steps; i++) body(i ? g + (i - 1) * fh : 0, i === steps ? eave : g + i * fh, (steps - i) * jet, i, i === steps);
+      if (!o.gap && o.wide > 130) along = R(-0.28, 0.28) * o.wide; const fx = o.x + (ox * o.deep) / 2 - oy * along, fy = o.y + (oy * o.deep) / 2 + ox * along;
+      const q = { h, x: o.x, y: o.y, a, hw, hd, c: cos(a), s: sin(a), end, floors: n, g, fh, eave, rise, roof, jet, lev, sty, tile: rnd() < k.tile, door: [fx + ox * 16, fy + oy * 16], doorT: end ? along : -along, out: [ox, oy], front: end ? 2 : 0, wide: o.wide, deep: o.deep, gap: o.gap || 0, leg: o.gap ? o.wide / 2 - o.gap : 0, shop: rnd() < k.shop && !o.gap && !o.gallery, forge: k === KIND.smith, hoist: !!k.hoist && n > 1, lean: (k.lean || 0) * R(0.3, 1) * (n > 1 ? 1 : 0.6), lit: rnd(), seed: seedling };
+      w.houses.push(q); if (!o.quiet) take(geo.part({ x: o.x, y: o.y, hw, hd, a }));
+      if (!flatTop && rnd() < k.chimney) { const [cx, cy] = geo.at(q, hw * R(-0.62, 0.62), hd * 0.34 * (end && rnd() < 0.5 ? -1 : 1) * (end ? 1 : -1)); add({ kind: 'chimney', x: cx, y: cy, hw: 13, hd: 13, a, base: eave, top: eave + rise + R(16, 44), climb: true }); }
+      if (o.gallery) { const d = o.deep / 2 + 22.5; add({ kind: 'gallery', x: o.x + ox * d, y: o.y + oy * d, hw: o.wide / 2 - 3, hd: 22, a: atan2(-ox, oy), base: g - 7, top: g, climb: true, thin: true }); if (o.steps) for (const s of [o.steps, -o.steps]) { const e = o.deep / 2 + 45 + 21, f = geo.part({ kind: 'ramp', x: o.x + ox * e - oy * s * (o.wide / 2 - 118), y: o.y + oy * e + ox * s * (o.wide / 2 - 118), hw: 20, hd: 112, a: atan2(oy * s, ox * s), base: 0, top: 0, roof: 'lean', rise: g, thin: true, foot: true }); if (RIM.some(([u, v]) => offStreet(...geo.at(f, u * f.hw, v * f.hd)) < 4)) continue; w.parts.push(f); break; } }
+      return q;
+    };
+    for (const o of arches) { // the houses over the alley mouths come first, and the row closes up against them
+      const leg = R(48, 78), k = o.street.w > 200 ? KIND.rich : KIND.plain; for (let d = o.street.w / 2 + 8 + o.deep / 2; d < o.street.w / 2 + 70 + o.deep / 2; d += 10) { const x = o.m.x + o.n[0] * d, y = o.m.y + o.n[1] * d, wide = o.w + 8 + leg * 2, f = geo.part({ x, y, hw: wide / 2, hd: o.deep / 2, a: atan2(o.n[0], -o.n[1]) }); if (!fits(f, 1, 2, o.e)) continue; raise({ x, y, out: [-o.n[0], -o.n[1]], wide, deep: o.deep, k, floors: 2 + ((rnd() * 2.4) | 0), end: rnd() < 0.3, gap: o.w / 2 + 4 }); break; }
+    }
+    for (const t of courts) if (t.kind === 'inn') { // an inn: two long wings with galleries round a yard, stairs up to them
+      place('in the inn yard', t.x, t.y, 260); dress('paving', { x: t.x, y: t.y, hw: t.hw - 8, hd: t.hd - 10, a: 0 }); for (const s of [-1, 1]) { const deep = 140, wide = 330, x = t.x + s * (t.hw + 3 + deep / 2), f = geo.part({ x, y: t.y, hw: deep / 2, hd: wide / 2 }); if (fits(f, 1, 2)) { const q = raise({ x, y: t.y, out: [-s, 0], wide, deep, k: KIND.plain, floors: 3, sty: 'plaster', gallery: true, steps: s }); q.tile = true; q.inn = s > 0; } }
+      add({ kind: 'well', x: t.x + 72, y: t.y + 66, hw: 25, round: true, top: 32, low: true }); hay(t.x - 63, t.y + 110, 0, 25, 40, 54); add({ kind: 'barrel', x: t.x - 66, y: t.y - 60, hw: 14, round: true, top: 34, low: true });
+    }
+    const towers = [], district = (e, x, y, alley) => (y > 9350 && x < 10300 ? (e.name === 'the Quay' ? 'ware' : 'tan') : e.name === 'the Quay' ? 'ware' : alley ? (y < 2900 || y > 8800 || x < 7900 ? 'poor' : 'back') : e.w > 200 || e.name === 'Silver Lane' ? 'rich' : e.name === 'Smith Street' ? 'smith' : ['Wall Lane', 'Westwall', 'Eastwall', 'Rope Walk'].includes(e.name) ? 'poor' : 'plain');
+    sides.sort((p, q) => q[0].w - p[0].w || 0);
+    for (const [e, side, court] of sides) {
+      const A = nodes[e.a], B = nodes[e.b], L = hypot(B.x - A.x, B.y - A.y), tx = (B.x - A.x) / L, ty = (B.y - A.y) / L, nx = -ty * side, ny = tx * side, alley = court !== undefined; let t = 14, last = 0;
+      while (t < L - 40) {
+        const name = district(e, A.x + tx * t, A.y + ty * t, alley), k = KIND[name], w0 = R(...k.wide), d0 = R(...k.deep), tall = (name === 'rich' || name === 'ware') && rnd() < 0.16 && towers.every((q) => hypot(q[0] - A.x - tx * t, q[1] - A.y - ty * t) > 1050); let done = 0;
+        for (const s of tall ? [0, 1, 0.75, 0.56] : [1, 0.75, 0.56]) {
+          const wide = s ? max(92, w0 * s) : R(130, 160), deep = s ? max(100, d0 * (s < 0.6 ? 0.72 : 1)) : R(150, 175), back = e.w / 2 + R(4, alley ? 8 : 15), m = t + wide / 2, x = A.x + tx * m + nx * (back + deep / 2), y = A.y + ty * m + ny * (back + deep / 2), f = box(x, y, wide / 2, deep / 2, atan2(ty, tx)); if (!fits(f, 1.5, 3)) continue;
+          if (!s) { const n = 5 + ((rnd() * 3) | 0); raise({ x, y, out: [-nx, -ny], wide, deep, k, floors: n, sty: 'stone', flat: true }).tower = true; towers.push([x, y]); last = n; const q = w.houses[w.houses.length - 1]; if (rnd() < 0.6) { add({ kind: 'turretlet', x, y, hw: 44, hd: 44, base: q.eave, top: q.eave + 40, a: q.a, roof: 'hip', rise: 90, climb: true }); } else dress('flag', { x, y, z: q.eave, h: 130, c: n }); }
+          else { let n = storeys(k); if (n === last && rnd() < 0.6) n = clamp(n + (rnd() < 0.5 ? -1 : 1), 1, k.floors.length); if (wide < 104) n = min(n, 3); raise({ x, y, out: [-nx, -ny], wide, deep, k, floors: n, sty: n === 1 ? pick(['plaster', 'board', 'grey', 'sage']) : undefined, end: wide < deep * 1.25 && rnd() < k.end }); last = n; }
+          done = wide; break;
+        }
+        t += done ? done + (rnd() < 0.05 ? R(56, 84) : rnd() < 0.2 ? R(6, 22) : 2) : 22;
       }
     }
-    // ---- Yards behind them: sheds and stacks to climb by, hay to drop into, a tree or two
-    const small = (o, gap) => { const p = geo.part(o); if (!fits(p, gap === undefined ? 26 : gap, 20)) return null; w.parts.push(p); taken.push(p); return p; };
-    for (let r = 0; r < RY.length - 1; r++) for (let c = 0; c < CX.length - 1; c++) {
-      const b = block(c, r); for (let i = 0; i < 90; i++) { const x = R(b.x0, b.x1), y = R(b.y0, b.y1), k = rnd(), a = R(0, PI);
-        if (k < 0.34) small({ kind: 'shed', x, y, a, hw: R(50, 95), hd: R(40, 62), top: R(56, 84), roof: 'lean', rise: R(16, 34), climb: true }, 34);
-        else if (k < 0.5) { const p = small({ kind: 'hay', x, y, a, hw: R(38, 60), hd: R(34, 48), top: R(40, 58), soft: true, low: true }, 34); if (p) w.hides.push({ x, y, r: 62, kind: 'hay', part: w.parts.length - 1 }); }
-        else if (k < 0.74) { const p = small({ kind: 'crates', x, y, a, hw: 22, hd: 22, top: 36, low: true }, 30); if (p && rnd() < 0.5) w.parts.push(geo.part({ kind: 'crates', x, y, a: a + 0.3, hw: 16, hd: 16, base: 36, top: 66 })); }
-        else if (k < 0.84) { const h = R(150, 260), p = small({ kind: 'tree', x, y, hw: R(9, 14), round: true, top: h, climb: true }, 60); if (p) w.trees.push({ x, y, r: p.hw, h, crown: R(70, 110), kind: 'oak', z: 0 }); }
-        else small({ kind: 'fence', x, y, a, hw: R(60, 120), hd: 3, top: 44, low: true }, 34); }
+
+    // ---- Behind the street: wings, cottages, sheds against the walls, stacks, gardens and trees
+    const free = (o, gap, off) => { const p = box(o.x, o.y, o.hw, o.round ? o.hw : o.hd, o.a || 0); return fits(p, gap, off === undefined ? 20 : off) ? p : null; }, small = (o, gap, off) => (free(o, gap, off) ? take(add(o)) : null);
+    const fronts = w.houses.length; for (let i = 0; i < fronts; i++) { const h = w.houses[i], [ox, oy] = h.out, bx = h.x - (ox * h.deep) / 2, by = h.y - (oy * h.deep) / 2; if (h.tower || h.gap) continue;
+      if (rnd() < 0.4 && h.wide > 125) { const wd = R(84, min(150, h.wide * 0.62)), len = R(80, 170), s = rnd() < 0.5 ? -1 : 1, al = h.end ? 0 : (s * (h.wide - wd)) / 2, cx = bx - oy * al - (ox * (len + 3)) / 2, cy = by + ox * al - (oy * (len + 3)) / 2, f = geo.part({ x: cx, y: cy, hw: len / 2 - 1, hd: wd / 2, a: atan2(-oy, -ox) });
+        if (fits(f, 1.5, 16)) { take(f); const n = max(1, h.floors - (h.end || rnd() < 0.5 ? 1 : 0)), lap = h.end ? 2 : h.deep / 2 - 4, hw = (len + lap) / 2, eave = n === h.floors ? h.eave - 3 : h.g + (n - 1) * h.fh, x = bx - oy * al - (ox * (len - lap)) / 2, y = by + ox * al - (oy * (len - lap)) / 2, a = atan2(-oy, -ox), rise = min((wd / 2) * R(0.8, 1), h.end ? 165 : h.eave + h.rise - eave - 6); add({ kind: 'house', h: h.h, x, y, a, hw, hd: wd / 2, top: eave, roof: 'gable', rise, climb: true, level: 0 }); w.wings.push({ h: h.h, x, y, a, c: cos(a), s: sin(a), hw, hd: wd / 2, end: true, floors: n, g: h.g, fh: h.fh, eave, rise, roof: 'gable', lap, sty: rnd() < 0.7 ? h.sty : 'board', tile: h.tile, seed: h.seed + 1, front: -1, lev: [{ z0: 0, z1: eave, cut: 0 }], lean: 0 }); continue; } }
+      if (rnd() < 0.09) { const f = free({ x: bx - ox * 44, y: by - oy * 44, a: h.a, hw: 42, hd: 40 }, 3, 16); if (f) { take(f); hay(f.x, f.y, f.a, h.end ? 40 : 46, h.end ? 46 : 40, R(46, 62)); continue; } }
+      if (rnd() < 0.55) { const hw = min(h.wide * 0.46, R(40, 80)), hd = R(24, 34), al = R(-1, 1) * (h.wide / 2 - hw), f = small({ kind: 'shed', x: bx - oy * al - ox * (hd + 1.8), y: by + ox * al - oy * (hd + 1.8), a: atan2(-ox, oy), hw, hd, top: R(48, 64), roof: 'lean', rise: R(18, 30), climb: true }, 1.2, 16); if (f && rnd() < 0.5) small({ kind: 'crates', x: f.x - oy * (hw + 20), y: f.y + ox * (hw + 20), a: f.a, hw: 17, hd: 17, top: 34, low: true }, 1, 16); }
     }
-    w.houses.forEach((h, i) => { if (i % 5 === 0) w.lamps.push({ x: h.door[0] + h.out[1] * 34, y: h.door[1] - h.out[0] * 34, z: 82, r: 300 }); });
-    // The river front: jetties, moored cogs with a mast to climb, and the bridge
-    const bx = nodes[south].x; add({ kind: 'bridge', x: bx, y: 11420, hw: 590, hd: 100, a: PI / 2, base: -26, top: 6 }); for (let i = 0; i < 4; i++) add({ kind: 'pier', x: bx, y: 11000 + i * 280, hw: 130, hd: 30, base: -100, top: -26 }); for (const k of [-1, 1]) add({ kind: 'rail', x: bx + k * 95, y: 11420, hw: 590, hd: 5, a: PI / 2, base: 6, top: 40, low: true });
-    for (const x of [7300, 8700, 12100, 13500, 14900]) { add({ kind: 'jetty', x, y: 11060, hw: 210, hd: 44, a: PI / 2, base: -30, top: 2 }); add({ kind: 'ship', x: x + 190, y: 11130, hw: 230, hd: 74, a: PI / 2, base: -100, top: 30, climb: true }); add({ kind: 'castle', x: x + 190, y: 11320, hw: 50, hd: 68, a: PI / 2, base: 30, top: 80, climb: true }); add({ kind: 'mast', x: x + 190, y: 11110, hw: 9, round: true, base: 30, top: 430, climb: true }); add({ kind: 'nest', x: x + 190, y: 11110, hw: 30, round: true, base: 340, top: 352, climb: true }); }
-    // The farm outside the west gate
-    const F = { x: 5480, y: 5480 }; w.spots.farm = { x: F.x + 170, y: F.y + 260 }; w.places.push({ name: 'at the farm', x: F.x, y: F.y, r: 600 });
-    add({ kind: 'barn', x: F.x, y: F.y, hw: 170, hd: 100, top: 100, roof: 'gable', rise: 100, climb: true }); add({ kind: 'barn', x: F.x + 60, y: F.y - 360, hw: 230, hd: 110, top: 130, roof: 'gable', rise: 130, climb: true }); for (const [dx, dy] of [[-300, 120], [-320, 260]]) { add({ kind: 'hay', x: F.x + dx, y: F.y + dy, hw: 46, round: true, top: 80, soft: true }); w.hides.push({ x: F.x + dx, y: F.y + dy, r: 66, kind: 'hay', part: w.parts.length - 1 }); }
+    const tree = (x, y, h, crown, kind, gap) => { const p = small({ kind: 'tree', x, y, hw: R(8, 13), round: true, top: h, climb: true }, gap === undefined ? 58 : gap); if (p) w.trees.push({ x, y, r: p.hw, h, crown, kind, z: 0 }); return p; };
+    for (const t of courts) { if (t.kind === 'inn') continue; place('in ' + t.name, t.x, t.y, 230); const off = R(0, 6), cx = t.x + cos(off) * 62, cy = t.y + sin(off) * 62; dress(t.kind === 'garden' ? 'green' : 'paving', { x: t.x, y: t.y, hw: t.hw - 14, hd: t.hd - 14, a: 0 });
+      const put = (o) => { const p = geo.part(o); if (offStreet(p.x, p.y) > p.r + 2) { w.parts.push(p); return p; } return null; };
+      if (t.kind === 'well') { if (put({ kind: 'well', x: cx, y: cy, hw: 27, round: true, top: 33, low: true })) dress('paving', { x: cx, y: cy, hw: 44, hd: 44, a: 0 }); } else if (t.kind === 'cross') { if (put({ kind: 'cross', x: cx, y: cy, hw: 30, round: true, top: 13 })) add({ kind: 'crosspost', x: cx, y: cy, hw: 8, round: true, top: 120, climb: true }); } else { const h = R(140, 200); if (put({ kind: 'tree', x: cx, y: cy, hw: 13, round: true, top: h, climb: true })) w.trees.push({ x: cx, y: cy, r: 13, h, crown: R(80, 110), kind: 'oak', z: 0 }); }
+      for (let i = 0; i < 5; i++) { const x = t.x + R(-1, 1) * (t.hw - 40), y = t.y + R(-1, 1) * (t.hd - 40); if (hypot(x - cx, y - cy) < 85 || offStreet(x, y) < 40) continue; if (i === 0) hay(x, y, R(0, 3), 40, 32, R(44, 54)); else if (i < 3) add({ kind: 'barrel', x, y, hw: 13, round: true, top: 32, low: true }); }
+    }
+    for (const { c, r } of w.blocks) { const b = block(c, r), turn = R(-0.12, 0.12), tan = r === 5 && c < 2;
+      const plot = (x, y, a) => { const hw = R(56, 110), hd = R(40, 70), p = free({ x, y, a, hw, hd }, 24, 14); if (!p) return false; take(p); dress('garden', { x, y, a, hw: hw - 6, hd: hd - 6, n: (rnd() * 4) | 0 }); for (const s of [-1, 1]) add({ kind: 'fence', x: x - p.s * s * hd, y: y + p.c * s * hd, a, hw, hd: 3, top: 40, low: true }); add({ kind: 'fence', x: x + p.c * hw, y: y + p.s * hw, a: a + PI / 2, hw: hd, hd: 3, top: 40, low: true }); return true; };
+      for (let i = 0, g = 0, t = 0, n = 0; i < 24; i++) { const x = R(b.x0, b.x1), y = R(b.y0, b.y1); if (g < 1 && plot(x, y, turn)) g++; else if (t < 2 && tree(x, y, R(130, 240), R(65, 105), pick(['oak', 'fruit', 'oak']))) t++; else if (n < 2) { const p = free({ x, y, a: turn, hw: 48, hd: 38 }, 5); if (p) { take(p); hay(x, y, turn, 48, 38, R(44, 60)); n++; } } }
+      if (tan) for (let i = 0; i < 90; i++) { const x = R(b.x0 - 40, b.x1 + 40), y = R(b.y0 - 40, b.y1 + 40), a = turn + (i % 3 ? 0 : PI / 2); if (i % 5 > 1) { if (small({ kind: 'vat', x, y, hw: R(24, 33), round: true, top: R(26, 34), low: true }, 16)) small({ kind: 'vat', x: x + 78, y: y + R(-8, 8), hw: R(24, 33), round: true, top: R(26, 34), low: true }, 8); } else { const p = free({ x, y, a, hw: 72, hd: 14 }, 22); if (p) { take(p); dress('hides', { x, y, a, hw: 66 }); add({ kind: 'beam', x, y, a, hw: 70, hd: 5, base: 92, top: 98, low: true, thin: true, climb: true }); } } }
+      for (let i = 0; i < (tan ? 16 : 46); i++) { const x = R(b.x0, b.x1), y = R(b.y0, b.y1), k = tan ? KIND.tan : r === 0 || r === 5 ? KIND.poor : KIND.back, s = i < 20 ? 1 : 0.8, wide = R(...k.wide) * s, deep = R(...k.deep) * s, d = pick([0, 1, 2, 3]) * (PI / 2) + turn, out = [cos(d), sin(d)], f = box(x, y, wide / 2, deep / 2, d + PI / 2); if (fits(f, i < 20 ? 52 : 44, 24)) raise({ x, y, out, wide, deep, k, floors: storeys(k), end: rnd() < 0.5 }); }
+      for (let i = 0; i < 70; i++) { const x = R(b.x0 - 60, b.x1 + 60), y = R(b.y0 - 60, b.y1 + 60), k = rnd(), a = turn + pick([0, 1, 2, 3]) * (PI / 2) + R(-0.1, 0.1);
+        if (k < 0.2) { const p = free({ x, y, a, hw: R(34, 60), hd: R(30, 44) }, 26); if (p) { take(p); hay(x, y, a, p.hw, p.hd, R(42, 60)); } }
+        else if (k < 0.36) { const p = small({ kind: 'crates', x, y, a, hw: 22, hd: 22, top: 36, low: true }, 26); if (p && rnd() < 0.5) add({ kind: 'crates', x, y, a: a + 0.3, hw: 15, hd: 15, base: 36, top: 66 }); }
+        else if (k < 0.5) tree(x, y, R(120, 230), R(60, 100), pick(['oak', 'fruit', 'fruit', 'oak']));
+        else if (k < 0.72) plot(x, y, a);
+        else if (k < 0.86) small({ kind: 'logs', x, y, a, hw: R(28, 50), hd: 15, top: R(26, 38), low: true }, 26);
+        else small({ kind: 'barrel', x, y, hw: 13, round: true, top: 32, low: true }, 14, 6); }
+    }
+
+    // ---- The river front: the paved quay, jetties, cranes, moored cogs with a mast to climb, and the bridge with houses on it
+    const bx = nodes[south].x, MOOR = [7300, 8700, 12100, 13500, 14900]; for (let x = WEST - 40; x < EAST + 30; x += 640) { const x1 = min(x + 640, EAST + 40); add({ kind: 'quaywall', x: (x + x1) / 2, y: 10840, hw: (x1 - x) / 2, hd: 42, base: -110, top: 3 }); }
+    dress('paving', { x: (WEST + EAST) / 2, y: 10738, hw: (EAST - WEST) / 2 - 40, hd: 62, a: 0 });
+    MOOR.forEach((x, i) => { const s = x + 190; add({ kind: 'jetty', x, y: 11075, hw: 200, hd: 44, a: PI / 2, base: -30, top: 3 }); add({ kind: 'ship', x: s, y: 11130, hw: 175, hd: 74, a: PI / 2, base: -70, top: 26, climb: true }); add({ kind: 'bow', x: s, y: 10935, hw: 24, hd: 40, a: PI / 2, base: -60, top: 40, climb: true }); add({ kind: 'castle', x: s, y: 11300, hw: 56, hd: 70, a: PI / 2, base: -60, top: 84, climb: true }); add({ kind: 'mast', x: s, y: 11110, hw: 9, round: true, base: 26, top: 470, climb: true }); add({ kind: 'nest', x: s, y: 11110, hw: 30, round: true, base: 380, top: 392, climb: true, thin: true }); add({ kind: 'beam', x: s, y: 11110, hw: 130, hd: 7, base: 300, top: 312, low: true, thin: true, climb: true, yard: true }); dress('rigging', { x: s, y: 11110, i });
+      if (i % 2 === 0) { const cx = x - 130; add({ kind: 'crane', x: cx, y: 10770, hw: 34, hd: 34, top: 190, climb: true }); add({ kind: 'beam', x: cx + 6, y: 10838, hw: 118, hd: 9, a: PI / 2, base: 190, top: 206, low: true, thin: true, climb: true }); dress('crane', { x: cx, y: 10770, i }); }
+      for (let j = 0; j < 7; j++) { const px = x + R(-330, 420), py = R(10710, 10790), v = rnd(); if (abs(px - x + 130) < 80 || abs(px - bx) < 260 || px < WEST + 90) continue; if (v < 0.4) small({ kind: 'barrel', x: px, y: py, hw: 14, round: true, top: 34, low: true }, 8, 24); else if (v < 0.8) { const p = small({ kind: 'crates', x: px, y: py, a: R(-0.2, 0.2), hw: 24, hd: 22, top: 40, low: true }, 8, 24); if (p && rnd() < 0.6) add({ kind: 'crates', x: px + 3, y: py, a: 0.2, hw: 17, hd: 16, base: 40, top: 72 }); } else small({ kind: 'sacks', x: px, y: py, a: R(0, 3), hw: 30, hd: 20, top: 26, low: true, soft: true }, 8, 24); } });
+    add({ kind: 'bridge', x: bx, y: 11438, hw: 572, hd: 132, a: PI / 2, base: -30, top: 4 }); for (let i = 0; i < 4; i++) add({ kind: 'pier', x: bx, y: 11000 + i * 280, hw: 176, hd: 40, base: -100, top: -26 });
+    for (const [y, fl, dp] of [[11080, 3, 190], [11460, 4, 230]]) { const q = raise({ x: bx, y, out: [0, -1], wide: 300, deep: dp, k: KIND.rich, floors: fl, sty: fl > 3 ? 'red' : 'plaster', end: false, gap: 82, quiet: true }); q.tile = true; }
+    for (const [y0, y1] of [[10872, 10984], [11176, 11344], [11576, 11690]]) for (const k of [-1, 1]) add({ kind: 'rail', x: bx + k * 126, y: (y0 + y1) / 2, hw: (y1 - y0) / 2, hd: 6, a: PI / 2, base: 4, top: 40, low: true });
+    for (const k of [-1, 1]) add({ kind: 'gatetower', x: bx + k * 105, y: 11760, hw: 52, hd: 66, top: 420, climb: true }); add({ kind: 'lintel', x: bx, y: 11760, hw: 54, hd: 44, base: 0, top: 330, climb: true, shut: true }); place('on the bridge', bx, 11400, 420); place('on the quay', 8000, 10800, 1500); place('on the quay', 13500, 10800, 1700); place('by the tanneries', 8300, 9900, 900); place('in Cheap Street', 7600, 6000, 700); place('in Cheap Street', 14000, 6000, 900); place('at the west gate', WEST, G.y, 420); place('at the north gate', N.x, NORTH, 420);
+
+    // ---- The farm outside the west gate
+    const F = { x: 5480, y: 5480 }; w.spots.farm = { x: F.x + 170, y: F.y + 260 }; place('at the farm', F.x, F.y, 600); dress('field', { x: 5560, y: 4480, hw: 420, hd: 330, a: 0.05 });
+    add({ kind: 'barn', x: F.x, y: F.y, hw: 170, hd: 100, top: 100, roof: 'gable', rise: 100, climb: true }); add({ kind: 'barn', x: F.x + 60, y: F.y - 360, hw: 230, hd: 110, top: 130, roof: 'gable', rise: 130, climb: true }); for (const [dx, dy] of [[-300, 120], [-320, 260]]) hay(F.x + dx, F.y + dy, 0, 46, 46, 80, { round: true });
     for (const [dx, dy, hw, a] of [[-430, -180, 300, PI / 2], [-190, -480, 240, 0]]) add({ kind: 'fence', x: F.x + dx, y: F.y + dy, hw, hd: 3, a, top: 44, low: true });
+    { const x = 5560, y = 7150, z = w.ground(x, y); add({ kind: 'mill', x, y, hw: 74, round: true, base: z - 20, top: 300, climb: true }); add({ kind: 'cap', x, y, hw: 62, hd: 62, base: 300, top: 318, roof: 'hip', rise: 80, climb: true }); dress('sails', { x, y, z: 318, a: -0.35 }); reserve(x, y, 260, 260); place('by the mill', x, y, 400); }
+
+    // ---- Roofs: boards, washing and flags across the gaps, so that you can run from one end of the town to the other
+    const tops = [...w.houses, ...w.wings], spots = cells(); for (const h of tops) { h.r = hypot(h.hw, h.hd); lay(spots, h, h.x - h.r - BOARD, h.y - h.r - BOARD, h.x + h.r + BOARD, h.y + h.r + BOARD); }
+    const over = (x, y, z, a, b) => { for (const h of spots[ci(y, NY) * NX + ci(x, NX)]) { if (h === a || h === b) continue; const dx = x - h.x, dy = y - h.y, u = abs(dx * h.c + dy * h.s), v = abs(dy * h.c - dx * h.s); if (u < h.hw + 22 && v < h.hd + 22 && h.eave + (h.rise * max(0, h.hd - v)) / h.hd > z - 24) return true; } return false; }, used = new Map(), links = [], lead = new Map(), head = (h) => { let i = h; while (lead.has(i)) i = lead.get(i); return i; }, join = (a, b) => { const p = head(a), q = head(b); if (p === q) return false; lead.set(p, q); return true; };
+    for (const h of tops) { const edge = []; if (h.roof === 'gable') { for (const s of [-1, 1]) edge.push([s * h.hw, 0, s, 0, h.eave + h.rise]); for (const s of [-1, 1]) for (const u of [-0.5, 0, 0.5]) edge.push([u * h.hw, s * h.hd, 0, s, h.eave]); } else for (const s of [-1, 1]) edge.push([0, s * h.hd, 0, s, h.eave], [s * h.hw, 0, s, 0, h.eave]);
+      for (const [u, v, nu, nv, z] of edge) { const x = h.x + u * h.c - v * h.s, y = h.y + u * h.s + v * h.c, dx = nu * h.c - nv * h.s, dy = nu * h.s + nv * h.c; let best = null;
+        for (const o of spots[ci(y, NY) * NX + ci(x, NX)]) { if (o === h || o.h === h.h) continue; const ox = x - o.x, oy = y - o.y, pu = ox * o.c + oy * o.s, pv = oy * o.c - ox * o.s, du = dx * o.c + dy * o.s, dv = dy * o.c - dx * o.s; // straight out from the edge until it meets the other roof's edge
+          if (ox * ox + oy * oy > (o.r + BOARD) * (o.r + BOARD) || ox * dx + oy * dy > o.r) continue; const long = abs(dv) > 0.93; if (!long && abs(du) < 0.93) continue; const p = long ? pv : pu, d = long ? dv : du, lim = long ? o.hd : o.hw, q = long ? pu : pv, e = long ? du : dv, ql = long ? o.hw : o.hd, g = (-sign(d) * lim - p) / d, at = q + e * g; if (g > -14 && g < 34 && abs(at) < ql) join(h.h, o.h); if (g < 34 || g > BOARD || (best && g > best.g) || abs(at) > (long || o.roof !== 'gable' ? ql - 18 : 13)) continue; best = { o, g, z: long || o.roof === 'flat' ? o.eave : o.eave + o.rise * (1 - abs(at) / ql) }; }
+        if (best && abs(best.z - z) < best.g * 0.55 && min(z, best.z) > 92) links.push({ a: h, b: best.o, x, y, dx, dy, g: best.g, z0: z, z1: best.z }); } }
+    links.sort((p, q) => ((p.a.seed * 31 + (p.x | 0)) % 997) - ((q.a.seed * 31 + (q.x | 0)) % 997)); w.boards = [];
+    for (const l of links) { const n = max(used.get(l.a.h) || 0, used.get(l.b.h) || 0), mx = l.x + (l.dx * l.g) / 2, my = l.y + (l.dy * l.g) / 2, wide = offStreet(mx, my) < -50, z = min(l.z0, l.z1), at = (t) => [l.x + l.dx * l.g * t, l.y + l.dy * l.g * t, lerp(l.z0, l.z1, t)]; if (n > 2 || (wide && z < 150) || w.boards.some((q) => hypot(q.x - mx, q.y - my) < 70) || [0.2, 0.5, 0.8].some((t) => over(...at(t), l.a, l.b))) continue; if (!join(l.a.h, l.b.h) && rnd() < 0.86) continue;
+      used.set(l.a.h, n + 1); used.set(l.b.h, n + 1); const dz = l.z1 - l.z0, up = dz >= 0 ? 1 : -1, low = min(l.z0, l.z1), board = !(wide && l.g > 230 && rnd() < 0.5); w.boards.push({ x: mx, y: my });
+      if (!board || rnd() < 0.2) { dress(wide ? 'flags' : 'wash', { x: l.x, y: l.y, z0: l.z0 - 16, dx: l.dx, dy: l.dy, g: l.g, z1: l.z1 - 16, n: (rnd() * 1000) | 0 }); if (!board || rnd() < 0.5) continue; }
+      add({ kind: 'plank', x: mx, y: my, a: atan2(-l.dx * up, l.dy * up), hw: R(11, 16), hd: l.g / 2 + 1, base: low - 4, top: low + 1.5, roof: abs(dz) > 3 ? 'lean' : 'flat', rise: abs(dz) > 3 ? abs(dz) : 0, low: true, thin: true }); }
+    // How much of every wall is covered by a neighbour, so that nothing is drawn where nobody can see it
+    const probe = (h, u, v) => { const x = h.x + u * h.c - v * h.s, y = h.y + u * h.s + v * h.c; let t = 0; for (const o of spots[ci(y, NY) * NX + ci(x, NX)]) { if (o === h || o.eave <= t) continue; const dx = x - o.x, dy = y - o.y; if (dx * dx + dy * dy > o.r * o.r + 60 * o.r) continue; const a = abs(dx * o.c + dy * o.s), b = abs(dy * o.c - dx * o.s); if (a < o.hw + 1 && b < o.hd + 1) t = max(t, o.eave); } return t; };
+    for (const h of tops) h.hid = [0, 1, 2, 3].map((k) => { const f = k < 2, s = k % 2 ? -1 : 1; return h.gap && k !== h.front && k !== (h.front ^ 1) ? 0 : [0, -0.8, 0.8].reduce((v, t) => (v <= 0 ? 0 : min(v, f ? probe(h, t * h.hw, s * (h.hd + 9)) : probe(h, s * (h.hw + 9), t * h.hd))), 1e9); });
+    for (const t of towers) for (let i = 0, n = 0; i < 12 && n < 1; i++) { const a = R(0, 2 * PI), p = free({ x: t[0] + cos(a) * 140, y: t[1] + sin(a) * 140, a, hw: 46, hd: 38 }, 3, 6); if (p) { take(p); hay(p.x, p.y, a, 46, 38, 60); n++; } }
+    w.houses.forEach((h, i) => { if (i % 5 === 0 && h.y < QUAY && offStreet(h.door[0], h.door[1]) > -40) w.lamps.push({ x: h.door[0] + h.out[1] * 34, y: h.door[1] - h.out[0] * 34, z: 82, r: 300 }); });
 
     // ---- The wood
-    w.places.push({ name: 'by the pond', x: POND.x, y: POND.y, r: 700 }, { name: 'in the clearing', x: CLEAR.x, y: CLEAR.y, r: 640 }); w.spots.clearing = { x: CLEAR.x, y: CLEAR.y };
-    const grid = new Map(), key = (x, y) => ((x / 110) | 0) + ',' + ((y / 110) | 0);
+    place('by the pond', POND.x, POND.y, 700); place('in the clearing', CLEAR.x, CLEAR.y, 640); w.spots.clearing = { x: CLEAR.x, y: CLEAR.y };
+    const grid = new Map(), key = (x, y) => ((x / 110) | 0) * 1000 + ((y / 110) | 0);
     for (let i = 0; i < 9000 && w.trees.length < 1750; i++) {
-      const x = R(60, WOOD), y = R(60, QUAY - 120), edge = smooth(WOOD, WOOD - 900, x); if (rnd() > 0.25 + 0.75 * edge || hypot(x - CLEAR.x, y - CLEAR.y) < CLEAR.r || hypot(x - POND.x, y - POND.y) < POND.r + 50 || abs(x - streamX(y)) < 130 || offStreet(x, y) < 40 || hypot(x - F.x, y - F.y + 100) < 640) continue;
-      let ok = true; for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1 && ok; b++) { const q = grid.get(((x / 110) | 0) + a + ',' + (((y / 110) | 0) + b)); if (q && hypot(q[0] - x, q[1] - y) < 105) ok = false; } if (!ok) continue; grid.set(key(x, y), [x, y]);
-      const z = w.ground(x, y), pine = rnd() < 0.35, h = pine ? R(320, 520) : R(190, 380), r = pine ? R(9, 14) : R(11, 22), crown = pine ? R(60, 90) : R(80, 150); add({ kind: 'tree', x, y, hw: r, round: true, base: z - 20, top: z + h, climb: true }); w.trees.push({ x, y, r, h, crown, kind: pine ? 'pine' : 'oak', z });
+      const x = R(60, WOOD), y = R(60, QUAY - 120), edge = smooth(WOOD, WOOD - 900, x); if (rnd() > 0.25 + 0.75 * edge || hypot(x - CLEAR.x, y - CLEAR.y) < CLEAR.r || hypot(x - POND.x, y - POND.y) < POND.r + 50 || abs(x - streamX(y)) < 130 || offStreet(x, y) < 40 || hypot(x - F.x, y - F.y + 100) < 640 || (x > 5080 && y < 4900 && y > 4100)) continue;
+      let ok = true; for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1 && ok; b++) { const q = grid.get(key(x + a * 110, y + b * 110)); if (q && hypot(q[0] - x, q[1] - y) < 105) ok = false; } if (!ok) continue; grid.set(key(x, y), [x, y]);
+      const z = w.ground(x, y), v = rnd(), pine = v < 0.35, birch = v > 0.86, h = pine ? R(320, 520) : R(190, 380), r = pine ? R(9, 14) : birch ? R(7, 10) : R(11, 22), crown = pine ? R(60, 90) : birch ? R(60, 85) : R(80, 150); add({ kind: 'tree', x, y, hw: r, round: true, base: z - 20, top: z + h, climb: true }); w.trees.push({ x, y, r, h, crown, kind: pine ? 'pine' : birch ? 'birch' : 'oak', z });
     }
     for (let i = 0; i < 260; i++) { const x = R(80, WOOD), y = R(80, QUAY - 150); if (offStreet(x, y) < 50 || hypot(x - CLEAR.x, y - CLEAR.y) < CLEAR.r - 60 || abs(x - streamX(y)) < 110 || hypot(x - POND.x, y - POND.y) < POND.r) continue; w.hides.push({ x, y, r: R(40, 66), kind: 'bush' }); }
     for (let i = 0; i < 40; i++) { const x = R(100, WOOD), y = R(100, QUAY - 200), z = w.ground(x, y); if (offStreet(x, y) < 60) continue; const r = R(22, 60); add({ kind: 'rock', x, y, hw: r, round: true, base: z - 30, top: z + r * R(0.5, 1), climb: true }); }
     for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI; add({ kind: 'stone', x: CLEAR.x + cos(a) * 330, y: CLEAR.y + sin(a) * 330, hw: 22, hd: 13, a: a + PI / 2, base: -10, top: w.ground(CLEAR.x + cos(a) * 330, CLEAR.y + sin(a) * 330) + R(90, 130), climb: true }); }
 
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
-    return geo.use(w);
+    if (WW.dressWood) WW.dressWood(w);
+    geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80)); return w;
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

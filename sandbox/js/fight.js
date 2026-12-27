@@ -8,7 +8,7 @@
     set: 0.3,                          // this close to landing, a claw no longer stops his blow
     eat: 56, thrown: 32,               // reach of a meal, and how hard a thrown man lands on another
   };
-  const all = (s) => [s.guards, s.bosses, s.people, s.animals], up = (o) => o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone';
+  const all = (s) => [s.guards, s.bosses, s.people, s.animals, s.strays || []], up = (o) => o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone';
   const byId = (s, id) => { if (!id) return null; for (const g of all(s)) for (const o of g) if (o.id === id) return o; return null; };
   const guardHot = (o) => o.mode === 'chase' || o.mode === 'attack';
   /* He has no idea you are there. */
@@ -28,6 +28,7 @@
         broke = true; t.wear = 0; t.block = 0; t.open = N.broken; emit(s, 'broken', { x: t.x, y: t.y, z: t.z + 50, id: t.id });
       }
     }
+    if (t.group === 'boss' && t.block > 0 && !q.heavy && abs(wrap(a + PI - t.heading)) < 1.3) { t.block = 0.25; emit(s, 'clang', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); return; } // the knight's guard: go round him, or bite
     const tough = g && t.mode === 'attack' && !q.heavy && !(t.open > 0) && (t.firm > 0 || t.kind === 'captain' || t.wind < N.set); // set on his blow: only a bite or a dodge helps now
     t.hp -= n; t.hurt = 0.25; const push = tough ? 60 : q.down ? 290 : 170; t.kx = cos(a) * push; t.ky = sin(a) * push;
     emit(s, 'hit', { x: t.x, y: t.y, z: (t.z || 0) + 45, n, who: t.group, heavy: !!q.heavy, down: !!q.down, id: t.id }); noise(s, t.x, t.y, un ? 130 : 420, 'fight', 'player');
@@ -41,7 +42,7 @@
   WW.hurtPlayer = function (s, n, from, o) {
     const p = s.player, q = o || {}; if (p.safe > 0 || s.over || p.state === 'change') { emit(s, 'miss', { x: p.x, y: p.y, z: p.z + 40 }); return false; } p.hp -= n; p.hurt = 0.4; p.safe = 0.25; if (!q.light) { if (p.attack && p.attack.k === 'claw' && !p.attack.hit) p.attack = null; p.eat = null; WW.moves.release(s); } if (q.stun) { p.stun = q.stun; p.attack = null; }
     if ((p.state === 'climb' || p.state === 'hang') && !q.light) { p.state = 'free'; p.climb = null; p.airFrom = p.z; } if (from && !q.light) { const a = atan2(p.y - from.y, p.x - from.x), k = q.push || 120; p.vx = cos(a) * k; p.vy = sin(a) * k; if (q.stun) p.speed = 0; }
-    emit(s, 'hurt', { n, x: from ? from.x : p.x, y: from ? from.y : p.y, z: p.z + 40 }); if (p.hp <= 0) { p.hp = 0; WW.finish(s, 'dead'); s.over.by = from ? from.name || from.kind : ''; } return true;
+    emit(s, 'hurt', { n, ax: from ? from.x : undefined, ay: from ? from.y : undefined, x: from ? from.x : p.x, y: from ? from.y : p.y, z: p.z + 40 }); if (p.hp <= 0) { p.hp = 0; WW.finish(s, 'dead'); s.over.by = from ? from.name || from.kind : ''; } return true;
   };
   const food = (s) => { const p = s.player; let b = null, bd = 1e9; for (const g of all(s)) for (const o of g) if (o.hp <= 0 && o.mode === 'dead' && !o.air && abs(o.x - p.x) < 90 && abs(o.y - p.y) < 90) { const d = hypot(o.x - p.x, o.y - p.y) - o.r; if (d < N.eat && abs((o.z || 0) - p.z) < 50 && d < bd) { bd = d; b = o; } } return b; };
   WW.food = food; WW.worth = (o) => (o.group === 'person' ? 'person' : o.group === 'guard' ? 'guard' : o.group === 'boss' ? 'boss' : o.kind);
