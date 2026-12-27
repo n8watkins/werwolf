@@ -4,10 +4,10 @@
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, sqrt, sign, PI } = Math, { emit, noise } = WW.sim, J = C.jump, K = C.climb, T = C.stamina, H = C.hop;
   const PHASE = ['catch', 'swing', 'kick', 'chest', 'legs'], DEEP = 44, GRIP = 200; // the parts of going over an edge, how deep he sinks in water, and how fast he may still be rising when his claws take a wall
   const spend = (p, n) => { p.stamina = max(0, p.stamina - n); p.wait = T.wait; if (p.stamina <= 0) p.tired = true; };
-  const near = (a, b, t) => a + clamp(b - a, -t, t), size = (p) => (p.form === 'wolf' ? C.wolf.scale[p.size] : 1);
+  const near = (a, b, t) => a + clamp(b - a, -t, t);
   /* How tall he is right now: it follows how far down he is. */
-  const height = (p) => (p.form === 'wolf' ? lerp(p.tall, C.wolf.low * size(p), p.low) : p.tall);
-  const least = (p) => (p.form === 'wolf' ? C.wolf.low * size(p) : p.tall - 2); // and how low he can get
+  const height = (p) => (p.form === 'wolf' ? lerp(p.tall, C.wolf.low, p.low) : p.tall);
+  const least = (p) => (p.form === 'wolf' ? C.wolf.low : p.tall - 2); // and how low he can get
 
   function init(s) { const p = s.player; Object.assign(p, { stance: 0, low: p.form === 'wolf' ? 1 : 0, rear: 0, sprint: 0, burst: 0, arc: null, leap: null, grab: null, reach: null, hop: null, hopT: 0, chain: 0, foe: 0, strafe: 0, deaf: 0, gather: null, jumpT: 0, coyote: 0, dodgeT: 0, dodgeA: null }); }
   /* A press that comes a moment too early is kept: a dodge until his paws are on the ground again, a jump until he lands or his claw or his hop is done. In a rage no dodge is kept.
@@ -38,7 +38,7 @@
 
   function free(s, p, inp, m, wolf) {
     const Q = wolf ? C.wolf : C.man, still = p.attack || p.eat, haste = m > 0.1 && inp.run && !still && !p.drag, run = haste && !p.tired, walk = wolf ? lerp(Q.walk, Q.trot, p.low) : Q.walk, slow = p.wet || p.crouch ? 0.5 : 1, v = p.speed, was = p.heading, ia = m > 0.1 ? atan2(inp.y, inp.x) : 0;
-    const top = still || (p.gather && p.gather.still) ? 0 : m * (run ? Q.run : haste ? Q.tired : walk) * slow * (wolf ? sqrt(size(p)) : 1); // out of breath he still lopes, and gets it back meanwhile
+    const top = still || (p.gather && p.gather.still) ? 0 : m * (run ? Q.run : haste ? Q.tired : walk) * slow; // out of breath he still lopes, and gets it back meanwhile
     if (run && p.ground) { if (wolf && p.sprint < 0.05 && !p.burst) { p.burst = 0.35; spend(p, T.burst); emit(s, 'sprint'); } spend(p, (wolf ? T.run : T.runMan) * DT); } if (run) p.wait = max(p.wait, 0.2); p.burst = run ? max(1e-3, p.burst - DT) : 0;
     if (p.ground || !haste) p.sprint = near(p.sprint, !wolf || !haste ? 0 : run ? 1 : 0.4, DT * (run ? 2.6 : p.ground ? 3.5 : 1.2));
     p.crouch = near(p.crouch, inp.drop && p.ground ? 1 : 0, DT * 7); stand(p, wolf);
@@ -116,7 +116,7 @@
   function hopping(s, p, inp, m) {
     if (!p.hop) p.hop = { side: 0, ahead: 0, n: 1, z: 0 }; p.hopT = H.chain; p.safe = max(p.safe, 0.05); const foe = p.foe ? find(s, p.foe) : null; if (foe) p.heading = wrap(p.heading + clamp(wrap(atan2(foe.y - p.y, foe.x - p.x) - p.heading), -14 * DT, 14 * DT));
     const u = p.t / H.time; if (u >= 1) p.vx = p.vy = p.speed = 0; p.z -= p.hop.z; shift(s, p); gravity(s, p); if (!p.ground) { p.z += p.hop.z; p.state = 'free'; p.launch = H.speed * 0.6; return; } // hopped off an edge
-    p.hop.z = u < 1 ? 4 * H.high * size(p) * u * (1 - u) : 0; p.z += p.hop.z; stand(p, p.form === 'wolf'); if (u >= 1 && dodge(s, p, inp, m)) return; // the next one starts where this one lands
+    p.hop.z = u < 1 ? 4 * H.high * u * (1 - u) : 0; p.z += p.hop.z; stand(p, p.form === 'wolf'); if (u >= 1 && dodge(s, p, inp, m)) return; // the next one starts where this one lands
     if (p.t < H.time + H.rest) return; p.state = 'free'; p.hop = null;
   }
 
@@ -164,7 +164,7 @@
   /* What is just ahead of him: 'low' for something his paws would take, 'wall' for a wall, or nothing. The leap would be lost there. */
   function blocked(p, wolf) {
     const v = hypot(p.vx, p.vy); if (p.gather.still || v < 60) return ''; const c = p.vx / v, n = p.vy / v; let z = p.z; // z goes with the ground: a roof he runs up is not in his way
-    for (let i = 1; i < 6; i++) { const x = p.x + p.vx * DT * i, y = p.y + p.vy * DT * i; if (i === 2) { const hits = geo.push(x, y, p.r, z, height(p)).hits.slice(); if (hits.length && faces(p, hits, { x: c, y: n })) return 'wall'; } if (i % 2 && seek(p, x, y, z, c, n, wolf ? K.step * size(p) : K.manStep, 0.55)) return 'low'; z = max(z - geo.STEP, geo.floorAt(x, y, z)); } return '';
+    for (let i = 1; i < 6; i++) { const x = p.x + p.vx * DT * i, y = p.y + p.vy * DT * i; if (i === 2) { const hits = geo.push(x, y, p.r, z, height(p)).hits.slice(); if (hits.length && faces(p, hits, { x: c, y: n })) return 'wall'; } if (i % 2 && seek(p, x, y, z, c, n, wolf ? K.step : K.manStep, 0.55)) return 'low'; z = max(z - geo.STEP, geo.floorAt(x, y, z)); } return '';
   }
   /* Off he goes. p.leap keeps where it comes down (end, kind, n, pts) and which way the stick pointed (a), for the way through the air and for the mark. */
   function leap(s, p, m, inp, wolf) {
@@ -250,13 +250,13 @@
       }
     }
     if (K.ledges && !best && !p.ground && p.form === 'wolf') for (const q of geo.ledges(x, y, z + geo.STEP + 1, p.r + K.out, most - geo.STEP - 1)) {
-      const d = (x - q.x) * q.nx + (y - q.y) * q.ny, h = K.hang * size(p), X = q.x + q.nx * p.r, Y = q.y + q.ny * p.r; if (d < -p.r * 0.35 || -(wx * q.nx + wy * q.ny) < want || not(q.z) || !geo.clear(X, Y, p.r * 0.7, max(q.z - h, geo.floorAt(X, Y, z)), h)) continue; best = led(q.p, q.p.ledges.indexOf(q.l), q.t); break;
+      const d = (x - q.x) * q.nx + (y - q.y) * q.ny, h = K.hang, X = q.x + q.nx * p.r, Y = q.y + q.ny * p.r; if (d < -p.r * 0.35 || -(wx * q.nx + wy * q.ny) < want || not(q.z) || !geo.clear(X, Y, p.r * 0.7, max(q.z - h, geo.floorAt(X, Y, z)), h)) continue; best = led(q.p, q.p.ledges.indexOf(q.l), q.t); break;
     }
     return best;
   }
   /* The same in the air: he takes hold only while he is not about to sail over it, and not in a wild fall. */
   function holds(p, x, y, z, vz, wx, wy, most, want) { if (vz > 150 || vz < -K.fast) return null; const e = seek(p, x, y, z, wx, wy, most, want); return e && !(vz > 0 && z + (vz * vz) / (2 * J.gravity) > e.z - geo.STEP + 2) ? e : null; }
-  const grasp = (p) => (p.form === 'wolf' ? K.reach : K.manReach) * size(p);
+  const grasp = (p) => (p.form === 'wolf' ? K.reach : K.manReach);
 
   /* In the air: catch an edge the paws reach, and look a moment ahead so that the arms go out in time. */
   function air(s, p, inp, m) {
@@ -270,7 +270,7 @@
   /* Takes hold of an edge. The way of the body is a smooth line through a few places, measured from the point between the paws:
    * how far out from the wall, how far along it, and how high. `first` is the phase it begins with: 0 from the air or the wall, 2 from hanging. */
   function grab(s, p, e, first) {
-    ease(p); const wolf = p.form === 'wolf', k = size(p), r = p.r, rise = e.z - p.z, into = max(0, -(p.vx * e.nx + p.vy * e.ny)), fast = into > 200, low = !e.led && first === 0 && (rise < 40 || (rise <= K.step * k && (p.ground || !!e.h.low || fast))), end = e.led ? { d: 0, z: e.z, over: false } : ends(p, e, fast), dx = p.x - e.x, dy = p.y - e.y, o = dx * e.nx + dy * e.ny, a = dy * e.nx - dx * e.ny, u = -rise, hang = max(-K.hang * k, min(u, geo.floorAt(p.x, p.y, p.z) - e.z));
+    ease(p); const wolf = p.form === 'wolf', r = p.r, rise = e.z - p.z, into = max(0, -(p.vx * e.nx + p.vy * e.ny)), fast = into > 200, low = !e.led && first === 0 && (rise < 40 || (rise <= K.step && (p.ground || !!e.h.low || fast))), end = e.led ? { d: 0, z: e.z, over: false } : ends(p, e, fast), dx = p.x - e.x, dy = p.y - e.y, o = dx * e.nx + dy * e.ny, a = dy * e.nx - dx * e.ny, u = -rise, hang = max(-K.hang, min(u, geo.floorAt(p.x, p.y, p.z) - e.z));
     const wait = (low ? K.low : K.phase).map((t) => t * (fast ? K.leap : 1) * (wolf ? 1 : K.man)), pace = end.over ? clamp(into * 0.75, 110, 330) : fast ? 230 : wolf ? 130 : 60;
     const way = low ? [[min(o, r + 4), a * 0.6, u * 0.85], [r, a * 0.25, u * 0.65], [r * 0.8, 0, u * 0.36], [end.over ? -r * 0.35 : r * 0.1, 0, end.over ? 4 : -3]] : [[lerp(o, r, 0.6), a * 0.6, lerp(u, hang, 0.35)], [r, a * 0.25, hang],[r * 0.95, 0, hang * 0.52], [r * 0.12, 0, -7]];
     if (end.over) wait[4] = max(wait[4], (end.d - r * 0.35) / 420); const pts = [[o, a, u], ...way.slice(first), [-end.d, 0, end.z - e.z]], at = [0]; for (let i = first; i < 5; i++) at.push(at[at.length - 1] + wait[i]);
@@ -302,7 +302,7 @@
   /* Pushing against something: over it when it is low, or dig the claws in. An edge higher up is for the paws: leap for it or climb. */
   function meet(s, p, hits, w, run, wolf, inp, m) {
     if (!faces(p, hits, w)) { p.press = 0; return; } p.press = (p.press || 0) + DT;
-    if (p.ground && (run || p.press > 0.18)) { const e = seek(p, p.x, p.y, p.z, w.x, w.y, wolf ? K.step * size(p) : K.manStep, 0.55); if (e) { grab(s, p, e, 0); return; } if (K.ledges && wolf && run && !(p.deaf > 0) && p.stamina > K.cost) { const f = front(p, hits, w); if (f && scale(s, p, inp, m, f.nx, f.ny, p.z)) return; } } if (!wolf || p.deaf > 0 || p.stamina < 4 || !(p.ground ? run || p.press > 0.3 : true)) return;
+    if (p.ground && (run || p.press > 0.18)) { const e = seek(p, p.x, p.y, p.z, w.x, w.y, wolf ? K.step : K.manStep, 0.55); if (e) { grab(s, p, e, 0); return; } if (K.ledges && wolf && run && !(p.deaf > 0) && p.stamina > K.cost) { const f = front(p, hits, w); if (f && scale(s, p, inp, m, f.nx, f.ny, p.z)) return; } } if (!wolf || p.deaf > 0 || p.stamina < 4 || !(p.ground ? run || p.press > 0.3 : true)) return;
     const flat = p.leap && p.leap.kind === 'wall'; if (flat ? p.vz > GRIP : p.reach || (p.leap && p.vz > -60)) return; // a leap that ends at the wall carries him up it first; any other is let go on as long as it rises
     const c = grip(p, w); if (c) claws(s, p, c, clamp(p.vz, 60, 260), 0);
   }
@@ -318,9 +318,9 @@
     const most = grasp(p) * 0.86, top = p.z + most + (K.spring * K.spring) / (2 * J.gravity), far = p.r + 40, list = [], same = (f) => f.nx * nx + f.ny * ny > 0.7;
     for (const q of geo.ledges(p.x, p.y, from + geo.STEP, far, top - from - geo.STEP)) if (same(q)) list.push(led(q.p, q.p.ledges.indexOf(q.l), q.t));
     for (const h of geo.near(p.x, p.y, far).slice()) { if (h.peak <= from) continue; const e = rim(h, p.x, p.y, nx, ny); if (!e || e.wide < 10 || e.z <= from + 2 || e.z > top) continue; const out = (e.x - p.x) * nx + (e.y - p.y) * ny; if (out < -far || (out > 2 && (h.base < p.z + 40 || geo.face(h, p.x, p.y).d > p.r))) continue; const g = room(p, e, 40); if (g) list.push(g); } // one that sticks out over him too: a gallery
-    list.sort((a, b) => b.z - a.z); const k = size(p), shoved = (x, y, z) => { const q = geo.push(x, y, p.r, z, p.tall * 0.55); return hypot(q.x - x, q.y - y) > 5; }; // not into a gap that is too narrow for him
+    list.sort((a, b) => b.z - a.z); const shoved = (x, y, z) => { const q = geo.push(x, y, p.r, z, p.tall * 0.55); return hypot(q.x - x, q.y - y) > 5; }; // not into a gap that is too narrow for him
     for (const over of [16, -8]) for (const e of list) for (const j of SIDEWAYS) { // first a way with room for his head too
-      const t = j ? slide(p, e, j) : e; if (!t) continue; const X = t.x + t.nx * (p.r + 1) - p.x, Y = t.y + t.ny * (p.r + 1) - p.y; if (hypot(X, Y) > 95 || !geo.clear(p.x + X, p.y + Y, p.r * 0.6, p.z + 6, t.z - p.z + over * k) || shoved(p.x + X, p.y + Y, t.z - K.hang * k) || shoved(p.x + X, p.y + Y, p.z + 6)) continue;
+      const t = j ? slide(p, e, j) : e; if (!t) continue; const X = t.x + t.nx * (p.r + 1) - p.x, Y = t.y + t.ny * (p.r + 1) - p.y; if (hypot(X, Y) > 95 || !geo.clear(p.x + X, p.y + Y, p.r * 0.6, p.z + 6, t.z - p.z + over) || shoved(p.x + X, p.y + Y, t.z - K.hang) || shoved(p.x + X, p.y + Y, p.z + 6)) continue;
       const vz = sqrt(2 * J.gravity * max(16, t.z - most - p.z)), T = max(0.13, (vz - 150) / J.gravity + 0.03); return { e: t, vx: X / T, vy: Y / T, vz };
     } return null;
   }
@@ -349,7 +349,7 @@
   const grip = (p, w) => { const b = hold(p, p.x, p.y, { nx: -w.x, ny: -w.y }, 0, w, 0.55), c = b && { id: b.h.id, nx: b.f.nx, ny: b.f.ny }; return b && b.t - p.z >= geo.STEP && leads(p, b, c, w) ? c : null; };
   /* Is there any use in climbing this wall: not when a floor is right above his head with no way round it, or when he reaches the edge from here and cannot get over. */
   function leads(p, b, c, w) {
-    const o = lid(p, p.x, p.y, p.z + 36); if (o && !round(p, c, o)) return false; if (b.t - p.z > K.hang * size(p) + 20) return true;
+    const o = lid(p, p.x, p.y, p.z + 36); if (o && !round(p, c, o)) return false; if (b.t - p.z > K.hang + 20) return true;
     const e = edge(b.h, p.x, p.y, b.f.side), far = hold(p, p.x, p.y, c, p.r * 2, w, 0.35); return !!(room(p, e, 80) || above(p, e) || (far && far.h !== b.h));
   }
   /* Claws into the wall. `far` is how much deeper than the body reaches they may look for it: behind the edge of a low wing there may be a taller wall. */
@@ -361,7 +361,7 @@
   /* The wall within reach of the body that the claws take. Of all the sides he touches it is the one he pushes into (w), and he keeps
    * the one he has (c) when it makes little difference. `alike` is how nearly it must face the same way, unless he pushes into it. */
   function hold(p, x, y, c, far, w, alike) {
-    const q = geo.push(x, y, p.r, p.z, p.tall * 0.8), qx = q.x, qy = q.y, over = K.hang * size(p); let best = null, most = -1e9;
+    const q = geo.push(x, y, p.r, p.z, p.tall * 0.8), qx = q.x, qy = q.y, over = K.hang; let best = null, most = -1e9;
     for (const h of geo.near(qx, qy, p.r + 14 + far)) {
       if (!climbs(h) || h.base > p.z + over * 1.15) continue; const t = geo.topOf(h, qx, qy); if (t < p.z + (far ? over + 2 : 8)) continue;
       for (const f of sides(h, qx, qy)) {
@@ -401,7 +401,7 @@
 
   /* One claw after the other. Ahead is up, sideways is sideways, back is down. At an edge the paws take over. */
   function cling(s, p, inp, m) {
-    const c = p.climb; if (!c) { fall(p, 0, 0); return; } const sx = -c.ny, sy = c.nx, up = m ? -(inp.x * c.nx + inp.y * c.ny) : 0, side = m ? inp.x * sx + inp.y * sy : 0, over = K.hang * size(p); p.brake = p.sprint = p.charge = 0; p.low = near(p.low, 0, DT * 6);
+    const c = p.climb; if (!c) { fall(p, 0, 0); return; } const sx = -c.ny, sy = c.nx, up = m ? -(inp.x * c.nx + inp.y * c.ny) : 0, side = m ? inp.x * sx + inp.y * sy : 0, over = K.hang; p.brake = p.sprint = p.charge = 0; p.low = near(p.low, 0, DT * 6);
     if (inp.drop || p.stamina <= 0) { letGo(s, p, c); return; } if (kickOff(s, p, inp, c, up, side, false)) return;
     const go = abs(up) + abs(side) > 0.2, beat = clawing(c, go); spend(p, T.climb * DT * (go ? 1 : 0.4)); p.vz = near(p.vz, up > 0.25 ? K.up * up * beat : up < -0.25 ? K.down * up : 0, 1100 * DT); if (p.vz > 0 && jetty(s, p, c)) return; p.z += p.vz * DT;
     const w = m > 0.1 ? { x: inp.x / m, y: inp.y / m } : null, at = (q, alike) => hold(p, p.x + sx * q * DT - c.nx * 3, p.y + sy * q * DT - c.ny * 3, c, c.far || 0, w, alike), mid = (b) => sign((b.x - b.h.x) * b.f.ny - (b.y - b.h.y) * b.f.nx); // mid: which way along the wall is its middle
@@ -426,7 +426,7 @@
     if (inp.drop) { letGo(s, p, c); return; } const held = K.ledges && p.form === 'wolf' && !climbs(e.h); if (held ? onward(s, p, inp, m, c, e, up, side) : kickOff(s, p, inp, c, up, side, true)) return; const g = up > 0.4 && p.t > 0.12 && !e.led ? room(p, e, 80, c.way) : null; if (g && hypot(g.x - e.x, g.y - e.y) < 12) { grab(s, p, g, 2); return; }
     const go = g ? sign((g.y - e.y) * e.nx - (g.x - e.x) * e.ny) : abs(side) > 0.3 ? side : 0; let v = 0; c.way = g ? g.way : 0; // something in the way up there: along to where he gets over
     if (go) { const w = go * K.side * clawing(c, true), b = e.led ? shuffle(p, e, w) : next(p, e, w); if (b) { e = b; v = w; Object.assign(c, keep(b)); } else if (g) { grab(s, p, g, 2); return; } }
-    Object.assign(p.grab, { x: e.x, y: e.y, z: e.z, nx: e.nx, ny: e.ny }); toward(p, e.x + e.nx * p.r, e.y + e.ny * p.r, e.z - K.hang * size(p), 260); const f = geo.floorAt(p.x, p.y, p.z); if (p.z < f) p.z = near(p.z, f, 8); p.vx = -e.ny * v; p.vy = e.nx * v; p.speed = abs(v); face(p, e.nx, e.ny); if (held) return;
+    Object.assign(p.grab, { x: e.x, y: e.y, z: e.z, nx: e.nx, ny: e.ny }); toward(p, e.x + e.nx * p.r, e.y + e.ny * p.r, e.z - K.hang, 260); const f = geo.floorAt(p.x, p.y, p.z); if (p.z < f) p.z = near(p.z, f, 8); p.vx = -e.ny * v; p.vy = e.nx * v; p.speed = abs(v); face(p, e.nx, e.ny); if (held) return;
     if (up > 0.4 && p.t > 0.12) { if (g || p.stamina < 4) return; const far = hold(p, p.x, p.y, c, p.r * 2, null, 0.35) ? p.r * 2 : 0; if (far || above(p, e)) claws(s, p, c, 60, far); } // up and over, or on up the wall behind
     else if (up < -0.4) { if (p.z <= f + 2) stood(p, p.z); else if (e.h.climb === false || p.stamina < 4) letGo(s, p, c); else claws(s, p, c, -80, 0); }
   }

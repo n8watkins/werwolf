@@ -213,7 +213,7 @@
     return soil(p.x);
   }
   const soil = (x) => { const L = WW.LAND || { WEST: 6200 }; return x < L.WEST - 500 ? 'grass' : x < L.WEST ? 'dirt' : 'stone'; };
-  const foot = (p, vol, rate) => { const g = under(p); one(g, vol * { stone: 0.34, wood: 0.42, thatch: 0.26, grass: 0.3, water: 0.5, dirt: 0.34 }[g], { rate: rate * (p.form === 'wolf' ? 0.92 - (p.size || 0) * 0.07 : 1.12), p: 2, wet: 0.05, pan: (mood.step & 1 ? 0.07 : -0.07) }); };
+  const foot = (p, vol, rate) => { const g = under(p); one(g, vol * { stone: 0.34, wood: 0.42, thatch: 0.26, grass: 0.3, water: 0.5, dirt: 0.34 }[g], { rate: rate * (p.form === 'wolf' ? 0.92 : 1.12), p: 2, wet: 0.05, pan: (mood.step & 1 ? 0.07 : -0.07) }); };
   const wolf = (s) => s.player.form === 'wolf', WHO = (id) => 0.86 + (((+id || 1) * 37) % 29) / 100, none = [], find = (l, id) => (l ? l.find((o) => o.id === id) : null); // everybody has a pitch of their own
   /* Teeth in the same moment as a bite, a kill or a blow: the teeth are enough. */
   const teeth = () => now - mood.chomp < 0.12, held = () => now < mood.silent; // held: the silence after them
@@ -221,7 +221,7 @@
   const ON = {
     // ---- You
     jump: (f, s) => { const h = f.high || 0; one(h > 0.3 ? 'leap' : 'hop', 0.2 + 0.4 * h, { p: 3, rate: 1.1 - 0.2 * h }); foot(s.player, 0.7 + h, 0.9); if (h > 0.3) one(wolf(s) ? 'effort' : 'grunt', 0.16 + 0.26 * h, MID); },
-    land: (f, s) => { const v = clamp((f.v || 200) / 800, 0.1, 1); foot(s.player, 0.8 + v, 0.85); if (v > 0.25) one('thump', (f.soft ? 0.25 : 0.6) * v, { p: 3, rate: (f.soft ? 0.8 : 1) * (1 - 0.06 * (s.player.size || 0)), wet: 0.1 }); if (v > 0.6 && !f.soft) one(wolf(s) ? 'effort' : 'grunt', 0.3 * v, MID); if (f.soft) one('thatch', 0.4, MID); },
+    land: (f, s) => { const v = clamp((f.v || 200) / 800, 0.1, 1); foot(s.player, 0.8 + v, 0.85); if (v > 0.25) one('thump', (f.soft ? 0.25 : 0.6) * v, { p: 3, rate: f.soft ? 0.8 : 1, wet: 0.1 }); if (v > 0.6 && !f.soft) one(wolf(s) ? 'effort' : 'grunt', 0.3 * v, MID); if (f.soft) one('thatch', 0.4, MID); },
     spent: () => { if (again('spent', 0.25)) one('pant', 0.24, { p: 3, rate: 0.7 }); }, // no strength left for a dodge
     skid: () => { if (again('skid', 0.17)) one('skid', 0.2, { p: 2 }); }, grab: (f, s) => { one(wolf(s) ? 'claw' : 'dirt', 0.36, MID); one('thump', 0.16, MID); }, up: (f, s) => { one(wolf(s) ? 'claw' : 'dirt', 0.18, { p: 2, rate: 0.85 }); one('hop', 0.12, { p: 2 }); }, drop: () => one('claw', 0.2, { p: 2, rate: 0.7 }),
     dodge: (f, s) => { if (f.id && f.id !== s.player.id) { at('hop', 0.34, f, { p: 2 }); at('boot', 0.4, f, { p: 2 }); return; } one('hop', 0.34, { p: 3, rate: 1.15 }); foot(s.player, 0.9, 1.1); }, miss: () => { if (again('miss', 0.2)) one('swipe', 0.3, { p: 3, rate: 0.8 }); }, splash: (f) => { at('water', 0.8, f, { p: 3, rate: 0.7 }); at('water', 0.5, f, { p: 2, rate: 1.1, late: 0.07 }); },
@@ -235,7 +235,7 @@
       const b = f.beat, n = mood.n++, r = 0.9 + Math.random() * 0.2;
       if (b === 'shake') return; // its whips come one by one
       if (b === 'rip') { const L = 0.27; one('rip', 0.62, { p: 5, front: 1, rate: 0.72 * r }); one('body', 0.95, { p: 5, front: 1, rate: 0.72, late: L }); one('thump', 0.7, { p: 5, front: 1, rate: 0.66, late: L + 0.01 }); duck(L + 0.2, L + 0.72, 0.06); mood.silent = now + L + 0.8; for (const v of live) if (v.name === 'growl' || v.name === 'flop' || v.name === 'gasp') end(v, 0.05); return; }
-      at('jaw', 1, f, { p: 5, front: 1, rate: 0.92 * r }); at('gasp', f.who === 'animal' ? 0.12 : 0.34, f, { p: 4, front: 1, rate: WHO(f.id) * 1.08, late: 0.05 }); if (s.player.size > 1) one('thump', 0.3, { p: 4, front: 1, rate: 0.7 }); duck(0, 0.16, 0.45);
+      at('jaw', 1, f, { p: 5, front: 1, rate: 0.92 * r }); at('gasp', f.who === 'animal' ? 0.12 : 0.34, f, { p: 4, front: 1, rate: WHO(f.id) * 1.08, late: 0.05 }); if (s.player.might > 1) one('thump', 0.3, { p: 4, front: 1, rate: 0.7 }); duck(0, 0.16, 0.45);
     },
     whip: (f) => { mood.chomp = now; const w = 0.24 * (f.side || 1), r = 0.9 + Math.random() * 0.2; one('flop', (f.hard ? 0.72 : 0.6) + Math.random() * 0.16, { p: 5, front: 1, rate: r, pan: w }); one('boot', 0.3, { p: 4, front: 1, rate: 0.7 * r, pan: -w, late: 0.05 + Math.random() * 0.03 }); if (again('shake', 0.45)) one('growl', 0.44, { p: 5, front: 1, rate: 0.82 + Math.random() * 0.26, late: 0.03, pan: -w * 0.4 }); },
     drag: (f) => { at('jaw', 0.4, f, { p: 3, rate: 0.9 }); at('flop', 0.24, f, { p: 3, rate: 0.75, late: 0.08 }); }, letgo: (f) => at(f.hidden ? 'spill' : 'body', f.hidden ? 0.3 : 0.26, f, { p: 3, rate: f.hidden ? 0.8 : 1.15 }),
