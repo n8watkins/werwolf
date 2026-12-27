@@ -78,7 +78,7 @@
       // the fire burns by day too, but beside the day it is not much
       const lamps = r.lamps.slice(0, LAMPS).map((q, i) => { const hearth = q.r >= 200, c = hearth ? HEARTH : CANDLE, f = flicker(s.time, i) * (hearth ? 0.55 + 0.45 * night : 0.4 + 0.6 * night); return { x: q.x, y: q.y, z: q.z, r: q.r, c: [c[0] * f, c[1] * f, c[2] * f] }; }), sum = [0, 1, 2].map((i) => lamps.reduce((a, q) => a + q.c[i], 0));
       return { id: r.id, x: r.x, y: r.y, a: r.a, hw: r.hw, hd: r.hd, floor: r.floor, ceil: r.ceil, doors: r.doors.filter((d) => d.open).slice(0, DOORS), lamps,
-        fill: sum.map((v, i) => v * 0.05 + L.open[i] * 0.16), spill: sum.map((v) => v * 0.6 * night) }; // what has gone round the room, and at night what falls out of the door
+        fill: sum.map((v, i) => v * 0.05 + L.open[i] * 0.16), spill: sum.map((v) => v * 1.1 * night) }; // what has gone round the room, and at night what falls out of the door
     });
     // the eye gets used to the dark in about a second, and to the light again when he goes out
     const goal = p.room ? 1 : 0; was.eye += clamp(goal - was.eye, -was.gone, was.gone); L.exposure = 1 + ease(was.eye) * (0.15 + 0.55 * k);
