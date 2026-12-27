@@ -93,7 +93,7 @@
 
   // ---- One step -------------------------------------------------------------------------
   function step(s) {
-    learn(); const p = s.player, H = s.hunt, night = s.mode === 'night'; s.wild.rare -= p.x < 5600 ? DT : 0; if (s.frame % 12 === 0 && (treeGrid.size || roofs.length)) people(s, 8); if (WW.woodFolkStep) WW.woodFolkStep(s);
+    learn(); const p = s.player, H = s.hunt, night = s.mode === 'night'; s.wild.rare -= p.x < 5600 ? DT : 0; if (s.frame % (p.speed > 300 ? 6 : 12) === 0 && (treeGrid.size || roofs.length)) people(s, 8); /* twice as often while you run, or you leave them all behind */ if (WW.woodFolkStep) WW.woodFolkStep(s);
     if (H.t > 0 && (H.t -= DT) <= 0) { if (H.n > 1) emit(s, 'huntend', { n: H.n, best: H.best, x: p.x, y: p.y, z: p.z }); H.n = 0; H.t = 0; } if (p.ground) H.leap = 0;
     for (const f of s.flocks) if ((s.frame + f.id) % 3 === 0) group(s, f, DT * 3);
     for (const o of s.animals) { if (o.own) continue; // boss.js moves the hounds

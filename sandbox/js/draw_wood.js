@@ -2,7 +2,7 @@
  * It also draws the glow of a rare animal, and the ring that shows where to jump unless the screen does. */
 (function (root) {
   const WW = root.WW, geo = WW.geo, hex = WW.hex, mixc = WW.mixc, dim = WW.dim, { clamp, lerp } = WW.m, { max, min, hypot, abs, cos, sin, sqrt, atan2, PI } = Math, SIZE = 800, TAU = PI * 2;
-  const BARK = hex('#4b3c2d'), OLD = hex('#5a4a38'), MOSS = hex('#5a6b34'), LEAF = [hex('#46632f'), hex('#567238'), hex('#3b5a30'), hex('#6a7a3a')], FERN = [hex('#5d7f3a'), hex('#4c7034'), hex('#6f8a40')], ROCK = hex('#7d7b73'), CUT = hex('#b39467'), EARTH = hex('#5a4a36'), REED = hex('#8f9550');
+  const BARK = hex('#4b3c2d'), OLD = hex('#5a4a38'), MOSS = hex('#5a6b34'), LEAF = [hex('#46632f'), hex('#567238'), hex('#3b5a30'), hex('#6a7a3a')], FERN = [hex('#5d7f3a'), hex('#4c7034'), hex('#6f8a40')], PINE = hex('#2f5538'), ROCK = hex('#7d7b73'), CUT = hex('#b39467'), EARTH = hex('#5a4a36'), REED = hex('#8f9550');
 
   /* A round beam from one place in the world to another, thick r0 to r1, with its ends closed. */
   function beam(m, a, b, r0, r1, col, mat, sides, end) {
@@ -26,10 +26,22 @@
       const k = (o.n + l.a * 3) % 1, tip = p(e + 40, 74 + k * 20, 26), tip2 = p(e + 46, -26, -34); beam(m, p(e - 10, -R1), tip, R1 * 0.7, 2, BARK, 8, 4); beam(m, p(e - 10, -R1), tip2, R1 * 0.6, 2, BARK, 8, 4); const q = up ? 0.8 : 1; blob(m, tip[0] + c * 20, tip[1] + 20, tip[2] + s * 20, 50 * q, 0.6, g); blob(m, tip2[0] + c * 16, tip2[1] - 14, tip2[2] + s * 16, 38 * q, 0.5, dim(g, 0.86)); }
     m.frame(x, y, 0, o.n); m.blob(0, z + h2 + o.crown * 0.62, 0, o.crown, o.crown * 0.52, o.crown, g, 8, 5, 7); m.frame(0, 0, 0, 0); for (let i = 0; i < 4; i++) { const a = o.n + i * 1.7, d = o.crown * 0.78; blob(m, x + cos(a) * d, z + h2 + o.crown * 0.4, y + sin(a) * d, o.crown * 0.55, 0.62, dim(g, 0.88 + i * 0.05)); }
   }
+  /* A dead tree leaning on an oak: roots in the air at its foot, broken branches, and moss along the top where paws go. */
+  function leaner(m, q) {
+    const c = cos(q.a), s = sin(q.a), at = (t, u, h) => [lerp(q.x0, q.x1, t) - s * u, lerp(q.z0, q.z1, t) + h, lerp(q.y0, q.y1, t) + c * u], f = at(-0.03, 0, -17); beam(m, f, at(1.02, 0, -14), 17.5, 13.5, OLD, 8, 8, CUT);
+    for (let i = 0; i < 8; i++) { const a = at(i / 8 + 0.02, 0, 0.6), b = at((i + 0.9) / 8, 0, 0.6), w = 9 - (i % 3) * 1.6; m.quad([a[0] - s * w, a[1], a[2] + c * w], [b[0] - s * w, b[1], b[2] + c * w], [b[0] + s * w, b[1], b[2] - c * w], [a[0] + s * w, a[1], a[2] - c * w], i % 2 ? MOSS : mixc(MOSS, OLD, 0.35), 1, [0, 1, 0]); }
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + q.oak, k = 30 + ((i * 13) % 17); beam(m, f, [f[0] + c * 16 - s * cos(a) * k, f[1] + sin(a) * k, f[2] + s * 16 + c * cos(a) * k], 8, 1.5, EARTH, 8, 4); }
+    for (let i = 0; i < 4; i++) { const t = 0.3 + i * 0.17, u = i % 2 ? 1 : -1; beam(m, at(t, u * 10, -14), at(t + 0.09, u * 46, 4 + i * 5), 4.5, 1.5, BARK, 8, 4); }
+  }
+  /* Young trees under the old ones: a little pine, or a hazel with a few stems. */
+  function young(m, x, y, z, h, g, n) {
+    if (n % 5 < 2) { m.frame(x, y, 0, n); m.trunk(0, 0, z - 4, 2.6, z + h * 0.4, 1.8, BARK, 8, 4); for (let j = 0; j < 3; j++) { const b = z + h * (0.16 + j * 0.26), r = h * (0.36 - j * 0.09), k = 5; for (let i = 0; i < k; i++) { const a = (i / k) * TAU + j, d = ((i + 1) / k) * TAU + j; m.tri([cos(a) * r, b, sin(a) * r], [cos(d) * r, b, sin(d) * r], [0, b + h * 0.42, 0], [dim(PINE, 0.7), dim(PINE, 0.7), PINE], 7, [cos((a + d) / 2), 0.5, sin((a + d) / 2)]); } } m.frame(0, 0, 0, 0); return; }
+    for (let i = 0; i < 4; i++) { const a = i * 1.7 + n, c = cos(a), s = sin(a), k = h * (0.75 + 0.12 * ((i * 3 + n) % 3)), o = k * 0.42, w = k * 0.17; beam(m, [x, z - 3, y], [x + c * o * 0.7, z + k * 0.7, y + s * o * 0.7], 1.8, 0.9, BARK, 8, 3); for (const [q, e] of [[0.45, 1], [0.8, 0.8]]) { const X = x + c * o * q, Z = z + k * q, Y = y + s * o * q, v = w * e * 1.5; m.quad([X - s * v - c * v, Z - v * 0.2, Y + c * v - s * v], [X - c * v * 0.4, Z + v * 1.1, Y - s * v * 0.4], [X + s * v + c * v, Z + v * 0.3, Y - c * v + s * v], [X + c * v * 1.5, Z - v * 0.5, Y + s * v * 1.5], [dim(g, 0.75), dim(g, 1.12), dim(g, 0.95), dim(g, 0.7)], 7, [0, 1, 0]); } }
+  }
   function solid(m, p, at) {
     const c = cos(p.a), s = sin(p.a), W = (u, h, v) => [p.x + c * u - s * v, h, p.y + s * u + c * v], box = (u0, h0, v0, u1, h1, v1, col, mat) => { m.frame(p.x, p.y, 0, p.a); m.box(u0, h0, v0, u1, h1, v1, col, mat, 0, ''); m.frame(0, 0, 0, 0); };
     switch (p.kind) {
-      case 'oak': case 'oakstem': case 'limb': return;
+      case 'oak': case 'oakstem': case 'limb': case 'leaner': return;
       case 'log': { const r = p.hd * 1.08, k = (p.x % 7) / 7; beam(m, W(-p.hw, p.top - r, 0), W(p.hw, p.top - r * 0.96, 0), r, r * 0.92, OLD, 8, 9, CUT); m.quad(W(-p.hw * 0.7, p.top + 0.5, -r * 0.45), W(p.hw * 0.8, p.top + 0.5, -r * 0.4), W(p.hw * 0.8, p.top + 0.5, r * 0.4), W(-p.hw * 0.7, p.top + 0.5, r * 0.45), MOSS, 1, [0, 1, 0]); for (let i = 0; i < 3; i++) { const u = lerp(-p.hw * 0.5, p.hw * 0.8, (i + k) / 3), v = i % 2 ? 1 : -1; beam(m, W(u, p.top - r, v * r * 0.6), W(u + 22, p.top + 8 - r * 0.6, v * (r + 26)), 5, 1.6, BARK, 8, 4); } for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; beam(m, W(-p.hw - 2, p.top - r, 0), W(-p.hw - 14, p.top - r + sin(a) * r * 1.9, cos(a) * r * 1.9), 7, 1.5, EARTH, 8, 4); } return; }
       case 'step': rocky(m, p.x, p.y, max(p.base, -60), p.top, p.hw, dim(ROCK, 0.9), 7, p.x); return;
       case 'boulder': rocky(m, p.x, p.y, p.base, p.top, p.hw, ROCK, 9, p.x); return;
@@ -51,14 +63,14 @@
   }
   /* The floor of the wood: paths, ferns, saplings, tufts, toadstools, stones by the brook, lilies. Nothing here is solid. */
   function floor(w, at) {
-    const W = w.wood, L = WW.LAND, G = w.ground, rnd = WW.dice(w.seed * 5 + 3), R = (a, b) => a + (b - a) * rnd(), path = hex('#75664a'), wet = (x, y) => w.water(x, y) !== null, oaks = W.oaks;
+    const W = w.wood, L = WW.LAND, G = w.ground, rnd = WW.dice(w.seed * 5 + 3), R = (a, b) => a + (b - a) * rnd(), path = hex('#85745a'), wet = (x, y) => w.water(x, y) !== null, oaks = W.oaks;
     for (const t of W.trails) for (let i = 1; i < t.l.length; i++) { const a = t.l[i - 1], b = t.l[i], d = hypot(b[0] - a[0], b[1] - a[1]) || 1, A = t.l[i - 2] || a, B = t.l[i + 1] || b, na = hypot(b[0] - A[0], b[1] - A[1]) || 1, nb = hypot(B[0] - a[0], B[1] - a[1]) || 1, n = max(2, Math.ceil(d / 20)), pa = [-(b[1] - A[1]) / na, (b[0] - A[0]) / na], pb = [-(B[1] - a[1]) / nb, (B[0] - a[0]) / nb]; for (let j = 0; j < n; j++) { const p = (k, s) => { const q = k / n, x = lerp(a[0], b[0], q), y = lerp(a[1], b[1], q), h = (t.w / 2) * (0.86 + 0.14 * sin((i * n + k) * 0.9 + (s < 0 ? 1 : 3))) * s, X = x + lerp(pa[0], pb[0], q) * h, Y = y + lerp(pa[1], pb[1], q) * h; return [X, G(X, Y) + 1.5, Y]; }, c = p(j + 0.5, 0); if (wet(c[0], c[2]) && c[1] < -14) continue; for (let q = -1; q < 1; q += 0.5) at(c[0], c[2]).quad(p(j, q), p(j + 1, q), p(j + 1, q + 0.5), p(j, q + 0.5), path, 1, [0, 1, 0]); } }
     for (const [x, y, r] of W.ferns) { const n = 7 + ((r / 14) | 0); for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * sqrt((i + 0.3) / n) * 0.9, X = x + cos(a) * d, Y = y + sin(a) * d; fern(at(X, Y), X, Y, G(X, Y) - 1, R(24, 38), FERN[i % 3], 6, i); } }
     for (const [x, y, r] of W.reeds) { const n = 9 + ((r / 5) | 0); for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * sqrt((i + 0.3) / n), X = x + cos(a) * d, Y = y + sin(a) * d, z = max(G(X, Y), -22), h = R(38, 74), l = R(-7, 7), m = at(X, Y), c = dim(REED, R(0.8, 1.1)); m.tri([X - 2, z, Y], [X + 2, z, Y], [X + l, z + h, Y + l], c, 7, [0, 0.4, 1]); m.tri([X, z, Y - 2], [X, z, Y + 2], [X - l, z + h * 0.8, Y + l], c, 7, [1, 0.4, 0]); if (i % 4 === 0) beam(m, [X + l * 0.8, z + h * 0.8, Y + l * 0.8], [X + l, z + h, Y + l], 2, 1.6, hex('#5a3d26'), 0, 4); } }
     const near = (x, y) => { let d = 1e9; for (const t of W.trails) for (const q of t.l) d = min(d, abs(q[0] - x) + abs(q[1] - y)); return d; }, road = (x, y) => w.streets.edges.some((e) => { const a = w.streets.nodes[e.a], b = w.streets.nodes[e.b]; if (min(a.x, b.x) > 5700) return false; const dx = b.x - a.x, dy = b.y - a.y, k = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy), 0, 1); return hypot(x - a.x - dx * k, y - a.y - dy * k) < e.w / 2 + 10; });
     for (let i = 0; i < 4200; i++) { const x = R(110, 6100), y = R(110, L.QUAY - 60); if (wet(x, y) || road(x, y)) continue; const z = G(x, y), m = at(x, y), k = rnd(), thin = x > 5450; if (near(x, y) < 70 || hypot(x - W.camp.x, y - W.camp.y) < 250) continue;
       if (k < 0.42) fern(m, x, y, z - 1, R(16, 32), FERN[i % 3], 5, i); else if (k < 0.66 || thin) { const c = dim(LEAF[3], R(0.8, 1.1)), h = R(9, 20); for (let j = 0; j < 4; j++) { const a = j * 1.6 + i, u = cos(a) * 5, v = sin(a) * 5; m.tri([x - v * 0.4, z, y + u * 0.4], [x + v * 0.4, z, y - u * 0.4], [x + u * 1.6, z + h, y + v * 1.6], c, 7, [u, 3, v]); } }
-      else if (k < 0.8) { const h = R(50, 120), g = LEAF[i % 4], lx = R(-8, 8); beam(m, [x, z - 2, y], [x + lx, z + h, y + lx], 2.4, 1.2, BARK, 8, 4); m.frame(x + lx, y + lx, 0, i); m.blob(0, z + h, 0, h * 0.3, h * 0.26, h * 0.3, g, 5, 3, 7); m.frame(0, 0, 0, 0); }
+      else if (k < 0.8) { const h = R(50, 120), g = LEAF[i % 4]; R(-8, 8); young(m, x, y, z, h, g, i); }
       else if (k < 0.9) { const r = R(5, 13); rocky(m, x, y, z - 4, z + r * 0.7, r, ROCK, 5, i); } else if (k < 0.95) { for (let j = 0; j < 4; j++) { const X = x + R(-16, 16), Y = y + R(-16, 16), h = R(4, 9); beam(m, [X, z, Y], [X, z + h, Y], 1.2, 1, hex('#d8cdb4'), 0, 4); disc(m, X, z + h, Y, h * 0.55, 5, hex(i % 2 ? '#a2452f' : '#c9ab7c'), 0); } } else { const a = R(0, 6), h = R(30, 80); beam(m, [x, z + 2, y], [x + cos(a) * h, z + 3, y + sin(a) * h], 3, 1.2, BARK, 8, 4); } }
     for (const [x, y] of W.burrows) { const z = G(x, y), m = at(x, y); m.frame(x, y, 0, x); m.blob(-8, z, 0, 26, 13, 24, EARTH, 7, 4, 1); m.frame(0, 0, 0, 0); disc(m, x + cos(x) * 14, z + 3.4, y + sin(x) * 14, 9, 8, hex('#0c0a08'), 0); }
     const P = w.POND; for (let i = 0; i < 46; i++) { const a = i * 2.4, d = P.r * lerp(0.35, 0.82, rnd()), x = P.x + cos(a) * d, y = P.y + sin(a) * d; disc(at(x, y), x, -15.2, y, R(7, 14), 7, hex(i % 3 ? '#4d6f3a' : '#5d7d44'), 7); }
@@ -68,7 +80,7 @@
   }
   function woodMeshes(w) {
     const grid = new Map(); let lo = 0, hi = 0; const cell = (x, y) => { const k = ((x / SIZE) | 0) * 1000 + ((y / SIZE) | 0); let c = grid.get(k); if (!c) { grid.set(k, (c = { m: WW.mesh(), x: (((x / SIZE) | 0) + 0.5) * SIZE, y: (((y / SIZE) | 0) + 0.5) * SIZE, top: 60, low: -60 })); c.m.frame(0, 0, 0, 0); } return c; }, at = (x, y) => cell(x, y).m;
-    for (const p of w.parts) if (p.wood || natural(p)) { const c = cell(max(0, p.x), max(0, p.y)); c.top = max(c.top, p.peak); solid(c.m, p); } for (const o of w.wood.oaks) { const c = cell(o.x, o.y); c.top = max(c.top, o.z + o.h2 + o.crown * 1.2); oak(c.m, o); } floor(w, at);
+    for (const p of w.parts) if (p.wood || natural(p)) { const c = cell(max(0, p.x), max(0, p.y)); c.top = max(c.top, p.peak); solid(c.m, p); } for (const o of w.wood.oaks) { const c = cell(o.x, o.y); c.top = max(c.top, o.z + o.h2 + o.crown * 1.2); oak(c.m, o); } for (const q of w.wood.leaners) leaner(cell(q.x1, q.y1).m, q); floor(w, at);
     void lo; void hi; return [...grid.values()].map((c) => { const d = c.m.done(); return { data: d.data, n: d.n, x: c.x, y: (c.top + c.low) / 2, z: c.y, r: hypot(SIZE * 0.72 + 190, (c.top - c.low) / 2) }; });
   }
   const natural = (p) => (p.kind === 'rock' || p.kind === 'stone') && p.x < 5700; // draw.js lays masonry on every stone
