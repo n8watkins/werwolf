@@ -225,7 +225,7 @@
     /* The cold of the sky lies only on what faces up; under him a little warm comes back off the wet stones. */
     vec3 ambient(vec3 N) {
       float up = max(N.y, 0.);
-      return uSkyAmb.rgb * (up * up * 3.0 + .16) + uGndAmb.rgb * (max(-N.y, 0.) * .8 + .12);
+      return uSkyAmb.rgb * (up * up * 2.3 + .16) + uGndAmb.rgb * (max(-N.y, 0.) * 1.4 + .25);
     }
   `;
   const keyData = { dir: new Float32Array(9), col: new Float32Array(9), side: null }, capData = new Float32Array(12 * 8);
@@ -246,12 +246,12 @@
     for (let i = 0; i < 2; i++) {
       const s = side[i], n = i ? 1 : -1;
       // a painted direction (high on its side, a little behind him) pulled toward where the lamps of that side are
-      const base = norm(add(add(mul(R, n * 0.8), [0, i ? 0.55 : 0.75, 0]), mul(V, i ? 0.10 : 0.30)));
+      const base = norm(add(add(mul(R, n * 0.8), [0, i ? 0.50 : 0.48, 0]), mul(V, i ? 0.02 : 0.34)));
       const real = s[3] > 0.01 ? norm(s) : base, d = norm(mix(base, [real[0], Math.max(real[1], 0.2), real[2]], 0.35));
-      const e = (i ? 1.35 : 1.15) + clamp(s[3], 0, 1.2) * 0.45;
+      const e = (i ? 1.3 : 1.25) + clamp(s[3], 0, 1.2) * 0.45;
       want.push([d, i ? [e, e * 0.60, e * 0.38] : [e, e * 0.70, e * 0.56]]);
     }
-    want.push([norm(add(add(mul(V, -0.85), [0, 0.6, 0]), mul(R, -0.45))), [2.3, 1.25, 0.72]]); // the edge along back and haunch
+    want.push([norm(add(add(mul(V, -0.85), [0, 0.6, 0]), mul(R, -0.45))), [2.7, 1.45, 0.82]]); // the edge along back and haunch
     const k = dt > 0 ? 1 - Math.exp(-3 * dt) : 1;
     want.forEach(([d, col], i) => { for (let j = 0; j < 3; j++) { keyData.dir[i * 3 + j] += (d[j] - keyData.dir[i * 3 + j]) * k; keyData.col[i * 3 + j] += (col[j] - keyData.col[i * 3 + j]) * k; } });
   }
@@ -326,30 +326,33 @@
       int m = int(vM.x + .5);
       float fur = d.y, tone = d.z, ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .85 + .15);
       // wet leather: near black in the folds, grey-brown, ashen on the ridges, blotched; the fur's skin is near black
-      vec3 albedo = mix(vec3(.018, .0130, .0125), vec3(.124, .100, .094), smoothstep(.20, .86, tone));
-      albedo = mix(albedo, vec3(.080, .058, .062), smoothstep(.5, .8, vnoise(vRest * 23.)) * .5);
-      albedo *= .75 + .5 * vnoise(vRest * 61.);
+      vec3 albedo = mix(vec3(.019, .0135, .0130), vec3(.128, .100, .092), smoothstep(.20, .86, tone));
+      albedo = mix(albedo, vec3(.075, .056, .058), smoothstep(.5, .8, vnoise(vRest * 15.)) * .3);
+      albedo *= .86 + .28 * vnoise(vRest * 61.);
       // hairs drawn out along each axis and mixed by the lie: drawing out along the lie itself swirls where it turns
       vec3 w = f * f * f * f, q = vRest * vec3(150.); w /= w.x + w.y + w.z;
       float hairs = dot(w, vec3(vnoise(q * vec3(.10, 1., 1.)), vnoise(q * vec3(1., .10, 1.)), vnoise(q * vec3(1., 1., .10))));
       albedo = mix(albedo, mix(vec3(.006, .0045, .004), vec3(.034, .025, .022), smoothstep(.3, .8, hairs)), fur);
+      vec3 fromHead = vRest - vec3(${rig.J.head.map((v) => v.toFixed(3)).join(', ')});
+      albedo *= mix(.55, 1., smoothstep(.17, .30, length(fromHead + vec3(0., .02, .08))));
       float rough = mix(.36 + .20 * smoothstep(.3, .75, vnoise(vRest * 140.)), .52, fur), f0 = mix(.040, .022, fur), gloss = 1.;
       if (m == 2) { albedo = vec3(.008, .006, .006); rough = .17; f0 = .05; gloss = 2.; }
       else if (m == 3) { albedo = vec3(.070, .014, .013); rough = .2; f0 = .03; ao *= .5; }
       vec3 V = normalize(uCam.xyz - vP);
       float open = capOpen(vP, Ng), edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.), drop = smoothstep(.74, .9, vnoise(vRest * 260.));
-      vec3 c = albedo * ambient(N) * ao * open, rim = vec3(0.);
+      // the faintest light from where one stands, so that the side toward the viewer is never a hole
+      vec3 c = albedo * (ambient(N) * open + vec3(.11, .085, .075) * max(dot(N, V), 0.)) * ao, rim = vec3(0.);
       float ml = dot(N, uMoonDir.xyz), sh = moonShadow(vP, N);
       c += uMoonCol.rgb * sh * (albedo * max(ml, 0.) + min(ggx(N, V, uMoonDir.xyz, rough, f0), 1.) * gloss * .5);
       for (int i = 0; i < 3; i++) {
         vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld);
         float lit = capShade(vP, Ld) * mix(1., ao, .55);
         float soft = clamp((nl + .12) / 1.12, 0., 1.);
-        if (i < 2) c += uKeyCol[i] * lit * (albedo * soft * soft * 1.25 + min(ggx(N, V, Ld, rough, f0), 1.6) * gloss * (1. + 2. * drop) * .36);
+        if (i < 2) c += uKeyCol[i] * lit * (albedo * soft * soft * 1.05 + min(ggx(N, V, Ld, rough, f0), .5) * gloss * 1.3 * (1. + 1.2 * drop) * .36);
         rim += uKeyCol[i] * clamp(nl * .9 + .25, 0., 1.) * (.25 + .75 * max(dot(-V, Ld), 0.)) * lit;
       }
       for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); float nl = dot(N, Lp); if (nl > 0.) c += E * (albedo * nl * .45 + min(ggx(N, V, Lp, rough, f0), 2.) * gloss * .5) * ao * open; }
-      c += rim * edge * (.13 + .12 * (1. - fur)) * mix(1., ao, .6);
+      c += rim * edge * (.20 + .18 * (1. - fur)) * mix(1., ao, .5);
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, 1.);
     }`;
@@ -386,6 +389,7 @@
         vec3 to = uLampPos[i].xyz - p; float r2 = dot(to, to), R = uLampPos[i].w, x = r2 / (R * R), w = clamp(1. - x * x, 0., 1.);
         vDiff += uLampCol[i].rgb * (w * w / (r2 + 1.)) * clamp(dot(N, to * inversesqrt(r2 + 1e-4)), 0., 1.) * .35 * open;
       }
+      vRim += (uSkyAmb.rgb * 1.6 + uMoonCol.rgb * .25) * max(n.y, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 1.5) * open;
       vP = p; vN = n; vM = vec4(t, aS.y, r, l); vAo = ao;
       gl_Position = uViewProj * vec4(p, 1.);
     }`;
@@ -441,19 +445,19 @@
       float wr = sash > .5 ? vnoise(rest * vec3(6., 130., 1.)) - .5 : crease - .5;
       vec3 side = normalize(cross(N, vec3(0., 1., 0.)) + 1e-4);
       N = normalize(N + (sash > .5 ? vec3(0., wr * 1.6, 0.) : side * wr * .9));
-      vec3 albedo = mix(vec3(.060, .040, .030), vec3(.034, .0065, .0058), sash) * (.55 + .9 * weave) * (.45 + 1.1 * dirt) * (1. - .45 * inner);
+      vec3 albedo = mix(vec3(.054, .036, .027), vec3(.033, .0062, .0056), sash) * (.55 + .9 * weave) * (.45 + 1.1 * dirt) * (1. - .45 * inner);
       float thin = 1. - smoothstep(.0, .05, left), deep = (.55 + .9 * smoothstep(.25, .75, crease)) * capOpen(vP, N);
       deep *= .5 + .5 * smoothstep(.09, .13, down + sash); // shade under the sash
       vec3 c = albedo * ambient(N) * deep + uMoonCol.rgb * albedo * max(dot(N, uMoonDir.xyz), 0.) * moonShadow(vP, N) * deep;
       for (int i = 0; i < 3; i++) {
         vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld), lit = capShade(vP, Ld), edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.), back = max(dot(-V, Ld), 0.);
         float soft = clamp((nl + .1) / 1.1, 0., 1.);
-        if (i < 2) c += uKeyCol[i] * albedo * soft * deep * 1.15 * lit;
-        c += uKeyCol[i] * edge * clamp(nl + .4, 0., 1.) * (.3 + back) * lit * .045;
+        if (i < 2) c += uKeyCol[i] * albedo * soft * soft * deep * 1.05 * lit;
+        c += uKeyCol[i] * edge * clamp(nl + .4, 0., 1.) * (.3 + back) * lit * .028;
         // light through the worn thin edge
         c += uKeyCol[i] * thin * (.02 + .14 * back) * (albedo * 6.) * (.4 + 1.2 * weave) * (i == 2 ? 1. : .35);
       }
-      for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); c += E * albedo * clamp((dot(N, Lp) + .2) / 1.2, 0., 1.) * deep * .5; }
+      for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); c += E * albedo * clamp((dot(N, Lp) + .2) / 1.2, 0., 1.) * deep * .35; }
       c *= mix(1., vnoise(vec3(u * 900., down * 90., 0.)) > .5 ? 1.8 : .45, 1. - smoothstep(.0, .012, left)); // frayed threads
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, 1.);
@@ -489,7 +493,7 @@
       float edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.);
       for (int i = 0; i < 3; i++) {
         vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld), lit = capShade(vP, Ld);
-        if (i < 2) c += uKeyCol[i] * lit * ao * (albedo * clamp(nl, 0., 1.) + min(ggx(N, V, Ld, rough, f0), 3.));
+        if (i < 2) c += uKeyCol[i] * lit * ao * (albedo * clamp(nl, 0., 1.) + min(ggx(N, V, Ld, rough, f0), 1.4));
         c += uKeyCol[i] * edge * clamp(nl + .3, 0., 1.) * lit * .05;
       }
       if (uMoonDir.w > .5) c = haze(c, vP);
@@ -550,7 +554,7 @@
     for (let t = 0; t < tris; t++) {
       const [a, b, c] = [m.idx[t * 3], m.idx[t * 3 + 1], m.idx[t * 3 + 2]], tuft = (m.coat[a * 4 + 1] + m.coat[b * 4 + 1] + m.coat[c * 4 + 1]) / 765;
       const long = (m.coat[a * 4 + 2] + m.coat[b * 4 + 2] + m.coat[c * 4 + 2]) / 765 * 0.16;
-      total += weight[t] = tuft < 0.08 ? 0 : len(cross(sub(P(b), P(a)), sub(P(c), P(a)))) * 0.5 * tuft * (0.4 + long * 8);
+      total += weight[t] = tuft < 0.22 ? 0 : len(cross(sub(P(b), P(a)), sub(P(c), P(a)))) * 0.5 * tuft * (0.4 + long * 8);
     }
     const roots = [];
     let acc = 0, next = 0.5 * total / LOCKS;
@@ -618,7 +622,7 @@
     seed = 4177;
     for (let c = 0; c < NC; c++) {
       const a = (c / NC) * Math.PI * 2, back = 0.5 + 0.5 * Math.cos(a), left = Math.max(0, -Math.sin(a));
-      length.push(0.44 + 0.38 * back * back + 0.14 * left + 0.14 * (rnd() - 0.5) + 0.09 * Math.sin(a * 5 + 1));
+      length.push(0.40 + 0.28 * back * back + 0.12 * left + 0.14 * (rnd() - 0.5) + 0.09 * Math.sin(a * 5 + 1));
     }
     const n = FC * FR, idx = [], wrapPos = new Float32Array((FC + 1) * FR * 3);
     for (let r = 0; r < FR - 1; r++) for (let c = 0; c < FC; c++) { const a = r * (FC + 1) + c, b = a + FC + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -641,17 +645,20 @@
   }
   function stepWrap(dt) {
     const w = wrapS, P = w.p, Q = w.q;
+    const hipAt = carry('pelvis', rig.J.pelvis);
+    if (!clothFresh && w.last) { const m = sub(hipAt, w.last); for (let i = 0; i < NC * NR * 3; i++) { P[i] += m[i % 3] * 0.94; Q[i] += m[i % 3] * 0.94; } }
+    w.last = hipAt;
     // the rods of the body, a little fatter than it: hips, thighs, shins, belly
-    const rods = [[8, 1.16], [4, 1.12], [5, 1.12], [6, 1.1], [7, 1.1], [9, 1.12]].map(([i, fat]) => {
+    const rods = [[8, 1.22], [4, 1.38], [5, 1.38], [6, 1.25], [7, 1.25], [9, 1.2]].map(([i, fat]) => {
       const o = i * 8, p = [capData[o], capData[o + 1], capData[o + 2]], d = sub([capData[o + 4], capData[o + 5], capData[o + 6]], p);
-      return { p, d, l2: dot(d, d) || 1e-6, r: capData[o + 3] * fat + 0.012 };
+      return { p, d, l2: dot(d, d) || 1e-6, r: capData[o + 3] * fat + 0.012, side: i === 4 ? -1 : i === 5 ? 1 : 0 }; // a thigh's side: the cloth lies outside it
     });
     const top = [], outw = [];
     for (let c = 0; c < NC; c++) { const s = skinnedOn(data.near, w.at[c]); top.push(add(s.p, mul(s.n, 0.028))); outw.push(s.n); }
     const tail = norm(sub(carry('pelvis', rig.J.pelvis), carry('spine', rig.J.chest))); // from the chest back to the rump
-    const fall = norm(add([0, -1, 0], mul(tail, 0.9 * (1 - state.upright))));
+    const fall = norm(add([0, -1, 0], mul(tail, 0.6 * (1 - state.upright))));
     if (clothFresh) for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
-      const p = add(add(top[c], mul(fall, (w.length[c] * r) / (NR - 1))), mul(outw[c], 0.02 * r)); P.set(p, (r * NC + c) * 3); Q.set(p, (r * NC + c) * 3);
+      const p = add(add(top[c], mul(fall, (w.length[c] * r) / (NR - 1))), mul(outw[c], 0.05 * r)); P.set(p, (r * NC + c) * 3); Q.set(p, (r * NC + c) * 3);
     }
     const ringRest = [];
     for (let c = 0; c < NC; c++) ringRest.push(len(sub(top[(c + 1) % NC], top[c])));
@@ -661,10 +668,11 @@
       const wa = fi ? 0 : fj ? 1 : 0.5, wb = fj ? 0 : fi ? 1 : 0.5;
       P[a] += dx * fix * wa; P[a + 1] += dy * fix * wa; P[a + 2] += dz * fix * wa; P[b] -= dx * fix * wb; P[b + 1] -= dy * fix * wb; P[b + 2] -= dz * fix * wb;
     };
+    const across = dir(1, 0, 0); // toward his right
     for (let s = 0; s < steps; s++) {
       for (let i = NC; i < NC * NR; i++) {
         const o = i * 3, wind = Math.sin(state.t * 1.9 + i * 0.7) * 0.25;
-        for (let k = 0; k < 3; k++) { const x = P[o + k], v = (x - Q[o + k]) * 0.82; Q[o + k] = x; P[o + k] = x + v + (k === 1 ? -9.0 : wind * (k === 0 ? 1 : 0.5)) * h * h; }
+        for (let k = 0; k < 3; k++) { const x = P[o + k], v = (x - Q[o + k]) * 0.80; Q[o + k] = x; P[o + k] = x + v + (k === 1 ? -9.0 : wind * (k === 0 ? 1 : 0.5)) * h * h; }
       }
       for (let c = 0; c < NC; c++) P.set(top[c], c * 3);
       for (let it = 0; it < 3; it++) {
@@ -673,7 +681,8 @@
           for (let c = 0; c < NC; c++) {
             const i = r * NC + c, j = r * NC + ((c + 1) % NC), seg = w.length[c] / (NR - 1);
             tie(i - NC, i, seg, 1, r === 1, false);
-            tie(i, j, ringRest[c] * flare, 0.35, false, false);
+            tie(i, j, ringRest[c] * flare, 0.6, false, false);
+            tie(i, r * NC + ((c + 2) % NC), (ringRest[c] + ringRest[(c + 1) % NC]) * flare, 0.2, false, false);
             tie(i - NC, j, Math.hypot(seg, ringRest[c] * flare), 0.12, r === 1, false);
             if (r > 1) tie(i - 2 * NC, i, seg * 2, 0.12, r === 2, false);
           }
@@ -683,8 +692,15 @@
           for (const rod of rods) {
             const t = clamp(((P[o] - rod.p[0]) * rod.d[0] + (P[o + 1] - rod.p[1]) * rod.d[1] + (P[o + 2] - rod.p[2]) * rod.d[2]) / rod.l2, 0, 1);
             const dx = P[o] - rod.p[0] - rod.d[0] * t, dy = P[o + 1] - rod.p[1] - rod.d[1] * t, dz = P[o + 2] - rod.p[2] - rod.d[2] * t, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            // on a thigh's own side of him, what is caught between it and the body comes out over it
+            if (rod.side && rod.side * Math.sin(((i % NC) / NC) * Math.PI * 2) > 0.25 && d < rod.r * 2.2) {
+              const ax = across[0] * rod.side, az = across[2] * rod.side, out = dx * ax + dz * az, off = d * d - out * out;
+              if (off < rod.r * rod.r && out > -rod.r * 1.6) { const need = Math.sqrt(rod.r * rod.r - off) - out; if (need > 0) { P[o] += ax * need; P[o + 2] += az * need; continue; } }
+            }
             if (d < rod.r && d > 1e-5) { const k = (rod.r - d) / d; P[o] += dx * k; P[o + 1] += dy * k; P[o + 2] += dz * k; }
           }
+          const high = top[i % NC][1] + 0.07; // heavy with rain: it never flies
+          if (P[o + 1] > high) P[o + 1] = high;
           if (P[o + 1] < 0.02) P[o + 1] = 0.02;
         }
       }
@@ -701,7 +717,7 @@
     const get = (r, c) => { const o = (r * FC + ((c + FC) % FC)) * 3; return [fine[o], fine[o + 1], fine[o + 2]]; };
     const hips = carry('pelvis', rig.J.pelvis);
     const nrm = (r, c, g) => {
-      const n = norm(cross(sub(g(Math.min(r + 1, FR - 1), c), g(Math.max(r - 1, 0), c)), sub(g(r, c + 1), g(r, c - 1))));
+      const n = norm(cross(sub(g(Math.min(r + 2, FR - 1), c), g(Math.max(r - 2, 0), c)), sub(g(r, c + 2), g(r, c - 2))));
       return n;
     };
     // which way is out, judged once at the sash for the whole sheet
@@ -713,10 +729,10 @@
       const v = r / (FR - 1);
       for (let c = 0; c < FC; c++) {
         const a = (c / FC) * Math.PI * 2;
-        const fold = Math.sin(a * 11 + 2.2 * Math.sin(a * 3 + 1) + v * 2.0) * 0.6 + Math.sin(a * 19 + v * 5 + 2) * 0.25 + Math.sin(a * 5 - v * 7) * 0.3;
+        const fold = Math.sin(a * 9 + 1.6 * Math.sin(a * 3 + 1) + v * 1.5) * 0.75 + Math.sin(a * 14 + v * 3 + 2) * 0.25;
         // the sash bulges where it is wound, with a twist in it
         const band = r < 3 ? 0.018 + 0.008 * Math.sin(a * 23 + r * 2.1) : 0;
-        const amp = 0.042 * smooth(0.08, 0.5, v) + 0.006;
+        const amp = 0.038 * smooth(0.08, 0.5, v) + 0.005;
         out.set(add(get(r, c), mul(nrm(r, c, get), flip * (fold * amp + amp * 0.7 + band))), (r * FC + c) * 3);
       }
     }
@@ -761,7 +777,7 @@
       vec3 p = aP.xyz + (rt * k.x + up * k.y * (aQ.y > .5 ? .55 : 1.)) * aP.w;
       vec3 l = uSkyAmb.rgb * 1.3 + uMoonCol.rgb * .16;
       // breath takes the colour of the cold sky; only water thrown off his back catches the lamps
-      if (aQ.y > .5) for (int i = 0; i < int(uWet.z); i++) { vec3 t = uLampPos[i].xyz - aP.xyz; float r2 = dot(t, t), R = uLampPos[i].w, x = r2 / (R * R), w = clamp(1. - x * x, 0., 1.); l += uLampCol[i].rgb * (w * w / (r2 + 1.)) * .9; }
+      if (aQ.y > .5) for (int i = 0; i < int(uWet.z); i++) { vec3 t = uLampPos[i].xyz - aP.xyz; float r2 = dot(t, t), R = uLampPos[i].w, x = r2 / (R * R), w = clamp(1. - x * x, 0., 1.); l += uLampCol[i].rgb * (w * w / (r2 + 1.)) * .3; }
       vK = k; vQ = aQ; vC = l;
       gl_Position = uViewProj * vec4(p, 1.);
     }`;
@@ -921,7 +937,7 @@
     state.hold = !!composed; state.comp = composed ? 1 : 0; puffs.length = 0;
     if (composed) {
       state.head = STANCE.head; headPitch = STANCE.pitch; pant = 0.55; state.t = 1.1;
-      limbs[0].at = world(-0.43, 0, 0.82); limbs[1].at = world(0.40, 0, 0.81); limbs[2].at = world(-0.29, 0, -0.50); limbs[3].at = world(0.22, 0, -0.06);
+      limbs[0].at = world(-0.43, 0, 0.82); limbs[1].at = world(0.40, 0, 0.81); limbs[2].at = world(-0.30, 0, -0.62); limbs[3].at = world(0.12, 0, -0.19);
     }
     if (rig) { pose(); placeCaps(); if (wrapS) stepWrap(0); }
     keyData.col.fill(0); keyData.dir.fill(0);
