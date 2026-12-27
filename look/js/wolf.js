@@ -1,6 +1,6 @@
-/* The wolf: one size, about 2 m on two legs. A skinned body (js/wolf_mesh.js, made by tools/wolf_bake.js),
- * fur in shells and long strands, torn cloth, teeth, claws and eyes, on a skeleton moved by code whose hands
- * and feet stay where they are put. Keeps the contract in LOOK.md. */
+/* The wolf: one size, about 2 m on two legs. A skinned body with its baked pictures, claws, teeth and eyes
+ * (js/wolf_mesh.js, made by tools/wolf_bake.js), fur in shells and long strands and torn cloth, on a skeleton
+ * moved by code whose hands and feet stay where they are put. Keeps the contract in LOOK.md. */
 (function (root) {
   const LOOK = root.LOOK, L = LOOK.light;
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -118,14 +118,14 @@
     }
     // neck and head: thrust forward, turned where he looks
     const neck = chain[3], yaw = state.head, pitch = headPitch + lerp(-0.38, -0.20, K) +Math.sin(ph * 2) * 0.03 * moving;
-    const nd = norm([Math.sin(yaw * 0.45) * 0.8, lerp(-0.55, 0.52, K) + run * 0.12 * (1 - K), lerp(0.93, 0.80, K)]);
+    const nd = norm([Math.sin(yaw * 0.45) * 0.8, lerp(-0.70, 0.40, K) + run * 0.20 * (1 - K), lerp(0.93, 0.86, K)]); // low and thrust forward, clear of the arm
     const headAt = add(neck, mul(nd, B[I.neck].length));
     setBone('neck', world(...neck), dir(...nd), dir(0, nd[2], -nd[1]));
     const hd = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
     const qh = setBone('head', world(...headAt), dir(...hd), dir(-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)));
     const headR = dir(Math.cos(yaw), 0, -Math.sin(yaw));
     const snarl = smooth(0.86, 0.99, Math.sin(t * 0.37 + 2.0)) * (1 - moving);
-    const open = 0.10 + 0.11 * pant * (0.6 + 0.4 * breath) + 0.04 * moving + 0.08 * run + 0.16 * snarl; // at rest the teeth show
+    const open = 0.16 + 0.11 * pant * (0.6 + 0.4 * breath) + 0.04 * moving + 0.08 * run + 0.16 * snarl; // at rest the teeth show
     // the model's x is his right: turning about it by a positive angle lifts the nose, so the jaw opens by a negative one
     setQ('jaw', carry('head', J.jaw), qmul(qaxis(headR, -open), qh));
     for (const [n, e] of [['earL', -1], ['earR', 1]]) {
@@ -220,40 +220,52 @@
   `;
   const BODY_VS = () => `${L.FRAME} ${SKIN}
     uniform float uInflate, uOffset;
-    out vec3 vP, vN, vRest, vFlow, vRFlow; out vec4 vM;
+    layout(location=6) in vec2 aUV;
+    out vec3 vP, vN, vRest, vFlow, vRFlow, vNb, vRx, vRy; out vec4 vM; out vec2 vUV;
     void main() {
       bones();
       vec3 n = turn(aNor), p = place(restPos()) + n * (aCoat.x * .064 * uInflate + uOffset);
       vP = p; vN = n; vRest = aPos; vRFlow = aFlow.xyz; vFlow = turn(aFlow.xyz); vM = vec4(aBone.w, aWt.w, aCoat.x * .064, aCoat.y);
+      vNb = aNor; vRx = turn(vec3(1., 0., 0.)); vRy = turn(vec3(0., 1., 0.)); vUV = aUV; // the baked normals are in the bind pose's axes
       gl_Position = uViewProj * vec4(p, 1.);
     }`;
   const PATTERN = `
     /* Value noise that is long along the hair. */
     float streak(vec3 p, vec3 flow, float fine, float longer) { vec3 q = p - flow * dot(p, flow) * (1. - 1. / longer); return vnoise(q / fine); }
   `;
+  /* The hide: the detailed form from the baked pictures. normal: how the sculpted surface leans away from the
+   * mesh's, detail: occlusion, cover of fur, tone. Bare hide is wet grey-brown leather. */
   const BODY_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${PATTERN} ${VIEWLIGHT}
-    in vec3 vP, vN, vRest, vFlow, vRFlow; in vec4 vM; out vec4 o;
+    uniform sampler2D uNormalMap, uDetailMap; uniform float uMapped;
+    in vec3 vP, vN, vRest, vFlow, vRFlow, vNb, vRx, vRy; in vec4 vM; in vec2 vUV; out vec4 o;
     void main() {
       clipMirror(vP);
-      vec3 N = normalize(vN), f = normalize(vRFlow), fw = normalize(vFlow);
-      int m = int(vM.x + .5);
-      Surf s; s.P = vP; s.ao = vM.y * vM.y * .8 + .2;
-      if (m == 0) { // the coat under the fur: dark, streaked the way the hair lies
-        float a = streak(vRest, f, .004, 5.), b = streak(vRest, f, .016, 3.);
-        s.N = normalize(N + (vec3(a, b, streak(vRest.zxy, f.zxy, .006, 4.)) - .5) * .7);
-        s.albedo = vec3(.017, .0145, .0145) * (.35 + 1.1 * a + .5 * b); s.rough = .55; s.f0 = .02; s.rim = .2;
-      } else if (m == 1) { // bare hide: wet, lined, with the sinews showing
-        float a = vnoise(vRest * 190.), b = vnoise(vRest * 60.), c = streak(vRest, f, .011, 6.);
-        s.N = normalize(N + (vec3(a, vnoise(vRest * 190. + 9.), c) - .5) * .42 + (vec3(b, vnoise(vRest * 60. + 5.), vnoise(vRest * 60. + 11.)) - .5) * .28);
-        s.albedo = mix(vec3(.016, .018, .022), vec3(.060, .064, .072), smoothstep(.3, .8, c * .6 + b * .4)) * (.7 + .6 * a); s.rough = .52; s.f0 = .035; s.rim = .18;
-      } else if (m == 2) {
-        s.N = normalize(N + (vec3(vnoise(vRest * 330.), vnoise(vRest * 330. + 3.), vnoise(vRest * 330. + 8.)) - .5) * .5);
-        s.albedo = vec3(.008, .006, .006); s.rough = .35; s.f0 = .04; s.rim = .15;
-      } else {
-        s.N = N; s.albedo = vec3(.09, .018, .016); s.rough = .2; s.f0 = .03; s.rim = .1; s.ao *= .6;
+      vec3 N = normalize(vN), f = normalize(vRFlow), d = vec3(1., 0., .5);
+      if (uMapped > .5) {
+        vec3 nb = normalize(normalize(vNb) + texture(uNormalMap, vUV).xyz * 2. - 1.), x = normalize(vRx), y = normalize(vRy - x * dot(vRy, x));
+        N = normalize(x * nb.x + y * nb.y + cross(x, y) * nb.z);
+        d = texture(uDetailMap, vUV).xyz;
       }
-      vec3 rim, fill; viewLight(vP, s.N, rim, fill);
-      o = vec4(shade(s) + (s.albedo * fill * 3.6 + rim * .13) * s.ao, 1.);
+      int m = int(vM.x + .5);
+      Surf s; s.P = vP; s.N = N; s.ao = (vM.y * vM.y * .55 + .45) * (d.x * d.x * .85 + .15);
+      float fur = d.y, tone = d.z, drop = vnoise(vRest * 230.);
+      // wet leather: darker in the hollows, ashen on the ridges; the fur's skin beneath is near black
+      vec3 hide = mix(vec3(.018, .0125, .0115), vec3(.105, .080, .066), smoothstep(.18, .86, tone));
+      hide = mix(hide, vec3(.070, .050, .052), smoothstep(.55, .8, vnoise(vRest * 23.)) * .45);
+      // hairs drawn out along each axis and mixed by the lie: drawing out along the lie itself swirls where it turns
+      vec3 w = f * f * f * f, q = vRest * 220.; w /= w.x + w.y + w.z;
+      float hairs = dot(w, vec3(vnoise(q * vec3(.16, 1., 1.)), vnoise(q * vec3(1., .16, 1.)), vnoise(q * vec3(1., 1., .16))));
+      vec3 pelt = mix(vec3(.006, .005, .005), vec3(.030, .024, .022), smoothstep(.2, .85, tone)) * (.6 + .8 * hairs);
+      s.albedo = mix(hide, pelt, fur);
+      s.rough = mix(.40 + .2 * smoothstep(.35, .75, drop), .62, fur); s.f0 = mix(.040, .020, fur); s.rim = .16;
+      if (m == 2) { s.albedo = vec3(.009, .007, .007); s.rough = .28; s.f0 = .045; }
+      else if (m == 3) { s.albedo = vec3(.085, .017, .016); s.rough = .2; s.f0 = .03; s.ao *= .55; }
+      // lamps behind him catch every edge in amber
+      vec3 V = normalize(uCam.xyz - vP), rimW = vec3(0.);
+      float edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.);
+      for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); rimW += E * clamp(dot(N, Lp) * .8 + .35, 0., 1.) * (.3 + .7 * max(dot(-V, Lp), 0.)); }
+      vec3 rim, fill; viewLight(vP, N, rim, fill);
+      o = vec4(shade(s) + (rimW * edge * .16 + s.albedo * fill * 1.7 + rim * .085) * s.ao, 1.);
     }`;
 
   /* Fur is lit where its vertices are: many layers over the same pixels must stay cheap. */
@@ -449,7 +461,8 @@
   const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
   function unpack(m) {
     return { pos: Float32Array.from(new Int16Array(bytes(m.pos).buffer), (v) => v / 10000), nor: Float32Array.from(new Int8Array(bytes(m.nor).buffer), (v) => v / 127),
-      bone: bytes(m.bone), wt: bytes(m.wt), coat: bytes(m.coat), flow: Float32Array.from(new Int8Array(bytes(m.flow).buffer), (v) => v / 127), idx: new Uint16Array(bytes(m.idx).buffer) };
+      bone: bytes(m.bone), wt: bytes(m.wt), coat: bytes(m.coat), flow: Float32Array.from(new Int8Array(bytes(m.flow).buffer), (v) => v / 127),
+      uv: m.uv ? new Uint16Array(bytes(m.uv).buffer) : null, idx: new (m.big ? Uint32Array : Uint16Array)(bytes(m.idx).buffer) };
   }
   let data = null; // unpacked once: it outlives a lost context
   const attribs = (gl, m) => [
@@ -552,57 +565,6 @@
       const ridge = bone === 'chest' && m.nor[i * 3 + 2] * 0.7 + m.nor[i * 3 + 1] * 0.7 > 0.55; // the top of the back
       if (v > -0.01 && !ridge) { m.coat[i * 4] *= 0.3; m.coat[i * 4 + 1] *= v > 0.02 ? 0 : 0.35; }
     }
-  }
-
-  /* Teeth, claws, tongue and eyes, each fixed to one bone. */
-  function bits() {
-    const J = rig.J, o = { pos: [], nor: [], bone: [], wt: [], coat: [], flow: [], idx: [] };
-    const F = (r, u, f) => [r, u, -f], H = J.head, h = (r, u, f) => add(H, F(r, u, f)), jw = (r, u, f) => add(J.jaw, F(r, u, f));
-    const vert = (p, n, bone, kind, t) => { o.pos.push(...p); o.nor.push(...n); o.bone.push(rig.index[bone], 0, 0, kind); o.wt.push(255, 0, 0, 255); o.coat.push(Math.round(t * 255), 0, 0, 0); o.flow.push(0, 0, 0, 0); return o.pos.length / 3 - 1; };
-    /* A horn from a, along d, curving toward c; radius r at the root. */
-    function horn(a, d, c, length, r, bone, kind, draws) {
-      const from = o.pos.length / 3;
-      const R = 5, S = 6, rows = [];
-      let p = a.slice(), t = norm(d);
-      for (let i = 0; i <= R; i++) {
-        const u = i / R, x = norm(cross(t, Math.abs(t[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1])), z = cross(x, t), rad = r * Math.pow(1 - u, 0.8) + 0.0004, row = [];
-        for (let s = 0; s < S; s++) { const g = (s / S) * Math.PI * 2, n = add(mul(x, Math.cos(g)), mul(z, Math.sin(g))); row.push(vert(add(p, mul(n, rad)), n, bone, kind, u)); }
-        rows.push(row);
-        p = add(p, mul(t, length / R)); t = norm(add(t, mul(c, 0.42)));
-      }
-      for (let i = 0; i < R; i++) for (let s = 0; s < S; s++) { const a0 = rows[i][s], a1 = rows[i][(s + 1) % S], b0 = rows[i + 1][s], b1 = rows[i + 1][(s + 1) % S]; o.idx.push(a0, a1, b0, b0, a1, b1); }
-      if (draws) for (let v = from; v < o.pos.length / 3; v++) for (let k = 0; k < 3; k++) o.flow[v * 4 + k] = a[k] - o.pos[v * 3 + k];
-    }
-    function ball(c, r, bone, kind, look, scale) {
-      const R = 8, S = 12, rows = [], sc = scale || [1, 1, 1];
-      for (let i = 0; i <= R; i++) {
-        const a = (i / R - 0.5) * Math.PI, row = [];
-        for (let s = 0; s < S; s++) { const g = (s / S) * Math.PI * 2, n = [Math.cos(a) * Math.cos(g), Math.sin(a), Math.cos(a) * Math.sin(g)]; row.push(vert(add(c, [n[0] * r * sc[0], n[1] * r * sc[1], n[2] * r * sc[2]]), n, bone, kind, look ? clamp(dot(n, look), 0, 1) : 0.5)); }
-        rows.push(row);
-      }
-      for (let i = 0; i < R; i++) for (let s = 0; s < S; s++) { const a0 = rows[i][s], a1 = rows[i][(s + 1) % S], b0 = rows[i + 1][s], b1 = rows[i + 1][(s + 1) % S]; o.idx.push(a0, b0, a1, a1, b0, b1); }
-    }
-    for (const e of [-1, 1]) {
-      const s = e < 0 ? 'L' : 'R';
-      ball(h(e * 0.047, 0.022, 0.084), 0.009, 'head', 6, norm(F(e * 0.55, 0.05, 0.83)));
-      // upper teeth along the lip, the fangs near the front
-      for (let i = 0; i < 6; i++) { const u = i / 5, a = h(e * lerp(0.050, 0.028, u), lerp(-0.056, -0.064, u), lerp(0.115, 0.228, u)); horn(a, F(e * 0.15, -1, 0.05), F(0, 0, -0.3), i === 4 ? 0.050 : 0.015 + (i % 2) * 0.005, i === 4 ? 0.0090 : 0.0048, 'head', 4); }
-      for (let i = 0; i < 3; i++) horn(h(e * (0.005 + i * 0.008), -0.066, 0.250 - i * 0.003), F(0, -1, 0.1), F(0, 0, -0.2), 0.013, 0.0036, 'head', 4);
-      for (let i = 0; i < 5; i++) { const u = i / 4, a = jw(e * lerp(0.040, 0.018, u), lerp(-0.006, -0.026, u), lerp(0.08, 0.196, u)); horn(a, F(e * 0.1, 1, 0.1), F(0, 0, -0.3), i === 4 ? 0.040 : 0.013 + (i % 2) * 0.004, i === 4 ? 0.0078 : 0.0042, 'jaw', 4); }
-      // claws: hooked, one on each finger, the thumb and each toe
-      const W = J['wrist' + s], K = J['knuckle' + s], T = J['tip' + s];
-      const spread = [-0.100, -0.034, 0.034, 0.100], reach = [0.9, 1.06, 1.1, 0.96];
-      for (let i = 0; i < 4; i++) {
-        const a = add(K, [spread[i] * 0.85, 0, 0]), tip = add(mix(K, T, reach[i]), [spread[i] * 1.55, 0, 0]), d = norm(sub(tip, a));
-        horn(add(tip, mul(d, 0.006)), add(d, F(0, 0.30, 0.30)), F(0, -0.75, -0.3), 0.115, 0.020, 'finger' + s, 5, true);
-      }
-      const th1 = add(mix(W, K, 0.95), [-e * 0.085, -0.005, 0]), th2 = add(mix(K, T, 0.65), [-e * 0.11, 0, 0]);
-      horn(th2, add(norm(sub(th2, th1)), F(0, 0.2, 0.2)), F(0, -0.7, -0.3), 0.085, 0.015, 'hand' + s, 5, true);
-      const Ba = J['ball' + s], Tt = J['toe' + s], toes = [-0.056, -0.019, 0.019, 0.056];
-      for (let i = 0; i < 4; i++) { const inner = i === 1 || i === 2, t = add(Tt, [toes[i] * 1.45, -0.004, inner ? -0.014 : 0.028]), a = add(Ba, [toes[i] * 0.8, 0.004, 0]); horn(t, add(norm(sub(t, a)), F(0, 0.45, 0)), F(0, -0.62, 0), 0.082, 0.018, 'toe' + s, 5); }
-    }
-    ball(jw(0, -0.020, 0.10), 1, 'jaw', 7, null, [0.026, 0.008, 0.085]); // tongue
-    return { pos: Float32Array.from(o.pos), nor: Float32Array.from(o.nor), bone: Uint8Array.from(o.bone), wt: Uint8Array.from(o.wt), coat: Uint8Array.from(o.coat), flow: Float32Array.from(o.flow), idx: Uint16Array.from(o.idx) };
   }
 
   // ---- Loose rags -------------------------------------------------------------------------------------
@@ -787,7 +749,10 @@
       const near = unpack(LOOK.wolfMesh.near), coarse = unpack(LOOK.wolfMesh.coarse);
       const cloths = wraps(near), names = rig.bones.map((b) => b.name); // cut before the fur under it is pressed, so that it lies on top
       for (const piece of PIECES) { press(near, piece, names); press(coarse, piece, names); }
-      data = { near, coarse, strands: strands(coarse), wraps: cloths, bits: bits() };
+      data = { near, coarse, strands: strands(coarse), wraps: cloths, bits: unpack(LOOK.wolfMesh.bits), bitsFar: unpack(LOOK.wolfMesh.bitsFar) };
+      // the two baked pictures, decoded once; they are inside the script, so that the page opens from disk
+      const maps = LOOK.wolfMesh.maps;
+      if (maps && typeof Image !== 'undefined') data.pictures = [maps.normal, maps.detail].map((src) => { const i = new Image(); i.src = src; return i; });
       rags = ragList();
       const n = rags.length * ROWS * 3, idx = [];
       for (let g = 0; g < rags.length; g++) for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < 2; c++) { const a = (g * ROWS + r) * 3 + c; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
@@ -796,14 +761,14 @@
     const d = data, mesh = (m, more) => G.mesh({ attribs: attribs(gl, m).concat(more || []), index: m.idx });
     const prog = (name, vs, fs) => G.program(name, vs, fs);
     card = {
-      near: mesh(d.near), coarse: mesh(d.coarse), bits: mesh(d.bits),
+      near: mesh(d.near, d.near.uv ? [{ loc: 6, size: 2, data: d.near.uv, type: gl.UNSIGNED_SHORT, normalized: true }] : []), coarse: mesh(d.coarse), bits: mesh(d.bits), bitsFar: mesh(d.bitsFar), maps: null,
       strands: mesh(d.strands, [{ loc: 6, size: 4, data: d.strands.s }]), wraps: mesh(d.wraps, [{ loc: 6, size: 2, data: d.wraps.c }]),
       rags: G.mesh({ attribs: [{ loc: 0, size: 3, data: ragVerts.pos, dynamic: true }, { loc: 1, size: 3, data: ragVerts.nor, dynamic: true }, { loc: 2, size: 4, data: ragVerts.u, dynamic: true }], index: ragVerts.idx }),
       body: prog('wolf body', BODY_VS(), BODY_FS()), bodyDepth: prog('wolf body depth', BODY_VS(), L.DEPTH_FS),
       shell: prog('wolf shells', SHELL_VS(), SHELL_FS()), strand: prog('wolf strands', STRAND_VS(), STRAND_FS()),
       wrap: prog('wolf wraps', WRAP_VS(), WRAP_FS()), wrapDepth: prog('wolf wraps depth', WRAP_VS(), L.DEPTH_FS),
       rag: prog('wolf rags', RAG_VS(), RAG_FS()), ragDepth: prog('wolf rags depth', RAG_VS(), L.DEPTH_FS),
-      bit: prog('wolf bits', BIT_VS(), BIT_FS()),
+      bit: prog('wolf bits', BIT_VS(), BIT_FS()), bitDepth: prog('wolf bits depth', BIT_VS(), L.DEPTH_FS), G,
       blob: prog('wolf contact', BLOB_VS(), BLOB_FS), airProg: prog('wolf air', AIR_VS(), AIR_FS),
       air: G.mesh({ attribs: [{ loc: 0, size: 1, data: new Float32Array(4) }, { loc: 1, size: 4, data: airP, divisor: 1, dynamic: true }, { loc: 2, size: 4, data: airQ, divisor: 1, dynamic: true }] }),
     };
@@ -817,6 +782,19 @@
     if (p.u.uSway) gl.uniform3f(p.u.uSway, sway[0], sway[1], sway[2]);
     return p;
   }
+  /* The baked pictures go to the card as soon as the browser has decoded them; until then the mesh's own normals serve. */
+  function mapsReady() {
+    if (card.maps || !data.pictures || !data.pictures.every((i) => i.complete && i.naturalWidth)) return !!card.maps;
+    const size = LOOK.wolfMesh.maps.size;
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    card.maps = data.pictures.map((img) => {
+      const t = card.G.texture(size, size, gl.RGBA8, { mips: true });
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
+      return t;
+    });
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
+    return true;
+  }
   function draw(pass, frame) {
     const scene = pass === 'scene', shadow = pass === 'shadow', q = frame.quality;
     const share = q.name === 'low' ? 0.42 : q.name === 'mid' ? 0.72 : 1;
@@ -825,11 +803,16 @@
     const body = use(shadow ? card.bodyDepth : card.body);
     // away from the eye the fur is only a thicker hide
     gl.uniform1f(body.u.uInflate, scene ? 0 : 0.6); gl.uniform1f(body.u.uOffset, 0);
+    if (!shadow) {
+      const mapped = scene && mapsReady();
+      if (mapped) { card.G.bind(3, card.maps[0]); card.G.bind(4, card.maps[1]); }
+      gl.uniform1i(body.u.uNormalMap, 3); gl.uniform1i(body.u.uDetailMap, 4); gl.uniform1f(body.u.uMapped, mapped ? 1 : 0);
+    }
     (scene ? card.near : card.coarse).draw();
     use(shadow ? card.wrapDepth : card.wrap); card.wraps.draw();
     gl.disable(gl.CULL_FACE); use(shadow ? card.ragDepth : card.rag); card.rags.draw(); gl.enable(gl.CULL_FACE);
+    gl.disable(gl.CULL_FACE); const b = use(shadow ? card.bitDepth : card.bit); gl.uniform1f(b.u.uClaw, 0.3 * smooth(0, 1, state.upright)); (scene ? card.bits : card.bitsFar).draw(); gl.enable(gl.CULL_FACE);
     if (shadow) return;
-    gl.disable(gl.CULL_FACE); const b = use(card.bit); gl.uniform1f(b.u.uClaw, (1 - 0.08 / 0.115) * smooth(0, 1, state.upright)); card.bits.draw(); gl.enable(gl.CULL_FACE);
     const soft = scene && q.samples > 0;
     if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     if (scene) {
@@ -858,7 +841,7 @@
     state.hold = !!composed; puffs.length = 0;
     if (composed) {
       state.head = STANCE.head; headPitch = STANCE.pitch; pant = 0.55; state.t = 1.1;
-      limbs[0].at = world(-0.43, 0, 0.80); limbs[1].at = world(0.39, 0, 0.56); limbs[2].at = world(-0.29, 0, -0.56); limbs[3].at = world(0.25, 0, -0.16);
+      limbs[0].at = world(-0.43, 0, 0.80); limbs[1].at = world(0.39, 0, 0.56); limbs[2].at = world(-0.29, 0, -0.50); limbs[3].at = world(0.33, 0, -0.19);
     }
     if (rig) { pose(); if (rags) stepRags(0); }
   }
@@ -904,5 +887,7 @@
   }
   const focus = () => foc.slice();
 
-  LOOK.wolf = { state, init, place, update, draw, drawAir, focus };
+  /* For tools/wolf_clay.js, which draws him without a card: the meshes and where the bones are now. */
+  const inside = () => ({ near: data.near, coarse: data.coarse, bits: data.bits, rig, boneData, breath: state.breath || 0, claw: 0.3 * smooth(0, 1, state.upright) });
+  LOOK.wolf = { state, init, place, update, draw, drawAir, focus, inside };
 })(window);
