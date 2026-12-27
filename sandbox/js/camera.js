@@ -44,7 +44,7 @@
       const wantH = lerp(K.manHeight, K.wolfHeight * lerp(1, 0.8, p.low), w) + K.peek * lerp(0.6, 1, w) * clamp(p.charge * 3, 0, 1) /* while he gathers it rises a little: over his back you see where he will land. Not for a tap */, wantD = lerp(K.man, lerp(K.wolf, K.run, sprint), w) * (p.eat ? 0.75 : 1) * (1 - 0.12 * p.charge);
       // In a house it comes closer and lower and a little to one side, and near a door it lines up with the doorway and stays under the board over it
       const inn = room ? 1 : gate, first = !c.ready; c.inn += (inn - c.inn) * (first ? 1 : e(4)); c.door += (gate - c.door) * (first ? 1 : e(6)); if (c.inn < 1e-3) c.inn = 0;
-      const lowH = lerp(60, lerp(66, 58, p.low), w), inD = lerp(120, lerp(135, 160, sprint), w) * (p.eat ? 0.85 : 1), H0 = lerp(wantH, Math.min(wantH, lowH), c.inn), D0 = lerp(wantD, Math.min(wantD, inD), c.inn);
+      const lowH = lerp(60, lerp(66, 58, p.low), w), inD = lerp(120, lerp(135, 160, sprint), w), H0 = lerp(wantH, Math.min(wantH, lowH), c.inn), D0 = lerp(wantD, Math.min(wantD, inD), c.inn);
       if (first) {
         c.x = me.x; c.y = me.y; c.z = me.z; c.h = H0; c.dist = c.room = D0; c.side = c.swing = 0; c.held = null; c.ready = true;
         // the first picture: he stands outside a house with his back to it. It does not look out of the dark inside, it goes round to the side, the way with more to see
