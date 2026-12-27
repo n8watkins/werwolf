@@ -20,6 +20,8 @@ test('two rooms: the names everybody asks for, high and wide enough, and geo kno
 });
 test('the lid keeps the rain and the eye out, and a roof is still a roof', () => { for (const r of w.rooms) { assert.ok(!geo.sees(r.x, r.y, 400, r.x, r.y, 40)); assert.ok(geo.floorAt(r.x, r.y, 900) > 200); assert.equal(geo.floorAt(r.x, r.y, 60), 0); const [x, y] = step(r.doors[0], 120); assert.ok(geo.sees(x, y, 50, r.doors[0].x - cos(r.doors[0].a) * 30, r.doors[0].y - sin(r.doors[0].a) * 30, 50), 'through the open door'); assert.ok(!geo.sees(...at(r, r.hw + 200, 10), 50, r.x, r.y, 50), 'not through the wall'); } });
 
+test('by day he starts in front of his own door, and the whole village is there', () => { const s = sim.newGame(5, { mode: 'day', form: 'man', at: 'home' }), p = s.player, d = geo.door(p.x, p.y, 80); assert.ok(d && home.doors.includes(d)); assert.equal(geo.room(p.x, p.y, p.z + 5), null, 'outside'); assert.ok(geo.free(p.x, p.y)); for (let i = 0; i < 30; i++) sim.step(s, { x: cos(d.a), y: sin(d.a) }); assert.ok(hypot(p.x - d.x, p.y - d.y) > 50, 'nothing in his way'); });
+
 /* Along a list of places; what became of it. */
 function drive(s, l, run, limit) {
   const p = s.player, r = { t: 0, z: 0, still: 0, held: 0 }; let i = 0; while (r.t < limit) {
