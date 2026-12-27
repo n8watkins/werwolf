@@ -84,6 +84,13 @@ In this order, each pushed by itself:
    The PC makes the wolf slower to start, to turn and to strike at the same time. Do the rules first and the last fine tuning once that is on `claude/feel`.
 4. **The words of a talk** on the screen, once thread c has pushed `s.talk`.
 5. **Perkin's lane:** what `LANE.md` lists under "What thread a hands in". Do it right after piece 2 and 3 are pushed, before the words of the crowd's talks. Build against the names in that list, the PC pushes `js/lane.js` itself.
+6. **From the PC, with the heavier movement** (`claude/feel` from 91b9644 on), at your next push:
+   - The numbers have shifted. Losing control without help is survived in 28 of 90 games now, it was 57. Bring that back to about where it was, by the rage itself and not by a faster wolf. The hunter against a clumsy player fell from 25 to 8 of 100.
+   - The slide has new events: `skid {x, y, z, v, wet, slip}` while he slides and `grip {x, y, z, v, wet}` when the paws hold again, `v` and `wet` from 0 to 1. Suggested, not tried in the game:
+     - `view.js`, the shake table: `grip: 1.5` beside `whip: 3`.
+     - `view.js`, in place of `else if (f.k === 'skid') dust(2, 40);`: dust by `v`, less of it and grey-blue spray when `wet` is over 0.3, and on `grip` one short burst.
+     - `audio.js`: `skid` louder and higher with `v` and duller with `wet`, with claws on stone about every 0.09 s; `grip` one claw and one dull thump.
+   - `moves.js` and `animals.js` no longer call `WW.points`, and their tests no longer ask for points. The empty function, its test line and `CONFIG.points` can go.
 
 ## Thread b
 In this order, each pushed by itself:
