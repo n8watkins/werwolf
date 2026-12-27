@@ -12,7 +12,7 @@
     reach: 60, wind: 0.6, rest: 1.4, harm: 6, push: 220, spare: 10,                          // his pole: it never takes the wolf below `spare`
     block: 24, over: 70, side: 70,                                                           // he cannot be passed within `block` along the lane, less than `over` above him
     tap: 0.25, name: [60, 280], calm: 5, hold: 0.6, fright: [60, 200], rear: 1.2, soft: 2.5, dead: 4.5, crawl: 18, up: 1.8,
-    coachLeaves: 150, hear: 170, line: 2.5, gone: 4, latest: 240,                            // the carriage; how long after it left the morning comes, and at the very latest
+    coachLeaves: 150, hear: 170, line: 2.5, gone: 4, latest: 240, linger: [30, 4],           // the carriage; how long after it left the morning comes, at the very latest; over a body he got off, before and after the eyes
     draw: 1.5, close: 35, first: 1.5, step1: 1.1, lands: 0.55, back: 22, need: [6, 5, 9],    // the fight: head down, the two kinds of step, the units of one, how many
     swing: 0.8, swings: [2, 4], grace: 0.15, unheld: 0.4, slide: 1.25, fill: [2.5, 2, 1.5], drain: 0.15, freeze: 2, end: 15, pulls: 3,
   };
@@ -73,7 +73,7 @@
     set(o, T.step[0], T.step[1]); s.people.push(o);
     const [cx, cy] = T.coach, q = by(cx, cy), a = atan2(q.uy, q.ux);
     s.carts.push({ key: 1000, kind: 'carriage', edge: 0, to: 0, off: 0, x: cx, y: cy, px: cx, py: cy, pa: a, a, vx: 0, vy: 0, v: 0, load: 0, look: (WW.rnd(s) * 1e6) | 0, who: 'merchant', driver: true, alone: 0, scent: 0, fright: 0, way: null, d: 0, node: -1, wait: 0, hx: cx + cos(a) * 104, hy: cy + sin(a) * 104, ha: a, rear: 0, loose: null, tame: 0 });
-    s.lane = { phase: 'day', t: 0, clock: 0, man: o.id, talks: 0, away: 0, since: 0, tick: 2, answer: 0, beat: { dir: -1, wait: 0 } /* dir: the end he walks to or waits at, -1 west, 1 east */, side: -1, seen: 0, alarm: 0, called: 0, named: 0, calm: 0, press: -1, rear: 0, fright: 0, jaws: 0, choke: 0, passed: 0, heard: 0, left: 0, dead: 0, died: 0, against: null, lost: 0, pieces: 0, shut: 0, tapped: 0, keep: null, end: null, told: 0, answered: 0, lantern: null, word: null, shutter: P.shutter };
+    s.lane = { phase: 'day', t: 0, clock: 0, man: o.id, talks: 0, away: 0, since: 0, tick: 2, answer: 0, beat: { dir: -1, wait: 0 } /* dir: the end he walks to or waits at, -1 west, 1 east */, side: -1, seen: 0, alarm: 0, called: 0, named: 0, calm: 0, press: -1, rear: 0, fright: 0, jaws: 0, choke: 0, passed: 0, high: 0, heard: 0, left: 0, dead: 0, died: 0, quiet: 0, against: null, lost: 0, pieces: 0, shut: 0, tapped: 0, keep: null, end: null, told: 0, answered: 0, lantern: null, word: null, shutter: P.shutter };
   }
 
   // ---- The day ----------------------------------------------------------------------
@@ -225,7 +225,7 @@
       if (A.k === 0) emit(s, 'heave', { x: p.x, y: p.y, z: p.z + 30, swing: 0 });
       const was = A.k; A.k += DT / (A.n ? T.step1 : T.first); if (was < T.lands && A.k >= T.lands) emit(s, 'paw', { x: p.x, y: p.y, z: p.z, n: A.n });
       if (A.k >= 1 - 1e-9) {
-        A.k = 0; A.n++; if (A.n >= A.need) { A.part = 'won'; A.t = 0; A.slack = 0; phase(s, 'night'); return; }
+        A.k = 0; A.n++; if (A.n >= A.need) { A.part = 'won'; A.t = 0; A.slack = 0; L.quiet = s.time; phase(s, 'night'); return; }
         if (T.swings[A.swung] === A.n) { A.swung++; A.turn = T.swing; A.gap = A.dropped = 0; emit(s, 'heave', { x: p.x, y: p.y, z: p.z + 30, swing: 1 }); word(s, starving ? WORDS.starving : WORDS.warm); }
       }
     } else { // letting go: a paw that has not landed comes back, one that has stays planted; then he walks back to the man
@@ -307,7 +307,7 @@
         if (p.drag) WW.moves.release(s); p.eat = p.pick = null; p.ask = p.buffer = 0; s.fx = s.fx.filter((f) => f.id !== o.id || (f.k !== 'drag' && f.k !== 'letgo'));
         if (!o.air && (!p.attack && p.ground || s.time - L.died > 2)) begin(s, o);
       } else if (o.hp <= 0 && !L.lost && p.eat && p.eat.id === o.id && !p.pick) { // E tapped on him: his eyes, never a meal
-        p.eat = null; o.eaten = 0; if (!L.shut) { L.shut = 1; L.tapped = s.time; emit(s, 'lids', { x: o.x, y: o.y, z: o.z + 10, id: o.id }); }
+        p.eat = null; o.eaten = 0; if (!L.shut) { L.shut = 1; L.tapped = L.quiet = s.time; emit(s, 'lids', { x: o.x, y: o.y, z: o.z + 10, id: o.id }); }
       }
       if (o.hp <= 0 && !L.lost) s.fx = s.fx.filter((f) => f.id !== o.id || f.k !== 'eat'); // no meal is heard before there is one
     }
@@ -318,13 +318,14 @@
       if (L.lost) { eaten(s); if (L.phase === 'against' && !p.eat) phase(s, 'night'); }
     }
     if (L.phase === 'night') {
-      // He cannot be passed while he stands there watching: not on either side of him, only over him
-      const q = by(o.x, o.y), rel = (p.x - o.x) * q.ux + (p.y - o.y) * q.uy, near = abs(by(p.x, p.y).n) < T.side && by(p.x, p.y).d < T.side;
-      if (!stands(s, o) || listening(L) || p.z - o.z >= T.over || !near || abs(rel) > 200) L.side = sign(rel) || L.side;
+      // He cannot be passed while he stands there watching: not on either side of him, only from a roof or a wall above him, never by a leap from the street
+      const q = by(o.x, o.y), rel = (p.x - o.x) * q.ux + (p.y - o.y) * q.uy, near = abs(by(p.x, p.y).n) < T.side && by(p.x, p.y).d < T.side, over = p.z - o.z >= T.over;
+      if (p.ground || p.state === 'climb' || p.state === 'hang') L.high = over ? 1 : 0; // what he last stood on or held to
+      if (!stands(s, o) || listening(L) || over && L.high || !near || abs(rel) > 200) L.side = sign(rel) || L.side;
       else if (rel * L.side < T.block) { const k = L.side * T.block - rel, w = geo.push(p.x + q.ux * k, p.y + q.uy * k, p.r, p.z, 46), v = p.vx * q.ux + p.vy * q.uy; p.x = w.x; p.y = w.y; if (v * L.side < 0) { p.vx -= q.ux * v; p.vy -= q.uy * v; p.speed = hypot(p.vx, p.vy); } }
       if (upright(o) && !L.left && rel > 40) L.passed = 1;
       // The morning: when the carriage has been gone a while, he has gone in and nothing is in the wolf's jaws, and at the latest at first light
-      const home = !(o.hp > 0 && !o.maim && !o.asleep && !L.fright && o.mode !== 'in'), idle = !L.jaws && !p.eat && !p.hold && !p.drag, settled = o.hp > 0 || !!L.against;
+      const home = !(o.hp > 0 && !o.maim && !o.asleep && !L.fright && o.mode !== 'in'), idle = !L.jaws && !p.eat && !p.hold && !p.drag, settled = o.hp > 0 || !!L.against && (L.lost || s.time - L.quiet > T.linger[L.shut]); // after a win there is time to walk back to him
       if (L.left > T.gone && settled && (home && idle || L.clock >= T.latest)) morning(s, o);
     } else if (L.phase === 'morning' && p.x < T.out) { s.talk = null; phase(s, 'end'); }
     s.tip = prompt(s, o); if (WW.mod.crowd) WW.mod.crowd.parts(s);

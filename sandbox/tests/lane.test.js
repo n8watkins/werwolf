@@ -50,6 +50,14 @@ test('the shutter wait lets a creeping wolf by, and so do the roofs, with either
   const a = night(7); creepPast(a); assert.ok(a.player.x > man(a).x + 60, 'at ' + a.player.x); assert.equal(a.lane.passed, 1); assert.equal(a.lane.seen, 0); assert.equal(a.player.hp, 100);
   for (const ledges of [0, 1]) { const was = WW.CONFIG.climb.ledges; WW.CONFIG.climb.ledges = ledges; const s = night(7); assert.ok(overRoofs(s), 'down at ' + [s.player.x | 0, s.player.y | 0, s.player.z | 0]); assert.equal(s.lane.passed, 1); assert.equal(s.lane.seen, 0); WW.CONFIG.climb.ledges = was; }
 });
+test('nor by a leap from the street, running or walking, though it goes over his head', () => {
+  for (const quick of [true, false]) {
+    const s = night(7), p = s.player, o = man(s); until(s, () => walking(s, -1), 30, {}); put(s, o.x - 140, o.y);
+    const rel = () => (p.x - o.x) * 0.98 - (p.y - o.y) * 0.19; let past = -999, high = 0;
+    for (let i = 0; i < 200; i++) { step(s, toward(s, o.x + 200, o.y, { run: quick, jump: i % 40 < 30 })); past = Math.max(past, rel()); high = Math.max(high, p.z - o.z); }
+    assert.ok(high >= T.over, 'he did leap higher than the man: ' + high); assert.ok(past < 0, `${quick ? 'running' : 'walking'}: got ${past | 0} past`); assert.equal(s.lane.passed, 0);
+  }
+});
 test('seen: the pole across the lane, one shout, a prod that never takes him under 10, and hunger with it', () => {
   const s = night(7), p = s.player, o = man(s); until(s, () => walking(s, -1), 30, {}); put(s, o.x - 40, o.y); const h = p.hunger; run(s, 3, {});
   assert.equal(o.act === 'bar' || o.act === 'strike', true, o.act); assert.equal(s.lane.seen, 1); assert.ok(log(s).some((f) => f.k === 'hurt' && f.n === 6)); assert.ok(p.hunger > h + 8); assert.ok(s.lane.seen);
@@ -127,6 +135,13 @@ test('won: a tap of E closes his eyes and is never a meal; E held drags him', ()
   goto(s, o.x - 36, o.y, {}, 12, 4); face(s, o); assert.equal(s.tip.text, 'Close his eyes'); tapE(s); run(s, 1.5, {}); assert.equal(s.lane.shut, 1); assert.deepEqual([count(s, 'lids'), count(s, 'eat'), count(s, 'tug'), o.eaten], [1, 0, 0, 0]); assert.equal(p.eat, null); assert.ok(events(s, 'knock').some((f) => f.by === 'wolf'));
   tapE(s); run(s, 1, {}); assert.equal(count(s, 'lids'), 1); assert.equal(count(s, 'eat'), 0);
   face(s, o); const x = o.x; run(s, 0.4, { use: true }); assert.ok(p.drag, 'dragged'); run(s, 2, { use: true, x: -1, y: 0 }); assert.ok(o.x < x - 40);
+});
+test('won after the carriage has gone: the night goes on, he can walk back and close the eyes, and then it is morning', () => {
+  const late = () => { const s = night(7); goto(s, 8690, 6937, {}, 20, 5); until(s, () => s.lane.clock > 141, 200, {}); kill(s); hold(s); assert.equal(part(s), 'won'); assert.ok(s.lane.left > 0, 'the carriage went during the fight'); return s; };
+  const a = late(), o = man(a), p = a.player; run(a, 8, {}); assert.equal(a.lane.phase, 'night');
+  goto(a, o.x - 36, o.y, {}, 12, 6); face(a, o); tapE(a); run(a, 2, {}); assert.equal(a.lane.shut, 1); assert.equal(a.lane.phase, 'night', 'not at once');
+  const shut = a.time; assert.ok(until(a, () => a.lane.phase === 'morning', 6, {})); assert.ok(a.time - shut < T.linger[1]); assert.deepEqual([a.lane.end, p.form], ['spared', 'man']);
+  const b = late(), won = b.time; assert.ok(until(b, () => b.lane.phase === 'morning', 40, {})); assert.ok(abs(b.time - won - T.linger[0]) < 0.1, 'whoever never goes back: ' + (b.time - won)); assert.equal(b.lane.shut, 0);
 });
 test('put to sleep: let go early and he wakes shouting, in time and he sleeps, too late and he is dead', () => {
   const held = (secs, extra) => { const s = night(7), o = man(s); assert.ok(creepBehind(s), 'behind him'); run(s, secs, (i) => Object.assign({ use: true }, extra && extra(i))); run(s, 2.5, {}); return [s, o]; };
