@@ -51,11 +51,13 @@
   }
 
   /* A soft dark spot under everybody near who stands on something. In the shade nothing else ties their feet to the ground. `a` is how far the picture is between two steps. */
-  const AIR = { gone: 1, in: 1, fly: 1, up: 1, land: 1 }; // not here, on the wing or on a trunk
+  const REACH = 1000, AIR = { gone: 1, in: 1, fly: 1, up: 1, land: 1 }; // AIR: not here, on the wing or on a trunk
   function feet(s, a) {
     const F = L.feet, p = s.player; let n = 0;
-    const add = (o, r, k) => { const x = o.px + (o.x - o.px) * a, y = o.py + (o.y - o.py) * a, d = Math.abs(x - p.x) + Math.abs(y - p.y); if (d > 1500) return; const q = F[n] || (F[n] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); n++; q.x = x; q.y = y; q.z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a; q.r = r; q.k = k * clamp((1500 - d) / 400, 0, 1); };
-    for (const l of [s.people, s.guards, s.bosses, s.animals, s.strays]) for (const o of l || []) { if (AIR[o.mode] || o.held) continue; const flat = o.mode === 'dead' || o.mode === 'down'; add(o, (o.r || 10) * (flat ? 2.6 : 2.1) + 3, flat ? 0.36 : 0.46); }
+    for (const l of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (l) for (let i = 0; i < l.length; i++) {
+      const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || AIR[o.mode] || o.held) continue; const flat = o.mode === 'dead' || o.mode === 'down', q = F[n] || (F[n] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); n++;
+      q.x = o.px + (o.x - o.px) * a; q.y = o.py + (o.y - o.py) * a; q.z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a; q.r = (o.r || 10) * (flat ? 2.6 : 2.1) + 3; q.k = (flat ? 0.36 : 0.46) * Math.min(1, (REACH - d) / 350);
+    }
     F.length = n;
   }
 

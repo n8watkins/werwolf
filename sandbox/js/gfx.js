@@ -8,8 +8,8 @@
   // ---- My numbers --------------------------------------------------------------
   /* near, far: size of the two shadow maps. rn, rf: how far each reaches. taps: softness. thin: thin things are left out beyond this. plain: the cheap shader starts here. */
   const QUALITY = {
-    low: { near: 1024, far: 1024, rn: 460, rf: 2100, taps: 1, lamps: 5, bump: 0, tex: 256, aniso: 1, thin: 2200, plain: 1700, view: 9000 },
-    mid: { near: 2048, far: 1536, rn: 560, rf: 2500, taps: 4, lamps: 8, bump: 1, tex: 512, aniso: 2, thin: 3400, plain: 2300, view: 14000 },
+    low: { near: 1024, far: 1024, rn: 460, rf: 2100, taps: 1, lamps: 5, bump: 0, tex: 256, aniso: 1, thin: 2200, plain: 1300, view: 9000 },
+    mid: { near: 1792, far: 1536, rn: 500, rf: 2500, taps: 4, lamps: 8, bump: 1, tex: 512, aniso: 2, thin: 3400, plain: 1850, view: 14000 },
     high: { near: 3072, far: 2048, rn: 620, rf: 2900, taps: 9, lamps: 8, bump: 1, tex: 512, aniso: 8, thin: 5200, plain: 2900, view: 14000 },
   };
   const LAMPS = 8, DARK = [0, 0, 0], WARM = [1, 0.60, 0.27], CANDLE = [1, 0.70, 0.38];
@@ -31,39 +31,47 @@
   // ---- Shaders ---------------------------------------------------------------
   const HEAD = '#version 300 es\n', PREC = 'precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2DShadow;\n';
   /* Everything that stays the same through a frame. uEye.w time, uSun.w and uRim.w size of a shadow pixel, uSunC.w windows, uSky.w fog, uGnd.w mist, uFog.w clouds, uDisc the glow round sun or moon, uLand: where wood and river begin, height of the mist, light near you.
-   * uWet: how wet the ground is, how hard it rains, how dark dark corners get, how far whoever moves stands out. uMap: size of the region, for the map of dark corners. */
+   * uWet: how wet the ground is, how hard it rains, how dark dark corners get, how far whoever moves stands out. uMap: 1 / size of the region, for the map of dark corners, and how many pixels wide the two shadow maps are. */
   const FRAME = `layout(std140) uniform Frame { mat4 uVP, uSM, uSF; vec4 uEye, uSun, uSunC, uSky, uGnd, uFog, uRim, uDisc, uCut, uLand; vec4 uLamp[8]; vec4 uLampD[8]; vec4 uLampC[8]; vec4 uWet, uMap; };\n`;
   /* How much of the sky reaches a place, from the map made by F_DIM: x for the light of the sky, y a guess whether the sun gets there, for where no shadow map reaches. `off` steps out of a wall into the street in front of it.
    * The map says for every spot how open it is (r), how close a wall stands (g), how high the ground lies (b) and how high the sky is open again (a). */
   const DIM = `uniform sampler2D uDim;
     vec2 open(vec3 P, vec2 off) {
       vec4 m = textureLod(uDim, (P.xz + off) * uMap.xy, 0.); float g = m.b * 1040. - 140., h = P.y - g, c = m.a * 1040. - 140. - g, up = 1. - smoothstep(.30, .96, h / max(c, 24.));
-      float a = 1. - (1. - m.r) * up; return vec2(1. - uWet.z * (1. - a * (1. - .62 * m.g * (1. - smoothstep(0., 52., h)))), mix(.30, 1., smoothstep(.42, .96, a)));
+      float a = 1. - (1. - m.r) * up; return vec2(1. - uWet.z * (1. - a * (1. - .62 * m.g * clamp(1.08 - h * .021, 0., 1.))), clamp(a * 1.3 - .25, .30, 1.));
     }\n`;
   /* Light, shadow and air, shared by everything solid. */
   const LIGHT = `uniform sampler2DShadow uShadow, uShadowFar; uniform sampler2DArray uTex; uniform ivec4 uPick[2]; uniform int uLamps;
     float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
-    float soft(sampler2DShadow m, vec3 c) {
+    float soft(sampler2DShadow m, vec3 c, float n) { // n: how many pixels wide the map is
       #if TAPS == 1
         return texture(m, c);
       #else
-        float n = float(textureSize(m, 0).x); vec2 u = c.xy * n, b = floor(u + .5), s = u + .5 - b; b = (b - .5) / n;
+        vec2 u = c.xy * n, b = floor(u + .5), s = u + .5 - b; b = (b - .5) / n;
         vec2 p = 3. - 2. * s, q = 1. + 2. * s, x = ((2. - s) / p - 1.) / n, y = (s / q + 1.) / n;
         return (p.x * p.y * texture(m, vec3(b + x, c.z)) + q.x * p.y * texture(m, vec3(b + vec2(y.x, x.y), c.z)) + p.x * q.y * texture(m, vec3(b + vec2(x.x, y.y), c.z)) + q.x * q.y * texture(m, vec3(b + y, c.z))) / 16.;
       #endif
     }
-    float soft2(sampler2DShadow m, vec3 c) {
+    float soft2(sampler2DShadow m, vec3 c, float n) {
       #if TAPS < 9
-        return soft(m, c);
-      #else
-        float t = 1.6 / float(textureSize(m, 0).x); return .25 * (soft(m, c + vec3(t, t, 0.)) + soft(m, c + vec3(-t, t, 0.)) + soft(m, c + vec3(t, -t, 0.)) + soft(m, c + vec3(-t, -t, 0.)));
+        return soft(m, c, n);
+      #else // nine looks that weigh a square of 5 by 5
+        vec2 u = c.xy * n, b = floor(u + .5), s = u + .5 - b; b = (b - .5) / n;
+        vec3 wx = vec3(4. - 3. * s.x, 7., 1. + 3. * s.x), wy = vec3(4. - 3. * s.y, 7., 1. + 3. * s.y), x = (vec3(3. - 2. * s.x, 3. + s.x, s.x) / wx + vec3(-2., 0., 2.)) / n + b.x, y = (vec3(3. - 2. * s.y, 3. + s.y, s.y) / wy + vec3(-2., 0., 2.)) / n + b.y;
+        return (wy.x * (wx.x * texture(m, vec3(x.x, y.x, c.z)) + wx.y * texture(m, vec3(x.y, y.x, c.z)) + wx.z * texture(m, vec3(x.z, y.x, c.z))) + wy.y * (wx.x * texture(m, vec3(x.x, y.y, c.z)) + wx.y * texture(m, vec3(x.y, y.y, c.z)) + wx.z * texture(m, vec3(x.z, y.y, c.z)))
+          + wy.z * (wx.x * texture(m, vec3(x.x, y.z, c.z)) + wx.y * texture(m, vec3(x.y, y.z, c.z)) + wx.z * texture(m, vec3(x.z, y.z, c.z)))) / 144.;
       #endif
     }
     /* Close to you the fine map, further out the wide one, and beyond that a guess. */
     float shade(vec3 P, vec3 N, float nl, float far) {
       if (nl <= 0.) return 0.; vec3 o = N * (1.15 - nl); vec3 a = (uSM * vec4(P + o * uSun.w * 2.6, 1.)).xyz; vec2 e = abs(a.xy - .5); float m = max(e.x, e.y), s = far;
-      if (m > .43) { vec3 f = (uSF * vec4(P + o * uRim.w * 2.6, 1.)).xyz; vec2 g = abs(f.xy - .5); float k = max(g.x, g.y); if (k < .495) s = mix(soft(uShadowFar, f), far, smoothstep(.42, .49, k)); }
-      if (m < .49) s = mix(soft2(uShadow, a), s, smoothstep(.43, .49, m)); return s;
+      if (m > .43) { vec3 f = (uSF * vec4(P + o * uRim.w * 2.6, 1.)).xyz; vec2 g = abs(f.xy - .5); float k = max(g.x, g.y); if (k < .495) s = mix(soft(uShadowFar, f, uMap.w), far, smoothstep(.42, .49, k)); }
+      if (m < .49) s = mix(soft2(uShadow, a, uMap.z), s, smoothstep(.43, .49, m)); return s;
+    }
+    /* The same with a single look, for a whole body. */
+    float shade1(vec3 P, float far) {
+      vec3 a = (uSM * vec4(P, 1.)).xyz; vec2 e = abs(a.xy - .5); if (max(e.x, e.y) < .49) return texture(uShadow, a);
+      a = (uSF * vec4(P, 1.)).xyz; e = abs(a.xy - .5); return max(e.x, e.y) < .49 ? texture(uShadowFar, a) : far;
     }
     vec3 lamps(vec3 P, vec3 N) {
       vec3 L = vec3(0.);
@@ -85,7 +93,7 @@
       return g;
     }`;
   /* Mist on the river and in the wood, then the far haze, a little brighter toward the moon or the sun. */
-  const AIR = `vec3 haze(vec3 v) { return uFog.rgb + uDisc.rgb * pow(max(dot(v, uSun.xyz), 0.), 8.); }
+  const AIR = `vec3 haze(vec3 v) { float a = max(dot(v, uSun.xyz), 0.); a *= a; a *= a; return uFog.rgb + uDisc.rgb * (a * a); }
     vec3 air(vec3 c, vec3 P, vec3 v, float d) {
       float land = max(smoothstep(uLand.x + 300., uLand.x - 800., P.x), smoothstep(uLand.y - 120., uLand.y + 420., P.z) * .8) * uGnd.w;
       if (land > .01) { float h = exp(-max(P.y + 14., 0.) / uLand.z), n = texture(uTex, vec3(P.xz * .00055 + uEye.w * vec2(.006, .0025), 11.)).r; c = mix(c, uFog.rgb * 1.5 + uSky.rgb * .42 + uSunC.rgb * .05, min(.70, land * h * (1. - exp(-d / 650.)) * smoothstep(.28, .66, n))); }
@@ -108,6 +116,8 @@
       gl_Position = uVP * vec4(p, 1.); if (m == 10) gl_Position.z -= 5. / gl_Position.w; // beams win over the wall they lie on
     }`;
   const F_MESH = `in vec3 vP; in vec3 vN; in vec4 vC; in vec2 vT; flat in ivec2 vM; out vec4 o;
+    /* The light of the sky. Under trees it comes through leaves by day. */
+    vec3 above(float up) { return mix(uGnd.rgb, uSky.rgb, up * .5 + .5) * mix(vec3(1.), vec3(.88, 1.14, .66), clamp((uLand.x + 300. - vP.x) * .00125, 0., 1.) * (1. - uDisc.w)); }
     void main() {
       vec3 V = uEye.xyz - vP; float d = length(V); V /= d;
       #ifdef CUT
@@ -116,13 +126,18 @@
           if (t < D - 20. && max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) * 1.01 > ign(gl_FragCoord.xy)) discard;
         }
       #endif
-      vec3 N = normalize(vN), c = vC.rgb, S = uSun.xyz; float em = vC.a;
+      vec3 F = normalize(vN), N = F, c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #ifdef PLAIN
         c *= .96; if (vM.y == 9) c = mix(c, uFog.rgb * .8, .45); vec2 q = open(vP, N.xz * 14.);
-        vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x + uSunC.rgb * max(dot(N, S), 0.) * .92 * q.y;
+        vec3 L = above(N.y) * q.x + uSunC.rgb * max(dot(N, S), 0.) * .92 * q.y;
         o = show(air(pale(c) * L + vC.rgb * em, vP, -V, d));
       #else
-        vec4 x = texture(uTex, vec3(vT, float(vM.x))); float wide = texture(uTex, vec3(vP.xz * .0011 + vP.y * .0007, 11.)).g, spec = 0.;
+        vec4 x = texture(uTex, vec3(vT, float(vM.x))); float spec = 0.;
+        #if BUMP
+          float wide = textureLod(uTex, vec3(vP.xz * .0011 + vP.y * .0007, 11.), min(.5 + d * .0009, 4.)).g; // light and dark patches many metres wide; so wide that they never need the dear slanted look
+        #else
+          const float wide = .5; // the simplest picture pays for the dark corners with them
+        #endif
         if (vM.y == 9) { // water: slow waves, the sky in it, and a road of light toward the moon
           vec4 y = texture(uTex, vec3(vP.xz / 170. + uEye.w * vec2(-.021, .034), 9.)), z = texture(uTex, vec3(vP.xz / 640. + uEye.w * vec2(.013, .008), 9.)); vec2 w = (y.gb + z.gb - 1.) * (1. - smoothstep(300., 3000., d) * .7);
           if (uWet.y > .01 && d < 1100.) w += drops(vP.xz) * smoothstep(1100., 500., d);
@@ -131,16 +146,15 @@
         }
         c *= x.r * 2. * (.80 + .40 * wide);
         #if BUMP
-          vec3 T = abs(N.y) > .985 || vM.y == 1 ? vec3(1., 0., 0.) : normalize(vec3(-N.z, 0., N.x)), B = abs(N.y) > .985 || vM.y == 1 ? vec3(0., 0., 1.) : cross(T, N); vec2 bm = x.gb - .5; if (vM.y != 7 && vM.y != 5) N = normalize(N + (T * bm.x + B * bm.y) * 1.5);
+          if (vM.y != 7 && vM.y != 5) { bool flatly = abs(F.y) > .985 || vM.y == 1; vec3 T = flatly ? vec3(1., 0., 0.) : normalize(vec3(-F.z, 0., F.x)), B = flatly ? vec3(0., 0., 1.) : cross(T, F); vec2 bm = x.gb - .5; N = normalize(F + (T * bm.x + B * bm.y) * 1.5); }
         #endif
-        vec3 F = normalize(vN); vec2 q = open(vP, F.xz * 14.); if (vM.y == 2 || vM.y == 4) c *= mix(F.y > .7 ? .78 : .62, 1., smoothstep(-4., 46., vP.y)); // dirt at the foot of walls
+        vec2 q = open(vP, F.xz * 14.); if (vP.y < 46. && (vM.y == 2 || vM.y == 4)) c *= 1. - (F.y > .7 ? .22 : .38) * min(1., .92 - vP.y * .02); // dirt at the foot of walls
         float nl = dot(N, S), leaf = vM.y == 7 ? .35 : 0., s = shade(vP, F, max(dot(F, S), leaf), q.y);
-        vec3 K = mix(vec3(1.), vec3(.88, 1.14, .66), smoothstep(uLand.x + 300., uLand.x - 500., vP.x) * (1. - uDisc.w)); // under trees the light of the day comes through leaves
-        vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * K * q.x * (1. + uLand.w * exp(-d / 420.)) + uSunC.rgb * max((nl + leaf) / (1. + leaf), 0.) * s;
-        if (vM.x == 5 || vM.x == 6 || vM.x == 4) { vec3 H = normalize(S + V); spec = pow(max(dot(N, H), 0.), 24.) * (x.a * .5 + .1) * s; }
-        vec3 l; float wet = vM.y == 7 ? 0. : uWet.x * smoothstep(.35, .8, F.y);
-        if (wet > .01) { // rain on it: darker, puddles in the hollows, and moon, sky and lamps in the water
-          float pud = F.y > .97 ? smoothstep(.52, .70, textureLod(uTex, vec3(vP.xz / 610. + .3, 11.), log2(1. + d / 500.)).r) * wet : 0.; c *= mix(1., mix(.62, .46, pud), wet); spec *= 1. - wet;
+        float by = max(0., 1. - d / 1200.); vec3 L = above(N.y) * (q.x + q.x * uLand.w * by * by) + uSunC.rgb * max((nl + leaf) / (1. + leaf), 0.) * s;
+        if (vM.x == 5 || vM.x == 6 || vM.x == 4) { float h = max(dot(N, normalize(S + V)), 0.); h *= h; h *= h; h *= h; spec = h * h * h * (x.a * .5 + .1) * s; }
+        vec3 l;
+        if (uWet.x > .01 && F.y > .35 && vM.y != 7) { // rain on it: darker, puddles in the hollows, and moon, sky and lamps in the water
+          float wet = uWet.x * smoothstep(.35, .8, F.y), pud = F.y > .97 ? smoothstep(.52, .70, textureLod(uTex, vec3(vP.xz / 610. + .3, 11.), log2(1. + d / 500.)).r) * wet : 0.; c *= mix(1., mix(.62, .46, pud), wet); spec *= 1. - wet;
           vec3 M = mix(N, F, .45 + .5 * pud); vec2 r = uWet.y > .01 && F.y > .9 && d < 900. ? drops(vP.xz) * smoothstep(900., 350., d) * wet * (vM.x == 1 ? .3 : 1.) : vec2(0.); M = normalize(M + vec3(r.x, 0., r.y) * .8);
           float fr = pow(1. - max(dot(M, V), 0.), 4.), k = wet * (.30 + .70 * pud); vec3 R = reflect(-V, M); l = pale(c) * L + (mix(haze(R), uSky.rgb, clamp(R.y * 1.4, 0., 1.)) * (.05 + .75 * fr) * q.x + dot(abs(r), vec2(1.)) * uSky.rgb * .9) * k;
           float road = pow(max(dot(normalize(S.xz), normalize(-V.xz)), 0.), 30.) * smoothstep(0., .35, dot(M.xz, V.xz + S.xz) + .16); // toward the moon the whole street shimmers
@@ -170,7 +184,7 @@
       vec2 q = open(vP, vec2(0.)); vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-d / 420.)) + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, q.y); float e = 1. - max(dot(N, V), 0.); vec3 R = uRim.rgb * vM.y * pow(e, 2.6) * (.10 + .90 * max(N.y, 0.));
       float k = vM.x > 6.5 ? 0. : uWet.w * (1. - min(vM.y, 1.));
       if (k > .01) { // so that you see who is there, animals most of all: a dark coat gets darker than any ground, with a pale edge round it; a pale one gets paler, but only out of the moonlight, where the ground is as pale. Asked for a step outside the body, or it would stand in its own shadow
-        float m = shade(vP + uSun.xyz * 24., uSun.xyz, 1., q.y) * smoothstep(.15, .45, uSunC.g), b = smoothstep(.05, .20, dot(c, vec3(.30, .55, .15))); L *= 1. - .72 * k * (1. - b); R += uRim.rgb * mix(vec3(1.), c / max(max(c.r, c.g), max(c.b, .01)) * vec3(1.9, 1.15, .75), .8 * b) * k * (mix(.14, .34, b) * e * e * e * (1. - .4 * m) + .13 * b * (1. - m)) * (.35 + .65 * max(N.y, 0.));
+        float m = shade1(vP + uSun.xyz * 24., q.y) * smoothstep(.15, .45, uSunC.g), b = smoothstep(.05, .20, dot(c, vec3(.30, .55, .15))); L *= 1. - .72 * k * (1. - b); R += uRim.rgb * mix(vec3(1.), c / max(max(c.r, c.g), max(c.b, .01)) * vec3(1.9, 1.15, .75), .8 * b) * k * (mix(.14, .34, b) * e * e * e * (1. - .4 * m) + .13 * b * (1. - m)) * (.35 + .65 * max(N.y, 0.));
       }
       o = show(air(mix(c, pale(c), .6 - .35 * k) * L + c * lamps(vP, N) + c * vC.a + R, vP, -V, d));
     }`;
@@ -218,7 +232,7 @@
       vec3 m = uBall * smoothstep(uDiscR, uDiscR + (1. - uDiscR) * .18, a); if (uDiscR < .9993) m *= mix(.20, .42, smoothstep(.34, .60, texture(uTex, vec3(dot(d, vec3(2.6, 1.1, 0.)), dot(d, vec3(0., 2.4, 1.9)), 11.)).g));
       c += uDisc.rgb * (1.5 * pow(max(a, 0.), 220.) + .40 * pow(max(a, 0.), 20.));
       // clouds, and now and then one of them over the moon
-      vec2 q = d.xz / (max(d.y, 0.) + .16); float n = texture(uTex, vec3(q * .055 + uEye.w * vec2(.0011, .0004), 11.)).r * .68 + texture(uTex, vec3(q * .19 + uEye.w * vec2(.0019, .0011), 11.)).g * .32;
+      vec2 q = d.xz / (max(d.y, 0.) + .16); float far = clamp(2. - d.y * 9., 0., 2.), n = textureLod(uTex, vec3(q * .055 + uEye.w * vec2(.0011, .0004), 11.), far * .5).r * .68 + textureLod(uTex, vec3(q * .19 + uEye.w * vec2(.0019, .0011), 11.), far).g * .32;
       float k = smoothstep(.47 - uFog.w * .10, .74, n + uFog.w * .32 * smoothstep(.93, .998, a)) * up; vec3 lit = uCloud * (.72 + .5 * n) + uDisc.rgb * (1.1 * pow(max(a, 0.), 70.) + .3 * pow(max(a, 0.), 9.)) * (.2 + 1.5 * n); c = mix(c + m * (1. - k), lit, k * .9);
       o = show(c);
     }`;
@@ -413,10 +427,10 @@
         const place = (to, x, y, z, R, size) => { const t = (2 * R) / size, X = Math.round((v[0] * x + v[4] * y + v[8] * z) / t) * t, Y = Math.round((v[1] * x + v[5] * y + v[9] * z) / t) * t, D = v[2] * x + v[6] * y + v[10] * z; M.mul(M.ortho(X - R, X + R, Y - R, Y + R, -D - 3200, -D + 3200), v, to); return [X, Y, R]; };
         gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
         if (!farAt || Math.hypot(centre[0] - farAt[0], centre[2] - farAt[2]) > Z.rf * 0.09 || Math.abs(centre[1] - farAt[1]) > 500 || Math.abs(sd[0] - farAt[3]) + Math.abs(sd[1] - farAt[4]) + Math.abs(sd[2] - farAt[5]) > 0.004) { farAt = [centre[0], centre[1], centre[2], sd[0], sd[1], sd[2]]; cast(far, fm, place(fm, centre[0], 0, centre[2], Z.rf, Z.far), v, false); }
-        cast(near, nm, place(nm, centre[0] + (G.fwd[0] / fl) * ahead, centre[1], centre[2] + (G.fwd[2] / fl) * ahead, Z.rn, Z.near), v, true); gl.disable(gl.POLYGON_OFFSET_FILL);
+        cast(near, nm, place(nm, centre[0] + (G.fwd[0] / fl) * ahead, centre[1], centre[2] + (G.fwd[2] / fl) * ahead, Z.rn, Z.near), v, true, sd); gl.disable(gl.POLYGON_OFFSET_FILL);
         // ---- The picture
         M.mul(shift, nm, sub(16)); M.mul(shift, fm, sub(32)); U.set(G.vp, 0); four(48, E, time); four(52, sd, (2 * Z.rn) / Z.near); four(56, L.sunC, L.glow[0]); four(60, L.sky, L.fogD[0]); four(64, L.gnd, L.mist ? L.mist[0] : 0); four(68, L.fog, L.cover ? L.cover[0] : 0); four(72, L.rim, (2 * Z.rf) / Z.far); four(76, L.halo || L.rim, L.dull ? L.dull[0] : 0); four(80, G.cut, G.cut[3]);
-        const A = WW.LAND || { WOOD: 5400, QUAY: 10860 }; U[84] = A.WOOD; U[85] = A.QUAY; U[86] = 62; U[87] = L.near ? L.near[0] : 0; U[184] = L.wet || 0; U[185] = L.rain || 0; U[186] = L.dark ? L.dark[0] : 1; U[187] = L.tell ? L.tell[0] : 0; gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U);
+        const A = WW.LAND || { WOOD: 5400, QUAY: 10860 }; U[84] = A.WOOD; U[85] = A.QUAY; U[86] = 62; U[87] = L.near ? L.near[0] : 0; U[184] = L.wet || 0; U[185] = L.rain || 0; U[186] = L.dark ? L.dark[0] : 1; U[187] = L.tell ? L.tell[0] : 0; U[190] = near.size; U[191] = far.size; gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, near.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, far.tex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex.tex); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, dim);
         // whoever moves first, they are the nearest
         for (let i = 0; i < 8; i++) pick[i] = i; let p = P[fading ? 'capCut' : 'cap']; if (B.full.n + B.mid.n + B.low.n) { gl.useProgram(p.p); lit(p, lampN); some(B.full); some(B.mid); some(B.low); } gl.disable(gl.CULL_FACE); if (B.box.n) { gl.useProgram(P.box.p); lit(P.box, lampN); some(B.box); } gl.enable(gl.CULL_FACE);
@@ -462,19 +476,21 @@
     function some(b) { if (!b.n) return; gl.bindVertexArray(b.vao); gl.drawElementsInstanced(gl.TRIANGLES, b.count, gl.UNSIGNED_SHORT, 0, b.n); stats.calls++; stats.tris += (b.count / 3) * b.n; }
     const lit = (p, n) => { gl.uniform1i(p.u.uLamps, n); if (n) gl.uniform4iv(p.u.uPick, pick); };
     const inPicture = (q) => { const x = q.cx - G.eye[0], y = q.cy - G.eye[1], z = q.cz - G.eye[2]; for (let i = 0; i < 16; i += 4) if (planes[i] * x + planes[i + 1] * y + planes[i + 2] * z + Math.abs(planes[i]) * q.hx + Math.abs(planes[i + 1]) * q.hy + Math.abs(planes[i + 2]) * q.hz < 0) return false; return true; };
+    /* The square and its shadow, drawn out along the light down to the lowest ground: does any of it show? */
+    const casts = (q, S) => { const x = q.cx - G.eye[0], y = q.cy - G.eye[1], z = q.cz - G.eye[2], T = (q.cy + q.hy + 140) / Math.max(0.1, S[1]); for (let i = 0; i < 16; i += 4) if (planes[i] * x + planes[i + 1] * y + planes[i + 2] * z + Math.abs(planes[i]) * q.hx + Math.abs(planes[i + 1]) * q.hy + Math.abs(planes[i + 2]) * q.hz - Math.min(0, planes[i] * S[0] + planes[i + 1] * S[1] + planes[i + 2] * S[2]) * T < -8) return false; return true; };
     const away = (q, x, y, z) => { const a = Math.max(0, Math.abs(q.cx - x) - q.hx), b = Math.max(0, Math.abs(q.cy - y) - q.hy), c = Math.max(0, Math.abs(q.cz - z) - q.hz); return Math.sqrt(a * a + b * b + c * c); };
     /* The fixed world, nearest square first. */
     function world() {
       const E = G.eye, C = G.cut, lim = Math.min(G.far, Z.view); for (const q of chunks) q.d = inPicture(q) ? away(q, E[0], E[1], E[2]) : 1e9;
       for (let i = 1; i < order.length; i++) { const q = order[i]; let j = i - 1; while (j >= 0 && order[j].d > q.d) { order[j + 1] = order[j]; j--; } order[j + 1] = q; } // nearly in order already
-      let now = null; for (const q of order) { if (q.d > lim) break; const plain = q.d > Z.plain, m = q.f && q.d > Z.thin ? q.f : q.m, melt = !plain && m.leaf && C[3] > 0 && (q.d < 120 || away(q, C[0], C[1], C[2]) < 40 || away(q, (E[0] + C[0]) / 2, (E[1] + C[1]) / 2, (E[2] + C[2]) / 2) < 200), p = plain ? P.plain : melt ? P.cut : P.mesh; if (p !== now) { gl.useProgram(p.p); now = p; p.n = -1; }
-        if (!plain) { let n = 0; for (let i = 0; i < lampN; i++) if (away(q, spot[i].x, spot[i].y, spot[i].z) < spot[i].r) pick[n++] = i; if (n || p.n !== 0) lit(p, n); p.n = n; }
+      let now = null; for (const q of order) { if (q.d > lim) break; const plain = q.d > Z.plain, m = q.f && q.d > Z.thin ? q.f : q.m, melt = !plain && m.leaf && C[3] > 0 && (q.d < 120 || away(q, C[0], C[1], C[2]) < 40 || away(q, (E[0] + C[0]) / 2, (E[1] + C[1]) / 2, (E[2] + C[2]) / 2) < 200), p = plain ? P.plain : melt ? P.cut : P.mesh; if (p !== now) { gl.useProgram(p.p); now = p; p.key = -1; }
+        if (!plain) { let n = 0, key = 0; for (let i = 0; i < lampN; i++) if (away(q, spot[i].x, spot[i].y, spot[i].z) < spot[i].r) { pick[n++] = i; key |= 1 << i; } if (key !== p.key) lit(p, n); p.key = key; } // told only when other lamps reach this square than the last one
         const k = q.d > Z.thin ? m.big : m.all; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.tris += k / 3; }
     }
-    /* Draws one shadow map: only what can fall inside its square. */
-    function cast(map, to, at, v, moving) {
+    /* Draws one shadow map: only what can fall inside its square, and into the fine one, made anew for every picture, only what throws a shadow you can see. */
+    function cast(map, to, at, v, moving, S) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, map.fb); gl.viewport(0, 0, map.size, map.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.dMesh.p); gl.uniformMatrix4fv(P.dMesh.u.uTo, false, to);
-      for (const q of chunks) { const x = v[0] * q.cx + v[4] * q.cy + v[8] * q.cz - at[0], y = v[1] * q.cx + v[5] * q.cy + v[9] * q.cz - at[1], a = Math.abs(v[0]) * q.hx + Math.abs(v[4]) * q.hy + Math.abs(v[8]) * q.hz, b = Math.abs(v[1]) * q.hx + Math.abs(v[5]) * q.hy + Math.abs(v[9]) * q.hz; if (Math.abs(x) > at[2] + a || Math.abs(y) > at[2] + b) continue; const m = moving || !q.f ? q.m : q.f, k = moving ? m.all : m.big; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.shadow += k / 3; }
+      for (const q of chunks) { const x = v[0] * q.cx + v[4] * q.cy + v[8] * q.cz - at[0], y = v[1] * q.cx + v[5] * q.cy + v[9] * q.cz - at[1], a = Math.abs(v[0]) * q.hx + Math.abs(v[4]) * q.hy + Math.abs(v[8]) * q.hz, b = Math.abs(v[1]) * q.hx + Math.abs(v[5]) * q.hy + Math.abs(v[9]) * q.hz; if (Math.abs(x) > at[2] + a || Math.abs(y) > at[2] + b || (moving && !casts(q, S))) continue; const m = moving || !q.f ? q.m : q.f, k = moving ? m.all : m.big; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.shadow += k / 3; }
       if (!moving) return; const t = stats.tris; gl.useProgram(P.dCap.p); gl.uniformMatrix4fv(P.dCap.u.uTo, false, to); some(B.full); some(B.mid); some(B.low); if (B.box.n) { gl.disable(gl.CULL_FACE); gl.useProgram(P.dBox.p); gl.uniformMatrix4fv(P.dBox.u.uTo, false, to); some(B.box); gl.enable(gl.CULL_FACE); } stats.shadow += stats.tris - t; stats.tris = t;
     }
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = {}; if (G.onLost) G.onLost(); });
