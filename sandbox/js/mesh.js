@@ -2,12 +2,33 @@
  * Everything is given in the measures of the current frame: u along, h up, v across. frame(x, y, z, a) sets where that is in the world. */
 (function (root) {
   const WW = (root.WW = root.WW || {});
-  const { sin, cos, sqrt, PI } = Math;
+  const { sin, cos, sqrt, hypot, PI } = Math;
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   WW.hex = hex; WW.mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t); WW.dim = (c, k) => c.map((v) => Math.min(1, v * k));
 
+  /* The fewest triangles for a square of land, given as n by n fields with [height, r, g, b] at every corner, row after row. A field folds from its first corner to its last,
+   * as the ground under one's feet does. Nowhere is it further than `slack` off the height or `tone` off the colour, at the corners and in the middle of every field.
+   * Corners are put in one by one where it is worst, and the triangles round them turned so that they stay plump. The rim depends on the rim alone: the next square finds
+   * the same corners on it, so nothing gapes. Answers a list of corners, three to a triangle. */
+  WW.land = function (n, V, slack, tone) {
+    const M = n + 1, X = (p) => p % M, Y = (p) => (p / M) | 0, area = (a, b, c) => (X(b) - X(a)) * (Y(c) - Y(a)) - (X(c) - X(a)) * (Y(b) - Y(a)), { abs, max, min } = Math, used = new Set([0, n, n * M, M * M - 1]);
+    const off = (P, a, b, c, u, v, q) => { const A = V[a], B = V[b], C = V[c]; let e = abs(P[0] - u * A[0] - v * B[0] - q * C[0]) / slack; for (let k = 1; k < 4; k++) e = max(e, abs(P[k] - u * A[k] - v * B[k] - q * C[k]) / tone); return e; }, mid = (p) => V[p].map((v, k) => (v + V[p + M + 1][k]) / 2);
+    /* A triangle, with the corner of a field that helps most where it is furthest off, once somebody asks. */
+    const tri = (a, b, c) => ({ a, b, c, p: -1, e: -1 }), worst = (t) => { const { a, b, c } = t, A = area(a, b, c), x0 = X(a), y0 = Y(a), x1 = X(b) - x0, y1 = Y(b) - y0, x2 = X(c) - x0, y2 = Y(c) - y0; t.e = 0;
+      for (let y = min(y0, Y(b), Y(c)), Y1 = max(y0, Y(b), Y(c)); y <= Y1; y++) for (let x = min(x0, X(b), X(c)), X1 = max(x0, X(b), X(c)); x <= X1; x++) for (const h of [0, 0.5]) { const dx = x + h - x0, dy = y + h - y0, v = dx * y2 - x2 * dy, q = x1 * dy - dx * y1, u = A - v - q; if (u < 0 || v < 0 || q < 0) continue; let p = y * M + x; if (h ? x === n || y === n : used.has(p)) continue; const e = off(h ? mid(p) : V[p], a, b, c, u / A, v / A, q / A); if (e <= t.e) continue; if (h) p = [p, p + 1, p + M, p + M + 1].find((k) => !used.has(k)); if (p !== undefined) { t.e = e; t.p = p; } } };
+    const round = ({ a, b, c }, p) => { const ax = X(a) - X(p), ay = Y(a) - Y(p), bx = X(b) - X(p), by = Y(b) - Y(p), cx = X(c) - X(p), cy = Y(c) - Y(p); return (ax * ax + ay * ay) * (bx * cy - cx * by) - (bx * bx + by * by) * (ax * cy - cx * ay) + (cx * cx + cy * cy) * (ax * by - bx * ay) > 0; }; // does p lie in the circle through its corners?
+    let T = [tri(0, n, M * M - 1), tri(0, M * M - 1, n * M)]; const put = (p) => { const rim = new Map(), keep = []; used.add(p); for (const t of T) { if (!round(t, p)) { keep.push(t); continue; } for (const [a, b] of [[t.a, t.b], [t.b, t.c], [t.c, t.a]]) if (rim.has(b * M * M + a)) rim.delete(b * M * M + a); else rim.set(a * M * M + b, [a, b]); } for (const [a, b] of rim.values()) if (area(a, b, p) > 0) keep.push(tri(a, b, p)); T = keep; };
+    const line = (from, step) => { const cut = (i, j) => { let e = 1, m = -1; for (let k = i + 1; k < j; k++) { const w = off(V[from + k * step], from + i * step, from + j * step, 0, (j - k) / (j - i), (k - i) / (j - i), 0); if (w > e) { e = w; m = k; } } if (m > 0) { put(from + m * step); cut(i, m); cut(m, j); } }, h = n >> 1; if (n % 2) cut(0, n); else { put(from + h * step); cut(0, h); cut(h, n); } }; // the middle of a long side always, a smaller square may end there
+    line(0, 1); line(n * M, 1); line(0, M); line(n, M);
+    for (;;) { let w = null; for (const t of T) { if (t.e < 0 || used.has(t.p)) worst(t); if (t.e > 1 && (!w || t.e > w.e)) w = t; } if (!w) break; put(w.p); }
+    /* Where a field is drawn as two halves, they fold the right way. */
+    const half = ({ a, b, c }) => { const x = min(X(a), X(b), X(c)), y = min(Y(a), Y(b), Y(c)), p = y * M + x; return area(a, b, c) === 1 && max(X(a), X(b), X(c)) === x + 1 && max(Y(a), Y(b), Y(c)) === y + 1 && [a, b, c].includes(p + 1) && [a, b, c].includes(p + M) ? ([a, b, c].includes(p) ? p : p + 0.5) : -1; }, halves = new Set(T.map(half));
+    return T.flatMap((t) => { const h = half(t), p = h | 0; return h >= 0 && halves.has(p) && halves.has(p + 0.5) ? (h === p ? [p, p + 1, p + M + 1] : [p, p + M + 1, p + M]) : [t.a, t.b, t.c]; });
+  };
+
   /* Surfaces: 0 plain, 1 ground, 2 plaster, 3 thatch or tile, 4 stone, 5 window, 6 animal, 7 leaves, 8 trunk, 9 water, 10 timber. */
   WW.mesh = function (room) {
+    const dim = WW.dim;
     let cap = room || 3072, n = 0, buf = new ArrayBuffer(cap * 24), f = new Float32Array(buf), b = new Uint32Array(buf), X = 0, Y = 0, Z = 0, c = 1, s = 0, lu = 0, lv = 0, nor = 0, ink = 0;
     const grow = () => { cap *= 2; const old = b; buf = new ArrayBuffer(cap * 24); f = new Float32Array(buf); b = new Uint32Array(buf); b.set(old); };
     /* What the next corners have in common, packed: the way they face with their surface, and their colour with its glow. */
@@ -47,23 +68,23 @@ quad(p, q, r, t, col, mat, hint, em) { // flat ones share a normal; bent ones ge
         const nu = k === 2 ? 1 : k === 3 ? -1 : 0, nv = k === 0 ? 1 : k === 1 ? -1 : 0, w = k === 0 || k === 2 ? at : -at; face(nu * c - nv * s, 0, nu * s + nv * c, mat || 0); paint(col, em || 0);
         if (k < 2) { put(t0, h0, w); put(t1, h0, w); put(t1, h1, w); put(t0, h0, w); put(t1, h1, w); put(t0, h1, w); } else { put(w, h0, t0); put(w, h0, t1); put(w, h1, t1); put(w, h0, t0); put(w, h1, t1); put(w, h1, t0); }
       },
-      /* A beam on a wall, sticking out from `at` to `to`. ends: draw its two ends as well. */
-      beam(k, at, to, t0, t1, h0, h1, col, mat, ends) {
-        const skip = (k === 0 ? 'n' : k === 1 ? 's' : k === 2 ? 'w' : 'e') + (ends ? '' : k < 2 ? 'we' : 'ns'); if (k === 0) m.box(t0, h0, at, t1, h1, to, col, mat, 0, skip); else if (k === 1) m.box(t0, h0, -to, t1, h1, -at, col, mat, 0, skip); else if (k === 2) m.box(at, h0, t0, to, h1, t1, col, mat, 0, skip); else m.box(-to, h0, t0, -at, h1, t1, col, mat, 0, skip);
+      /* A beam on a wall, sticking out from `at` to `to`. ends: draw its two ends as well. less: more faces to leave out, t or b, where it lies against something. One on the ground has no underside. */
+      beam(k, at, to, t0, t1, h0, h1, col, mat, ends, less) {
+        const skip = (k === 0 ? 'n' : k === 1 ? 's' : k === 2 ? 'w' : 'e') + (ends ? '' : k < 2 ? 'we' : 'ns') + (less || (h0 <= 0.5 ? 'b' : '')); if (k === 0) m.box(t0, h0, at, t1, h1, to, col, mat, 0, skip); else if (k === 1) m.box(t0, h0, -to, t1, h1, -at, col, mat, 0, skip); else if (k === 2) m.box(at, h0, t0, to, h1, t1, col, mat, 0, skip); else m.box(-to, h0, t0, -at, h1, t1, col, mat, 0, skip);
       },
-      /* A ledge to hold on to: its upper side at h, worn pale. */
+      /* A ledge to hold on to: its upper side at h, worn pale. ends: which of its two ends show. */
       ledge(k, at, to, t0, t1, h, thick, col, pale, mat, ends) {
-        const skip = (k === 0 ? 'n' : k === 1 ? 's' : k === 2 ? 'w' : 'e') + (ends ? '' : k < 2 ? 'we' : 'ns'), top = 'nswebt'.replace('t', ''), b = k === 0 ? [t0, at, t1, to] : k === 1 ? [t0, -to, t1, -at] : k === 2 ? [at, t0, to, t1] : [-to, t0, -at, t1]; m.box(b[0], h - thick, b[1], b[2], h, b[3], col, mat, 0, skip + 't'); m.box(b[0], h - thick, b[1], b[2], h, b[3], pale, mat, 0, top);
+        const two = k < 2 ? 'we' : 'ns', skip = (k === 0 ? 'n' : k === 1 ? 's' : k === 2 ? 'w' : 'e') + (ends ? (ends[0] ? '' : two[0]) + (ends[1] ? '' : two[1]) : two), top = 'nswebt'.replace('t', ''), b = k === 0 ? [t0, at, t1, to] : k === 1 ? [t0, -to, t1, -at] : k === 2 ? [at, t0, to, t1] : [-to, t0, -at, t1]; m.box(b[0], h - thick, b[1], b[2], h, b[3], col, mat, 0, skip + 't'); m.box(b[0], h - thick, b[1], b[2], h, b[3], pale, mat, 0, top);
       },
       /* From one rectangle [u0, v0, u1, v1] at height ha to another at hb. */
       taper(a, ha, d, hb, col, mat, top) {
         const p = (r, h) => [[r[0], h, r[1]], [r[2], h, r[1]], [r[2], h, r[3]], [r[0], h, r[3]]], A = p(a, ha), T = p(d, hb), H = [[0, 0.4, -1], [1, 0.4, 0], [0, 0.4, 1], [-1, 0.4, 0]];
         for (let i = 0; i < 4; i++) m.quad(A[i], A[(i + 1) % 4], T[(i + 1) % 4], T[i], col, mat, H[i]); if (top !== false) m.quad(T[0], T[1], T[2], T[3], col, mat, [0, 1, 0]);
       },
-      /* A pitched roof over [-hw..hw] x [-hd..hd], ridge along u, hanging over by `o`. wall: colour of the two ends. low: colour toward the eaves. */
-      gable(hw, hd, eave, rise, o, col, mat, wall, wmat, low) {
+      /* A pitched roof over [-hw..hw] x [-hd..hd], ridge along u, hanging over by `o`. wall: colour of the two ends. low: colour toward the eaves. hide: which of the two ends nobody sees, numbered like the walls of a pane. */
+      gable(hw, hd, eave, rise, o, col, mat, wall, wmat, low, hide) {
         const lo = eave - (rise * o) / hd, e = o * 0.7, d = low || col, C = [d, d, col, col]; for (const k of [-1, 1]) m.quad([-hw - e, lo, k * (hd + o)], [hw + e, lo, k * (hd + o)], [hw + e, eave + rise, 0], [-hw - e, eave + rise, 0], C, mat, [0, 1, k]);
-        if (wall) for (const k of [-1, 1]) m.tri([k * hw, eave, -hd], [k * hw, eave, hd], [k * hw, eave + rise, 0], wall, wmat || 2, [k, 0, 0]);
+        if (wall) for (const k of [-1, 1]) if (!hide || !hide[k > 0 ? 2 : 3]) m.tri([k * hw, eave, -hd], [k * hw, eave, hd], [k * hw, eave + rise, 0], wall, wmat || 2, [k, 0, 0]);
       },
       /* The edge of a pitched roof, where paws take hold: a pale worn strip on top, a board in front and its underside. It ends `o` past the wall, no further,
        * because the hold is at the wall. thick: how deep the board hangs. hide: which of the four sides nobody sees, numbered like the walls of a pane. */
@@ -77,19 +98,25 @@ quad(p, q, r, t, col, mat, hint, em) { // flat ones share a normal; bent ones ge
         const lo = eave - (rise * o) / run, d = low || col, W = hw + o, D = hd + o, w = Math.max(0, hw - run), e = Math.max(0, hd - run), t = eave + rise, C = [d, d, col, col];
         for (const k of [-1, 1]) { m.quad([-W, lo, k * D], [W, lo, k * D], [w, t, k * e], [-w, t, k * e], C, mat, [0, 1, k]); m.quad([k * W, lo, -D], [k * W, lo, D], [k * w, t, e], [k * w, t, -e], C, mat, [k, 1, 0]); }
       },
-      /* A lumpy ball of n by k faces. low: colour of its underside. */
-      blob(u, h, v, ru, rh, rv, col, nn, k, mat, low) {
-        const B = ball; let q = 0; for (let j = 0; j <= k; j++) { const e = (j / k - 0.5) * PI, ce = cos(e), se = sin(e); for (let i = 0; i <= nn; i++) { const a = ((i % nn) / nn) * 2 * PI, w = 1 + 0.16 * sin((i % nn) * 12.9 + j * 78.2 + u + X); B[q++] = u + cos(a) * ce * ru * w; B[q++] = h + se * rh; B[q++] = v + sin(a) * ce * rv * w; } }
-        const C = []; for (let j = 0; j <= k; j++) C.push(low ? WW.mixc(low, col, j / k) : col); const half = (a, d, e, ca, cd, ce) => { // seen from outside the corners always run the same way round
+      /* A lumpy ball of n by k faces. low: colour of its underside. into: a bigger ball [u, h, v, ru, rh, rv] it grows out of, what lies inside that one is not drawn. flat: closed below by a level floor instead of a point, for a third fewer faces there. */
+      blob(u, h, v, ru, rh, rv, col, nn, k, mat, low, into, flat) {
+        const B = ball; let q = 0; for (let j = 0; j <= k; j++) { const e = (j / k - 0.5) * PI, ce = cos(e), se = flat && j === 1 ? -0.72 : sin(e); for (let i = 0; i <= nn; i++) { const a = ((i % nn) / nn) * 2 * PI, w = 1 + 0.16 * sin((i % nn) * 12.9 + j * 78.2 + u + X); B[q++] = u + cos(a) * ce * ru * w; B[q++] = h + se * rh; B[q++] = v + sin(a) * ce * rv * w; } }
+        const C = []; for (let j = 0; j <= k; j++) C.push(low ? WW.mixc(low, col, j / k) : col); const deep = (q) => into && B[q + 1] > into[1] - into[4] * 0.45 && hypot((B[q] - into[0]) / into[3], (B[q + 1] - into[1]) / into[4], (B[q + 2] - into[2]) / into[5]) < 0.8, half = (a, d, e, ca, cd, ce) => { if (deep(a) && deep(d) && deep(e)) return; // seen from outside the corners always run the same way round
           const au = B[d] - B[a], ah = B[d + 1] - B[a + 1], av = B[d + 2] - B[a + 2], du = B[e] - B[a], dh = B[e + 1] - B[a + 1], dv = B[e + 2] - B[a + 2], x = av * dh - ah * dv, y = au * dv - av * du, z = ah * du - au * dh, l = 1 / (sqrt(x * x + y * y + z * z) || 1); face((x * c - z * s) * l, y * l, (x * s + z * c) * l, mat); paint(ca, 0); put(B[a], B[a + 1], B[a + 2]); if (cd !== ca) paint(cd, 0); put(B[d], B[d + 1], B[d + 2]); if (ce !== cd) paint(ce, 0); put(B[e], B[e + 1], B[e + 2]); };
-        for (let j = 0; j < k; j++) for (let i = 0; i < nn; i++) { const a = (j * (nn + 1) + i) * 3, d = a + 3, g = a + (nn + 1) * 3, e = g + 3; if (j) half(a, d, e, C[j], C[j], C[j + 1]); if (j < k - 1) half(a, e, g, C[j], C[j + 1], C[j + 1]); }
+        for (let j = 0; j < k; j++) for (let i = 0; i < nn; i++) { const a = (j * (nn + 1) + i) * 3, d = a + 3, g = a + (nn + 1) * 3, e = g + 3; if (j) half(a, d, e, C[j], C[j], C[j + 1]); if (flat && j === 0) { if (i > 0 && i < nn - 1) half((nn + 1) * 3, e, g, C[1], C[1], C[1]); } else if (j < k - 1) half(a, e, g, C[j], C[j + 1], C[j + 1]); }
       },
-      /* A round post from radius r0 at height h0 to r1 at h1. cap: close the top. */
-      trunk(u, v, h0, r0, h1, r1, col, mat, sides, cap2) { const k = sides || 7; for (let i = 0; i < k; i++) { const a = (i / k) * 2 * PI, d = ((i + 1) / k) * 2 * PI, ca = cos(a), sa = sin(a), cd = cos(d), sd = sin(d), A = [u + ca * r1, h1, v + sa * r1], D = [u + cd * r1, h1, v + sd * r1]; m.quad([u + ca * r0, h0, v + sa * r0], [u + cd * r0, h0, v + sd * r0], D, A, col, mat === undefined ? 8 : mat, [cos((a + d) / 2), 0.1, sin((a + d) / 2)]); if (cap2) m.tri([u, h1, v], A, D, col, mat, [0, 1, 0]); } },
+      /* A tuft of leaves with few faces: a ring of n corners below, a smaller one above it, turned by half a step, and flat between them. low and into as in a blob: the bigger ball may be flat below. */
+      tuft(u, h, v, ru, rh, rv, col, n, mat, low, into) {
+        const ring = (y, r, t) => Array.from({ length: n }, (_, i) => { const a = ((i + t) / n) * 2 * PI, w = r * (1 + 0.16 * sin(i * 12.9 + y * 78.2 + u + X)); return [u + cos(a) * ru * w, h + rh * (y + 0.12 * sin(i * 7.1 + X)), v + sin(a) * rv * w]; }), L = ring(-0.45, 0.98, 0), U = ring(0.6, 0.72, 0.5), lo = low || dim(col, 0.8), up = [0, 1, 0], down = [0, -1, 0];
+        const deep = (p) => into && p[1] > into[1] - into[4] * 0.45 && hypot((p[0] - into[0]) / into[3], (p[1] - into[1]) / into[4], (p[2] - into[2]) / into[5]) < 0.8, f = (p, q, r, c, d) => { if (!(deep(p) && deep(q) && deep(r))) m.tri(p, q, r, c, mat, d || [p[0] + q[0] + r[0] - 3 * u, 0.3 * ru, p[2] + q[2] + r[2] - 3 * v]); };
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; f(L[i], L[j], U[i], [lo, lo, col]); f(U[i], L[j], U[j], [col, lo, col]); if (i > 1) { f(U[0], U[i - 1], U[i], col, up); f(L[0], L[i - 1], L[i], lo, down); } }
+      },
+      /* A round post from radius r0 at height h0 to r1 at h1. With r1 0 it runs to a point, for half the triangles: good where the thin end is out of sight. cap: close the top. */
+      trunk(u, v, h0, r0, h1, r1, col, mat, sides, cap2) { const k = sides || 7; for (let i = 0; i < k; i++) { const a = (i / k) * 2 * PI, d = ((i + 1) / k) * 2 * PI, ca = cos(a), sa = sin(a), cd = cos(d), sd = sin(d), A = [u + ca * r1, h1, v + sa * r1], D = [u + cd * r1, h1, v + sd * r1], P = [u + ca * r0, h0, v + sa * r0], Q = [u + cd * r0, h0, v + sd * r0], n = [cos((a + d) / 2), 0.1, sin((a + d) / 2)], q = mat === undefined ? 8 : mat; if (r1) m.quad(P, Q, D, A, col, q, n); else m.tri(P, Q, A, col, q, n); if (cap2) m.tri([u, h1, v], A, D, col, mat, [0, 1, 0]); } },
       /* A thin round limb between two places, for branches, poles and ropes. */
       limb(p, q, r0, r1, col, mat, sides) {
         const dx = q[0] - p[0], dh = q[1] - p[1], dy = q[2] - p[2], l = sqrt(dx * dx + dh * dh + dy * dy) || 1, up = Math.abs(dh / l) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let ax = up[1] * dy - up[2] * dh, ah = up[2] * dx - up[0] * dy, ay = up[0] * dh - up[1] * dx; const g = sqrt(ax * ax + ah * ah + ay * ay) || 1; ax /= g; ah /= g; ay /= g; const bx = (dh * ay - dy * ah) / l, bh = (dy * ax - dx * ay) / l, by = (dx * ah - dh * ax) / l, k = sides || 4;
-        for (let i = 0; i < k; i++) { const a = ((i + 0.5) / k) * 2 * PI, d = ((i + 1.5) / k) * 2 * PI, w = (o, r, t) => [o[0] + (ax * cos(t) + bx * sin(t)) * r, o[1] + (ah * cos(t) + bh * sin(t)) * r, o[2] + (ay * cos(t) + by * sin(t)) * r], e = (a + d) / 2; m.quad(w(p, r0, a), w(p, r0, d), w(q, r1, d), w(q, r1, a), col, mat, [ax * cos(e) + bx * sin(e), ah * cos(e) + bh * sin(e), ay * cos(e) + by * sin(e)]); }
+        for (let i = 0; i < k; i++) { const a = ((i + 0.5) / k) * 2 * PI, d = ((i + 1.5) / k) * 2 * PI, w = (o, r, t) => [o[0] + (ax * cos(t) + bx * sin(t)) * r, o[1] + (ah * cos(t) + bh * sin(t)) * r, o[2] + (ay * cos(t) + by * sin(t)) * r], e = (a + d) / 2, n = [ax * cos(e) + bx * sin(e), ah * cos(e) + bh * sin(e), ay * cos(e) + by * sin(e)]; if (r1) m.quad(w(p, r0, a), w(p, r0, d), w(q, r1, d), w(q, r1, a), col, mat, n); else m.tri(w(p, r0, a), w(p, r0, d), q, col, mat, n); }
       },
       done() { return { data: buf.slice(0, n * 24), n }; },
       /* Start again in the same room. */

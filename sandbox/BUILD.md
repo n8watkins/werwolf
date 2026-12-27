@@ -144,6 +144,11 @@ The strongest wolf gets `s.deed {id: 'bell', x, y, z, k, done, bell}`: hold E on
 
 **What the figures read.** Guards: `act` 'ready', 'circle', 'brace', 'cover', 'order' or '', `block` above 0 (guard raised), `reel` of `reelOf` (seconds of a stagger left), `rise` 0..1 (getting up), `held`, `air`, `bitten`. Every field may be missing. What somebody had in his hands lies beside him when he goes down and comes back when he gets up.
 **The wood's trees.** `draw_wood.js` draws the common trees itself, near and far; `draw.js` still gets the whole list, for the shade and litter under them. A chunk may name `near`: how far away its light version may take over (`gfx.js` does not read it yet).
+**The picture budget.** Town and wood together may take 40 MB on the card (72 bytes a triangle, near and far versions together, so 555,000 triangles); `tests/wood.draw.test.js` holds it there. They took 49.7 and take 39.95 now, without moving a part or a ledge. Saved: houses 3.7 MB, the wood 4.0, the land 1.3, streets and the rest 0.8. What to keep to when you draw something new:
+- What nobody can see is not drawn: `covered(p, k, out, a, b, z0, z1)` in draw.js says whether a building stands right against a piece of a wall. Things lying on something need no underside (`less` in `m.beam`), thin ends inside a crown run to a point (`r1` 0 in `m.trunk` and `m.limb`), and a crown inside a bigger one leaves out what the bigger one hides (`into`).
+- One board behind another is cheaper than a frame of four: a window is a board for the shutters, one for the frame, the glass and its bar. Timber (material 10) is drawn 0.6 nearer to the eye, along the line of sight. So of two things on a wall the outer one must lie further out by itself, and further out by more than 0.6 if the inner one is timber and it is not; otherwise it vanishes at a slant or from straight in front.
+- `WW.land` lays the land with as few faces as the ground allows: 0.8 units off at most near by, 4 from afar.
+- `m.tuft` is a ball of leaves for a third of the faces of `m.blob`; for whatever hangs at the end of a limb.
 `tests/figures.look.js` and `tests/beasts.look.js` paint every pose on sheets, `tests/wood.far.js` compares near and far trees.
 
 **Sound.** A new event name needs a line in ON in js/audio.js; tests/senses.audio.test.js lists the ones without a sound and fails from four on.
