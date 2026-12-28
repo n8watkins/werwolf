@@ -1,4 +1,4 @@
-# This round: the last quiet evening
+# This round: one night, one person
 
 Read `BUILD.md` first, it says how the game is built.
 This file says who owns which file right now and what each place is building.
@@ -29,10 +29,10 @@ The first scene that has to hurt is in `sandbox/LANE.md`.
 
 | Who | Files |
 |---|---|
-| PC | `js/lane.js`, `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `js/moves.js`, `js/beast.js`, `js/wolf.js`, `js/figures.js`, `js/mood.js`, `js/gfx.js`, `tools/voices/` and their tests (`lane`, `body`, `moves`, `chomp`, `hides`, `ledges`, `bodies`, `wolf`, `figures`, `gfx`), and `look/` on `claude/look` |
-| Thread a, rules (`claude/third-person`) | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, `js/view.js`, `js/main.js`, `index.html`, `js/audio.js`, `js/tempt.js`, `js/story.js` (new) and their tests (`guards`, `boss`, `fight`, `night`, `morning`, `play`, `senses`, `screen`, `talk`, `tempt`, `story`) |
-| Thread b, places (`claude/world`) | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/wood.js`, `js/draw_wood.js` and their tests (`city`, `geo`, `rooms`, `indoors`, `alley`, `wood`, `wood.draw`) |
-| Thread c, people (`claude/people`) | `js/names.js`, `js/talks.js`, `js/crowd.js`, `js/animals.js`, `js/evening.js` (new) and their tests (`names`, `talks`, `crowd`, `animals`, `evening`) |
+| PC | `js/lane.js`, `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `js/moves.js`, `js/beast.js`, `js/wolf.js`, `js/figures.js`, `js/man.js`, `js/man_mesh.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `js/mood.js`, `js/gfx.js`, `tools/voices/` and their tests (`lane`, `body`, `moves`, `chomp`, `hides`, `ledges`, `bodies`, `wolf`, `figures`, `gfx`), and `look/` on `claude/look` |
+| Thread a, rules (`claude/third-person`) | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, `js/view.js`, `js/main.js`, `index.html`, `js/audio.js`, `js/tempt.js`, `js/story.js`, `js/lead.js` (new) and their tests (`guards`, `boss`, `fight`, `night`, `morning`, `play`, `senses`, `screen`, `talk`, `tempt`, `story`, `lead`) |
+| Thread b, places (`claude/world`) | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/wood.js`, `js/draw_wood.js` and their tests (`city`, `geo`, `rooms`, `indoors`, `alley`, `wood`, `wood.draw`, `home`, `neighbour`, `tanners`, `wash`) |
+| Thread c, people (`claude/people`) | `js/names.js`, `js/talks.js`, `js/crowd.js`, `js/animals.js`, `js/evening.js`, `js/marks.js` (new) and their tests (`names`, `talks`, `crowd`, `animals`, `evening`, `marks`) |
 | Thread d, film (`claude/film`) | `film/` and `docs/FILM.md`, nothing in `sandbox/` |
 
 Numbers in `config.js` that only your files read: say which value you want, or keep them in your own file.
@@ -73,72 +73,110 @@ The PC does the camera and the light inside, and writes `p.room` (the id, or nul
 While `s.talk` is set the crowd's other words are not painted.
 
 ## Where this round stands
-Everything that was finished by the evening of 27 December 2026 is joined on `claude/feel`: threads a, b and c with all their pieces, except thread c's last one (up the stairs, in `crowd.js`).
+Joined on `claude/feel` on 28 December 2026: everything from threads a, b and c up to "The last quiet evening", and the new wolf, the new Tom and the new way of leaping from the PC.
 What each piece does is in `BUILD.md`. The old lists are in the history of this file.
-Merge `claude/feel` before you begin. Do not use `claude/preview`, it is only the PC's workbench.
+Merge `claude/feel` before you begin.
 
-**This round builds the first part of the story as a scene that can be played: "The last quiet evening".** One part, done properly, before the next one is begun.
-His home, the village, Agnes, Wat, the steward and the goat's talks are there already. What is missing is an evening that leads from one thing to the next.
+**Two large changes are still on their way from the PC.**
+- Hunger never takes the controls away any more, and the wolf gets a sense for hunting: hearts through walls, scent, blood trails (`js/hunt.js`, `js/hunt_look.js`, and lines in `night.js`, `crowd.js`, `fight.js`, `guards.js`, `view.js`, `main.js`, `tempt.js`).
+- The first night: a slower and weaker wolf, taller houses, few guards who are good, empty streets after the curfew (`config.js`, `city.js`, `crowd.js`, `guards.js`, `night.js`, `main.js`).
+So begin with what lies in new files of your own. In the files named here change only the lines you need, and merge `claude/feel` often.
 
-### The last quiet evening, as it is played
-The player is Tom, in the late light, and walks through it himself. No clock, no map, no counter, and nobody tells him what to feel. About four minutes.
-1. He comes home from the fields along the village street. People greet him shortly. The steward's round is over, and one hears it in what they say.
-2. The goat has got out and stands at the neighbour's fence. He brings her back to her pen. (E, and she goes with him.)
-3. Agnes counts at the table: what is owed, what they have. The sum is wrong by one, and she knows it. "It was never that many." The stick goes on its nail beside his father's.
-4. Wat shows him the small wooden horse. One leg is not done yet. Tom may sit down with him, as long as he likes. Wat whistles and stops before the last note.
-5. Three bowls. They eat. Nothing happens, and that is the point.
-6. The bell, far away. Everybody in the street stops for one breath, and Agnes goes on filling the third bowl. Then hard light falls through the cracks of the door, and hooves. **Here the played part ends and the film begins.**
-Whoever does things in another order, or walks off, is never scolded and never stuck: the next thing waits for him.
-The owner may still want the film to begin earlier or later. So every step stands by itself and can be left out.
+## How a night plays
+The owner has decided it. This is what the game is, and everything in this round serves it.
+1. By day, as Tom, he finds a lead: a name, a door or a cart.
+2. At night he follows that one person as the wolf, through a town that is too dangerous to fight.
+3. He chooses: he scares them into talking, he kills them, or he eats them.
+4. He gets away before dawn. In the morning the town answers, and that gives the next lead.
+
+What follows from it:
+- **He follows, he does not mow down.** Roofs, trees, water and rooms are ways to stay near somebody without being seen. A fight with the watch is what happens when it goes wrong.
+- **No choice is a dead end.** Every end leads on, but each costs something else and tells him something else.
+- **Nothing points the way.** No arrow, no mark on the map, no counter. Scent, hearts, light, a voice and what he was told by day are enough. What he knows can be read in one or two lines on the pause page.
+- **It is never forced.** Whoever ignores the lead has an ordinary night, and the lead is there again the next day.
+- **The one he follows is a person**: a name, a trade, somebody at home. Never a child, and none of the lords.
+
+| End | What he learns | What it costs |
+|---|---|---|
+| talked | everything: who is next, where and when | the witness lives and tells it. The next one is warned and does not walk alone. |
+| killed | only what the dead one carried: a place, but not when | he is found and missed. More men at that place. If the body is hidden well, nobody is warned. |
+| eaten | the same as killed | the same, and it feeds and heals him and takes a piece of Wat |
+| away | nothing | the person reached the door. Tomorrow the same way, with company. |
+
+### The three people of the first chain
+They follow the order in which the player finds things out in `docs/WORLD.md`.
+1. **The clerk** who wrote "five" at the tanners' yards. By night he takes the book to somebody. He knows who sends the letters with plain wax: they come with a carter.
+2. **The carter** of the closed carriage. By night he sees to his horses and then drives a way that no honest cart drives. "Same wax on the next manor. And the one past that."
+3. **The man from the cold kitchen** behind the steward's house. He salts what he is told to salt and does not ask. He knows for whom a place has been made ready next: the neighbour's child. That leads to the end of the demo, in front of the door.
 
 ## Names this round shares
-**The story.** `s.story` is null (the free night, as it is now) or `{part, step, t, seen}`: `part` is `evening` for now, `step` the name of the step, `t` seconds in it, `seen` what he has already done. Only `story.js` writes it.
-`WW.story.part(name, {start(s), step(s, inp, dt), done(s)})` puts a part in. While `s.story` is set, the night, the guards, the bosses and the hunger stand still unless the part asks for them.
-**The dead of other days.** `s.before[]` is the list of lines of `s.dead` from earlier nights, each with `night`. `crowd.js` reads it already (`lostTo`), and nobody fills it yet.
+**The story.** `s.story` is null (the free night) or `{part, step, t, seen}`, see `BUILD.md`. In a part of the story there is no lead.
+**The dead of other days.** `s.before[]` is the list of lines of `s.dead` from earlier nights, each with `night`.
+
+**The lead.** `s.lead` is null or `{mark, state, t, end, warned}`. Only `lead.js` writes it, and `WW.keep` carries it from day to night to day.
+- `mark` is the key of the person: `clerk`, `carter`, `kitchen`.
+- `state` is `known` (told by day), `out` (on the way), `held` (the wolf has him), `over`. `t` is the seconds in it.
+- `end` is null, `talked`, `killed`, `eaten` or `away`. `warned` 0..2 says how careful the next one is.
+- The event `lead {mark, state, end}` comes at every change.
+
+**The person followed.** `WW.MARKS[key]` in `marks.js` is plain data: `{key, name, trade, hint: {who, lines}, walk: [{at, act, s}], company, talks, carries: {what, line}, next}`.
+`at` is the name of a place in `spots` or `rooms`. `WW.marks.put(s, key, warned)` sets him out on his way and gives his id, `WW.marks.where(s)` gives the person or null.
+A night lasts 420 seconds. He sets out between second 50 and 90, is on his way for 150 to 210 seconds and stops three or four times.
+
+**Held and not bitten.** `p.pin` is null or `{id, t}`: the wolf holds a living person down and does not bite. The PC builds it in `moves.js` and sends `pin {id}` and `unpin {id, how}`: `how` is `let`, `bite` or `torn`.
+Until it is there, set it yourself in your tests.
+
+**Hiding in a crown.** An entry in `geo.world.hides` of the kind `crown` is `{x, y, r, z, h, kind, tree}`: between `z` and `z + h` nobody sees him from below as long as he lies still. The PC makes `p.hidden` ask for the height.
+
+**Under water.** `geo.world.bed(x, y)` is the height of the ground under the water, or null. `p.dive` 0..1 is how far he is under, `p.breath` 0..1 how much air he has left. The PC builds both in `body.js`. Whoever is under is neither seen nor smelled.
+
+**Ways into a room.** `rooms[].ways[]` is `{x, y, z, a, w, h, kind}` with `door`, `shutter`, `hatch` or `water`. Every new room has at least two, and one of them is not the door.
 
 ## Thread a: rules, the night, the screen
-Owner of the files in the table above, and of the new `js/story.js` and `js/tempt.js` with their tests.
-0. **Your hand-in.** It exists only in your session. Put it on GitHub as `sandbox/HANDIN.md`, only what is still open after the merge of `claude/feel`, sorted by whose file it is.
-1. **One night follows from the last.** `s.before`: whoever he killed stays dead the next day and the next night, is missing at his door and his trade, and is asked for. What he has lost of Wat, his strength, his hunger and the number of the night go on as well.
-   It is kept in the browser by itself, at every dawn and at every step of the story, as plain JSON with a version number. A damaged or older entry never stops the game: it begins anew and says so in one line.
-   The first page then offers "Go on" and "Begin again". "Begin again" asks once. This is also the way back for somebody who has lost all five pieces of Wat.
-   With tests: three nights in a row; saved and loaded in the middle of a day; a damaged entry; a browser that allows no storage.
-2. **The frame of the story**, `js/story.js`: the parts in their order, the step he is at, saving at each step, and a way to start any part from the address (`?part=evening`) for tests. Perkin's lane stays as it is and keeps `s.lane`.
-   Push it early with an empty part `evening` in it, because thread c waits for it.
-3. **The screen in the story.** Words of the people as in the lane. Hints only when somebody has not known for a while what he can do. At the end of the evening a dark picture that waits for the film: `WW.story.film(name)`, which for now shows the title and goes on.
-4. **The night watch and the tavern.** At night two men now walk past the tavern's door. The tavern lives from no watch coming there. By night they turn round before it, out of earshot. By day they may pass.
-5. **What the next day says.** The morning page of a later night does not repeat the dead of the earlier ones. It says in one line that they are still missed.
+Owner of the files in the table above, and of the new `js/lead.js` with `tests/lead.test.js`.
+1. **The lead**, `js/lead.js`, by the names and the table above: from the day into the night and on into the next morning, kept by `WW.keep`.
+   Push it early, with one plain person in it who walks from the market to the church, because thread c waits for it.
+   With tests: each of the four ends leads on; somebody who ignores the lead for three nights; dying while he holds somebody; saved and loaded in each state; a mark who dies in another way, by a fall or by a cart, counts as killed.
+2. **Scared into talking.** Held for about three seconds without a bite he begins to speak by himself, out of fear, in two or three short lines. Bitten in the middle, he is dead and the rest stays unsaid.
+   Somebody who shouts for the watch while he is held is heard. So he has to be taken where nobody hears it, and that is the game.
+   Let go, he runs home and lives. He counts as `talked` only if his last line was said.
+3. **The town answers.** What the next night changes, by `end`, `warned` and whether the body was found: company for the next one, one or two men at his door, a lantern in his street, a shutter that is barred. Two changes a night at most, and each one can be noticed.
+4. **The morning page** says in one line what the town knows about it, and in one line what he has got out of it. The pause page says what he knows. No list of tasks.
+5. **What is left of your hand-in list** in your own files, and `sandbox/HANDIN.md` brought up to date.
 After 5 stop and say so.
 
 ## Thread b: places
-Owner as in the table above. The picture budget is 40 MB, and at most 45 after this round.
-1. **The tanners' yards**, where he wakes on the first morning. Pits with planks over them, hides on frames, a shed, a heap of rubbish that one can lie behind unseen, a ditch down to the river. Two ways out: past the place where the watch will stand, and a wet one along the ditch. Room for the watch, a clerk at a small table and a sheet that covers somebody.
-   New: `spots.tanners` `{x, y, a, wake, watch, clerk, sheet, ways}`, each a place with a direction.
-2. **The washing place by the river**, as a real place. Thread c has put Hawise on the bank outside the west wall already, with a plank, a bush and a line that `crowd.js` draws itself (`washPlace`, `linen`). Build it there: worn steps to the water, two planks, posts with a line, a willow, a path to the west gate.
-   New: `spots.wash` with the same places inside that `washPlace` gives (`scrub, wring, hang, line, clothes, bush, wake, edge, top`), so that thread c can take its own out.
-   From there one sees the rock where the map ends (`crag`, on the far bank): tall dark slabs with the sky through the cracks between them. Close the cracks, and let it read as a wooded hill, not as a wall of planks.
-3. **His home in the evening.** A pen for the goat, a fence at the neighbour's where she stands, a nail for the sticks by the hearth with two old ones on it, three places at the table, a door with cracks that light can fall through, and before the door free ground for two riders and a closed carriage that can turn there.
-   The table can be taken apart later, so it is a part of its own with a key. New: `spots.home` gets `pen, fence, nail, table, seats[3], hearth, crack, riders`.
-4. **The neighbour's door**, for the end of the demo: a cottage in the village with a child's things before it, and open, level ground of 20 m for a fight, with two things he can throw or be thrown against. New: `spots.neighbour`.
+Owner as in the table above. The picture budget is 45 MB, and at most 50 after this round.
+1. **From thread a's hand-in**: the seven squares beside the outdoor stairs in `buildNav`, with the lines given there, and the two ways that end short of the west gate road, with a gap in the wall.
+2. **Trees to hide in.** About 150 of the trees that stand where a night leads past: along the village street, in the churchyard, by the river, in gardens and yards beside roofs one can leap from.
+   Each gets two or three boughs that carry him, and a crown thick enough that one cannot see him from the street: leaves in layers, near by single twigs, farther off fewer. From inside he looks out through gaps.
+   Put them into `hides` as `crown`. A leap from a roof into a crown and on to the next roof must be possible in at least twelve places. Leave the other trees as they are.
+3. **Water deep enough to dive.** `geo.world.bed`: the river 4 m deep in the middle and shallow at its banks, the pond 2.5 m. Weed, stones and a sunken boat on the ground, posts under the quay that one can hide between.
+   Three ways into the town under water, each at most 12 m long: the ditch of the tanners, a water gate in the wall with a bar missing, and one into the cellar of the steward's house. New: `spots.waters[]` with `{x, y, a, z, to}`.
+4. **Rooms for the people of the chain**, each with furniture, a light, a dark corner in which he can change his shape unseen, and something to hide behind:
+   the clerk's room over an archway; the carter's stable with a loft, stalls for the horses and room for the closed carriage; a store beside the cold kitchen; and four ordinary houses that lie on the ways between them and have an upper floor.
+   Doors, ceilings and ways through as said under **Rooms**. The wolf gets into each of them by a way that is not the door.
 5. **The new look.** Wait until the PC has pushed the first street and a note here on how it is built.
 After 4 stop and say so.
 
 ## Thread c: people
-Owner of `js/names.js`, `js/talks.js`, `js/crowd.js`, `js/animals.js`, the new `js/evening.js`, and their tests.
-What the PC changed in your files while joining: a dog no longer goes under a cart that holds a crossing (`cowed`, `c.node`). It stood there for up to 26 seconds, and every other cart waited, one of them for 69. Now nobody waits longer than about 30.
-1. **Up the stairs, in `crowd.js`.** It was the last piece of your old list. The code it needs is on `claude/feel` now, it was not on GitHub before. The `go` of `crowd.js` gets one more last argument `z`, the height of the goal or undefined for the street, and hands it and `o.z` on to `geo.walkable` and `geo.route`. Then Osbert can go up to his room, and a guest to his bed.
-2. **The last quiet evening**, `js/evening.js`, by the steps above. It is yours from the first word to the last: who stands where, who says what, what he can do, what happens when he does nothing.
-   Until thread a has pushed `story.js`, write it as a part with `start`, `step` and `done`, and drive it from your own test. Until thread b has pushed the new places in the home, use the ones that are there and keep yours in one list.
-   Agnes and Wat are warm and short. Nobody explains anything. No word about vampires, wolves or curses, and nobody is afraid yet: only the sum, and the steward who counts one too many.
-   No child is ever in danger on the screen in this part. What happens to Wat is told by the film.
-   With a test that plays it to the end in five different orders, and one that does nothing at all.
-3. **The day after.** The seven talks for a next day that nobody can hear yet, and ten more: about whoever is missing, by name, about the watch, about the price of a lantern. They need `s.before` from thread a.
-4. **Hawise in thread b's place**, once `spots.wash` is on `claude/feel`: take `washPlace` and `linen` out, keep everything she does.
+Owner of the files in the table above, and of the new `js/marks.js` with `tests/marks.test.js`.
+1. **From thread a's hand-in**, everything under "Thread c" in `sandbox/HANDIN.md`. The most important: people who died nights ago are no longer spoken of as "last night"; Agnes is not cut off when she says "It was never that many."; no talk of bad nights on the last quiet evening; a dead animal stays, as a person does.
+2. **The three people of the chain**, `js/marks.js`, by the names above: who they are, who tells Tom about them by day and in which words, the way they go at night, where they stop and what they do there, who is with them when they have been warned, what they say when he holds them, what they carry.
+   Until thread a has pushed `lead.js`, put them on their way from your own test. Until thread b has pushed the rooms, use places that are there.
+   They must be good to follow: they look round, stand still and listen, go round a light, talk to somebody, wait for the watch to pass. Somebody who has heard something goes faster, and somebody who has seen him runs for the next light.
+   Their words are short and true. The clerk is ashamed, the carter is afraid of the wrong thing, the man from the kitchen has stopped thinking about it. Nobody says what the lords are.
+   With a test that lets each of them walk his way to the end in ten nights, and shows that nobody gets stuck.
+3. **Horses are food, but the street hears it.** A cart horse that is struck screams, rears and pulls, and is heard for 45 m. The driver jumps down and runs or shouts. If she falls, she lies in the shafts, the cart stands there, and people have to go round it.
+   She is a body like a cow: `eaten`, eight pulls. She feeds him well and costs him nothing of Wat. A loose horse in a stable is the same without a cart, but the other horses are heard as well.
+   The rest of the street is not afraid of horses, only for them: somebody weeps over her in the morning, because without her there is no bread.
+4. **What people say the day after** about the ends: a clerk who did not come to write, somebody who came home and will not say what he saw, a dead horse in the lane. Ten to fifteen talks, by name.
 After 4 stop and say so.
 
 ## Thread d: the film
 Owner of `film/` and of `docs/FILM.md`.
 **The owner wants both: the whole film in ink first, and then the same film realistic.** Both test shots were good enough to go on with.
+The ink film and its storyboard are on `claude/film` since 28 December. Go on with 4.
 1. **`docs/FILM.md`**: "The look", "Making it" and "First step" describe the rejected try. Write them anew for the two ways, from what you learnt with "The shadow". Short.
 2. **The whole film as an ink storyboard**: one drawing for each of the 14 shots, 1280x720, in the way of `film/ink/`, and all of them on one sheet, `film/out/board.png` (under 4 MB). Then the same drawings as a film of 90 seconds with the right lengths, the sounds that exist and the words as subtitles, `film/out/board.mp4` (under 6 MB).
    This is what the owner looks at first, so show it in the chat as soon as it is there, and go on with 3 without waiting.
@@ -149,10 +187,11 @@ The care rules of `docs/WORLD.md` hold for every outline: no long noses, no purs
 No child is ever shown hurt. Wat is calm, and that is the terrible thing.
 
 ## PC
-1. Join, test on the card, update the game page and the one on Cloudflare.
-2. The art test on `claude/look`: the people of the lane made anew, fewer of them, more room to move, and a leap.
-3. Then that way of drawing in the game: the wolf, Tom and one street, with a note here for thread b.
-4. Perkin's lane: what Perkin does, closed eyes, the lantern he puts down, and the wolf held back by himself. Fewer words over the body: "He is cold already. We are not." and the words at the first swing go.
-5. How the evening looks: the light through the cracks, the fire, three people at a table.
-6. Strength that shows on his body.
-7. The voices, once the owner has picked them by ear.
+1. Join, test on the card, update the pages. First the hunger and the hunt, then the first night.
+2. The wolf's part of this round: held and not bitten (`p.pin`), diving and swimming under water (`p.dive`, `p.breath`), lying in a crown, getting through shutters and hatches, and the horse as prey in `moves.js`.
+3. The scent of the one he follows: what he held in his hand by day is what the wolf smells at night (`hunt.js`).
+4. From thread a's hand-in: everything under "The PC". The camera while he climbs, hangs and pulls himself up, and in rooms.
+5. The way of drawing from `claude/look` in the game: one street, with a note here for thread b.
+6. The evening: late light, light through the cracks, the fire, three people at a table, a shape for the goat.
+7. Perkin's lane: what Perkin does, closed eyes, the lantern he puts down, more light under the arch. Fewer words over the body.
+8. The voices of the watch into the game. Then the wolf's.
