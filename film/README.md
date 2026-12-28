@@ -40,7 +40,9 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the wh
 | `forms/riders.py`, `forms/beasts.py` | The lords on their horses; horse, goat, hen, hawk |
 | `forms/things.py`, `forms/places.py` | Lantern, debt stick, bowls, the carved horse, the carriage; house, yard, lane, town |
 | `real/film.py` | The realistic film: one picture, a whole shot, a finished clip. It takes every scene from `ink/shots/` |
-| `real/stage.py`, `real/stuff.py`, `real/grade.py` | The stage for the ray tracer, what everything is made of, and how light becomes a picture |
+| `real/shots.py` | How every shot is lit when it is realistic: which lamps, how far the shutter is open, where the air holds light |
+| `real/stage.py`, `real/stuff.py` | The stage for the ray tracer, and what everything is made of |
+| `real/air.py`, `real/between.py`, `real/grade.py` | Light in smoke and wet air; the picture between two traced ones; how light becomes a picture |
 | `sound/film.json`, `sound/play.js` | What is heard and said in every shot, and when. The sounds go by their names in `sandbox/js/audio.js`, which is only read |
 
 "The shadow" is older and has files of its own:
@@ -89,7 +91,10 @@ forms/fetch.sh                           # brings the skins too
 python real/film.py look 1 OUT.png       # one picture; --size 640x360 --samples 16 is quick, --at 3.2 takes another second
 python real/film.py shot 1               # every picture of a shot, 24 a second; goes on where it was stopped
 python real/film.py clip 1               # the finished shot with its sound
+python real/film.py whole                # all the shots one after the other, out/real-film.mp4
 ```
+
+Only every second picture is traced, the one between is made from its neighbours. A traced picture takes about half a minute on four cores, the whole film about ten hours.
 
 ## How "The shadow" was made realistic
 

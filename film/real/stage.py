@@ -127,7 +127,7 @@ class Stage:
         [bpy.data.collections.remove(c) for c in list(bpy.data.collections)]
         self.eye = q['eye']
         for f in q['forms']:
-            if f['name'].endswith(' beard') and f['kind'] == 'hair': self._beard(f, next(g for g in q['forms'] if g['name'] == f['name'][:-5] + 'skin'), f['name'])
+            if f['name'].endswith(' beard') and f['kind'] == 'hair': self._beard(f, next(g for g in q['forms'] if g['name'].split()[0] == f['name'].split()[0] and g['name'].endswith(' skin')), f['name'])
             elif f['name'].split()[-1] in ('hair', 'brows') and f['kind'] == 'hair': self._hairs(f, f['name'], f['kind'])                # of people's hair the pen needed the locks as a body; here there are enough single hairs
             else: self._form(f)
             if f['name'].split()[0] in ('beast', 'claws'): self._coat(f, f['name'])

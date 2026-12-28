@@ -86,7 +86,7 @@ def smaller(q, k=0.1):
 
 def away(q, t):
     """8. The light goes away down the lane, in the wet air behind the riders and along the water; what stays is the moon on his hand and the horse."""
-    flame, glow, moon = q['lamps']; near, k = ('wagon', 'gervase', 'friend', 'lantern', 'fence'), flame['power'] / 7.4
+    q['forms'] = named(q['forms'], 'tom skin', 'tom cold skin'); flame, glow, moon = q['lamps']; near, k = ('wagon', 'gervase', 'friend', 'lantern', 'fence'), flame['power'] / 7.4
     return [{**flame, 'power': 2.0 * k, 'colour': HARD, 'real': 0.05, 'open': None, 'spare': near}, {**flame, 'power': 0.10 * k, 'colour': HARD, 'real': 0.02, 'open': None, 'only': ('wagon', 'lantern')}, dict(to=moon['to'], power=1.6 + 5.0 * moon['power'], colour=MOON, real=0.02)], [dict(at=np.asarray(glow['at']) + (0, 2.0, 0.4), power=42 * k, colour=HARD, much=0.0014, reach=12.0, shafts=False, core=1.6)]
 
 
@@ -95,7 +95,7 @@ def shut(q, t):
     moon = q['lamps'][0]; x, y, z = moon['to']; D = 0.34; forms = []
     for f in q['forms']:
         if f['name'].startswith('shadow '): f = {**f, 'name': 'outline ' + f['name'][7:], 'p': f['p'] * (1, 0.1, 1) + (-D * x / y, -D, -D * z / y), 'seen': False, 'casts': True, 'hairs': ()}
-        elif f['name'].startswith('tom '): f = {**f, 'casts': True}
+        elif f['name'].startswith('tom '): f = {**f, 'casts': True, 'name': f['name'].replace('tom ', 'tom night ') if f['kind'] == 'hair' else f['name']}
         forms.append(f)
     q['forms'] = forms; one = dict(to=moon['to'], power=7.5, colour=MOON, real=0.012); return [{**one, 'only': ('tom',), 'through': ('outline',)}, {**one, 'spare': ('tom',), 'through': ('tom',)}], []
 
@@ -104,6 +104,9 @@ def under(q, t):
     """11. The moon comes under the door and through its cracks, and lies on the bowl and the knife."""
     q['forms'] = [{**f, 'name': 'black ' + f['name']} if f['name'].startswith('wall') else f for f in q['forms']]; moon, *two = q['lamps']
     return [dict(to=moon['to'], power=5.0, colour=MOON, real=0.012), *({**l, 'power': 0.10 * l['power'], 'colour': MOON, 'real': 0.02} for l in two)], []
+
+
+def named(forms, old, new): return [{**f, 'name': new} if f['name'] == old else f for f in forms]
 
 
 def walls_of_stone(forms): return [{**f, 'name': 'ashlar ' + f['name']} if f['kind'] == 'stone' and not f['name'].startswith('cobbles') else f for f in forms]
@@ -118,7 +121,7 @@ def over(q, t):
 
 def morning(q, t):
     """14. A grey sky and nothing else. The first picture without a lamp and without a moon, and the first in its own colours."""
-    q['lids'], q['forms'] = lids(t), walls_of_stone(q['forms']); return [dict(to=l['to'], power=3.4 * l['power'], colour=(0.94, 0.97, 1.0), real=0.9) for l in q['lamps']], [], [behind(q['forms'], 'grey sky', (0, 14, 6), 30, 0.9, 0.6)]
+    q['lids'], q['forms'] = lids(t), named(walls_of_stone(q['forms']), 'tom skin', 'tom cold skin'); return [dict(to=l['to'], power=3.4 * l['power'], colour=(0.94, 0.97, 1.0), real=0.9) for l in q['lamps']], [], [behind(q['forms'], 'grey sky', (0, 14, 6), 30, 0.9, 0.6)]
 
 
 def lids(t):
