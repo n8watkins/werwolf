@@ -197,7 +197,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
           float nl = max(S.y, 0.), g = pow(max(dot(R, S), 0.), 90.) * 3. + pow(max(dot(R, S), 0.), 12.) * .12; c += uSunC.rgb * g * shade(vP, vec3(0., 1., 0.), nl, 1.); if (uLamps > 0) c += lamps(vP, N) * .10; o = show(air(c, vP, -V, d)); return;
         }
         #ifdef LOOK
-          c = c * x.r * 2.; if (vM.y != 1 && vM.y != 5 && vM.y != 7 && !(vM.y == 4 && vP.y < 3.)) c = night(c, F, vM.y, wide); else c *= .80 + .40 * wide;
+          c = c * x.r * 2.; if (gRoom <= 0. && vM.y != 1 && vM.y != 5 && vM.y != 7 && !(vM.y == 4 && vP.y < 3.)) c = night(c, F, vM.y, wide) * worn(vP, F, d); else c *= .80 + .40 * wide;
         #else
         c *= x.r * 2. * (.80 + .40 * wide);
         #endif
@@ -213,10 +213,11 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         }
         vec3 l; bool dry = true;
         #ifdef LOOK
-          vec3 shine = vM.y == 5 && em > 0. && d < 1500. ? mix(vC.rgb, panes(vP, F, V, vC.rgb, d), smoothstep(1500., 1100., d) * uNMirror.w) * em : vC.rgb * em;
+          vec3 shine = vM.y == 5 && em > 0. && d < 1500. ? mix(vC.rgb, panes(vP, F, V, vC.rgb, d), smoothstep(1500., 1100., d) * uNMirror.w) * em : vC.rgb * em; if (vM.y == 5) shine *= mix(vec3(1.), vec3(.60, .47, .60), uNMirror.w); // tallow, not gold
           #ifdef WET
             if (uWet.x > .001 && F.y > .35 && vM.y != 7) { dry = false; spec *= 1. - uWet.x; l = soak(vP, c, L, N, F, V, d, x, q.x, s); }
           #endif
+          if (blind(vC.rgb, F, vM.y, vP.y)) { dry = false; l = dark(vP, F, V, d, q.x); }
           if (dry) l = pale(c) * L + c * lamps(vP, N);
           o = show(air(l + c * spill(vP, N) + uSunC.rgb * spec * .45 + shine, vP, -V, d)); return;
         #endif

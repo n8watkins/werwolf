@@ -8,15 +8,15 @@
 
   /* The streets that have it. name as js/city.js calls them, from and to: which piece, west to east. */
   const STREETS = [{ name: 'Cheap Street', from: 6100, to: 8700 }];
-  const M = 40, HIGH = 1.7, HALOS = 14; // units to a metre. HIGH: where the paving lies, the plane of the mirror. HALOS: lamps with lit haze round them
+  const M = 40, HIGH = 1.7, PAVE = 3.7, HALOS = 14; // units to a metre. PAVE: metres to one picture of the paving. HIGH: where the paving lies, the plane of the mirror. HALOS: lamps with lit haze round them
   /* glass: size of the mirror against the picture (0: none), seen: how far it shows houses, bodies: people and beasts in it too. blur: steps of the bloom. air: size of the haze picture. stone: size of the paving picture. */
   const QUALITY = { low: { glass: 0, seen: 0, bodies: false, blur: 4, stone: 512 }, mid: { glass: 0.4, seen: 1900, bodies: true, blur: 5, stone: 1024 }, high: { glass: 0.5, seen: 2800, bodies: true, blur: 6, stone: 1024 } };
   /* What the night is made of, in the words of js/mood.js. Few warm lights against blue-black: little moon, for the houses stand in its way, and hardly anything from below. */
   const MOODS = {
     dusk: { sunC: [0.15, 0.21, 0.36], sky: [0.066, 0.090, 0.180], gnd: [0.018, 0.017, 0.022], fog: [0.040, 0.044, 0.078], zen: [0.010, 0.015, 0.040], halo: [0.030, 0.044, 0.080], cloud: [0.050, 0.052, 0.090], near: [0.30], dull: [0.35], stars: [0.3] },
-    night: { sunC: [0.17, 0.24, 0.41], sky: [0.046, 0.074, 0.158], gnd: [0.012, 0.012, 0.018], fog: [0.017, 0.026, 0.050], zen: [0.0040, 0.0070, 0.0180], halo: [0.022, 0.036, 0.070], cloud: [0.016, 0.024, 0.044], near: [0.40], dull: [0.40], stars: [0.7] },
+    night: { sunC: [0.17, 0.24, 0.41], sky: [0.046, 0.074, 0.158], gnd: [0.012, 0.012, 0.018], fog: [0.017, 0.026, 0.050], zen: [0.0040, 0.0070, 0.0180], halo: [0.022, 0.036, 0.070], cloud: [0.016, 0.024, 0.044], near: [2.2], dull: [0.40], stars: [0.7] },
   };
-  const RAIN = { to: [0.019, 0.028, 0.050], moon: 0.62, disc: 0.12, glow: 0.45, cover: 0.9 };
+  const RAIN = { to: [0.019, 0.028, 0.050], moon: 0.28, disc: 0.12, glow: 0.45, cover: 0.9 };
   const DAMP = 0.62; // the streets of this look are never quite dry by night
 
   // ---- Shaders ------------------------------------------------------------------------------
@@ -61,8 +61,8 @@
     vec4 show(vec3 c) { return vec4(min(c * uIn.y, vec3(40.)), 1.); }\n`; // linear: bloom, tone and grain come at the very end, in F_LAST
   /* A wet night takes the colour out of walls and roofs, the palest most: only what the lamps reach has any. */
   const NIGHT = `vec3 night(vec3 c, vec3 F, int m, float wide) {
-      float l = dot(c, vec3(.30, .55, .15)), k = smoothstep(.07, .45, l); vec3 n = mix(c, l * vec3(1.06, .97, .84), .30 + .25 * k) * mix(1., m == 2 ? .40 : .56, k);
-      if (m == 3) n = mix(n, l * vec3(.80, .90, 1.06), .55) * .80; // slates
+      float l = dot(c, vec3(.30, .55, .15)), k = smoothstep(.07, .45, l), top = max(c.r, max(c.g, c.b)), hue = (top - min(c.r, min(c.g, c.b))) / max(top, .001); vec3 n = mix(c, l * vec3(1.06, .97, .84), .30 + .45 * hue) * mix(.85, m == 2 ? .40 : .56, k);
+      if (m == 3) n = mix(n, l * vec3(.80, .92, 1.10), .80) * .75; // slates
       return mix(c, n * (.80 + .40 * wide), uNMirror.w);
     }\n`;
   /* For F_MESH in js/gfx.js. */
@@ -70,14 +70,30 @@
     float n11(vec2 p, float lod) { return textureLod(uTex, vec3(p, 11.), lod).r; }
     /* The stones of the new paving instead of the picture this ground had. */
     vec4 paved(vec4 x, vec3 P) {
-      vec2 u = P.xz / ${(4.6 * M).toFixed(1)}, a = dFdx(u), b = dFdy(u); float k = textureLod(uGlowMap, P.xz * uMap.xy, 0.).g; if (k < .02) return x;
+      vec2 u = P.xz / ${(PAVE * M).toFixed(1)}, a = dFdx(u), b = dFdy(u); float k = textureLod(uGlowMap, P.xz * uMap.xy, 0.).g; if (k < .02) return x;
       return mix(x, textureGrad(uStone, u, a, b), smoothstep(.15, .7, k));
+    }
+    /* Years of rain on a wall: long dark runs, pale and dark patches, and wet up to the knee. */
+    float worn(vec3 P, vec3 F, float d) {
+      if (abs(F.y) > .3) return 1.; float t = dot(P.xz, vec2(-F.z, F.x)), lod = min(d * .0014, 4.), run = n11(vec2(t * .0125 + F.x * .3, P.y * .0010), lod), patch_ = n11(vec2(t, P.y) * .0046 + F.zx * .2, lod);
+      return mix(1., (1. - .55 * smoothstep(.50, .74, run)) * (.58 + .84 * patch_) * (1. - .45 * exp(-max(P.y, 0.) / 26.)) * (1. - .42 * smoothstep(260., 620., P.y)), uNMirror.w); // high up no light of the street reaches, and a pale gable must not melt into the sky
+    }
+    /* The lead between small slanted panes: how much of it is here (x), and a number of its own for each pane (y). u: along the wall and up. */
+    vec2 leaded(vec2 u, float d, float into) {
+      float w = d * uNView.z / max(into, .3) / 6.4; vec2 v = u + (vec2(n11(u * .011, 0.), n11(u.yx * .013 + .4, 0.)) - .5) * 1.6, g = vec2(v.x * 1.35 + v.y, v.y - v.x * 1.35) / 6.4, e = .5 - abs(fract(g) - .5), l = 1. - smoothstep(.055 - w * .5, .055 + w * .5 + .02, e);
+      return vec2(mix(max(l.x, l.y), .20, smoothstep(.22, .60, w)), fract(sin(dot(floor(g), vec2(12.99, 78.23))) * 4375.85));
+    }
+    /* A window with nobody up behind it: js/draw.js gives it a colour of its own (PANE) and no other sign. Each pane sits a little crooked, so some of them catch the sky or the lamps. */
+    bool blind(vec3 c, vec3 F, int m, float high) { vec3 e = abs(c - vec3(.0199, .0189, .0209)); return m == 0 && high < 505. && abs(F.y) < .1 && e.x + e.y + e.z < .003 && uNMirror.w > 0.; } // higher up are the openings of the belfry
+    vec3 dark(vec3 P, vec3 F, vec3 V, float d, float sky) {
+      vec3 T = normalize(vec3(-F.z, 0., F.x)); float into = max(dot(V, F), .12); vec2 u = vec2(dot(P, T), P.y), k = leaded(u, d, into); float calm = smoothstep(1400., 500., d), a = k.y * 6.28;
+      vec3 G = normalize(F + (T * cos(a) + vec3(0., sin(a), 0.)) * .10 * calm), R = reflect(-V, G); float fr = .05 + .95 * pow(1. - max(dot(G, V), 0.), 4.);
+      vec3 l = mix(haze(R), uSky.rgb * 1.5, clamp(R.y * 1.6 + .3, 0., 1.)) * sky * (.16 + 1.2 * fr) * (.45 + .9 * k.y) + windows(P + R * 90., vec3(0., 1., 0.)) * .10;
+      return mix(l, (uSky.rgb * sky * .16 + lamps(P, F) * .05), k.x * .8);
     }
     /* A lit window from outside: panes in lead, and behind them a room with a candle in it, that moves against the lead as you pass. */
     vec3 panes(vec3 P, vec3 F, vec3 V, vec3 warm, float d) {
-      vec3 T = normalize(vec3(-F.z, 0., F.x)); vec2 u = vec2(dot(P, T), P.y); float into = max(dot(V, F), .12), w = d * uNView.z / max(into, .3) / 6.4;
-      vec2 v = u + (vec2(n11(u * .011, 0.), n11(u.yx * .013 + .4, 0.)) - .5) * 1.6, g = vec2(v.x * 1.35 + v.y, v.y - v.x * 1.35) / 6.4, e = .5 - abs(fract(g) - .5), cell = floor(g), l = 1. - smoothstep(.055 - w * .5, .055 + w * .5 + .02, e);
-      float lead = mix(max(l.x, l.y), .20, smoothstep(.22, .60, w)), own = fract(sin(dot(cell, vec2(12.99, 78.23))) * 4375.85);
+      vec3 T = normalize(vec3(-F.z, 0., F.x)); vec2 u = vec2(dot(P, T), P.y); float into = max(dot(V, F), .12); vec2 g = leaded(u, d, into); float lead = g.x, own = g.y;
       vec2 q = u - vec2(dot(V, T), V.y) / into * 38. + (own - .5) * 2.4; float room = floor(u.x / 52.), h = fract(sin(room * 12.99 + floor(u.y / 58.) * 78.23) * 4375.85), dusky = n11(q * .0065 + h, 1.);
       vec3 c = warm * (.34 + 1.05 * dusky * dusky) * (.65 + .7 * h) * mix(.45, 1., smoothstep(.03, .10, abs(fract(q.x / 26. + h) - .5))); // back wall with its posts
       vec2 k = q - vec2((room + .25 + .5 * h) * 52., (floor(u.y / 58.) + .62) * 58.); float s = dot(k, k); c += warm * vec3(1., 1.12, 1.3) * (1.5 * exp(-s / 150.) + .55 * exp(-s / 900.)) * (.92 + .08 * sin(uEye.w * 9. + h * 40.));
@@ -86,32 +102,32 @@
     /* What lies in the wet street at this dot of the picture, drawn out up and down. */
     vec3 mirror(vec2 uv, float len, float lod) {
       vec3 s = vec3(0.); float n = 0., j = ign(gl_FragCoord.xy) - .5;
-      for (int i = 0; i < (TAPS > 4 ? 8 : 5); i++) { float f = (float(i) + .5 + j) / (TAPS > 4 ? 4. : 2.5) - 1., k = 1. - .8 * abs(f); vec3 c = textureLod(uReflect, clamp(uv + vec2(f * len * .03, f * len), vec2(.002), vec2(.998)), lod + abs(f) * 1.2).rgb; s += c * c * k; n += k; }
+      for (int i = 0; i < (TAPS > 4 ? 12 : 6); i++) { float f = (float(i) + .5 + j * .6) / (TAPS > 4 ? 6. : 3.) - 1., k = 1. - .8 * abs(f); vec3 c = textureLod(uReflect, clamp(uv + vec2(f * len * .03, f * len), vec2(.002), vec2(.998)), lod + .5 + abs(f) * 1.2).rgb; s += c * c * k; n += k; }
       return sqrt(s / n);
     }
     /* Everything that looks up at the rain. P where it is, c its colour, L the light on it, N how it leans, F the face, x its picture, sky how much of it sees the sky, s whether the moon gets there. */
     vec3 soak(vec3 P, vec3 c, vec3 L, vec3 N, vec3 F, vec3 V, float d, vec4 x, float sky, float s) {
       bool level = F.y > .97 && abs(P.y - uNMirror.x) < 3.; float wet = uWet.x * smoothstep(.35, .8, F.y), broad = n11(P.xz / 610. + .3, min(d * .0012, 4.)), fine = n11(P.zx / 163., min(d * .003, 5.));
-      float water = level ? smoothstep(.56, .74, broad * .85 + fine * .35 - (x.a - .4) * .30) * wet : 0.; c *= mix(1., level ? mix(.36, .15, water) : .62, wet);
+      float water = level ? smoothstep(.50, .70, broad * .85 + fine * .35 - (x.a - .4) * .34) * wet : 0.; c *= mix(1., level ? mix(.125, .06, water) : .50, wet);
       vec2 r = uWet.y > .01 && F.y > .9 && d < 700. ? drops(P.xz) * smoothstep(700., 260., d) * wet * (.35 + .65 * water) : vec2(0.);
-      vec3 G = normalize(mix(N, F, .30 + .62 * water) + vec3(r.x, 0., r.y) * .5), R = reflect(-V, G); float nv = max(dot(G, V), 0.), fr = .025 + .975 * pow(1. - nv, 5.), polish = (level ? mix(.55, 1.25, smoothstep(.30, .70, broad)) : .7) * wet;
-      vec3 m = vec3(0.), l = pale(c) * L + c * lamps(P, N, G, V, m); l += m * vec3(.95, .84, .80) * polish * (.045 + fr * .8);
+      vec3 G = normalize(mix(N, F, mix(.30 + .62 * water, .85, smoothstep(250., 1100., d) * .7)) + vec3(r.x, 0., r.y) * .5), R = reflect(-V, G); float nv = max(dot(G, V), 0.), fr = .025 + .975 * pow(1. - nv, 5.), polish = (level ? mix(.55, 1.25, smoothstep(.30, .70, broad)) : .7) * wet;
+      vec3 m = vec3(0.), l = pale(c) * L + c * lamps(P, N, G, V, m); l += m * vec3(.95, .84, .80) * polish * (.075 + fr * 1.1);
       if (s > 0.) { float g = max(dot(G, normalize(uSun.xyz + V)), 0.); g *= g; g *= g; g *= g; g *= g; g *= g; l += uSunC.rgb * g * polish * s * .35; }
       vec3 up = mix(haze(R), uSky.rgb, clamp(R.y * 1.4, 0., 1.)) * sky;
       if (level && uNMirror.z > .5) {
         vec2 lean = G.xz - F.xz, push = vec2(dot(lean, uNSide.xy), dot(lean, uNSide.zw)) * mix(vec2(.10, .16), vec2(.05, .08), water); float far = smoothstep(80., 480., d);
-        vec3 z = mirror(gl_FragCoord.xy * uNView.xy + push, mix(.075, .045, water) + .02 * far, mix(2.0, .6, water)); float warm = clamp((z.r - z.b * 1.15) * 5., 0., 1.), lum = dot(z, vec3(.3, .5, .2));
+        vec3 z = mirror(gl_FragCoord.xy * uNView.xy + push, mix(.13, .07, water) + .02 * far, mix(2.0, .5, water)); float warm = clamp((z.r - z.b * 1.15) * 5., 0., 1.), lum = dot(z, vec3(.3, .5, .2));
         // the dull sky hardly shows in it, lamps and windows carry far
-        z *= mix(.42 + .30 * water, 1.3 + 1.9 * smoothstep(.04, .5, lum), warm); z *= mix(vec3(1.), vec3(.94, .82, .80), warm) / (1. + max(z.r - .5, 0.) * .5);
-        l += z * clamp(mix(fr * 1.7 + .05, fr * 2. + .10, water), 0., .8) * polish * mix(.40, 1., smoothstep(.05, .45, x.a));
+        z *= mix(.95 + .30 * water, 2.6 + 3. * smoothstep(.04, .5, lum), warm); z *= mix(vec3(1.), vec3(.94, .82, .80), warm) / (1. + max(z.r - .5, 0.) * .5);
+        l += z * clamp(mix(fr * 1.8 + .07, fr * 2.2 + .13, water), 0., .85) * polish * mix(.40, 1., smoothstep(.05, .45, x.a));
       } else l += (up * (.04 + .75 * fr) + windows(P, F) * (level ? .05 + fr * .6 : .02)) * polish;
-      l += uSky.rgb * (.10 + fr) * .5 * polish * smoothstep(.50, .85, x.a) * sky * (1. - water) * (level ? 1. : .5); // the cold of the sky on the crowns of the stones
+      l += uSky.rgb * (.12 + fr) * .8 * polish * smoothstep(.50, .85, x.a) * sky * (1. - water) * (level ? 1. : .5); // the cold of the sky on the crowns of the stones
       return l + dot(abs(r), vec2(1.)) * uSky.rgb * .7 * wet;
     }\n`;
   /* Marks and glows were mixed for a picture that is already bright and dark as you see it. Here they lie over light: dull ones cover, warm ones add, and much less, since the haze round the lamps is real now. */
   const F_SPR = `in vec2 vQ; in vec4 vC; flat in vec4 vK; out vec4 o;
     void main() { float r = length(vQ), a = 0.; if (vK.x < .5 || vK.x > 2.5) { a = max(0., 1. - r); a *= a; } else if (vK.x < 1.5) a = smoothstep(vK.w, 0., abs(r - (1. - vK.w))); else a = smoothstep(1., .82, r);
-      a *= vC.a; if (a < .003) discard; vec3 c = pow(vC.rgb, vec3(2.2)); bool adds = vK.x < .5 && vC.r > .97 || vK.x > 2.5; if (adds) { a *= a * mix(1., vK.x > 2.5 ? .55 : .40, uNMirror.w); o = vec4(c * a, 0.); return; } a = 1. - pow(1. - min(a, 1.), 2.2); o = vec4(c * a, a); }`;
+      a *= vC.a; if (a < .003) discard; vec3 c = pow(vC.rgb, vec3(2.2)); bool adds = vK.x < .5 && (vC.r > .97 || uNMirror.w > 0. && max(vC.r, vC.g) > .8) || vK.x > 2.5; if (adds) { a *= a * mix(1., vK.x > 2.5 ? .55 : .40, uNMirror.w); o = vec4(c * a, 0.); return; } a = 1. - pow(1. - min(a, 1.), 2.2); o = vec4(c * a, a); }`;
   const F_FAN = 'in vec4 vC; out vec4 o; void main() { float a = abs(vC.a); vec3 c = pow(max(vC.rgb, 0.), vec3(2.2)); if (vC.a < 0.) { o = vec4(c * a * a * 1.2, 0.); return; } a = 1. - pow(1. - min(a, 1.), 2.2); o = vec4(c * a, a); }';
 
   // ---- The end of every picture ----------------------------------------------------------------
@@ -142,20 +158,21 @@
   // ---- Made once ----------------------------------------------------------------------------------
   const V_MAP = 'layout(location=0) in vec4 aP; layout(location=1) in vec4 aK; uniform vec2 uBox; out vec2 vO; flat out vec4 vF; void main() { vO = aP.zw; vF = aK; gl_Position = vec4(aP.xy / uBox * 2. - 1., 0., 1.); }';
   const F_MAP = `in vec2 vO; flat in vec4 vF; out vec4 o; // vF: which way the window looks, how high it is, how much light it gives (-1: a street)
-    void main() { if (vF.w < 0.) { o = vec4(0., 1. - smoothstep(.90, 1., abs(vO.y)), 0., 1.); return; } float a = dot(vO, vF.xy), r = dot(vO, vO) / (vF.z * vF.z), e = 1. - smoothstep(.55, 1., length(vO) / 260.); o = vec4(vF.w * smoothstep(-4., 30., a) * (.35 + .65 * a / (a + 60.)) * e / ((1. + r) * (1. + r)), 0., 0., 1.); }`;
+    void main() { if (vF.w < 0.) { o = vec4(0., 1. - smoothstep(.90, 1., abs(vO.y)), 0., 1.); return; } float a = dot(vO, vF.xy), r = dot(vO, vO) / (vF.z * vF.z), e = 1. - smoothstep(.55, 1., length(vO) / 260.); o = vec4(vF.w * 1.7 * max(a, 0.) / sqrt(dot(vO, vO) + vF.z * vF.z * .25 + 1.) * e / ((1. + r) * (1. + r)), 0., 0., 1.); }`;
   /* The paving: ten uneven courses of worn stones to 4.6 metres, broad ones and here and there two small ones where one was lost. In the form of F_TEX in js/gfx.js (how light, how high, and the height again in sixteen bits), so that F_LEAN can work out the leaning.
    * After the approved street (look/js/street.js of the look). */
   const F_STONE = `in vec2 vQ; out vec4 o; const float ROWS = 10., SIZE = 4.6;
     vec2 h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
-    float vn(vec2 p, vec2 per) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(mod(i, per)).x, h2(mod(i + vec2(1., 0.), per)).x, f.x), mix(h2(mod(i + vec2(0., 1.), per)).x, h2(mod(i + vec2(1.), per)).x, f.x), f.y); }
+    float lap(float a, float n) { return floor(mod(a + .5, n)); } // a card may say that 7 goes into 7 not quite once, and then the picture has a seam
+    float vn(vec2 p, vec2 per) { vec2 i = floor(p) + .5, f = fract(p); f = f * f * (3. - 2. * f); vec2 a = floor(mod(i, per)), b = floor(mod(i + 1., per)); return mix(mix(h2(a).x, h2(vec2(b.x, a.y)).x, f.x), mix(h2(vec2(a.x, b.y)).x, h2(b).x, f.x), f.y); }
     float fbm(vec2 u, float n) { return vn(u * n, vec2(n)) * .52 + vn(u * n * 2., vec2(n * 2.)) * .26 + vn(u * n * 4., vec2(n * 4.)) * .13 + vn(u * n * 8., vec2(n * 8.)) * .06; }
-    float course(float i, float u) { float r = mod(i, ROWS); return (i + (h2(vec2(r, 3.)).x - .5) * .6 + (vn(vec2(u * 11., r), vec2(11., ROWS)) - .5) * .36) / ROWS; }
-    float side(float j, float n, float r, float v) { float c = mod(j, n); return j + (h2(vec2(c, r + 7.)).x - .5) * .62 + (vn(vec2(v * 48., c + r * 13.), vec2(48., 997.)) - .5) * .22; }
+    float course(float i, float u) { float r = lap(i, ROWS); return (i + (h2(vec2(r, 3.)).x - .5) * .6 + (vn(vec2(u * 11., r), vec2(11., ROWS)) - .5) * .36) / ROWS; }
+    float side(float j, float n, float r, float v) { float c = lap(j, n); return j + (h2(vec2(c, r + 7.)).x - .5) * .62 + (vn(vec2(v * 48., c + r * 13.), vec2(48., 997.)) - .5) * .22; }
     void main() {
       vec2 uv = vQ * .5 + .5; uv += (vec2(vn(uv * 17., vec2(17.)), vn(uv * 17. + 6., vec2(17.))) - .5) * .010;
       float i = floor(uv.y * ROWS), lo = course(i, uv.x), hi = course(i + 1., uv.x); if (uv.y < lo) { i -= 1.; hi = lo; lo = course(i, uv.x); } else if (uv.y >= hi) { i += 1.; lo = hi; hi = course(i + 1., uv.x); }
-      float r = mod(i, ROWS), n = 5. + floor(h2(vec2(r, 11.)).y * 4.), x = uv.x * n + h2(vec2(r, 5.)).x, j = floor(x), a = side(j, n, r, uv.y), b = side(j + 1., n, r, uv.y); if (x < a) { j -= 1.; b = a; a = side(j, n, r, uv.y); } else if (x >= b) { j += 1.; a = b; b = side(j + 1., n, r, uv.y); }
-      vec2 id = vec2(mod(j, n), r), k = h2(id + 3.), k2 = h2(id + 19.); float px = (x - a) / n, qx = (b - x) / n, py = uv.y - lo, qy = hi - uv.y;
+      float r = lap(i, ROWS), n = 5. + floor(h2(vec2(r, 11.)).y * 4.), x = uv.x * n + h2(vec2(r, 5.)).x, j = floor(x), a = side(j, n, r, uv.y), b = side(j + 1., n, r, uv.y); if (x < a) { j -= 1.; b = a; a = side(j, n, r, uv.y); } else if (x >= b) { j += 1.; a = b; b = side(j + 1., n, r, uv.y); }
+      vec2 id = vec2(lap(j, n), r), k = h2(id + 3.), k2 = h2(id + 19.); float px = (x - a) / n, qx = (b - x) / n, py = uv.y - lo, qy = hi - uv.y;
       if (k2.x > .85) { float m = (lo + hi) * .5 + (k2.y - .5) * .02 + (vn(uv * 40., vec2(40.)) - .5) * .012; if (uv.y < m) { qy = m - uv.y; id += 31.; } else { py = uv.y - m; id += 57.; } k = h2(id + 3.); }
       vec2 f = vec2(px + qx, py + qy) * .5 * SIZE, q = vec2(px - qx, py - qy) * .5 * SIZE; float R = min(f.x, f.y) * mix(.2, .85, k.x * k.x), rough = fbm(uv, 44.), grit = vn(uv * 300., vec2(300.));
       vec2 d = abs(q) - (f - R); float e = R - length(max(d, 0.)) - min(max(d.x, d.y), 0.) - .009 + (fbm(uv, 64.) - .5) * .035, tone = clamp(h2(id + 5.).x * .85 + (fbm(uv, 30.) - .5) * .8 + .08, 0., 1.), h;
@@ -210,7 +227,7 @@
       /* Before anything of a picture is drawn. L from js/mood.js. Says whether the mirror is wanted. */
       start(G, L, W, H, time) {
         fit(W, H, G.quality); night = L.look || 0; const glow = L.glow[0], sky = Math.min(1, (L.sky[0] + L.sky[2]) * 5), wet = L.wet || 0, on = !!(S.glass && night > 0.02 && wet > 0.02 && G.eye[0] > 5200 && G.eye[1] < 2600);
-        U.set([HIGH, 0, on ? 1 : 0, night, 1 / W, 1 / H, (2 * G.tan) / H, time, 0.0105 + 0.0055 * (L.rain || 0), 0.62, 5.2, 1.5 * glow, 0.052 * sky, 0.038 * sky, 0.036 * sky, 0, G.right[0], G.right[2], G.fwd[0], G.fwd[2]]); own.tell();
+        U.set([HIGH, 0, on ? 1 : 0, night, 1 / W, 1 / H, (2 * G.tan) / H, time, 0.0105 + 0.0055 * (L.rain || 0), 0.62, 5.2, 1.35 * glow, 0.052 * sky, 0.038 * sky, 0.036 * sky, 0, G.right[0], G.right[2], G.fwd[0], G.fwd[2]]); own.tell();
         // the lamps with haze round them: the nearest that can be seen
         const E = G.eye, l = [], add = (x, y, z, R, c, k) => { const dx = x - E[0], dz = z - E[2], d = Math.hypot(dx, dz); if (d < 4200 && dx * G.fwd[0] + dz * G.fwd[2] > -260) l.push([d, x, y, z, R, c, k * Math.min(1, (4200 - d) / 900)]); }; if (night > 0.02 && glow > 0.05) for (const q of (WW.world && WW.world.lamps) || []) add(q.x, q.z, q.y, 9, [1, 0.485, 0.195], 4.6 * glow); for (const q of L.lamps || []) if (q.cos > -0.9) add(q.x, q.y, q.z, 5, [1, 0.52, 0.22], 1.5);
         l.sort((a, b) => a[0] - b[0]); halos = Math.min(HALOS, l.length); for (let i = 0; i < halos; i++) { const q = l[i]; at.set([q[1], q[2], q[3], q[4]], i * 4); for (let j = 0; j < 3; j++) tint[i * 3 + j] = q[5][j] * q[6]; } return on;
