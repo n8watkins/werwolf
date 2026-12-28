@@ -505,7 +505,7 @@
       vRim += (uSkyAmb.rgb * 4.2 + uMoonCol.rgb * 1.) * vec3(.56, .92, 1.24) * max(n.y + .15, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 3.) * open;
       // the lamps lay a warm line on whatever edge of him turns to them; off the wet stones a little of it comes back from below
       vRim *= 1. + .8 * face;
-      vDiff += vec3(.34, .20, .125) * (.25 + .75 * max(-n.y, 0.)) * smoothstep(1.05, .10, p.y) * (open * .7 + .3);
+      vDiff += vec3(.62, .40, .28) * (.45 + .55 * max(-n.y, 0.)) * smoothstep(1.15, .15, p.y) * (open * .6 + .4);
       vP = p; vM = vec4(t, aLook.y + aMore.w * .9 * smoothstep(.35, .80, t), mix(.38 + .25 * r, r, long_), ao); // the short coat is even; the locks over it differ
       vUV = vec2(aLook.x + (aK.y * .5 + .5) * .125, .004 + t * .490 + (1. - long_) * .5); // clear of the other coat's half, or its roots show as specks past the tips
       gl_Position = uViewProj * vec4(p, 1.);
@@ -521,7 +521,7 @@
       // low: the short coat, duller, a ground for the locks; dark only at its very root, or it shows as flecks between the tufts
       float ao = vM.w * mix(mix(mix(.35, .50, tint), .85, low), 1., smoothstep(0., mix(.60, .30, low), t)), wet = h.g * h.g;
       vec3 c = furColour(smoothstep(mix(-.30, -1.2, low), .9, t), vM.y) * (.26 + 1.5 * h.g) * mix(.35 + 1.3 * vM.z, .55 + .95 * vM.z, max(tint, low)) * vDiff * ao;
-      c += vGloss * (1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.35, .95, t) * (.03 + .48 * wet) * mix(ao, 1., .35); // the edge of light is on the tips, so that the mane stays dark under it
+      c += vGloss * (1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.35, .95, t) * (.03 + .40 * wet) * mix(ao, 1., .35); // the edge of light is on the tips, so that the mane stays dark under it
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, a);
     }`;
@@ -709,7 +709,7 @@
       const half = long ? (0.0032 + 0.0034 * rnd()) * (0.60 + 4.6 * length) * (head ? 0.88 : 1) * (stray ? 0.40 : 1) : (head ? 0.0007 + 0.055 * length : 0.0040) * (0.75 + 0.5 * rnd());
       // the mane is nearly black, the limbs a grey-brown, clump by clump and in larger patches; the head as its place says
       const dark = { neck: 0.10 + 0.50 * smooth(0.055, 0.11, Math.abs(x)), chest: 0.14, clav: 0.42, spine: 0.20 }[kind], patch = 0.16 * part;
-      const tint = head ? clamp(on(m.tone, 1, 0) / 255 * 2 + L.tint * (long ? 0.45 : 0.16) + (rnd() - 0.5) * (long ? 0.30 : 0.14), 0, 2) : clamp((dark === undefined ? (long ? 0.90 - 0.42 * smooth(0.060, 0.110, full) : 0.90) * (kind === 'shin' ? 0.72 : 1) : dark + 0.50 * smooth(0.10, 0.26, Math.abs(x))) + patch + L.tint * 0.42 + (rnd() - 0.5) * 0.20, 0, 1.35);
+      const tint = head ? clamp(on(m.tone, 1, 0) / 255 * 2 + L.tint * (long ? 0.45 : 0.16) + (rnd() - 0.5) * (long ? 0.30 : 0.14), 0, 2) : clamp((dark === undefined ? (long ? 1.20 - 0.55 * smooth(0.060, 0.110, full) : 1.32) * (kind === 'shin' ? 0.86 : 1) : dark + 0.50 * smooth(0.10, 0.26, Math.abs(x))) + patch + L.tint * 0.42 + (rnd() - 0.5) * 0.20, 0, 1.75);
       o.pos.set(root, r * 3); o.nor.set(nor, r * 3);
       for (let k = 0; k < 4; k++) { o.bone[r * 4 + k] = m.bone[near * 4 + k]; o.wt[r * 4 + k] = m.wt[near * 4 + k]; }
       o.shape.set([length, L.lift, half, 0.60 * L.dark + 0.40 * rnd()], r * 4); o.flow.set([d[0], d[1], d[2], m.flow[near * 4 + 3]], r * 4);

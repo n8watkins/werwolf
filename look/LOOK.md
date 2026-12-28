@@ -114,7 +114,7 @@ Nothing on him is fat, round or puffed.
   The skull is an eighth of his height; cheek ruff and mane make the mass round it about twice as wide.
 - Ears: tall and pointed, standing up and a little back and out, torn at the edges, hollow, with skin and hair inside.
 - Mouth: long curved fangs, small front teeth, cheek teeth, gums, a grooved tongue, dark lips that are drawn up in folds.
-  At rest it stands a little open (0.10 to 0.19 rad) with the teeth showing, in a snarl to about 0.38 rad, in a roar to about 0.75 rad.
+  At rest it stands a little open (0.10 rad, in a gallop up to 0.32) with the teeth showing, in a snarl to about 0.38 rad, in a roar to about 0.72 rad.
   Tongue and gums are a dark wet red; a few thin threads of spittle hang between the teeth while it stands wide open.
   The jaw turns on its joint; the skin at the corner of the mouth stretches with it.
   He is sculpted with the mouth half open (`GAPE`, 0.34 rad, the same in `tools/wolf_sculpt.js` and `js/wolf.js`).
