@@ -5,7 +5,7 @@
  * no axis has to be turned round. Bones are told where they are in units on the map. The card gets everything from the body's own middle (`from`), so that nothing trembles far from the map's corner. */
 (function (root) {
   const WW = (root.WW = root.WW || {}), UNITS = 40, MOST = 3e7; // MOST: corners in one draw call
-  const { hypot, min, max, abs, floor, sqrt } = Math, clamp = (x, a, b) => min(b, max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const { hypot, min, max, abs, floor, sqrt, atan2, PI } = Math, clamp = (x, a, b) => min(b, max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const len = (a) => hypot(a[0], a[1], a[2]), norm = (a) => mul(a, 1 / (len(a) || 1)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   /* What of v lies across the direction u. */
@@ -42,6 +42,11 @@
     }
     /* The same by which way it points and which way it leans. */
     set(name, at, dir, ref, grow) { const c = this.bone(name).q; return this.turn(name, at, qmul(basis(dir, ref), [-c[0], -c[1], -c[2], c[3]]), grow); }
+    /* Which way a limb at `parent` leans if the skin of its joint shall not be wrung: it swings to `dir` the shortest way, and of the turn about itself that `ref` (the side to which the next joint bends) asks for it takes only `share`; the next joint takes the rest. Turned right round it takes none, so that nothing jumps where one way round becomes the other. */
+    lean(parent, name, dir, ref, share) {
+      const b = this.bone(name), q = this.bone(parent).skin, was = qrot(q, b.way), d = norm(dir), c = cross(was, d), l = len(c), r = qrot(q, norm(across(b.ref, b.way))), z = l < 1e-6 ? r : qrot(qaxis(c, atan2(l, dot(was, d))), r), x = cross(d, z), a = atan2(dot(ref, x), dot(ref, z)), by = share * (abs(a) < 2 ? a : (Math.sign(a) * 2 * (PI - abs(a))) / (PI - 2));
+      return add(mul(z, Math.cos(by)), mul(x, Math.sin(by)));
+    }
     /* Where a point of the sculpted body (metres) is now if this bone alone carries it, in units on the map. */
     carry(name, p) { const b = typeof name === 'string' ? this.bone(name) : this.bones[name], v = sub(p, b.head), g = (b.grow - 1) * clamp(dot(p, b.way) - b.start, 0, b.length); return add(b.at, mul(qrot(b.skin, add(v, mul(b.way, g))), UNITS)); }
     end(name) { return this.carry(name, this.bone(name).tail); }
