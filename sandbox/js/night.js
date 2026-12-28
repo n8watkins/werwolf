@@ -99,7 +99,6 @@
     const p = s.player; if (p.rage) s.tip = null; if (s.mode !== 'night') { p.rage = null; return; }
     if (!s.night.part) start(s); s.night.t += DT; hours(s); if (s.night.t >= s.night.length) { finish(s, 'dawn'); return; } went(s, p); if (!p.rage) note(s, p, inp);
     if (p.woke > 0) { p.woke -= DT; p.safe = max(p.safe, p.woke); } p.lull = max(0, (p.lull || 0) - DT); // every step anew: a hop would cut the safe seconds short
-    if (p.might > 0 && p.wait <= 0 && !p.rage) p.stamina = min(100, p.stamina + 9 * DT);
     if (p.eat) { if (p.rage) { p.safe = max(p.safe, 0.1); inp.x = inp.y = 0; inp.dodge = false; } return; } // nobody dares to touch it over its kill
     if (!p.rage) { p.hunger = min(100, p.hunger + WW.hungerRate(p) * (s.night.t < EASY || p.lull > 0 ? 0.5 : 1) * DT); const l = LEVEL.filter((v) => p.hunger >= v).length; if (l > (p.hungry || 0)) emit(s, 'hungry', { level: l, text: WARN[l - 1] }); p.hungry = l; if (l > 1 && s.frame % (l > 2 ? 150 : 420) === 0) { emit(s, 'growl', { level: l, x: p.x, y: p.y, z: p.z + 50 }); if (l > 2) noise(s, p.x, p.y, 240, 'step', 'player'); } if (p.hunger >= H.rage && p.state !== 'change') begin(s); }
     if (p.rage) drive(s, inp);

@@ -62,8 +62,8 @@
       }
       const rush = w * sprint; c.fov += (K.fov + K.runFov * rush - c.fov) * e(5);
       // The point over his head that it looks from is never inside a wall or a roof: it goes the shortest way out, back, up or (with a wall behind him) forward, and returns softly
-      const out = (k, n) => !solid(c.x - cos(c.yaw) * k, c.y - sin(c.yaw) * k, c.z + c.h + n, 7); let [back, rise] = [c.back * exp(-5 * dt), c.rise * exp(-5 * dt)]; if (Math.abs(back) < 0.5) back = 0; if (rise < 0.5) rise = 0;
-      if (!out(back, rise) && out(c.back, c.rise)) { back = c.back; rise = c.rise; } /* where it was is still good: it does not creep into the wall and jump out again */ if (!out(back, rise)) for (let d = 0; d <= 120; d += 6) { const way = [[back + d, rise], [back, rise + d], [back - d, rise]].find(([k, n]) => Math.abs(k) <= 120 && n <= 120 && out(k, n)); if (way) { [back, rise] = way; break; } } c.back = back; c.rise = rise;
+      const out = (k, n) => !solid(c.x - cos(c.yaw) * k, c.y - sin(c.yaw) * k, c.z + c.h + n, 7); let [back, rise] = [c.back * exp(-5 * dt), c.rise * exp(-5 * dt)]; if (Math.abs(back) < 0.5) back = 0; if (Math.abs(rise) < 0.5) rise = 0;
+      if (!out(back, rise) && out(c.back, c.rise)) { back = c.back; rise = c.rise; } /* where it was is still good: it does not creep into the wall and jump out again */ if (!out(back, rise)) for (let d = 0; d <= 120; d += 6) { const way = [[back + d, rise], [back, rise + d], [back - d, rise], [back, rise - d] /* under a long upper floor there is only down */].find(([k, n]) => Math.abs(k) <= 120 && Math.abs(n) <= 120 && out(k, n)); if (way) { [back, rise] = way; break; } } c.back = back; c.rise = rise;
       let px = c.x - cos(c.yaw) * c.back, py = c.y - sin(c.yaw) * c.back; const pz = c.z + c.h + c.rise, tip = Math.min(c.pitch, lerp(c.pitch, 0.08, c.door));
       // Looking up it sinks no lower than just over the ground he stands on. From there it slides in close behind him and only the point it looks at goes on rising
       // With his back to a wall indoors it goes round him, the least turn that gives room. Away from doors it looks past one shoulder

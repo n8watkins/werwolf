@@ -18,6 +18,8 @@
   }
   /* Changing keeps the share of health you had: a wounded wolf is a wounded man. */
   WW.become = (s, form) => { const p = s.player, w = form === 'wolf', part = p.form0 ? min(1, p.hp / WW.maxHp(p)) : 1; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r : C.man.r; p.tall = w ? C.wolf.tall : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : max(1, m * part); p.form0 = form; };
+  /* How strong he is now: every number of C.wolf, and those of his step (C.steps). How fast, how high, how far and how long he can is asked here and nowhere else. A rage gives him all of it, whatever his step. */
+  const STEPS = [0, 1, 2, 3].map((i) => { const o = Object.assign({}, C.wolf); for (const k in C.steps) o[k] = C.steps[k][i]; return o; }); WW.strength = (p) => STEPS[p.rage ? 3 : p.might];
   WW.maxHp = (p) => (p.form === 'wolf' ? C.wolf.hp[p.might] : C.man.hp);
 
   /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use, resist (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
