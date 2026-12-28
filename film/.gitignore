@@ -4,6 +4,8 @@ out/*
 !out/board.png
 !out/board.mp4
 !out/ink-[01][0-9].mp4
+!out/ink-film.mp4
+!out/real-[01][0-9].mp4
 !out/ink-1.png
 !out/ink-page.png
 !out/ink.mp4
