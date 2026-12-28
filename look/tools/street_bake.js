@@ -33,8 +33,8 @@ function walker(o) {
   const legs = (p) => {
     let d = 9;
     for (const k of [-1, 1]) {
-      const f = k * o.step, hip = [k * 0.09, 0.86, f * 0.1], knee = [k * 0.115, 0.48, f * 0.6 + 0.01], ankle = [k * 0.135, 0.09, f];
-      d = Math.min(d, cone(p, hip, 0.10, knee, 0.082), cone(p, knee, 0.084, ankle, 0.068), cone(p, [k * 0.135, 0.075, f - 0.045], 0.082, [k * 0.17, 0.042, f + 0.16], 0.048));
+      const f = k * o.step, hip = [k * 0.09, 0.86, f * 0.1], knee = [k * 0.12, 0.48, f * 0.6 + 0.01], ankle = [k * 0.15, 0.09, f];
+      d = Math.min(d, cone(p, hip, 0.09, knee, 0.066), cone(p, knee, 0.072, ankle, 0.052), cone(p, [k * 0.15, 0.16, f - 0.01], 0.064, [k * 0.15, 0.075, f - 0.02], 0.07), cone(p, [k * 0.15, 0.07, f - 0.045], 0.074, [k * 0.19, 0.04, f + 0.16], 0.046));
     }
     return Math.max(d, -p[1]);
   };
@@ -49,6 +49,7 @@ function walker(o) {
     d = smin(d, oval(p, [0, chest[1] + 0.08, chest[2] - 0.075], [0.16, 0.16, 0.115]), 0.06);
     // the short cape over them, its edge cut in points
     d = smin(d, Math.max(oval(p, [0, chest[1] + 0.02, chest[2] - 0.02], [0.30 * B, 0.23, 0.20]), chest[1] - 0.10 + 0.022 * Math.abs(Math.sin(a * 4.5 + o.seed)) - p[1]), 0.03);
+    d += 0.034 * Math.max(0, 1 - Math.abs(p[1] - 1.02) / 0.11); // drawn in at the belt
     return Math.max(d, o.hem + 0.05 * Math.sin(a * 5 + o.seed * 3) + 0.035 * Math.abs(Math.sin(a * 11.5 + o.seed)) - p[1]);
   };
   const hand = (k) => (o.staff && k > 0 ? [0.34, 1.02 - t * 0.2, 0.28 + t * 0.3] : [k * (0.215 + 0.04 * out) * B, 0.83 - t * 0.2 + 0.03 * Math.sin(o.seed * k), 0.05 + t * 0.4 + k * o.step * -0.5]);
@@ -66,7 +67,7 @@ function walker(o) {
   const hood = (p) => {
     let h = oval(p, head, [0.14, 0.162, 0.16]);
     h = smin(h, cone(p, [head[0], head[1] + 0.07, head[2]], 0.085, [head[0], head[1] + 0.09, head[2] + 0.115], 0.018), 0.05);
-    h = smin(h, cone(p, [head[0], head[1] + 0.05, head[2] - 0.02], 0.10, [head[0], head[1] + 0.225, head[2] - 0.085], 0.012), 0.055); // the peak
+    h = smin(h, cone(p, [head[0], head[1] + 0.05, head[2] - 0.02], 0.10, [head[0], head[1] + 0.17, head[2] - 0.085], 0.02), 0.055); // the peak
     h = smin(h, cone(p, [head[0], head[1] + 0.01, head[2] - 0.05], 0.09, [head[0], head[1] - 0.20, head[2] - 0.19], 0.014), 0.05);
     h = smin(h, cone(p, [head[0], head[1] - 0.08, head[2] - 0.035], 0.095, [0, chest[1] + 0.09, chest[2]], 0.20, 0.75), 0.055);
     return Math.max(h, -oval(p, open, [0.08, 0.115, 0.115]));
@@ -81,7 +82,7 @@ function walker(o) {
     list.push([PART.hair, (p) => oval(p, [0, head[1] - 0.06, head[2] - 0.055], [0.086, 0.085, 0.062])]); // down to the nape
     list.push([PART.tunic, (p) => cone(p, [0, chest[1] + 0.12, chest[2] - 0.01], 0.125, [0, head[1] - 0.105, head[2] - 0.03], 0.072)]); // a high collar
   }
-  list.push([PART.leather, (p) => Math.max(cone(p, [0, 1.04, t * 0.22], 0.182 * B, [0, 0.98, t * 0.2], 0.19 * B, 0.68), Math.abs(p[1] - 1.01) - 0.03)]);
+  list.push([PART.leather, (p) => Math.max(cone(p, [0, 1.04, t * 0.22], 0.17 * B, [0, 0.98, t * 0.2], 0.178 * B, 0.68), Math.abs(p[1] - 1.01) - 0.03)]);
   if (o.staff) list.push([PART.leather, (p) => cone(p, [0.40, 0.02, 0.44], 0.02, [0.33, 1.45, 0.25], 0.017)]);
   if (o.bundle) list.push([PART.leather, (p) => smin(oval(p, [0.05, chest[1] + 0.03, chest[2] - 0.25], [0.19, 0.17, 0.15]), oval(p, [-0.1, chest[1] - 0.1, chest[2] - 0.2], [0.13, 0.13, 0.12]), 0.04)]);
   return Object.assign(figure(list), { lo: [-0.62, -0.01, -0.52], hi: [0.62, 1.84, 0.62], cell: 0.027, neck: head[1] - 0.14 });
@@ -180,11 +181,11 @@ function nets({ field, part, lo, hi, cell }) {
 }
 
 const WALKERS = [
-  walker({ stoop: 0.05, step: 0.17, hem: 0.18, flare: 0.40, broad: 1.12, arms: 1.0, seed: 1 }),           // a tall man in a long cloak
-  walker({ stoop: 0.09, step: 0.06, hem: 0.18, flare: 0.36, broad: 0.92, arms: 0.3, seed: 2 }),           // a narrow figure, the cloak to the ankles
-  walker({ stoop: 0.18, step: 0.11, hem: 0.28, flare: 0.36, broad: 1.0, arms: 0.6, seed: 3, staff: true }), // old, with a staff
-  walker({ stoop: 0.14, step: 0.20, hem: 0.46, flare: 0.33, broad: 1.05, arms: 1.0, seed: 4, bundle: true }), // a porter, legs showing
-  walker({ stoop: 0.06, step: 0.13, hem: 0.29, flare: 0.36, broad: 1.14, arms: 0.8, seed: 5, hood: false }), // bare-headed, a short coat
+  walker({ stoop: 0.05, step: 0.17, hem: 0.42, flare: 0.38, broad: 1.12, arms: 1.0, seed: 1 }),           // a tall man in a long cloak
+  walker({ stoop: 0.09, step: 0.06, hem: 0.38, flare: 0.33, broad: 0.92, arms: 0.3, seed: 2 }),           // a narrow figure, the cloak to the ankles
+  walker({ stoop: 0.18, step: 0.11, hem: 0.45, flare: 0.34, broad: 1.0, arms: 0.6, seed: 3, staff: true }), // old, with a staff
+  walker({ stoop: 0.14, step: 0.20, hem: 0.55, flare: 0.31, broad: 1.05, arms: 1.0, seed: 4, bundle: true }), // a porter, legs showing
+  walker({ stoop: 0.06, step: 0.13, hem: 0.50, flare: 0.33, broad: 1.14, arms: 0.8, seed: 5, hood: false }), // bare-headed, a short coat
 ];
 const T = 0.75; // the table top
 const DRINKERS = [
