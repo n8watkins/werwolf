@@ -55,7 +55,7 @@
       const a = J.shinREnd, b = J.toeR; this.foot = { ahead: abs(a[2] - b[2]) * UNITS, high: a[1] * UNITS, ball: b[1] * UNITS }; // the ankle over the ground, and the ball of the foot
     }
     /* b: the cones. o: { floor, floorAt, loose: true in the air, at an edge or dead, speed, a: which way he goes, breath: -1 to 1, look: [to his right, up], gaze: the same for the eyes, over the head's, blink, curl: how far his fingers are drawn in, arms: 0 to 1, they have nothing to do,
-     * hold: [left, right] null or { at, dir, back, w }: a hand that lies with its palm at a place, fingers along dir, its back to `back`; steps: the same for his boots, { at: where the ball touches, dir: the toes, up: away from what it stands on, pitch: heel up, wall: 0 to 1 it stands against a wall, w }, while he is loose; kneel, fold: 0 to 1, down on his knees and doubled over; lie: 0 to 1, fallen on his back }. */
+     * hold: [left, right] null or { at, dir, back, w }: a hand that lies with its palm at a place, fingers along dir, its back to `back`; steps: the same for his boots, { at: where the ball touches, dir: the toes, up: away from what it stands on, pitch: heel up, wall: 0 to 1 it stands against a wall, w }, while he is loose; kneel, fold: 0 to 1, down on his knees and doubled over; belly: 0 to 1, his left hand held to it; lie: 0 to 1, fallen on his back }. */
     step(b, dt, o) {
       const { K, foot } = this, J = K.J, T = read(b), k = T.k, fresh = this.fresh, B = (n) => K.bone(n), kneel = o.kneel || 0, fold = o.fold || 0, lie = smooth(0.35, 0.95, o.lie || 0), ahead = [cos(o.a), 0, sin(o.a)], right = [-sin(o.a), 0, cos(o.a)], on = (f, h, r) => [o.at[0] + ahead[0] * f + right[0] * r, o.floor + h, o.at[2] + ahead[2] * f + right[2] * r]; this.fresh = false;
       this.loose += ((o.loose ? 1 : 0) - this.loose) * (fresh ? 1 : 1 - exp(-18 * dt)); const F = this.feet.step(T.legs, k, dt, o), loose = this.loose;
@@ -63,9 +63,9 @@
       // hips, chest and head. The game's man bends at the waist only; here the hips take their part of it
       let qp = between(T.qh, T.qc, 0.30), qc = T.qc, qd = T.qd; const lean = (by) => frame(add(mul(ahead, sin(by)), [0, cos(by), 0]), right);
       if (fold > 0) { qp = between(qp, lean(0.62), fold); qc = between(qc, lean(1.28 + 0.03 * o.breath), fold); qd = between(qd, lean(1.80), fold); }
-      if (lie > 0) qd = all(qd, qaxis(Y, 0.55 * lie), qaxis(X, 0.16 * lie)); // his head has rolled to one side
+      if (lie > 0) qd = all(qd, qaxis(Y, 0.55 * lie), qaxis(X, 0.42 * lie)); // his head has fallen back and rolled to one side
       const look = o.look || [0, 0], calm = 1 - fold; qc = all(qc, qaxis(Y, -look[0] * 0.14 * calm), qaxis(X, 0.012 * o.breath)); qd = all(qd, qaxis(Y, -look[0] * calm), qaxis(X, look[1] * calm));
-      const rise = STRAIGHT * this.leg + foot.high - 1.012 * T.legs[0].long; const fast = smooth(90, 170, o.speed); let hips = add(add(T.hips, mul(T.up, rise)), mul(ahead, lerp(3.4 * smooth(10, 60, o.speed), 6.5, fast))); /* his weight goes ahead of his feet: the boot comes down under him, not far in front */ if (kneel > 0) hips = mix(hips, on(-4, 19.2, 0), kneel);
+      const rise = STRAIGHT * this.leg + foot.high - 1.012 * T.legs[0].long; const fast = smooth(90, 170, o.speed); let hips = add(add(T.hips, mul(T.up, rise)), mul(ahead, lerp(3.4 * smooth(10, 60, o.speed), 6.5, fast))); /* his weight goes ahead of his feet: the boot comes down under him, not far in front */ if (kneel > 0) hips = mix(hips, on(-4, 19.2, 0), kneel); if (lie > 0) hips[1] -= 1.3 * lie; /* he is not as thick as the game's man: down to the ground with his back */
       const hipOf = (i) => add(hips, mul(qrot(qp, sub(J['thigh' + SIDES[i]], this.mid)), UNITS));
 
       // boots: where each touches the ground, how it is turned, and how far the heel is up
@@ -99,7 +99,7 @@
       const { K } = this, J = K.J, chest = K.bone('chest').at, pel = K.bone('pelvis').at;
       for (let i = 0; i < 2; i++) {
         const s = SIDES[i], e = i ? 1 : -1, A = T.arms[i], up = K.bone('upper' + s), fore = K.bone('fore' + s), hand = K.bone('hand' + s), L = up.long + fore.long, goes = norm(sub(A.wrist, A.shoulder)), clav = K.carry('chest', J['clav' + s]); let h = o.hold && o.hold[i];
-        if (fold > 0) h = i ? { at: on(18, 1.0, 7.5), dir: norm(add(mul(ahead, 0.9), mul(right, 0.35))), back: UP, w: fold } : { at: K.carry('spine', [0.075, 1.170, -0.195]), dir: qrot(K.bone('spine').skin, norm([1, -0.18, 0.12])), back: qrot(K.bone('spine').skin, norm([-0.1, 0.1, -1])), w: fold }; // one hand on the ground, the other arm round his belly
+        const belly = max(fold, o.belly || 0); if (i ? fold > 0 : belly > 0) h = i ? { at: on(18, 1.0, 7.5), dir: norm(add(mul(ahead, 0.9), mul(right, 0.35))), back: UP, w: fold } : { at: K.carry('spine', [0.075, 1.170, -0.195]), dir: qrot(K.bone('spine').skin, norm([1, -0.18, 0.12])), back: qrot(K.bone('spine').skin, norm([-0.1, 0.1, -1])), w: belly }; // one hand on the ground, the other arm round his belly
         const w = h ? h.w : 0; if (h) h = { at: h.at, dir: h.dir, back: norm(across(h.back, h.dir)) };
         // the shoulder goes up with an arm that is raised, and forward with one that reaches
         const palmAt = (S) => sub(add(h.at, mul(h.back, 0.9)), mul(h.dir, hand.long * 0.80)), to = w ? norm(mix(goes, norm(sub(palmAt(), K.carry('chest', J['upper' + s]))), w)) : goes, high = smooth(-0.35, 1, dot(to, qrot(qc, Y))), reach = max(0, -dot(to, qrot(qc, Z)));
@@ -114,7 +114,7 @@
         const v = sub(wrist, sh), d = len(v), g = clamp(d / (L - 0.03), 1, 1.09); if (d > L * 1.09) wrist = add(sh, mul(v, (L * 1.09) / d)); const el = joint(sh, wrist, up.long * g, fore.long * g, pole), way = norm(sub(wrist, sh)), hinge = norm(across(pole, way));
         K.set('upper' + s, sh, sub(el, sh), K.lean('chest', 'upper' + s, sub(el, sh), hinge, 0.55), g); const fd = norm(sub(wrist, el)); K.set('fore' + s, el, fd, hinge, g);
         // a free hand hangs on from the forearm, a little bent, the palm to his thigh; its ref is the side of the little finger
-        const small = norm(across(hinge, fd)), inward = mul(cross(fd, small), e); let hd = norm(add(fd, add(mul(small, 0.05), mul(inward, 0.10)))), ref = norm(add(mul(small, 0.95), mul(inward, 0.28))), curl = o.curl === undefined ? 0.28 : o.curl; if (w) { const r = cross(mul(h.back, -e), h.dir); hd = norm(mix(hd, h.dir, w)); ref = norm(mix(ref, r, w)); curl = lerp(curl, 0.12, w); }
+        const small = norm(across(hinge, fd)), inward = mul(cross(fd, small), e); let hd = norm(add(fd, add(mul(small, 0.05), mul(inward, 0.10)))), ref = norm(add(mul(small, 0.95), mul(inward, 0.28))), curl = o.curl === undefined ? 0.28 : o.curl; if (w) { const r = cross(mul(h.back, -e), h.dir); hd = norm(mix(hd, h.dir, w)); ref = norm(mix(ref, r, w)); curl = lerp(curl, 0.12, w); } if (lie > 0) { hd = norm([hd[0], hd[1] * (1 - lie), hd[2]]); curl *= 1 - 0.6 * lie; } // on the ground a hand lies flat and open
         K.set('hand' + s, wrist, hd, ref); ref = norm(across(ref, hd)); const palm = mul(cross(hd, ref), e), bend = (c) => add(mul(hd, cos(c)), mul(palm, sin(c))); K.set('finger' + s, K.end('hand' + s), bend(curl), ref); K.set('ends' + s, K.end('finger' + s), bend(curl * 2.1), ref);
       }
     }
@@ -266,12 +266,12 @@
       E.pictures([M.normal, M.colour, M.detail], less ? 512 : 0, gone).then((on) => { if (on) mine.maps = on; }).catch((e) => { console.error(e); mine.maps = []; });
     }
 
-    /* Once a picture, after man() has filled the cones b. o: { x, y, a, floor, floorAt, speed, turn, loose, dead, hold, steps, kneel, fold, see: a place he looks at or null, curl, hard: 0 to 1 he labours, cold: how much his breath smokes, air: the colour of smoke in this light, rim, fade, hurt: [r, g, b, how much] }. */
+    /* Once a picture, after man() has filled the cones b. o: { x, y, a, floor, floorAt, speed, turn, loose, dead, hold, steps, kneel, fold, belly, see: a place he looks at or null, curl, hard: 0 to 1 he labours, cold: how much his breath smokes, air: the colour of smoke in this light, rim, fade, hurt: [r, g, b, how much] }. */
     function show(b, dt, o) {
       if (!W.data) return; const d = W.data, K = d.K, F = W.face, still = fresh, u = o.pose || (o.pose = {}); if (still) { posture.fresh = posture.feet.fresh = true; posture.sunk = 0; sway.was = null; puffs = []; }
       let see = null; if (o.see && !o.dead) { const at = add(K.bone('head').at, [0, 2, 0]), v = still ? [1, 0, 0] : sub(o.see, at), r = wrap(atan2(v[2], v[0]) - o.a); if (abs(r) < 1.9) see = [r, atan2(v[1], hypot(v[0], v[2]))]; }
       F.step(still ? 0.02 : dt, { still: o.speed < 8, turn: o.turn || 0, fast: smooth(110, 180, o.speed), see, shut: o.dead ? 0.8 : max(0.9 * (o.fold || 0), 0), hard: o.hard, dead: o.dead });
-      Object.assign(u, { at: [o.x, o.floor, o.y], a: o.a, floor: o.floor, floorAt: o.floorAt, loose: o.loose, speed: o.speed, breath: F.breath, look: o.dead ? [0, 0] : F.look, gaze: o.dead ? [0, 0] : F.gaze, blink: F.blink, curl: o.curl === undefined ? 0.26 + 0.05 * sin(F.t * 0.7) + 0.55 * smooth(110, 180, o.speed) : o.curl, arms: o.arms || 0, hold: o.hold, steps: o.steps, kneel: o.kneel, fold: o.fold, lie: o.lie }); posture.step(b, still ? 0 : dt, u);
+      Object.assign(u, { at: [o.x, o.floor, o.y], a: o.a, floor: o.floor, floorAt: o.floorAt, loose: o.loose, speed: o.speed, breath: F.breath, look: o.dead ? [0, 0] : F.look, gaze: o.dead ? [0, 0] : F.gaze, blink: F.blink, curl: o.curl === undefined ? 0.26 + 0.05 * sin(F.t * 0.7) + 0.55 * smooth(110, 180, o.speed) : o.curl, arms: o.arms || 0, hold: o.hold, steps: o.steps, kneel: o.kneel, fold: o.fold, belly: o.belly, lie: o.lie }); posture.step(b, still ? 0 : dt, u);
       placeRods(K, RODS, d.rods, look.rods); FACE.forEach(([p, q, r], i) => { [p, q].forEach((v, e) => { const at = sub(K.carry('head', [d.at[0] + v[0] / 1000, d.at[1] + v[1] / 1000, d.at[2] - v[2] / 1000]), K.from); faceRods.set([at[0], at[1], at[2], e ? 0 : (r / 1000) * UNITS], (i * 2 + e) * 4); }); });
       // hair and loose cloth come a little after his head, and hang down when he bends
       const top = K.end('head'), h = min(dt, 1 / 30), v = sway.was && dt > 0 ? mul(sub(top, sway.was), 1 / dt) : [0, 0, 0], down = sub([0, -1, 0], qrot(K.bone('head').skin, [0, -1, 0])), jump = len(v) > 1600; for (let c = 0; c < 3; c++) { const push = jump || !sway.was ? 0 : clamp((v[c] - sway.wasV[c]) / max(dt, 1e-3), -1000, 1000); sway.v[c] += (-push * 0.30 - (jump ? 0 : v[c]) * 0.35 + down[c] * 110 - sway.at[c] * 160 - sway.v[c] * 12) * h; sway.at[c] = still ? down[c] * 0.6 : clamp(sway.at[c] + sway.v[c] * h, -0.9, 0.9); sway.wasV[c] = jump ? 0 : v[c]; } sway.was = top; fresh = false;
