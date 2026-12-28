@@ -80,10 +80,10 @@
     watch(s); const w = geo.world, g = w.streets, S = w.spots, posts = [S.gate, S.north, S.market, S.church, S.keep, S.hall].filter(Boolean); if (!g.nodes.length) return;
     for (let i = 0; i < K.count; i++) spread(s, g, posts, i);
   }
-  /* Two more have the village, a bill and a lantern, one at each end of it and neither where the player starts. newGame sets them out last of all, and they give the dice back: so everybody in the town keeps his number and his night. */
+  /* Two more have the village, a bill and a lantern, one at each end of it and neither where the player starts. newGame sets them out last of all, and they give the dice and the numbers back: so everybody else has the night he would have had without them. */
   WW.village = function (s) {
-    const g = geo.world.streets, l = g.edges.filter((e) => e.village && town(g.nodes[e.a]) && town(g.nodes[e.b])); if (!l.length) return; const p = s.player, dice = s.rng, off = (i, q) => hypot(g.nodes[i].x - q.x, g.nodes[i].y - q.y), all = [...new Set(l.flatMap((e) => [e.a, e.b]))], free = all.filter((i) => off(i, p) > 900), far = (q) => (free.length ? free : all).reduce((a, b) => (off(b, q) > off(a, q) ? b : a)); let at = p;
-    for (const k of ['bill', 'lantern']) { const i = far(at), n = (at = g.nodes[i]), o = recruit(s, k, n.x, n.y, 0); o.ward = 1; o.to = i; o.went = {}; s.guards.push(o); } s.rng = dice;
+    const g = geo.world.streets, l = g.edges.filter((e) => e.village && town(g.nodes[e.a]) && town(g.nodes[e.b])); if (!l.length) return; const p = s.player, dice = s.rng, count = s.next, off = (i, q) => hypot(g.nodes[i].x - q.x, g.nodes[i].y - q.y), all = [...new Set(l.flatMap((e) => [e.a, e.b]))], free = all.filter((i) => off(i, p) > 900), far = (q) => (free.length ? free : all).reduce((a, b) => (off(b, q) > off(a, q) ? b : a)); let at = p; s.next = 1e6;
+    for (const k of ['bill', 'lantern']) { const i = far(at), n = (at = g.nodes[i]), o = recruit(s, k, n.x, n.y, 0); o.ward = 1; o.to = i; o.went = {}; s.guards.push(o); } s.rng = dice; s.next = count;
   };
   function spread(s, g, posts, i) {
     let to = (WW.rnd(s) * 42) | 0, n = i < 12 && posts.length ? posts[i % posts.length] : g.nodes[to % g.nodes.length], stand = i < 12; const a = WW.rnd(s) * 6;
