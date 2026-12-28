@@ -335,52 +335,52 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
 
   const BONE = { spine: 13, chest: 19, neck: 5, thigh: 17, shin: 18, foot: 14, arm: 17.5, fore: 18.2, paw: 6.5 };
   /* hip: its height. hx: how far ahead of the middle. p0..p3: how steep hips, chest, neck and head are (0 is level, up is more). jaw, ear (back).
-   * kn, el: knees and elbows outward. tail: how steep. hr hu hf: a hand from its shoulder (out, up, ahead) when it carries nothing; fr fu ff: a foot from its hip in the air. roll: lying over. */
-  const KEYS = ['hip', 'hx', 'p0', 'p1', 'p2', 'p3', 'jaw', 'ear', 'kn', 'el', 'tail', 'hr', 'hu', 'hf', 'fr', 'fu', 'ff', 'roll'], K = Object.fromEntries(KEYS.map((k, i) => [k, i])), NK = KEYS.length;
-  const REST = { kn: 0.18, el: 0.5, tail: -0.75, hr: 4, hu: -36, hf: 8, fr: 1, fu: -30, ff: 4 }, row = (o) => Float32Array.from(KEYS, (k) => o[k] ?? REST[k] ?? 0);
+   * kn, el: knees and elbows outward. hr hu hf: a hand from its shoulder (out, up, ahead) when it carries nothing; fr fu ff: a foot from its hip in the air. roll: lying over. */
+  const KEYS = ['hip', 'hx', 'p0', 'p1', 'p2', 'p3', 'jaw', 'ear', 'kn', 'el', 'hr', 'hu', 'hf', 'fr', 'fu', 'ff', 'roll'], K = Object.fromEntries(KEYS.map((k, i) => [k, i])), NK = KEYS.length;
+  const REST = { kn: 0.18, el: 0.5, hr: 4, hu: -36, hf: 8, fr: 1, fu: -30, ff: 4 }, row = (o) => Float32Array.from(KEYS, (k) => o[k] ?? REST[k] ?? 0);
   const ROWS = {
     up: row({ hip: 36.5, hx: -7, p0: 1.26, p1: 0.86, p2: 0.42, p3: -0.14, kn: 0.3 }),
-    upRun: row({ hip: 34, hx: -11, p0: 1.02, p1: 0.64, p2: 0.22, p3: -0.10, kn: 0.25, ear: 0.3, tail: -0.35, hr: 5, hu: -30, hf: 8 }),
-    low: row({ hip: 30.5, hx: -14, p0: 0.42, p1: 0.25, p2: 0.70, p3: -0.14, kn: 0.32, el: 0.8, tail: -0.7 }), // whoever plays him sees him from behind and above: his ears must stand clear of the hump
-    lowRun: row({ hip: 28, hx: -14, p0: 0.33, p1: 0.17, p2: 0.46, p3: -0.08, jaw: 0.16, ear: 0.6, kn: 0.25, el: 0.6, tail: -0.12 }),
-    sneak: row({ hip: 24, hx: -13, p0: 0.72, p1: 0.32, p2: 0.06, p3: -0.14, kn: 0.6, hr: 6, hu: -22, hf: 16, tail: -0.5 }),
-    gather: row({ hip: 17, hx: -13, p0: 0.26, p1: 0.16, p2: 0.10, p3: 0.06, ear: 0.7, kn: 0.95, el: 0.9, tail: -0.15 }),
-    coil: row({ hip: 12.5, hx: -26, p0: 0.26, p1: 0.13, p2: 0.12, p3: 0.06, ear: 1, kn: 0.42, el: 0.8, tail: -0.02 }), // before a leap: haunches loaded, chest low, eyes ahead
-    sit: row({ hip: 13, hx: -15, p0: 0.70, p1: 0.68, p2: 0.45, p3: 0, jaw: 0.2, ear: 0.6, kn: 0.95, tail: 0.15 }),
-    slide: row({ hip: 22.5, hx: -14, p0: 0.36, p1: 0.16, p2: 0.02, p3: -0.04, jaw: 0.32, ear: 1, kn: 0.75, el: 0.95, tail: 0.12 }), // round a corner on paws that find no hold: low and wide
-    rise: row({ hip: 36, hx: -16, p0: 0.80, p1: 0.84, p2: 0.55, p3: 0.36, ear: 0.9, kn: 0.05, tail: -0.9, hr: 1, hu: 22, hf: 32, fr: 0, fu: -37, ff: -27 }),
-    top: row({ hip: 36, hx: -12, p0: 0.55, p1: 0, p2: -0.06, p3: -0.06, ear: 0.6, kn: 0.5, tail: -0.1, hr: 1, hu: -15, hf: 15, fr: 2, fu: -13, ff: 10 }),
-    fall: row({ hip: 37, hx: -14, p0: -0.06, p1: -0.34, p2: 0.04, p3: 0, ear: 0.5, tail: 0.1, hr: 3, hu: -31, hf: 22, fr: 1, fu: -25, ff: 5 }),
-    hop: row({ hip: 36, hx: -12, p0: 0.78, p1: 0.50, p2: 0.16, p3: -0.06, tail: -0.4, hr: 7, hu: -16, hf: 20, fr: 1, fu: -26, ff: -3 }),
-    pounce: row({ hip: 35, hx: -16, p0: 0.28, p1: 0.16, p2: 0.14, p3: 0.08, jaw: 0.75, ear: 1, tail: 0, kn: 0.1, hr: 13, hu: 5, hf: 35, fr: 2, fu: -20, ff: -36 }),
-    dodge: row({ hip: 23, hx: -14, p0: 0.32, p1: 0.12, p2: 0.02, p3: -0.04, ear: 1, kn: 0.9, el: 1, tail: 0.1, hr: 9, hu: -21, hf: 9, fr: 7, fu: -18, ff: 5 }),
-    wall: row({ hip: 31, hx: 1, p0: 1.42, p1: 1.50, p2: 1.30, p3: 1.05, ear: 0.4, kn: 1.5, el: 1.3, tail: -1.15 }),
-    hang: row({ hip: -2, hx: 4, p0: 1.44, p1: 1.57, p2: 1.32, p3: 1.10, ear: 0.4, kn: 0.7, el: 1, tail: -1.3, fr: 1, fu: -33, ff: 8 }),
-    swim: row({ hip: 31, hx: -13, p0: 0.42, p1: 0.56, p2: 1.1, p3: 0.06, jaw: 0.1, ear: 0.6, kn: 0.5, el: 0.7, tail: -0.1 }), // in deep water: his back awash, his head held out of it
-    over: row({ hip: 24, hx: -13, p0: 0.46, p1: 0.20, p2: 0.10, p3: -0.04, ear: 0.6, kn: 0.9, el: 1, tail: -0.5, fr: 3, fu: -18, ff: 10 }),
-    eat: row({ hip: 21, hx: -17, p0: 0.14, p1: -0.30, p2: -0.62, p3: -0.95, ear: 0.7, kn: 0.8, el: 1.1, tail: -0.2 }),
-    fight: row({ hip: 31, hx: -9, p0: 1.0, p1: 0.70, p2: 0.26, p3: -0.06, jaw: 0.35, ear: 1, kn: 0.5, el: 0.8, tail: -0.2, hr: 10, hu: -18, hf: 18 }),
-    rake: row({ hip: 28, hx: -14, p0: 0.36, p1: 0.20, p2: 0, p3: -0.06, jaw: 0.35, ear: 1, kn: 0.35, el: 0.7, tail: -0.05 }), // the same on the run: low and long, three paws under him
-    tall: row({ hip: 39, hx: -5, p0: 1.46, p1: 1.22, p2: 0.72, p3: -0.02, kn: 0.1, el: 0.9, tail: -0.95, hr: 4, hu: -30, hf: 12 }), // up on his hind legs to see and smell, front paws hanging before his chest
+    upRun: row({ hip: 34, hx: -11, p0: 1.02, p1: 0.64, p2: 0.22, p3: -0.10, kn: 0.25, ear: 0.3, hr: 5, hu: -30, hf: 8 }),
+    low: row({ hip: 30.5, hx: -14, p0: 0.42, p1: 0.25, p2: 0.70, p3: -0.14, kn: 0.32, el: 0.8 }), // whoever plays him sees him from behind and above: his ears must stand clear of the hump
+    lowRun: row({ hip: 28, hx: -14, p0: 0.33, p1: 0.17, p2: 0.46, p3: -0.08, jaw: 0.16, ear: 0.6, kn: 0.25, el: 0.6 }),
+    sneak: row({ hip: 24, hx: -13, p0: 0.72, p1: 0.32, p2: 0.06, p3: -0.14, kn: 0.6, hr: 6, hu: -22, hf: 16 }),
+    gather: row({ hip: 17, hx: -13, p0: 0.26, p1: 0.16, p2: 0.10, p3: 0.06, ear: 0.7, kn: 0.95, el: 0.9 }),
+    coil: row({ hip: 12.5, hx: -26, p0: 0.26, p1: 0.13, p2: 0.12, p3: 0.06, ear: 1, kn: 0.42, el: 0.8 }), // before a leap: haunches loaded, chest low, eyes ahead
+    sit: row({ hip: 13, hx: -15, p0: 0.70, p1: 0.68, p2: 0.45, p3: 0, jaw: 0.2, ear: 0.6, kn: 0.95 }),
+    slide: row({ hip: 22.5, hx: -14, p0: 0.36, p1: 0.16, p2: 0.02, p3: -0.04, jaw: 0.32, ear: 1, kn: 0.75, el: 0.95 }), // round a corner on paws that find no hold: low and wide
+    rise: row({ hip: 36, hx: -16, p0: 0.80, p1: 0.84, p2: 0.55, p3: 0.36, ear: 0.9, kn: 0.05, hr: 1, hu: 22, hf: 32, fr: 0, fu: -37, ff: -27 }),
+    top: row({ hip: 36, hx: -12, p0: 0.55, p1: 0, p2: -0.06, p3: -0.06, ear: 0.6, kn: 0.5, hr: 1, hu: -15, hf: 15, fr: 2, fu: -13, ff: 10 }),
+    fall: row({ hip: 37, hx: -14, p0: -0.06, p1: -0.34, p2: 0.04, p3: 0, ear: 0.5, hr: 3, hu: -31, hf: 22, fr: 1, fu: -25, ff: 5 }),
+    hop: row({ hip: 36, hx: -12, p0: 0.78, p1: 0.50, p2: 0.16, p3: -0.06, hr: 7, hu: -16, hf: 20, fr: 1, fu: -26, ff: -3 }),
+    pounce: row({ hip: 35, hx: -16, p0: 0.28, p1: 0.16, p2: 0.14, p3: 0.08, jaw: 0.75, ear: 1, kn: 0.1, hr: 13, hu: 5, hf: 35, fr: 2, fu: -20, ff: -36 }),
+    dodge: row({ hip: 23, hx: -14, p0: 0.32, p1: 0.12, p2: 0.02, p3: -0.04, ear: 1, kn: 0.9, el: 1, hr: 9, hu: -21, hf: 9, fr: 7, fu: -18, ff: 5 }),
+    wall: row({ hip: 31, hx: 1, p0: 1.42, p1: 1.50, p2: 1.30, p3: 1.05, ear: 0.4, kn: 1.5, el: 1.3 }),
+    hang: row({ hip: -2, hx: 4, p0: 1.44, p1: 1.57, p2: 1.32, p3: 1.10, ear: 0.4, kn: 0.7, el: 1, fr: 1, fu: -33, ff: 8 }),
+    swim: row({ hip: 31, hx: -13, p0: 0.42, p1: 0.56, p2: 1.1, p3: 0.06, jaw: 0.1, ear: 0.6, kn: 0.5, el: 0.7 }), // in deep water: his back awash, his head held out of it
+    over: row({ hip: 24, hx: -13, p0: 0.46, p1: 0.20, p2: 0.10, p3: -0.04, ear: 0.6, kn: 0.9, el: 1, fr: 3, fu: -18, ff: 10 }),
+    eat: row({ hip: 21, hx: -17, p0: 0.14, p1: -0.30, p2: -0.62, p3: -0.95, ear: 0.7, kn: 0.8, el: 1.1 }),
+    fight: row({ hip: 31, hx: -9, p0: 1.0, p1: 0.70, p2: 0.26, p3: -0.06, jaw: 0.35, ear: 1, kn: 0.5, el: 0.8, hr: 10, hu: -18, hf: 18 }),
+    rake: row({ hip: 28, hx: -14, p0: 0.36, p1: 0.20, p2: 0, p3: -0.06, jaw: 0.35, ear: 1, kn: 0.35, el: 0.7 }), // the same on the run: low and long, three paws under him
+    tall: row({ hip: 39, hx: -5, p0: 1.46, p1: 1.22, p2: 0.72, p3: -0.02, kn: 0.1, el: 0.9, hr: 4, hu: -30, hf: 12 }), // up on his hind legs to see and smell, front paws hanging before his chest
     clench: row({ hip: 24, hx: -8, p0: 0.80, p1: 0.22, p2: -0.35, p3: -0.6, jaw: 0.3, ear: 0.8, kn: 0.6, el: 1, hr: -2, hu: -12, hf: 15 }),
     howl: row({ hip: 32, hx: -6, p0: 1.24, p1: 1.16, p2: 0.92, p3: 0.70, jaw: 0.75, ear: 0.3, kn: 0.55, /* not straight up: seen from behind that makes a hood of his head */ el: 0.9, hr: 15, hu: -24, hf: -5 }),
     reel: row({ hip: 27, hx: -10, p0: 1.20, p1: 1.02, p2: 0.4, p3: -0.35, jaw: 0.4, ear: 1, kn: 0.6, el: 1, hr: 14, hu: -14, hf: 12 }),
-    dead: row({ hip: 8.5, hx: -14, p0: 0.06, p1: -0.04, p2: -0.42, p3: -0.12, jaw: 0.3, ear: 0.9, kn: 2.4, el: 1.6, tail: -0.05, roll: 0.42 }), // on his face, half on one side, all four limbs flat on the ground
-    heave: row({ hip: 23, hx: -15, p0: 0.70, p1: 0.96, p2: 0.45, p3: -0.04, ear: 0.6, kn: 0.7, tail: -0.25, hr: 7, hu: -26, hf: 17 }),
-    plunge: row({ hip: 34, hx: -13, p0: 0.56, p1: 0.16, p2: 0, p3: -0.06, ear: 0.5, kn: 0.4, tail: 0.05, hr: 5, hu: -30, hf: 18 }),
-    load: row({ hip: 17.5, hx: -23, p0: 0.52, p1: 0.22, p2: -0.10, p3: -0.06, jaw: 0.1, ear: 0.7, kn: 0.05, el: 0.4, tail: -0.25 }), // about to go: the weight on his haunches
-    burst: row({ hip: 26, hx: -12, p0: 0.40, p1: 0.18, p2: 0, p3: -0.04, jaw: 0.3, ear: 1, kn: 0.35, tail: -0.05 }),
-    feed: row({ hip: 25, hx: -17, p0: 0.12, p1: -0.34, p2: -0.62, p3: -0.72, ear: 0.8, kn: 0.7, el: 1.0, tail: -0.15 }),
-    stoop: row({ hip: 27, hx: -17, p0: 0.22, p1: -0.12, p2: -0.02, p3: -0.42, jaw: 0.4, ear: 1, kn: 0.9, el: 0.9, tail: 0.05, hr: 10, hu: -16, hf: 16 }), // at somebody on the ground
-    gnaw: row({ hip: 25, hx: -19, p0: 0.34, p1: 0.18, p2: -0.10, p3: -0.36, ear: 0.9, kn: 0.9, el: 1.1, tail: -0.2 }), // somebody in his jaws, off the ground
-    vault: row({ hip: 28, hx: -15, p0: 0.36, p1: 0.20, p2: 0.02, p3: -0.02, ear: 0.7, kn: 0.9, el: 0.9, tail: -0.25, hr: 2, hu: -26, hf: 24, fr: 4, fu: -17, ff: 3 }), // over a fence, flat
-    drag: row({ hip: 29, hx: -15, p0: 0.32, p1: 0, p2: -0.20, p3: -0.42, jaw: 0.2, ear: 0.9, kn: 0.4, el: 0.8, tail: -0.3 }), // somebody hangs in his jaws
-    haul: row({ hip: 29, hx: -17, p0: 0.14, p1: -0.34, p2: -0.62, p3: -0.62, jaw: 0.08, ear: 0.8, kn: 0.3, el: 0.7, tail: -0.2 }), // he pulls somebody along by the ankle, close to the ground
-    tug: row({ hip: 19.5, hx: -27, p0: 0.30, p1: -0.12, p2: -0.62, p3: -0.42, jaw: 0.08, ear: 1, kn: 0.45, el: 0.4, tail: 0.02 }), // the same backwards: haunches down and behind, chest low, neck long
-    power: row({ hip: 20, hx: -14, p0: 0.66, p1: 0.50, p2: 0.20, p3: -0.02, jaw: 0.45, ear: 1, kn: 1.0, el: 1, tail: 0.1, hr: 15, hu: -4, hf: -2 }),
-    dive: row({ hip: 35, hx: -15, p0: 0.16, p1: 0.04, p2: 0.10, p3: 0.10, jaw: 0.3, ear: 1, kn: 0.1, tail: -0.05, fr: 2, fu: -14, ff: -36 }),
-    reared: row({ hip: 34, hx: -8, p0: 1.20, p1: 0.98, p2: 0.40, p3: -0.04, jaw: 0.4, ear: 1, kn: 0.4, el: 0.8, tail: -0.4, hr: 10, hu: -14, hf: 16, fr: 3, fu: -26, ff: 2 }),
-    kickoff: row({ hip: 36, hx: -13, p0: -0.30, p1: -0.30, p2: 0.25, p3: 0.06, jaw: 0.3, ear: 1, kn: 0.2, el: 0.8, tail: 0.5, fr: 3, fu: -20, ff: 4 }),
+    dead: row({ hip: 8.5, hx: -14, p0: 0.06, p1: -0.04, p2: -0.42, p3: -0.12, jaw: 0.3, ear: 0.9, kn: 2.4, el: 1.6, roll: 0.42 }), // on his face, half on one side, all four limbs flat on the ground
+    heave: row({ hip: 23, hx: -15, p0: 0.70, p1: 0.96, p2: 0.45, p3: -0.04, ear: 0.6, kn: 0.7, hr: 7, hu: -26, hf: 17 }),
+    plunge: row({ hip: 34, hx: -13, p0: 0.56, p1: 0.16, p2: 0, p3: -0.06, ear: 0.5, kn: 0.4, hr: 5, hu: -30, hf: 18 }),
+    load: row({ hip: 17.5, hx: -23, p0: 0.52, p1: 0.22, p2: -0.10, p3: -0.06, jaw: 0.1, ear: 0.7, kn: 0.05, el: 0.4 }), // about to go: the weight on his haunches
+    burst: row({ hip: 26, hx: -12, p0: 0.40, p1: 0.18, p2: 0, p3: -0.04, jaw: 0.3, ear: 1, kn: 0.35 }),
+    feed: row({ hip: 25, hx: -17, p0: 0.12, p1: -0.34, p2: -0.62, p3: -0.72, ear: 0.8, kn: 0.7, el: 1.0 }),
+    stoop: row({ hip: 27, hx: -17, p0: 0.22, p1: -0.12, p2: -0.02, p3: -0.42, jaw: 0.4, ear: 1, kn: 0.9, el: 0.9, hr: 10, hu: -16, hf: 16 }), // at somebody on the ground
+    gnaw: row({ hip: 25, hx: -19, p0: 0.34, p1: 0.18, p2: -0.10, p3: -0.36, ear: 0.9, kn: 0.9, el: 1.1 }), // somebody in his jaws, off the ground
+    vault: row({ hip: 28, hx: -15, p0: 0.36, p1: 0.20, p2: 0.02, p3: -0.02, ear: 0.7, kn: 0.9, el: 0.9, hr: 2, hu: -26, hf: 24, fr: 4, fu: -17, ff: 3 }), // over a fence, flat
+    drag: row({ hip: 29, hx: -15, p0: 0.32, p1: 0, p2: -0.20, p3: -0.42, jaw: 0.2, ear: 0.9, kn: 0.4, el: 0.8 }), // somebody hangs in his jaws
+    haul: row({ hip: 29, hx: -17, p0: 0.14, p1: -0.34, p2: -0.62, p3: -0.62, jaw: 0.08, ear: 0.8, kn: 0.3, el: 0.7 }), // he pulls somebody along by the ankle, close to the ground
+    tug: row({ hip: 19.5, hx: -27, p0: 0.30, p1: -0.12, p2: -0.62, p3: -0.42, jaw: 0.08, ear: 1, kn: 0.45, el: 0.4 }), // the same backwards: haunches down and behind, chest low, neck long
+    power: row({ hip: 20, hx: -14, p0: 0.66, p1: 0.50, p2: 0.20, p3: -0.02, jaw: 0.45, ear: 1, kn: 1.0, el: 1, hr: 15, hu: -4, hf: -2 }),
+    dive: row({ hip: 35, hx: -15, p0: 0.16, p1: 0.04, p2: 0.10, p3: 0.10, jaw: 0.3, ear: 1, kn: 0.1, fr: 2, fu: -14, ff: -36 }),
+    reared: row({ hip: 34, hx: -8, p0: 1.20, p1: 0.98, p2: 0.40, p3: -0.04, jaw: 0.4, ear: 1, kn: 0.4, el: 0.8, hr: 10, hu: -14, hf: 16, fr: 3, fu: -26, ff: 2 }),
+    kickoff: row({ hip: 36, hx: -13, p0: -0.30, p1: -0.30, p2: 0.25, p3: 0.06, jaw: 0.3, ear: 1, kn: 0.2, el: 0.8, fr: 3, fu: -20, ff: 4 }),
   };
 
   /* What a blow does, moment by moment. t runs 0 to 1 while it winds up, 1 to 2 while it lands, 2 to 3 while he recovers, whatever the seconds are.
@@ -463,7 +463,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
       this.X = Float32Array.from(ROWS.low); this.V = new Float32Array(NK); this.B = frame(); this.H = frame(); this.C = frame(); this.N = frame(); this.D = frame(); // the ground it leans over, hips, chest, neck, head
       this.J = [0, 1, 2, 3].map(() => new Float64Array(15)); // hip, knee, hock, ball, toe (or shoulder, elbow, wrist, palm, fingers)
       this.feet = [0, 1, 2, 3].map(() => ({ x: 0, h: 0, y: 0, a: 0, a0: 0, ab: 0, tw: 0, ta: 0, on: false, free: false, s: 0, sx: 0, sh: 0, sy: 0, r: 0, u: 0, f: 0, skip: false, miss: 0, wt: 0, gr: -1e9, gx: 0, gh: 0, gy: 0, ox: 0, oy: 0, ep: 0, key: 0, dx: 0, dh: 0, dy: 0, ex: 0, eh: 0, ey: 0, fl: 0, sl: 1, grab: false, slide: false, wx: 0, wh: 0, wy: 0, bx: 0, bh: 0, by: 0, b0: 0, b1: 0, b2: 0 }));
-      this.tail = new Float64Array(12); this.ty = [0, 0, 0]; this.tp = [-0.7, -0.7, -0.7]; this.ch = new Float64Array(NC); this.rs = new Float64Array(NC); this.sh = [0, 0, 0]; this.pl = [0, 0, 0]; this.pr = [0, 0, 0]; this.mouth = [0, 0, 0]; // what the blow adds, what is left of the last one, how far the body is pulled, where the victim is, where the jaws are
+      this.ch = new Float64Array(NC); this.rs = new Float64Array(NC); this.sh = [0, 0, 0]; this.pl = [0, 0, 0]; this.pr = [0, 0, 0]; this.mouth = [0, 0, 0]; // what the blow adds, what is left of the last one, how far the body is pulled, where the victim is, where the jaws are
       this.ph = 0; this.lead = 1; this.time = 0; this.br = 0; this.side = 1; this.bz = 0; this.fallV = 0; this.lx = this.ly = this.lz = 0; this.gf = 0; this.acts = 0; this.last = null; this.whips = { n: -1, t: 0, v: 5, now: [0, 0, 0], from: [0, 0, 0] }; this.reset();
     }
     reset() {
@@ -519,20 +519,20 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
         glide = !!A.glide && mode === 'ground' && low > 0.5; if (this.gli && !glide && mode === 'ground' && v > 40 && !cut) { this.dipV -= 105; this.squashV -= 70; } this.gli = glide; this.gd += ((glide ? 1 : 0) - this.gd) * (cut ? 1 : 1 - exp(-(glide ? 20 : 12) * dt)); this.sk += ((glide ? clamp((A.slip + w * 0.05) / 0.5, -1, 1) : 0) - this.sk) * (cut ? 1 : 1 - exp(-15 * dt)); this.scr = (this.scr + dt * (4.9 + 1.7 * abs(this.sk))) % 1; const gd = this.gd, sk = this.sk,
         spr = A.sprint || 0, off = mode === 'ground' && !hands && v > 20 && (spr > this.sp0 + 1e-4 || (this.push > 0.4 && v < 260)) ? 1 : 0; this.sp0 = spr; this.bst += (off - this.bst) * (1 - exp(-(off ? 13 : 5) * dt)); const bst = this.bst * low;
 
-      // --- crouching for a leap. The body goes down at once, and then only the tension grows: it takes the gallop out of the back, whatever the paws do. At full charge he drops a little deeper, shows his teeth and lifts his tail, once
+      // --- crouching for a leap. The body goes down at once, and then only the tension grows: it takes the gallop out of the back, whatever the paws do. At full charge he drops a little deeper, shows his teeth, once
       const ch1 = mode === 'ground' ? A.charge || 0 : 0; this.coil += (smooth(0, 0.2, ch1) - this.coil) * (cut ? 1 : 1 - exp(-(ch1 > 0 ? 22 : air ? 26 : 9) * dt)); this.tense += (ch1 - this.tense) * (cut ? 1 : 1 - exp(-(ch1 > 0 ? 18 : 9) * dt)); const top = ch1 > 0.995; if (top && this.full === 0 && !cut) { this.squashV -= 62; this.snap = 1; } this.snap = max(0, this.snap - dt * 3.2); this.full = top ? min(1, this.full + dt * 14) : max(0, this.full - dt * 9);
 
       // --- how it wants to hold itself
       T.set(ROWS.up); mix(ROWS.upRun, smooth(50, 180, v)); if (low > 0) { Q.set(T); T.set(ROWS.low); mix(ROWS.lowRun, smooth(110, 360, v)); for (let i = 0; i < NK; i++) T[i] = lerp(Q[i], T[i], smooth(0, 1, low)); }
       const mid = 4 * low * (1 - low); mix(ROWS.heave, mid * max(0, -this.dl) * 0.95); mix(ROWS.plunge, mid * max(0, this.dl) * 0.9); // getting up is a heave off the front paws, going down is a fall forward onto them
-      mix(ROWS.sneak, A.crouch * (1 - low)); if (A.crouch * low > 0) { const q = A.crouch * low; T[K.hip] -= 9 * q; T[K.p0] -= 0.16 * q; T[K.p1] -= 0.12 * q; T[K.p2] += 0.10 * q; T[K.p3] += 0.10 * q; T[K.el] += 0.5 * q; T[K.kn] += 0.4 * q; T[K.ear] += 0.5 * q; } mix(ROWS.burst, bst * 0.85 * (1 - gd)); mix(ROWS.load, this.ld * low * (1 - sit)); mix(ROWS.sit, sit); if (A.deep > 22) mix(ROWS.swim, smooth(22, 40, A.deep) * low); if (sink > 0.01) { T[K.p0] += 0.24 * sink; T[K.p1] += 0.1 * sink; T[K.p2] += 0.16 * sink; T[K.hx] -= 5 * sink; T[K.hip] -= 9 * sink; T[K.kn] += 0.3 * sink; } mix(ROWS.slide, gd * low); const cg = this.coil; mix(ROWS.coil, cg * (0.62 + 0.38 * this.tense)); if (this.full > 0) { T[K.ear] += 0.15 * this.full; T[K.jaw] = lerp(T[K.jaw], 0.34, this.full); T[K.tail] += 0.5 * this.full; T[K.hip] -= 1.5 * this.full; } mix(ROWS.gather, this.hit * 0.8); if (A.power > 0) { mix(ROWS.power, smooth(0, 0.15, A.power)); T[K.hip] -= 2.2 * A.level; T[K.jaw] += 0.12 * A.level; }
+      mix(ROWS.sneak, A.crouch * (1 - low)); if (A.crouch * low > 0) { const q = A.crouch * low; T[K.hip] -= 9 * q; T[K.p0] -= 0.16 * q; T[K.p1] -= 0.12 * q; T[K.p2] += 0.10 * q; T[K.p3] += 0.10 * q; T[K.el] += 0.5 * q; T[K.kn] += 0.4 * q; T[K.ear] += 0.5 * q; } mix(ROWS.burst, bst * 0.85 * (1 - gd)); mix(ROWS.load, this.ld * low * (1 - sit)); mix(ROWS.sit, sit); if (A.deep > 22) mix(ROWS.swim, smooth(22, 40, A.deep) * low); if (sink > 0.01) { T[K.p0] += 0.24 * sink; T[K.p1] += 0.1 * sink; T[K.p2] += 0.16 * sink; T[K.hx] -= 5 * sink; T[K.hip] -= 9 * sink; T[K.kn] += 0.3 * sink; } mix(ROWS.slide, gd * low); const cg = this.coil; mix(ROWS.coil, cg * (0.62 + 0.38 * this.tense)); if (this.full > 0) { T[K.ear] += 0.15 * this.full; T[K.jaw] = lerp(T[K.jaw], 0.34, this.full); T[K.hip] -= 1.5 * this.full; } mix(ROWS.gather, this.hit * 0.8); if (A.power > 0) { mix(ROWS.power, smooth(0, 0.15, A.power)); T[K.hip] -= 2.2 * A.level; T[K.jaw] += 0.12 * A.level; }
       let fq = 13 + 6 * low + (low > 0.02 && low < 0.98 ? 5 : 0); if (sit > 0.02 || gd > 0.02) fq = 21; else if (this.ld > 0.02 && low > 0.9) fq = 28; else if (sink > 0.02) fq = 24; if (A.power > 0) fq = 16; if (A.stun > 0) mix(ROWS.reel, 0.9);
       if (air) { Q.set(T); T.set(ROWS.top); mix(ROWS.rise, smooth(40, 380, A.vz)); mix(ROWS.fall, smooth(-60, -360, A.vz)); const b = max(this.big, smooth(-200, -420, A.vz)); if (b < 1) { const to = ROWS.hop; for (let i = 0; i < NK; i++) T[i] = lerp(lerp(to[i], Q[i], i < 6 ? low * 0.8 : 0), T[i], b); } mix(ROWS.rise, this.rch * 0.7); fq = 15 + 11 * (1 - smooth(0.05, 0.16, this.fly)); }
       if (mode === 'dodge') { T.set(ROWS.dodge); const u = A.t, lift = sin(PI * u); T[K.hip] += 11 * lift; if (A.hop) { const f = A.hop.ahead; T[K.p0] += f > 0 ? 0.12 * f * cos(PI * u) : -0.34 * f * (1 - u * 0.8); T[K.p1] += f > 0 ? 0.16 * f * cos(PI * u) : -0.40 * f * (1 - u); T[K.hf] += f > 0 ? 17 * f * smooth(0.1, 0.6, u) : 4 * f; T[K.hu] += 5 * lift; T[K.ff] += f > 0 ? -22 * f * sin(PI * sat(u * 1.3)) : 12 * f * u; T[K.fu] += 4 * lift; } fq = 26; }
       if (wall) { T.set(ROWS.wall); T[K.hx] = A.wd - 17; fq = 16; } if (hang) { T.set(ROWS.hang); T[K.hx] = A.wd - 16; T[K.hip] = A.edge - A.z - 61; fq = 15; }
       let gu = 0, gb = 0; if (grab) { // the body hangs from the edge, wherever the rules have got to with it
         if (this.wasG !== 2) this.gf = floorAt(A.x + g.nx * 4, A.y + g.ny * 4); gu = PHASE[g.phase] + sat(g.t); if (this.wasG !== 2) this.from = this.onWall ? 2.7 : 0; gb = !this.from || gu > 4 ? gu : gu < 3 ? lerp(this.from, 3.2, gu / 3) : lerp(3.2, 4, gu - 3); at(EDGE, gb, E7); T.set(ROWS.hang); const room = max(18, g.z - this.gf - 22), tall = E7[2], hh = min(tall, room), s = sat((tall - hh) / 22); T[K.hx] = A.wd - E7[1] - s * 6; T[K.hip] = g.z - A.z - hh;
-        for (let i = 0; i < 4; i++) T[K.p0 + i] = E7[3 + i]; T[K.p0] = lerp(T[K.p0], 0.62, s); T[K.p1] = lerp(T[K.p1], 0.66, s); T[K.p2] = lerp(T[K.p2], 1.15, s); T[K.p3] = lerp(T[K.p3], 0.75, s); const o = smooth(3, 4.4, gu); T[K.kn] = lerp(0.8, 1.9, smooth(2.6, 3.7, gu)) * (1 - smooth(4.5, 5, gu) * 0.7); T[K.el] = lerp(0.7, 1.5, smooth(2.4, 3.6, gu)) * (1 - smooth(4, 5, gu) * 0.6); T[K.tail] = lerp(-1.3, -0.5, o); T[K.jaw] = 0.2; fq = gu > 4 ? 28 : 24;
+        for (let i = 0; i < 4; i++) T[K.p0 + i] = E7[3 + i]; T[K.p0] = lerp(T[K.p0], 0.62, s); T[K.p1] = lerp(T[K.p1], 0.66, s); T[K.p2] = lerp(T[K.p2], 1.15, s); T[K.p3] = lerp(T[K.p3], 0.75, s); T[K.kn] = lerp(0.8, 1.9, smooth(2.6, 3.7, gu)) * (1 - smooth(4.5, 5, gu) * 0.7); T[K.el] = lerp(0.7, 1.5, smooth(2.4, 3.6, gu)) * (1 - smooth(4, 5, gu) * 0.6); T[K.jaw] = 0.2; fq = gu > 4 ? 28 : 24;
       }
       if (vault) { gu = PHASE[A.g.phase] + sat(A.g.t); T.set(ROWS.vault); const o = smooth(2.4, 5, gu); T[K.p0] = lerp(0.30, -0.24, o); T[K.p1] = lerp(0.26, -0.34, o); T[K.p2] = lerp(0.36, 0.5, o); T[K.hip] = lerp(27, 31, smooth(0, 3, gu)); T[K.fu] -= 6 * smooth(4, 5, gu); T[K.ff] -= 12 * smooth(3.6, 5, gu); fq = 22; }
       if (mode === 'pull') { T.set(ROWS.hang); T[K.hip] = clamp(A.edge - A.z - 48, -4, 26); mix(ROWS.over, smooth(0.15, 0.6, A.t)); mix(low > 0.5 ? ROWS.low : ROWS.up, smooth(0.8, 1, A.t) * 0.5); fq = 24; }
@@ -637,7 +637,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
         this.limb(i, f, J, A, X, fr, s, ca, sa, wall || hang || mode === 'pull', held, dt, cut);
         if (f.on && !f.free && (moving || ((mode === 'ground' || eat) && !cut)) && f.miss > (moving ? 0.8 : eat ? 0.4 : 0.6)) { f.on = false; f.s = 0; f.sx = f.x = J[9]; f.sh = f.h = J[10]; f.sy = f.y = J[11]; f.a0 = f.a; f.skip = (((ph - off) % 1) + 1) % 1 < Z; } // the leg is as long as it is: it lets go
       }
-      this.wag(A, dt, X, cut); this.fresh = false;
+      this.back += (clamp(A.side || 0, -1, 1) - this.back) * (1 - exp(-6 * dt)); /* hanging by his hands he swings after the way he goes */ this.fresh = false;
     }
     /* Moves the whole body, not the paws. */
     pull(x, h, y) { const { H, C, N, D } = this; H[0] += x; H[1] += h; H[2] += y; C[0] += x; C[1] += h; C[2] += y; N[0] += x; N[1] += h; N[2] += y; D[0] += x; D[1] += h; D[2] += y; }
@@ -683,11 +683,6 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
       f.dx = hx; f.dh = hh; f.dy = hy; f.sl += (flat - f.sl) * (1 - exp(-28 * dt)); flat = f.sl;
       J[6] = f.x - hx * p; J[7] = f.h - hh * p; J[8] = f.y - hy * p; const ox = J[6], oh = J[7], oy = J[8], el = X[K.el], raise = sat(0.5 - dh / 30), b = lerp(-0.9, -0.25, raise), o = (0.18 + el * 0.45 + raise * 0.7) * s, d = -0.15 - 0.45 * raise;
       f.miss = ik(J, 0, 3, 6, BONE.arm, BONE.fore, ca * b - sa * o, d, sa * b + ca * o); this.bend(f, J, ca, sa, dt, cut); J[9] += J[6] - ox; J[10] += J[7] - oh; J[11] += J[8] - oy; const t = 4.2; J[12] = J[9] + lerp(hx, fx, flat) * t; J[13] = J[10] + lerp(hh, wall ? -0.2 : 0, flat) * t; J[14] = J[11] + lerp(hy, fy, flat) * t;
-    }
-    /* The tail follows late. */
-    wag(A, dt, X, cut) {
-      const base = X[K.tail], head = A.a + this.ch[c.sp], w = clamp(A.turn, -5, 5), t = this.tail, { ty, tp } = this; this.back += (clamp((A.side || 0), -1, 1) - this.back) * (1 - exp(-6 * dt)); pt(this.H, 0, 1.5, -5, t, 0); let y = -w * 0.12 * (1 - this.gd) + this.sk * 0.6 /* a weight against the turn */, p = base + clamp(-A.vz / 900, -0.5, 0.6) * (A.mode === 'air' ? 1 : 0) + this.go * 0.12 * sin(TAU * this.ph * (A.low > 0.5 ? 1 : 2));
-      for (let i = 0; i < 3; i++) { const e = cut ? 1 : 1 - exp(-(15 - i * 4) * dt); ty[i] += (y + sin(this.time * 1.9 - i * 0.9) * 0.10 - ty[i]) * e; tp[i] += (p - tp[i]) * e; y = ty[i] * 1.55; p = tp[i] + (A.low > 0.5 ? 0.10 : 0.16); const a = head + ty[i], c = cos(tp[i]), l = [12, 13, 11][i], o = i * 3; t[o + 3] = t[o] - cos(a) * c * l; t[o + 4] = t[o + 1] + sin(tp[i]) * l; t[o + 5] = t[o + 2] - sin(a) * c * l; }
     }
   }
   const G0 = (a, b, t) => a + (b - a) * t;
