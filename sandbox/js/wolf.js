@@ -106,11 +106,11 @@
       }
       if (G.tri) for (const m of marks) {
         const dx = m.x1 - m.x0, dy = m.y1 - m.y0, l = hypot(dx, dy); if (l < (m.on ? 1 : 5)) continue; const nx = -dy / l, ny = dx / l, a = 0.42 * min(1, m.t / 2), [ia, ib] = ink;
-        const lone = !m.on && m.out; // a short one of a single piece: thin at both ends, so it is drawn in two halves, dark where they meet
-        for (const [side, broad, dark, late] of NAIL) for (let half = 0; half < (lone ? 2 : 1); half++) {
-          const thin0 = !m.on && !half, thin1 = m.out && (half || !lone), k = m.on ? 0 : min(late, l * 0.4) / l, u0 = half ? 0.5 : k, u1 = lone && !half ? 0.5 : 1; ia[3] = a * dark * (thin0 ? 0.2 : 1); ib[3] = a * dark * (thin1 ? 0.15 : 1);
-          for (let j = 0; j < 4; j++) { const e = j > 1, u = e ? u1 : u0, o = side + (j % 2 ? 1 : -1) * broad * ((e ? thin1 : thin0) ? 0.3 : 1), v = pen[j], own = e || !m.on; v[0] = m.x0 + dx * u + (own ? nx : m.nx) * o; v[1] = m.h0 + (m.h1 - m.h0) * u + 2.4 /* streets and squares are drawn up to 2 above the ground */; v[2] = m.y0 + dy * u + (own ? ny : m.ny) * o; }
-          G.tri(pen[0], pen[1], pen[2], ia, ia, ib); G.tri(pen[1], pen[3], pen[2], ia, ib, ib);
+        const lone = !m.on && m.out; // a short one of a single piece is a spindle: a point at both ends, broad and dark between them
+        for (const [side, broad, dark, late] of NAIL) {
+          const k = m.on ? 0 : min(late, l * 0.4) / l; ia[3] = a * dark * (m.on ? 1 : 0.2); ib[3] = a * dark * (lone || !m.out ? 1 : 0.15);
+          for (let j = 0; j < 4; j++) { const e = j > 1, u = lone ? (j === 0 ? k : j === 3 ? 1 : 0.45 + 0.55 * k) : e ? 1 : k, o = side + (lone ? (j === 1 ? 1 : j === 2 ? -1 : 0) : (j % 2 ? 1 : -1) * (e ? (m.out ? 0.3 : 1) : m.on ? 1 : 0.3)) * broad, v = pen[j], own = e || !m.on; v[0] = m.x0 + dx * u + (own ? nx : m.nx) * o; v[1] = m.h0 + (m.h1 - m.h0) * u + 2.4 /* streets and squares are drawn up to 2 above the ground */; v[2] = m.y0 + dy * u + (own ? ny : m.ny) * o; }
+          if (lone) { G.tri(pen[0], pen[1], pen[2], ia, ib, ib); G.tri(pen[1], pen[3], pen[2], ib, ia, ib); } else { G.tri(pen[0], pen[1], pen[2], ia, ia, ib); G.tri(pen[1], pen[3], pen[2], ia, ib, ib); }
         }
       }
     }
