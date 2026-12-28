@@ -70,6 +70,18 @@ test('somebody clawed and left alive crawls away from the wolf, calls, and never
     WW.become(s, 'man'); run(s, 45, look); assert.equal(up, 0, 'on his feet'); assert.equal(walls, 0, 'in a wall'); console.log('# ' + mode + ': ' + (d1 - d0).toFixed(0) + ' further off after 8 s, ' + calls + ' calls, then ' + (o.id === id ? o.mode : 'taken in') + '; ' + [...said].slice(0, 3).join(' '));
   }
 });
+/* And like this when the claw caught him running and he kept his feet. */
+test('torn while he runs he runs on, slower and slower, leaves blood all the way, and then his strength is gone', () => {
+  let down = 0, home = 0; const far = []; for (const [mode, x, y, k] of [['night', 9400, 6000, 0], ['night', 10300, 10620, 0], ['day', M.x - 330, M.y + 190, 0], ['night', 9400, 6000, 1], ['night', 9400, 6000, 2]]) {
+    const s = game(mode, 'man', x, y); run(s, 8); s.guards = []; const o = nearest(s, 1500)[k], id = o.id; WW.become(s, 'wolf'); const q = { ...geo.push(o.x - 60, o.y, 17, 0, 80) }; stay(s, q.x, q.y); Object.assign(o, { hp: 5, mode: 'flee', fear: 'run', cut: s.time, gen: 0, t: 0, path: null }); const t0 = s.time, x0 = o.x, y0 = o.y, v = []; let walls = 0, way = 0, off = 0, lx = o.x, ly = o.y, end = 0;
+    run(s, 26, (i) => { stay(s, q.x, q.y); if (o.id !== id || end) return; if (k) o.seek = 9; /* no door is open to him */ if (i === 180) { o.mode = o.act = 'down'; o.t = 0; return; } /* thrown over in between */ if (o.mode === 'down' && !o.maim) return; assert.notEqual(o.mode, 'walk', 'he strolls on, bleeding'); if (o.mode === 'flee' && inside(o.x, o.y, o.z)) walls++; way += hypot(o.x - lx, o.y - ly); lx = o.x; ly = o.y; off = max(off, hypot(o.x - x0, o.y - y0)); if (o.mode === 'flee') v.push(o.speed || 0); else end = s.time - t0; if (o.mode !== 'flee') { if (o.mode === 'in') home++; else { down++; assert.deepEqual([o.mode, o.maim, o.hp, o.cut], ['down', 1, 1, 0]); assert.ok(end > 14.9 && end < 22.2, 'after ' + end); } } });
+    assert.ok(end, 'he neither fell nor got in: ' + o.mode); assert.equal(walls, 0, 'in a wall'); assert.ok(off > 500, 'he got ' + off + ' far'); far.push(off | 0); if (v.length > 840) { const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length; assert.ok(mean(v.slice(720, 840)) < mean(v.slice(60, 180)) * 0.85, 'slower at the end'); }
+  }
+  console.log('# ' + down + ' went down, ' + home + ' reached a door; so far: ' + far.join(', ')); assert.ok(down >= 2);
+});
+test('nobody walks on the bed of the river under the bridge or a jetty, near him or far off', () => {
+  for (const seed of [5, 6]) { const s = sim.newGame(seed, { mode: 'night', form: 'man' }), p = s.player, under = new Set(); put(p, 10300, 10620); run(s, 20, (i) => { if (i === 600) put(p, 10430, 9300); for (const o of s.people) if (o.mode !== 'in' && o.mode !== 'gone' && o.job && (o.z || 0) < -20) under.add(o.job + ' ' + (o.x | 0) + ',' + (o.y | 0)); }); assert.deepEqual([...under], []); }
+});
 test('with a house at his back he crawls along it, never into it', () => {
   const s = game('night', 'wolf', 9400, 6000), p = s.player, l = P.doors.filter((d) => hypot(d.x - 9400, d.y - 6000) < 1400).filter((d, i) => i % 4 === 0).slice(0, 14); s.guards = []; s.carts = []; let least = 1e9, walls = 0; assert.ok(l.length > 8);
   for (const d of l) { const o = s.people[0], c = Math.cos(d.out), n = Math.sin(d.out); s.people = [o]; Object.assign(o, { knows: 0, aid: 0, way: null, call: 0 }); put(o, d.x, d.y); maim(o); run(s, 9, () => { stay(s, d.x + c * 60, d.y + n * 60); if (inside(o.x, o.y, o.z) || !geo.clear(o.x, o.y, o.r - 1.5, o.z, o.tall)) walls++; }); assert.equal(o.mode, 'crawl'); least = Math.min(least, hypot(o.x - d.x, o.y - d.y)); }
