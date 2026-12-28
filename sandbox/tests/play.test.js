@@ -180,3 +180,7 @@ test('a part with nothing in it yet is not kept: a look at it takes nobody out o
   const was = WW.story.parts.evening; WW.story.part('evening', { title: 'Empty', steps: ['one'] }); try {
     let P = open1({ box: { 'werwolf-kept': JSON.stringify(Object.assign(WW.keep.blank(), { n: 6, lost: 2, might: 2 })) }, search: '?part=evening' }); tap(P, 'Enter', 60); assert.equal(P.s.story.part, 'evening'); const q = entry(P); assert.equal(q.story, null); P = open1({ box: { 'werwolf-kept': JSON.stringify(Object.assign(q, { story: { part: 'evening', step: 'one', seen: {} } })) } }); assert.equal(P.all.kept.textContent, 'The sixth night.', 'nor does an older look at it'); tap(P, 'Enter'); assert.deepEqual([P.s.story, P.s.night.n, P.s.lost, P.s.player.might], [null, 6, 2, 2]);
   } finally { WW.story.parts.evening = was; } });
+test('the page loads every file of the game, each once, and only files that exist', () => {
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..'), page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), all = [...page.matchAll(/<script src="js\/([^"]+)"/g)].map((m) => m[1]), here = fs.readdirSync(path.join(dir, 'js')).filter((f) => f.endsWith('.js') && !/_mesh\.js$/.test(f)); // the meshes are fetched when they are needed
+  assert.deepEqual(here.filter((f) => !all.includes(f)), [], 'forgotten'); assert.deepEqual(all.filter((f) => !here.includes(f)), [], 'not there'); assert.equal(new Set(all).size, all.length, 'twice'); assert.ok(all.indexOf('evening.js') === all.indexOf('story.js') + 1);
+});

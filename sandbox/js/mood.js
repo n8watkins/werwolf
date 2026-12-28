@@ -13,7 +13,7 @@
     dawn:    { sunC: [0.62, 0.46, 0.52], sky: [0.25, 0.24, 0.36], gnd: [0.11, 0.095, 0.12], fog: [0.34, 0.25, 0.29], zen: [0.085, 0.115, 0.27], disc: [1.5, 1.3, 1.3], rim: [0.30, 0.26, 0.32], east: [0.95, 0.40, 0.17], cloud: [0.62, 0.34, 0.33], fogD: [1 / 5200], stars: [0.12], glow: [0.7], discR: [0.9990], mist: [0.9], dull: [0.15], halo: [0.10, 0.09, 0.11], near: [0.2], dark: [0.85], tell: [0.4] },
     morning: { sunC: [2.10, 1.45, 0.90], sky: [0.29, 0.34, 0.46], gnd: [0.16, 0.135, 0.12], fog: [0.62, 0.56, 0.52], zen: [0.21, 0.33, 0.56], disc: [7, 4.8, 3.0], rim: [0.05, 0.05, 0.05], east: [0.5, 0.26, 0.10], cloud: [1.0, 0.80, 0.68], fogD: [1 / 6500], stars: [0], glow: [0.15], discR: [0.9994], mist: [0.8], dull: [0], halo: [0.70, 0.46, 0.27], near: [0], dark: [0.95], tell: [0.35] },
   };
-  const DIR = { day: [0.44, 0.67, 0.60], low: [-0.80, 0.26, 0.40], moon0: [0.62, 0.66, 0.36], moon1: [0.10, 0.78, 0.60], morning: [0.86, 0.30, -0.24] }; // the day's sun stands at 42 degrees: a shadow is a little longer than the thing is high
+  const DIR = { day: [0.44, 0.67, 0.60], low: [-0.80, 0.26, 0.40], late: [-0.66, 0.40, 0.42], last: [-0.86, 0.14, 0.30], moon0: [0.62, 0.66, 0.36], moon1: [0.10, 0.78, 0.60], morning: [0.86, 0.30, -0.24] }; // the day's sun stands at 42 degrees: a shadow is a little longer than the thing is high
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => t * t * (3 - 2 * t), KEYS = Object.keys(MOOD.day);
   // One light, kept and filled in again each time. wet and rain: see air(). feet: who stands where, for the dark spot under each
   const L = { sun: [0, 1, 0], cover: [0], lamps: [], wet: 0, rain: 0, feet: [], rooms: [], open: [0, 0, 0], exposure: 1 }; for (const k of KEYS) L[k] = MOOD.day[k].slice();
@@ -86,10 +86,12 @@
 
   /* s.mode is 'day' or 'night'; the last part of the night turns to dawn. alpha: how far the picture is between two steps of the rules, 0..1. */
   WW.moodOf = function (s, alpha) {
-    const k = turn(s); L.cover[0] = 0; L.lamps = []; feet(s, alpha === undefined ? 1 : alpha); light(s, k); houses(s, k); return L;
+    const k = turn(s); L.cover[0] = 0; L.lamps = []; feet(s, alpha === undefined ? 1 : alpha); light(s, k); houses(s, k < 1 ? k : 1 - 0.85 * Math.max(0, late(s))); return L;
   };
+  /* How late it is in a part of the story that is played in the evening: 0 a low sun, 0.9 dusk. -1 in every other. */
+  const late = (s) => { const part = s.story && WW.story && WW.story.parts[s.story.part]; return part && part.light === 'evening' ? clamp((s.evening && s.evening.dusk) || 0, 0, 0.9) : -1; };
   function light(s, k) {
-    if (k >= 1) { const part = s.story && WW.story && WW.story.parts[s.story.part], late = !!part && part.light === 'evening', to = late ? DIR.low : DIR.day; put(late ? MOOD.evening : MOOD.day); aim(to, to, 0); return; }
+    if (k >= 1) { const u = late(s); put(MOOD.day); if (u < 0) { aim(DIR.day, DIR.day, 0); return; } const down = ease(clamp((u - 0.5) / 0.4, 0, 1)); mix(MOOD.evening, 0.55 + 0.45 * ease(clamp(u / 0.45, 0, 1))); mix(MOOD.dusk, 0.8 * down); aim(DIR.late, DIR.last, Math.round(u * 60) / 60); for (const c of [L.sunC, L.disc, L.halo]) scale(c, 1 - 0.7 * down); return; }
     night(s); weather(s); if (k <= 0) return;
     // on the way: the moon goes out, a low sun comes up and climbs (or the other way round)
     const u = clamp((k - 0.28) / 0.72, 0, 1), dim = k < 0.28 ? 1 - k / 0.28 : clamp(u * 4, 0, 1); mix(MOOD.evening, ease(clamp(k / 0.45, 0, 1))); mix(MOOD.day, ease(clamp((k - 0.45) / 0.55, 0, 1))); if (k >= 0.28) aim(DIR.low, DIR.day, ease(u)); scale(L.sunC, dim); scale(L.disc, dim); scale(L.halo, dim);

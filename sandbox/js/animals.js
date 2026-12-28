@@ -270,7 +270,7 @@
   function come(s, o) { const p = s.player, l = o.kind === 'hare' ? wells.filter((b) => hypot(b[0] - o.x, b[1] - o.y) < 620) : [], b = l.length ? pick(s, l) : [o.x, o.y]; if (hypot(b[0] - p.x, b[1] - p.y) < 380) { o.hole = 4; return; } const q = geo.push(b[0], b[1], o.r + 2, geo.world.ground(b[0], b[1]), o.tall); o.x = o.px = q.x; o.y = o.py = q.y; o.z = o.pz = geo.world.ground(q.x, q.y); o.home = [o.x, o.y, o.z]; o.hole = 0; o.mode = 'idle'; o.alert = 0; o.t = 0; o.goal = null; }
 
   /* The goat of his own yard, with dice of her own. evening.js leads her. */
-  function goat(s, x, y, a) { const dice = s.rng; s.rng = (s.seed * 7919 + 77) >>> 0; const o = make(s, 'goat', x, y, geo.world.ground(x, y), 0); s.rng = dice; Object.assign(o, { led: 1, heading: a, breed: 'deer', look: 2, k: 0.56, r: KIND.goat.r, tall: KIND.goat.tall, mode: 'graze' }); return o; }
+  function goat(s, x, y, a) { const dice = s.rng; s.rng = (s.seed * 7919 + 77) >>> 0; const o = make(s, 'goat', x, y, geo.world.ground(x, y), 0); s.rng = dice; Object.assign(o, { led: 1, heading: a, look: 2, k: 1, r: KIND.goat.r, tall: KIND.goat.tall, mode: 'graze' }); return o; }
 
   WW.mod.animals = { init, step }; WW.ANIMAL = KIND; WW.wild = { goat, land, ahead, aim, some, spot, yards: () => (learn(), yards) };
   void settle;
