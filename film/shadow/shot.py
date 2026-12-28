@@ -39,9 +39,7 @@ def lantern(t):
     sway = np.exp(-t * 0.30) * np.sin(2 * np.pi * (t - 0.2) / (1.25 + 0.10 * t))
     at = LAMP + np.array([0.050 * sway, 0.012 * np.cos(t * 4.4), 0.012 * abs(sway) + 0.004 * np.sin(t * 23)])
     flicker = 1 + 0.045 * np.sin(t * 31 + 1) * np.sin(t * 12.3) + 0.035 * np.sin(t * 19.7) + 0.02 * np.sin(t * 53)
-    dying = 1 - ease(*DROWNS, t)
-    if DROWNS[0] < t < DROWNS[1]:
-        dying *= 0.72 + 0.28 * np.sin(t * 47)
+    a, b = DROWNS; dying = 1 - 0.65 * ease(a, a + 0.14, t) - 0.35 * ease(b - 0.12, b, t)      # it sinks, clings for a moment and goes; it never flares up again
     return angle, at, max(0.0, flicker * dying)
 
 

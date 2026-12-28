@@ -13,7 +13,6 @@ import argparse, ctypes as C, glob, os, subprocess
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, shift
-import shot
 
 TOOLS = os.environ['FILM_TOOLS']
 
@@ -35,9 +34,10 @@ def matte(folder, out):
 
 
 def with_shoulder(x, cover, t):
-    """From the third swing on he is in the picture himself, and he breathes."""
-    if shot.swing(t) < 2: return x
-    up = 0.0045 * x.shape[0] * np.sin(2 * np.pi * t / 1.7); return x * (1 - shift(cover, (-up, 0.4 * up), order=1, mode='nearest'))[..., None]
+    """Before the third swing, in the dark, he leans into the picture himself, and from then on one sees him breathe."""
+    here = np.clip((t - 2.46) / 0.24, 0, 1); here = here * here * (3 - 2 * here)
+    if here == 0: return x
+    up = 0.0045 * x.shape[0] * np.sin(2 * np.pi * t / 1.7); return x * (1 - shift(cover, (-up, 0.4 * up - 0.16 * (1 - here) * x.shape[1]), order=1, mode='nearest'))[..., None]
 
 
 def clean(colour, albedo, normal):

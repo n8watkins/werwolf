@@ -13,6 +13,7 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). At the momen
 | [out/shadow-1.png](out/shadow-1.png) | The man |
 | [out/shadow-2.png](out/shadow-2.png) | Halfway |
 | [out/shadow-3.png](out/shadow-3.png) | The wolf |
+| [out/shadow.mp4](out/shadow.mp4) | The six seconds, 24 pictures a second |
 
 ## What is where
 
@@ -57,11 +58,13 @@ The light is traced by [Bloodshot](https://github.com/anomalyco/bloodshot) (MIT)
 export BLOODSHOT=its/folder FILM_TOOLS=the/conda/folder WORK=some/empty/folder
 shadow/render.sh bake
 shadow/render.sh build
-shadow/render.sh guides 1280x720 24
-shadow/render.sh pictures 1280x720 12 0 143      # goes on where it was stopped
+shadow/render.sh guides 1280x720 40
+shadow/render.sh pictures 1280x720 16 0 143      # about 40 seconds each on four cores; goes on where it was stopped
 node sound/play.js sound/shadow.json shadow.wav
-ffmpeg -framerate 24 -i $WORK/1280x720/%04d.png -i shadow.wav -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p \
+ffmpeg -framerate 24 -i $WORK/1280x720/%04d.png -i shadow.wav -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p \
   -c:a aac -b:a 160k -movflags +faststart -shortest out/shadow.mp4
 ```
+
+The still pictures: the same with `1920x1080`, 24 passes and 24 samples, pictures 13, 78 and 116, two and a half minutes each.
 
 Everything is drawn and sounded by code in this repository.

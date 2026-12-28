@@ -166,13 +166,19 @@ def the_bodies():
     parts.append(('shoulder', joined([dict(p=p, t=q, n=normals(p, q)) for p, q in near]), None, *dark)); return parts, which
 
 
+def sinks(t):
+    """At the start, and between the second and the third swing, the lamp hangs on our side and would light the smoke before
+    the camera. There its flame sinks, so that it is dark while he changes."""
+    return 1 - 0.95 * max(smooth(0.30, 0.04, t), smooth(2.20, 2.42, t) * smooth(2.96, 2.70, t))
+
+
 def rows(which):
     """For every picture: the flame (3), how bright (1), the lantern turned (9), the body turned and moved (12), which body."""
     out = []
     for f, w in enumerate(which):
         t = f / FPS; angle, at, bright = shot.lantern(t); aim = room.unit(np.array([-0.10 - at[0], -at[1], 0.95])); tilt = room.unit(np.array([0.55, 0.0, 0.84]))
         up = room.unit(np.array([0, 0, 1.0]) - aim[2] * aim); case = G @ room.turn(tilt, angle) @ np.stack([np.cross(aim, up), aim, up], 1) @ G.T
-        A, c = shot.stand(t); A = G @ A @ G.T; out.append([*(G @ at), bright, *case.T.ravel(), *A.T.ravel(), *(G @ c), w])
+        A, c = shot.stand(t); A = G @ A @ G.T; out.append([*(G @ at), bright * sinks(t), *case.T.ravel(), *A.T.ravel(), *(G @ c), w])
     return np.array(out, '<f4')
 
 
