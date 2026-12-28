@@ -46,7 +46,22 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 
 # Hand-in from thread c
 
+## Thread a
+
+### js/fight.js
+- Line 21, `PULLS`: add `horse: 8`. Until then a horse counts as something he swallows whole: she feeds him everything at the first pull, and only `crowd.js` and `animals.js` see to it that her body stays. With it she has eight pulls, and a stable horse counts as prey when he is starving (`WW.heart` in `night.js` takes nobody with fewer than three).
+
+### js/story.js and js/sim.js
+- **A horse that died in the night has to lie there the next day.** `WW.mod.crowd.kit.nags(s)` gives the list in plain numbers, and `crowd.js` puts horse, cart and carter into the day that has it as `s.nags`. Tried from the test, by setting `s.nags`. Four small places:
+  - `story.js`, `follow`: beside `voice:` add `nags: !day && WW.mod.crowd ? WW.mod.crowd.kit.nags(s) : []`. Only what died at night: by the evening of a day she has been taken away.
+  - `story.js`, `blank`: `nags: []`. `VERSION` can stay: `read` fills in what is missing.
+  - `story.js`, `opt`: `nags: q.nags`.
+  - `sim.js`, `newGame`: beside `voice:` add `nags: o.nags || []`.
+
 ## Thread b
+
+### js/city.js, the carter's stable
+- Name the stalls as `geo.world.spots.stable = { x, y, horses: [[x, y, heading], ...] }`, one entry for each horse, at the middle of the stall. The horses then stand there by themselves (`stable` in `animals.js`). A horse is 68 long and 22 wide, and stays where she is put. If a stall is not on the ground, say so: they are put on the highest floor at that point.
 
 ### js/draw.js
 - **The stalls of the market are full of goods at midnight**, and the shutters of the houses stand open after the bell. Handed on from thread a: it is about the look of the town, not its people.
@@ -56,7 +71,16 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 
 ## The PC
 
+### js/moves.js
+- Line 360, `apart`: add `|| o.kind === 'horse'`. She is too heavy to drag. Until then he takes hold of her and `crowd.js` makes him let go in the same step.
+- A horse is taken like a deer for now: one bite and she is dead after a second. How he brings her down is yours. While `o.held` is set the cart stands and she rears and screams (`nags` in `crowd.js`).
+
+### js/audio.js
+- `neigh` with `hurt: 1` is a scream of pain, heard for 45 m. It has the sound of a frightened horse for now, at the same loudness.
+
 ### js/figures.js
+- `c.rear` (0 to 1) says how far the horse in the shafts rears, also when she is struck. `cart` does not draw it.
+- A dead horse is drawn as any dead animal, and it looks a little like a barrel: her legs and neck want to lie on the ground.
 - The act `read`: both hands before him at about 42, an open book lies in them (`goods` in `crowd.js` draws it), head bent. The act `stand`, before the church: still, head down. Until then he stands there with his arms hanging.
 - `LOOKS` has no `clerk`: a long dark coat (`hem: 6`), a hood, no beard would do. Until then he is dressed like anybody without a trade.
 

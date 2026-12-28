@@ -286,6 +286,13 @@ If he sits down at the table before he has done anything, everything comes to hi
 The goat is an animal with `led: 1`, made by `WW.wild.goat`; `animals.js` leaves her alone. She is drawn as a small deer until there is a goat (`breed`).
 **With `story.js`** every step that begins is kept, with `seen`, and the evening goes on from there, also in the same light. In the step in which it is over the part calls `WW.story.film('opening')`. It has a hint only for `home` and `goat`; at home the two say themselves what is missing.
 
+## Horses (`crowd.js`, `animals.js`)
+- **In the shafts.** For each cart there is one entry in `s.animals`: `kind: 'horse'`, `id: -5000 - c.key`, `led: 1` (nobody else moves her), and while she lives `sunk` (the cart draws her) and `cold` (`hunt.js` hears her heart at the cart). `nags(s)` puts her where the cart has her, in every step. No dice are thrown for her.
+- **Struck or held** she screams: event `neigh {key, hurt: 1}` and a noise `neigh` that reaches 1800. People look round and do not run, one of them calls out (`NAG.hit`), the watch pricks up its ears. She rears (`c.rears` is until when), then bolts for `T.sore` seconds, and the driver is off the board as with any fright.
+- **Dead** (`c.dead`, when) she lies at `c.lies` `[x, y, a]`, and `c.loose` is far off the map, so that nobody draws a horse there. The cart never moves again and its key is not used anew. Other carts choose other ways. One that is stuck behind her turns back after `T.block` seconds, when nobody sees it.
+- **The day after.** `kit.nags(s)` is the list of the night, and a day with `s.nags` begins with the horse, the cart (`c.old`) and the man whose she was beside her (`weeps`). He says `NAG.own`, and whoever goes by says `NAG.by`.
+- **In a stable.** `geo.world.spots.stable.horses` is a list of `[x, y, heading]`. They have the ids `-7000 - i`, stay in their stalls, and when one screams the others do so within a second.
+
 ## The people he follows (`marks.js`)
 `WW.MARKS[key]` is one of them, plain data; the head of the file says what each field is. `WW.marks` sets him on his way (`put`), finds him (`where`), and says how his way ended (`end`). Who follows whom and what comes of it is `lead.js`.
 He is somebody of `STORY` in `names.js` with `o.mark`, and `crowd.js` calls `WW.marks.person` for him in the place of `human`. The rest of the crowd leaves him alone (`apart1`). Clawed, thrown, dragged or bleeding he is like anybody else again. `s.town.mark` is `{key, id, end}`. He throws no dice.

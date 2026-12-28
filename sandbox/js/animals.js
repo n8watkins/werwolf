@@ -19,6 +19,7 @@
     owl: { r: 9, tall: 22, hp: 1, fly: 185, see: 230, tones: ['#a58a63', '#8a7354', '#b9a584', '#75614a'] },
     duck: { r: 8, tall: 14, hp: 1, fly: 240, walk: 34, see: 290, eat: 14, tones: ['#6d5c46', '#7f7768', '#5b5148'] },
     cow: { r: 20, tall: 56, hp: 60, run: 150, walk: 30, see: 150, tones: ['#7a5238', '#8f6a4a', '#4a3a30', '#a08a72'] },
+    horse: { r: 20, tall: 62, hp: 90, run: 330, walk: 72, see: 0, eat: 60, tones: ['#5a4030', '#6e4c34', '#3a2c26', '#8a6f55'] }, // in the shafts (crowd.js) or in a stable: she does not live wild
     goat: { r: 10, tall: 34, hp: 30, run: 240, walk: 50, see: 0, eat: 40, tones: ['#b9ad98'] },
     rat: { r: 4, tall: 6, hp: 1, run: 215, walk: 85, see: 190, eat: 6, tones: ['#57493e', '#463c35', '#6a5a4c'] },
     cat: { r: 6, tall: 16, hp: 1, run: 330, walk: 48, see: 260, eat: 12, tones: ['#3a3532', '#8f7a5c', '#9a968c', '#a5602f', '#1f1d1d'] },
@@ -109,7 +110,7 @@
   function step(s, inp) {
     learn(); const p = s.player, H = s.hunt, night = s.mode === 'night'; s.wild.rare -= p.x < 5600 ? DT : 0; if (s.frame % (WW.running(p) ? 6 : 12) === 0 && (treeGrid.size || roofs.length)) people(s, 8); /* twice as often while you run, or you leave them all behind */ if (WW.woodFolkStep) WW.woodFolkStep(s); if (s.evening) s.said = s.said.filter((q) => !s.people.some((o) => o.wild && o.id === q.id)); /* nobody hears them out there on the last quiet evening */
     if (H.t > 0 && (H.t -= DT) <= 0) { H.n = 0; H.t = 0; } if (!p.ground) { if (s.ring && s.ring.air) H.up = 1; } else { if (H.up) { H.miss = H.leap ? 0 : min(4, (H.miss || 0) + 1); H.up = 0; } H.leap = 0; }
-    for (const f of s.flocks) if ((s.frame + f.id) % 3 === 0) group(s, f, DT * 3);
+    for (const f of s.flocks) if ((s.frame + f.id) % 3 === 0) group(s, f, DT * 3); stable(s);
     for (const o of s.animals) { if (o.own || o.led) continue; // boss.js moves the hounds, and evening.js the goat
       const ad = max(abs(o.x - p.x), abs(o.y - p.y)), n = ad < 900 ? 1 : ad < 1700 ? 2 : 10; if ((s.frame + o.id) % n) continue; const dt = n * DT; o.t += dt; if (o.mode === 'gone') { if (o.hole > 0 && (o.hole -= dt) <= 0) come(s, o); else paid(s, o); continue; }
       if (o.mode === 'dead') { o.speed = 0; o.up = 0; if (o.fell && !p.ground && p.form === 'wolf' && o.t < 0.3) { snatch(s, o); continue; } const f = geo.floorAt(o.x, o.y, o.z); if (o.z > f) { o.vz -= 900 * dt; o.z = max(f, o.z + o.vz * dt); } if (o.eaten > 0) paid(s, o); if (o.t > 60 && !WW.fight.pulls(o)) { o.mode = 'gone'; o.t = 0; o.paid = true; } /* what he swallows whole is lost in the grass, the others lie where they fell, as people do */ continue; }
@@ -272,6 +273,24 @@
   /* The goat of his own yard, with dice of her own. evening.js leads her. */
   function goat(s, x, y, a) { const dice = s.rng; s.rng = (s.seed * 7919 + 77) >>> 0; const o = make(s, 'goat', x, y, geo.world.ground(x, y), 0); s.rng = dice; Object.assign(o, { led: 1, heading: a, look: 2, k: 1, r: KIND.goat.r, tall: KIND.goat.tall, mode: 'graze' }); return o; }
 
-  WW.mod.animals = { init, step }; WW.ANIMAL = KIND; WW.wild = { goat, land, ahead, aim, some, spot, yards: () => (learn(), yards) };
+  // ---- Horses ------------------------------------------------------------------------
+  /* led: the step above leaves her alone. Her number is not one of the game's own, and no dice are thrown for her: whoever comes after her is the same with her and without her. */
+  const HORSE = { ear: 1800 /* how far she is heard, 45 m */, again: 1.3, near: 270 };
+  function horse(s, id, look, x, y, a) { const z = geo.floorAt(x, y, 900), K = KIND.horse, o = { id, group: 'animal', kind: 'horse', look, x, y, z, px: x, py: y, pz: z, r: K.r, tall: K.tall, hp: K.hp, max: K.hp, heading: a, mode: 'graze', t: 0, speed: 0, vz: 0, k: 1, tone: TONES.horse[look % 4], alert: 0, home: [x, y, z], led: 1, sore: K.hp, call: 0 }; s.animals.push(o); return o; }
+  /* She screams. The street looks round and the watch pricks up its ears, but nobody runs from a horse. */
+  function neigh(s, o, x, y, key) { if (o.call > s.time) return false; o.call = s.time + HORSE.again; WW.sim.noise(s, x, y, HORSE.ear, 'neigh', o.id); emit(s, 'neigh', { x, y, z: 70, key, id: o.id, hurt: 1 }); return true; }
+  /* Those who stand in a stable (geo.world.spots.stable.horses: [x, y, heading] each). They stay in their stalls, and when one of them screams the others do so too. */
+  function stable(s) {
+    const S = geo.world.spots.stable; if (!S || !S.horses || s.evening) return; const p = s.player, beast = p.form === 'wolf' && !p.hidden;
+    S.horses.forEach((q, i) => {
+      const id = -7000 - i; let o = s.animals.find((v) => v.id === id); if (!o) o = horse(s, id, i, q[0], q[1], q[2]); o.t += DT; if (o.hp <= 0) { if (o.mode === 'gone') o.mode = 'dead'; if (!o.over) { o.over = 1; o.call = 0; cry(s, o, S); } return; }
+      if (!o.held) { o.x = o.px = q[0]; o.y = o.py = q[1]; o.heading = q[2]; o.kx = o.ky = o.stagger = 0; }
+      const hit = o.hp < o.sore, d = hypot(p.x - o.x, p.y - o.y), smells = beast && d < HORSE.near && abs(p.z - o.z) < 90 && (d < 110 || p.speed > 130 && !(p.crouch > 0.5)); o.sore = o.hp; o.alert = hit || smells || o.held ? 1 : max(0, o.alert - 0.15 * DT); if (!o.held) o.mode = o.alert > 0.4 ? 'startle' : 'graze';
+      if (hit || o.held) cry(s, o, S); else if (smells && neigh(s, o, o.x, o.y, id)) o.call = s.time + 5; if (o.echo && o.echo <= s.time) { o.echo = 0; o.alert = 1; neigh(s, o, o.x, o.y, id); }
+    });
+  }
+  function cry(s, o, S) { if (neigh(s, o, o.x, o.y, o.id)) S.horses.forEach((q, i) => { const v = s.animals.find((w) => w.id === -7000 - i); if (v && v !== o && v.hp > 0 && !v.echo) v.echo = s.time + 0.3 + 0.35 * (((i + 1) * 0.618) % 1); }); }
+
+  WW.mod.animals = { init, step }; WW.ANIMAL = KIND; WW.wild = { goat, horse, neigh, land, ahead, aim, some, spot, yards: () => (learn(), yards) };
   void settle;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
