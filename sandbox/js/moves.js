@@ -146,7 +146,7 @@
     }
     if (wantBite) { face(); start(s, 'bite', { id }); return; }
     if (p.lungeT > 0) { p.lungeT = 0; lunge(s, target(s, MOVES.lunge.look, aim, 1.1) || eyed(s, p, MOVES.lunge.look), aim); return; }
-    if ((p.speed > 300 || p.sprint > 0.6) && p.idle > N.fresh && (!t || d > 70)) { face(); pounce(s, 'pounce', t); return; }
+    if ((WW.running(p) || p.sprint > 0.6) && p.idle > N.fresh && (!t || d > 70)) { face(); pounce(s, 'pounce', t); return; }
     const b = behind(s, m, aim); if (b) { start(s, 'back', { id: b.id, to: atan2(b.y - p.y, b.x - p.x) }); emit(s, 'back', { id: b.id, x: p.x, y: p.y, z: p.z + 40 }); return; }
     const n = min(2, p.combo); start(s, 'claw', { n, id, aim, held: !!inp.claw, third: n === 2 });
   }

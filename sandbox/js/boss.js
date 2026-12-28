@@ -208,7 +208,7 @@
     },
   };
   /* The bear's chain runs from the post in the middle to its collar. Run across it on the ground while it is tight and you go down. */
-  function chain(s, o, p) { const [hx, hy] = o.home, L = hypot(o.x - hx, o.y - hy); o.taut = L > 150; if (!o.taut || o.phase > 1 || p.stun > 0 || !p.ground || p.speed < 260 || p.z - o.z > 12 || o.tripT > s.time) return; const ux = (o.x - hx) / L, uy = (o.y - hy) / L, u = (p.x - hx) * ux + (p.y - hy) * uy, v = abs((p.y - hy) * ux - (p.x - hx) * uy); if (u > 30 && u < L - 60 && v < 10) { o.tripT = s.time + 3; if (WW.hurtPlayer(s, 3, null, { stun: 0.6 })) { p.safe = max(p.safe, GRACE); p.speed = 0; emit(s, 'trip', { x: p.x, y: p.y, z: p.z }); } } }
+  function chain(s, o, p) { const [hx, hy] = o.home, L = hypot(o.x - hx, o.y - hy); o.taut = L > 150; if (!o.taut || o.phase > 1 || p.stun > 0 || !p.ground || !WW.running(p) || p.z - o.z > 12 || o.tripT > s.time) return; const ux = (o.x - hx) / L, uy = (o.y - hy) / L, u = (p.x - hx) * ux + (p.y - hy) * uy, v = abs((p.y - hy) * ux - (p.x - hx) * uy); if (u > 30 && u < L - 60 && v < 10) { o.tripT = s.time + 3; if (WW.hurtPlayer(s, 3, null, { stun: 0.6 })) { p.safe = max(p.safe, GRACE); p.speed = 0; emit(s, 'trip', { x: p.x, y: p.y, z: p.z }); } } }
 
   // ---- What the huntsman throws, leaves and whistles for ------------------------------
   /* Both fly along the line he showed and no wider. */
