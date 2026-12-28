@@ -63,6 +63,9 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 ### js/city.js, the carter's stable
 - Name the stalls as `geo.world.spots.stable = { x, y, horses: [[x, y, heading], ...] }`, one entry for each horse, at the middle of the stall. The horses then stand there by themselves (`stable` in `animals.js`). A horse is 68 long and 22 wide, and stays where she is put. If a stall is not on the ground, say so: they are put on the highest floor at that point.
 
+### js/city.js, the stool under the table
+- `EVENING`, where the stool is added: `add({ kind: 'stool', ... }).piece = 'stool';`, so that it can be taken out of the picture (see "The PC", `gfx.js`).
+
 ### js/draw.js
 - **The stalls of the market are full of goods at midnight**, and the shutters of the houses stand open after the bell. Handed on from thread a: it is about the look of the town, not its people.
 
@@ -74,6 +77,9 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 ### js/moves.js
 - Line 360, `apart`: add `|| o.kind === 'horse'`. She is too heavy to drag. Until then he takes hold of her and `crowd.js` makes him let go in the same step.
 - A horse is taken like a deer for now: one bite and she is dead after a second. How he brings her down is yours. While `o.held` is set the cart stands and she rears and screams (`nags` in `crowd.js`).
+
+### js/gfx.js and js/view.js
+- **Two stools at supper.** When Agnes sits down `evening.js` draws the one she has pulled out, but the one of the town still stands under the table. Nothing reads `piece` yet. In `upload` keep `piece: q.piece` in the chunk, and pass over a chunk whose `piece` is in `G.gone` wherever chunks are drawn, for the shadows too. In `draw` of `view.js`, before the first of it: `G.gone = s.evening && s.evening.stool > 0 ? ['stool'] : [];`. Not tried, both files are not mine.
 
 ### js/audio.js
 - `neigh` with `hurt: 1` is a scream of pain, heard for 45 m. It has the sound of a frightened horse for now, at the same loudness.

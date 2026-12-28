@@ -2,7 +2,7 @@
  * This is the part `evening` of story.js. start(s, {from, without, seen}) puts everybody where they are, play(s, inp) moves it on, person(s, o, dt) moves one of its people, and crowd.js calls the last two in every step in the place of the talks of an ordinary day:
  * the town goes on living meanwhile, only the village belongs to these few. Everything it remembers is in s.evening, plain data:
  * `t` seconds since the late light began, `step` the one that began last, `seen` those that are over, `without` those that are left out, `still` for how long he has touched no key, `idle` for how long nothing new has happened, `nudge` from when on somebody may remind him, `calm` until when nobody begins to speak, because a talk is just over, `came` how far Wat is who looks for him, `later` what somebody will say in a moment,
- * `goat` out, with him, comes by herself, home; `sum` 0 to come, 1 begun, 2 over, and `k` the line it goes on with; `stick` table, hand, hers, nail; `horse` and `hk` like sum and k; `seat` where he sits; `meal` how far the supper is; `bowls` how full the three are;
+ * `goat` out, with him, comes by herself, home; `sum` 0 to come, 1 begun, 2 over, and `k` the line it goes on with; `stick` table, hand, hers, nail; `horse` and `hk` like sum and k; `seat` where he sits; `meal` how far the supper is; `bowls` how full the three are, `stool` how far Agnes has pulled hers out from under the table;
  * `use` whether E was down a step ago, `side` how far the two are who sit on the step, `hush` until when nobody greets him, `turn` until when Agnes looks at him before the sum, `led` whether he has brought the goat himself, `put` whether the stick has been laid down for him, `hang` how long it still waits for him, `said` which lines are used up, `ready` for how long supper could begin;
  * `soon` when the bell is due, `rang` when it rang, `lit` for how long the light has been there, `over` 1 when it has ended, and that is what done(s) tells; and for whoever draws and sounds it, all from 0 to 1: `dusk`, `glare` the hard light through the door, `hooves`. */
 (function (root) {
@@ -87,20 +87,18 @@
   /* Worked out once for a world, from what stands in his home and along the way there: [x, y, which way one looks]. null: there is no such home. */
   let forW = null, places = null;
   function where() {
-    const w = geo.world; if (forW === w) return places; forW = w; places = null; const P = crowd.plan(), H = P.his, R = (w.rooms || []).find((q) => q.kind === 'home'); if (!H || !R || !P.folk || !P.round) return null;
-    const { at, thing } = kit.within(w, R), B = thing('table'), S = thing('bench'), F = thing('hearth'), k = sign(F[0]), v = sign(B[1]), to = (u, y, a) => [...at(u, y), wrap(R.a + a)], [sx, sy, sa] = H.step, mid = (F[1] + v * F[3] + S[1]) / 2; // mid: on the wall between the hearth and the bench
+    const w = geo.world; if (forW === w) return places; forW = w; places = null; const P = crowd.plan(), H = P.his, Q = w.spots.home, R = (w.rooms || []).find((q) => q.kind === 'home'); if (!H || !R || !P.folk || !P.round || !Q || !Q.pen) return null;
+    const { at, thing } = kit.within(w, R), B = thing('table'), S = thing('bench'), O = thing('stool'), k = sign(thing('hearth')[0]), v = sign(B[1]), to = (u, y, a) => [...at(u, y), wrap(R.a + a)], [sx, sy, sa] = H.step, put = (q) => [q.x, q.y, q.a], [wat, tom, agnes] = Q.seats.map(put), over = ([x, y, a]) => [x - cos(a) * 25, y - sin(a) * 25, a], across = R.a + (k > 0 ? 0 : PI); // over the bench from behind
     const [gx, gy] = P.round.away, l = [[gx, gy], ...(geo.route(gx, gy, H.front[0], H.front[1], 5000) || [H.front])], len = [0]; for (let i = 1; i < l.length; i++) len.push(len[i - 1] + hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1])); const L = len[len.length - 1];
     /* The point on his way that lies so far before his door. */
     const before = (m) => { m = clamp(L - m, 0, L); let i = 1; while (i < l.length - 1 && len[i] < m) i++; const t = (m - len[i - 1]) / (len[i] - len[i - 1] || 1), p = l[i - 1], q = l[i]; return [lerp(p[0], q[0], t), lerp(p[1], q[1], t), atan2(q[1] - p[1], q[0] - p[0])]; };
-    const room = (x, y, r) => geo.free(x, y) && geo.clear(x, y, r, w.ground(x, y), 40), shown = (x, y) => { let n = 0, d = 1e9; for (let m = 0; m < T.way; m += 40) { const q = before(m); if (geo.sees(q[0], q[1], 60, x, y, 20)) { n++; d = min(d, hypot(q[0] - x, q[1] - y)); } } return n > 4 ? d : 1e9; };
-    let pen = null, fence = null, fd = 420; for (const y of [100, 60, 20]) for (const u of [1, -1]) if (!pen) { const q = to(u * k * (R.hw + 65), y * v, 0); if (room(q[0], q[1], 24) && geo.sees(sx, sy, 40, q[0], q[1], 20)) pen = q; } // beside the house, where Wat can see her from the step
-    for (const d of w.dress || []) if (d.k === 'mire' && hypot(d.x - H.x, d.y - H.y) > 600) for (const [u, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = d.a + atan2(y, u), m = (u ? d.hw : d.hd) + 24, x = d.x + cos(a) * m, z = d.y + sin(a) * m, e = room(x, z, 14) ? shown(x, z) : 1e9; if (e < fd) { fd = e; fence = [x, z, wrap(a + PI)]; } }
-    let near = 0; if (fence) for (let m = 0, b = 1e9; m < T.way; m += 20) { const q = before(m), e = hypot(q[0] - fence[0], q[1] - fence[1]); if (e < b) { b = e; near = m; } } // how far before his door he passes the fence
+    const fence = put(Q.fence);
+    let near = 0; for (let m = 0, b = 1e9; m < T.way; m += 20) { const q = before(m), e = hypot(q[0] - fence[0], q[1] - fence[1]); if (e < b) { b = e; near = m; } } // how far before his door he passes the fence
     return (places = {
-      home: R, front: H.front, before, away: L, draw: H.draw, pen, fence: pen && fence, near, table: H.table, hearth: H.hearth, step: H.step, beside: [sx + sin(sa) * 27, sy - cos(sa) * 27, sa], // Agnes at the end of the table, Wat before the door, Tom beside him
-      nail: to(k * (R.hw - 27), mid, k > 0 ? 0 : PI), peg: at(k * (R.hw - 1.5), mid), stick: at(B[0] - k * (B[2] - 7), B[1] + v * 7), pot: at(B[0] - k * 2, B[1] + v * 6), top: 30,
-      seats: { wat: to(S[0] + k * 12, S[1], (v * PI) / 2), tom: to(S[0] - k * 12, S[1], (v * PI) / 2) }, over: { wat: to(S[0] + k * 12, S[1] - v * 25, (v * PI) / 2), tom: to(S[0] - k * 12, S[1] - v * 25, (v * PI) / 2) }, round: to(S[0] - k * (S[2] + 15), S[1] - v * 32, 0), // over the bench from behind, each to his own place, and round its end
-      bowls: [at(S[0] + k * 12, B[1] - v * 8), at(S[0] - k * 12, B[1] - v * 8), at(B[0] - k * (B[2] - 6), B[1] - v * 2)],
+      home: R, front: H.front, before, away: L, draw: H.draw, pen: put(Q.pen), fence, by: put(Q.fence.beside), near, table: H.table, hearth: H.hearth, step: H.step, beside: [sx + sin(sa) * 27, sy - cos(sa) * 27, sa], // Agnes at the end of the table, Wat before the door, Tom beside him
+      nail: put(Q.nail.under), peg: [Q.nail.x, Q.nail.y, across, Q.nail.z], stick: at(B[0] - k * (B[2] - 7), B[1] + v * 7), pot: at(B[0] - k * 2, B[1] + v * 6), top: 30,
+      seats: { wat, tom, agnes }, over: { wat: over(wat), tom: over(tom) }, stool: [at(O[0], O[1]), agnes], round: to(S[0] - k * (S[2] + 15), S[1] - v * 32, 0), // over the bench from behind, each to his own place, and round its end
+      bowls: [wat, tom].map(([x, y, a]) => [x + cos(a) * 16, y + sin(a) * 16]).concat([ at(B[0] - k * (B[2] - 6), B[1] - v * 2)]),
     });
   }
 
@@ -111,9 +109,11 @@
     const who = (d, ok) => { const id = F.of(d.i).find((v) => !used.has(v) && !F.at(v).trade && !kit.lostTo(s, v) && (!ok || ok(F.at(v)))); if (id) used.add(id); return id && F.at(id); };
     const put = (f, beat, more) => { const o = kit.figure(s, f, 'villager'); kit.wear(s, o, f); kit.set(o, beat[0][0], beat[0][1]); Object.assign(o, { eve: 'villager', plan: 'eve', heading: beat[0][2], beat, i: 0, there: 1, act: beat[0][3], carry: beat[0][5] || null }, more); s.people.push(o); return o; };
     const by = (d, f, r) => { const c = cos(d.out), n = sin(d.out); for (const [a, b] of [[f, r], [f, -r], [f + 10, r + 14], [f + 10, -r - 14], [f + 22, r], [f + 22, -r]]) { const x = d.dx + c * a - n * b, y = d.dy + n * a + c * b; if (stands(x, y)) return [x, y]; } return [d.x, d.y]; };
-    if (H.fence && s.evening.goat === 'out') {
-      const [x, y] = H.fence, woman = (f) => f.sex === 'f', q = doors.slice().sort((a, b) => hypot(a.d.x - x, a.d.y - y) - hypot(b.d.x - x, b.d.y - y)).find((v) => F.of(v.d.i).some((id) => woman(F.at(id)) && !F.at(id).trade)), p = q && H.before(q.m + 120), a = q && atan2(p[1] - y, p[0] - x), m = q && [0.5, -0.5, 0.9, -0.9, 0].map((e) => [x + cos(a + e) * 50, y + sin(a + e) * 50]).find((v) => stands(...v)), f = m && who(q.d, woman);
+    if (s.evening.goat === 'out') {
+      const [x, y] = H.fence, woman = (f) => f.sex === 'f', q = doors.slice().sort((a, b) => hypot(a.d.x - x, a.d.y - y) - hypot(b.d.x - x, b.d.y - y)).find((v) => F.of(v.d.i).some((id) => woman(F.at(id)) && !F.at(id).trade)), m = H.by, f = q && who(q.d, woman);
       if (f) put(f, [[...m, atan2(y - m[1], x - m[0]), 'wait']], { fence: 1 });
+      // and one at the corner between the fence and the pen, whom he passes when he takes her round the house
+      const e = atan2(H.pen[1] - y, H.pen[0] - x), c = [0.3, 0.4, 0.2, 0.5].flatMap((k) => [60, -60, 80, -80].map((b) => [lerp(x, H.pen[0], k) - sin(e) * b, lerp(y, H.pen[1], k) + cos(e) * b])).find((z) => stands(...z) && hypot(z[0] - H.front[0], z[1] - H.front[1]) > 70 && !geo.room(...z)), n = c && doors.map((k) => who(k.d, (h) => h.sex === 'm')).find(Boolean); if (n) put(n, [[...c, atan2(y - c[1], x - c[0]), 'carve']]);
     }
     doors.forEach(({ d }, i) => {
       const f = who(d), out = d.out; if (!f) return; const g = i % 5 === 0 || i === 7 ? who(d) : i === 3 ? who(d, (v) => v.sex === 'f') : null;
@@ -124,10 +124,10 @@
   }
   /* from: the step to begin at. seen: what he has done before, {goat: 1}; empty or without it everything before `from`. without: the steps that are left out. */
   function start(s, { from, seen, without = [] } = {}) {
-    const H = where(), p = s.player; if (!H) return; const cut = max(0, STEPS.indexOf(from)), done1 = STEPS.filter((k, i) => (seen && Object.keys(seen).length ? seen[k] : i < cut)), over = (k) => without.includes(k) || done1.includes(k), out = !over('goat') && !!H.fence, late = cut > STEPS.indexOf('bowls'), dusk = max(done1.length / 8, DUSK[cut]), first = over('home') ? 110 : from === 'goat' && out ? H.near + 160 : T.way;
-    const E = (s.evening = { t: dusk * T.dark, step: STEPS[cut], seen: done1, without: over('bell') ? without.concat('bell') : without.slice(), still: 0, idle: 0, nudge: 0, calm: 0, use: 1, hush: 0, said: {}, later: [], goat: out ? 'out' : 'home', led: 0, sum: over('sum') ? 2 : 0, k: 0, turn: 0, stick: over('sum') ? 'nail' : 'table', hang: T.hang, horse: over('horse') ? 2 : 0, hk: 0, seat: null, side: null, meal: null, bowls: [0, 0, 0], ready: 0, came: 0, rang: 0, soon: 0, lit: 0, dusk, glare: 0, hooves: 0, over: 0 });
+    const H = where(), p = s.player; if (!H) return; const cut = max(0, STEPS.indexOf(from)), done1 = STEPS.filter((k, i) => (seen && Object.keys(seen).length ? seen[k] : i < cut)), over = (k) => without.includes(k) || done1.includes(k), out = !over('goat'), late = cut > STEPS.indexOf('bowls'), dusk = max(done1.length / 8, DUSK[cut]), first = over('home') ? 110 : from === 'goat' && out ? max(H.near + 160, T.fence) : T.way;
+    const E = (s.evening = { t: dusk * T.dark, step: STEPS[cut], seen: done1, without: over('bell') ? without.concat('bell') : without.slice(), still: 0, idle: 0, nudge: 0, calm: 0, use: 1, hush: 0, said: {}, later: [], goat: out ? 'out' : 'home', led: 0, sum: over('sum') ? 2 : 0, k: 0, turn: 0, stick: over('sum') ? 'nail' : 'table', hang: T.hang, horse: over('horse') ? 2 : 0, hk: 0, seat: null, side: null, meal: null, bowls: [0, 0, 0], stool: 0, ready: 0, came: 0, rang: 0, soon: 0, lit: 0, dusk, glare: 0, hooves: 0, over: 0 });
     const [x, y, a] = late ? H.seats.tom : H.before(min(first, H.away)); Object.assign(p, { x, y, z: geo.world.ground(x, y), px: x, py: y, heading: a, speed: 0 }); p.pz = p.z; crowd.init(s); if (s.town.round) { s.town.round.over = 2; for (const h of s.town.round.homes) if (h) h.done = 1; } // Osbert has been at every door
-    s.animals = []; WW.mod.animals.init(s); if (out) WW.wild.goat(s, ...H.fence); else if (H.pen) WW.wild.goat(s, ...H.pen); neighbours(s, H);
+    s.animals = []; WW.mod.animals.init(s); if (out) WW.wild.goat(s, ...H.fence); else WW.wild.goat(s, ...H.pen); neighbours(s, H);
     const his = (job, q, more) => { const o = kit.figure(s, WW.names.STORY[job], job); kit.set(o, q[0], q[1]); Object.assign(o, { eve: job, plan: 'eve', heading: q[2], there: 1, next: 3 }, more); s.people.push(o); }; his('agnes', late || E.sum < 2 ? H.table : H.hearth, { act: 'work', carry: E.sum < 2 ? 'stick' : null }); his('wat', late ? H.seats.wat : H.step, { r: 7, tall: 46, act: late ? 'sit' : 'squat', carry: late ? null : 'horse', next: 9, away: 1, sits: late ? 1 : 0 });
     if (late) { E.meal = { at: 'again', t: 0, n: 2, next: 0, alone: 0, got: 1, laid: 1, wat: 1 }; E.bowls = [0.9, 0.9, 0.3]; E.seat = { at: 'bench', k: 1, x: H.over.tom[0], y: H.over.tom[1], up: 0, free: 1, held: 0 }; } // they sit at the table
   }
@@ -156,7 +156,7 @@
   function laters(s) { const E = s.evening; E.later = E.later.filter(([id, key, t]) => { const o = find(s, id); if (s.time < max(t, E.calm) || s.talk || (o && s.time < (o.spoke || 0) + 0.5)) return true; if (o && far(s, o) < 420) bubble(s, o, key); return false; }); }
   /* The woman at the fence calls him before anybody else does. Whoever he passes says one short thing: the first two only greet him, then one hears where the steward has been, and with the goat behind him it is about her. Of two who stand together one speaks. */
   function greets(s) {
-    const E = s.evening, p = s.player, g = goatOf(s), G = E.goat === 'with' && g && far(s, g) < T.trail, turned = (o) => abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)), sees = (o) => geo.sees(p.x, p.y, 60, o.x, o.y, 50); if (s.talk || s.frame % 6) return;
+    const E = s.evening, p = s.player, g = goatOf(s), G = (E.goat === 'with' || E.goat === 'comes' && E.led) && g && far(s, g) < T.trail, turned = (o) => abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)), sees = (o) => geo.sees(p.x, p.y, 60, o.x, o.y, 50); if (s.talk || s.frame % 6) return;
     const f = E.goat === 'out' && !E.said['neighbour.near'] && s.people.find((o) => o.fence); if (f && far(s, f) < T.fence && turned(f) < 1.3 && sees(f)) { f.met = 1; E.hush = s.time + T.gap; bubble(s, f, 'neighbour.near'); return; }
     if (s.time < E.hush || s.said.length > 2) return; let b = null, bd = 1e9;
     for (const o of s.people) { if (o.eve !== 'villager' || o.spoke > s.time) continue; const d = far(s, o), n = E.said['neighbour.near'] || 0; if (d > bd || (o.fence ? E.goat !== 'out' || n !== 1 || d > 130 : d > T.greet || (G ? o.met > 1 : o.met)) || turned(o) > 1.9 || !sees(o)) continue; bd = d; b = o; }
@@ -193,7 +193,9 @@
       o.carry = null; if (!E.put) { if (at(H.table, 'wait') && !s.talk && s.time > E.calm) { if (bench(E)) hers(s, o); else { E.put = 1; o.t = 0; if (d < 300) bubble(s, o, 'agnes.put'); } } return; }
       if (M || bench(E)) E.hang = min(E.hang, 1.2); E.hang -= inside(s) && !M && !bench(E) ? dt / 2 : dt; if (E.hang <= 0) { if (at(H.table, 'work') && !(o.spoke > s.time)) hers(s, o); return; } if (M || o.t < 9) { at(H.table, 'wait'); return; }
     }
-    if (M && M.at !== 'lay') { o.carry = M.at === 'eat' ? 'mug' : null; at(H.table, M.at === 'eat' || E.lit > 1.6 ? 'wait' : 'buy'); return; }
+    if (M && M.at === 'eat' && (E.stool > 0 || at(H.table, 'wait'))) { E.stool = min(1, E.stool + dt / 0.7); if (E.stool < 1) { o.act = 'lift'; return; } const g = H.seats.agnes; o.act = slip(o, g[0], g[1], 40, dt) ? 'sit' : 'walk'; o.speed = 0; o.carry = 'mug'; face(o, g[2], dt, 5); return; } // she pulls the stool out from under the table, where it is out of her way while she counts
+    if (E.stool > 0) { E.stool = max(0, E.stool - dt / 0.7); if (!slip(o, H.table[0], H.table[1], 40, dt)) { o.act = 'walk'; o.carry = null; return; } o.there = 1; o.speed = 0; }
+    if (M && M.at !== 'lay') { o.carry = null; at(H.table, E.lit > 1.6 ? 'wait' : 'buy'); return; }
     if (M) { if (!M.got) { if (at(H.hearth, 'lift') && o.t > 1.4 && !s.talk && !(o.spoke > s.time - 0.5)) { M.got = 1; o.carry = 'pot'; if (d < 420) bubble(s, o, 'bowls.call'); } } else if (at(H.table, 'wait')) { M.laid = 1; o.carry = null; } return; }
     o.carry = null; if (at(H.hearth, 'work') && E.goat === 'out' && kit.faces(s, o) && !s.talk && !(o.spoke > s.time) && s.time > E.calm) bubble(s, o, 'agnes.goat');
   }
@@ -213,7 +215,7 @@
   const tune = (s, o) => emit(s, 'whistle', { x: o.x, y: o.y, z: o.z + 40, id: o.id }); // it stops before the last note
   /* The goat eats where she stands, follows him at a few paces, waits when he is too far ahead, and goes into her pen by herself. */
   function goat(s) {
-    const o = goatOf(s), E = s.evening, H = where(); if (!o) return; const d = far(s, o); o.t += DT; if (E.goat === 'with' && hypot(o.x - H.pen[0], o.y - H.pen[1]) < 300) { E.goat = 'comes'; E.led = 1; }
+    const o = goatOf(s), E = s.evening, H = where(); if (!o) return; const d = far(s, o); o.t += DT; if (E.goat === 'with' && (hypot(o.x - H.pen[0], o.y - H.pen[1]) < 230 || d < 150 && far(s, { x: H.front[0], y: H.front[1] }) < 75)) { /* he has her at his door, or round the corner already: from there she knows the way */ E.goat = 'comes'; E.led = 1; }
     if (E.goat === 'comes') { o.mode = 'walk'; const r = go(s, o, H.pen[0], H.pen[1], 90, DT, 14); if (r < 0) o.path = null; jam(s, o, DT); if (r > 0) { E.goat = 'home'; finish(E, 'goat'); const q = E.led ? null : [W, A].map((id) => find(s, id)).find((v) => v && far(s, v) < 420); soon(s, q, 'bowls.goat'); } return; }
     if (E.goat !== 'with' || d > 520) { o.speed = 0; o.mode = 'graze'; if (E.goat === 'out') face(o, H.fence[2], DT, 2); return; } if (d < 56 || (d < 80 && !(o.speed > 0))) { o.speed = 0; o.mode = 'idle'; o.goal = null; return; } o.mode = 'walk'; after(s, o, clamp(s.player.speed + (d - 60) * 0.8, 40, 175), 40, DT);
   }
@@ -309,9 +311,10 @@
     for (const [l, k, q] of [[0.6, 1.05, col], [h * (0.25 + e * 0.6), 1.05 + e * 0.35, fill]]) if (l === 0.6 || e > 0.02) for (const a of [0, PI / 4]) { const d = r * k, c = cos(a) * d, n = sin(a) * d; G.box(x, z + l, y, [c, 0, n], [0, 0.5, 0], [-n, 0, c], q, 0); }
   }
   function show(G, s, see, alpha) {
-    const E = s.evening, H = where(), hex = WW.hex; if (!H || !see(H.home, 1500)) return; const c = ink || (ink = { wood: hex('#6b5238'), stick: hex('#a88650'), old: hex('#7d6a4c'), stew: hex('#b08a4e'), iron: hex('#4a4642') }), ca = cos(H.home.a), sa = sin(H.home.a), F = geo.world.ground(H.table[0], H.table[1]), top = F + H.top, cap = (q, u0, h0, v0, u1, h1, v1, r0, r1, col) => G.cap(q[0] + ca * u0 - sa * v0, h0, q[1] + sa * u0 + ca * v0, q[0] + ca * u1 - sa * v1, h1, q[1] + sa * u1 + ca * v1, r0, r1, col, 0);
-    /* On the nail his father's stick and his grandfather's, and then the new one beside them. */
-    const k = sign(H.nail[0] - H.home.x) === sign(ca) ? 1 : -1; cap(H.peg, -3 * k, F + 64, 0, 2 * k, F + 64, 0, 0.7, 0.9, c.iron); for (const [i, v] of [-3.4, -1.6].entries()) cap(H.peg, -1.6 * k, F + 62, v, -1.2 * k, F + 38 + i * 3, v * 1.6, 1, 0.9, c.old); if (E.stick === 'nail') cap(H.peg, -1.8 * k, F + 62, 1.6, -1.4 * k, F + 39, 2.8, 1.1, 1, c.stick);
+    const E = s.evening, H = where(), hex = WW.hex; if (!H || !see(H.home, 1500)) return; const c = ink || (ink = { wood: hex('#6b5238'), stick: hex('#a88650'), stew: hex('#b08a4e'), iron: hex('#4a4642') }), ca = cos(H.home.a), sa = sin(H.home.a), F = geo.world.ground(H.table[0], H.table[1]), top = F + H.top, cap = (q, u0, h0, v0, u1, h1, v1, r0, r1, col) => G.cap(q[0] + ca * u0 - sa * v0, h0, q[1] + sa * u0 + ca * v0, q[0] + ca * u1 - sa * v1, h1, q[1] + sa * u1 + ca * v1, r0, r1, col, 0);
+    /* On the nail draw.js has his father's stick and his own old one. The new one hangs before them. And the stool, once she has pulled it out: three legs and a round seat. */
+    const k = cos(H.peg[2] - H.home.a) > 0 ? 1 : -1; if (E.stick === 'nail') cap(H.peg, -7 * k, F + H.peg[3] + 1, 0, -6.4 * k, F + H.peg[3] - 22, 2.4, 1.1, 1, c.stick);
+    if (E.stool > 0) { const e = E.stool * E.stool * (3 - 2 * E.stool), q = [lerp(H.stool[0][0], H.stool[1][0], e), lerp(H.stool[0][1], H.stool[1][1], e)]; G.box(q[0], F + 15.5, q[1], [6.2, 0, 0], [0, 1.5, 0], [0, 0, 6.2], c.wood, 0); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; cap(q, cos(a) * 3.5, F + 14.5, sin(a) * 3.5, cos(a) * 6.4, F, sin(a) * 6.4, 1.4, 1.2, c.wood); } }
     if (E.stick === 'table' && E.sum === 2) cap(H.stick, -3, top + 1.2, -11, 2, top + 1.2, 11, 1.1, 1, c.stick); if (E.stick === 'hand') { const p = s.player, x = lerp(p.px, p.x, alpha), y = lerp(p.py, p.y, alpha), f = cos(p.heading), n = sin(p.heading); G.cap(x + f * 11 + n * 9, p.z + 38, y + n * 11 - f * 9, x + f * 13 - n * 9, p.z + 41, y + n * 13 + f * 9, 1.1, 1, c.stick, 0); }
     const M = E.meal, w = find(s, W), o = find(s, A); if (o && o.carry === 'pot') { const x = lerp(o.px, o.x, alpha) + cos(o.heading) * 15, y = lerp(o.py, o.y, alpha) + sin(o.heading) * 15; vessel(G, x, y, o.z + 27, 8.5, 12, c.iron, 0.6, c.stew); } if (!M || !M.laid) return;
     vessel(G, H.pot[0], H.pot[1], top, 8.5, 12, c.iron, 0.6 - 0.12 * (E.bowls[0] + E.bowls[1] + E.bowls[2]), c.stew); H.bowls.forEach((q, i) => { if ((i === 0 && w && w.carry === 'mug') || (i === 2 && o && o.carry === 'mug')) return; vessel(G, q[0], q[1], top, 5.4, 4.6, c.wood, E.bowls[i], c.stew); });
@@ -321,7 +324,7 @@
   const done = (s) => !!s.evening && !!s.evening.over;
   WW.evening = { STEPS, T, WORDS, start, play, person, show, where, waits, done };
   if (WW.story) {
-    const part = WW.story.part('evening', { title: 'The last quiet evening', light: 'evening', steps: STEPS.slice(), hints: { home: 'Your house is down the street.', goat: 'The pen is beside your house.' }, start(s) { start(s, { from: s.story.step, seen: s.story.seen, without: STEPS.filter((k) => !part.steps.includes(k)) }); WW.story.saw(s, 'begun'); }, done, // so that what is kept can be told from a beginning in the middle
+    const part = WW.story.part('evening', { title: 'The last quiet evening', light: 'evening', steps: STEPS.slice(), hints: { home: 'Your house is down the street.', goat: 'The pen is behind your house.' }, start(s) { start(s, { from: s.story.step, seen: s.story.seen, without: STEPS.filter((k) => !part.steps.includes(k)) }); WW.story.saw(s, 'begun'); }, done, // so that what is kept can be told from a beginning in the middle
       step(s) { const E = s.evening; if (!E) return; if (E.over) { WW.story.film('opening'); return; } /* it is over in this same step, and the film begins */ for (const k of E.seen) WW.story.saw(s, k); if (E.step !== s.story.step && part.steps.includes(E.step)) WW.story.go(s, E.step); } });
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);
