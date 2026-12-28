@@ -37,8 +37,10 @@
   /* 0 a clear moon, 1 a cloud right over it: for half a minute, every two minutes or so. */
   const cloud = (t) => ease(clamp((0.5 + 0.5 * Math.sin(t * 0.052 + 4.2 + 1.6 * Math.sin(t * 0.017)) - 0.70) / 0.26, 0, 1));
 
+  /* With the new look (js/street_look.js) night and dusk have other numbers. */
+  const NEW = {}, of = (k) => (WW.look && WW.look.on && WW.look.moods[k] ? NEW[k] || (NEW[k] = Object.assign({}, MOOD[k], WW.look.moods[k])) : MOOD[k]);
   function night(s) {
-    const n = s.night, left = n.length - n.t, dawn = ease(clamp(1 - left / C.night.warn, 0, 1)); put(MOOD.night); mix(MOOD.dusk, 1 - ease(clamp(n.t / 70, 0, 1))); mix(MOOD.dawn, dawn);
+    const n = s.night, left = n.length - n.t, dawn = ease(clamp(1 - left / C.night.warn, 0, 1)); put(of('night')); mix(of('dusk'), 1 - ease(clamp(n.t / 70, 0, 1))); mix(MOOD.dawn, dawn); if (WW.look) { L.look = 1 - dawn; L.wet = Math.max(L.wet, WW.look.damp * (1 - dawn)); }
     aim(DIR.moon0, DIR.moon1, Math.round(clamp(n.t / n.length, 0, 1) * 140) / 140); // in small steps, so that shadows hold still in between
     const c = cloud(n.t) * (1 - dawn); L.cover[0] = c; scale(L.sunC, 1 - 0.62 * c); scale(L.sky, 1 + 0.12 * c); scale(L.halo, 1 - 0.3 * c);
     if (s.over && s.over.why === 'dawn') { const u = clamp(s.over.t / 7, 0, 1), k = Math.abs(u * 2 - 1); mix(MOOD.morning, ease(u)); if (u > 0.5) aim(DIR.morning, DIR.morning, 0); scale(L.sunC, k); scale(L.disc, k); scale(L.halo, k); }
@@ -46,7 +48,7 @@
   /* Fog off the river, a storm with lightning, or plain rain: that one keeps most of the moon and only a thin veil. haze: how thick, to: its colour, then what is left of moon, disc and glow, and how much cloud. */
   const SKY = { fog: { haze: 1 / 620, to: [0.1, 0.12, 0.15], moon: 0.4, disc: 0.15, glow: 0.4, cover: 0.8 }, storm: { haze: 1 / 1500, to: [0.02, 0.03, 0.05], moon: 0.4, disc: 0.15, glow: 0.4, cover: 0.8 }, rain: { haze: 1 / 3800, to: [0.024, 0.037, 0.068], moon: 0.68, disc: 0.5, glow: 0.7, cover: 0.55 } };
   function weather(s) {
-    for (const n in SKY) { const k = sky[n], q = SKY[n]; if (!(k > 0)) continue; L.fogD[0] += (q.haze - L.fogD[0]) * k; for (let i = 0; i < 3; i++) { L.fog[i] += (q.to[i] - L.fog[i]) * k; L.zen[i] += (L.fog[i] - L.zen[i]) * k * 0.9; } scale(L.sunC, 1 - (1 - q.moon) * k); scale(L.disc, 1 - (1 - q.disc) * k); scale(L.halo, 1 - (1 - q.glow) * k); L.cover[0] = Math.max(L.cover[0], k * q.cover); }
+    for (const n in SKY) { const k = sky[n], q = n === 'rain' && WW.look && WW.look.on ? Object.assign({}, SKY.rain, WW.look.rain) : SKY[n]; if (!(k > 0)) continue; L.fogD[0] += (q.haze - L.fogD[0]) * k; for (let i = 0; i < 3; i++) { L.fog[i] += (q.to[i] - L.fog[i]) * k; L.zen[i] += (L.fog[i] - L.zen[i]) * k * 0.9; } scale(L.sunC, 1 - (1 - q.moon) * k); scale(L.disc, 1 - (1 - q.disc) * k); scale(L.halo, 1 - (1 - q.glow) * k); L.cover[0] = Math.max(L.cover[0], k * q.cover); }
     const f = s.night.weather && sky.storm > 0 && !WW.still ? s.night.weather.flash : 0; if (f > 0) for (let i = 0; i < 3; i++) { L.sky[i] += 0.9 * f; L.fog[i] += 0.25 * f; } // WW.still: the player asked for less motion, so no flashes
   }
 
@@ -91,8 +93,8 @@
   /* How late it is in a part of the story that is played in the evening: 0 a low sun, 0.9 dusk. -1 in every other. */
   const late = (s) => { const part = s.story && WW.story && WW.story.parts[s.story.part]; return part && part.light === 'evening' ? clamp((s.evening && s.evening.dusk) || 0, 0, 0.9) : -1; };
   function light(s, k) {
-    if (k >= 1) { const u = late(s); put(MOOD.day); if (u < 0) { aim(DIR.day, DIR.day, 0); return; } const down = ease(clamp((u - 0.5) / 0.4, 0, 1)); mix(MOOD.evening, 0.55 + 0.45 * ease(clamp(u / 0.45, 0, 1))); mix(MOOD.dusk, 0.8 * down); aim(DIR.late, DIR.last, Math.round(u * 60) / 60); for (const c of [L.sunC, L.disc, L.halo]) scale(c, 1 - 0.7 * down); return; }
-    night(s); weather(s); if (k <= 0) return;
+    if (k >= 1) { const u = late(s); put(MOOD.day); if (WW.look) L.look = 0; if (u < 0) { aim(DIR.day, DIR.day, 0); return; } const down = ease(clamp((u - 0.5) / 0.4, 0, 1)); mix(MOOD.evening, 0.55 + 0.45 * ease(clamp(u / 0.45, 0, 1))); mix(MOOD.dusk, 0.8 * down); aim(DIR.late, DIR.last, Math.round(u * 60) / 60); for (const c of [L.sunC, L.disc, L.halo]) scale(c, 1 - 0.7 * down); return; }
+    night(s); weather(s); if (k <= 0) return; if (WW.look) L.look *= 1 - k;
     // on the way: the moon goes out, a low sun comes up and climbs (or the other way round)
     const u = clamp((k - 0.28) / 0.72, 0, 1), dim = k < 0.28 ? 1 - k / 0.28 : clamp(u * 4, 0, 1); mix(MOOD.evening, ease(clamp(k / 0.45, 0, 1))); mix(MOOD.day, ease(clamp((k - 0.45) / 0.55, 0, 1))); if (k >= 0.28) aim(DIR.low, DIR.day, ease(u)); scale(L.sunC, dim); scale(L.disc, dim); scale(L.halo, dim);
   }
