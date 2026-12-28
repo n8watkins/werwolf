@@ -52,7 +52,7 @@ const thick = (name, t, to) => {
   for (let i = 0; i < limbOf.length; i++) { if (limbOf[i] !== to) continue; const x = P[i * 3] - a[0], y = P[i * 3 + 1] - a[1]; if (Math.abs((x * u[0] + y * u[1]) / l - t) > 0.03 || x * a[0] < -9) continue; const q = -x * u[1] + y * u[0]; if (Math.abs(q) > 0.2) continue; lo = Math.min(lo, q); hi = Math.max(hi, q); }
   return hi - lo;
 };
-const neckWide = (() => { const a = at('neck'), b = at('neck', 'tail'), d = [0, 1, 2].map((k) => b[k] - a[k]), l2 = d.reduce((s, v) => s + v * v, 0); let w = 0; for (let i = 0; i < limbOf.length; i++) { if (limbOf[i] === 'arm' || names[inside.near.bone[i * 4]].startsWith('clav')) continue; const t = [0, 1, 2].reduce((s, k) => s + (P[i * 3 + k] - a[k]) * d[k], 0) / l2; if (Math.abs(t - 0.6) < 0.04) w = Math.max(w, Math.abs(P[i * 3]) * 2); } return w; })();
+const neckWide = (() => { const a = at('neck'), b = at('neck', 'tail'), d = [0, 1, 2].map((k) => b[k] - a[k]), l2 = d.reduce((s, v) => s + v * v, 0); let lo = 9, hi = -9; for (let i = 0; i < limbOf.length; i++) { if (limbOf[i] === 'arm' || names[inside.near.bone[i * 4]].startsWith('clav')) continue; const t = [0, 1, 2].reduce((s, k) => s + (P[i * 3 + k] - a[k]) * d[k], 0) / l2; if (Math.abs(t - 0.6) < 0.04) { lo = Math.min(lo, P[i * 3]); hi = Math.max(hi, P[i * 3]); } } return hi - lo; })(); // from side to side, wherever he sways
 
 /* name, his, the sheet's: the right figure of the two large ones (half turned, so its widths are a little small)
  * and the small front and side views (hunched, so the head hangs before the chest). Both are read with fur and

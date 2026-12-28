@@ -76,9 +76,9 @@ function bakeRows(part, rows) {
         // cover of fur, broken into locks along the lie
         const cov = clamp((fr - 0.5 + (streaks(q[0], q[1], q[2], fl, 70, 0.15) - 0.5) * 1.1 + (streaks(q[0], q[1], q[2], fl, 190, 0.15) - 0.5) * 0.7) * 2.2 + 0.5, 0, 1);
         detail[i * 3 + 1] = Math.round(cov * smooth(0.02, 0.2, fr) * 255);
-        // tone: hollows dark, ridges and worn places pale, the hide blotched
+        // tone: hollows dark, ridges and worn places paler, the hide a little uneven, never marbled
         const blotch = noise(q[0] * 16, q[1] * 16, q[2] * 16) * 0.6 + noise(q[0] * 47, q[1] * 47, q[2] * 47) * 0.4;
-        detail[i * 3 + 2] = Math.round(clamp(0.5 + h * 85 + (blotch - 0.5) * 0.40, 0, 1) * 255);
+        detail[i * 3 + 2] = Math.round(clamp(0.5 + h * 85 + (blotch - 0.5) * 0.15, 0, 1) * 255);
       }
     }
   }

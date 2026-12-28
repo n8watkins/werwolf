@@ -674,23 +674,24 @@
       const bone = names[m.bone[i * 4]], e = inBreech([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], bone.replace(/[LR]$/, ''), bone.slice(-1));
       if (e <= -0.01) continue;
       m.coat[i * 4] = 0; if (e > 0.03) m.coat[i * 4 + 1] = 0; // at the torn hem the locks come out over it
-      for (let k = 0; k < 3; k++) m.pos[i * 3 + k] -= m.nor[i * 3 + k] * 0.004 * smooth(0.01, 0.04, e);
+      for (let k = 0; k < 3; k++) m.pos[i * 3 + k] -= m.nor[i * 3 + k] * 0.0025 * smooth(0.01, 0.04, e);
     }
   }
   /* The surface of his hips at an angle round him and a height d above the belt's middle, out by `off`; and which bones carry it. */
   const HIP = [0, 0.14];
   function hipsOf(m) {
-    const names = rig.bones.map((b) => b.name), near = [];
+    const names = rig.bones.map((b) => b.name), AT = 31, cells = Array.from({ length: 12 * AT }, () => []); // sorted by height and by angle, so that only what lies near is looked at
+    const rowOf = (d) => Math.floor((d + 0.34) / 0.035), colOf = (a) => Math.floor(frac(a / (Math.PI * 2)) * AT) % AT;
     for (let i = 0; i < m.pos.length / 3; i++) {
       if (!/^(pelvis|spine|thigh[LR])$/.test(names[m.bone[i * 4]])) continue;
       const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], d = y - beltY(x, z); if (d < -0.34 || d > 0.07) continue;
-      near.push([Math.atan2(x - HIP[0], z - HIP[1]), d, Math.hypot(x - HIP[0], z - HIP[1]), i]);
+      const a = Math.atan2(x - HIP[0], z - HIP[1]); cells[rowOf(d) * AT + colOf(a)].push([a, d, Math.hypot(x - HIP[0], z - HIP[1]), i]);
     }
     return (a, d, off) => {
       let sum = 0, r = 0, n = [0, 0, 0]; const share = {};
-      for (let from = d; sum < 0.5 && from < 0.05; from += 0.01) for (const [va, vd, vr, i] of near) { // between the legs there is nothing: there it goes on as it was above
-        const dd = vd - from; if (dd > 0.035 || dd < -0.035) continue;
-        const da = wrap(va - a); if (da > 0.2 || da < -0.2) continue;
+      for (let from = d; sum < 0.5 && from < 0.05; from += 0.01) for (let row = Math.max(0, rowOf(from) - 1); row <= Math.min(11, rowOf(from) + 1); row++) for (let col = -1; col <= 1; col++) for (const v of cells[row * AT + (colOf(a) + col + AT) % AT]) { // between the legs there is nothing: there it goes on as it was above
+        const dd = v[1] - from; if (dd > 0.035 || dd < -0.035) continue;
+        const da = wrap(v[0] - a), vr = v[2], i = v[3]; if (da > 0.2 || da < -0.2) continue;
         const w = Math.exp(-da * da / 0.0045 - dd * dd / 0.00018); sum += w; r += vr * w;
         for (let k = 0; k < 3; k++) { n[k] += m.nor[i * 3 + k] * w; const b = m.bone[i * 4 + k]; share[b] = (share[b] || 0) + w * m.wt[i * 4 + k]; }
       }
@@ -714,7 +715,7 @@
       for (const i of tri) {
         if (at[i] < 0) {
           const p = [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], n = [m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2]], side = p[0] < 0 ? -1 : 1;
-          at[i] = put(add(p, mul(n, 0.010 - 0.006 * smooth(0.10, 0.0, Math.max(edge[i], 0)))), n, [m.bone[i * 4], m.bone[i * 4 + 1], m.bone[i * 4 + 2]], [m.wt[i * 4] / 255, m.wt[i * 4 + 1] / 255, m.wt[i * 4 + 2] / 255],
+          at[i] = put(add(p, mul(n, 0.0085 - 0.0045 * smooth(0.10, 0.0, Math.max(edge[i], 0)))), n, [m.bone[i * 4], m.bone[i * 4 + 1], m.bone[i * 4 + 2]], [m.wt[i * 4] / 255, m.wt[i * 4 + 1] / 255, m.wt[i * 4 + 2] / 255],
             [Math.atan2(p[0] - side * 0.12, p[2] - 0.2) * 0.1 + side, -p[1], BREECH, edge[i]]);
           o.wt[at[i] * 4 + 3] = m.wt[i * 4 + 3];
         }
@@ -780,7 +781,7 @@
         for (const i of [Math.floor(a), Math.floor(a) + 1]) for (const j of [Math.floor(y), Math.floor(y) + 1]) if (j < HL) { const c = j * HA + (i % HA); R[c] = Math.max(R[c], r); }
       }
       for (let pass = 0; pass < HA; pass++) for (let c = 0; c < HA * HL; c++) if (!R[c]) { const j = Math.floor(c / HA), i = c % HA, l = R[j * HA + ((i + HA - 1) % HA)], r = R[j * HA + ((i + 1) % HA)]; R[c] = l && r ? (l + r) / 2 : Math.max(l, r); }
-      return { bone: b, R, rest: R.slice(), lo, hi, m: new Float32Array(9), o: [0, 0, 0] };
+      return { bone: b, R, rest: R.slice(), most: name === 'pelvis' ? 0.34 : Math.max(...R), lo, hi, m: new Float32Array(9), o: [0, 0, 0] }; // most: no point of it reaches further out
     });
   }
 
@@ -788,7 +789,7 @@
   const laid = [0, 0, 0];
   function layOn(u, arr, o, thick) {
     const M = u.m, x = arr[o] - u.o[0], y = arr[o + 1] - u.o[1], z = arr[o + 2] - u.o[2], ly = M[3] * x + M[4] * y + M[5] * z; if (ly < u.lo || ly > u.hi) return false;
-    const lx = M[0] * x + M[1] * y + M[2] * z, lz = M[6] * x + M[7] * y + M[8] * z, r = Math.sqrt(lx * lx + lz * lz); if (r > 0.34 || r < 1e-4) return false;
+    const lx = M[0] * x + M[1] * y + M[2] * z, lz = M[6] * x + M[7] * y + M[8] * z, r = Math.sqrt(lx * lx + lz * lz); if (r > u.most + thick || r < 1e-4) return false;
     const fa = (Math.atan2(lx, lz) / (Math.PI * 2) + 1) * HA, fy = ((ly - u.lo) / (u.hi - u.lo)) * (HL - 1), a0 = Math.floor(fa), y0 = Math.min(HL - 2, Math.floor(fy)), ta = fa - a0, ty = fy - y0, c0 = a0 % HA, c1 = (a0 + 1) % HA, T = u.R;
     const need = (T[y0 * HA + c0] * (1 - ta) + T[y0 * HA + c1] * ta) * (1 - ty) + (T[(y0 + 1) * HA + c0] * (1 - ta) + T[(y0 + 1) * HA + c1] * ta) * ty + thick;
     if (r >= need) return false;
@@ -827,12 +828,15 @@
     const strips = STRIPS.map(([a, width, length, kind, layer], s) => {
       const d = 0.022 - sashLow(a), off = 0.009 + 0.004 * layer, r = hips(a, d, 0).r, half = Math.min(width / 2 / r, 0.6), hold = [hips(a - half, d, off), hips(a + half, d, off)], under = [hips(a - half, d - 0.04, off), hips(a + half, d - 0.04, off)];
       const lie = under.map((q, i) => norm(sub(q.p, hold[i].p)));
+      const fold = new Float32Array(SR * SC), bend = ((s * 7) % 5) / 4 - 0.5; // how far each point stands off the line between the two rails; the upper strips stand clear of the lower
       for (let row = 0; row < SR; row++) for (let c = 0; c < SC; c++) {
-        const v = row / (SR - 1), x = c / (SC - 1), taper = 1 - smooth(0.45, 1.05, v) * (0.35 + 0.35 * frac(s * 0.618)); // the tatters narrow downward
+        const v = row / (SR - 1), x = c / (SC - 1);
+        fold[row * SC + c] = Math.sin(x * Math.PI) * (0.004 + width * 0.11 * smooth(0.05, 0.6, v)) * (1 + 0.5 * Math.sin(v * 5 + s)) + Math.sin(x * Math.PI * 2 + s) * width * 0.05 * bend * v + layer * 0.013 * smooth(0, 0.4, v);
+        const taper = 1 - smooth(0.45, 1.05, v) * (0.35 + 0.35 * frac(s * 0.618)); // the tatters narrow downward
         u.set([(x - 0.5) * width, v * length, kind + 8 * (s + 1), Math.min(Math.min(x, 1 - x) * width - (width / 2) * (1 - taper), (1 - v) * length)], ((s * SR + row) * SC + c) * 4);
         if (row < SR - 1 && c < SC - 1) { const i = (s * SR + row) * SC + c; idx.push(i, i + SC, i + 1, i + 1, i + SC, i + SC + 1); }
       }
-      return { hold, lie, width, seg: length / (SN - 1), thick: off + 0.002, layer, bend:((s * 7) % 5) / 4 - 0.5 };
+      return { hold, lie, width, seg: length / (SN - 1), thick: off + 0.002, layer, fold };
     });
     return { strips, p: new Float32Array(n * 2 * SN * 3), q: new Float32Array(n * 2 * SN * 3), pos: new Float32Array(n * SR * SC * 3), nor: new Float32Array(n * SR * SC * 3), u, idx: Uint16Array.from(idx), hulls: measureHulls(m), soft: softPoints(m), at: null, v: [0, 0, 0], h: 1 / 60 };
   }
@@ -900,22 +904,36 @@
     clothFresh = false;
   }
   /* The strips as they are drawn: finer than they are moved, a soft fold down each. */
-  const rowL = new Float32Array(SR * 3), rowR = new Float32Array(SR * 3);
+  const rowL = new Float32Array(SR * 3), rowR = new Float32Array(SR * 3), rowN = new Float32Array(SR * 3);
   function drawnStrips(hip) {
-    const C = cloth, P = C.p, X = C.pos, N = C.nor;
-    const fine = (from, out) => { for (let r = 0; r < SR; r++) { const i = r >> 1; for (let c = 0; c < 3; c++) { const at = (j) => P[from + clamp(j, 0, SN - 1) * 3 + c]; out[r * 3 + c] = r & 1 ? (-at(i - 1) + 9 * at(i) + 9 * at(i + 1) - at(i + 2)) / 16 : at(i); } } };
+    const C = cloth, P = C.p, X = C.pos, N = C.nor, L = rowL, R = rowR, W = rowN, SW = SC * 3;
+    const fine = (from, out) => {
+      for (let r = 0; r < SR; r++) {
+        const i = r >> 1, b = from + i * 3, a = i > 0 ? b - 3 : b, c = i < SN - 1 ? b + 3 : b, d = i < SN - 2 ? b + 6 : c;
+        for (let k = 0; k < 3; k++) out[r * 3 + k] = r & 1 ? (9 * (P[b + k] + P[c + k]) - P[a + k] - P[d + k]) / 16 : P[b + k];
+      }
+    };
+    /* The normal between two directions, written to `to`. */
+    const square = (ax, ay, az, bx, by, bz, to, o, flip) => {
+      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = flip / (Math.sqrt(x * x + y * y + z * z) || 1); to[o] = x * l; to[o + 1] = y * l; to[o + 2] = z * l;
+    };
     C.strips.forEach((s, k) => {
-      const base = k * SR * SC; fine(k * 2 * SN * 3, rowL); fine((k * 2 + 1) * SN * 3, rowR);
-      const row = (a, r) => [a[r * 3], a[r * 3 + 1], a[r * 3 + 2]], ns = []; let out = 0;
-      for (let r = 0; r < SR; r++) { const u = Math.max(0, r - 1), d = Math.min(SR - 1, r + 1), a = norm(cross(sub(row(rowR, r), row(rowL, r)), sub(add(row(rowL, d), row(rowR, d)), add(row(rowL, u), row(rowR, u))))); ns.push(a); out += dot(a, sub(row(rowL, r), hip)); }
+      const base = k * SR * SW; fine(k * 2 * SN * 3, L); fine((k * 2 + 1) * SN * 3, R); let out = 0;
+      for (let r = 0; r < SR; r++) {
+        const o = r * 3, u = r > 0 ? o - 3 : o, d = r < SR - 1 ? o + 3 : o;
+        square(R[o] - L[o], R[o + 1] - L[o + 1], R[o + 2] - L[o + 2], L[d] + R[d] - L[u] - R[u], L[d + 1] + R[d + 1] - L[u + 1] - R[u + 1], L[d + 2] + R[d + 2] - L[u + 2] - R[u + 2], W, o, 1);
+        out += W[o] * (L[o] - hip[0]) + W[o + 1] * (L[o + 1] - hip[1]) + W[o + 2] * (L[o + 2] - hip[2]);
+      }
       const flip = out < 0 ? -1 : 1;
       for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) {
-        const x = c / (SC - 1), v = r / (SR - 1), fold = Math.sin(x * Math.PI) * (0.004 + s.width * 0.11 * smooth(0.05, 0.6, v)) * (1 + 0.5 * Math.sin(v * 5 + k)) + Math.sin(x * Math.PI * 2 + k) * s.width * 0.05 * s.bend * v + s.layer * 0.013 * smooth(0, 0.4, v), o = (base + r * SC + c) * 3;
-        for (let i = 0; i < 3; i++) X[o + i] = lerp(rowL[r * 3 + i], rowR[r * 3 + i], x) + ns[r][i] * flip * fold;
-        if (r && c && c < SC - 1) for (let u = 0; u < 4; u++) if (u !== 1) layOn(C.hulls[u], X, o, s.thick); // hips and thighs are round between its two edges
+        const x = c / (SC - 1), fold = s.fold[r * SC + c] * flip, o = base + r * SW + c * 3;
+        for (let i = 0; i < 3; i++) { const a = L[r * 3 + i]; X[o + i] = a + (R[r * 3 + i] - a) * x + W[r * 3 + i] * fold; }
+        if (r && c && c < SC - 1) { layOn(C.hulls[0], X, o, s.thick); layOn(C.hulls[2], X, o, s.thick); layOn(C.hulls[3], X, o, s.thick); } // hips and thighs are round between its two edges
       }
-      const pt = (r, c) => { const o = (base + clamp(r, 0, SR - 1) * SC + clamp(c, 0, SC - 1)) * 3; return [X[o], X[o + 1], X[o + 2]]; };
-      for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) N.set(mul(norm(cross(sub(pt(r, c + 1), pt(r, c - 1)), sub(pt(r + 1, c), pt(r - 1, c)))), flip), (base + r * SC + c) * 3);
+      for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) {
+        const o = base + r * SW + c * 3, a = c < SC - 1 ? o + 3 : o, b = c > 0 ? o - 3 : o, d = r < SR - 1 ? o + SW : o, u = r > 0 ? o - SW : o;
+        square(X[a] - X[b], X[a + 1] - X[b + 1], X[a + 2] - X[b + 2], X[d] - X[u], X[d + 1] - X[u + 1], X[d + 2] - X[u + 2], N, o, flip);
+      }
     });
   }
 
