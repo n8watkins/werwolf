@@ -125,6 +125,10 @@ A leap that will reach an edge sets `p.reach` `{x, y, z, t}`, so the arms go out
 `wolf.js` asks it every third step and hands it to the skeleton as `A.land` (the fields are named over `LAND`): how long he still has, the place he comes down on, whether that is a floor, an edge, a wall or somebody he leaps at, how steep it is there and how closely he goes over something on the way.
 `flight()` in `beast.js` runs one clock from take-off to that landing; when the landing changes, the clock runs faster or slower and never jumps.
 `sail()` moves the legs on it, `place()` says where each front paw is going, and out of the landing the gallop goes on with that same paw.
+`f.push` puts a hind foot that is in the air at take-off down under him first, so he always jumps off his hind legs.
+`this.down` is the time since he came down and `this.weight` how hard: the shoulders sink first and the back rounds after them.
+`A.land.went` is the rules' time since the last picture, so that the clock also keeps step while time runs slowly.
+`falls(p, true)` leaves out the walls: `landing()` asks that when he is at a wall and has not taken it.
 In a hop (`mode` `dodge`) `A.t` is how far it is, 0..1, and `A.go` how far he still has to go.
 None of this decides anything: how far, how high and how fast he jumps is `body.js` alone.
 `tests/air.test.js` holds a hundred jumps to it without a card, and `tests/air.look.js` films every kind of jump from the side and from behind (`BONES=1` needs no browser).

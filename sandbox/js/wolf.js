@@ -28,10 +28,10 @@
     function behind(p, me) { const step = hypot(p.x - p.px, p.y - p.py, p.z - p.pz); return step > 0.01 ? min(1, hypot(p.x - me.x, p.y - me.y, p.z - me.z) / step) : 0; }
     /* Where the flight he is in will end, for his paws and his eyes. Looked up again every third step: he steers, carts move, and a wall or an edge may stand in the way.
      * t: seconds from the moment that is drawn. x, y, h: what his paws will take, and z: how high he is himself by then. n: which way an edge or a wall faces; up: 0 to 1 how far he hangs upright there.
-     * man: he leaps at somebody and has not met him yet. slope: how steep the ground there goes up ahead of him. near: 0 to 1 how closely he goes over something on the way. floor(x, y): the ground under a paw there. */
-    const LAND = { t: 0, x: 0, y: 0, h: 0, z: 0, wall: false, edge: false, man: false, nx: 0, ny: 0, up: 0, slope: 0, near: 0, met: 0, roof: null, floor: (x, y) => foot(x, y, LAND.z, LAND.roof) }, off = [0, 0, 0]; let asked = -9, ends = 0, night = null;
-    function landing(s, p, me) {
-      const L = LAND, late = behind(p, me), b = p.attack, o = b && (b.k === 'pounce' || b.k === 'drop') && !b.hit ? who(s, b.id) : null, man = !!o && o.hp > 0;
+     * went: how much of the flight has gone by since the last picture, less than on your clock while time runs slowly. man: he leaps at somebody and has not met him yet. slope: how steep the ground there goes up ahead of him. near: 0 to 1 how closely he goes over something on the way. floor(x, y): the ground under a paw there. */
+    const LAND = { t: 0, x: 0, y: 0, h: 0, z: 0, wall: false, edge: false, man: false, nx: 0, ny: 0, up: 0, slope: 0, near: 0, met: 0, now: 0, went: 0, roof: null, floor: (x, y) => foot(x, y, LAND.z, LAND.roof) }, off = [0, 0, 0]; let asked = -9, ends = 0, night = null;
+    function landing(s, p, me, dt) {
+      const L = LAND, late = behind(p, me), now = s.frame - late; L.went = asked < 0 || night !== s ? dt : max(0, (now - L.now) / 60); L.now = now; const b = p.attack, o = b && (b.k === 'pounce' || b.k === 'drop') && !b.hit ? who(s, b.id) : null, man = !!o && o.hp > 0;
       if (night !== s || s.frame < asked || s.frame > asked + 2 || man !== L.man) {
         let f = WW.mod.body.falls(p); if (asked < 0 || f.kind !== 'wall' || f.t > 0.03) L.met = 0; else if (++L.met > 1) f = WW.mod.body.falls(p, true); /* he is at that wall and has not taken it: he will not */ const r = p.reach; if (r && f.kind !== 'edge' && r.t < f.t) Object.assign(f, { kind: 'edge', end: [r.x, r.y, r.z], n: [-cos(p.heading), -sin(p.heading)], t: r.t, at: [p.x + p.vx * r.t, p.y + p.vy * r.t, p.z + p.vz * r.t - 500 * r.t * r.t] }); // the rules look the way he steers too
         const [x, y, h] = f.end, v = hypot(p.vx, p.vy) || 1, ax = (p.vx / v) * 16, ay = (p.vy / v) * 16; if (night !== s || asked < 0) { off[0] = p.x; off[1] = p.y; off[2] = p.z; } const over = max(h, off[2]) + 8; night = s; asked = s.frame; ends = s.frame + f.t * 60;
@@ -60,7 +60,7 @@
         q.claw = wall && c && c.k !== undefined ? ((c.n || 0) + c.k) / 2 : -1; if (g && (hang || q.mode === 'grab')) { q.wd = (me.x - g.x) * g.nx + (me.y - g.y) * g.ny; q.edge = g.z; if (!hang) { q.speed = 0; q.turn = 0; } }
         if (q.mode === 'pull' && c) { // the old way over, for rules that do not say where the paws are
           const d = hypot(c.x1 - c.x0, c.y1 - c.y0) - p.r * 0.9 - 4; q.ex = c.x0 - c.nx * (d + 2); q.ey = c.y0 - c.ny * (d + 2); q.edge = c.z1; q.t = clamp(p.t / C.climb.pull, 0, 1); q.wd = d; q.speed = 0; }
-        if (q.mode !== 'air') asked = -9; q.land = q.mode === 'air' ? landing(s, p, me) : null; if (!P.wolf) RIG.reset(); RIG.solve(q, dt, low3); // back from the man: his paws are not where he left them
+        if (q.mode !== 'air') asked = -9; q.land = q.mode === 'air' ? landing(s, p, me, dt) : null; if (!P.wolf) RIG.reset(); RIG.solve(q, dt, low3); // back from the man: his paws are not where he left them
       }
       if (w0 < 1) {
         const m = me2, pull = p.state === 'pull', air = !p.ground && !pull, still = P.speed < 8 && p.ground && p.state === 'free' && !dead; if (jumped || !P.man) m.fresh = true; m.v = P.speed; m.len = m.v < 60 ? lerp(34, 56, clamp(m.v / 45, 0, 1)) : lerp(56, 112, clamp((m.v - 60) / 130, 0, 1)); // in the air he takes one long stride, on the foot he left the ground with, and brings the legs together for the landing

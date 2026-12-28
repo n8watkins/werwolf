@@ -673,7 +673,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
           f.px = J[0] + cos(A.a) * d - sin(A.a) * s * 1.5; f.py = J[2] + sin(A.a) * d + cos(A.a) * s * 1.5; f.ph = floorAt(f.px, f.py); if (abs(f.ph - A.z) < 14) f.push = 0.035;
         }
       }
-      q.u += (1 - q.u) * min(1, dt / (left + dt)); q.x += (L.x - q.x) * near; q.h += (L.h - q.h) * near; q.y += (L.y - q.y) * near; q.up += (L.up - q.up) * near; q.near = chase(q.near, L.near, 5 * dt); q.man += ((L.man ? 1 : 0) - q.man) * near; if (left > 0.1) q.v = far / left;
+      q.u += (1 - q.u) * min(1, L.went / (left + L.went)); q.x += (L.x - q.x) * near; q.h += (L.h - q.h) * near; q.y += (L.y - q.y) * near; q.up += (L.up - q.up) * near; q.near = chase(q.near, L.near, 5 * dt); q.man += ((L.man ? 1 : 0) - q.man) * near; if (left > 0.1) q.v = far / left;
       const { u, up } = q, whole = this.fly + left, big = smooth(0.35, 1, whole), steep = atan2(FALL * left - A.vz, max(q.v, 60)), level = clamp((this.fly + A.vz / FALL) / whole + 0.08, 0.15, 0.85), look = atan2(q.h - this.D[1], max(far, 20));
       const rise = lerp(0.66 * smooth(-0.15, 1.15, q.from) * lerp(0.55, 1, big), 0.9, up), dive = (0.22 + 0.85 * sat(steep - 0.5) ** 2) * lerp(0.6, 1, big) * (1 - sat(L.slope)) /* on to a roof that goes up before him he comes down flat along it */, then = min(1, u + 0.1 / whole); // the springs are a tenth of a second late, so he is told early
       at(TRUNK, then < level ? then / level : 1 + (then - level) / (1 - level), K2); const leap = lerp(q.start, K2[1] * (K2[1] > 0 ? rise : dive), smooth(-0.1, 0.25, q.from)), drop = (dive + q.start) * smooth(0, 0.65, then) * (1 - smooth(-0.1, 0.25, q.from)) /* off an edge his nose goes down at once */;
