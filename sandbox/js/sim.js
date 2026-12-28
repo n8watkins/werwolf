@@ -4,13 +4,13 @@
   const WW = (root.WW = root.WW || {}), C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, dist } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, exp } = Math;
   WW.mod = WW.mod || {};
   /* LANE: what runs while s.lane is set (lane.js). The rest of the town stands still. */
-  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals'], LANE = ['lane', 'body', 'fight', 'moves'], VERSION = 17;
+  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt'], LANE = ['lane', 'body', 'fight', 'moves'], VERSION = 17;
   const emit = (s, k, o) => { s.fx.push(Object.assign({ k }, o)); };
 
   function newGame(seed, opt) {
     const o = opt || {}, W = geo.world, S = W.spots[o.at] || W.spots.start, s = {
       v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length }, over: null, fx: [], noises: [], routes: 0,
-      dead: [], saw: [], /* who died tonight, and who has seen the wolf */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
+      dead: [], saw: [], /* who died tonight, and who has seen the wolf */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
       player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: C.hunger.start, growth: 0, might: 0, rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
