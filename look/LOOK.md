@@ -77,7 +77,11 @@ Each lamp has a soft ball of lit air round it about 1 m wide.
 - An upright phone never sees less than 46 degrees across.
 - On an upright screen the horizon is near the middle (55% down), not 60%, so that he is large and there is less sky.
 - The opening views are set by eye against the concept picture (`HERO` in `js/main.js`): the eye stays where the town was built for it and he is stood so that he covers what he covers there.
-- A side wall or the carriage pulls the eye nearer; he himself stops short of the carriage. A person between the eye and him, or right by the eye, is faded out.
+- A side wall pulls the eye nearer, and it rises and looks down to keep him whole. A person between the eye and him, or right by the eye, is faded out.
+- In Walk the eye never lags behind him (only its place beside him is smoothed) and swings round behind the way he goes; not while he only steps aside, and not for a moment after the viewer has turned it.
+  From his walk (4.1 m/s) to flat out (11.5 m/s) it goes 1.3 m farther back, a little higher, and the lens widens by 11 degrees.
+- Keys are read from the eye. S turns him back and keeps that course while the eye comes round, or he would circle with it.
+- No wall is met hard: the lane runs from the houses behind the start (z 12.5) past the carriage into the mist (z -33), he slows to a stand at both ends, slides along the sides, and his way is bent round people and the carriage.
 
 ### The wolf
 
@@ -283,9 +287,11 @@ draw(pass, frame)        solid things; pass is 'shadow', 'mirror' or 'scene'
 drawSky(pass, frame)     after the solid things; 'mirror' or 'scene'
 drawRain(frame)          scene only; premultiplied blend is on, depth write and culling are off
 lamps                    [{ x, y, z, r, g, b, radius, flicker, halo }], colour linear times strength, any number
-collide(x, z, radius)    -> [x, z] inside the lane and out of people and the carriage
-wall(x, z, radius)       -> the same for walls alone; the camera uses the x of it
-farEnd                   -> the z he cannot pass, short of the carriage
+collide(x, z, radius)    -> [x, z] inside the lane and out of people and the carriage (people are given little room: he brushes past)
+around(x, z, move, reach) -> the move bent round who and what stands in it within reach metres
+wall(x, z, radius)       -> the same as collide for walls alone
+eye(x, z)                -> x as near as the camera may be to the sides
+farEnd, nearEnd          -> the z he cannot pass at either end
 ground(x, z)             -> height
 center(z), halfWidth(z)
 start                    { x, z, heading } where the wolf begins
