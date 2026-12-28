@@ -170,8 +170,10 @@ Owner of the files in the table above, and of the new `js/marks.js` with `tests/
 3. **Horses are food, but the street hears it.** A cart horse that is struck screams, rears and pulls, and is heard for 45 m. The driver jumps down and runs or shouts. If she falls, she lies in the shafts, the cart stands there, and people have to go round it.
    She is a body like a cow: `eaten`, eight pulls. She feeds him well and costs him nothing of Wat. A loose horse in a stable is the same without a cart, but the other horses are heard as well.
    The rest of the street is not afraid of horses, only for them: somebody weeps over her in the morning, because without her there is no bread.
-4. **What people say the day after** about the ends: a clerk who did not come to write, somebody who came home and will not say what he saw, a dead horse in the lane. Ten to fifteen talks, by name.
-After 4 stop and say so.
+4. **One home, not two.** Thread b has built the pen, the neighbour's fence, the nail with the two old sticks, three seats and the way of the carriage (`spots.home`). Take your own out of `evening.js` and use those.
+   The third seat is a stool that stands under the table, because Agnes counts at that end: she pulls it out when she sits down.
+5. **What people say the day after** about the ends: a clerk who did not come to write, somebody who came home and will not say what he saw, a dead horse in the lane. Ten to fifteen talks, by name.
+After 5 stop and say so.
 
 ## Thread d: the film
 Owner of `film/` and of `docs/FILM.md`.
