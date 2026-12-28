@@ -1,0 +1,126 @@
+/// The shadow: a lime-washed wall, a lantern that swings on the floor, and whoever stands before it.
+/// Forms, surfaces and timing come from bake.py (set.glb, bodies.glb, shot.bin). Metres, Y up, the wall at z = 0.
+namespace bloodshot.shadow
+
+priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+
+@derive(Copy)
+priv struct Look { power: f32, moon: f32, night: f32, smoke: f32, billow: f32, steps: f32, bounces: f32, bare: f32 }
+
+priv fn knob(mut p: bloodshot.FilmParams, name: str, initial: f64, lo: f64, hi: f64) -> f32 fails { bloodshot.Error } {
+    p.float(bloodshot.FloatParam { name: name.clone(), domain: .Look, initial, min: lo, max: hi, help: name.clone() })?.to_f32()
+}
+
+priv fn look(mut p: bloodshot.FilmParams) -> Look fails { bloodshot.Error } {
+    Look {
+        power: knob(mut p, "power", 62.0, 0.0, 400.0)?
+        moon: knob(mut p, "moon", 8.0, 0.0, 50.0)?
+        night: knob(mut p, "night", 0.0006, 0.0, 1.0)?
+        smoke: knob(mut p, "smoke", 0.16, 0.0, 2.0)?
+        billow: knob(mut p, "billow", 1.0, 0.0, 1.0)?
+        steps: knob(mut p, "steps", 24.0, 4.0, 128.0)?
+        bounces: knob(mut p, "bounces", 4.0, 1.0, 12.0)?
+        // 1: only the room, without light and smoke, for the guides of the denoiser; 2: only his own shoulder, for its matte
+        bare: knob(mut p, "bare", 0.0, 0.0, 2.0)?
+    }
+}
+
+pub struct Room {
+    priv look: Look
+    priv set: Vec<bloodshot.GlbPart3D>
+    priv bodies: Vec<bloodshot.GlbPart3D>
+    priv rows: Vec<f32>
+    priv card: bloodshot.MeshId
+}
+
+/// Numbers in one row of shot.bin: the flame 3, how bright 1, the lantern 9, the body 12, which body.
+priv const ROW: u64 = 26
+
+priv fn three(r: Room, k: u64) -> bloodshot.V3 { v(r.rows[k], r.rows[k + 1], r.rows[k + 2]) }
+
+priv fn expose(r: Room, t: f32, mut s: bloodshot.Scene3D) {
+    let q = r.look
+    let last = r.rows.len()/ROW - 1
+    let at = std.num.min<u64>((t*24.0 + 0.5).to_u64(), last)*ROW
+    let bare = q.bare > 0.5
+    // 36 mm across at 4.42 m of wall from 3.72 m away, and wide open: the wall sharp, the table a little soft
+    let cam = bloodshot.Camera3D.photograph(v(0.0, 1.22, 3.72), v(0.0, 0.93, 0.0), 3.68, 0.02025, 0.0303, 2.0)
+    s.begin(cam, bloodshot.Trace3D {
+        spp: 16u32, bounces: q.bounces.to_u32(), environment: v(0.30, 0.42, 0.62).mul(q.night), exposure: 1.0, firefly_limit: 4.0, filter_glossy: 1.0
+        air: bloodshot.Air3D {
+            bounds: .Some(bloodshot.AirBox3D { center: v(0.0, 1.35, 1.85), half_size: v(3.0, 1.32, 1.80), feather: 0.25 })
+            sigma_s: if bare { 0.0 } else { q.smoke }, sigma_a: if bare { 0.0 } else { q.smoke*0.15 }, g: 0.35, distance: 9.0, steps: q.steps.to_u32()
+            variation: q.billow, frequency: 1.5, time_s: t
+        }
+    })
+    let housing = r.set.len() - 1                         // the last form of the set is the lantern, it turns
+    if q.bare < 1.5 { for i in 0..housing { s.instance(r.set[i].mesh, bloodshot.Transform3D {}, r.set[i].material.clone()) } }
+    let dark = r.bodies[0].material.clone()
+    let own = r.bodies.len() - 1
+    if q.bare > 1.5 { s.instance(r.bodies[own].mesh, bloodshot.Transform3D {}, dark.clone()) }
+    if !bare {
+        s.instance(r.bodies[r.rows[at + 25].to_u64()].mesh, bloodshot.Transform3D { x: three(r, at + 13), y: three(r, at + 16), z: three(r, at + 19), origin: three(r, at + 22) }
+            bloodshot.Material3D { camera_visible: false, ..dark.clone() })
+    }
+    let flame = three(r, at)
+    s.instance(r.set[housing].mesh, bloodshot.Transform3D { x: three(r, at + 4), y: three(r, at + 7), z: three(r, at + 10), origin: flame }
+        bloodshot.Material3D { albedo: v(0.05, 0.045, 0.04), roughness: 0.8, camera_visible: false })
+    if r.rows[at + 3] > 0.0 || bare {
+        s.point_light(r.card, bloodshot.PointLight3D {
+            position: flame, intensity: v(1.0, 0.50, 0.185).mul(q.power*r.rows[at + 3]), softening2: 0.0001, radius: 0.0095
+        })
+    }
+    // behind the door: the moon over the yard, which only gets in under the door
+    s.area_light_onesided(r.card, v(1.6, 0.17, -1.10), v(1.6, 0.02, 0.0), v(0.0, 1.0, 0.0), 1.4, 0.16, v(0.50, 0.68, 1.0).mul(q.moon))
+}
+
+impl bloodshot.Painter for Room {
+    fn draw(r: Room, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("wall", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v => expose(r, bloodshot.secs(sample.t_ns), mut stage.scene3d) }
+    }
+}
+
+priv fn read(name: str) -> Vec<u8> needs { std.sys.Fs } fails { bloodshot.Error } {
+    try { std.sys.Fs.read("film-data/$name")? } catch {
+        std.sys.IoError { .. } => fail bloodshot.err(bloodshot.ErrorKind.Io, "cannot read film-data/$name")
+    }
+}
+
+priv fn film(look: Look) -> bloodshot.Scene<Room> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let a = read("set.glb")?
+    let set = g.glb(a.view_of())?
+    let b = read("bodies.glb")?
+    let bodies = g.glb(b.view_of())?
+    let c = read("shot.bin")?
+    let rows: Vec<f32> = []
+    for i in 0..c.len()/4 { rows.push(std.f32.from_bits(std.bytes.load_u32_le(c.view_of(), i*4))) }
+    let card = g.add(bloodshot.Mesh3D.panel())
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("The shadow")
+    seq.seek(bloodshot.ms(6000))
+    bloodshot.Scene<Room> {
+        title: "The shadow", duration_ns: bloodshot.ms(6000), rig: Room { look, set: move set, bodies: move bodies, rows: move rows, card }, geometry: move g
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(24u32), ..bloodshot.CanvasSpec.hd1080p60() }, tl: seq.compile_timeline()?, audio: []
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let args = std.os.args()
+        let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return 2u8 }
+        try {
+            params.apply_cli_overrides()?
+            let look = look(mut params)?
+            match params.finish()? {
+                .Some(opts) => bloodshot.run_scene_cli(film(look)?, opts)
+                .None => 0u8
+            }
+        } catch {
+            e => {
+                std.sys.Stdio.eprintln("shadow: ${e.detail}")
+                1u8
+            }
+        }
+    }
+}

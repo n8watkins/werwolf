@@ -191,8 +191,8 @@ def wall(maps, step=0.008):
     return m
 
 
-def floor(seed=5, step=0.012):
-    """Trodden earth and flat stones, with water standing where it is low."""
+def floor(seed=5, step=0.012, level=0.0005):
+    """Trodden earth and flat stones, with water standing where it is lower than `level`."""
     r = np.random.default_rng(seed); x = np.arange(-3.4, 3.4, step); y = np.arange(-4.2, 0.10, step); X, Y = np.meshgrid(x, y); S = X.shape
     h = 0.020 * clouds(S, 0.9 / step, r, octaves=3) + 0.0045 * clouds(S, 0.12 / step, r, octaves=4, rough=0.6)
     c = np.stack([r.uniform(-3.4, 3.4, 95), r.uniform(-4.2, 0.1, 95)], 1)
@@ -200,7 +200,7 @@ def floor(seed=5, step=0.012):
     d = np.sort(np.sqrt((X[..., None] + w[..., :1] - c[:, 0]) ** 2 + ((Y[..., None] + w[..., 1:] - c[:, 1]) * 1.25) ** 2), -1)[..., :2]
     gap = smooth(0.0, 0.055, d[..., 1] - d[..., 0]); h += 0.014 * gap - 0.010
     h -= 0.012 * smooth(-0.5, 0.0, Y)
-    level = 0.0005; water = smooth(0.0015, -0.0015, h - level)
+    water = smooth(0.0015, -0.0015, h - level)
     m = sheet(np.stack([X, Y, np.maximum(h, level + 0.0004 * clouds(S, 0.3 / step, r))], -1), v(1, 0, 0)); m['water'] = water.reshape(-1); m['uv'] = m['p'][:, :2].copy()
     return m
 
