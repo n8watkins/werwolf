@@ -5,13 +5,15 @@
   WW.buildWorld(SEED);
   try { view = WW.makeView(canvas, $('over')); } catch (e) { console.error(e); }
   if (!view) { for (const el of panelsAll) el.hidden = el.id !== 'nogl'; return; }
-  const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf', lost: kept(), voice: WW.tempt ? WW.tempt.keep(s) : null }, o));
+  const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf', lost: kept(), growth: won(), voice: WW.tempt ? WW.tempt.keep(s) : null }, o));
   /* Kept between visits when the browser allows it, and while the page is open when it does not. */
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not allowed here */ } } };
   const set = Object.assign({ speed: 1, invert: false, fov: C.camera.fov, map: true, still: null, ledges: true }, store.get('werwolf-set', {})), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => (set.still === null ? less.matches : !!set.still); // still: null does as the system asks
   if (less.addEventListener) less.addEventListener('change', () => apply(true));
   /* What eating people has cost him (s.lost) goes with him from night to night. Perkin's lane is a scene of its own, to be played more than once: nothing of it is kept. */
   let lost = 0; const kept = () => (lost = Math.max(lost, +store.get('werwolf-lost', 0) || 0));
+  /* And so does the strength he has won, but only what he had when a morning came: a night that kills him gives him nothing. */
+  let growth = 0; const won = () => (growth = Math.max(growth, +store.get('werwolf-growth', 0) || 0));
   let s = null; s = fresh();
   let wanted = ''; const there = () => !view.F.body || view.F.body.ready; // what was chosen on the title before the wolf's body had come: it begins by itself once he is there
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
@@ -30,7 +32,7 @@
   const near = (v, a, b, n) => +Math.max(a, Math.min(b, v)).toFixed(n), change = { speed: (n) => { set.speed = near(+set.speed + n * 0.1, 0.3, 3, 1); }, fov: (n) => { set.fov = near(+set.fov + n, 50, 80, 0); } };
   for (const id of ['speed', 'fov']) $(id).addEventListener('input', (e) => { set[id] = +e.target.value; apply(); });
   const DO = {
-    go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, still: () => { set.still = !still(); apply(); }, ledges: () => { set.ledges = !set.ledges; apply(); }, nights: () => copyNights(), upright: () => { upright = true; }, reload: () => location.reload(),
+    go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, still: () => { set.still = !still(); apply(); }, ledges: () => { set.ledges = !set.ledges; apply(); }, nights: () => copyNights(), upright: () => { upright = true; }, over: () => startOver(), reload: () => location.reload(),
   };
   apply(true);
   const look = (dx, dy) => cam.look(dx * set.speed, (set.invert ? -dy : dy) * set.speed);
@@ -161,6 +163,12 @@
     } catch (e) { console.warn('diary: ' + e.message); }
   }
   /* On to the clipboard: the new way, then the old way, and if the browser refuses both the text is there to be copied by hand. */
+  /* On the title, when there is anything to forget: back to the first night, strength and boy and all. It asks once. */
+  $('over0').hidden = !(kept() || won());
+  function startOver() {
+    const b = $('over0'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Forget every night?'; return; }
+    lost = growth = 0; store.set('werwolf-lost', 0); store.set('werwolf-growth', 0); s = null; s = fresh(); cam.snap(s); b.hidden = true;
+  }
   function copyNights() {
     const b = document.querySelector('#' + shown + ' [data-do=nights]'), text = WW.nightText(nights), say = (t) => { b.textContent = t; clearTimeout(copyNights.t); copyNights.t = setTimeout(() => { b.textContent = 'Copy my nights'; }, 2500); }; if (!b) return;
     const box = () => { let e = b.parentNode.querySelector('.nights'); if (!e) { e = Object.assign(document.createElement('textarea'), { className: 'nights', readOnly: true, rows: 4 }); b.parentNode.append(e); } e.value = text; e.focus(); e.select(); return e; };
@@ -198,7 +206,7 @@
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {
     sim.step(s, input()); for (const k in taps) taps[k] = false;
-    for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) store.set('werwolf-lost', (lost = Math.max(kept(), f.n)));
+    for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) store.set('werwolf-lost', (lost = Math.max(kept(), f.n))); else if (f.k === 'dawn' && !s.lane) store.set('werwolf-growth', (growth = Math.max(won(), s.player.growth)));
     audio.hear(s, cam.yaw); view.onFx(s.fx, s);
   }
 
@@ -224,8 +232,8 @@
 
   // ---- When the page is updated while you play, the game waits where it was ------
   const hot = window.claude && window.claude.hot;
-  function restore(d) { lost = Math.max(lost, +(d && d.lost) || 0); const g = d && d.game; if (!g || g.v !== sim.VERSION || !g.player || started) return; s = Object.assign(fresh(), g, { fx: [] }); WW.mod.crowd.parts(s); started = true; paused = playing(); acc = 0; cam.snap(s); }
-  try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s, lost } : { lost })); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
+  function restore(d) { lost = Math.max(lost, +(d && d.lost) || 0); growth = Math.max(growth, +(d && d.growth) || 0); const g = d && d.game; if (!g || g.v !== sim.VERSION || !g.player || started) return; s = Object.assign(fresh(), g, { fx: [] }); WW.mod.crowd.parts(s); started = true; paused = playing(); acc = 0; cam.snap(s); }
+  try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s, lost, growth } : { lost, growth })); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
 
   // For the automated browser run: a scripted player, and time without drawing.
   WW.game = { view, get state() { return s; }, set state(v) { s = v; }, get started() { return started; }, get paused() { return paused; }, set bot(f) { bot = f; }, begin(where) { started = true; paused = false; sub = ''; begin(where || 'night'); }, swap, run(secs) { for (let i = 0; i < secs * 60; i++) tick(); return s.over; } };

@@ -10,14 +10,16 @@
   function newGame(seed, opt) {
     const o = opt || {}, W = geo.world, S = W.spots[o.at] || W.spots.start, s = {
       v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length }, over: null, fx: [], noises: [], routes: 0,
-      dead: [], saw: [], /* who died tonight, and who has seen the wolf */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
-      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: C.hunger.start, growth: 0, might: 0, rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
+      dead: [], saw: [], /* who died tonight, and who has seen the wolf */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ had: o.growth || 0, /* the strength he had won when this night began (growth points): a night he does not live through gives him no more than that */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
+      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: C.hunger.start, growth: o.growth || 0, might: WW.mightOf(o.growth || 0), rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
     for (const k of ORDER) if (WW.mod[k] && WW.mod[k].init) WW.mod[k].init(s); if (WW.village) WW.village(s); return s;
   }
   /* Changing keeps the share of health you had: a wounded wolf is a wounded man. */
   WW.become = (s, form) => { const p = s.player, w = form === 'wolf', part = p.form0 ? min(1, p.hp / WW.maxHp(p)) : 1; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r : C.man.r; p.tall = w ? C.wolf.tall : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : max(1, m * part); p.form0 = form; };
+  /* Which of the four steps so many growth points are. */
+  WW.mightOf = (growth) => { let k = 0; C.wolf.grow.forEach((at, i) => { if (growth > at - 1e-6) k = i; }); return k; };
   /* How strong he is now: every number of C.wolf, and those of his step (C.steps). How fast, how high, how far and how long he can is asked here and nowhere else. A rage gives him all of it, whatever his step. */
   const STEPS = [0, 1, 2, 3].map((i) => { const o = Object.assign({}, C.wolf); for (const k in C.steps) o[k] = C.steps[k][i]; return o; }); WW.strength = (p) => STEPS[p.rage ? 3 : p.might];
   WW.maxHp = (p) => (p.form === 'wolf' ? C.wolf.hp[p.might] : C.man.hp);
