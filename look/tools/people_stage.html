@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The people alone</title>
+<style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } canvas { display: block; width: 100%; height: 100%; }</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<script src="../js/gl.js"></script>
+<script src="../js/light.js"></script>
+<script src="../js/street_folk.js"></script>
+<script src="../js/street_people.js"></script>
+<script>
+/* The people of the lane in even light, with the page's own shapes, bones and shaders: LOOK.stage.draw({ list, eye, at,
+ * fov, far }) with list: [{ id, at: [x, y, z], turn, walk, look, say, time }]. Used by tools/people_shot.js. */
+(function () {
+  const LOOK = window.LOOK, L = LOOK.light, M = LOOK.gl.M, canvas = document.getElementById('view');
+  L.PAL.skyAmb = [0.34, 0.36, 0.40]; L.PAL.gndAmb = [0.16, 0.14, 0.12]; L.PAL.moon = [0.25, 0.26, 0.30];
+  const G = LOOK.gl.make(canvas), gl = G.gl; canvas.width = canvas.clientWidth * devicePixelRatio; canvas.height = canvas.clientHeight * devicePixelRatio; L.init(G);
+  const people = LOOK.people({ center: () => 0, wall: (x, z) => [x, z], farEnd: -90, turned: (x) => x, floor: 0, room: [], roomAmb: [0, 0, 0], lamps: [], fills: [] }); people.init({ G, gl });
+  const w = canvas.width, h = canvas.height, shadow = G.target(64, 64, { depth: 'shadow' }), draw = G.target(w, h, { color: 'hdr', depth: 'buffer', samples: 4 }), scene = G.target(w, h, { color: 'hdr', depth: 'texture' });
+  shadow.bind(); gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+  const back = G.program('back', G.FULL_VS, 'in vec2 vUV; out vec4 o; void main() { o = vec4(mix(vec3(.060, .062, .068), vec3(.105, .108, .115), vUV.y), 1.); }');
+  const tone = G.program('tone', G.FULL_VS, 'uniform sampler2D uPic; in vec2 vUV; out vec4 o; void main() { vec3 x = texture(uPic, vUV).rgb * 1.25; o = vec4(pow(clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.), vec3(1. / 2.2)), 1.); }');
+  LOOK.stage = {
+    ids: Object.keys(LOOK.folkData),
+    draw(o) {
+      const eye = o.eye, view = M.look(eye, o.at, [0, 1, 0]), vp = M.mul(M.persp((o.fov * Math.PI) / 180, w / h, 0.2, 200, 0), view), who = o.list.map((q) => people.stand(q));
+      who.forEach((p) => {
+        const [x, y, z] = [p.at[0], p.at[1], p.at[2]], put = (i, dx, dy, dz, r, g, b) => { p.light.set([x + dx, y + dy, z + dz, 14], i * 4); p.glow.set([r, g, b, 0], i * 4); };
+        p.light.fill(0); p.glow.fill(0); put(0, -1.7, 2.7, 2.7, 15, 13.6, 12); put(1, 2.6, 1.8, 2.4, 6, 6, 6.4); put(2, 1.2, 2.7, -2.2, 6, 6.2, 7); p.rest.set([0.10, 0.10, 0.10]); p.shown = true; p.gone = 0; p.off = o.far ? 99 : 1;
+      });
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.frontFace(gl.CCW);
+      L.upload(G, { viewProj: vp, shadowMat: M.ortho(-1, 1, -1, 1, 0, 1), invViewProj: M.invert(vp), eye, time: 0, w, h, pass: 0, lamps: [], wet: 1, rain: 1, shadowSize: 64, softShadow: 0 });
+      G.bind(0, shadow.depth); draw.bind(); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); back.use(); G.full(); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
+      people.show(who, { quality: { name: 'high' } }); draw.resolve(scene);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); tone.use(); G.bind(3, scene.color); gl.uniform1i(tone.u.uPic, 3); G.full();
+      const p = (x, y, z) => { const c = [0, 1, 3].map((r) => vp[r] * x + vp[4 + r] * y + vp[8 + r] * z + vp[12 + r]); return [(c[0] / c[2] * 0.5 + 0.5) * w, (0.5 - c[1] / c[2] * 0.5) * h]; };
+      return { error: gl.getError(), feet: o.list.map((q) => p(...q.at)) };
+    },
+  };
+})();
+</script>
+</body>
+</html>

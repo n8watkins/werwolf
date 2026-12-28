@@ -1,210 +1,183 @@
-/* The people of the lane, made once and committed: hooded walkers and the drinkers of the tavern.
- *   node look/tools/street_bake.js        writes look/js/street_folk.js
- * Each is a distance field of cloth and limbs, turned into triangles by surface nets. Plain Node, one thread.
- * Figure space: metres, x right, y up from the floor, z forward. Each vertex carries its part (PART below) and
- * how open it is to the light. The page moves them by part and height (street.js, FIG_VS). */
-const fs = require('fs'), path = require('path');
-const PART = { cloak: 0, leg: 1, skin: 2, dark: 3, tunic: 4, hair: 5, leather: 6, pewter: 7 };
+/* The people of the lane and the drinkers of the tavern, made once and committed.
+ *   node look/tools/street_bake.js                     makes everybody and writes look/js/street_folk.js
+ *   node look/tools/street_bake.js --only a,b --sheet out.png    makes some of them and draws a plain picture (no writing)
+ * Who they are is in tools/folk_list.js; bodies in folk_body.js, hanging clothes in folk_cloth.js, triangles in
+ * folk_mesh.js. Plain Node, at most four threads. The page reads the result in js/street_people.js. */
+'use strict';
+const fs = require('fs'), path = require('path'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const B = require('./folk_body.js'), C = require('./folk_cloth.js'), M = require('./folk_mesh.js');
+const { add, sub, mul, dot, len, norm, mix, lerp, smooth, smin, smax, noise, rod, egg, MAT, BONE } = B;
 
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const smin = (a, b, k) => { const t = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - t * t * k * 0.25; };
-/* a round cone from a (radius ra) to b (radius rb); sz below 1 flattens it front to back */
-const cone = (p, a, ra, b, rb, sz) => {
-  const k = sz || 1, px = p[0] - a[0], py = p[1] - a[1], pz = (p[2] - a[2]) / k, dx = b[0] - a[0], dy = b[1] - a[1], dz = (b[2] - a[2]) / k;
-  const t = Math.min(1, Math.max(0, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz || 1)));
-  return (Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - (ra + (rb - ra) * t)) * Math.min(1, k);
-};
-const oval = (p, c, r) => { const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2], k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / r[0], y / r[1], z / r[2]); return k1 < 1e-9 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1; };
+/* How many triangles each part gets, near and far. */
+const NEAR = { head: 2900, hand: 460, feet: 520, body: 1800, props: 1000, tube: 2300, mantle: 1900, veil: 900, panel: 560 };
+const FAR = { head: 420, hand: 60, feet: 110, body: 320, props: 260, tube: 420, mantle: 380, veil: 180, panel: 90 };
+const CELL = { head: 0.0048, handL: 0.0046, handR: 0.0046, feet: 0.0068, body: 0.0092, props: 0.0066 };
 
-/* A figure is a list of [part, distance function]; the nearest one names the part. */
-const figure = (list, cut) => ({
-  field: (p) => { let d = 9; for (const [, f] of list) d = Math.min(d, f(p)); return cut ? cut(p, d) : d; },
-  part: (p) => { let d = 9, k = 0; for (const [n, f] of list) { const e = f(p); if (e < d) { d = e; k = n; } } return k; },
-});
+function build(o) {
+  const J = B.joints(o), L = B.limbs(o, J), hf = J.headFrame, man = o.man !== false, s = J.s, P = J.hips, W = J.waist, Ch = J.chest, N = J.neck;
+  const face = Object.assign({ w: 1, jaw: man ? 1 : 0.80, chin: man ? 1 : 0.93, nose: man ? [1, 1, 0] : [0.94, 0.9, -0.2], brow: man ? 0.6 : 0, lips: man ? 1 : 1.12, fat: man ? 0 : 0.35, thin: 0, age: 0.3 }, o.face, { man, age: o.age === undefined ? 0.3 : o.age });
+  const nb = sub(N, J.head), base = [dot(nb, hf.u) / hf.k, dot(nb, hf.v) / hf.k, dot(nb, hf.w) / hf.k];
+  const groups = { head: [], handL: [], handR: [], feet: [], body: [], props: [] };
+  const item = (g, mat, bind, field, soft) => groups[g].push({ mat, bind, field, soft });
 
-/* A walker in the street. o: stoop, step, hem (height of the cloak's foot), flare, broad, arms (how far out),
- * hood (false: bare head), staff, bundle, seed. */
-function walker(o) {
-  const t = o.stoop || 0, B = o.broad || 1, out = o.arms === undefined ? 1 : o.arms;
-  const chest = [0, 1.30 - t * 0.12, t * 0.45], head = [0, 1.625 - t * 0.45, 0.02 + t * 1.15];
-  const low = (p) => Math.min(1, Math.max(0, (1.12 - p[1]) / 0.8));
-  const ang = (p) => Math.atan2(p[0], p[2] - t * 0.2);
-  const legs = (p) => {
-    let d = 9;
-    for (const k of [-1, 1]) {
-      const f = k * o.step, hip = [k * 0.09, 0.86, f * 0.1], knee = [k * 0.12, 0.48, f * 0.6 + 0.01], ankle = [k * 0.15, 0.09, f];
-      d = Math.min(d, cone(p, hip, 0.09, knee, 0.066), cone(p, knee, 0.072, ankle, 0.052), cone(p, [k * 0.15, 0.16, f - 0.01], 0.064, [k * 0.15, 0.075, f - 0.02], 0.07), cone(p, [k * 0.15, 0.07, f - 0.045], 0.074, [k * 0.19, 0.04, f + 0.16], 0.046));
-    }
-    return Math.max(d, -p[1]);
+  // ---- How each point follows the bones: [bone, bone, share of the second]
+  const wTorso = (x, y) => [BONE.hips, BONE.chest, smooth(P[1] - 0.02, Ch[1] - 0.03, y)], wNeck = (x, y) => [BONE.chest, BONE.head, smooth(N[1] + 0.005, N[1] + 0.085, y)];
+  const wArm = (n) => { const S = J['shoulder' + n], E = J['elbow' + n], w = J['wrist' + n], u = norm(sub(E, S)), f = norm(sub(w, E)), a = BONE['arm' + n], b = BONE['fore' + n]; return (x, y, z) => { const p = [x, y, z], t = dot(sub(p, E), f), v = dot(sub(p, S), u), past = dot(sub(p, E), u); if (t > -0.045 && past > -0.05) return [a, b, smooth(-0.045, 0.045, t)]; return [BONE.chest, a, smooth(-0.02, 0.09, v)]; }; };
+  const wLeg = (n) => { const h = J['hip' + n], k = J['knee' + n], a = J['ankle' + n], t = BONE['thigh' + n], q = BONE['shin' + n], f = BONE['foot' + n]; return (x, y) => (y > k[1] + 0.07 ? [BONE.hips, t, smooth(h[1] + 0.05, h[1] - 0.07, y)] : y > a[1] + 0.055 ? [t, q, smooth(k[1] + 0.055, k[1] - 0.055, y)] : [q, f, smooth(a[1] + 0.055, a[1] - 0.005, y)]); };
+  const one = (b) => () => [b, b, 0], wHang = (top) => (x, y) => [BONE.hips, BONE.skirt, smooth(top + 0.01, J.kneeL[1] - 0.05, y)];
+  const wMantle = (x, y) => [BONE.chest, BONE.skirt, 0.62 * smooth(P[1] + 0.12, J.kneeL[1], y)], wVeil = (x, y) => [BONE.chest, BONE.head, smooth(N[1] - 0.05, N[1] + 0.10, y)];
+
+  // ---- Head
+  const inHead = (f) => hf.local(f), covered = (o.wear || []).some((w) => ['wimple', 'coif', 'kerchief', 'hood', 'shawl'].includes(Array.isArray(w) ? w[0] : w)), hair = o.hair && o.hair !== 'none';
+  const headField = B.headShape(Object.assign({ noEars: covered || o.hair === 'bob' }, face));
+  item('head', MAT.skin, one(BONE.head), inHead(headField));
+  item('head', MAT.skin, wNeck, inHead(B.neckShape(face, base)));
+  if (hair) item('head', MAT.hair, wNeck, inHead(B.HAIR[o.hair](face)));
+  if (o.beard) item('head', MAT.hair, one(BONE.head), inHead(B.BEARD[o.beard](face)));
+  for (const w of o.wear || []) { const [name, mat, extra] = Array.isArray(w) ? w : [w, MAT.linen, {}]; item('head', mat === undefined ? MAT.linen : mat, ['straw', 'kettle', 'fillet', 'floury', 'felt'].includes(name) ? one(BONE.head) : wNeck, inHead(B.HEADWEAR[name](face, base, extra || {}))); }
+
+  // ---- The close clothes: body and sleeves in one, drawn in at the belt
+  const T = Object.assign({ ease: 0.012, sleeve: [0.016, 0.014, 0.012], cuff: 1, mat: MAT.gown, neck: man ? 0.064 : 0.080 }, o.top), belt = P[1] + (o.beltUp === undefined ? 0.085 : o.beltUp) * s, tight = o.belt ? 1 : 0;
+  const armR = o.arms || (man ? [0.053, 0.045, 0.027] : [0.045, 0.037, 0.0235]);
+  const sleeve = (n) => {
+    const S = J['shoulder' + n], E = J['elbow' + n], w = J['wrist' + n], cuts = Array.isArray(T.cuff) ? T.cuff[n === 'L' ? 0 : 1] : T.cuff, f = L.arm(n, armR[0] * s + T.sleeve[0], armR[1] * s + T.sleeve[1], armR[2] * s + T.sleeve[2]), u = norm(sub(E, S)), v = norm(sub(w, E)), la = len(sub(E, S)), lf = len(sub(w, E)), sd = n === 'L' ? 3.1 : 8.7;
+    const end = cuts > 0.5 ? add(E, mul(v, lf * (cuts - 0.5) * 2 + 0.008)) : add(S, mul(u, la * cuts * 2)), dir = cuts > 0.5 ? v : u, bell = T.bell ? rod(lerp(E, w, 0.35), armR[1] * s + T.sleeve[1], add(end, [0, -T.bell * 0.55, 0]), armR[2] * s + T.bell, 1) : null;
+    return (x, y, z) => {
+      let d = f(x, y, z); if (d > 0.12) return d; if (bell) d = smin(d, bell(x, y, z), 0.03);
+      const p = [x - E[0], y - E[1], z - E[2]], a = dot(p, u), b = dot(p, v), at = Math.abs(Math.min(Math.abs(a), Math.abs(b))), crease = Math.exp(-(at * at) / 0.0045), along = b > 0 ? b : a, q = noise(x * 21 + sd, y * 21, z * 21), end2 = Math.exp(-(((lf - b) / 0.05) ** 2));
+      d += (0.0022 + 0.0034 * crease + 0.0026 * end2) * Math.sin(along * 150 + q * 3.4) + 0.0028 * q;
+      if (cuts < 0.98 && T.roll) { const e = (x - end[0]) * dir[0] + (y - end[1]) * dir[1] + (z - end[2]) * dir[2]; d -= 0.010 * Math.exp(-(((e + 0.018) / 0.016) ** 2)) * (1 + 0.3 * Math.sin(q * 5)); }
+      return smax(d, (x - end[0]) * dir[0] + (y - end[1]) * dir[1] + (z - end[2]) * dir[2], 0.006);
+    };
   };
-  const cloak = (p) => {
-    const a = ang(p), l = low(p);
-    let d = cone(p, [0, 1.04, t * 0.22], 0.19 * B, [0, o.hem - 0.10, t * 0.05], o.flare, 0.66);
-    d -= l * (0.032 * Math.sin(a * 7 + o.seed * 2.1) + 0.016 * Math.sin(a * 13 + p[1] * 3 + o.seed)); // folds that open toward the foot
-    d = smin(d, cone(p, [0, 1.0, t * 0.24], 0.17 * B, chest, 0.195 * B, 0.7), 0.07);
-    // the cloak hanging from the shoulders, behind the arms and past them
-    d = smin(d, cone(p, [0, chest[1] + 0.02, chest[2] - 0.09], 0.22 * B, [0, o.hem + 0.05, -0.13 + t * 0.1], o.flare * 0.95, 0.5), 0.05);
-    d = smin(d, oval(p, [0, chest[1] + 0.085, chest[2] - 0.015], [0.255 * B, 0.10, 0.145]), 0.06); // the shoulders
-    d = smin(d, oval(p, [0, chest[1] + 0.08, chest[2] - 0.075], [0.16, 0.16, 0.115]), 0.06);
-    // the short cape over them, its edge cut in points
-    d = smin(d, Math.max(oval(p, [0, chest[1] + 0.02, chest[2] - 0.02], [0.30 * B, 0.23, 0.20]), chest[1] - 0.10 + 0.022 * Math.abs(Math.sin(a * 4.5 + o.seed)) - p[1]), 0.03);
-    d += 0.034 * Math.max(0, 1 - Math.abs(p[1] - 1.02) / 0.11); // drawn in at the belt
-    return Math.max(d, o.hem + 0.05 * Math.sin(a * 5 + o.seed * 3) + 0.035 * Math.abs(Math.sin(a * 11.5 + o.seed)) - p[1]);
-  };
-  const hand = (k) => (o.staff && k > 0 ? [0.34, 1.02 - t * 0.2, 0.28 + t * 0.3] : [k * (0.215 + 0.04 * out) * B, 0.83 - t * 0.2 + 0.03 * Math.sin(o.seed * k), 0.05 + t * 0.4 + k * o.step * -0.5]);
-  const arms = (p) => {
-    let d = 9;
-    for (const k of [-1, 1]) {
-      const shoulder = [k * 0.22 * B, chest[1] + 0.08, chest[2]], h = hand(k), elbow = [k * (0.245 + 0.03 * out) * B, 1.10 - t * 0.15, -0.02 + t * 0.2];
-      d = Math.min(d, cone(p, shoulder, 0.078, elbow, 0.058), cone(p, elbow, 0.058, [h[0], h[1] + 0.06, h[2]], 0.05));
-    }
+  const sl = { L: sleeve('L'), R: sleeve('R') }, throat = egg(add(N, [0, 0.030, 0.012]), [T.neck, T.neck * 0.9, T.neck * 1.05]), folds = o.seed || 1, skirts = !!o.skirt;
+  const trunk = (x, y, z) => {
+    let d = L.torso(x, y, z) - T.ease; if (d > 0.15) return d; const a = Math.atan2(x - W[0], z - W[2]), up = y - belt;
+    if (T.quilt) d -= 0.0055 * Math.sqrt(Math.abs(Math.sin(a * 15))) - 0.003; else d += 0.0038 * Math.sin(a * 13 + noise(x * 9, y * 5, z * 9 + folds) * 4 + y * 5) * Math.exp(-((up / 0.22) ** 2)) + 0.004 * noise(x * 14, y * 11 + folds, z * 14);
+    d += tight * (0.013 * Math.exp(-((up / 0.020) ** 2)) - 0.012 * Math.exp(-(((up - 0.055) / 0.034) ** 2)));
+    if (!T.high) d = smax(d, -throat(x, y, z), 0.008);
     return d;
   };
-  const hands = (p) => Math.min(oval(p, hand(-1), [0.038, 0.062, 0.043]), oval(p, hand(1), [0.038, 0.062, 0.043]));
-  const face = [head[0], head[1] - 0.025, head[2] + 0.035];
-  const open = [head[0], head[1] - 0.035, head[2] + 0.14];
-  const hood = (p) => {
-    let h = oval(p, head, [0.14, 0.162, 0.16]);
-    h = smin(h, cone(p, [head[0], head[1] + 0.07, head[2]], 0.085, [head[0], head[1] + 0.09, head[2] + 0.115], 0.018), 0.05);
-    h = smin(h, cone(p, [head[0], head[1] + 0.05, head[2] - 0.02], 0.10, [head[0], head[1] + 0.17, head[2] - 0.085], 0.02), 0.055); // the peak
-    h = smin(h, cone(p, [head[0], head[1] + 0.01, head[2] - 0.05], 0.09, [head[0], head[1] - 0.20, head[2] - 0.19], 0.014), 0.05);
-    h = smin(h, cone(p, [head[0], head[1] - 0.08, head[2] - 0.035], 0.095, [0, chest[1] + 0.09, chest[2]], 0.20, 0.75), 0.055);
-    return Math.max(h, -oval(p, open, [0.08, 0.115, 0.115]));
-  };
-  const list = [[PART.cloak, cloak], [PART.tunic, arms], [PART.leg, legs], [PART.skin, hands]];
-  if (o.hood !== false) {
-    list.push([PART.cloak, hood]);
-    list.push([PART.dark, (p) => oval(p, [face[0], face[1], face[2] - 0.02], [0.074, 0.10, 0.08])]); // a face in the shadow of the cowl
-  } else {
-    list.push([PART.skin, (p) => Math.min(oval(p, head, [0.092, 0.116, 0.105]), cone(p, [0, head[1] - 0.14, head[2] - 0.02], 0.055, [0, head[1] - 0.04, head[2]], 0.055), cone(p, [0, head[1], head[2] + 0.09], 0.022, [0, head[1] - 0.04, head[2] + 0.125], 0.013))]);
-    list.push([PART.hair, (p) => Math.max(oval(p, [0, head[1] + 0.022, head[2] - 0.018], [0.108, 0.122, 0.122]), -oval(p, [0, head[1] - 0.04, head[2] + 0.11], [0.10, 0.12, 0.09]))]);
-    list.push([PART.hair, (p) => oval(p, [0, head[1] - 0.06, head[2] - 0.055], [0.086, 0.085, 0.062])]); // down to the nape
-    list.push([PART.tunic, (p) => cone(p, [0, chest[1] + 0.12, chest[2] - 0.01], 0.125, [0, head[1] - 0.105, head[2] - 0.03], 0.072)]); // a high collar
-  }
-  list.push([PART.leather, (p) => Math.max(cone(p, [0, 1.04, t * 0.22], 0.17 * B, [0, 0.98, t * 0.2], 0.178 * B, 0.68), Math.abs(p[1] - 1.01) - 0.03)]);
-  if (o.staff) list.push([PART.leather, (p) => cone(p, [0.40, 0.02, 0.44], 0.02, [0.33, 1.45, 0.25], 0.017)]);
-  if (o.bundle) list.push([PART.leather, (p) => smin(oval(p, [0.05, chest[1] + 0.03, chest[2] - 0.25], [0.19, 0.17, 0.15]), oval(p, [-0.1, chest[1] - 0.1, chest[2] - 0.2], [0.13, 0.13, 0.12]), 0.04)]);
-  return Object.assign(figure(list), { lo: [-0.62, -0.01, -0.52], hi: [0.62, 1.84, 0.62], cell: 0.027, neck: head[1] - 0.14 });
-}
-
-/* Someone in the tavern. o: seated or standing, lean (forward), hands [[x,y,z] left, right], mug (which hand or none),
- * head 'hair' | 'cap' | 'coif' | 'bald', broad, tilt of the head. The floor is at y 0, the table top at 0.72. */
-function drinker(o) {
-  const lean = o.lean || 0, B = o.broad || 1, up = o.stand ? 0.37 : 0;
-  const hip = [0, 0.56 + up * 0.9, -0.04], chest = [0, 0.98 + up - lean * 0.12, lean * 0.62], neck = [0, 1.11 + up - lean * 0.2, lean * 0.85];
-  const head = [o.tilt || 0, 1.27 + up - lean * 0.26, 0.02 + lean * 1.0];
-  const trunk = (p) => {
-    let d = cone(p, hip, 0.14 * B, chest, 0.165 * B, 0.72);
-    d = smin(d, cone(p, [-0.15 * B, chest[1] + 0.07, chest[2] - 0.01], 0.085, [0.15 * B, chest[1] + 0.07, chest[2] - 0.01], 0.085), 0.07); // shoulders
-    d = smin(d, cone(p, [0, chest[1] + 0.09, chest[2] - 0.01], 0.085, neck, 0.05), 0.04);
-    if (o.stand) d = smin(d, cone(p, hip, 0.155, [0, 0.45, -0.04], 0.2, 0.7), 0.05); // the skirt of the coat
-    else d = smin(d, Math.min(cone(p, [-0.09, 0.55, -0.02], 0.09, [-0.11, 0.55, 0.3], 0.07), cone(p, [0.09, 0.55, -0.02], 0.09, [0.11, 0.55, 0.3], 0.07)), 0.05); // thighs on the bench
-    return Math.max(d, 0.45 - p[1]);
-  };
-  const shoulder = (k) => [k * 0.205 * B, chest[1] + 0.075, chest[2] - 0.01];
-  const elbow = (k) => { const s = shoulder(k), h = o.hands[k < 0 ? 0 : 1]; return [k * (0.27 * B + 0.04), Math.min((s[1] + h[1]) / 2 - 0.07, s[1] - 0.2), (s[2] + h[2]) / 2 - 0.04]; };
-  const arms = (p) => {
-    let d = 9;
-    for (const k of [-1, 1]) { const h = o.hands[k < 0 ? 0 : 1], e = elbow(k); d = Math.min(d, cone(p, shoulder(k), 0.07, e, 0.052), cone(p, e, 0.054, [h[0] - (h[0] - e[0]) * 0.18, h[1] - (h[1] - e[1]) * 0.18, h[2] - (h[2] - e[2]) * 0.18], 0.037)); }
+  const upper = (x, y, z) => {
+    let d = trunk(x, y, z); if (skirts) d = Math.max(d, belt - 0.035 - y);
+    for (const n of ['L', 'R']) { const S = J['shoulder' + n], r = Math.hypot(x - S[0], y - S[1], z - S[2]); d = smin(d, sl[n](x, y, z), 0.004 + 0.040 * (1 - smooth(0.05, 0.17, r))); }
     return d;
   };
-  const hands = (p) => {
-    let d = 9;
-    for (const k of [-1, 1]) { const h = o.hands[k < 0 ? 0 : 1], e = elbow(k), v = norm(sub(h, e)); d = Math.min(d, cone(p, [h[0] - v[0] * 0.05, h[1] - v[1] * 0.05, h[2] - v[2] * 0.05], 0.028, [h[0] + v[0] * 0.035, h[1] + v[1] * 0.035, h[2] + v[2] * 0.035], 0.023)); }
-    return d;
-  };
-  const [hx, hy, hz] = head;
-  const skin = (p) => {
-    let d = oval(p, [hx, hy + 0.01, hz], [0.080, 0.103, 0.094]);
-    d = smin(d, oval(p, [hx, hy - 0.052, hz + 0.028], [0.060, 0.052, 0.062]), 0.025); // jaw and chin
-    d = smin(d, cone(p, [hx, hy + 0.022, hz + 0.088], 0.012, [hx, hy - 0.022, hz + 0.112], 0.015), 0.012); // the nose
-    d = smin(d, cone(p, [hx - 0.045, hy + 0.035, hz + 0.075], 0.016, [hx + 0.045, hy + 0.035, hz + 0.075], 0.016), 0.015); // the brow
-    for (const k of [-1, 1]) { d = Math.min(d, oval(p, [hx + k * 0.082, hy - 0.005, hz], [0.014, 0.028, 0.02])); d = Math.max(d, -oval(p, [hx + k * 0.031, hy + 0.012, hz + 0.092], [0.02, 0.012, 0.018])); }
-    return smin(d, cone(p, neck, 0.05, [hx, hy - 0.05, hz - 0.01], 0.047), 0.015);
-  };
-  const faceCut = (p) => oval(p, [hx, hy - 0.035, hz + 0.105], [0.09, 0.105, 0.085]);
-  const hair = {
-    hair: (p) => Math.max(smin(oval(p, [hx, hy + 0.028, hz - 0.012], [0.096, 0.108, 0.108]), oval(p, [hx, hy - 0.035, hz - 0.05], [0.082, 0.07, 0.062]), 0.03), -faceCut(p)),
-    cap: (p) => Math.min(Math.max(oval(p, [hx, hy + 0.015, hz - 0.015], [0.092, 0.104, 0.104]), -faceCut(p)), oval(p, [hx, hy + 0.092, hz + 0.005], [0.115, 0.045, 0.128])),
-    coif: (p) => Math.max(smin(oval(p, [hx, hy + 0.012, hz - 0.012], [0.105, 0.128, 0.112]), cone(p, [hx, hy - 0.03, hz - 0.06], 0.07, [hx, hy - 0.2, hz - 0.11], 0.05), 0.05), -oval(p, [hx, hy - 0.015, hz + 0.1], [0.082, 0.108, 0.09])),
-    bald: (p) => Math.max(oval(p, [hx, hy - 0.01, hz - 0.022], [0.093, 0.062, 0.095]), -faceCut(p)),
-  }[o.head];
-  const list = [[PART.cloak, trunk], [PART.tunic, arms], [PART.skin, hands], [PART.skin, skin], [PART.hair, hair]];
-  if (o.beard) list.push([PART.hair, (p) => Math.max(oval(p, [hx, hy - 0.066, hz + 0.045], [0.062, 0.062, 0.055]), -oval(p, [hx, hy - 0.04, hz + 0.11], [0.035, 0.012, 0.03]))]);
-  // a collar or the open neck of a shirt
-  list.push([PART.leather, (p) => Math.max(cone(p, [0, neck[1] - 0.075, neck[2] - 0.025], 0.098, [0, neck[1] - 0.02, neck[2] - 0.01], 0.064), Math.abs(p[1] - (neck[1] - 0.04)) - 0.022)]);
-  if (o.mug !== undefined) {
-    const h = o.hands[o.mug], m = [h[0] + (o.mug ? -0.01 : 0.01), h[1] + 0.02, h[2] + 0.045];
-    list.push([PART.pewter, (p) => Math.min(cone(p, [m[0], m[1] - 0.052, m[2]], 0.04, [m[0], m[1] + 0.062, m[2]], 0.037), Math.max(Math.abs(Math.hypot(p[1] - m[1], p[2] - m[2] - 0.042) - 0.032) - 0.009, Math.abs(p[0] - m[0]) - 0.009))]);
+  const wU = { L: wArm('L'), R: wArm('R') };
+  item('body', T.mat, (x, y, z) => { const t = trunk(x, y, z), a = sl.L(x, y, z), b = sl.R(x, y, z), n = a < b ? 'L' : 'R'; return Math.min(a, b) < t + 0.012 ? wU[n](x, y, z) : wTorso(x, y); }, upper, 1);
+  if (o.sleeves2) for (const n of ['L', 'R']) { const f = L.arm(n, armR[0] * s + 0.008, armR[1] * s + 0.009, armR[2] * s + 0.008), E = J['elbow' + n], w = J['wrist' + n], v = norm(sub(w, E)), e = add(w, mul(v, 0.004)); item('body', o.sleeves2, wU[n], (x, y, z) => smax(f(x, y, z) + 0.0028 * Math.sin(dot([x - E[0], y - E[1], z - E[2]], v) * 170 + noise(x * 24, y * 24, z * 24) * 3), dot([x - e[0], y - e[1], z - e[2]], v), 0.005)); }
+  if (T.cuff !== 1 && !o.sleeves2) for (const n of ['L', 'R']) { const cuts = Array.isArray(T.cuff) ? T.cuff[n === 'L' ? 0 : 1] : T.cuff; if (cuts < 0.98) item('body', MAT.skin, wU[n], L.arm(n, armR[0] * s, armR[1] * s, armR[2] * s)); }
+  if (o.shirt) { const c = egg(add(N, [0, 0.034, 0.014]), [0.064, 0.036, 0.070]); item('body', MAT.linen, wTorso, (x, y, z) => Math.max(L.torso(x, y, z) - T.ease + 0.0035, -c(x, y, z) + 0.004, N[1] - 0.10 - y)); }
+  if (o.belt) { const h = o.belt.h || 0.017, tk = 0.0065, over = 0.002 + (T.quilt ? 0.006 : 0); item('props', o.belt.mat === undefined ? MAT.leather : o.belt.mat, wTorso, o.belt.cord ? (x, y, z) => { const e = L.torso(x, y, z) - T.ease - 0.002, a = Math.atan2(x, z); return Math.hypot(e, y - belt) - 0.0095 + 0.0016 * Math.sin(a * 90 + y * 500); } : (x, y, z) => Math.max(Math.abs(L.torso(x, y, z) - T.ease - over) - tk, Math.abs(y - belt - 0.004 * Math.sin(Math.atan2(x, z))) - h)); }
+
+  // ---- Hands, legs, feet
+  const skinHand = o.mitts ? MAT.under : MAT.skin;
+  for (const n of ['L', 'R']) if (!o.hands[n].hidden) item('hand' + n, skinHand, one(BONE['fore' + n]), J['hand' + n].shape);
+  for (const n of ['L', 'R']) { const w = wLeg(n), bare = o.bare || (o.bareLeg === n); item('feet', bare ? MAT.skin : MAT.leather, w, B.foot(J, n, o)); const leg = L.leg(n, bare ? -0.002 : 0.005), a = J['ankle' + n], k = J['knee' + n]; item('body', bare ? MAT.skin : MAT.hose, w, (x, y, z) => { const e = leg(x, y, z); return Math.max(e + (bare ? 0 : 0.0024 * Math.sin(y * 190 + noise(x * 30, y * 30, z * 30) * 3) * Math.exp(-(((y - k[1]) / 0.06) ** 2)) + 0.0020 * Math.sin(y * 260 + noise(x * 40, 2, z * 40) * 3) * Math.exp(-(((y - a[1] - 0.07) / 0.05) ** 2))), a[1] - 0.02 - y); }); }
+
+  // ---- What they carry and what is fastened to them
+  const solids = [], prop = (mat, bone, field, solid) => { if (mat >= 0) item('props', mat, typeof bone === 'function' ? bone : one(bone), field); if (solid) solids.push(field); }, swing = {};
+  const kit = { J, L, s, belt, trunk, prop, swing, hf, base, wTorso, wNeck, wU, wHang: wHang(belt), item, face, lamp: null };
+  if (o.props) o.props(kit);
+
+  // ---- The cloth
+  const all = [], hold = (g) => groups[g].forEach((i) => all.push(i.field)); ['head', 'handL', 'handR', 'feet', 'body'].forEach(hold); all.push(...solids);
+  const whole = (x, y, z) => { let d = 9; for (const f of all) { const e = f(x, y, z); if (e < d) d = e; } return d; };
+  const lo = [-0.86, -0.04, -0.86], hi = [0.86, 2.10, 0.86], solid = new C.Solid(whole, lo, hi, 0.02), core = new C.Solid((x, y, z) => { let d = 9; for (const w of o.skirtOver || []) d = Math.min(d, w(J)(x, y, z)); return Math.min(d, trunk(x, y, z)); }, [-0.5, 0.5, -0.5], [0.5, 1.75, 0.5], 0.02);
+  const sheets = [], cx = W[0], cz = W[2], hang = (kind, mat, bind, sheet, opt) => { const f = C.faces(sheet, opt && opt.cx !== undefined ? opt.cx : cx, opt && opt.cz !== undefined ? opt.cz : cz, opt && opt.cut); const rows = opt && opt.trim; f.tag = f.mid.map(([u, v]) => (rows ? rows(u, v, mat) : mat)); if (opt && opt.puff) { const nn = M.normals(f.P, f.F); for (let i = 0; i < f.P.length / 3; i++) { const e = opt.puff(f.uv[i * 2], f.uv[i * 2 + 1]); for (let k = 0; k < 3; k++) f.P[i * 3 + k] += nn[i * 3 + k] * e; } } sheets.push(Object.assign(f, { kind, bind, share: (opt && opt.share) || 1 })); };
+  for (const k of [].concat(o.skirt || [])) {
+    const top = k.y === undefined ? belt + 0.006 : P[1] + k.y * s, L2 = top - k.hem, sh = C.tube(solid, cx, cz, Object.assign({ y: top, length: L2 * (k.slack || 1.015), ringOn: core, ease: 0.006, seed: folds }, k, { hem: k.width, y: top }), core);
+    hang('tube', k.mat === undefined ? T.mat : k.mat, wHang(top), sh, { cut: k.cut, trim: k.trim, puff: k.puff, share: k.share }); solid.wear(sh, cx, cz); sheets[sheets.length - 1].hem = k.hem;
   }
-  return Object.assign(figure(list), { lo: [-0.46, 0.44, -0.36], hi: [0.46, 1.50 + up, 0.66], cell: 0.0168, neck: neck[1] });
+  if (o.apron) { const a = o.apron, top = belt + 0.004, sh = C.panel(solid, cx, cz, Object.assign({ y: top, half: 1.0, length: top - a.hemY }, a, { bib: a.bib ? { y: Ch[1] + a.bib * s, half: 0.62 } : null })); hang('panel', a.mat === undefined ? MAT.linen : a.mat, (x, y, z) => (y > top ? wTorso(x, y) : wHang(top)(x, y, z)), sh); solid.wear(sh, cx, cz); }
+  for (const m of [].concat(o.mantle || [])) {
+    const c = m.about ? m.about(J) : [N[0], N[2]], pins = m.pins ? m.pins(J) : [], sh = C.mantle(solid, c[0], c[1], Object.assign({ y: N[1] + 0.012, length: 1.0, open: 0.5, turn: 3.6, seed: folds + 4 }, m, { pins }));
+    hang('mantle', m.mat === undefined ? MAT.over : m.mat, m.bind === 'chest' ? (x, y) => [BONE.chest, BONE.skirt, 0.12 * smooth(Ch[1], P[1], y)] : wMantle, sh, { cx: c[0], cz: c[1] - 0.02, cut: m.cut, trim: m.trim, puff: m.puff, share: m.share || Math.min(1, 0.35 + m.length * 0.65) }); solid.wear(sh, c[0], c[1]);
+  }
+  if (o.veil) { const sh = C.veil(solid, hf, o.veil); hang('veil', o.veil.mat === undefined ? MAT.linen : o.veil.mat, wVeil, sh, { cx: J.head[0], cz: J.head[2] - 0.02, share: o.veil.share }); }
+
+  // ---- Triangles
+  const parts = [];
+  const box = (f) => { const a = [9, 9, 9], b = [-9, -9, -9], st = 0.045; for (let z = -1.1; z <= 1.1; z += st) for (let y = -0.03; y <= 2.5; y += st) for (let x = -1.1; x <= 1.1; x += st) if (f(x, y, z) < st) { a[0] = Math.min(a[0], x); a[1] = Math.min(a[1], y); a[2] = Math.min(a[2], z); b[0] = Math.max(b[0], x); b[1] = Math.max(b[1], y); b[2] = Math.max(b[2], z); } return [a.map((v) => v - st), b.map((v) => v + st)]; };
+  const others = {}; for (const g in groups) others[g] = Object.keys(groups).filter((h) => h !== g).flatMap((h) => groups[h]);
+  const slack = 1.9, floor = o.cutLow || 0;
+  for (const g in groups) {
+    // every material is a surface of its own and runs on a little under its neighbour, so that hair, collar and cuff end in a clean line
+    if (!groups[g].length) continue;
+    const layers = [...new Set(groups[g].map((i) => i.mat))].map((mat) => { const list = groups[g].filter((i) => i.mat === mat), nearest = (x, y, z) => { let d = 9, k = 0; for (let i = 0; i < list.length; i++) { const e = list[i].field(x, y, z); if (e < d) { d = e; k = i; } } return [d, k]; }; return { mat, field: (x, y, z) => nearest(x, y, z)[0], bind: (x, y, z) => list[nearest(x, y, z)[1]].bind(x, y, z) }; });
+    const pts = [], F = [], tag = [];
+    layers.forEach((l, t) => {
+      const [a, b] = box(l.field), m = M.nets(l.field, a, b, CELL[g] * (g === 'head' && l.mat === MAT.skin ? 0.84 : 1), slack), n0 = pts.length / 3, buried = new Uint8Array(m.P.length / 3), rest = others[g].concat(groups[g].filter((i) => i.mat !== l.mat));
+      for (let i = 0; i < buried.length; i++) { const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2]; let d = 9; for (const q of rest) { d = Math.min(d, q.field(x, y, z)); if (d < -0.0035) break; } buried[i] = d < -0.0035 || (floor && y < floor) || solid.hidden(x, y, z, 0.022) && y > (o.showFrom || 0.16) && !(o.skirt === undefined) && y < belt + 0.02 ? 1 : 0; }
+      for (const v of m.P) pts.push(v);
+      for (let i = 0; i < m.F.length; i += 3) { const p = m.F[i], q = m.F[i + 1], r = m.F[i + 2]; if (buried[p] && buried[q] && buried[r]) continue; F.push(p + n0, q + n0, r + n0); tag.push(t); }
+    });
+    const kind = g.startsWith('hand') ? 'hand' : g; parts.push({ mesh: compact(pts, F, tag), kind, list: layers, near: NEAR[kind] * ((o.more && o.more[g]) || 1), far: FAR[kind] * ((o.more && o.more[g]) || 1) });
+  }
+  for (const h of sheets) parts.push({ mesh: h, kind: h.kind, sheet: h, near: NEAR[h.kind] * h.share, far: FAR[h.kind] * h.share, N: M.normals(h.P, h.F) });
+  const open = M.shadeGrid(parts.map((p) => p.mesh), [-1.1, -0.03, -1.1], [1.1, 2.4, 1.1], 0.017);
+
+  // the face's own middle, for a finer mesh there
+  const eyes = hf.out([0, -0.03, 0.09]), weight = (x, y, z) => { const d = Math.hypot(x - eyes[0], y - eyes[1], z - eyes[2]); return 1 + 9 * smooth(0.17, 0.05, d); };
+  const codes = [], keys = new Map(), code = (mat, a, b) => { const k = mat * 10000 + a * 100 + b; if (!keys.has(k)) { keys.set(k, codes.length); codes.push([mat, a, b]); } return keys.get(k); };
+  const lods = [{ P: [], N: [], F: [], ao: [], code: [], w: [], mat: [] }, { P: [], N: [], F: [], ao: [], code: [], w: [], mat: [] }];
+  for (const p of parts) {
+    const thin = M.thinner(p.mesh, p.kind === 'head' ? weight : null);
+    [p.near, p.far].forEach((want, l) => {
+      const m = thin(Math.round(want)), out = lods[l], nv = m.P.length / 3, near = p.sheet ? finder(p.mesh.P) : null, map = new Map(), e = p.kind === 'head' ? (l ? 0.006 : 0.0022) : l ? 0.010 : 0.0045; void nv;
+      for (let i = 0; i < m.F.length; i += 3) for (let k = 0; k < 3; k++) {
+        const v = m.F[i + k], t = m.tag[i / 3], key = v * 256 + t; let at = map.get(key);
+        if (at === undefined) {
+          at = out.P.length / 3; map.set(key, at); const x = m.P[v * 3], y = m.P[v * 3 + 1], z = m.P[v * 3 + 2]; let n, bind, mat;
+          if (p.sheet) { const q = near(x, y, z) * 3; n = [p.N[q], p.N[q + 1], p.N[q + 2]]; bind = p.sheet.bind(x, y, z); mat = t; }
+          else { const it = p.list[t], g = it.field; n = norm([g(x + e, y, z) - g(x - e, y, z), g(x, y + e, z) - g(x, y - e, z), g(x, y, z + e) - g(x, y, z - e)]); bind = it.bind(x, y, z); mat = it.mat; }
+          let ao = open(x, y, z, n[0], n[1], n[2]);
+          if (!p.sheet) { const f = p.list; let small = 1; for (const [d, w] of [[0.006, 0.30], [0.016, 0.30]]) { let q = 9; for (const it of f) q = Math.min(q, it.field(x + n[0] * d, y + n[1] * d, z + n[2] * d)); small -= w * (1 - Math.min(1, Math.max(0, q / d))); } ao *= small; }
+          out.P.push(x, y, z); out.N.push(...n); out.ao.push(ao); let w = Math.round(bind[2] * 63) / 63, [a, b] = bind; if (w <= 0) b = a; else if (w >= 1) a = b; if (a === b) w = 0; out.code.push(code(mat, a, b)); out.w.push(Math.round(w * 63)); out.mat.push(mat);
+        }
+        out.F.push(at);
+      }
+    });
+  }
+  for (const l of lods) l.count = l.P.length / 3;
+  const mm = (p) => p.map((v) => Math.round(v * 1000));
+  const data = { id: o.id, H: Math.round(o.H * 1000), inside: o.inside ? 1 : 0, lamp: kit.lamp ? mm(kit.lamp) : null, codes, dyes: o.dyes, skirt: skirts ? 1 : 0, face: { at: mm(J.head), k: +hf.k.toFixed(3), u: hf.u.map((v) => +v.toFixed(3)), v: hf.v.map((v) => +v.toFixed(3)), w: hf.w.map((v) => +v.toFixed(3)), man: man ? 1 : 0, age: face.age, chin: face.chin, wide: face.w, nose: face.nose[0], stubble: man && !o.beard ? (o.stubble === undefined ? 0.5 : o.stubble) : 0 },
+    joints: Object.fromEntries(['hips', 'chest', 'neck', 'shoulderL', 'elbowL', 'wristL', 'shoulderR', 'elbowR', 'wristR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR'].map((k) => [k, mm(J[k])])), swing: Object.fromEntries(Object.entries(swing).map(([k, v]) => [k, mm(v)])) };
+  return { data, lods };
+}
+/* Only the points that are used. */
+function compact(P, F, tag) { const map = new Int32Array(P.length / 3).fill(-1), V = [], G = []; for (const v of F) { if (map[v] < 0) { map[v] = V.length / 3; V.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); } G.push(map[v]); } return { P: Float64Array.from(V), F: Int32Array.from(G), tag }; }
+/* The nearest of these points to a place. */
+function finder(P) {
+  const c = 0.03, grid = new Map(), key = (a, b, d) => (a + 100) * 65536 + (b + 100) * 256 + d + 100;
+  for (let i = 0; i < P.length / 3; i++) { const k = key(Math.floor(P[i * 3] / c), Math.floor(P[i * 3 + 1] / c), Math.floor(P[i * 3 + 2] / c)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+  return (x, y, z) => { let best = 0, d = Infinity; for (let r = 1; r < 4 && d === Infinity; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) for (const i of grid.get(key(Math.floor(x / c) + a, Math.floor(y / c) + b, Math.floor(z / c) + e)) || []) { const q = (P[i * 3] - x) ** 2 + (P[i * 3 + 1] - y) ** 2 + (P[i * 3 + 2] - z) ** 2; if (q < d) { d = q; best = i; } } return best; };
 }
 
-/* Surface nets over the field in a box, with the normal and the shade of each point. */
-function nets({ field, part, lo, hi, cell }) {
-  const n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / cell) + 1);
-  const at = (x, y, z) => x + n[0] * (y + n[1] * z), pos = (x, y, z) => [lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell];
-  const val = new Float32Array(n[0] * n[1] * n[2]);
-  const B = 4, far = cell * B * 1.1; // blocks that the surface is nowhere near are only marked in or out
-  for (let bz = 0; bz < n[2]; bz += B) for (let by = 0; by < n[1]; by += B) for (let bx = 0; bx < n[0]; bx += B) {
-    const mid = field(pos(bx + 1.5, by + 1.5, bz + 1.5));
-    for (let z = bz; z < Math.min(bz + B, n[2]); z++) for (let y = by; y < Math.min(by + B, n[1]); y++) for (let x = bx; x < Math.min(bx + B, n[0]); x++) val[at(x, y, z)] = Math.abs(mid) > far ? Math.sign(mid) : field(pos(x, y, z));
-  }
-  const vid = new Int32Array(val.length).fill(-1), P = [], N = [], K = [], AO = [], F = [];
-  for (let z = 0; z < n[2] - 1; z++) for (let y = 0; y < n[1] - 1; y++) for (let x = 0; x < n[0] - 1; x++) {
-    const v = []; let inside = 0;
-    for (let i = 0; i < 8; i++) { v.push(val[at(x + (i & 1), y + ((i >> 1) & 1), z + (i >> 2))]); if (v[i] < 0) inside++; }
-    if (!inside || inside === 8) continue;
-    const sum = [0, 0, 0]; let m = 0;
-    for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) {
-      if (i & bit) continue; const j = i | bit; if ((v[i] < 0) === (v[j] < 0)) continue;
-      const t = v[i] / (v[i] - v[j]); m++;
-      for (let k = 0; k < 3; k++) sum[k] += ((i >> k) & 1) + t * (((j >> k) & 1) - ((i >> k) & 1));
+// ---- Everybody, on up to four threads ---------------------------------------------------------------------
+if (!isMainThread) {
+  const { PEOPLE } = require('./folk_list.js');
+  parentPort.on('message', (id) => { const t = Date.now(), o = PEOPLE.find((p) => p.id === id); try { const r = build(o); parentPort.postMessage({ id, data: r.data, packs: r.lods.map(M.pack), lod: workerData.sheet ? r.lods[workerData.far ? 1 : 0] : null, ms: Date.now() - t }); } catch (e) { parentPort.postMessage({ id, error: e.stack }); } });
+} else {
+  const args = process.argv.slice(2), take = (k) => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; }, only = take('--only'), sheet = take('--sheet'), far = args.includes('--far'), turns = (take('--turns') || '0,-1.57').split(',').map(Number), zoom = +(take('--zoom') || 0), wide = +(take('--wide') || 1800);
+  const { PEOPLE } = require('./folk_list.js'), ids = only ? only.split(',') : PEOPLE.map((p) => p.id), left = ids.slice(), done = {}; let busy = 0;
+  const finish = () => {
+    let kb = 0; for (const id of ids) { const r = done[id]; const size = (r.packs[0].d.length + r.packs[1].d.length) / 1024; kb += size; console.log(id.padEnd(12), 'near', String(r.packs[0].t).padStart(6), 'triangles', String(r.packs[0].n).padStart(6), 'points | far', String(r.packs[1].t).padStart(5), '|', size.toFixed(0).padStart(4), 'KB |', (r.ms / 1000).toFixed(1), 's'); } console.log('together', kb.toFixed(0), 'KB');
+    if (sheet) {
+      const list = [], few = ids.length * turns.length < 9, per = few ? ids.length * turns.length : Math.min(ids.length, 11), rows = few ? 1 : Math.ceil(ids.length / per) * turns.length; ids.forEach((id, i0) => turns.forEach((turn, r0) => { const i = few ? i0 * turns.length + r0 : i0, r = few ? 0 : r0, l = done[id].lod, d = done[id].data.dyes, c = new Float64Array(l.P.length); l.mat.forEach((m, v) => c.set((d[m] || DYE[m] || [0.3, 0.3, 0.3]).map((q) => Math.min(1, q * 2.2)), v * 3)); const row = Math.floor(i / per) * turns.length + r; list.push({ P: l.P, N: l.N, F: l.F, ao: l.ao, color: c, at: [((i % per) - (per - 1) / 2) * 1.12, (rows - 1 - row) * 2.15, 0], turn }); }));
+      const hw = per * 1.12 / 2, hh = rows * 2.15 / 2, fov = 12, tall = Math.round((wide * hh) / hw), dist = hh / Math.tan((fov * Math.PI) / 360); const eye = zoom ? [0, zoom > 0 ? +(process.env.EYE_Y || 1.55) : 1, Math.abs(zoom)] : [0, hh - 0.08, dist];
+      fs.writeFileSync(sheet, M.picture(list, { eye, yaw: 0, pitch: 0, fov, w: wide, h: zoom ? Math.round(wide * 0.6) : tall })); console.log(sheet);
     }
-    const p = pos(x + sum[0] / m, y + sum[1] / m, z + sum[2] / m), e = 0.004;
-    const nn = norm([0, 1, 2].map((i) => { const a = p.slice(), b = p.slice(); a[i] += e; b[i] -= e; return field(a) - field(b); }));
-    let open = 0; for (const [d, w] of [[0.025, 0.4], [0.07, 0.35], [0.16, 0.25]]) open += w * Math.min(1, Math.max(0, field([p[0] + nn[0] * d, p[1] + nn[1] * d, p[2] + nn[2] * d]) / d));
-    vid[at(x, y, z)] = P.length; P.push(p); N.push(nn); K.push(part(p)); AO.push(0.2 + 0.8 * open);
+    if (!only) {
+      const out = {}; for (const id of ids) out[id] = Object.assign(done[id].data, { near: done[id].packs[0], far: done[id].packs[1] });
+      const file = path.join(__dirname, '..', 'js', 'street_folk.js'); fs.writeFileSync(file, '/* AUTO-GENERATED by tools/street_bake.js: do not edit by hand. The people of the lane. */\nwindow.LOOK.folkData = ' + JSON.stringify(out) + ';\n'); console.log(file, (fs.statSync(file).size / 1024).toFixed(0), 'KB');
+    }
+    process.exit(process.exitCode || 0);
+  };
+  const { DYE } = require('./folk_list.js');
+  for (let i = 0; i < Math.min(4, ids.length); i++) {
+    const w = new Worker(__filename, { workerData: { sheet: !!sheet, far } }), next = () => { if (left.length) { busy++; w.postMessage(left.shift()); } else if (!busy) finish(); };
+    w.on('message', (r) => { busy--; if (r.error) { console.log(r.id, r.error); process.exitCode = 1; process.exit(1); } done[r.id] = r; next(); }); w.on('error', (e) => { console.log(e); process.exit(1); }); next();
   }
-  const axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-  for (let z = 1; z < n[2] - 1; z++) for (let y = 1; y < n[1] - 1; y++) for (let x = 1; x < n[0] - 1; x++) for (let a = 0; a < 3; a++) {
-    const d = axes[a], v0 = val[at(x, y, z)], v1 = val[at(x + d[0], y + d[1], z + d[2])];
-    if ((v0 < 0) === (v1 < 0)) continue;
-    const u = axes[(a + 1) % 3], w = axes[(a + 2) % 3];
-    const q = [[1, 1], [0, 1], [0, 0], [1, 0]].map(([i, j]) => vid[at(x - u[0] * i - w[0] * j, y - u[1] * i - w[1] * j, z - u[2] * i - w[2] * j)]);
-    if (q.some((i) => i < 0)) continue;
-    if (v0 >= 0) q.reverse();
-    F.push(q[0], q[1], q[2], q[0], q[2], q[3]);
-  }
-  return { P, N, K, AO, F };
 }
-
-const WALKERS = [
-  walker({ stoop: 0.05, step: 0.17, hem: 0.42, flare: 0.38, broad: 1.12, arms: 1.0, seed: 1 }),           // a tall man in a long cloak
-  walker({ stoop: 0.09, step: 0.06, hem: 0.38, flare: 0.33, broad: 0.92, arms: 0.3, seed: 2 }),           // a narrow figure, the cloak to the ankles
-  walker({ stoop: 0.18, step: 0.11, hem: 0.45, flare: 0.34, broad: 1.0, arms: 0.6, seed: 3, staff: true }), // old, with a staff
-  walker({ stoop: 0.14, step: 0.20, hem: 0.55, flare: 0.31, broad: 1.05, arms: 1.0, seed: 4, bundle: true }), // a porter, legs showing
-  walker({ stoop: 0.06, step: 0.13, hem: 0.50, flare: 0.33, broad: 1.14, arms: 0.8, seed: 5, hood: false }), // bare-headed, a short coat
-];
-const T = 0.75; // the table top
-const DRINKERS = [
-  drinker({ lean: 0.2, hands: [[-0.15, T, 0.42], [0.13, T + 0.03, 0.43]], mug: 1, head: 'hair', beard: true, broad: 1.06 }),  // leaning in over the table
-  drinker({ stand: true, lean: 0.07, hands: [[-0.3, 0.9, 0.22], [0.2, 1.08, 0.36]], head: 'hair', broad: 1.14, beard: true }), // standing, holding forth
-  drinker({ lean: 0.02, hands: [[-0.2, T + 0.02, 0.36], [0.05, 1.1, 0.19]], mug: 1, head: 'cap' }),                            // drinking
-  drinker({ lean: 0.1, hands: [[-0.1, T + 0.01, 0.37], [0.11, T + 0.01, 0.38]], head: 'coif', broad: 0.9 }),                   // a woman in a kerchief
-  drinker({ stand: true, lean: 0.02, hands: [[-0.28, 0.98, 0.14], [0.27, 1.35, 0.3]], mug: 0, head: 'bald', broad: 1.08 }),     // the host
-];
-
-function pack(f) {
-  const m = nets(f), n = m.P.length;
-  if (n > 65535) throw new Error('too many points for 16 bits: ' + n);
-  const p = new Int16Array(n * 3), no = new Int8Array(n * 3), k = new Uint8Array(n * 2);
-  m.P.forEach((q, i) => { for (let a = 0; a < 3; a++) { p[i * 3 + a] = Math.round(q[a] * 1000); no[i * 3 + a] = Math.round(m.N[i][a] * 127); } k[i * 2] = m.K[i]; k[i * 2 + 1] = Math.round(m.AO[i] * 255); });
-  const b64 = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
-  return { neck: +f.neck.toFixed(3), points: n, p: b64(p), n: b64(no), k: b64(k), i: b64(new Uint16Array(m.F)) };
-}
-const data = { walkers: WALKERS.map(pack), drinkers: DRINKERS.map(pack) };
-const file = path.join(__dirname, '..', 'js', 'street_folk.js');
-fs.writeFileSync(file, '/* AUTO-GENERATED by tools/street_bake.js: do not edit by hand. The people of the lane. */\nwindow.LOOK.folkData = ' + JSON.stringify(data) + ';\n');
-console.log('walkers', data.walkers.map((w) => w.points).join(' '), '| drinkers', data.drinkers.map((w) => w.points).join(' '), '|', (fs.statSync(file).size / 1024).toFixed(0), 'KB');
+module.exports = { build };
