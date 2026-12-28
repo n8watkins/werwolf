@@ -26,7 +26,7 @@ for (const s of sounds) {
 }
 
 let peak = 0; for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
-const g = 0.8 / peak, b = Buffer.alloc(44 + N * 4), out = Math.round(RATE * 0.03);
+const g = Math.min(4, 0.8 / peak), b = Buffer.alloc(44 + N * 4), out = Math.round(RATE * 0.03);
 b.write('RIFF', 0); b.writeUInt32LE(36 + N * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22);
 b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(N * 4, 40);
 for (let i = 0; i < N; i++) { const f = g * Math.min(1, (N - i) / out); b.writeInt16LE(Math.round(L[i] * f * 32767), 44 + i * 4); b.writeInt16LE(Math.round(R[i] * f * 32767), 46 + i * 4); }
