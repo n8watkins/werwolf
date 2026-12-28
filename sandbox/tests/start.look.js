@@ -17,7 +17,7 @@ const stand = (p) => {
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const errors = [], { b, stop } = await card(); try {
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); await card.free(p); p.on('pageerror', (e) => errors.push(String(e))); await p.goto(pathToFileURL(path.join(__dirname, '..', 'index.html')).href); await p.waitForFunction(() => window.WW && WW.game && WW.world, null, { timeout: 40000, polling: 100 });
-    await p.evaluate(() => { WW.game.begin('night'); WW.game.run(0.2); WW.game.bot = () => ({}); }); let wait = 3000; /* the first place takes longer: his coat is still being made */
+    await p.evaluate(() => { WW.game.begin('night'); WW.game.run(0.2); WW.game.bot = () => ({}); }); await p.waitForFunction(() => WW.game.view.F.body.ready, null, { timeout: 40000, polling: 100 }); let wait = 3000; // his body is unpacked after the page
     for (const [name, q] of Object.entries(PLACES)) { if (which && !which.split(',').includes(name) || !which && Object.keys(PLACES).indexOf(name) > 4) continue; const at = await p.evaluate(stand1, [stand.toString(), JSON.stringify(q, (k, v) => (typeof v === 'function' ? v.toString() : v))]); await p.waitForTimeout(wait); wait = 900; await p.screenshot({ path: path.join(out, name + '.png') }); console.log(name, at.join(' ')); }
   } catch (e) { errors.push(String(e).split('\n')[0]); process.exitCode = 1; } finally { await stop(); } if (errors.length) { console.log(errors.join('\n')); process.exitCode = 1; }
 })();
