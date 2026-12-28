@@ -56,3 +56,9 @@ test('the ground is drawn open over the holes and closed everywhere round them',
   const over = (x, y) => faces.filter(([a, b, c]) => { const s = (p, q) => (q[0] - p[0]) * (y - p[2]) - (q[2] - p[2]) * (x - p[0]), k = [s(a, b), s(b, c), s(c, a)]; return k.every((v) => v >= -0.01) || k.every((v) => v <= 0.01); }).length;
   for (const q of w.holes) for (const v of [-0.6, 0, 0.6]) assert.equal(over(q.x + 3, q.y + v * q.hd + 1), 0, 'ground over the hole at ' + q.x + ' ' + q.y); for (let x = 6245; x < 6640; x += 13) for (let y = 9705; y < 10790; y += 17) if (!w.holes.some((q) => abs(x - q.x) < q.hw + 1 && abs(y - q.y) < q.hd + 1)) assert.ok(over(x, y) > 0, 'a gap in the ground at ' + x + ' ' + y);
 });
+/* The way-finding looks along a line only every 16 units: a thin thing between two free squares can be a way for it, and whoever takes it stands before the thing for good. */
+test('no straight way that is looked for leads through a frame or a paling', () => {
+  geo.moving = []; const N = 40, on = (v) => Math.floor(v / N) * N + 20, thin = w.parts.filter((p) => (p.kind === 'frame' || p.kind === 'palings') && p.x > 6240); assert.ok(thin.length >= 11);
+  const over = (p, a, b) => { for (let k = 0; k <= 60; k++) { const [u, v] = geo.local(p, a[0] + ((b[0] - a[0]) * k) / 60, a[1] + ((b[1] - a[1]) * k) / 60); if (abs(u) < p.hw && abs(v) < p.hd) return true; } return false; };
+  for (const p of thin) { const R = max(p.hw, p.hd) + 110, l = []; for (let x = on(p.x - R); x < p.x + R; x += N) for (let y = on(p.y - R); y < p.y + R; y += N) if (geo.free(x, y)) l.push([x, y]); for (const a of l) for (const b of l) if (a !== b && geo.walkable(...a, ...b)) assert.ok(!over(p, a, b), 'through the ' + p.kind + ' at ' + (p.x | 0) + ' ' + (p.y | 0) + ', from ' + a + ' to ' + b); }
+});
