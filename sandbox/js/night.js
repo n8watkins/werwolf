@@ -125,11 +125,13 @@
   /* What eating people has taken from him, in the order in which it goes (s.lost, fight.js). It is said as it is, without the boy's name and without a number. */
   const BOY = ['the tune your boy whistles', 'the colour of his eyes', 'his laugh', 'how old he is', 'his name'];
   const forgot = (n) => { const l = BOY.slice(0, n), end = l.pop(); return end ? 'You no longer know ' + (l.length ? l.join(', ') + ' or ' : '') + end + '.' : ''; };
-  /* What he did, as plain data for the page: who is dead and was found, who is only missing, and who saw him and lives. Every line is a name and what there is to say after it. boy is what he no longer knows of his son, or ''. */
+  /* The dead of the nights before are not named again. The great ones are missed by nobody. */
+  const missed = (l) => { const n = l.filter((o) => o.who !== 'boss').length; return n > 1 ? 'Those who died before are still missed.' : n ? 'The one who died before is still missed.' : ''; };
+  /* What he did, as plain data for the page: who is dead and was found, who is only missing, and who saw him and lives. Every line is a name and what there is to say after it. boy is what he no longer knows of his son, missed what there is to say of the nights before, or ''. */
   WW.morning = function (s) {
-    if (s.lane && !s.over) return { head: 'Lantern Alley', how: '', sum: '', boy: '', found: [], missing: [], saw: [] }; // that morning has been walked through already
+    if (s.lane && !s.over) return { head: 'Lantern Alley', how: '', sum: '', missed: '', boy: '', found: [], missing: [], saw: [] }; // that morning has been walked through already
     const O = s.over || {}, D = s.dead, gone = new Set(D.map((o) => o.id)), line = (o, ...say) => ({ name: o.name || cap(o.what), text: [o.name ? o.what : '', ...say].filter(Boolean).join(', ') });
-    return { head: O.why === 'dead' ? 'They killed the wolf.' : 'Morning.', how: O.how || '', sum: (COUNT[D.length] || D.length) + ' died by your hand.', boy: forgot(s.lost),
+    return { head: O.why === 'dead' ? 'They killed the wolf.' : 'Morning.', how: O.how || '', sum: (COUNT[D.length] || D.length) + ' died by your hand.', missed: missed(s.before), boy: forgot(s.lost),
       found: D.filter((o) => o.found !== null).sort((a, b) => a.found - b.found).map((o) => line(o, 'found ' + geo.placeName(o.x, o.y) + (o.by ? ' by ' + o.by : ''))),
       missing: D.filter((o) => o.found === null).map((o) => line(o)),
       saw: s.saw.filter((o) => !gone.has(o.id)).sort((a, b) => b.face - a.face || a.t - b.t).map((o) => Object.assign(line(o, o.face ? 'saw you change' : ''), { face: o.face })) };
