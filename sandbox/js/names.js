@@ -15,10 +15,18 @@
   const FEW = { beggar: 40, burner: 8, poacher: 6 };
   const MANS = [['porter', 0.21], ['carter', 0.23], ['smith', 0.17], ['merchant', 0.16], ['baker', 0.13], ['drunk', 0.1]], POOR = [['porter', 0.35], ['carter', 0.4], ['smith', 0.15], ['drunk', 0.1]], WOMANS = [['wife', 0.62], ['fishwife', 0.38]];
 
+  /* The people of the story. They have fixed names and numbers, and stand in none of the lists above or below: whoever makes a town does not get them a second time. */
+  const STORY = {
+    agnes: { id: FIRST_ID - 10, name: 'Agnes', first: 'Agnes', sex: 'f', age: 30, kind: 'wife', look: 520, kin: [FIRST_ID - 9], as: ['son'] },
+    wat: { id: FIRST_ID - 9, name: 'Wat', first: 'Wat', sex: 'm', age: 7, kind: 'child', look: 'child', kin: [FIRST_ID - 10], as: ['mother'] },
+  };
+  for (const k in STORY) Object.assign(STORY[k], { job: k, home: null, house: -1, trade: 'story', village: true });
+  const TOLD = Object.values(STORY);
+
   function make(seed, places) {
     const D = WW.dice(seed * 77 + 13), any = (l) => l[(D() * l.length) | 0], pick = (l) => { let r = D(); for (const [k, v] of l) if ((r -= v) < 0) return k; return l[0][0]; };
     const folk = [], houses = [], had = new Set(), door = new Map(), T = { folk, houses, stalls: [], keeper: 0, preacher: 0 };
-    T.at = (id) => folk[id - FIRST_ID] || null; T.of = (d) => door.get(d) || [];
+    T.at = (id) => folk[id - FIRST_ID] || TOLD.find((f) => f.id === id) || null; T.of = (d) => door.get(d) || [];
     /* A first name nobody in the town has together with this second one, and nobody in this house has at all. */
     const first = (h, sex) => { const l = sex === 'f' ? WOMEN : MEN; let i = (D() * l.length) | 0; for (let n = 0; n < l.length; n++, i = (i + 1) % l.length) if (!had.has(l[i] + ' ' + h.name) && !h.used.has(l[i])) break; h.used.add(l[i]); had.add(l[i] + ' ' + h.name); return l[i]; };
     const add = (o) => { const f = Object.assign({ id: FIRST_ID + folk.length, name: '', first: '', sex: 'm', age: 30, kind: 'porter', look: (D() * 1e6) | 0, home: null, kin: [], as: [], house: -1, trade: '', village: false }, o); folk.push(f); return f; };
@@ -48,5 +56,5 @@
     for (const kind in FEW) for (let i = 0, last = null; i < FEW[kind]; i++) { const g = kind === 'beggar' ? sex() : 'm', h = { name: last && D() < 0.3 ? last.name.slice(last.first.length + 1) : any(LAST), used: new Set() }, n = first(h, g), o = add({ name: n + ' ' + h.name, first: n, sex: g, age: Math.round(24 + D() * 40), kind }); if (last && o.name.endsWith(' ' + last.name.slice(last.first.length + 1)) && !last.kin.length) side(last, o); last = o; }
     for (const h of houses) delete h.used; return T;
   }
-  WW.names = { make, FIRST_ID, MEN, WOMEN, LAST, BROTHERS };
+  WW.names = { make, FIRST_ID, MEN, WOMEN, LAST, BROTHERS, STORY };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
