@@ -37,7 +37,7 @@
   const CALM = 700;
   const DO = {
     again: () => { const now = performance.now(), calm = now - asked > CALM; asked = now; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* or Enter, which goes on, would press this button */ if (sure && calm) { advance('anew'); return; } sure = true; offer(); },
-    go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, still: () => { set.still = !still(); apply(); }, ledges: () => { set.ledges = !set.ledges; apply(); }, nights: () => copyNights(), upright: () => { upright = true; }, reload: () => location.reload(),
+    leave: () => { WW.story.shows = null; begin('night'); resume(); }, go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, still: () => { set.still = !still(); apply(); }, ledges: () => { set.ledges = !set.ledges; apply(); }, nights: () => copyNights(), upright: () => { upright = true; }, reload: () => location.reload(),
   };
   apply(true);
   const look = (dx, dy) => cam.look(dx * set.speed, (set.invert ? -dy : dy) * set.speed);
@@ -80,7 +80,7 @@
       if (GO.includes(k)) { if (b === 'BUTTON' && k !== 'KeyE') return; e.preventDefault(); advance(); } return;
     }
     held.add(k); if (k === 'Space') taps.jump = true; if (k === 'KeyE') taps.use = true; if (k === 'KeyC') taps.drop = true;
-    if (k === 'KeyF') taps.howl = true; if (k === 'KeyR') taps.rush = true; if (k === 'KeyX') taps.stance = true; if (k === 'KeyQ') taps.dodge = true; if (k === 'KeyT') taps.change = true; if (k === 'KeyG') taps.hunt = true; if (k === 'KeyN') swap();
+    if (k === 'KeyF') taps.howl = true; if (k === 'KeyR') taps.rush = true; if (k === 'KeyX') taps.stance = true; if (k === 'KeyQ') taps.dodge = true; if (k === 'KeyT') { taps.change = true; if (before()) view.hud.tell('Tonight he is still only a man. Esc, if you want to hunt.', 5); } if (k === 'KeyG') taps.hunt = true; if (k === 'KeyN') swap();
   });
   addEventListener('keyup', (e) => { held.delete(e.code); down.delete(e.code); });
   const away = () => { letGo(); down.clear(); if (wanted === 'back') wanted = ''; /* it does not go on behind his back */ if (started && playing() && !paused) setPaused(true); };
@@ -134,11 +134,13 @@
   const next = () => (LANE && WW.lane || s.lane ? 'lane' : PART && !started ? 'story' : run.story || !started && K.any(run) ? 'on' : 'night'), first = (id) => { const a = document.querySelector(`#${id} .first`), b = document.querySelector(`#${id} [data-start=${next()}]`); if (a === b) return; a.classList.remove('first'); b.classList.add('first'); b.append(a.querySelector('kbd')); };
   { const n = PART || WW.story.ORDER[0], b = document.querySelector('#title [data-start=story]'); b.textContent = WW.story.parts[n].title; } first('title');
   /* What the first page and the end page offer: to go on where he is, or a night; and to begin again while there is something to forget. In the middle of the story there is no way past it. */
-  const canAnew = () => (shown === 'title' || shown === 'end' && !s.lane) && K.any(run), canDay = () => (shown === 'title' || shown === 'end') && !run.story;
+  const canAnew = () => (shown === 'title' || shown === 'end' && !s.lane) && K.any(run), canDay = () => shown === 'title' ? !run.story || early() : shown === 'end' && !run.story;
+  /* Before the curse he is only a man. Whoever would rather hunt can leave that part, on the title and on the pause page, and it can be begun again. */
+  const early = () => !!run.story && run.story.part === WW.story.ORDER[0], before = () => !!s.story && s.story.part === WW.story.ORDER[0];
   function offer() {
-    const any = K.any(run), T = !!run.story; for (const [id, on] of [['title', any], ['end', T]]) { const q = (k) => document.querySelector(`#${id} [data-${k}]`); q('start=on').hidden = !on; q('start=night').hidden = on; q('start=day').hidden = T; q('do=again').hidden = !any || id === 'end' && !!s.lane; $(id + 'anew').textContent = sure ? 'Forget everything he did?' : 'Begin again'; }
+    const any = K.any(run), T = !!run.story; for (const [id, on] of [['title', any], ['end', T]]) { const q = (k) => document.querySelector(`#${id} [data-${k}]`); q('start=on').hidden = !on; const free = id === 'title' && early(); q('start=night').hidden = on && !free; q('start=day').hidden = T && !free; q('do=again').hidden = !any || id === 'end' && !!s.lane; $(id + 'anew').textContent = sure ? 'Forget everything he did?' : 'Begin again'; }
     document.querySelector('#title [data-start=story]').hidden = !PART && (T || !WW.story.parts[WW.story.ORDER[0]].step); // the first part has its button as soon as there is something in it
-    $('help').hidden = any; $('kept').hidden = !any && !bad; $('kept').textContent = any ? K.says(run) : bad ? 'What was kept of your last nights cannot be read. It begins anew.' : '';
+    $('leave').hidden = !before(); $('help').hidden = any; $('kept').hidden = !any && !bad; $('kept').textContent = any ? K.says(run) : bad ? 'What was kept of your last nights cannot be read. It begins anew.' : '';
   }
   offer();
 
