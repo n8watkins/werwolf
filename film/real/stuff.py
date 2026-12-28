@@ -78,7 +78,7 @@ def skin(t, who, tint=(1, 1, 1), dirt=0.35, worn=0.4, soft=0.0028, wet=0.0):
     """The picture that belongs to the body, light that goes in and comes out red, pores, and the dirt of the day. `worn`: how deep the fine creases are; dirt stays in them."""
     p = t.t.nodes.new('ShaderNodeTexImage'); p.image = bpy.data.images.load(os.path.join(SKINS, who + '.png'), check_existing=True); p.interpolation = 'Cubic'; t.t.links.new(t('ShaderNodeUVMap', set=dict(uv_map='uv')), p.inputs[0]); c = p.outputs[0]
     pore, line, patch, vein = t('ShaderNodeTexVoronoi', 0, Vector=t.place(), Scale=900.0), t.noise(0.0035, 4), t.noise(0.028, 6), t.noise(0.011, 2); grey = t('ShaderNodeRGBToBW', Color=c)
-    fold = t.math('ADD', t.ramp(t('ShaderNodeTexVoronoi', 0, dict(feature='DISTANCE_TO_EDGE'), Vector=t.place(), Scale=230.0), 0, 0.16, 1, 0), t.ramp(t('ShaderNodeTexVoronoi', 0, dict(feature='DISTANCE_TO_EDGE'), Vector=t.place(), Scale=95.0, Randomness=0.9), 0, 0.055, 1, 0)); fold = t.math('MULTIPLY', fold, t.ramp(line, 0.35, 0.62, 0.15, 1))
+    fold = t.math('ADD', t.ramp(t('ShaderNodeTexVoronoi', 0, dict(feature='DISTANCE_TO_EDGE'), Vector=t.place(), Scale=230.0), 0, 0.16, 1, 0), t.ramp(t('ShaderNodeTexVoronoi', 0, dict(feature='DISTANCE_TO_EDGE'), Vector=t.place(), Scale=95.0, Randomness=0.9), 0, 0.055, 1, 0)); fold = t.math('MULTIPLY', fold, t.math('MULTIPLY', t.ramp(line, 0.35, 0.62, 0.15, 1), t.ramp(t.value('worked'), 0, 1, 0.12, 1)))
     q = t.mix(1.0, c, tint, 'MULTIPLY'); q = t.times(q, t.ramp(vein, 0.35, 0.65, 0.86, 1.06)); q = t.mix(t.ramp(patch, 0.40, 0.72, dirt * 0.18, dirt), q, (0.055, 0.034, 0.020)); q = t.mix(t.math('MULTIPLY', fold, 0.55 * worn), q, (0.040, 0.022, 0.013))
     high = t.math('ADD', t.math('ADD', t.math('MULTIPLY', pore, 0.25), t.math('MULTIPLY', line, 0.4)), t.math('SUBTRACT', t.math('ADD', t.math('MULTIPLY', grey, 1.8), t.math('MULTIPLY', vein, 0.7 * worn)), t.math('MULTIPLY', fold, 0.9 * worn)))
     return t.body(q, t.ramp(t.math('ADD', t.math('MULTIPLY', patch, 0.6), t.math('MULTIPLY', line, 0.4)), 0.3, 0.7, 0.42 - wet, 0.62 - wet), Normal=t.bump(high, 0.0013, 0.8), Specular_IOR_Level=0.42, Subsurface_Weight=1.0, Subsurface_Radius=(1.0, 0.34, 0.17), Subsurface_Scale=soft)
@@ -94,6 +94,44 @@ def eye(t, iris=(0.10, 0.055, 0.025)):
 def hair(t, dark=0.8, red=0.35, rough=0.36): return t('ShaderNodeBsdfHairPrincipled', set=dict(parametrization='MELANIN'), Melanin=dark, Melanin_Redness=red, Roughness=rough, Radial_Roughness=0.5, Random_Color=0.25, Random_Roughness=0.2, Random=t('ShaderNodeHairInfo', 'Random'))
 
 
+def mop(t, c):
+    """The locks under the single hairs."""
+    line, patch = t.noise(0.0026, 2, (1, 1, 0.12)), t.noise(0.03, 3); return t.body(t.times(t.mix(t.ramp(line, 0.35, 0.65), lit(c, 0.25), c), t.value('shade')), 0.75, Normal=t.bump(line, 0.0018, 0.9), Specular_IOR_Level=0.2)
+
+
+def pelt(t, c, line=0.0045, sheen=0.25, dirt=0.3):
+    """Short hair that lies flat, with a dull shine; mud and wet in it."""
+    hair, patch, spot = t.noise(line, 3, (1, 1, 0.35)), t.noise(0.16, 5), t.noise(0.035, 4); q = t.mix(t.ramp(hair, 0.3, 0.7), lit(c, 0.62), lit(c, 1.3)); q = t.mix(t.ramp(patch, 0.5, 0.75, 0, dirt), q, (0.030, 0.021, 0.014))
+    return t.body(t.times(q, t.value('shade')), t.ramp(spot, 0.3, 0.7, 0.50, 0.70), Normal=t.bump(t.math('ADD', hair, t.math('MULTIPLY', spot, 2.0)), 0.0045, 0.9), Specular_IOR_Level=0.3, Sheen_Weight=sheen, Sheen_Roughness=0.4, Sheen_Tint=lit(c, 2.0))
+
+
+def daub(t, c, soot=0.6):
+    """Clay and chopped straw under a thin wash of lime that has come off in places, black with the smoke of years."""
+    grain, lump, patch, big = t.noise(0.0035, 4), t.noise(0.030, 5), t.noise(0.11, 5), t.noise(0.75, 4); fibre = t.ramp(t.noise(0.006, 2, (0.18, 1, 0.8)), 0.62, 0.70); q = t.mix(t.ramp(patch, 0.44, 0.60), c, (c[0] * 0.50, c[1] * 0.42, c[2] * 0.33)); q = t.mix(t.math('MULTIPLY', fibre, 0.45), q, lit(c, 0.45))
+    q = t.times(q, t.ramp(grain, 0.3, 0.7, 0.75, 1.12)); q = t.times(q, t.ramp(big, 0.32, 0.66, 1 - soot, 1.0)); high = t.math('ADD', t.math('ADD', t.math('MULTIPLY', grain, 0.35), lump), t.math('MULTIPLY', t.ramp(patch, 0.46, 0.56, 1, 0), 0.6)); return t.body(t.times(q, t.value('shade')), 0.93, Normal=t.bump(high, 0.0075, 0.85), Specular_IOR_Level=0.2)
+
+
+def mud(t, c, wet=0.6, deep=0.010):
+    """Trodden earth. Where it lies low it is wet, dark and shines."""
+    grain, lump, patch = t.noise(0.006, 5), t.noise(0.045, 5), t.noise(0.33, 5); low = t.ramp(t.math('ADD', t.math('MULTIPLY', patch, 0.65), t.math('MULTIPLY', lump, 0.35)), 0.40, 0.58, 1, 0); low = t.math('MULTIPLY', low, wet); q = t.mix(t.ramp(grain, 0.3, 0.7), lit(c, 0.55), lit(c, 1.35)); q = t.mix(low, q, lit(c, 0.42))
+    return t.body(q, t.math('SUBTRACT', 0.93, t.math('MULTIPLY', low, 0.66)), Normal=t.bump(t.math('ADD', t.math('MULTIPLY', grain, 0.35), lump), deep, t.math('SUBTRACT', 0.9, t.math('MULTIPLY', low, 0.45))), Specular_IOR_Level=0.5)
+
+
+def stone(t, c, soot=0.4):
+    grain, patch = t.noise(0.003, 5), t.noise(0.045, 5); q = t.times(t.mix(t.ramp(patch, 0.35, 0.65), lit(c, 0.6), lit(c, 1.25)), t.ramp(grain, 0.3, 0.7, 0.75, 1.15)); return t.body(t.times(q, t.ramp(t.noise(0.15, 3), 0.35, 0.65, 1 - soot, 1)), 0.82, Normal=t.bump(t.math('ADD', t.math('MULTIPLY', grain, 0.4), patch), 0.006, 0.8), Specular_IOR_Level=0.35)
+
+
+def water(t): wave = t.noise(0.10, 2, (1, 1, 1)); return t.body((0.012, 0.009, 0.006), 0.045, Normal=t.bump(wave, 0.004, 0.5), Specular_IOR_Level=0.5, IOR=1.33)
+
+
+def gilt(t):
+    """Carved lime wood, once gilded, worn off on the high places and dirty in the low ones."""
+    worn, spot = t.noise(0.030, 5), t.noise(0.006, 4); k = t.ramp(t.math('ADD', t.math('MULTIPLY', worn, 0.7), t.math('MULTIPLY', spot, 0.3)), 0.44, 0.58); return t.body(t.times(t.mix(k, (0.42, 0.26, 0.085), (0.080, 0.045, 0.024)), t.value('shade')), t.ramp(k, 0, 1, 0.36, 0.7), Metallic=t.ramp(k, 0, 1, 0.85, 0), Normal=t.bump(spot, 0.0016, 0.7))
+
+
+def ember(t, bright=5.0): k = t.noise(0.006, 3); return t('ShaderNodeEmission', Color=(1.0, 0.16, 0.018), Strength=t.ramp(k, 0.35, 0.65, 0.3, bright))
+
+
 def feather(t, c, tip):
     """Barbs that lie side by side and part at the edge; every feather a little different from the next, and lighter towards its rim."""
     one, rim = t('ShaderNodeNewGeometry', 'Random Per Island'), t.value('rim'); barb, patch = t.noise(0.0011, 2, (1, 1, 0.5)), t.noise(0.03, 4); q = t.mix(t.ramp(t.math('ADD', t.math('MULTIPLY', one, 0.6), t.math('MULTIPLY', patch, 0.4)), 0.2, 0.8), lit(c, 0.55), tip)
@@ -107,6 +145,12 @@ def shell(t, c): one = t.noise(0.35, 2); return t.body(t.mix(t.ramp(t.noise(0.00
 def straw(t, c=(0.30, 0.20, 0.09)): fibre = t.noise(0.0022, 3, (1, 1, 0.25)); return t.body(t.times(t.mix(t.ramp(fibre, 0.35, 0.65), lit(c, 0.4), lit(c, 1.2)), t.value('shade')), 0.75, Normal=t.bump(fibre, 0.0012, 0.9))
 
 
+def thatch(t, c):
+    """Straw in thick layers, grey and rotten on top. x runs down with it."""
+    stalk, bundle, patch = t.noise(0.0065, 4, (0.05, 1, 1)), t.noise(0.055, 3, (0.25, 1, 1)), t.noise(0.35, 5); q = t.mix(t.ramp(stalk, 0.32, 0.66), lit(c, 0.22), lit(c, 1.35)); q = t.mix(t.ramp(patch, 0.45, 0.65, 0, 0.6), q, lit((c[0] * 0.75, c[1] * 0.85, c[2] * 0.9), 0.6))
+    return t.body(q, 0.9, Normal=t.bump(t.math('ADD', stalk, t.math('MULTIPLY', bundle, 0.6)), 0.022, 1.0), Specular_IOR_Level=0.2)
+
+
 def wax(t): return t.body((0.72, 0.52, 0.28), 0.4, Subsurface_Weight=1.0, Subsurface_Radius=(1.0, 0.5, 0.2), Subsurface_Scale=0.02, Emission_Color=(1.0, 0.45, 0.13), Emission_Strength=0.35)
 
 
@@ -115,22 +159,39 @@ def flame(t, bright=26.0):
     face = t.math('SUBTRACT', 1.0, t('ShaderNodeLayerWeight', 'Facing', Blend=0.5)); k = t.ramp(face, 0.05, 0.75); glow = t('ShaderNodeEmission', Color=t.mix(k, (1.0, 0.26, 0.04), (1.0, 0.62, 0.26)), Strength=t.math('MULTIPLY', k, bright)); return t('ShaderNodeMixShader', _0=k, _1=t('ShaderNodeBsdfTransparent'), _2=glow)
 
 
+def fire(t, bright=3.2):
+    """A flame of burning wood: thin and red where it ends, hardly more than a glow, with darker licks in it."""
+    face = t.math('SUBTRACT', 1.0, t('ShaderNodeLayerWeight', 'Facing', Blend=0.5)); lick = t.noise(0.016, 3, (1, 1, 0.25)); k = t.math('MULTIPLY', t.ramp(face, 0.25, 1.05), t.ramp(lick, 0.30, 0.66, 0.05, 1)); return t('ShaderNodeMixShader', _0=t.math('MULTIPLY', k, 0.65), _1=t('ShaderNodeBsdfTransparent'), _2=t('ShaderNodeEmission', Color=t.mix(k, (1.0, 0.11, 0.008), (1.0, 0.36, 0.07)), Strength=t.math('MULTIPLY', k, bright)))
+
+
 def black(t): return t.body((0.006, 0.005, 0.004), 0.9)
 
 
 # ---- What is what: the first line that fits the name and the kind of a form -------------------------------
 OAK, HAZEL = (0.135, 0.074, 0.038), (0.34, 0.215, 0.115)
+LOCKS = dict(osbert=(0.17, 0.0), tom=(0.90, 0.25), agnes=(0.88, 0.25), wat=(0.80, 0.30), gervase=(0.97, 0.15), friend=(0.72, 0.45))                # how dark, how red
+HORSE, BAY = r'(gervase|friend) horse ', {'gervase': (0.016, 0.013, 0.012), 'friend': (0.026, 0.013, 0.008)}
 LIST = [
-    ('tom skin', lambda t: skin(t, 'man', (0.76, 0.70, 0.62), 0.75, 0.5)), ('osbert skin', lambda t: skin(t, 'old man', (0.88, 0.82, 0.76), 0.15, 0.35)),
-    (r'(tom|osbert|agnes|wat|gervase|rider)\w* eye', eye),
-    ('osbert (hair|brows)', lambda t: hair(t, 0.28, 0.1)), (r'tom (hair|beard|brows)', lambda t: hair(t, 0.82, 0.4)),
-    ('osbert coat', lambda t: wool(t, (0.046, 0.044, 0.046), dirt=0.25, fuzz=0.3)), ('osbert glove', lambda t: leather(t, (0.046, 0.028, 0.019), 0.44, 0.16)),
-    ('tom coat', lambda t: wool(t, (0.150, 0.108, 0.072), 0.0014, 0.6)), ('sack (string|knot|end)', lambda t: straw(t, (0.27, 0.19, 0.10))), ('sack', lambda t: wool(t, (0.36, 0.265, 0.165), 0.0016, 0.55, 0.15, 0.0009)),
+    ('tom skin', lambda t: skin(t, 'man', (0.76, 0.70, 0.62), 0.75, 0.5)), ('osbert skin', lambda t: skin(t, 'old man', (0.88, 0.82, 0.76), 0.15, 0.35)), ('agnes skin', lambda t: skin(t, 'woman', (0.80, 0.72, 0.64), 0.45, 0.35)), ('wat skin', lambda t: skin(t, 'woman', (0.86, 0.78, 0.70), 0.35, 0.10)),
+    ('(gervase|friend) skin', lambda t: skin(t, 'young man', (0.80, 0.84, 0.86), 0.0, 0.08)),
+    (HORSE + 'eye', lambda t: t.body((0.010, 0.006, 0.004), 0.06, Coat_Weight=1.0, Coat_Roughness=0.02)), (r'(tom|osbert|agnes|wat|gervase|friend) eye', eye),
+    *((HORSE.replace('(gervase|friend)', w) + '(coat|face)', lambda t, c=c: pelt(t, c)) for w, c in BAY.items()), (HORSE + '(mane|tail|forelock) hairs', lambda t: hair(t, 0.95, 0.3)), (HORSE + '(mane|tail|forelock)', lambda t: mop(t, (0.012, 0.009, 0.007))),
+    *((f'{w} (hair|beard|brows)', lambda t, k=k: hair(t, *k)) for w, k in LOCKS.items()),
+    ('osbert coat', lambda t: wool(t, (0.046, 0.044, 0.046), dirt=0.25, fuzz=0.3)), ('osbert glove', lambda t: leather(t, (0.046, 0.028, 0.019), 0.44, 0.16)), ('osbert hose', lambda t: wool(t, (0.060, 0.052, 0.046))),
+    ('tom coat', lambda t: wool(t, (0.150, 0.108, 0.072), 0.0014, 0.6)), ('tom hose', lambda t: wool(t, (0.095, 0.075, 0.056), 0.0014, 0.7)), ('agnes gown', lambda t: wool(t, (0.135, 0.092, 0.070), 0.0012, 0.55)), ('agnes kerchief', lambda t: wool(t, (0.40, 0.34, 0.26), 0.0008, 0.45, 0.1, 0.0004)),
+    ('wat coat', lambda t: wool(t, (0.175, 0.128, 0.082), 0.0014, 0.55)), ('wat hose', lambda t: wool(t, (0.10, 0.078, 0.058), 0.0014, 0.7)), ('(agnes|tom|wat) shoe', lambda t: leather(t, (0.070, 0.044, 0.028), 0.62, 0.1)),
+    (r'(gervase|friend) cloak fur', lambda t: pelt(t, (0.030, 0.021, 0.015), 0.003, 0.4, 0)), ('gervase (cloak|coat|hose)', lambda t: wool(t, (0.010, 0.011, 0.015), 0.0007, 0.1, 0.15)), ('friend (cloak|coat|hose)', lambda t: wool(t, (0.016, 0.010, 0.012), 0.0007, 0.1, 0.15)), (HORSE + 'pad', lambda t: wool(t, (0.030, 0.012, 0.012), 0.0012, 0.2)),
+    ('sack (string|knot|end)', lambda t: straw(t, (0.27, 0.19, 0.10))), ('sack', lambda t: wool(t, (0.36, 0.265, 0.165), 0.0016, 0.55, 0.15, 0.0009)), ('string', lambda t: straw(t, (0.30, 0.22, 0.13))),
     (r'hen (head|comb|wattle|lid)', lambda t: flesh(t, (0.36, 0.045, 0.030))), (r'hen (shank|toe)', lambda t: flesh(t, (0.34, 0.20, 0.075))), (r'hen (claw|beak|jaw)', lambda t: leather(t, (0.20, 0.13, 0.07), 0.4)),
-    ('hen pupil', black), ('hen eye', lambda t: t.body((0.42, 0.16, 0.03), 0.2, Coat_Weight=1.0, Coat_Roughness=0.03)), (r'hen .*(tail|primaries|secondaries)', lambda t: feather(t, (0.050, 0.026, 0.016), (0.16, 0.075, 0.034))), ('hen hackle', lambda t: feather(t, (0.26, 0.115, 0.040), (0.40, 0.205, 0.080))), (r'hen .*(body|down|coverts|rump)', lambda t: feather(t, (0.150, 0.062, 0.026), (0.27, 0.125, 0.050))),
-    ('egg', lambda t: shell(t, (0.60, 0.42, 0.29))), ('candle', wax), ('wick|marks', black), ('stick|chip', lambda t: wood(t, HAZEL, 0.25)), ('knife blade', steel), ('knife grip', lambda t: leather(t, (0.24, 0.17, 0.10), 0.38)), ('lantern .*horn', horn),
+    ('hen pupil', black), ('hen eye', lambda t: t.body((0.42, 0.16, 0.03), 0.2, Coat_Weight=1.0, Coat_Roughness=0.03)), (r'hen .*(tail|primaries|secondaries)', lambda t: feather(t, (0.050, 0.026, 0.016), (0.16, 0.075, 0.034))),
+    ('hawk bell|wagon .*iron', iron), ('hawk (breast|thigh|vent|down)', lambda t: feather(t, (0.16, 0.125, 0.09), (0.32, 0.26, 0.19))), ('hawk (shank|toe)', lambda t: flesh(t, (0.30, 0.22, 0.05))), ('hawk (hood|cuff|jess|knot|seam)', lambda t: leather(t, (0.090, 0.024, 0.016), 0.45)), ('hawk (beak|jaw|claw)', lambda t: leather(t, (0.03, 0.028, 0.03), 0.3)), ('hawk', lambda t: feather(t, (0.050, 0.047, 0.050), (0.12, 0.105, 0.092))),
+    ('goat (horn|claw)', lambda t: leather(t, (0.13, 0.095, 0.06), 0.5)), ('goat', lambda t: pelt(t, (0.23, 0.18, 0.125), 0.004, 0.3, 0.5)),
+    ('egg', lambda t: shell(t, (0.60, 0.42, 0.29))), ('candle', wax), ('wick|marks|crack|house crack', black), ('stick|chip', lambda t: wood(t, HAZEL, 0.25)), ('knife blade', steel), ('knife grip', lambda t: leather(t, (0.24, 0.17, 0.10), 0.38)), ('lantern .*horn', horn), ('fire glow', ember), ('fire tongue', fire), ('fire logs', lambda t: wood(t, (0.055, 0.040, 0.030), 0.6, 0.85)),
+    ('wagon dragon', gilt), ('wagon roof straps', lambda t: leather(t, (0.030, 0.020, 0.014), 0.5)), ('wagon roof', lambda t: leather(t, (0.020, 0.017, 0.015), 0.5)), ('wagon', lambda t: wood(t, (0.034, 0.022, 0.016), 0.4, 0.42)), ('toy', lambda t: wood(t, (0.36, 0.24, 0.14), 0.35, 0.55)), ('(yard |mud )?water|yard trough water', water),
+    ('house (wall|end)$', lambda t: daub(t, (0.36, 0.30, 0.22), 0.45)), ('wall', lambda t: daub(t, (0.25, 0.185, 0.12), 0.65)), ('(yard )?mud', lambda t: mud(t, (0.040, 0.025, 0.015), 0.95, 0.007)), ('house roof|roof', lambda t: thatch(t, (0.17, 0.13, 0.085))), ('straw|yard straw', lambda t: straw(t, (0.26, 0.19, 0.10))),
 ]
-KIND = dict(wood=lambda t: wood(t, OAK), cloth=lambda t: wool(t, (0.12, 0.092, 0.066)), dark=lambda t: wool(t, (0.030, 0.029, 0.031), dirt=0.25), leather=lambda t: leather(t, (0.060, 0.034, 0.019)), metal=iron, straw=straw, horn=lambda t: leather(t, (0.22, 0.15, 0.09), 0.4), hair=hair, flame=flame, lime=lambda t: shell(t, (0.5, 0.45, 0.38)), feather=lambda t: feather(t, (0.15, 0.06, 0.03), (0.27, 0.12, 0.05)), eye=eye, skin=lambda t: flesh(t, (0.4, 0.2, 0.13)))
+KIND = dict(wood=lambda t: wood(t, OAK), cloth=lambda t: wool(t, (0.12, 0.092, 0.066)), dark=lambda t: wool(t, (0.030, 0.029, 0.031), dirt=0.25), leather=lambda t: leather(t, (0.060, 0.034, 0.019)), metal=iron, straw=straw, horn=lambda t: leather(t, (0.060, 0.045, 0.032), 0.45), hair=hair, fur=lambda t: pelt(t, (0.12, 0.09, 0.06)), flame=flame, lime=lambda t: daub(t, (0.36, 0.30, 0.22), 0.3),
+            clay=lambda t: stone(t, (0.13, 0.085, 0.055)), mud=lambda t: mud(t, (0.085, 0.060, 0.040), 0.35), stone=lambda t: stone(t, (0.13, 0.12, 0.105)), rag=lambda t: wool(t, (0.30, 0.018, 0.012), 0.0012, 0.4), feather=lambda t: feather(t, (0.15, 0.06, 0.03), (0.27, 0.12, 0.05)), eye=eye, skin=lambda t: flesh(t, (0.4, 0.2, 0.13)))
 
 
 MADE = {}

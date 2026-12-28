@@ -14,18 +14,17 @@ from scipy.ndimage import gaussian_filter
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'ink'), os.path.join(HERE, '..', 'ink', 'shots'), os.path.join(HERE, '..', 'forms')]
 one = importlib.util.spec_from_file_location('ink_film', os.path.join(HERE, '..', 'ink', 'film.py')); ink = importlib.util.module_from_spec(one); one.loader.exec_module(ink)
 import folk
+from air import air
 from between import between
 from grade import grade
+from shots import STAGE, ready
 from stage import Stage
 
 A_SECOND = 24
-# How each shot is lit and taken, where that differs from the ink film: see Stage
-LOOK = {1: dict(fire=95.0, stop=4.0, fill=[((-0.9, -0.5, 1.6), (0.15, 0.3, 0.75), 1.0, 0.50, (1.0, 0.55, 0.26))])}
 
-
-def moving(s, t, h=1 / 96):
+def moving(n, s, t, h=1 / 96):
     """The scene of a second, and how fast every point of it moves, for the blur."""
-    q = s.scene(t); a, b = ({(f.get('name'), len(f['p'])): f['p'] for f in s.scene(x)['forms']} for x in (max(t - h, 0), t + h))
+    q = ready(n, s.scene(t), t); a, b = ({(f.get('name'), len(f['p'])): f['p'] for f in s.scene(x)['forms']} for x in (max(t - h, 0), t + h))
     for f in q['forms']:
         k = f.get('name'), len(f['p'])
         if k in a and k in b: f['speed'] = (b[k] - a[k]) / (t + h - max(t - h, 0))
@@ -37,7 +36,9 @@ def glow(x, wide=0.012, much=0.05):
     b = np.minimum(np.maximum(x - 0.6, 0), 12); return x + much * sum(gaussian_filter(b, (wide * k * x.shape[1],) * 2 + (0,)) * m for k, m in ((1, 0.55), (5, 0.45)))
 
 
-def developed(light, number): return Image.fromarray((np.clip(grade(glow(light), number), 0, 1) * 255 + 0.5).astype(np.uint8))
+def developed(light, q, number):
+    """The traced light, what the air adds to it, and the way of a film to see both."""
+    return Image.fromarray((np.clip(grade(glow(light + air(q, q['air'], light.shape[1::-1]) if q['air'] else light), number), 0, 1) * 255 + 0.5).astype(np.uint8))
 
 
 def once(file, make, write):
@@ -45,14 +46,14 @@ def once(file, make, write):
     if not os.path.exists(file): write(file + '.new', make()); os.replace(file + '.new', file)
 
 
-def shot(stage, s, way, first, last):
+def shot(k, stage, s, way, first, last):
     """A part of a shot. The traced light is kept beside the pictures, because its neighbour needs it."""
-    end = round(s.SECONDS * A_SECOND); cuts = {round(c[0] * A_SECOND) for c in getattr(s, 'CUTS', ())}; os.makedirs(os.path.join(way, 'light'), exist_ok=True); scene = lambda n: s.scene(n / A_SECOND); at = lambda n: os.path.join(way, 'light', f'{n:04d}.npy')
+    end = round(s.SECONDS * A_SECOND); cuts = {round(c[0] * A_SECOND) for c in getattr(s, 'CUTS', ())}; os.makedirs(os.path.join(way, 'light'), exist_ok=True); scene = lambda n: ready(k, s.scene(n / A_SECOND), n / A_SECOND); at = lambda n: os.path.join(way, 'light', f'{n:04d}.npy')
     def save(file, light):
         with open(file, 'wb') as o: np.save(o, light.astype(np.float16))
-    def traced(n): once(at(n), lambda: stage.picture(moving(s, n / A_SECOND), seed=n), save); return np.load(at(n)).astype(np.float32)
+    def traced(n): once(at(n), lambda: stage.picture(moving(k, s, n / A_SECOND), seed=n), save); return np.load(at(n)).astype(np.float32)
     for n in range(first, last or end):
-        own = n % 2 == 0 or n + 1 >= end or n in cuts or n + 1 in cuts; once(os.path.join(way, f'{n:04d}.png'), lambda: developed(traced(n) if own else between(traced(n - 1), traced(n + 1), scene(n - 1), scene(n), scene(n + 1)), n), lambda file, x: x.save(file, 'PNG'))
+        own = n % 2 == 0 or n + 1 >= end or n in cuts or n + 1 in cuts; once(os.path.join(way, f'{n:04d}.png'), lambda: developed(traced(n) if own else between(traced(n - 1), traced(n + 1), scene(n - 1), scene(n), scene(n + 1)), scene(n), n), lambda file, x: x.save(file, 'PNG'))
 
 
 if __name__ == '__main__':
@@ -60,6 +61,6 @@ if __name__ == '__main__':
     name = f'r{a.number:02d}'; way = os.path.join(ink.OUT, name)
     if a.what == 'clip': s = ink.LIST[a.number - 1]; wav = way + '.wav'; ink.heard([s], wav); ink.encode(os.path.join(way, '%04d.png'), s['seconds'], wav, os.path.join(ink.SHOW, f'real-{a.number:02d}.mp4'), 23, A_SECOND, 'film')
     else:
-        s = ink.shot(a.number); folk.Play.STILL = a.what == 'look'; stage = Stage(s.scene(s.BOARD), tuple(map(int, a.size.split('x'))), a.samples, **LOOK.get(a.number, {}))
-        if a.what == 'look': t = s.BOARD if a.at is None else a.at; developed(stage.picture(moving(s, t), seed=0), 0).save(a.out)
-        else: shot(stage, s, way, a.first, a.last)
+        s = ink.shot(a.number); folk.Play.STILL = a.what == 'look'; stage = Stage(ready(a.number, s.scene(s.BOARD), s.BOARD), tuple(map(int, a.size.split('x'))), a.samples, **STAGE.get(a.number, {}))
+        if a.what == 'look': t = s.BOARD if a.at is None else a.at; q = moving(a.number, s, t); developed(stage.picture(q, seed=0), q, 0).save(a.out)
+        else: shot(a.number, stage, s, way, a.first, a.last)
