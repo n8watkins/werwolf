@@ -6,7 +6,7 @@ import folk, places, things
 from body import Figure, turn, unit, v
 from plate import Look
 from riders import Rider
-from shape import named, put
+from shape import named, put, rod
 from solid import Eye, keys, smooth
 from walk import Way, pace, side_of, walk
 
@@ -38,18 +38,19 @@ def boy_at(t): return WAY.at(gone(t))
 
 
 def boy(t):
-    """He walks as one goes to bed: not fast, not slow. The horse hangs on its string from his hand."""
+    """He walks as one goes to bed: not fast, not slow. The horse hangs on its string from the hand on the side of the light, so that one sees it fall."""
     d = gone(t); f = walk(people()[1].b, WAY, d, STEP, lean=2, swing=0.6 * smooth(2.7, 3.2, t)); way = WAY.ahead(d); side = side_of(way); let = smooth(2.30, 2.62, t); at = boy_at(t)
     free = f.spot('upperarm01.R') - side * 0.13 + way * (0.02 + 0.05 * np.sin(np.pi * d / STEP)) - v(0, 0, 0.345); skirt = at + unit(MOTHER - START) * 0.20 + v(0, 0, 0.66)
-    f.arm('R', skirt + (free - skirt) * let, elbow=-way - side * 0.4, hand=unit(MOTHER - START) * (1 - let) + (way * 0.25 - v(0, 0, 1)) * let, palm=side * let - v(0, 0, 1) * (1 - let) + side * 0.2).grip('R', 0.75 - 0.55 * smooth(OPENS - 0.08, OPENS + 0.10, t))
+    f.arm('R', skirt + (free - skirt) * let, elbow=-way - side * 0.4, hand=unit(MOTHER - START) * (1 - let) + (way * 0.25 - v(0, 0, 1)) * let, palm=side * let - v(0, 0, 1) * (1 - let) + side * 0.2).grip('R', 0.75 - 0.45 * let)
+    f.arm('L', f.spot('upperarm01.L') + side * 0.17 + way * (0.07 - 0.03 * np.sin(np.pi * d / STEP)) - v(0, 0, 0.325), elbow=side * 0.5 - way, hand=way * 0.3 + side * 0.25 - v(0, 0, 1), palm=-side).grip('L', 0.78 - 0.60 * smooth(OPENS - 0.08, OPENS + 0.10, t), thumb=(0.1, 0.2))
     lord = v(-3.25, -1.05, 2.1); ahead = at + way * 2.2 + v(0, 0, 0.95); k = smooth(1.9, 2.7, t); return f.look(lord + (ahead - lord) * k, 0.7)
 
 
 def toy(t):
-    """It hangs still from his fist, falls, and lies on its side."""
-    hang = lambda x: boy(x).hold('R')[0] - (0, 0, 0.34)
-    if t < OPENS: return put(named('toy', things.wooden_horse(string='held')), turn(Z, 205), hang(t))
-    a = hang(OPENS - 1e-3); fall = a[2] - 4.9 * (t - OPENS) ** 2; down = fall < 0.02; k = 1.0 if down else (a[2] - fall) / max(a[2] - 0.02, 1e-3); return put(named('toy', things.wooden_horse(string='lie' if down else 'held')), turn(Z, 205 + 20 * k) @ turn((1, 0, 0), 84 * k), v(a[0], a[1], max(fall, 0.02)))
+    """It hangs from his fist, falls, and lies on its side. As in shot 5 it is made larger than it is, and dark, so that it stands out before the bright ground."""
+    d = max(t - OPENS, 0); hand = boy(min(t, OPENS)).hold('L')[0]; low = hand - (0, 0, 0.17) + 0.010 * np.sin(5.2 * t) * smooth(2.6, 3.4, t) * v(0.8, 0.6, 0); neck = things.NECK * 1.6; drop = low - turn(Z, 205) @ neck; k = min(4.9 * d * d / (drop[2] - 0.03), 1.0)
+    R = turn(Z, 205 + 25 * k) @ turn((1, 0, 0), 84 * k); at = v(drop[0], drop[1], drop[2] + (0.03 - drop[2]) * k); tied = at + R @ neck; slack = smooth(0.0, 0.5, k); end = tied + (v(-0.09 * slack, -0.05 * slack, 0.17 - 0.07 * slack) if k < 1 else v(-0.12, -0.09, 0.006 - tied[2])); bow = v(0.004 + 0.05 * slack, 0, 0.03 * slack) if k < 1 else v(0.05, -0.05, 0.003 - tied[2] / 2)
+    return put(named('toy', things.wooden_horse(None, shade=0.10, line=0.8)), R, at, 1.6) + [rod('straw', [tied, (tied + end) / 2 + bow, end], 0.0028, 6, shade=0.05, name='string')]
 
 
 def steward(t):

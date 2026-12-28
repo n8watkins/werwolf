@@ -6,6 +6,7 @@
   python ink/film.py reel                                      those drawings as a film of 90 seconds with sound and words, out/board.mp4
   python ink/film.py shot 1 [--from 0] [--to 96]               every drawing of a shot, twelve a second, into .cache/s01
   python ink/film.py clip 1                                    a finished shot with its sound, out/ink-01.mp4
+  python ink/film.py whole [OUT.mp4 --words]                   all the shots one after the other, out/ink-film.mp4; with the words in the picture for a first look
 
 What is heard and said, and when, is in sound/film.json.
 """
@@ -78,27 +79,33 @@ def heard(shots, file):
 def encode(pictures, seconds, sound, file, crf): subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(A_SECOND), '-i', pictures, '-i', sound, '-t', str(seconds), '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', str(crf), '-pix_fmt', 'yuv420p', '-r', '24', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', file], check=True)
 
 
-def reel(file):
-    """The storyboard as a film: every drawing stands as long as its shot, with its words in the picture."""
-    way = os.path.join(OUT, 'reel'); shutil.rmtree(way, ignore_errors=True); os.makedirs(way); n = 0
+def join(way, file, drawn, words, crf):
+    """All the shots one after the other, with their sounds. `drawn(shot, number)` names the file of a drawing; with `words` the subtitles are put into the picture."""
+    shutil.rmtree(way, ignore_errors=True); os.makedirs(way); n, made = 0, {}
     for s in LIST:
-        a = board(s['shot']); drawn = {}
         for k in range(round(s['seconds'] * A_SECOND)):
-            text = ([w['say'] for w in s['words'] if w['at'] <= k / A_SECOND < w['at'] + w['long'] + 0.4] or [None])[-1]
-            if text not in drawn: drawn[text] = os.path.join(way, f"{name(s['shot'])}-{len(drawn)}.png"); (said(a, text) if text else a).save(drawn[text])
-            os.symlink(drawn[text], os.path.join(way, f'{n:04d}.png')); n += 1
-    wav = os.path.join(way, 'sound.wav'); heard(LIST, wav); encode(os.path.join(way, '%04d.png'), sum(s['seconds'] for s in LIST), wav, file, 25)
+            f = drawn(s['shot'], k); text = ([w['say'] for w in s['words'] if w['at'] <= k / A_SECOND < w['at'] + w['long'] + 0.4] or [None])[-1] if words else None
+            if text and (f, text) not in made: made[f, text] = os.path.join(way, f'said-{len(made)}.png'); said(Image.open(f).convert('RGB'), text).save(made[f, text])
+            os.symlink(made.get((f, text), os.path.abspath(f)), os.path.join(way, f'{n:04d}.png')); n += 1
+    wav = os.path.join(way, 'sound.wav'); heard(LIST, wav); encode(os.path.join(way, '%04d.png'), sum(s['seconds'] for s in LIST), wav, file, crf)
+
+
+def reel(file): join(os.path.join(OUT, 'reel'), file, lambda i, k: os.path.join(OUT, 'board', name(i) + '.png'), True, 25)
+
+
+def whole(file, words): join(os.path.join(OUT, 'whole'), file, lambda i, k: os.path.join(OUT, name(i), f'{k:04d}.png'), words, 31)
 
 
 def clip(i, file): wav, s = os.path.join(OUT, name(i) + '.wav'), LIST[i - 1]; heard([s], wav); encode(os.path.join(OUT, name(i), '%04d.png'), s['seconds'], wav, file, 31)
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('what', choices=('look', 'board', 'sheet', 'reel', 'shot', 'clip')); p.add_argument('rest', nargs='*'); p.add_argument('--at', type=float); p.add_argument('--clay', action='store_true'); p.add_argument('--small', action='store_true'); p.add_argument('--from', dest='first', type=int, default=0); p.add_argument('--to', dest='last', type=int); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('what', choices=('look', 'board', 'sheet', 'reel', 'shot', 'clip', 'whole')); p.add_argument('rest', nargs='*'); p.add_argument('--at', type=float); p.add_argument('--clay', action='store_true'); p.add_argument('--small', action='store_true'); p.add_argument('--words', action='store_true'); p.add_argument('--from', dest='first', type=int, default=0); p.add_argument('--to', dest='last', type=int); a = p.parse_args()
     if a.what == 'look': s = shot(int(a.rest[0])); t = s.BOARD if a.at is None else a.at; save(grey(s, t) if a.clay else drawing(Plate((640, 360) if a.small else (1280, 720)), s, t, int(t * A_SECOND)), a.rest[1])
     elif a.what == 'board':
         for i in map(int, a.rest or range(1, 15)): s = shot(i); save(drawing(Plate(), s, s.BOARD), os.path.join(OUT, 'board', name(i) + '.png'))
     elif a.what == 'sheet': sheet(os.path.join(SHOW, 'board.png'))
     elif a.what == 'reel': reel(os.path.join(SHOW, 'board.mp4'))
+    elif a.what == 'whole': whole(a.rest[0] if a.rest else os.path.join(SHOW, 'ink-film.mp4'), a.words)
     elif a.what == 'clip': clip(int(a.rest[0]), os.path.join(SHOW, f'ink-{int(a.rest[0]):02d}.mp4'))
     else: i = int(a.rest[0]); s = shot(i); film(s, i, a.first, a.last or int(round(s.SECONDS * A_SECOND)))

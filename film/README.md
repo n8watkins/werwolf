@@ -9,6 +9,7 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the wh
 | [out/ink-01.mp4](out/ink-01.mp4) | Shot 1: the stick that is cut and split |
 | [out/ink-04.mp4](out/ink-04.mp4) | Shot 4: the light in the cracks, the door, the riders |
 | [out/ink-05.mp4](out/ink-05.mp4) | Shot 5: Tom on his knees, and the lantern that stops on Wat |
+| [out/ink-06.mp4](out/ink-06.mp4) | Shot 6: Wat lets go and walks to the carriage |
 | [out/ink-1.png](out/ink-1.png), [out/ink-page.png](out/ink-page.png), [out/ink.mp4](out/ink.mp4) | "The shadow": a picture, a comic page, the six seconds |
 
 | Realistic | |
@@ -50,6 +51,7 @@ python ink/film.py sheet                 # out/board.png
 python ink/film.py reel                  # out/board.mp4
 python ink/film.py shot 1                # every drawing of a shot, twelve a second; --from and --to share them out
 python ink/film.py clip 1                # the finished shot with its sound
+python ink/film.py whole                 # all the shots one after the other, out/ink-film.mp4
 ```
 
 A drawing takes about ten seconds. Before that the clothes have to fall into place, which takes up to a minute for each person and is then kept in `forms/.cache`.

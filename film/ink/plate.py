@@ -76,6 +76,8 @@ class Plate:
         if hems: e = np.concatenate([h for h, _ in hems]); a, b, i = np.concatenate([a, scene.p[e[:, 0]]]), np.concatenate([b, scene.p[e[:, 1]]]), np.concatenate([i, np.repeat([j for _, j in hems], [len(h) for h, _ in hems])])
         hem = np.arange(len(a)) >= len(m)
         if not len(a): return
+        q, o = eye.see(a), eye.see(b); parts = np.where((q[:, 2] > 0.05) & (o[:, 2] > 0.05), np.ceil(np.hypot(*(q - o)[:, :2].T) / 6), 1).clip(1, 200).astype(int); j = np.repeat(np.arange(len(a)), parts); u = ((np.arange(len(j)) - np.repeat(np.cumsum(parts) - parts, parts)) / parts[j])[:, None]            # in short pieces: each is hidden or seen by itself
+        d = b - a; a, b, i, hem = a[j] + d[j] * u, a[j] + d[j] * (u + 1 / parts[j][:, None]), i[j], hem[j]
         A, B = eye.see(a), eye.see(b); h, w = dark.shape; mid = (A + B) / 2; ok = (A[:, 2] > 0.05) & (B[:, 2] > 0.05) & (mid[:, 0] > 2) & (mid[:, 1] > 2) & (mid[:, 0] < w - 3) & (mid[:, 1] < h - 3); A, B, mid, i, a = A[ok], B[ok], mid[ok], i[ok], a[ok]; hem = hem[ok]; X, Y = mid[:, 0].astype(int), mid[:, 1].astype(int); seen = np.zeros(len(X), bool)
         for u in (-1, 0, 1):
             for q in (-1, 0, 1): x, y = np.clip(X + u, 0, w - 1), np.clip(Y + q, 0, h - 1); seen |= (view.id[y, x] == i) & (view.z[y, x] > mid[:, 2] - 0.35 * np.sqrt(np.maximum(mid[:, 2], 0) / eye.k))
@@ -113,7 +115,7 @@ def hairs(pen, eye, view, me, g, dark, rim, S, r):
     """Hair and fur as single strokes: dark against the light, light where a lamp catches them."""
     H = g['hairs']; q = eye.see(H.reshape(-1, 3)).reshape(*H.shape[:2], 3); h, w = view.z.shape; ok = (q[..., 2] > 0.05).all(1) & (q[..., 0] > 1).all(1) & (q[..., 0] < w - 2).all(1) & (q[..., 1] > 1).all(1) & (q[..., 1] < h - 2).all(1); q = q[ok]
     if not len(q): return
-    X, Y = q[..., 0].astype(int), q[..., 1].astype(int); K = q.shape[1]; root = view.z[Y[:, 0], X[:, 0]] > q[:, 0, 2] - 0.03; tip = view.z[Y[:, -1], X[:, -1]] > q[:, -1, 2] - 0.02; out = view.id[Y[:, -1], X[:, -1]] != me; f = np.random.default_rng(7); luck = f.random((len(ok), 3))[ok]; L = np.hypot(q[:, -1, 0] - q[:, 0, 0], q[:, -1, 1] - q[:, 0, 1]); s = np.linspace(0, 1, K); body = np.clip(s / 0.12 + 0.3, 0, 1) * (1 - s) ** 0.7
+    X, Y = q[..., 0].astype(int), q[..., 1].astype(int); K = q.shape[1]; root = (view.z[Y, X] > q[..., 2] - 0.03).all(1); tip = view.z[Y[:, -1], X[:, -1]] > q[:, -1, 2] - 0.02; out = view.id[Y[:, -1], X[:, -1]] != me; f = np.random.default_rng(7); luck = f.random((len(ok), 3))[ok]; L = np.hypot(q[:, -1, 0] - q[:, 0, 0], q[:, -1, 1] - q[:, 0, 1]); s = np.linspace(0, 1, K); body = np.clip(s / 0.12 + 0.3, 0, 1) * (1 - s) ** 0.7
     many = g.get('many', 1.0); black = root & tip & out & (dark[Y[:, -1], X[:, -1]] < 0.75) & (luck[:, 0] < 0.9 * many); glow = np.maximum(rim[Y[:, 0], X[:, 0]], rim[Y[:, 1], X[:, 1]]) if view.scene.forms[me].get('edge', True) else np.zeros(len(q)); lit = 1 - dark[Y[:, 0], X[:, 0]]; white = root & tip & (dark[Y[:, 1], X[:, 1]] > 0.6) & (dark[Y[:, -1], X[:, -1]] > 0.6) & (luck[:, 0] < many * (1.1 * glow + 0.5 * lit * view.shade[Y[:, 0], X[:, 0]] * (dark[Y[:, 0], X[:, 0]] < 0.93)).clip(0, 0.6))
     for sel, col, wide in ((black, INK, g.get('wide', 1.7)), (white, PAPER, 0.8 * g.get('wide', 1.7))):
         col = tuple(float(round(c * 255)) for c in col)
