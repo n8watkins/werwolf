@@ -14,7 +14,7 @@
       step: 1000,                          // how hard he pushes off for the small steps round a foe
       side: 190, circle: 180, face: 300, notice: 420, // stepping sideways round a foe, how near he must be for that, from where a standing wolf turns to him, and from where he is watched
       stand: 4.5, bump: 0.7,               // how fast it gets up or down (1 = a second), and the speed kept after running somebody over
-      hp: [100, 130, 165, 215], grow: [0, 2, 6, 14], // four steps of strength (p.might), by growth points: a person or a guard eaten is two. He never gets any bigger
+      hp: [100, 130, 165, 215], grow: [0, 2, 6, 14], great: 4, // four steps of strength (p.might), by growth points: a deer, a cow or a boar gives two, smaller prey one or a half (night.js), and somebody great this many. People and the watch give none. He never gets any bigger
     },
     /* What each of the four steps of strength is worth: the first night, and what he can earn. WW.strength(p) gives the numbers of `wolf` together with those of his step, and everybody asks there. Out of his mind with hunger he has all of the last one. */
     steps: {

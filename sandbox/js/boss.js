@@ -33,12 +33,13 @@
       { k: 'shoot', shape: 'line', key: 'dodge', wind: 0.78, reach: 620, wide: 6, dmg: 14, push: 90, after: 0.4, fly: 1050 },
       { k: 'whistle', wind: 0.6, reach: 0, dmg: 0, push: 0, after: 0.3 }] },
   };
-  /* How hard they fight by how strong the wolf is when the fight begins: health, harm, and the time between two blows. mood: how much of the harm there is right after he has hurt you, and after twelve seconds in which he has not.
+  /* How hard they fight by how strong the wolf is when the fight begins: health, harm, and the time between two blows. They do not shrink to fit a weak wolf: on the first step somebody who ducks most blows loses two fights in three, on the last he wins three in four.
+   * mood: how much of the harm there is right after he has hurt you, and after twelve seconds in which he has not.
    * For a wolf in a rage: how much health he has then, and how often it ducks a blow by itself (night.js), so that watching is an even bet at any strength. */
   WW.BOSS.knight.cold = true; // no heart beats in him: starving, the wolf does not go for him (night.js)
-  WW.BOSS.knight.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.56, 1.7, 1.9], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65], rage: [0.94, 1.22, 1.4, 1.78], own: [0.65, 0.58, 0.53, 0.52] };
-  WW.BOSS.bear.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.4, 1.55, 1.7], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65], rage: [0.84, 1.03, 1.26, 1.59], own: [0.6, 0.57, 0.52, 0.45] };
-  WW.BOSS.hunter.match = { hp: [1, 1.4, 1.8, 2.3], harm: [1.42, 1.64, 1.88, 2], rest: [1, 0.85, 0.75, 0.65], mood: [0.7, 1.5], rage: [0.86, 1.1, 1.33, 1.72], own: [0.56, 0.53, 0.47, 0.51] };
+  WW.BOSS.knight.match = { hp: [1.7, 1.95, 2.25, 2.8], harm: [1.45, 1.56, 1.7, 1.9], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65], rage: [0.94, 1.22, 1.4, 1.78], own: [0.65, 0.58, 0.53, 0.52] };
+  WW.BOSS.bear.match = { hp: [1.4, 1.9, 2.2, 2.8], harm: [1.4, 1.4, 1.55, 1.7], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65], rage: [0.84, 1.03, 1.26, 1.59], own: [0.6, 0.57, 0.52, 0.45] };
+  WW.BOSS.hunter.match = { hp: [1.55, 1.9, 2.2, 2.5], harm: [1.5, 1.64, 1.88, 2], rest: [1, 0.85, 0.75, 0.65], mood: [0.7, 1.5], rage: [0.86, 1.1, 1.33, 1.72], own: [0.56, 0.53, 0.47, 0.51] };
   const FURY = 1.1; // a wolf out of its mind does not cover itself
   const HOUND = { n: 2, hp: 44, r: 10, tall: 30, run: 330, wind: 0.62, lock: 0.2, dmg: 9, leap: 166, speed: 520 }, TRAPS = 6, RING = 28, WAVE = 480;
   const MOVE = {}; for (const k in WW.BOSS) for (const m of WW.BOSS[k].moves) MOVE[k + m.k] = m;
