@@ -2,7 +2,7 @@
  * It only decides what is where. Drawing is somebody else's job; what is solid is world.parts and nothing else.
  * Besides the parts it leaves lists for the drawing: houses, wings (back parts of houses, without a door), trees and dress (flat or thin things nobody can touch). */
 (function (root) {
-  const WW = (root.WW = root.WW || {}), geo = WW.geo, { clamp, lerp, smooth } = WW.m, { sin, cos, abs, hypot, atan2, max, min, sign, round, PI } = Math;
+  const WW = (root.WW = root.WW || {}), geo = WW.geo, { clamp, lerp, smooth, wrap } = WW.m, { sin, cos, abs, hypot, atan2, max, min, sign, round, PI } = Math;
   const WEST = 6200, EAST = 15750, NORTH = 520, QUAY = 10860, WOOD = 5400;
   const BOARD = 300, SQUARES = 400, NX = 41, NY = 31; // the longest board from roof to roof; squares for looking things up
   /* The town is laid out with low storeys, and which gaps get a board, a washing line or nothing is chosen by those heights and the dice. Only then the houses grow to their real height (grow): so they can be made higher or lower without anything moving.
@@ -24,6 +24,12 @@
     home: { name: 'his home', hw: 105, hd: 75, rise: 112, doors: [[-25, 1, 60], [20, -1, 56]], lamps: [[72, -49, 26, 260], [92, 66, 40, 90]], put: [['hearth', 91, -49, 14, 26, LID], ['bed', -65, -56, 40, 19, 22], ['chest', -85, 64, 20, 11, 24], ['table', 79, 60, 26, 15, 30], ['bench', 79, 36, 24, 7, 18]] },
     tavern: { name: 'the tavern', hw: 115, hd: 105, rise: 145, doors: [[0, 1, 60], [-10, -1, 56]], lamps: [[-82, 0, 26, 330], [-87, -75, 40, 130], [-87, 75, 40, 130], [87, 75, 40, 130], [49, -90, 44, 120]], put: [['hearth', -101, 0, 14, 30, LID], ...[[-87, -75], [-87, 75], [87, 75]].flatMap(([u, v]) => [['table', u, v, 28, 14, 30], ['bench', u, v - 21, 26, 7, 18], ['bench', u, v + 21, 26, 7, 18]]), ['counter', 49, -60, 10, 45, 34], ['barrel', 74, -93, 11, 11, 34], ['barrel', 99, -93, 11, 11, 34]] },
     steward: { name: 'the steward’s room', floor: 84, over: 0, hw: 73.7, hd: 77.6, rise: 66, doors: [[36, 1, 60, 12], [-46, -1, 52]], lamps: [[-30, 26, 40, 170], [66, -10, 78, 110]], put: [['table', -44, 28, 28, 15, 30], ['bench', -44, 54, 24, 7, 18], ['chest', 50, -64, 20, 11, 24]] },
+    // Upstairs, over what is there already (LOFTS): how wide, how deep and how high they lie comes from their houses. The press stands out from the wall, and behind it nobody sees him from the door
+    clerk: { name: 'the clerk’s room', doors: [[52, -1, 52], [-46, 1, 60, 12]], lamps: [[-60, -32, 40, 130]], put: [['press', 51, 22, 26, 7, 52], ['table', -61, -48, 14, 28, 30], ['bench', -38, -48, 7, 22, 18], ['chest', -4, -70, 17, 11, 24]], dark: [48, 56], cover: [58, 43], seat: [-38, -48] },
+    weaver: { name: 'the weaver’s room', doors: [[-67, -1, 52], [-62, 1, 60, 12]], lamps: [[84, 51, 40, 92]], put: [['press', 20, -52, 7, 21, 52], ['table', 72.5, 45, 24, 14, 30], ['bench', 80, 24, 16, 7, 18], ['bed', 10, 53, 38, 19, 22]], dark: [62, -46], cover: [0, -60], seat: [80, 24] },
+    cooper: { name: 'the cooper’s room', doors: [[-42, -1, 52], [-38, 1, 60, 12]], lamps: [[58, 59, 40, 98]], put: [['press', 14, -49, 6, 19, 52], ['table', 46, 54, 24, 13, 30], ['bench', 58, 30, 12, 7, 18], ['barrel', 4, 54, 12, 12, 34]], dark: [46, -42], cover: [-5, -54], seat: [55, 30] },
+    widow: { name: 'the widow’s room', doors: [[-24, -1, 52], [-38, 1, 60, 12]], lamps: [[60, 24, 33, 74]], put: [['press', 14, -57, 5, 26, 52], ['bed', 32, 63, 40, 19, 22], ['stool', 60, 24, 9, 9, 23]], dark: [46, -56], cover: [-4, -64], seat: [62, 52] },
+    carder: { name: 'the wool carder’s room', doors: [[98, -1, 52], [-16, 1, 60, 12]], lamps: [[111, 66, 40, 135]], put: [['press', 30, -60, 7, 26, 52], ['table', 98, 60, 26, 14, 30], ['bench', 98, 38, 24, 7, 18], ['bed', -86, 67, 40, 19, 22], ['crates', -53, -70, 17, 17, 38], ['chest', -108, 14, 18, 11, 24]], dark: [-102, -52], cover: [8, -64], seat: [98, 38] },
     kitchen: { name: 'the cold kitchen', hw: 72, hd: 58, rise: 78, doors: [[42, 1, 56]], lamps: [[66, 14, 60, 110]], put: [['hearth', -58, 0, 14, 32, LID], ['barrel', 0, -43, 13, 13, 34], ['barrel', 29, -44, 13, 13, 34], ['barrel', 57, -42, 13, 13, 34], ['table', -14, 42, 24, 13, 30]] },
   };
   /* What gets built where. floors: how likely one, two, three... storeys are. */
@@ -286,21 +292,23 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return neighbour(evening(washing(yards(alley(steward(hiding(w)))))));
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return crowns(lofts(neighbour(evening(washing(yards(alley(steward(hiding(w)))))))));
   };
 
   // ---- Rooms
   /* Walls with a door in front and one behind, a lid that carries the roof, and what stands inside. All of them ordinary parts. */
-  function enclose(w, add, h, id) {
-    const I = INSIDE[id], F = I.floor || 0, O = I.over === undefined ? OVER : I.over, T = THICK / 2, at = (u, v) => geo.at(h, u, v), part = (kind, u, v, hw, hd, base, top, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, hw, hd, a: h.a, base: F + base, top: F + top, room: id }, o)); }, doors = [];
+  function enclose(w, add, h, id, I = INSIDE[id]) {
+    const F = I.floor || 0, O = I.over === undefined ? OVER : I.over, T = THICK / 2, at = (u, v) => geo.at(h, u, v), part = (kind, u, v, hw, hd, base, top, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, hw, hd, a: h.a, base: F + base, top: F + top, room: id }, o)); }, doors = [], ways = [];
     for (const k of [1, -1]) {
       const v = k * (I.hd + T), d = I.doors.find((q) => q[1] === k); if (!d) { h.solid.push(part('roomwall', 0, v, I.hw, T, 0, LID)); continue; }
-      const [u, , wide, sill] = d, l = u - wide / 2, r = u + wide / 2, [x, y] = at(u, v), door = { x, y, a: atan2(k * h.c, -k * h.s), w: wide, open: true }; h.solid.push(part('roomwall', (l - I.hw) / 2, v, (l + I.hw) / 2, T, 0, LID), part('roomwall', (r + I.hw) / 2, v, (I.hw - r) / 2, T, 0, LID)); part('roomlintel', u, v, wide / 2, T, HEAD + (sill || 0), LID, { thin: true }); if (sill) { part('roomsill', u, v, wide / 2, T, 0, sill, { low: true, thin: true }); door.window = true; } doors.push(door);
+      const [u, , wide, sill] = d, l = u - wide / 2, r = u + wide / 2, [x, y] = at(u, v), door = { x, y, a: atan2(k * h.c, -k * h.s), w: wide, open: true }; h.solid.push(part('roomwall', (l - I.hw) / 2, v, (l + I.hw) / 2, T, 0, LID), part('roomwall', (r + I.hw) / 2, v, (I.hw - r) / 2, T, 0, LID)); part('roomlintel', u, v, wide / 2, T, HEAD + (sill || 0), LID, { thin: true }); if (sill) { part('roomsill', u, v, wide / 2, T, 0, sill, { low: true, thin: true }); door.window = true; } doors.push(door); ways.push({ x, y, z: F + (sill || 0), a: door.a, w: wide, h: HEAD, kind: sill ? 'shutter' : 'door' });
     }
     for (const k of [-1, 1]) h.solid.push(part('roomwall', k * (I.hw + T), 0, T, I.hd + THICK, 0, LID)); h.solid.push(part('roomroof', 0, 0, h.hw + O, h.hd + O, LID, LID + 8, { roof: 'gable', rise: I.rise, lid: true, h: h.h }));
-    for (const [kind, u, v, hw, hd, top] of I.put) part(kind, u, v, hw, hd, 0, top, { low: top < 40, soft: kind === 'bed', round: kind === 'barrel', face: -sign(u) });
-    h.inside = Object.assign({ lid: LID, head: HEAD }, I, { floor: F, over: O }); const room = { id, kind: id, name: I.name, x: h.x, y: h.y, a: h.a, hw: I.hw, hd: I.hd, floor: F, ceil: F + LID, doors, lamps: I.lamps.map(([u, v, z, r]) => { const [x, y] = at(u, v); return { x, y, z: F + z, r }; }) }; w.rooms.push(room); return room;
+    for (const [kind, u, v, hw, hd, top] of I.put) part(kind, u, v, hw, hd, 0, top, { low: top < 40, soft: kind === 'bed', round: kind === 'barrel' || kind === 'stool', face: -sign(u) });
+    h.inside = Object.assign({ lid: LID, head: HEAD }, I, { floor: F, over: O }); const room = { id, kind: id, name: I.name, x: h.x, y: h.y, a: h.a, hw: I.hw, hd: I.hd, floor: F, ceil: F + LID, doors, ways, lamps: I.lamps.map(([u, v, z, r]) => { const [x, y] = at(u, v); return { x, y, z: F + z, r }; }) }; for (const k of ['dark', 'cover', 'seat']) if (I[k]) { const [x, y] = at(...I[k]); room[k] = { x, y, z: F }; } w.rooms.push(room); return room;
   }
+  /* Takes parts out of the town and puts others in at the end. Whatever remembers a part by its number (`part`) gets its new one. */
+  const swap = (w, gone, made) => { const { home, neighbour } = w.spots, who = [...w.hides, home && home.table, ...((neighbour && neighbour.things) || [])].filter((q) => q && q.part !== undefined), kept = who.map((q) => w.parts[q.part]); w.parts = w.parts.filter((p) => !gone.has(p)).concat(made); who.forEach((q, i) => { q.part = w.parts.indexOf(kept[i]); }); geo.use(w); };
   /* The steward's house in Fish Street, two houses' lengths from the end of Lantern Alley: below, the store with the blue hoods, which stays shut; above it their room, with a broad window on the street
    * and a stair down into the yard; and across the yard the cold kitchen. It takes the place of a house that stands in the one town the game is played in, runs after everything else and throws no dice, so nothing else moves. */
   const STEWARD = { seed: 7, house: 845, kitchen: [-108, -304], stair: 72, wide: 26, landing: [-46, 30] };
@@ -319,8 +327,55 @@
     // The kitchen stands by itself, for fear of fire
     const [ku, kv] = Q.kitchen, [x, y] = at(ku, kv), K = INSIDE.kitchen, hw = K.hw + THICK, hd = K.hd + THICK, du = K.doors[0][0], k = { h: w.houses.length, x, y, a: h.a, hw, hd, c: h.c, s: h.s, r: hypot(hw, hd), end: false, floors: 1, g: LID, fh: 80, eave: LID, rise: K.rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: LID, cut: 0 }], sty: 'mud', tile: false, door: at(ku + du, kv + hd + 16), doorT: du, out: h.out, front: 0, wide: 2 * hw, deep: 2 * hd, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: 1, seed: h.seed + 1, solid: [], gallery: false, hid: [0, 0, 0, 0], held: [0, 0, 0, 0], room: 'kitchen' }; w.houses.push(k); enclose(w, add, k, 'kitchen');
     const spot = (u, v) => { const [x, y] = at(u, v); return { x, y, a: atan2(-h.out[1], -h.out[0]) }; }; w.spots.steward = spot(INSIDE.steward.doors[0][0], h.hd + 62); w.spots.kitchen = spot(ku + du + 10, kv + hd + 50); w.places.push({ name: 'at the steward’s house', x: h.x, y: h.y, r: 190 });
-    const kept = w.hides.map((q) => (q.part === undefined ? null : w.parts[q.part])); w.parts = w.parts.filter((p) => !gone.has(p)).concat(made); w.hides.forEach((q, i) => { if (kept[i]) q.part = w.parts.indexOf(kept[i]); }); geo.use(w);
+    swap(w, gone, made);
     const next = [...w.houses, ...w.wings].filter((q) => q !== h && !q.room && hypot(q.x - h.x, q.y - h.y) < 420); for (const q of next) for (const p of q.solid) delete p.ledges; ledges(w, next); return w; // the neighbours have other room to climb now
+  }
+
+  /* The clerk's room over the way into an alley, and four ordinary houses that lie between the places of the chain. Each is the upper floor of a house of two storeys that stands there anyway; below, whoever lives there goes on living behind a shut door, so nobody's door or name changes.
+   * The roof stays as high as it was, the floor lies so far under it that the room fits. A door at the back with a stair down into the yard, and a broad window on the street, where the wolf gets in. stair: where the landing lies along the back wall, half its length, which way the stair goes down (1 or -1 along the wall, 0 straight out), and how steep it is if the yard is short. shut: what stood in the way of it. */
+  const LOFTS = { seed: 7, slope: 0.58, wide: 26, clerk: { house: 6, stair: [61, 37, 1], shut: 'shed' }, weaver: { house: 507, stair: [-67, 26, 0, 0.7] }, cooper: { house: 719, stair: [-42, 26, 0] }, widow: { house: 704, stair: [-24, 26, 0, 0.7], shut: 'shed' }, carder: { house: 1162, stair: [98, 26, -1, 0.72], shut: 'shed' } };
+  function lofts(w) {
+    const Q = LOFTS; if (w.seed !== Q.seed) return w; const made = [], gone = new Set(), add = (o) => { const p = geo.part(o); made.push(p); return p; }, done = [];
+    for (const id of ['clerk', 'weaver', 'cooper', 'widow', 'carder']) {
+      const q = Q[id], h = w.houses[q.house], at = (u, v) => geo.at(h, u, v), F = h.eave - LID - 8, [lu, lw, along, steep] = q.stair, B = -h.hd - Q.wide, half = F / (steep || Q.slope) / 2, old = w.parts.filter((p) => p.kind === 'house' && p.h === h.h);
+      // What is below stays, as high as the floor; the upper storey and a wing against the back wall go
+      const wings = w.wings.filter((o) => o.h === h.h), wing = new Set(wings.flatMap((o) => o.solid)); w.wings = w.wings.filter((o) => o.h !== h.h); const under = h.gap ? old.filter((p) => !h.solid.includes(p)) : [h.solid[0]]; for (const p of old) if (!under.includes(p) || wing.has(p)) gone.add(p);
+      for (const p of under) { delete p.ledges; Object.assign(p, { top: F - 10, roof: 'flat', rise: 0 }); geo.turn(p); } const cut = h.lev[0].cut; h.lev = [{ z0: 0, z1: F, cut }, { z0: F, z1: h.eave, cut: 0 }]; h.g = F; h.fh = LID + 8; h.lean = 0; h.upper = id;
+      h.solid = [...under, add({ kind: 'house', h: h.h, x: h.x, y: h.y, a: h.a, hw: h.hw, hd: h.hd, base: F - 10, top: F, climb: true, level: 1 })]; const from = h.solid.length, room = enclose(w, add, h, id, { ...INSIDE[id], floor: F, over: 0, hw: h.hw - THICK, hd: h.hd - THICK, rise: h.rise });
+      for (const p of h.solid.slice(from)) if (p.kind === 'roomwall') { const [u, v] = geo.local(h, p.x, p.y), f = abs(v) > h.hd - THICK ? (v > 0 ? 2 : 3) : u > 0 ? 0 : 1; if (f !== 3) p.ledges = [F + 16, h.eave - 6].map((z) => ({ f, z, a: f < 2 ? -p.hd : -p.hw, b: f < 2 ? p.hd : p.hw, out: 5 })); }
+      const put = (kind, u, v, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, a: h.a }, o)); }, su = lu + along * (lw + half), sv = along ? B : B - Q.wide - half; put('landing', lu, B, { hw: lw, hd: Q.wide, base: h.gap ? F - 8 : 0, top: F, climb: true }); put('steps', su, sv, { hw: Q.wide, hd: half, a: h.a + (along * PI) / 2, top: 0, roof: 'lean', rise: F, climb: true });
+      // Over the cupboard a cloth hangs from a rod: nobody at the door looks into the corner behind it. Thin, and not of the room, so that the camera is not held up by it as by a wall
+      const box = made.find((p) => p.kind === 'press' && p.room === id), flat = box.hw > box.hd; put('curtain', ...geo.local(h, box.x, box.y), { hw: flat ? box.hw : 1.5, hd: flat ? 1.5 : box.hd, base: box.top, top: F + 88, climb: false, thin: true });
+      const out = half + 40; room.doors.find((d) => !d.window).way = [along ? at(su + along * out, sv) : at(su, sv - out), at(lu, B)];
+      if (q.shut) for (const p of w.parts) if (p.kind === q.shut || p.kind === 'crates') { const [u, v] = geo.local(h, p.x, p.y); if (abs(u - su) < p.hw + (along ? half : Q.wide) + 34 && abs(v - sv) < p.hd + (along ? Q.wide : half) + 34) gone.add(p); }
+      w.places.push({ name: 'at ' + INSIDE[id].name.replace('room', 'house'), x: h.x, y: h.y, r: 150 }); done.push(h);
+    }
+    swap(w, gone, made);
+    // Where one stands at the foot of the stair and looks up it
+    for (const h of done) { const [[x, y], [lx, ly]] = w.rooms.find((r) => r.id === h.upper).doors.find((d) => d.way).way, a = atan2(ly - y, lx - x), [sx, sy] = [[-18, 0], [-10, 30], [-10, -30], [0, 45], [0, -45], [-40, 0], [6, 0]].map(([f, l]) => [x + cos(a) * f - sin(a) * l, y + sin(a) * f + cos(a) * l]).find(([q, r]) => geo.clear(q, r, 34, 0, 90) && geo.free(q, r)) || [x, y]; w.spots[h.upper] = { x: sx, y: sy, a: atan2(ly - sy, lx - sx) }; }
+    const next = [...w.houses, ...w.wings].filter((q) => !q.room && !q.upper && done.some((h) => hypot(q.x - h.x, q.y - h.y) < 420)); for (const q of next) for (const p of q.solid) delete p.ledges; ledges(w, next); return w;
+  }
+
+  /* Trees to hide in: all that stand in the town and in the churchyard, and the nearest ones along the village street, the roads and the river. Pines and the willow have no crown for it, and near the old oaks one shall see along the branches.
+   * Each gets three boughs at the top of its trunk, the first two toward the nearest roofs, and a crown wide enough for him to lie in. most: how many trees, wide: the least a crown measures, long: how much of it a bough reaches, half: half as wide as a bough.
+   * The boughs lie a little above the top of the trunk: any lower, and he knocks his head on one before his paws reach the edge. */
+  const CROWNS = { seed: 7, most: 150, low: 118, high: 380, wide: 104, long: 0.74, half: 11, lie: 0.55, tall: 90 };
+  function crowns(w) {
+    const Q = CROWNS; if (w.seed !== Q.seed) return w; const N = w.streets.nodes, { oaks, trails } = w.wood || { oaks: [], trails: [] }, line = (l, half) => l.slice(1).map((b, i) => [{ x: l[i][0], y: l[i][1] }, { x: b[0], y: b[1] }, half]);
+    const ways = [...w.streets.edges.filter((e) => e.name !== 'the wood path').map((e) => [N[e.a], N[e.b], e.w / 2]), ...w.village.ways.flatMap((l) => line(l, 60)), ...trails.filter((t) => /wall|washing|short cut/.test(t.name)).flatMap((t) => line(t.l, t.w / 2))];
+    const off = (x, y) => { let d = 1e9; for (const [a, b, half] of ways) { const dx = b.x - a.x, dy = b.y - a.y, k = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); d = min(d, hypot(x - a.x - dx * k, y - a.y - dy * k) - half); } return d; };
+    const bank = (x, y) => { let d = 1e9; for (let k = 60; k <= 420 && d > 1e8; k += 60) if (w.water(x, y + k) !== null) d = k; return d; };
+    const good = (t) => !/pine|willow/.test(t.kind) && t.h >= Q.low && t.h <= Q.high && oaks.every((o) => hypot(o.x - t.x, o.y - t.y) > 400), near = (t) => (t.x > 6100 ? 0 : min(off(t.x, t.y), bank(t.x, t.y)));
+    const list = w.trees.filter(good).map((t) => [near(t), t]).filter((q) => q[0] < 700).sort((a, b) => a[0] - b[0]).slice(0, Q.most).map((q) => q[1]);
+    for (const t of list) {
+      const z = t.z + t.h, roofs = []; t.crown = max(t.crown, Q.wide); for (const p of geo.near(t.x, t.y, 330)) if (p.kind === 'house' && p.top > z - 90) { const [u, v] = geo.local(p, t.x, t.y), [x, y] = geo.at(p, clamp(u, -p.hw, p.hw), clamp(v, -p.hd, p.hd)), d = hypot(x - t.x, y - t.y), o = roofs.find((r) => r.h === p.h); if (!o) roofs.push({ h: p.h, d, a: atan2(y - t.y, x - t.x) }); else if (d < o.d) { o.d = d; o.a = atan2(y - t.y, x - t.x); } }
+      roofs.sort((a, b) => a.d - b.d); t.boughs = []; const from = t.r * 0.7, turn = (t.x * 7 + t.y * 13) % 6, apart = (a) => t.boughs.every((b) => abs(wrap(b.a - a)) > 1.1), reach = (a) => { let l = 0; for (let d = t.r + 16; d <= t.crown * Q.long && geo.clear(t.x + cos(a) * d, t.y + sin(a) * d, Q.half, z - 2, 60); d += 4) l = d; return l; };
+      const wish = roofs.map((r) => r.a).concat(Array.from({ length: 16 }, (_, i) => turn + (i % 4) * PI / 2 + i * 0.13)); for (const a0 of wish) for (const e of [0, 0.25, -0.25]) { const a = wrap(a0 + e); if (t.boughs.length > 2 || !apart(a)) continue; const l = reach(a); if (l > 46) t.boughs.push({ a, len: l, top: z + 8 - (t.boughs.length % 2) * 2 }); }
+      if (t.boughs.length < 2) { delete t.boughs; continue; }
+      for (const b of t.boughs) { const l = (b.len - from) / 2, d = from + l; w.parts.push(geo.part({ kind: 'bough', x: t.x + cos(b.a) * d, y: t.y + sin(b.a) * d, hw: l, hd: Q.half, a: b.a, base: b.top - 5, top: b.top, climb: true, low: true, thin: true })); }
+      w.hides.push({ x: t.x, y: t.y, r: t.crown * Q.lie, z: z - 6, h: Q.tall, kind: 'crown', tree: w.trees.indexOf(t) });
+    }
+    geo.use(w); return w;
   }
 
   /* Lantern Alley, by LANE.md, in the same town: Perkin the lantern mender lives in the low house halfway along it. In front of it a step of two stones, beside the door a shutter that is never opened, and a low bench under it, no deeper than what people walking by leave free: a wider one narrows the whole alley for them.

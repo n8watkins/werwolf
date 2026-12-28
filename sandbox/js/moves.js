@@ -420,7 +420,7 @@
   }
   /* The nearest place where nobody looks, no further from him than this; with p also one the wolf himself is up against. A hay cart is none: it drives away. */
   function cover(o, more, p) {
-    const wide = more + (p ? 120 : 0); let b = null, bd = more; for (const h of geo.world.hides) { if (h.cart || abs(h.x - o.x) > h.r + wide || abs(h.y - o.y) > h.r + wide) continue; const d = min(hypot(h.x - o.x, h.y - o.y) - h.r, p ? hypot(h.x - p.x, h.y - p.y) - h.r - p.r - N.touch + more : 1e9), z = geo.world.ground(h.x, h.y); if (d < bd && abs((o.z || 0) - z) < 60 && geo.sees(o.x, o.y, z + 75, h.x, h.y, z + 75)) { bd = d; b = h; } } return b;
+    const wide = more + (p ? 120 : 0); let b = null, bd = more; for (const h of geo.world.hides) { if (h.cart || h.kind === 'crown' || abs(h.x - o.x) > h.r + wide || abs(h.y - o.y) > h.r + wide) continue; const d = min(hypot(h.x - o.x, h.y - o.y) - h.r, p ? hypot(h.x - p.x, h.y - p.y) - h.r - p.r - N.touch + more : 1e9), z = geo.world.ground(h.x, h.y); if (d < bd && abs((o.z || 0) - z) < 60 && geo.sees(o.x, o.y, z + 75, h.x, h.y, z + 75)) { bd = d; b = h; } } return b;
   }
   /* He flies or slides the last bit, right in, and nobody will find him. Hay is thick, a cellar is deep and a cart has sides: once he lies in one of them (sunk) nothing of him is to be seen. */
   function hide(s, o, h) {
