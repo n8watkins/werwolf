@@ -37,7 +37,7 @@
     hop: { time: 0.26, rest: 0.07, speed: 500, high: 9, safe: 0.24, chain: 0.5, keep: 0.25 }, // a quick hop: in the air, on the ground after it, how soon the next one counts as the same chain, and how long a press is remembered
     fight: { claw: [18, 18, 30], wind: 0.05, hit: 0.08, rest: [0.09, 0.09, 0.2], reach: 46, arc: 1.25, seek: 190, heavy: 60, heavyWind: 0.32, pounce: 45, dodge: 0.3, dodgeSpeed: 560, drag: 120 }, // one claw is enough for a bystander, whose life is people.hp; drag: how fast he goes with somebody by the leg
     eat: { person: 45, guard: 55, boss: 100, cow: 40, deer: 40, boar: 45, hare: 16, bird: 14, squirrel: 9, owl: 18, time: 3 },
-    hunger: { start: 32, rate: 0.25, heal: 0.55, // of 100, where he starves: how hungry a night begins, and how much is added a second. So nothing eaten is starving after four and a half minutes, and one person is enough for three. heal: the health in one point of food
+    hunger: { start: 32, rate: 0.25, heal: 1.2, // of 100, where he starves: how hungry a night begins, and how much is added a second. So nothing eaten is starving after four and a half minutes, and one person is enough for three. heal: the health in one point of food, so a whole person gives back about half of a full one
       mend: 0.004, raw: 10,                // the share of his health that closes by itself in a second with a full belly, none of it when he starves, and the seconds after a blow in which nothing does
       breath: 0.5, harder: 1.25,           // starving: how much of his breath comes back, and how much harder he strikes
       deep: 60, sink: 0.009, least: 1 / 3, // and after so long of it so much of his health goes in a second, down to this share of it. Hunger alone never kills
