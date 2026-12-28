@@ -113,7 +113,7 @@
       if (n.by === o.id) continue; const e = hypot(n.x - o.x, n.y - o.y), mine = n.by === 'player'; if (e > n.r * (mine && p.z > 120 ? 0.55 : 1)) continue;
       if (n.kind === 'shout') { const q = s.guards.find((g) => g.id === n.by); if (!q) { if (!hot(o)) { mark(o, n.x, n.y, 0, 0, 0, s.time); o.aware = max(o.aware, 88); if (o.mode !== 'search') begin(s, o, 1); } continue; } const news = tell(o, q); if (!hot(o) && (news || o.mode !== 'search')) { if (!o.last) mark(o, n.x, n.y, 0, 0, 0, s.time); o.aware = max(o.aware, 88); if (o.mode !== 'search' || news) begin(s, o, 1); } continue; }
       if (hot(o) || mine && p.form !== 'wolf' && n.kind !== 'howl') continue; if (n.kind === 'step') { o.aware = min(48, max(o.aware, o.aware + 75 * dt)); if (!o.last || o.mode !== 'search') mark(o, n.x, n.y, 0, 0, 0, s.time); continue; }
-      const k = LOUD[n.kind] || 45, fresh = !o.last || s.time - o.last.t > 0.5; if (o.aware < k) o.aware = k; if (!fresh) continue; mark(o, n.x, n.y, mine ? p.z : 0, 0, 0, s.time); if (k > 55) begin(s, o, 1); else if (o.mode !== 'search' && o.mode !== 'wary') wary(s, o);
+      const k = LOUD[n.kind] || 45, fresh = !o.last || s.time - o.last.t > 0.5; if (o.aware < k) o.aware = k; if (!fresh) continue; mark(o, n.x, n.y, mine ? p.z : cry(s, n), 0, 0, s.time); if (k > 55) begin(s, o, 1); else if (o.mode !== 'search' && o.mode !== 'wary') wary(s, o);
     }
   }
   // ---- What a street has seen ---------------------------------------------------
@@ -141,7 +141,7 @@
   function screams(s, w) {
     for (const n of s.noises) {
       if (n.kind !== 'scream' || n.gen > 1 || n.told) continue; n.told = 1; const had = w.warned[street(n.x, n.y)] !== undefined ? 1 : 0; warn(s, n.x, n.y); w.calls = w.calls.filter((c) => s.time - c[2] < N.same); if (w.calls.some((c) => hypot(c[0] - n.x, c[1] - n.y) < 600)) continue;
-      const l = send(s, n.x, n.y, 0, N.come[had], N.far[had]); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
+      const l = send(s, n.x, n.y, cry(s, n), N.come[had], N.far[had]); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
     }
   }
   /* Two and two: the streets warned last each get two men, one of them with a lantern if one is free. When one of the two is gone, another takes his place. */
@@ -173,15 +173,20 @@
 
   /* A body in the street. Whoever finds it shouts for the others, and they search the whole neighbourhood. One that was put away in the hay (o.stash) nobody sees, unless a guard puts his hand in at that very place. */
   function bodies(s, o) { for (const q of lain) { if (q.found || abs(q.x - o.x) > 330 || abs(q.y - o.y) > 330 || !geo.sees(o.x, o.y, o.z + 62, q.x, q.y, (q.z || 0) + 14)) continue; if (abs(wrap(atan2(q.y - o.y, q.x - o.x) - o.heading)) > 1.3) continue; q.found = 1; WW.foundDead(s, q, o); if (hot(o)) continue; report(s, o, q); return; } }
-  function report(s, o, q) { const w = watch(s), more = s.time < w.keen; warn(s, q.x, q.y); mark(o, q.x, q.y, 0, 0, 0, s.time); o.aware = max(o.aware, 88); begin(s, o, 1); talk(s, o, W.body, 2); WW.trouble(s, more ? N.again : N.body); w.keen = s.time + N.keen; emit(s, 'found', { x: q.x, y: q.y, z: 20, id: o.id, who: q.group, stash: q.stash ? 1 : 0 }); noise(s, o.x, o.y, N.call, 'shout', o.id); }
+  function report(s, o, q) { const w = watch(s), more = s.time < w.keen; warn(s, q.x, q.y); mark(o, q.x, q.y, height(q), 0, 0, s.time); o.aware = max(o.aware, 88); begin(s, o, 1); talk(s, o, W.body, 2); WW.trouble(s, more ? N.again : N.body); w.keen = s.time + N.keen; emit(s, 'found', { x: q.x, y: q.y, z: height(q) + 20, id: o.id, who: q.group, stash: q.stash ? 1 : 0 }); noise(s, o.x, o.y, N.call, 'shout', o.id); }
 
   // ---- Getting about ------------------------------------------------------------
-  /* Along a found way to a point. true: there. null: cannot. false: still going. */
-  function way(s, o, x, y, speed, dt, near) {
-    const r = near || 28; if (hypot(x - o.x, y - o.y) < r) { o.path = null; o.speed = 0; return true; } let q = o.path;
-    if (!q || hypot(q.x - x, q.y - y) > 80) {
-      if (geo.walkable(o.x, o.y, x, y)) q = o.path = { x, y, i: 0, l: [[x, y]] };
-      else if (s.routes > 0 && !(o.wait > s.time)) { s.routes--; o.wait = s.time + 0.45; const l = geo.route(o.x, o.y, x, y, 4000); if (!l) { o.path = null; o.speed = 0; return null; } q = o.path = { x, y, i: l.length > 1 ? 1 : 0, l }; } else if (!q) { o.speed = 0; return false; }
+  /* Is somebody or some place upstairs in a room, or on the stair up to it? A man on foot gets there. On a roof he does not: then null, as in the street. tall: how high the floor is there. */
+  const upstairs = (q) => { const P = q.z > 30 ? geo.indoors(q.x, q.y, q.z) : null; return P && P.r.floor > 30 ? P : null; }, tall = (P) => (P ? (P.d ? P.f : P.r.floor) : undefined), roof = (q) => q.z > 60 && !upstairs(q);
+  /* The height to remember for a place where somebody is or was heard: his own if he is upstairs, otherwise the street. */
+  const height = (q) => (upstairs(q) ? q.z : 0), cry = (s, n) => { const q = WW.fight.byId(s, n.by); return q ? height(q) : 0; };
+  let loft = null; // where you are, if that is upstairs
+  /* Along a found way to a point. true: there. null: cannot. false: still going. z: how high the point is, or undefined for the street. */
+  function way(s, o, x, y, speed, dt, near, z) {
+    const r = near || 28; if (hypot(x - o.x, y - o.y) < r && (z === undefined || abs(z - o.z) < 60)) { o.path = null; o.speed = 0; return true; } let q = o.path;
+    if (!q || hypot(q.x - x, q.y - y) > 80 || abs(q.z - (z || 0)) > 40) {
+      if (geo.walkable(o.x, o.y, x, y, o.z, z)) q = o.path = { x, y, z: z || 0, i: 0, l: [[x, y, z || 0]] };
+      else if (s.routes > 0 && !(o.wait > s.time)) { s.routes--; o.wait = s.time + 0.45; const l = geo.route(o.x, o.y, x, y, 4000, o.z, z); if (!l) { o.path = null; o.speed = 0; return null; } q = o.path = { x, y, z: z || 0, i: l.length > 1 ? 1 : 0, l }; } else if (!q) { o.speed = 0; return false; }
     }
     const t = q.l[q.i], x0 = o.x, y0 = o.y, last = q.i === q.l.length - 1, d = walk(s, o, t[0], t[1], speed, dt, 8); if (!last && d < 28) q.i++;
     o.jam = hypot(o.x - x0, o.y - y0) < speed * dt * 0.2 ? (o.jam || 0) + dt : 0; if (o.jam > (hot(o) ? 0.6 : 0.9)) { o.jam = 0; o.path = null; o.wait = 0; o.speed = 0; o.stuck = s.time + 1.5; return null; }
@@ -194,7 +199,7 @@
     for (const l of hot(o) ? [pack] : [pack, seek]) for (const q of l) { let ex = o.x - q.x, ey = o.y - q.y; if (ex > A || ex < -A || ey > A || ey < -A || q === o || !q.up !== !o.up) continue; let e = hypot(ex, ey); if (e >= A) continue; if (e < 0.1) { ex = cos(o.id); ey = sin(o.id); e = 1; } const f = (A - hypot(o.x - q.x, o.y - q.y)) * 0.3; sx += (ex / e) * f; sy += (ey / e) * f; }
     const g = p.r * 0.7 + 7; if (o.d < g + 6 && abs(p.z - o.z) < 40) { const ex = o.x - p.x, ey = o.y - p.y, e = hypot(ex, ey) || 1; if (e < g) { sx += (ex / e) * 2; sy += (ey / e) * 2; } } // nor inside the wolf
     if (sx || sy) { const e = hypot(sx, sy), f = min(1, (N.shove * DT) / e); k = e * f; o.x += sx * f; o.y += sy * f; if (o.speed < 40) o.speed = min(60, k / DT); } // never a jump: he steps aside
-    const edge = z0 > 30 || o.y > RIVER; if (!k && !edge) return; if (edge && geo.floorAt(o.x, o.y, z0 + 4) < z0 - 30) { o.x = x0; o.y = y0; o.z = z0; o.speed = 0; o.stuck = s.time + 1; } else settle(s, o);
+    const edge = z0 > 30 || o.y > RIVER; if (!k && !edge) return; if (edge && geo.floorAt(o.x, o.y, z0 + 4) < z0 - 30) { o.x = x0; o.y = y0; o.z = z0; o.speed = 0; o.stuck = s.time + 1; } else { settle(s, o); if (edge && o.z < z0 - 30) { o.x = x0; o.y = y0; o.z = z0; o.speed = 0; } } // nor pushed out over a window sill
   }
   /* A few steps any way he likes, with his eyes on you. turn: how fast he turns, slower behind a raised guard. */
   function strafe(s, o, x, y, speed, dt, p, turn) {
@@ -203,9 +208,9 @@
     const go = o.speed; face(o, atan2(p.y - o.y, p.x - o.x), (turn || 9) * dt); apart(s, o, x0, y0, o.z); return hypot(o.x - x0, o.y - y0) >= go * dt * 0.4;
   }
   /* Can they get to where you are on foot? The map of the streets does not know the last few steps: a wall at your back, a jetty, the steps of the market cross.
-   * w.foot is the nearest place on that map from which the rest can be walked, or from which a bill reaches you; w.cut is 1 when there is none. */
+   * w.foot is the nearest place on that map from which the rest can be walked, or from which a bill reaches you; w.cut is 1 when there is none. Upstairs in a room there is a stair to you. */
   function reach(s, w, p) {
-    w.foot = null; w.cut = 0; const g = max(0, geo.world.ground(p.x, p.y)), z = geo.floorAt(p.x, p.y, p.z); if (p.z - g > 62 && z - g > 62 || geo.free(p.x, p.y)) return; let bd = 1e9; if (p.wet) { w.cut = 1; return; }
+    w.foot = null; w.cut = 0; if (loft) return; const g = max(0, geo.world.ground(p.x, p.y)), z = geo.floorAt(p.x, p.y, p.z); if (p.z - g > 62 && z - g > 62 || geo.free(p.x, p.y)) return; let bd = 1e9; if (p.wet) { w.cut = 1; return; }
     for (let i = 0; i < 16; i++) {
       const c = cos(i * PI / 8), n = sin(i * PI / 8); let h = z; for (let r = 14; r < 420 && r < bd; r += 14) {
         const x = p.x + c * r, y = p.y + n * r, k = geo.floorAt(x, y, h), l = geo.world.water(x, y); if (abs(k - h) > 15 || l !== null && l !== undefined && k < l - 20 || !geo.clear(x, y, 10, k, 60)) break; h = k; if (geo.free(x, y)) { bd = r; w.foot = [x, y]; }
@@ -221,7 +226,7 @@
   }
   /* Toward you, wherever you stand: by the streets to the nearest place, and the rest straight. */
   function near(s, o, p, w, dt) {
-    const f = w.foot; if (open(s, o, p)) { o.path = null; walk(s, o, p.x, p.y, K.run, dt, 10); return false; } if (o.stuck > s.time) { o.speed = 0; return null; } if (!f) return way(s, o, p.x, p.y, K.run, dt, 30); if (o.d > hypot(f[0] - p.x, f[1] - p.y) + 24) return way(s, o, f[0], f[1], K.run, dt, 22);
+    const f = w.foot; if (open(s, o, p)) { o.path = null; walk(s, o, p.x, p.y, K.run, dt, 10); return false; } if (o.stuck > s.time) { o.speed = 0; return null; } if (!f) return way(s, o, p.x, p.y, K.run, dt, 30, tall(loft)); if (o.d > hypot(f[0] - p.x, f[1] - p.y) + 24) return way(s, o, f[0], f[1], K.run, dt, 22);
     o.path = null; walk(s, o, p.x, p.y, K.run * 0.6, dt, 10); return false;
   }
   /* The stairs up the town wall: foot, head, and the middle of the walk above. */
@@ -244,10 +249,10 @@
   const slow = (s, w, o) => (w.men > 3 ? N.crush : 1) * (o.kind === 'captain' ? 1 : 1 + w.fear * N.fear[s.player.might]);
   const most = (s) => s.player.rage && s.player.rage.part === 'fight' ? 0 : max(2, (N.turns[s.player.might] || 2) - (s.watch.chief ? 0 : 1)); // three only against a strong wolf, and only when a captain leads them
   function step(s) {
-    const p = s.player, w = watch(s); pack.length = seek.length = fallen.length = 0; w.blows = w.chief = w.men = 0;
+    const p = s.player, w = watch(s); loft = upstairs(p); pack.length = seek.length = fallen.length = 0; w.blows = w.chief = w.men = 0;
     if (p.hidden) w.hid = s.time; for (const o of s.guards) { o.d = hypot(p.x - o.x, p.y - o.y); if (o.hp <= 0 || o.mode === 'gone' || o.held || o.air) continue; if (hot(o)) { o.at = atan2(o.y - p.y, o.x - p.x); pack.push(o); if (o.kind === 'captain') w.chief = 1; if (o.kind === 'bill' || o.kind === 'captain') w.men++; if (o.mode === 'attack') w.blows++; } else if (o.mode === 'search') seek.push(o); else if (o.mode === 'down') fallen.push(o); }
     if (pack.length > 1) pack.sort((a, b) => a.d - b.d); if (s.frame % 6 === 0 || p.lit === undefined) p.lit = light(s, p);
-    if (s.frame % 10 === 0) { crowd = 0; if (p.form !== 'wolf') for (const q of s.people) if (q.hp > 0 && q.mode !== 'in' && abs(q.x - p.x) < 150 && abs(q.y - p.y) < 150) crowd++; w.on = ''; if (pack.length && p.z > 60) { geo.floorAt(p.x, p.y, p.z + 3); w.on = geo.on ? geo.on.kind : ''; } }
+    if (s.frame % 10 === 0) { crowd = 0; if (p.form !== 'wolf') for (const q of s.people) if (q.hp > 0 && q.mode !== 'in' && abs(q.x - p.x) < 150 && abs(q.y - p.y) < 150) crowd++; w.on = ''; if (pack.length && p.z > 60 && !loft) { geo.floorAt(p.x, p.y, p.z + 3); w.on = geo.on ? geo.on.kind : ''; } }
     if (pack.length) { if (s.frame % 15 === 0) reach(s, w, p); turns(s, w, p); mates(s, w, p); crossbow(s, w, p); }
     lain = []; for (const l of [s.people, s.guards, s.bosses]) for (const q of l) if (q.hp <= 0 && q.mode === 'dead' && !q.found && !q.stash) lain.push(q); // whoever lies about and has not been found yet
     if (s.noises.length) screams(s, w); if (s.frame % 60 === 0) pairs(s, w);
@@ -262,10 +267,10 @@
     o.t += dt; if (o.mode === 'dead' || o.mode === 'gone' || o.air || o.held) { o.act = ''; o.block = o.press = o.plan = o.reel = o.rise = 0; return; } o.rest = max(0, o.rest - dt); o.open = max(0, (o.open || 0) - dt); o.firm = max(0, (o.firm || 0) - dt); o.wear = max(0, (o.wear || 0) - 11 * dt); o.act = '';
     if (o.y > RIVER && o.z < -40 && !o.up && (geo.world.water(o.x, o.y) || -999) - 44 > o.z) { o.air = { vx: 0, vy: 0, vz: 0, from: o.z }; o.mode = 'down'; o.act = ''; return; } // pushed off the quay: nobody swims in mail
     if (o.stagger > 0) { reeling(s, o, dt, p); if (o.stagger > 0) return; const was = hot(o); if (!was) { o.mode = 'chase'; o.t = 0; o.lostT = 0; o.path = null; o.rest = max(o.rest, 0.35); if (o.d < 320 || !o.last) mark(o, p.x, p.y, p.z, 0, 0, s.time); if (o.d < 320) shout(s, o, p); } }
-    o.reel = o.rise = 0; const v = notice(s, o, p); o.see = v; if (v) { if (p.state === 'change') o.knows = s.time + 30; if (!hot(o)) fill(s, o, p, v, dt); mark(o, p.x, p.y, p.z, p.vx, p.vy, s.time); }
+    o.reel = o.rise = 0; const v = notice(s, o, p); o.see = v; if (v) { if (p.state === 'change') o.knows = s.time + 30; if (!hot(o)) fill(s, o, p, v, dt); mark(o, p.x, p.y, !loft && !p.ground && p.state === 'free' && p.z < o.z ? 0 : p.z, p.vx, p.vy, s.time); } // from up there he sees him drop into the street
     if (o.called && (hot(o) || o.mode !== 'search' || o.pause > 0 || s.time > o.called)) o.called = 0;
     if (!v && !hot(o) && !o.called) o.aware = max(0, o.aware - dt * (o.mode === 'search' ? 100 / (K.search * (s.watch.alarm > 0 || s.time < s.watch.keen ? 1.35 : 1)) : 13)); if (s.noises.length) hear(s, o, p, dt);
-    if (!v && p.form === 'man' && s.mode === 'night' && o.mode !== 'search' && !hot(o) && o.d < 330 && (p.speed > 160 || p.z > 60) && !(o.knows > s.time) && abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < K.half && geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + 50)) { if (o.aware < 31 && o.aware + 60 * dt >= 31) talk(s, o, W.man); o.aware = min(42, o.aware + 60 * dt); mark(o, p.x, p.y, p.z, 0, 0, s.time); }
+    if (!v && p.form === 'man' && s.mode === 'night' && o.mode !== 'search' && !hot(o) && o.d < 330 && (p.speed > 160 || roof(p)) && !(o.knows > s.time) && abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < K.half && geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + 50)) { if (o.aware < 31 && o.aware + 60 * dt >= 31) talk(s, o, W.man); o.aware = min(42, o.aware + 60 * dt); mark(o, p.x, p.y, p.z, 0, 0, s.time); }
     if ((s.frame + i * 7) % 42 < dt * 60 - 0.5 ) bodies(s, o);
     if (o.aware >= 100 && v && !hot(o)) { o.mode = 'chase'; o.t = 0; o.lostT = 0; o.path = o.spot = null; o.gaze = 0; o.pause = 0; o.rest = max(o.rest, 0.3); emit(s, 'spotted', { x: o.x, y: o.y, z: 70, id: o.id }); warn(s, p.x, p.y); WW.trouble(s, 8); shout(s, o, p); }
     if (o.parried) { o.parried = 0; if (hot(o) && o.kind === 'captain' && s.watch.blows < most(s)) { if (!(o.press > 0)) o.press = 1; start(s, o, 'cut', N.quick); } else { hand(s, o); o.back = 0.3; } } // a parry ends his turn, but a captain cuts back at once
@@ -297,7 +302,7 @@
     if (o.reel > o.reelOf * 0.5 && !(o.kx || o.ky) && o.d < 200) { const x0 = o.x, y0 = o.y, a = atan2(o.y - p.y, o.x - p.x); o.x += cos(a) * 60 * dt; o.y += sin(a) * 60 * dt; o.speed = 60; apart(s, o, x0, y0, o.z); }
   }
   const wary = (s, o) => { o.mode = 'wary'; o.t = 0; o.path = null; o.speed = 0; };
-  function shout(s, o, p) { talk(s, o, s.watch.cut ? W.cut : p.z > 60 ? (watch(s).on === 'wall' ? W.wall : W.up) : W.got, 1); noise(s, o.x, o.y, 620, 'shout', o.id); }
+  function shout(s, o, p) { talk(s, o, s.watch.cut ? W.cut : p.z > 60 && !loft ? (watch(s).on === 'wall' ? W.wall : W.up) : W.got, 1); noise(s, o.x, o.y, 620, 'shout', o.id); }
   function home(s, o) { o.mode = 'back'; o.path = o.spot = null; o.t = 0; o.gaze = 0; if (!o.post) o.to = corner(o); }
   function back(s, o, dt) {
     if (o.aware > 30 && o.last) { wary(s, o); return; } const n = geo.world.streets.nodes[o.to], t = o.post || (n ? [n.x + cos(o.id) * 40, n.y + sin(o.id) * 40] : [o.x, o.y]);
@@ -307,18 +312,18 @@
   // ---- Looking for you ----------------------------------------------------------
   /* First to where you were last seen, a little further the way you were going. Then each man his own places round about. */
   function begin(s, o, hurry) {
-    const l = o.last, k = hypot(l.vx, l.vy) > 100 ? 0.45 : 0; o.mode = 'search'; o.t = 0; o.path = null; o.pause = 0; o.hurry = hurry; o.been = []; o.gaze = 0; let x = l.x + l.vx * k, y = l.y + l.vy * k;
-    let n = 0; for (const q of seek) if (q !== o && q.spot && q.spot.k === 'last' && hypot(q.spot.x - x, q.spot.y - y) < 150) n++; if (n) { x += cos(o.id * 2.4) * 110; y += sin(o.id * 2.4) * 110; } o.spot = n > 1 ? null : { k: 'last', x, y, a: atan2(l.vy, l.vx) };
+    const l = o.last, U = upstairs(l), k = !U && hypot(l.vx, l.vy) > 100 ? 0.45 : 0; o.mode = 'search'; o.t = 0; o.path = null; o.pause = 0; o.hurry = hurry; o.been = []; o.gaze = 0; let x = l.x + l.vx * k, y = l.y + l.vy * k;
+    let n = 0; for (const q of seek) if (q !== o && q.spot && q.spot.k === 'last' && hypot(q.spot.x - x, q.spot.y - y) < 150) n++; if (n && !U) { x += cos(o.id * 2.4) * 110; y += sin(o.id * 2.4) * 110; } o.spot = n > 1 ? null : { k: 'last', x, y, z: tall(U) || 0, a: atan2(l.vy, l.vx) };
   }
   function choose(s, o) {
-    const l = o.last, w = geo.world, x = l.x + l.vx * 0.8, y = l.y + l.vy * 0.8; let best = null, bv = 1e9;
-    const offer = (k, px, py, a, plus) => {
+    const l = o.last, w = geo.world, x = l.x + l.vx * 0.8, y = l.y + l.vy * 0.8, high = roof(l); let best = null, bv = 1e9;
+    const offer = (k, px, py, a, plus, z) => {
       const e = hypot(px - x, py - y); if (e > 760) return; for (const b of o.been) if (hypot(b[0] - px, b[1] - py) < 120) return; let v = e + hypot(px - o.x, py - o.y) * 0.5 + WW.rnd(s) * 260 + plus;
-      for (const q of seek) if (q !== o && hypot(q.x - o.x, q.y - o.y) < 900) { if (q.spot && hypot(q.spot.x - px, q.spot.y - py) < 190) v += 600; if (q.been) for (const b of q.been) if (hypot(b[0] - px, b[1] - py) < 120) v += 260; } if (v < bv) { bv = v; best = { k, x: px, y: py, a }; }
+      for (const q of seek) if (q !== o && hypot(q.x - o.x, q.y - o.y) < 900) { if (q.spot && hypot(q.spot.x - px, q.spot.y - py) < 190) v += 600; if (q.been) for (const b of q.been) if (hypot(b[0] - px, b[1] - py) < 120) v += 260; } if (v < bv) { bv = v; best = { k, x: px, y: py, z: z || 0, a }; }
     };
     for (const h of w.hides) if (abs(h.x - x) < 760 && abs(h.y - y) < 760) offer('hay', h.x, h.y, 0, -60); for (const h of w.stalls || []) if (abs(h.x - x) < 500 && abs(h.y - y) < 500) offer('stall', h.x, h.y - 52, PI / 2, 60);
-    for (const h of w.houses || []) if (abs(h.x - x) < 520 && abs(h.y - y) < 520) offer('roof', h.door[0] + h.out[0] * 46, h.door[1] + h.out[1] * 46, atan2(-h.out[1], -h.out[0]), l.z > 60 ? -240 : 120);
-    for (const q of w.rooms || []) if (q.floor < 30) for (const d of q.doors) if (d.open && !d.window && abs(d.x - x) < 520 && abs(d.y - y) < 520) offer('room', d.x - cos(d.a) * 40, d.y - sin(d.a) * 40, d.a + PI, l.z > 60 ? 120 : hypot(d.x - x, d.y - y) < 200 || geo.room(l.x, l.y) === q ? -320 : -60); // a pace in at the door, from where he sees all of it
+    for (const h of w.houses || []) if (abs(h.x - x) < 520 && abs(h.y - y) < 520) offer('roof', h.door[0] + h.out[0] * 46, h.door[1] + h.out[1] * 46, atan2(-h.out[1], -h.out[0]), high ? -240 : 120);
+    for (const q of w.rooms || []) for (const d of q.doors) if (d.open && !d.window && abs(d.x - x) < 520 && abs(d.y - y) < 520) offer('room', d.x - cos(d.a) * 40, d.y - sin(d.a) * 40, d.a + PI, high ? 120 : geo.room(l.x, l.y, l.z) === q || q.floor < 30 && hypot(d.x - x, d.y - y) < 200 ? -320 : q.floor < 30 ? -60 : 0, q.floor); // a pace in at the door, from where he sees all of it. Also upstairs, but there only first when he was in it
     for (const e of w.streets.edges) { const a = w.streets.nodes[e.a], b = w.streets.nodes[e.b]; for (let k = 0; k < 1; k += 0.34) { const px = a.x + (b.x - a.x) * k, py = a.y + (b.y - a.y) * k; if (abs(px - x) < 760 && abs(py - y) < 760) offer('alley', px, py, null, -40); } } return best;
   }
   function search(s, o, dt, p) {
@@ -329,29 +334,29 @@
       if (g.k === 'hay' || g.k === 'last') for (const h of geo.world.hides) if (hypot(h.x - g.x, h.y - g.y) < 90) { emit(s, 'poke', { x: h.x, y: h.y, z: 30, id: o.id }); for (const l of [s.people, s.guards]) for (const q of l) if (q.stash && !q.found && q.mode === 'dead' && hypot(q.x - h.x, q.y - h.y) < h.r + 20) { q.found = 1; WW.foundDead(s, q, o); report(s, o, q); q.stash = q.sunk = 0; return; } if (p.hidden && hypot(p.x - h.x, p.y - h.y) < h.r + 20) { o.found = s.time + 4; o.aware = 100; mark(o, p.x, p.y, p.z, 0, 0, s.time); talk(s, o, W.found, 1); return; } }
       o.been.push([g.x, g.y]); if (o.been.length > 6) o.been.shift(); o.spot = null; o.gaze = 0; return;
     }
-    const r = way(s, o, g.x, g.y, o.hurry ? K.run * 0.92 : o.aware > 40 ? K.run * N.hurry : K.walk * 1.5, dt, g.k === 'hay' ? 78 : g.k === 'room' ? 16 : 34); if (r === false) return; if (r === null && g.k !== 'last') { o.been.push([g.x, g.y]); o.spot = null; return; }
-    o.hurry = 0; o.pause = (g.k === 'hay' ? 1.3 : g.k === 'room' ? 1.8 : 1.0) + WW.rnd(s) * 0.9; o.gaze = g.k === 'roof' || (g.k === 'last' && o.last.z > 60) ? 1 : 0; if (o.gaze) { if (g.k === 'last') g.a = atan2(o.last.y - o.y, o.last.x - o.x); emit(s, 'lookup', { x: o.x, y: o.y, z: 80, id: o.id }); }
-    if (o.d < 1000) talk(s, o, g.k === 'last' ? (o.last.z > 60 ? W.lostUp : W.lost) : W[g.k]);
+    const r = way(s, o, g.x, g.y, o.hurry ? K.run * 0.92 : o.aware > 40 ? K.run * N.hurry : K.walk * 1.5, dt, g.k === 'hay' ? 78 : g.k === 'room' ? 16 : 34, g.z > 30 ? g.z : undefined); if (r === false) return; if (r === null && g.k !== 'last') { o.been.push([g.x, g.y]); o.spot = null; return; }
+    o.hurry = 0; o.pause = (g.k === 'hay' ? 1.3 : g.k === 'room' ? 1.8 : 1.0) + WW.rnd(s) * 0.9; o.gaze = g.k === 'roof' || (g.k === 'last' && roof(o.last)) ? 1 : 0; if (o.gaze) { if (g.k === 'last') g.a = atan2(o.last.y - o.y, o.last.x - o.x); emit(s, 'lookup', { x: o.x, y: o.y, z: 80, id: o.id }); }
+    if (o.d < 1000) talk(s, o, g.k === 'last' ? (roof(o.last) ? W.lostUp : W.lost) : W[g.k]);
   }
   /* Two who meet in the dark tell each other what they saw. */
-  function meet(s, o) { for (const q of seek) { if (q === o || hypot(q.x - o.x, q.y - o.y) > 190) continue; const a = tell(o, q), b = !a && tell(q, o); if (!a && !b) continue; if (s.time > s.watch.talk && o.d < 1000) { talk(s, a ? o : q, W.ask, 1); s.watch.answer = { id: (a ? q : o).id, k: o.last.z > 60 ? 'yesUp' : 'yes', t: s.time + 1.3 }; } const n = a ? o : q; n.spot = null; n.path = null; return; } }
+  function meet(s, o) { for (const q of seek) { if (q === o || hypot(q.x - o.x, q.y - o.y) > 190) continue; const a = tell(o, q), b = !a && tell(q, o); if (!a && !b) continue; if (s.time > s.watch.talk && o.d < 1000) { talk(s, a ? o : q, W.ask, 1); s.watch.answer = { id: (a ? q : o).id, k: roof(o.last) ? 'yesUp' : 'yes', t: s.time + 1.3 }; } const n = a ? o : q; n.spot = null; n.path = null; return; } }
 
   // ---- Hunting and fighting -----------------------------------------------------
   function chase(s, o, dt, p, v) {
-    const w = s.watch, B = KIND[o.kind], d = o.d, l = o.last, dz = p.z - o.z, up = dz > 60; o.aware = 100;
-    if (v) { if (o.lostT > 0.7 && o.t > 1) talk(s, o, w.cut ? W.cut : p.z > 60 ? (w.on === 'wall' ? W.wall : W.up) : W.got); o.lostT = 0; w.x = p.x; w.y = p.y; w.z = p.z; } else { o.lostT = (o.lostT || 0) + dt; if (o.lostT > (o.up ? 6 : N.lose) || (o.lostT > 0.9 && hypot(l.x - o.x, l.y - o.y) < 60)) { lose(s, o, p); return; } }
+    const w = s.watch, B = KIND[o.kind], d = o.d, l = o.last, dz = p.z - o.z, up = dz > 60 && !loft, U = upstairs(l); o.aware = 100;
+    if (v) { if (o.lostT > 0.7 && o.t > 1) talk(s, o, w.cut ? W.cut : p.z > 60 && !loft ? (w.on === 'wall' ? W.wall : W.up) : W.got); o.lostT = 0; w.x = p.x; w.y = p.y; w.z = p.z; } else { o.lostT = (o.lostT || 0) + dt; if (o.lostT > (o.up ? 6 : N.lose) || (o.lostT > 0.9 && hypot(l.x - o.x, l.y - o.y) < 60 && (!U || abs(l.z - o.z) < 60))) { lose(s, o, p); return; } }
     if (o.up) { onWall(s, o, dt, p, v); return; }
     if (v && up && (w.on === 'wall' || w.on === 'tower') && (s.frame + o.id) % 30 < dt * 60 && o.kind !== 'bow' && climbers(s) < 2) { const S = findStairs(); let b = -1, bd = 1500; S.forEach((q, i) => { const e = hypot(q.wall[0] - p.x, q.wall[1] - p.y) + hypot(q.foot[0] - o.x, q.foot[1] - o.y) * 0.6; if (e < bd && geo.sees(q.wall[0], q.wall[1], q.z + 40, p.x, p.y, p.z + 40)) { bd = e; b = i; } }); if (b >= 0) { o.up = { n: b, i: 0, down: 0, t: 0 }; o.path = null; talk(s, o, W.stair, 2); emit(s, 'stairs', { x: o.x, y: o.y, z: 70, id: o.id }); return; } }
     if (o.fetch) { fetching(s, o, dt, p); return; }
     if (!v && o.lostT > 0.3) for (const q of pack) if (q.see > 0 && q !== o && hypot(q.x - o.x, q.y - o.y) < 520) { tell(o, q); o.lostT = 0.3; if (up || w.cut) { above(s, o, dt, p, d, w, 1); return; } break; } // somebody who sees you calls out where you are
-    if (!v && (l.z - o.z > 60 || w.cut) && hypot(l.x - o.x, l.y - o.y) < 420) { above(s, o, dt, p, d, w, 1); return; } // under the eaves he sees nothing: he steps back
-    if (!v) { if (w.foot && d < 420 && hypot(l.x - p.x, l.y - p.y) < 60) near(s, o, p, w, dt); else way(s, o, l.x + l.vx * 0.4, l.y + l.vy * 0.4, K.run, dt, 40); return; }
+    if (!v && (l.z - o.z > 60 && !U || w.cut) && hypot(l.x - o.x, l.y - o.y) < 420) { above(s, o, dt, p, d, w, 1); return; } // under the eaves he sees nothing: he steps back
+    if (!v) { if (w.foot && d < 420 && hypot(l.x - p.x, l.y - p.y) < 60) near(s, o, p, w, dt); else if (U) way(s, o, l.x, l.y, K.run, dt, 40, tall(U)); else way(s, o, l.x + l.vx * 0.4, l.y + l.vy * 0.4, K.run, dt, 40); return; }
     if (o.kind === 'bow') { bowman(s, o, dt, p, d, up, w); return; }
     const by = d < B.reach + p.r - 4 && abs(dz) < B.up && geo.sees(o.x, o.y, o.z + 50, p.x, p.y, p.z + 30); // near enough to strike, whatever the map says about the ground you stand on
     if (o.dive > 0) { o.dive -= dt; o.act = 'circle'; strafe(s, o, o.x + cos(o.diveA) * 90, o.y + sin(o.diveA) * 90, K.run * 0.9, dt, p); return; } // out of the way of a man who comes flying
     if (!by && (up || w.cut)) { above(s, o, dt, p, d, w); return; }
     if (d < 300 && brace(s, o, dt, p, d, up)) return;
-    const far = d > 300 || !geo.walkable(o.x, o.y, p.x, p.y) && !open(s, o, p); if (far) o.farT = s.time + 0.25; // and he does not change his mind at every step
+    const far = d > 300 || !geo.walkable(o.x, o.y, p.x, p.y, o.z, tall(loft)) && !open(s, o, p); if (far) o.farT = s.time + 0.25; // and he does not change his mind at every step
     if (!by && (far || o.farT > s.time)) { const q = near(s, o, p, w, dt); if (q === null) o.noway = s.time + 1.2; if (q !== false && !o.press && d > 90) { o.act = 'circle'; face(o, atan2(p.y - o.y, p.x - o.x), 6 * dt); } if (d > 110 || !w.foot) return; }
     if (o.press > 0) press(s, o, dt, p, w, d, B, by); else if (o.cover) cover(s, o, dt, p, d, w, B, by); else circle(s, o, dt, p, w, d);
   }
@@ -389,7 +394,7 @@
     ward(s, o, p, d);
     if (!(o.turnAt > s.time)) { o.turnAt = s.time + 1.8 + WW.rnd(s) * 2.6; if (WW.rnd(s) < 0.45) turn(s, o); let m = null, md = 9; for (const q of pack) if (q !== o && !(q.press > 0) && q.d < 420 && q.ring !== undefined) { const e = abs(wrap(q.at - a)); if (e < md) { md = e; m = q; } } o.ring = m && md < 1.2 ? 1 - m.ring : o.id % 2; }
     let push = 0; for (const q of pack) { if (q === o || q.d > 420) continue; const e = wrap(a - q.at), r = q.press > 0 ? 0.6 : abs(q.d - d) < 50 ? 0.9 : 0.35; if (abs(e) < r) { push += (sign(e) || 1) * (r - abs(e)); if (abs(e) < 0.5 && sign(e) !== o.way && abs(q.d - d) < 50) turn(s, o); } } // somebody in his way: he turns round
-    if (o.kind === 'captain' && w.men > 3) o.ring = 1; const R = N.rings[o.ring || 0] + p.r - 17; let x, y; const S = N.rings[1 - (o.ring || 0)] + p.r - 17, to = (i) => { const k = i > 3 ? 280 : i % 2 ? S : R, b = a + clamp(push, -0.8, 0.8) + (i > 3 ? 0 : i > 1 ? -0.28 : 0.28) * o.way; x = p.x + cos(b) * k; y = p.y + sin(b) * k; if (geo.free(x, y) && geo.walkable(o.x, o.y, x, y)) return true; x = undefined; return false; };
+    if (o.kind === 'captain' && w.men > 3) o.ring = 1; const R = N.rings[o.ring || 0] + p.r - 17; let x, y; const S = N.rings[1 - (o.ring || 0)] + p.r - 17, to = (i) => { const k = i > 3 ? 280 : i % 2 ? S : R, b = a + clamp(push, -0.8, 0.8) + (i > 3 ? 0 : i > 1 ? -0.28 : 0.28) * o.way; x = p.x + cos(b) * k; y = p.y + sin(b) * k; if (geo.free(x, y, loft && loft.r) && geo.walkable(o.x, o.y, x, y, o.z, tall(loft))) return true; x = undefined; return false; };
     if (!(o.pickT > s.time)) o.pick = 0; if (o.pick < 5 && !to(o.pick)) { o.pickT = s.time + 0.6; for (o.pick = 0; o.pick < 5 && !to(o.pick); o.pick++); if (o.pick > 1 && o.pick < 4) { const was = o.way; turn(s, o); if (o.way !== was) o.pick -= 2; } } // what he has chosen he keeps to for a moment
     if (x === undefined) { turn(s, o); if (w.foot && d > 150) { above(s, o, dt, p, d, w); o.act = 'circle'; return; } x = d < 120 + p.r ? o.x + c * 60 : o.x; y = d < 120 + p.r ? o.y + n * 60 : o.y; }
     const e = hypot(x - o.x, y - o.y); if (e < 14) turn(s, o); if (!strafe(s, o, x, y, e > 110 || abs(d - R) > 60 ? K.walk * 2.2 : K.walk * 1.15, dt, p) && o.speed > 10) turn(s, o);
@@ -410,13 +415,13 @@
     const m = fallen.find((q) => q.id === o.cover); if (!m) { circle(s, o, dt, p, w, d); return; } o.act = 'cover'; raise(o, 0.3); const e = m.d || 1, k = min(34, e * 0.5), x = m.x + ((p.x - m.x) / e) * k, y = m.y + ((p.y - m.y) / e) * k;
     strafe(s, o, x, y, K.run * 0.8, dt, p, 6); if (by && d < 80 + p.r && !(o.press > 0) && o.rest <= 0 && w.blows < most(s) && s.time >= w.gap) start(s, o, o.kind === 'bill' ? 'stab' : 'cut');
   }
-  function lose(s, o, p) { o.lostT = 0; o.aware = 99; hand(s, o); emit(s, 'losing', { x: o.x, y: o.y, z: 70, id: o.id }); talk(s, o, o.last.z > 60 ? W.lostUp : W.lost); if (o.kind === 'captain' && pack.length + seek.length > 2) { talk(s, o, W.split, 2); emit(s, 'order', { x: o.x, y: o.y, z: 80, id: o.id, what: 'split' }); } begin(s, o, 1); o.aware = 99; if (o.up) { o.up.down = 1; o.up.i = o.z > 200 ? 3 : 1; } }
+  function lose(s, o, p) { o.lostT = 0; o.aware = 99; hand(s, o); emit(s, 'losing', { x: o.x, y: o.y, z: 70, id: o.id }); talk(s, o, roof(o.last) ? W.lostUp : W.lost); if (o.kind === 'captain' && pack.length + seek.length > 2) { talk(s, o, W.split, 2); emit(s, 'order', { x: o.x, y: o.y, z: 80, id: o.id, what: 'split' }); } begin(s, o, 1); o.aware = 99; if (o.up) { o.up.down = 1; o.up.i = o.z > 200 ? 3 : 1; } }
   /* You are up there, or out on the water, and they are not: each stands on his own side and throws, as long as a stone gets that far. */
   function above(s, o, dt, p, d, w, blind) {
     let n = 0; for (const q of pack) { if (q === o) break; n++; } const dz = p.z - o.z; if (!blind && o.rest <= 0 && d < N.stone && dz < N.top && w.blows < most(s) && s.time >= w.gap && p.state !== 'pull') { start(s, o, 'stone'); return; }
     if (!blind && w.cut && d > N.stone && !o.slot) { if (near(s, o, p, w, dt) === false) return; }
     if (!o.slot || o.slot[3] < s.time || (blind && !o.slot[4]) || hypot(o.slot[0] - o.last.x, o.slot[1] - o.last.y) > 560) { const l = o.last, a = atan2(o.y - l.y, o.x - l.x) + (n < 2 ? 0 : n % 2 ? 1.1 : -1.1) * ((n / 2) | 0) * (w.cut ? 0.4 : 1); let x = o.x, y = o.y, ok = 0; // a free place on his side from which he can see up there
-      for (let k = 0; k < 9 && ok < 2; k++) for (let r = blind ? 300 : 210; r < 460; r += 50) { const b = a + (k % 2 ? 1 : -1) * ((k + 1) >> 1) * (w.cut ? 0.2 : 0.42), q = l.x + cos(b) * r, u = l.y + sin(b) * r; if (!geo.free(q, u) || pack.some((m) => m !== o && m.slot && hypot(m.slot[0] - q, m.slot[1] - u) < 70)) continue; const c = geo.sees(q, u, o.z + 62, l.x, l.y, l.z + 54) ? 2 : 1; if (c > ok) { ok = c; x = q; y = u; } if (ok === 2) break; }
+      for (let k = 0; k < 9 && ok < 2; k++) for (let r = blind ? 300 : 210; r < 460; r += 50) { const b = a + (k % 2 ? 1 : -1) * ((k + 1) >> 1) * (w.cut ? 0.2 : 0.42), q = l.x + cos(b) * r, u = l.y + sin(b) * r; if (!geo.free(q, u) || pack.some((m) => m !== o && m.slot && hypot(m.slot[0] - q, m.slot[1] - u) < 70)) continue; const c = geo.sees(q, u, (upstairs(o) ? geo.world.ground(q, u) : o.z) + 62, l.x, l.y, l.z + 54) ? 2 : 1; if (c > ok) { ok = c; x = q; y = u; } if (ok === 2) break; }
       o.slot = [x, y, a, s.time + 2.5, blind || 0]; }
     if (o.stuck > s.time || way(s, o, o.slot[0], o.slot[1], K.run, dt, 34) !== false) { o.speed = 0; o.act = 'circle'; face(o, atan2(o.last.y - o.y, o.last.x - o.x), 7 * dt); }
   }
@@ -464,7 +469,7 @@
   /* A captain points, and two go in together, or they all go round. */
   function orders(s, w) {
     if (!w.order) w.order = s.time + 2.5; if (s.time < w.order) return; const p = s.player, c = pack.find((o) => o.kind === 'captain' && o.mode === 'chase' && !(o.press > 0) && !(o.block > 0) && o.d < 500); w.order = s.time + (c ? 5 + WW.rnd(s) * 2 : 1); if (!c || pack.length < 3) return;
-    const now = WW.rnd(s) < 0.6 && p.z < 60 && !w.cut; talk(s, c, now ? W.now : W.round, 2); c.point = 0.9; emit(s, 'order', { x: c.x, y: c.y, z: 80, id: c.id, what: now ? 'now' : 'round' });
+    const now = WW.rnd(s) < 0.6 && (p.z < 60 || loft) && !w.cut; talk(s, c, now ? W.now : W.round, 2); c.point = 0.9; emit(s, 'order', { x: c.x, y: c.y, z: 80, id: c.id, what: now ? 'now' : 'round' });
     if (now) { let n = pack.filter((o) => o.press > 0).length; for (const o of pack) if (o !== c && able(s, o, p) && (o.press > 0 || n < most(s))) { if (!(o.press > 0)) { o.press = N.turn; n++; } o.plan = 0; o.rest = min(o.rest, 0.25); } w.gap = 0; } else for (const o of pack) o.way = o.id % 2 ? 1 : -1;
   }
 

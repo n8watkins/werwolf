@@ -53,11 +53,12 @@
     const dx = x - o.x, dy = y - o.y, d = hypot(dx, dy); o.speed = d > 4 ? speed : 0; if (d < 4) return d; const want = atan2(dy, dx), a = wrap(want - o.heading), k = (turn || 7) * dt; o.heading = wrap(o.heading + clamp(a, -k, k));
     const v = min(speed * max(0.15, cos(min(abs(a), 1.5))), d / dt); o.x += cos(o.heading) * v * dt; o.y += sin(o.heading) * v * dt; settle(s, o); return d;
   }
-  function settle(s, o) { const p = s.player; if (abs(o.x - p.x) + abs(o.y - p.y) < 2600) { const q = geo.push(o.x, o.y, o.r, o.z, o.tall); o.x = q.x; o.y = q.y; o.z = geo.floorAt(o.x, o.y, o.z); } else o.z = geo.world.ground(o.x, o.y); }
-  /* Follows a found way to a point. Returns true when there, null when there is none. */
-  function go(s, o, x, y, speed, dt, near) {
-    if (hypot(x - o.x, y - o.y) < (near || 24)) { o.path = null; o.speed = 0; return true; }
-    if (!o.path || hypot(o.path.x - x, o.path.y - y) > 90) { if (geo.walkable(o.x, o.y, x, y)) o.path = { x, y, i: 0, l: [[x, y]] }; else { if (s.routes <= 0) { if (!o.path) { o.speed = 0; return false; } } else { s.routes--; const l = geo.route(o.x, o.y, x, y, 9000); if (!l) return null; o.path = { x, y, i: 0, l }; } } }
+  /* Where his feet are. Far from the player nobody is pushed out of walls; there geo.level names the floor, by his own height or that of the next point of his way, whichever is higher. */
+  function settle(s, o) { const p = s.player; if (abs(o.x - p.x) + abs(o.y - p.y) < 2600) { const q = geo.push(o.x, o.y, o.r, o.z, o.tall); o.x = q.x; o.y = q.y; o.z = geo.floorAt(o.x, o.y, o.z); } else { const q = o.path, t = q && q.l && q.l[q.i]; o.z = geo.level(o.x, o.y, max(o.z, (t && t[2]) || 0)); } }
+  /* Follows a found way to a point. Returns true when there, null when there is none. z: how high the point is, or undefined for the street. */
+  function go(s, o, x, y, speed, dt, near, z) {
+    if (hypot(x - o.x, y - o.y) < (near || 24) && (z === undefined || abs(z - o.z) < 60)) { o.path = null; o.speed = 0; return true; }
+    if (!o.path || hypot(o.path.x - x, o.path.y - y) > 90 || abs((o.path.z || 0) - (z || 0)) > 40) { if (geo.walkable(o.x, o.y, x, y, o.z, z)) o.path = { x, y, z: z || 0, i: 0, l: [[x, y, z || 0]] }; else { if (s.routes <= 0) { if (!o.path) { o.speed = 0; return false; } } else { s.routes--; const l = geo.route(o.x, o.y, x, y, 9000, o.z, z); if (!l) return null; o.path = { x, y, z: z || 0, i: 0, l }; } } }
     const q = o.path, t = q.l[q.i], left = walk(s, o, t[0], t[1], speed, dt); if (q.i < q.l.length - 1) { if (left < 26) q.i++; return false; } if (hypot(t[0] - o.x, t[1] - o.y) < (near || 24)) { o.path = null; return true; } return false;
   }
   /* How often somebody this far away is moved: [move now?, seconds to move by]. */

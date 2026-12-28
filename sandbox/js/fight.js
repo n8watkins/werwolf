@@ -146,7 +146,7 @@
     for (const g of all(s)) for (const o of g) {
       if (o.hurt > 0) o.hurt = max(0, o.hurt - DT); if (o.block > 0) { o.block = max(0, o.block - DT); if (o.set < 9) o.set += DT; } if (o.air) { fly(s, o); continue; }
       if (g === s.guards && !o.held) { o.un = blind(o); if (o.ripe > 0) o.ripe -= DT; if (o.poise > 0) o.poise = max(0, o.poise - N.tired * DT); }
-      if (o.kx || o.ky) { const q = geo.push(o.x + o.kx * DT, o.y + o.ky * DT, o.r, o.z || 0, 50); o.x = q.x; o.y = q.y; if (o.group !== 'animal' && o.z > 24 && o.z - geo.floorAt(o.x, o.y, o.z) > 24) { o.air = { vx: o.kx * 0.7, vy: o.ky * 0.7, vz: 40, from: o.z, own: 0 }; o.up = null; if (o.hp > 0) o.mode = 'down', (o.t = 0); } o.kx *= 0.86; o.ky *= 0.86; if (abs(o.kx) + abs(o.ky) < 5) o.kx = o.ky = 0; }
+      if (o.kx || o.ky) { const q = geo.push(o.x + o.kx * DT, o.y + o.ky * DT, o.r, o.z || 0, 50); o.x = q.x; o.y = q.y; if (o.group !== 'animal' && o.z > 24 && o.z - geo.floorAt(o.x, o.y, o.z) > 24) { o.air = { vx: o.kx * 0.7, vy: o.ky * 0.7, vz: 40, from: o.z, own: 0 }; o.up = null; if (o.hp > 0) o.mode = 'down', (o.t = 0); } else if (o.group !== 'animal' && !o.air) o.z = geo.floorAt(o.x, o.y, o.z || 0); /* down a stair with him */ o.kx *= 0.86; o.ky *= 0.86; if (abs(o.kx) + abs(o.ky) < 5) o.kx = o.ky = 0; }
     }
     if (s.player.eat && !s.player.hold) eating(s, inp);
   }
