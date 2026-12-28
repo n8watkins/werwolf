@@ -38,6 +38,8 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the wh
 | `forms/walk.py` | How somebody walks, with feet that stay where they were set down |
 | `forms/riders.py`, `forms/beasts.py` | The lords on their horses; horse, goat, hen, hawk |
 | `forms/things.py`, `forms/places.py` | Lantern, debt stick, bowls, the carved horse, the carriage; house, yard, lane, town |
+| `real/film.py` | The realistic film: one picture, a whole shot, a finished clip. It takes every scene from `ink/shots/` |
+| `real/stage.py`, `real/stuff.py`, `real/grade.py` | The stage for the ray tracer, what everything is made of, and how light becomes a picture |
 | `sound/film.json`, `sound/play.js` | What is heard and said in every shot, and when. The sounds go by their names in `sandbox/js/audio.js`, which is only read |
 
 "The shadow" is older and has files of its own:
@@ -79,6 +81,17 @@ ffmpeg -framerate 12 -i FOLDER/%04d.png -i shadow.wav -vf "scale=1280:720:flags=
 
 ## Making the realistic film
 
+Also `pip install -r requirements-real.txt`: that is Blender as a Python package, 5.3. Nothing else is needed.
+
+```
+forms/fetch.sh                           # brings the skins too
+python real/film.py look 1 OUT.png       # one picture; --size 640x360 --samples 16 is quick, --at 3.2 takes another second
+python real/film.py shot 1               # every picture of a shot, 24 a second; goes on where it was stopped
+python real/film.py clip 1               # the finished shot with its sound
+```
+
+## How "The shadow" was made realistic
+
 The light is traced by [Bloodshot](https://github.com/anomalyco/bloodshot) (MIT) on the processor. Its folder and everything it builds stay outside this repository.
 
 1. Take the source at commit `476feb6c4628605832fedeeea257ca92ed5d82a7`. Its own `scripts/install-toolchain.sh` fetches the Blood compiler and checks it against the sums written in it.
@@ -99,4 +112,4 @@ ffmpeg -framerate 24 -i $WORK/1280x720/%04d.png -i shadow.wav -c:v libx264 -pres
 
 The still pictures: the same with `1920x1080`, 24 passes and 24 samples, pictures 13, 78 and 116, two and a half minutes each.
 
-Everything is drawn and sounded by code in this repository. The only thing from outside is the shape of a human body, see `forms/fetch.sh`.
+Everything is drawn and sounded by code in this repository. The only thing from outside is the shape of a human body and the pictures of its skin, see `forms/fetch.sh`.

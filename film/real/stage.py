@@ -1,0 +1,92 @@
+"""A scene of the ink film on a real stage: the same forms, the same flame and the same eye, but the light is followed ray by ray (Blender's Cycles).
+
+`Stage(first)` takes the scene of one second to know how everything lies on itself, `picture(scene)` gives the light of any other second as numbers.
+"""
+import os, sys
+from functools import lru_cache
+import numpy as np
+import bpy
+from mathutils import Matrix
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'ink'), os.path.join(HERE, '..', 'forms')]
+import body
+from solid import KINDS, unit
+from stuff import stuff
+
+FIRE = (1.0, 0.47, 0.165); UNSEEN = ('sky',)
+
+
+@lru_cache(None)
+def seams():
+    """Where every corner of the body's faces lies in the picture of its skin."""
+    at, faces, g = [], [], None
+    for l in open(os.path.join(body.DATA, '3dobjs', 'base.obj')):
+        if l[:3] == 'vt ': at.append([float(x) for x in l.split()[1:3]])
+        elif l[:2] == 'g ': g = l.split()[1]
+        elif l[:2] == 'f ' and g == 'body': q = [x.split('/') for x in l.split()[1:5]]; faces.append([(int(a), int(b)) for a, b in (x[:2] for x in q)])
+    return np.array(at), np.array([[c[0] - 1 for c in f + f[-1:] * (4 - len(f))] for f in faces]), np.array([[c[1] - 1 for c in f + f[-1:] * (4 - len(f))] for f in faces])
+
+
+def along_grain(p, run):
+    """Wood lies along its grain: x runs with it."""
+    m = run * np.where((run @ run[0])[:, None] < 0, -1, 1); a = unit(m.mean(0)); b = unit(np.cross(a, (0.31, 0.22, 0.93) if abs(a[2]) < 0.9 else (1.0, 0.1, 0))); return p @ np.stack([a, b, np.cross(a, b)]).T
+
+
+class Stage:
+    def __init__(self, first, size=(1280, 720), samples=64, fire=60.0, night=0.0006, stop=4.0, fill=()):
+        """`fire`: watts for a lamp of the ink film with the power 1. `night`: the blue that is everywhere. `stop`: how wide the lens is open. `fill`: weak wide lights, each as (from, to, metres wide, watts, colour): what comes back from walls that are not in the picture."""
+        self.size, self.fire, self.stop, self.fill, self.lies = size, fire, stop, fill, {}; bpy.ops.wm.read_factory_settings(use_empty=True); s = self.s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = 0.02
+        c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'ACCURATE'; c.max_bounces = 8; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.transmission_bounces = 6; c.transparent_max_bounces = 12; c.sample_clamp_indirect = 3.0; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = 1.0; s.render.use_persistent_data = False
+        s.render.fps = 24; s.render.use_motion_blur = True; s.render.motion_blur_shutter = 0.5; s.render.resolution_x, s.render.resolution_y = size; s.render.film_transparent = False; s.view_settings.view_transform = 'Raw'; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '16'
+        w = s.world = bpy.data.worlds.new('night'); w.use_nodes = True; b = w.node_tree.nodes['Background']; b.inputs[0].default_value = (0.30, 0.42, 0.62, 1); b.inputs[1].default_value = night
+        for f in first['forms']: self.lies.setdefault(self._key(f), f['p'] if f['kind'] != 'wood' else along_grain(f['p'], f['run']))
+
+    @staticmethod
+    def _key(f): return f.get('name', f['kind']), len(f['p'])
+
+    def _put(self, o, f): self.s.collection.objects.link(o); o.visible_camera = f.get('seen', True); o.visible_shadow = f.get('casts', True) and f['kind'] != 'flame'; o.visible_diffuse = f['kind'] != 'flame'; return o
+
+    def _form(self, f):
+        name, kind, p, t = f.get('name', f['kind']), f['kind'], np.asarray(f['p'], np.float32), np.asarray(f['t'], np.int32); m = bpy.data.meshes.new(name); uv = None
+        if kind == 'skin' and name.endswith(' skin') and name.split()[0] != 'hen':            # a body: its own faces, not our triangles, so that it can be made finer
+            at, P, U = seams(); own = np.unique(P); new = np.full(own.max() + 1, -1); new[own] = np.arange(len(own)); q = new[P]; there = {tuple(sorted(x)) for x in t.tolist()}; ok = np.array([tuple(sorted(x[:3])) in there for x in q.tolist()]); faces, uv = q[ok].astype(np.int32), at[U[ok]]
+        else: faces = t
+        k = faces.shape[1]; m.vertices.add(len(p)); m.vertices.foreach_set('co', p.ravel()); m.loops.add(faces.size); m.loops.foreach_set('vertex_index', faces.ravel()); m.polygons.add(len(faces)); m.polygons.foreach_set('loop_start', np.arange(0, faces.size, k, dtype=np.int32)); m.update(calc_edges=True)
+        m.polygons.foreach_set('use_smooth', np.ones(len(faces), bool)); lies = self.lies.setdefault(self._key(f), f['p'] if kind != 'wood' else along_grain(f['p'], f['run'])); a = m.attributes.new('co', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', (lies + 7.3 * (sum(map(ord, name)) % 13)).astype(np.float32).ravel())
+        h = np.broadcast_to(np.asarray(f.get('shade', KINDS[kind][0]), np.float32), len(p)); a = m.attributes.new('shade', 'FLOAT', 'POINT'); a.data.foreach_set('value', (h if kind == 'eye' else np.clip(h / KINDS[kind][0], 0.05, 1.8) ** 0.6).astype(np.float32).ravel())
+        if uv is not None: m.uv_layers.new(name='uv').data.foreach_set('uv', uv.astype(np.float32).ravel())
+        m.materials.append(stuff(name, kind)); o = self._put(bpy.data.objects.new(name, m), f)
+        if uv is not None: d = o.modifiers.new('finer', 'SUBSURF'); d.levels = d.render_levels = 2
+        elif kind in ('wood', 'metal', 'horn', 'lime', 'leather') and hasattr(m, 'set_sharp_from_angle'): m.set_sharp_from_angle(angle=0.7)
+        if 'speed' in f: a = m.attributes.new('velocity', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', f['speed'].astype(np.float32).ravel())
+        if 'hairs' in f: self._hairs(f, name, kind)
+        if kind == 'feather' and 'hem' in f: self._barbs(f, name)
+
+    def _hairs(self, f, name, kind, more=9):
+        """Every hair of the ink film stands for a small lock of real ones."""
+        H = np.asarray(f['hairs']); n, k = H.shape[:2]; r = np.random.default_rng(len(H)); many = more if kind in ('hair', 'fur') else 3; root = np.repeat(H, many, 0); size = np.linalg.norm(H[:, -1] - H[:, 0], axis=1).mean(); s = np.linspace(0, 1, k)[None, :, None]
+        off = r.normal(0, 0.0028, (len(root), 1, 3)); part = r.normal(0, 0.10 * size, (len(root), 1, 3)); P = root + off + part * s ** 1.5; P = P[:, 0:1] + (P - P[:, 0:1]) * r.uniform(0.55, 1.05, (len(root), 1, 1)); self._curves(P, name + ' hairs', stuff(name + ' hairs', kind), 0.000055, f)
+
+    def _barbs(self, f, name, many=10):
+        """The edge of a feather is not cut: single barbs stand out of it."""
+        a, b = np.repeat(np.asarray(f['hem']), many, 0).T; r = np.random.default_rng(len(a)); n = len(a); u = r.random((n, 1)); root = f['p'][a] * (1 - u) + f['p'][b] * u; d = unit(f['run'][a] * (1 - u) + f['run'][b] * u + r.normal(0, 0.16, (n, 3))); s = np.linspace(-0.5, 1, 4)[None, :, None]; P = root[:, None] + d[:, None] * s * r.uniform(0.0016, 0.0050, (n, 1, 1)); self._curves(P, name + ' barbs', stuff(name, 'feather'), 0.00009, f)
+
+    def _curves(self, P, name, m, thick, f):
+        n, k = P.shape[:2]; c = bpy.data.hair_curves.new(name); c.add_curves([k] * n); c.points.foreach_set('position', P.astype(np.float32).ravel()); c.points.foreach_set('radius', np.tile(np.linspace(1, 0.25, k), n).astype(np.float32) * thick); a = c.attributes.new('shade', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.ones(n * k, np.float32))
+        c.materials.append(m); self._put(bpy.data.objects.new(name, c), f)
+
+    def _lamp(self, l):
+        if 'at' not in l: return self._sky(l)
+        d = bpy.data.lights.new('flame', 'POINT'); d.energy = float(l.get('power', 1)) * self.fire; d.color = l.get('colour', FIRE); d.shadow_soft_size = l.get('real', 0.0095); o = bpy.data.objects.new('flame', d); o.location = l['at']; self.s.collection.objects.link(o)
+
+    def _sky(self, l): d = bpy.data.lights.new('moon', 'SUN'); d.energy = float(l.get('power', 1)); d.color = (0.50, 0.68, 1.0); d.angle = 0.0095; o = bpy.data.objects.new('moon', d); z = unit(-np.asarray(l['to'], float)); x = unit(np.cross((0.1, 0.9, 0.3), z)); o.matrix_world = Matrix(np.block([[np.stack([x, np.cross(z, x), z], 1), np.zeros((3, 1))], [np.zeros((1, 3)), 1]])); self.s.collection.objects.link(o)
+
+    def picture(self, q, sharp=None, seed=0):
+        """The light of this scene, height x width x 3. `sharp`: the place the lens is set to, else what the eye looks at."""
+        for kind in (bpy.data.objects, bpy.data.meshes, bpy.data.hair_curves, bpy.data.lights, bpy.data.cameras): [kind.remove(x) for x in list(kind)]
+        for f in q['forms']:
+            if f['kind'] not in UNSEEN: self._form(f)
+        for l in q['lamps']: self._lamp(l)
+        for at, to, wide, watts, colour in self.fill: d = bpy.data.lights.new('fill', 'AREA'); d.size, d.energy, d.color = wide, watts, colour; o = bpy.data.objects.new('fill', d); z = unit(np.subtract(at, to).astype(float)); x = unit(np.cross((0.05, 0.1, 1.0), z)); o.matrix_world = Matrix(np.block([[np.stack([x, np.cross(z, x), z], 1), np.array(at, float)[:, None]], [np.zeros((1, 3)), 1]])); self.s.collection.objects.link(o); o.visible_camera = False
+        e = q['eye']; d = bpy.data.cameras.new('eye'); o = bpy.data.objects.new('eye', d); r, u, f = e.axes; o.matrix_world = Matrix(np.block([[np.stack([r, u, -f], 1), np.asarray(e.at, float)[:, None]], [np.zeros((1, 3)), 1]])); d.sensor_width = 36; d.lens = 36 * e.k / e.w; d.clip_start = 0.01
+        d.dof.use_dof = True; d.dof.focus_distance = float((np.asarray(e.to if sharp is None else sharp, float) - e.at) @ f); d.dof.aperture_fstop = self.stop; self.s.collection.objects.link(o); s = self.s; s.camera = o; s.cycles.seed = seed
+        file = os.path.join(bpy.app.tempdir, 'light.exr'); s.render.filepath = file; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(file); a = np.empty(self.size[0] * self.size[1] * 4, np.float32); i.pixels.foreach_get(a); bpy.data.images.remove(i); return a.reshape(self.size[1], self.size[0], 4)[::-1, :, :3].copy()
