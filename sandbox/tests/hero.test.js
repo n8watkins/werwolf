@@ -33,6 +33,11 @@ test('whoever he drags by the ankle hangs in his jaws: no air between them, back
   }
 });
 
+test('in deep water he keeps his head out of it', () => {
+  const rig = new RIG.constructor(), A = { x: 0, y: 0, z: 0, a: 0, speed: 74, turn: 0, moved: 74 / 60, go: [0, 0, 0], mode: 'ground', low: 1, brake: 0, charge: 0, crouch: 0, vz: 0, atk: null, wd: 17, edge: 0, ex: 0, ey: 0, t: 0, change: 0, howl: 0, stun: 0, side: 0, look: 0, ride: null, dir: 0, on: true, rear: 0, power: 0, level: 0, sprint: 0, eat: null, grip: false, drag: null, ease: 0, prey: null, g: null, reach: null, hop: null, claw: -1, slope: 0, across: 0, up: 0, glide: 0, slip: 0, deep: 44 };
+  for (let i = 0; i < 180; i++) { A.x += 74 / 60; rig.solve(A, 1 / 60, () => 0); if (i > 60) assert.ok(rig.mouth[1] > 47, 'his jaws are ' + (rig.mouth[1] - 44).toFixed(1) + ' above the water'); }
+});
+
 test('dead he lies flat: every paw, the jaws and the belly on the ground, and he keeps still', () => {
   let was = null, moved = 0, n = 0; play({ secs: 4, after(p, t, s) { if (t > 0.3 && !s.over) { p.hp = 0; s.over = { why: 'dead', t: 0 }; } } }, (t) => {
     if (t < 2.5) return; n++; const at = [...RIG.J.flatMap((J) => [J[9], J[10], J[11]]), ...RIG.mouth]; for (let i = 1; i < 12; i += 3) assert.ok(abs(at[i]) < 4, `a paw ${at[i].toFixed(1)} above the ground`); assert.ok(RIG.mouth[1] < 12 && RIG.mouth[1] > 0, 'his head: ' + RIG.mouth[1].toFixed(1)); assert.ok(RIG.H[1] < 14 && RIG.C[1] < 22, `hips ${RIG.H[1].toFixed(0)}, chest ${RIG.C[1].toFixed(0)}`);
