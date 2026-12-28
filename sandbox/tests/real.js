@@ -13,7 +13,7 @@ const card = `(() => { const g = document.createElement('canvas').getContext('we
   p.on('pageerror', (e) => errors.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await p.goto(pathToFileURL(path.join(__dirname, '..', 'index.html')).href); await p.waitForTimeout(1500); say('page open');
   const heap = () => p.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 1e6)), at = () => p.evaluate(() => { const q = WW.game.state.player; return [q.x, q.y, q.z]; }); out.heap = [await heap()];
-  await p.keyboard.press('Enter'); await p.waitForTimeout(800); const a = await at(); say('playing');
+  await p.keyboard.press('Enter'); await p.waitForFunction(() => WW.game.started, null, { timeout: 40000, polling: 50 }); await p.waitForTimeout(800); const a = await at(); say('playing');
   await p.keyboard.down('KeyW'); await p.keyboard.down('Shift'); await p.waitForTimeout(1500);
   out.fps = await p.evaluate(() => new Promise((ok) => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t > 3000 ? ok(Math.round(n / 3)) : requestAnimationFrame(f); }; f(); }));
   await p.keyboard.up('Shift'); await p.mouse.move(640, 300); await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up(); await p.keyboard.up('KeyW');
