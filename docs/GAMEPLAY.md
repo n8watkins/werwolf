@@ -19,26 +19,27 @@ You are Tom Attwood, a poor farmer in the 1200s, and you are the wolf that some 
 You look for your stolen son Wat in a town where they have bought the men in charge.
 You can eat any grown man or woman you meet there.
 Each of them has a name, and each one you eat costs you a piece of what you know of the boy.
+The end of the demo shows you for certain that the lords are vampires, and nobody says the word.
 
 ## A day and a night
 
 **By day you are a man.**
 You walk through the village, the market and the tavern, and you listen.
 
-- **Built:** The town, the village and the wood by day, and 123 short talks with people who have names, and most of them a home and a family.
-- **Being built:** Agnes and Wat at home, Osbert with the debt sticks, Hawise at the river, and small signs that something is wrong.
+- **Built:** The town, the village and the wood by day, and 249 short talks with people who have names, and most of them a home and a family.
+- **Built:** Agnes and Wat at home, Osbert with the debt sticks, Hawise at the river, and small signs that something is wrong.
 - **Planned:** The scenes of the story.
 
 **By night you are the wolf.**
 You run on all fours, climb houses, cross the roofs, and hunt or hold back.
 
 - **Built:** Moving, climbing, hiding, fighting, eating, and a night of seven minutes with rain, storm or fog.
-- **Being built:** A watch that walks the village as well and looks into rooms.
+- **Built:** A watch that walks the village as well, looks into rooms and comes up the stairs.
 
 **In the morning you learn what you did.**
 
 - **Built:** A page that names who was found dead, who is only missing, and who saw you and lives.
-- **Being built:** One plain line about what you no longer know of Wat, and clothes that Hawise leaves out.
+- **Built:** On that page, one plain line about what you no longer know of Wat.
 - **Planned:** Waking where the night left you, and a next day that follows from it.
 
 ## Hunger
@@ -48,10 +49,9 @@ Animals feed you, and so do people.
 A person fills and heals you for that night, gives no lasting strength, and takes a piece of Wat.
 
 - **Built:** Hunger, meals in pulls that you can stop as long as the wolf has not taken over, and losing control when hunger is full.
-- **Not right yet:** A person still gives lasting strength today, except in Perkin's lane.
-- **Being built:** What a person costs.
-  This is finished on another branch and waits to be joined.
-- **Being built:** A starving wolf who goes for the nearest beating heart and can only be leaned away.
+- **Built:** What a person costs.
+- **Built:** A starving wolf who goes for the nearest beating heart and can only be leaned away.
+  If that heart is one of the great opponents, you fight it and get yourself back by dodging in time.
 - **Planned:** Things you see and hear that are not there.
 
 ## Killing and eating are two acts
@@ -94,9 +94,8 @@ You see it in the street.
 The wolf speaks to you in your own voice, seldom and briefly.
 He is never funny, and he never lies about what he hears or smells, only about what it means.
 
-- **Built, only in Perkin's lane:** His words on the screen.
+- **Built:** His words on the screen, in Perkin's lane and at night when you are the wolf, going from "you" to "we" to "I" as Wat is lost.
 - **Not right yet:** Over Perkin's body he speaks several times within a few seconds, and he already says "we".
-- **Being built:** His words in the rest of the game.
 - **Planned:** His voice as sound.
 
 ## Children and care
@@ -105,7 +104,7 @@ No child is ever shown hurt or dead, and no child can be hit, seized, dragged or
 The rule under "Care" in [WORLD.md](WORLD.md) must hold for every word, outline and shadow in the game.
 The rule is not shortened here, because every word of it counts.
 
-- **Not right yet:** The man who drives the closed carriages has a tall hat and a beard, and the rule warns against such an outline.
+- **Built:** The man who drives the closed carriages is a plain carter, with no tall hat and no beard.
 
 ## Try it
 

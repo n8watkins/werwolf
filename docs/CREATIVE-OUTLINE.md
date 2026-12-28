@@ -41,11 +41,11 @@ For both, the cure is a name said by somebody who knew you before.
 | Who | What to know | Status |
 |---|---|---|
 | Tom Attwood | poor farmer from the village on the west road, owes the manor by the notches on his debt stick, cannot read | Built, as a man and as a wolf |
-| Agnes | his wife, half deaf, so the bell and the spell do not hold her, she counts | Being built |
-| Wat | their son, seven, whistles a tune and never finishes it, carved a small wooden horse | Being built |
-| Osbert | the steward, born in the village, under no spell, he just does it | Being built, today only spoken of |
-| Hawise | washes by the river, cursed eleven winters ago, has never eaten a person | Being built, today only spoken of |
-| Perkin | mends lanterns in Lantern Alley, the first man the player knows | Built in rules, words and sound, his movements are being drawn |
+| Agnes | his wife, half deaf, so the bell and the spell do not hold her, she counts | Built, at home by day |
+| Wat | their son, seven, whistles a tune and never finishes it, carved a small wooden horse | Built, at home by day |
+| Osbert | the steward, born in the village, under no spell, he just does it | Built, on his round by day |
+| Hawise | washes by the river, cursed eleven winters ago, has never eaten a person | Built, by the river by day |
+| Perkin | mends lanterns in Lantern Alley, the first man the player knows | Built in rules, words and sound; being built: his movements on the screen |
 | The Black Knight | a vampire who fights for the lords, the first one Tom meets in a fight | Built as an opponent, planned as a person |
 | The Huntsman | cursed long ago, gave in, hunts his own kind, says "we" when he means himself | Built as an opponent, planned as a person |
 | Sir Gervase | a young, bored vampire who made Tom a wolf to impress his friends | Planned |
@@ -68,7 +68,8 @@ The moon is full.
 Tom goes outside and tells Agnes to bar the door.
 
 - **Built:** The village, and Tom's home with its hearth, table and bed.
-- **Being built:** Agnes and Wat by day, the steward on his round, and one test shot of the opening film.
+- **Built:** Agnes and Wat by day, and the steward on his round.
+- **Being built:** One test shot of the opening film.
 - **Planned:** The evening itself, and the rest of the film.
 
 ### 2. What you did
@@ -106,18 +107,22 @@ He finds a cold kitchen with barrels of salt, and on a nail the belt of a neighb
 
 - **Built:** The market, the tavern, the steward's upper room, the cold kitchen, and the talks that go with them.
 - **Built:** The Huntsman in the wood, as an opponent only.
-- **Being built:** Osbert on his round, Hawise by the river, and the signs of the spell in the street.
+- **Built:** Osbert on his round, Hawise by the river, and the signs of the spell in the street, all by day.
 - **Planned:** The scenes that lead from one find to the next, and the Huntsman as somebody who speaks.
 
 ### 5. In front of the door
 
 The Black Knight comes for a neighbour's child, and Tom stands in between.
+Here the demo shows for certain that the lords are vampires, and nobody says the word.
+It is shown with what is already true of them: the wolf hears no heart in the Black Knight, and when the last blood is used up the years come over him in front of Tom.
+How exactly is decided with that scene.
+How many they are, and that the children are eaten, is not said outright in the demo.
 There is a letter: "Bring him. Keep the boy until then."
 There is one glimpse of Wat, alive.
 There the demo ends.
 
 - **Built:** The Black Knight as an opponent, at the keep.
-- **Planned:** The scene, the letter, the glimpse of Wat and the end.
+- **Planned:** The scene, what the Black Knight is, the letter, the glimpse of Wat and the end.
 
 ## Perkin's lane
 
@@ -143,7 +148,7 @@ The whole piece is in `sandbox/LANE.md` on `claude/feel`.
 
 All of this is planned.
 Its name is "The name", and it is the sixth part of the story: the bell, Gervase, the children's house, Lord Warin and the chair he offers.
-Here Gervase says what the demo only lets one suspect: "You think he keeps them for service? We eat them, Tom. He is saving yours."
+Here Gervase says what the demo does not say outright: "You think he keeps them for service? We eat them, Tom. He is saving yours."
 
 ## The wolf and Tom
 
@@ -157,12 +162,10 @@ Near Agnes and near children he is silent.
 What he takes from Tom is the boy, piece by piece: the tune, the colour of his eyes, his laugh, how old he is, and last his name.
 There is no cure for being the wolf.
 
-- **Built, only in Perkin's lane:** The voice, as words on the screen.
-  It is not right yet, because over Perkin's body he speaks too often and already says "we".
-- **Being built:** The voice in the rest of the game.
-- **Being built:** The pieces of Wat that are lost.
-  This is finished on another branch and waits to be joined.
-- **Planned:** The voice as sound, and the way from "you" to "I".
+- **Built:** The voice, as words on the screen, in Perkin's lane and in the free night, going from "you" to "we" to "I".
+- **Not right yet:** Over Perkin's body he speaks too often and already says "we".
+- **Built:** The pieces of Wat that are lost, told on the morning page.
+- **Planned:** The voice as sound.
 
 ## Waking
 
@@ -171,9 +174,9 @@ Hawise leaves clothes out for him.
 She says little and knows more, and never says what she is.
 The unclothed man is never shown, and nobody makes a joke of it.
 
-- **Being built:** Hawise and the clothes she leaves.
+- **Built:** Hawise and the clothes she leaves, by day.
 - **Planned:** The waking itself.
-  Today a night ends with a few seconds of morning and a page that names the dead, the missing and those who saw him.
+  Today a night ends with a few seconds of morning and a page that names the dead, the missing and those who saw him, and he does not wake by her clothes.
 
 ## The opening film
 
@@ -182,8 +185,10 @@ Whoever holds the light holds the power.
 The change from man to wolf is only ever seen as a shadow on the wall.
 It tells the last quiet evening and ends where Tom opens his eyes.
 
-- **Being built:** One test shot, "The shadow", once in ink and once realistic, so that the owner can pick.
-- **Planned:** All the other shots.
+The film is made in both styles: first in ink, then realistic.
+
+- **Being built:** One test shot, "The shadow", which is finished in both on `claude/film` and is not part of the game.
+- **Planned:** All the other shots, which come next, in ink first.
 
 The shots are in `docs/FILM.md` on `claude/feel`.
 
