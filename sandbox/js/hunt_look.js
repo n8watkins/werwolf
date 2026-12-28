@@ -47,7 +47,7 @@
         if (S.on) { T.known.scent = 1; try { localStorage.setItem('werwolf-learnt', JSON.stringify(T.known)); } catch (e) { /* remembered while the page is open */ } if (on) good = 1.4; return; }
         if (on) { since += DT; if (!quiet(s) || since > 25) { on = false; wait = since > 25 ? 90 : 6; } } else if (quiet(s)) { wait -= DT; if (wait <= 0) { on = WW.hunt.hearts(s).length > 0; since = 0; wait = 3; } }
       } },
-      card: { value(s) { const c = T.card(s); return on && (!c || c.id === 'hello') ? { id: 'scent', parts: V.device === 'touch' ? ['Tap ', { do: 'hunt' }, ': hearts through walls, and the trail of blood.'] : [{ do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'], good: good > 0, k: good > 0 ? 1 : 0 } : c; } },
+      card: { value(s) { const c = T.card(s); return on && (!c || c.id === 'hello') ? { id: 'scent', parts: V.device === 'touch' ? ['Tap ', { do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'] : [{ do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'], good: good > 0, k: good > 0 ? 1 : 0 } : c; } },
       reset: { value() { on = false; wait = 4; good = 0; T.reset(); } },
     });
   };
