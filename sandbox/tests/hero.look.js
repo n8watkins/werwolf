@@ -9,6 +9,8 @@ function kit(quality) {
   const V = WW.game.view, G = V.G, F = V.F, cam = V.cam, live = V.draw, at = (o) => ({ x: o.x, y: o.y, z: o.z || 0 }); V.draw = () => {}; G.setQuality(quality); V.locked = true;
   const K = (window.HERO = {
     n: 0, s: null, p: null, sheet: null, near: 0,
+    /* Are both bodies there? They count as ready once they have been drawn, and as the game's own pictures stand still here, one is made with every question. */
+    ready() { if (!K.s) K.begin('night'); K.paint([0, 165, 0.22, 46, 1.08]); return F.body.ready && F.man.ready; },
     /* Alone in an open place (or where you say), as the wolf, or with man: true as Tom. */
     begin(mode, o) { o = o || {}; WW.game.bot = () => ({}); WW.game.begin(mode); K.s = WW.game.state; K.p = K.s.player; const form = o.man ? 'man' : 'wolf'; if (K.p.form !== form) WW.become(K.s, form); const M = K.open(); K.put(o.x === undefined ? M.x : o.x, o.y === undefined ? M.y : o.y, o.a || 0, o.z); if (o.up) K.p.stance = 1, K.p.low = 0; K.alone(); if (mode === 'night') K.s.night.t = K.s.night.length * (o.late === undefined ? 0.5 : o.late); K.near = 0; F.reset(); K.go({}, 0.5); },
     /* The widest free place round the market. */
@@ -65,7 +67,7 @@ if (require.main === module) (async () => {
   p.on('console', (m) => { if (!/GL Driver|ReadPixels/.test(m.text()) && ['error', 'warning'].includes(m.type())) { bad++; say('COMPLAINT ' + m.text().slice(0, 1500)); } }); p.on('pageerror', (e) => { bad++; say('PAGE ERROR ' + e.message + '\n' + e.stack); });
   if (process.env.PAGE) { await visit(p, say, (n) => p.screenshot({ path: path.join(out, n + '.png') })).catch((e) => { bad++; say('FAILED ' + e.message.slice(0, 1200)); }); await stop(); process.exit(bad ? 1 : 0); }
   await p.goto(pathToFileURL(path.join(__dirname, '..', 'index.html')).href); say('page open'); await p.evaluate(kit, quality); await p.evaluate(() => { for (const id of ['title', 'hud', 'over', 'hint']) { const e = document.getElementById(id); if (e) e.style.visibility = 'hidden'; } });
-  try { await p.waitForFunction(() => WW.game.view.F.body.ready && WW.game.view.F.man.ready, null, { timeout: 60000, polling: 50 }); say('he is ready'); await p.waitForTimeout(500); if (process.env.TIME) { for (const q of ['low', 'mid', 'high']) { await p.evaluate((q) => { WW.game.view.G.setQuality(q); }, q); await p.waitForTimeout(600); for (const [n, v] of [['as in play', [0, 250, 0.22, 46, 1.08]], ['close by', [0.8, 120, 0.15, 40, 1.08]]]) { say(n, JSON.stringify(await p.evaluate(async ([v]) => { HERO.begin('night'); return HERO.time(v, 60); }, [v]))); } } }
+  try { await p.waitForFunction(() => HERO.ready(), null, { timeout: 60000, polling: 50 }); say('he is ready'); await p.waitForTimeout(500); if (process.env.TIME) { for (const q of ['low', 'mid', 'high']) { await p.evaluate((q) => { WW.game.view.G.setQuality(q); }, q); await p.waitForTimeout(600); for (const [n, v] of [['as in play', [0, 250, 0.22, 46, 1.08]], ['close by', [0.8, 120, 0.15, 40, 1.08]]]) { say(n, JSON.stringify(await p.evaluate(async ([v]) => { HERO.begin('night'); return HERO.time(v, 60); }, [v]))); } } }
     else for (const k of only || Object.keys(all)) { await p.evaluate(all[k] || own(k)); fs.writeFileSync(path.join(out, k.replace(/[^\w.-]+/g, '_') + '.png'), Buffer.from((await p.evaluate(() => HERO.png())).split(',')[1], 'base64')); say(k); } } catch (e) { bad++; say('FAILED ' + e.message.slice(0, 1200)); }
   await stop(); process.exit(bad ? 1 : 0);
 })();
