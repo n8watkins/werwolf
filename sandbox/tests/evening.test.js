@@ -1,5 +1,5 @@
 /* The last quiet evening (js/evening.js): it comes to its end in whatever order he does things, and when he does nothing at all. */
-const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood', 'evening']) require('../js/' + f + '.js');
+const test = require('node:test'), assert = require('node:assert'), told = require('fs').existsSync(__dirname + '/../js/story.js'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood'].concat(told ? ['story', 'evening'] : ['evening'])) require('../js/' + f + '.js');
 const WW = globalThis.WW, { geo, sim } = WW, { hypot, atan2, cos, sin, abs, max } = Math; WW.buildWorld(7); const EV = WW.evening, H = EV.where(), W = EV.WORDS, crowd = WW.mod.crowd;
 const own = (s, k) => s.people.find((o) => o.eve === k), goat = (s) => s.animals.find((o) => o.led), far = (s, x, y) => hypot(x - s.player.x, y - s.player.y);
 
@@ -105,6 +105,13 @@ test('supper waits for him for as long as he is about', () => {
   const G = game({ from: 'bowls' }), { s, E } = G; G.walk(H.over.tom, 18); G.press('sit'); assert.ok(G.until(() => E.meal, 20)); G.until(() => !E.seat, 5, { y: 1 }); G.until(() => false, 200, { run: true }); assert.ok(E.meal.at === 'lay' && !E.meal.alone && !E.rang, JSON.stringify(E.meal)); assert.ok(G.log.heads.some((q) => W.bowls.wait.includes(q[2]))); G.eat(); assert.ok(E.bowls[2] > 0.6);
 });
 test('the goat is still there when he has been far away', () => { const { s, p, step } = game(), at = [p.x, p.y]; assert.ok(goat(s)); p.x = p.px = H.fence[0] - 3400; for (let i = 0; i < 180; i++) step({}); assert.ok(goat(s) && s.evening.goat === 'out'); [p.x, p.y] = at; step({}); assert.ok(goat(s)); });
+test('as a part of the story: every step is kept, it goes on where it was kept, and the film begins in the step in which it is over', { skip: !told && 'story.js is not joined yet' }, () => {
+  const s = WW.story.begin('evening', { seed: 7 }), kept = []; assert.deepEqual([s.story.step, s.evening.seen.length], ['home', 0]); WW.story.shows = null;
+  for (let i = 0; i < 60 * 300 && !s.story.end; i++) { assert.equal(WW.story.shows, null); sim.step(s, { aim: s.player.heading }); for (const f of s.fx) if (f.k === 'part' && !f.end) kept.push({ step: f.step, seen: Object.assign({}, s.story.seen), dusk: s.evening.dusk }); }
+  assert.ok(s.story.end && EV.done(s)); assert.equal(WW.story.shows.name, 'opening'); WW.story.shows = null; assert.ok(kept.length > 2 && kept[kept.length - 1].step === 'light', kept.map((k) => k.step).join());
+  for (const k of kept.concat({ step: 'goat', seen: { begun: 1 }, dusk: 0.1 })) { const q = WW.story.begin('evening', { seed: 7, step: k.step, seen: k.seen }); assert.deepEqual(q.evening.seen, EV.STEPS.filter((v) => k.seen[v]), k.step); assert.ok(abs(q.evening.dusk - k.dusk) < 0.15, k.step + ' at dusk ' + q.evening.dusk); }
+  for (const k of Object.keys(WW.story.parts.evening.hints)) assert.ok(EV.STEPS.includes(k));
+});
 test('the head of the file names every field of s.evening', () => { const G = game({ from: 'bowls' }), src = require('fs').readFileSync(require.resolve('../js/evening.js'), 'utf8'), head = src.slice(0, src.indexOf('*/')); G.eat(); assert.deepEqual(Object.keys(G.s.evening).filter((k) => !head.includes('`' + k + '`')), []); });
 test('nobody out in the wood is heard that evening', () => { const G = game({ seed: 2 }), { s } = G; G.walk(H.front, 40, true); s.player.x -= 260; let n = 0; const o = s.people.find((q) => q.wild); for (let i = 0; i < 60 * 40; i++) { if (i % 300 === 0) sim.say(s, o, 'Mind the smoke.'); G.step({}); if (s.said.some((q) => s.people.some((v) => v.wild && v.id === q.id))) n++; } assert.equal(n, 0); });
 test('nobody in the village stands in a wall, on the way of another or in his way, and all of them have something to do', () => {

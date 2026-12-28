@@ -321,7 +321,7 @@
   const done = (s) => !!s.evening && !!s.evening.over;
   WW.evening = { STEPS, T, WORDS, start, play, person, show, where, waits, done };
   if (WW.story) {
-    const part = WW.story.part('evening', { title: 'The last quiet evening', steps: STEPS.slice(), start(s) { start(s, { from: s.story.step, seen: s.story.seen, without: STEPS.filter((k) => !part.steps.includes(k)) }); WW.story.saw(s, 'begun'); }, done, // so that what is kept can be told from a beginning in the middle
-      step(s) { const E = s.evening; if (!E) return; for (const k of E.seen) WW.story.saw(s, k); if (E.step !== s.story.step && part.steps.includes(E.step)) WW.story.go(s, E.step); } });
+    const part = WW.story.part('evening', { title: 'The last quiet evening', steps: STEPS.slice(), hints: { home: 'Your house is down the street.', goat: 'The pen is beside your house.' }, start(s) { start(s, { from: s.story.step, seen: s.story.seen, without: STEPS.filter((k) => !part.steps.includes(k)) }); WW.story.saw(s, 'begun'); }, done, // so that what is kept can be told from a beginning in the middle
+      step(s) { const E = s.evening; if (!E) return; if (E.over) { WW.story.film('opening'); return; } /* it is over in this same step, and the film begins */ for (const k of E.seen) WW.story.saw(s, k); if (E.step !== s.story.step && part.steps.includes(E.step)) WW.story.go(s, E.step); } });
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);
