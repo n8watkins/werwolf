@@ -4,7 +4,7 @@
  * Paving with stones of its own only in the streets named in STREETS: put another one in that list and it has it too. See BUILD.md, "The new look: how a street gets it". */
 (function (root) {
   const WW = (root.WW = root.WW || {}), ask = new URLSearchParams((root.location && root.location.search) || '');
-  WW.look = null; if (ask.get('look') !== 'new') return;
+  WW.look = null; if ((ask.get('look') || root.LOOK) !== 'new') return; // LOOK: for a page whose address can carry nothing
 
   /* The streets that have it. name as js/city.js calls them, from and to: which piece, west to east. */
   const STREETS = [{ name: 'Cheap Street', from: 6100, to: 8700 }];
@@ -55,6 +55,7 @@
       if (w.x + w.y > 0.) { w *= w * (3. - 2. * w); float land = max(w.x, w.y * .8) * uGnd.w, h = exp(-max(P.y + 14., 0.) / uLand.z), n = texture(uTex, vec3(P.xz * .00055 + uEye.w * vec2(.006, .0025), 11.)).r; c = mix(c, uFog.rgb * 1.5 + uSky.rgb * .42 + uSunC.rgb * .05, min(.70, land * h * (1. - exp(-d / 650.)) * smoothstep(.28, .66, n))); }
       float q = d * uSky.w, f = 1. - exp(-q * sqrt(q)), m = d / ${M}., low = 1. + 1.1 * exp(-(abs(P.y) + abs(uEye.y)) / ${(3.2 * M).toFixed(1)}), g = (1. - exp(-max(m - 3., 0.) * uNFog.x * low)) * uNMirror.w;
       float lane = smoothstep(7., 34., m) * exp(-max(P.y / ${M}. - 1.2, 0.) / 4.5) * uNFog.y * town * uNMirror.w; // what hangs low between the houses has the light of the town in it
+      g *= 1. - .7 * smoothstep(260., 620., P.y); // the haze lies low: what stands up out of it is dark against the sky
       return mix(c, mix(haze(v), uNMist.rgb, lane), max(max(f, g), lane * .75));
     }
     vec3 pale(vec3 c) { return mix(c, dot(c, vec3(.30, .55, .15)) * vec3(.92, 1., 1.16), uDisc.w); }

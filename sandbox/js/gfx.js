@@ -174,7 +174,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
           if (vM.x > 3 && vM.x < 7) { float h = max(dot(N, normalize(S + V)), 0.); h *= h; h *= h; h *= h; R = uSunC.rgb * (h * h * h * .16 * s); } // roofs and paving shine near you, so here too
         }
         #ifdef LOOK
-          c = night(c, F, vM.y, .5); L += windows(vP, N);
+          c = night(c, F, vM.y, .5) * mix(1., 1. - .55 * smoothstep(260., 620., vP.y), uNMirror.w); L += windows(vP, N); // as in worn() near you: a pale gable must not melt into the sky
         #endif
         o = show(air(pale(c) * L + R + vC.rgb * em, vP, -V, d));
       #else
