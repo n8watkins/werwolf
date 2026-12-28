@@ -193,7 +193,7 @@
     function update(s, dt, quiet) {
       show(E.hud, !quiet); show(E.corner, !quiet); const p = s.player, dark = s.mode === 'night', starves = dark && !s.lane && !s.over ? WW.starving(p) : 0;
       const hurt = quiet ? 0 : max(min(0.95, p.hurt * 2), p.hp < WW.maxHp(p) * 0.3 ? 0.35 + (WW.still ? 0 : 0.12 * sin(s.time * 5)) : 0); css(E.red, 'opacity', hurt < 0.02 ? '0' : hurt.toFixed(2));
-      rim += ((starves ? 0.5 + 0.5 * starves : 0) - rim) * (1 - Math.exp(-(starves ? 1.2 : 4) * dt)); const dim = quiet ? 0 : rim * (WW.still ? 0.8 : 0.6 + 0.4 * thump(WW.beat(p))); css(E.rim, 'opacity', dim < 0.01 ? '0' : dim.toFixed(2)); if (quiet) return; // starving, the rim of the picture goes dark with every beat of his heart
+      rim += ((starves ? 0.5 + 0.5 * starves : 0) - rim) * (1 - Math.exp(-(starves ? 1.2 : 4) * dt)); const dim = quiet ? 0 : rim * (WW.still ? 0.75 : 0.5 + 0.5 * thump(WW.beat(p))) * (s.sense ? 1 - 0.5 * s.sense.k : 1); css(E.rim, 'opacity', dim < 0.01 ? '0' : dim.toFixed(2)); if (quiet) return; // starving, the rim of the picture goes dark with every beat of his heart, and less so in the hunt, where he has to see what is out there
       const K = KEY[V.device], touch = V.device === 'touch', L = s.night.length, left = L - s.night.t;
       // Top right
       const lane = !!s.lane; for (const e of [E.clock, E.change, E.swap]) show(e, !lane); say(E.dawn, dark ? 'Dawn in ' + clock(left) : 'Day'); cls(E.dawn, 'soon', dark && left < C.night.warn); show(E.track, dark); if (dark) css(E.moon, 'left', (clamp(s.night.t / L, 0, 1) * 100).toFixed(1) + '%');
