@@ -230,7 +230,7 @@ class Play:
             if self.seen != t: self._put(t, [x[0] for x in self._kept([t])]); self.seen = t
             return p.forms()
         if self.kept is None: self.kept = self._kept(np.arange(int(self.seconds * self.A_SECOND)) / self.A_SECOND)
-        i = min(int(round(t * self.A_SECOND)), len(self.kept[0]) - 1) if self.kept else 0; self._put(t, [x[i] for x in self.kept]); return p.forms()
+        u = min(max(round(t * self.A_SECOND, 6), 0), len(self.kept[0]) - 1) if self.kept else 0; i = int(u); k = u - i; self._put(t, [x[i] if k == 0 else x[i] * (1 - k) + x[i + 1] * k for x in self.kept]); return p.forms()         # between two steps the clothes glide
 
     def _put(self, t, X):
         p = self.person; p.now = self.pose(t); p.at = p._skin(p.now)

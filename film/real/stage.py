@@ -10,7 +10,7 @@ from mathutils import Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'ink'), os.path.join(HERE, '..', 'forms')]
 import body
 from solid import KINDS, unit
-from stuff import stuff
+from stuff import MADE, stuff
 
 FIRE = (1.0, 0.47, 0.165); UNSEEN = ('sky',)
 
@@ -34,7 +34,7 @@ def along_grain(p, run):
 class Stage:
     def __init__(self, first, size=(1280, 720), samples=64, fire=60.0, night=0.0006, stop=4.0, fill=()):
         """`fire`: watts for a lamp of the ink film with the power 1. `night`: the blue that is everywhere. `stop`: how wide the lens is open. `fill`: weak wide lights, each as (from, to, metres wide, watts, colour): what comes back from walls that are not in the picture."""
-        self.size, self.fire, self.stop, self.fill, self.lies = size, fire, stop, fill, {}; bpy.ops.wm.read_factory_settings(use_empty=True); s = self.s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = 0.02
+        self.size, self.fire, self.stop, self.fill, self.lies = size, fire, stop, fill, {}; bpy.ops.wm.read_factory_settings(use_empty=True); MADE.clear(); s = self.s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = 0.02
         c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'ACCURATE'; c.max_bounces = 8; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.transmission_bounces = 6; c.transparent_max_bounces = 12; c.sample_clamp_indirect = 3.0; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = 1.0; s.render.use_persistent_data = False
         s.render.fps = 24; s.render.use_motion_blur = True; s.render.motion_blur_shutter = 0.5; s.render.resolution_x, s.render.resolution_y = size; s.render.film_transparent = False; s.view_settings.view_transform = 'Raw'; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '16'
         w = s.world = bpy.data.worlds.new('night'); w.use_nodes = True; b = w.node_tree.nodes['Background']; b.inputs[0].default_value = (0.30, 0.42, 0.62, 1); b.inputs[1].default_value = night
@@ -53,6 +53,7 @@ class Stage:
         k = faces.shape[1]; m.vertices.add(len(p)); m.vertices.foreach_set('co', p.ravel()); m.loops.add(faces.size); m.loops.foreach_set('vertex_index', faces.ravel()); m.polygons.add(len(faces)); m.polygons.foreach_set('loop_start', np.arange(0, faces.size, k, dtype=np.int32)); m.update(calc_edges=True)
         m.polygons.foreach_set('use_smooth', np.ones(len(faces), bool)); lies = self.lies.setdefault(self._key(f), f['p'] if kind != 'wood' else along_grain(f['p'], f['run'])); a = m.attributes.new('co', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', (lies + 7.3 * (sum(map(ord, name)) % 13)).astype(np.float32).ravel())
         h = np.broadcast_to(np.asarray(f.get('shade', KINDS[kind][0]), np.float32), len(p)); a = m.attributes.new('shade', 'FLOAT', 'POINT'); a.data.foreach_set('value', (h if kind == 'eye' else np.clip(h / KINDS[kind][0], 0.05, 1.8) ** 0.6).astype(np.float32).ravel())
+        if kind == 'feather': h = np.zeros(len(p), np.float32); h[np.unique(f.get('hem', np.zeros(0, int)))] = 1; m.attributes.new('rim', 'FLOAT', 'POINT').data.foreach_set('value', h)
         if uv is not None: m.uv_layers.new(name='uv').data.foreach_set('uv', uv.astype(np.float32).ravel())
         m.materials.append(stuff(name, kind)); o = self._put(bpy.data.objects.new(name, m), f)
         if uv is not None: d = o.modifiers.new('finer', 'SUBSURF'); d.levels = d.render_levels = 2
