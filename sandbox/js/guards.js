@@ -92,6 +92,11 @@
     const g = geo.world.streets, l = g.edges.filter((e) => e.village && rounds(s, g.nodes[e.a]) && rounds(s, g.nodes[e.b])); if (!l.length) return; const p = s.player, dice = s.rng, count = s.next, off = (i, q) => hypot(g.nodes[i].x - q.x, g.nodes[i].y - q.y), all = [...new Set(l.flatMap((e) => [e.a, e.b]))], free = all.filter((i) => off(i, p) > 900), far = (q) => (free.length ? free : all).reduce((a, b) => (off(b, q) > off(a, q) ? b : a)); let at = p; s.next = 1e6;
     for (const k of ['bill', 'lantern']) { const i = far(at), n = (at = g.nodes[i]), o = recruit(s, k, n.x, n.y, 0); o.ward = 1; o.to = i; o.went = {}; s.guards.push(o); } s.rng = dice; s.next = count;
   };
+  /* n men before a door, for the whole night: a bill, and a second one with a lantern. Like the two of the village they cost no dice and no numbers. */
+  WW.guardDoor = function (s, x, y, n) {
+    const dice = s.rng, count = s.next; s.next = 1.1e6; const S = geo.world.streets, i = street(x, y), e = S.edges[max(0, i)], A = S.nodes[e.a], B0 = S.nodes[e.b], a = atan2(B0.y - A.y, B0.x - A.x); for (let k = 0; k < n; k++) { const q = geo.push(x + cos(a) * (k ? -60 : 60), y + sin(a) * (k ? -60 : 60), 11, 0, 70), o = recruit(s, k ? 'lantern' : 'bill', q.x, q.y, k ? a + PI : a); o.mode = 'post'; o.post = [o.x, o.y, o.heading]; s.guards.push(o); }
+    s.rng = dice; s.next = count;
+  };
   /* One man at each post, and all the others go their rounds two and two (o.with: the number of the one he walks beside). Whoever would stand near the player, or down the street where a wolf could see him, begins somewhere else. */
   function spread(s, g, posts, i) {
     const p = s.player, near = (q) => { const d = hypot(q.x - p.x, q.y - p.y); return p.form !== 'wolf' ? d < 900 : d < 960 || (d < 1300 && geo.sees(p.x, p.y, p.z + 62, q.x, q.y, 62)); }; let to = (WW.rnd(s) * 42) | 0, stand = i < posts.length, n = stand ? posts[i] : g.nodes[to % g.nodes.length]; const a = WW.rnd(s) * 6, mate = (i - posts.length) % 2 === 1 ? s.guards[s.guards.length - 1] : null;
@@ -138,8 +143,10 @@
     for (const h of geo.world.houses || []) if (h.door) { const x = h.door[0] + h.out[0] * 9 - h.out[1] * 26, y = h.door[1] + h.out[1] * 9 + h.out[0] * 26, t = (x - a.x) * ux + (y - a.y) * uy; if (t > -20 && t < L + 20 && abs((x - a.x) * uy - (y - a.y) * ux) < (e.w || 0) / 2 + 70 && geo.free(x, y)) l.push([t, x, y, 25 + h.lev[0].cut, h.out]); }
     l.sort((p, q) => p[0] - q[0]); let last = -1e9; return (doors[i] = l.filter((q) => q[0] - last >= N.hang && ((last = q[0]), true)).map((q) => ({ x: q[1], y: q[2], z: 74, r: N.glow, wall: [q[1] - q[4][0] * q[3], q[2] - q[4][1] * q[3]] })));
   }
+  /* A street that has its lights out from nightfall on, because its people have heard something (lead.js). Nothing else in it is different. */
+  WW.light = function (s, x, y) { const w = watch(s), i = street(x, y); if (i >= 0) (w.lit || (w.lit = {}))[i] = s.time - 1e3; return i; };
   /* Every light that burns there now: f(light, how brightly, 0 to 1). */
-  WW.lanterns = function (s, f) { const w = s.watch; if (!w || s.mode !== 'night') return; for (const i in w.warned) hooks(i).forEach((q, k) => { const t = s.time - w.warned[i] - N.first - k * N.then; if (t > 0) f(q, min(1, t)); }); };
+  WW.lanterns = function (s, f) { const w = s.watch; if (!w || s.mode !== 'night') return; for (const i in Object.assign({}, w.warned, w.lit)) hooks(i).forEach((q, k) => { const t = s.time - (w.lit && w.lit[i] !== undefined ? w.lit[i] : w.warned[i]) - N.first - k * N.then; if (t > 0) f(q, min(1, t)); }); };
   /* Somebody of the watch who has nothing better to do. */
   const idle = (o) => o.hp > 0 && !o.held && !o.air && !o.up && !(o.stagger > 0) && (o.mode === 'patrol' || o.mode === 'post' || o.mode === 'back' || o.mode === 'wary');
   /* The n nearest of them within far are sent to a place, on foot, from wherever they are. They do not lose heart on the way. */
