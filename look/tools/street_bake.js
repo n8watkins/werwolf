@@ -5,17 +5,18 @@
  * folk_mesh.js. Plain Node, at most four threads. The page reads the result in js/street_people.js. */
 'use strict';
 const fs = require('fs'), path = require('path'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const B = require('./folk_body.js'), C = require('./folk_cloth.js'), M = require('./folk_mesh.js');
+const B = require('./folk_body.js'), H = require('./folk_head.js'), C = require('./folk_cloth.js'), M = require('./folk_mesh.js');
 const { add, sub, mul, dot, len, norm, mix, lerp, smooth, smin, smax, noise, rod, egg, MAT, BONE } = B;
 
 /* How many triangles each part gets, near and far. */
-const NEAR = { head: 2900, hand: 460, feet: 520, body: 1800, props: 1000, tube: 2300, mantle: 1900, veil: 900, panel: 560 };
-const FAR = { head: 420, hand: 60, feet: 110, body: 320, props: 260, tube: 420, mantle: 380, veil: 180, panel: 90 };
-const CELL = { head: 0.0048, handL: 0.0046, handR: 0.0046, feet: 0.0068, body: 0.0092, props: 0.0066 };
+const NEAR = { head: 1500, hand: 820, feet: 520, body: 2400, props: 1000, tube: 2300, mantle: 1900, veil: 900, panel: 560 };
+const FAR = { head: 260, hand: 60, feet: 110, body: 320, props: 260, tube: 420, mantle: 380, veil: 180, panel: 90 };
+const CELL = { head: 0.0048, handL: 0.0036, handR: 0.0036, feet: 0.0068, body: 0.0092, props: 0.0066 };
 
-function build(o) {
+/* nets: the two nets that all heads share, near and far, from `template` in folk_head.js. */
+function build(o, nets) {
   const J = B.joints(o), L = B.limbs(o, J), hf = J.headFrame, man = o.man !== false, s = J.s, P = J.hips, W = J.waist, Ch = J.chest, N = J.neck;
-  const face = Object.assign({ w: 1, jaw: man ? 1 : 0.80, chin: man ? 1 : 0.93, nose: man ? [1, 1, 0] : [0.94, 0.9, -0.2], brow: man ? 0.6 : 0, lips: man ? 1 : 1.12, fat: man ? 0 : 0.35, thin: 0, age: 0.3 }, o.face, { man, age: o.age === undefined ? 0.3 : o.age });
+  const wears = (o.wear || []).map((w) => (Array.isArray(w) ? w[0] : w)), covered = wears.some((w) => ['wimple', 'coif', 'kerchief', 'hood', 'shawl'].includes(w)), face = Object.assign(H.faceOf(o), { flat: covered || o.hair === 'bob' });
   const nb = sub(N, J.head), base = [dot(nb, hf.u) / hf.k, dot(nb, hf.v) / hf.k, dot(nb, hf.w) / hf.k];
   const groups = { head: [], handL: [], handR: [], feet: [], body: [], props: [] };
   const item = (g, mat, bind, field, soft) => groups[g].push({ mat, bind, field, soft });
@@ -28,24 +29,23 @@ function build(o) {
   const wMantle = (x, y) => [BONE.chest, BONE.skirt, 0.62 * smooth(P[1] + 0.12, J.kneeL[1], y)], wVeil = (x, y) => [BONE.chest, BONE.head, smooth(N[1] - 0.05, N[1] + 0.10, y)];
 
   // ---- Head
-  const inHead = (f) => hf.local(f), covered = (o.wear || []).some((w) => ['wimple', 'coif', 'kerchief', 'hood', 'shawl'].includes(Array.isArray(w) ? w[0] : w)), hair = o.hair && o.hair !== 'none';
-  const headField = B.headShape(Object.assign({ noEars: covered || o.hair === 'bob' }, face));
-  item('head', MAT.skin, one(BONE.head), inHead(headField));
-  item('head', MAT.skin, wNeck, inHead(B.neckShape(face, base)));
-  if (hair) item('head', MAT.hair, wNeck, inHead(B.HAIR[o.hair](face)));
-  if (o.beard) item('head', MAT.hair, one(BONE.head), inHead(B.BEARD[o.beard](face)));
-  for (const w of o.wear || []) { const [name, mat, extra] = Array.isArray(w) ? w : [w, MAT.linen, {}]; item('head', mat === undefined ? MAT.linen : mat, ['straw', 'kettle', 'fillet', 'floury', 'felt'].includes(name) ? one(BONE.head) : wNeck, inHead(B.HEADWEAR[name](face, base, extra || {}))); }
+  const inHead = (f) => hf.local(f), hair = o.hair && o.hair !== 'none', mine = H.shape(face, base), heads = nets.map((n) => H.person(n, mine)), skull = H.skull(nets[0], heads[0]);
+  face.under = -mine.move([0, -121, 90])[1] / 1000; // how far the chin is below the eyes
+  item('head', MAT.skin, wNeck, inHead((x, y, z) => skull(x, y, z)[0])); groups.head[0].given = true; // its net is there already
+  if (hair) item('head', MAT.hair, wNeck, inHead(B.HAIR[o.hair](face, skull)));
+  if (o.beard) item('head', MAT.hair, one(BONE.head), inHead(B.BEARD[o.beard](face, skull)));
+  for (const w of o.wear || []) { const [name, mat, extra] = Array.isArray(w) ? w : [w, MAT.linen, {}]; item('head', mat === undefined ? MAT.linen : mat, ['straw', 'kettle', 'fillet', 'floury', 'felt'].includes(name) ? one(BONE.head) : wNeck, inHead(B.HEADWEAR[name](face, base, extra || {}, skull))); }
 
   // ---- The close clothes: body and sleeves in one, drawn in at the belt
-  const T = Object.assign({ ease: 0.012, sleeve: [0.016, 0.014, 0.012], cuff: 1, mat: MAT.gown, neck: man ? 0.064 : 0.080 }, o.top), belt = P[1] + (o.beltUp === undefined ? 0.085 : o.beltUp) * s, tight = o.belt ? 1 : 0;
-  const armR = o.arms || (man ? [0.053, 0.045, 0.027] : [0.045, 0.037, 0.0235]);
+  const T = Object.assign({ ease: 0.012, sleeve: [0.011, 0.011, 0.010], cuff: 1, mat: MAT.gown, neck: man ? 0.064 : 0.080 }, o.top), belt = P[1] + (o.beltUp === undefined ? 0.085 : o.beltUp) * s, tight = o.belt ? 1 : 0;
+  const armR = o.arms || (man ? [0.051, 0.043, 0.027] : [0.043, 0.036, 0.0235]);
   const sleeve = (n) => {
     const S = J['shoulder' + n], E = J['elbow' + n], w = J['wrist' + n], cuts = Array.isArray(T.cuff) ? T.cuff[n === 'L' ? 0 : 1] : T.cuff, f = L.arm(n, armR[0] * s + T.sleeve[0], armR[1] * s + T.sleeve[1], armR[2] * s + T.sleeve[2]), u = norm(sub(E, S)), v = norm(sub(w, E)), la = len(sub(E, S)), lf = len(sub(w, E)), sd = n === 'L' ? 3.1 : 8.7;
     const end = cuts > 0.5 ? add(E, mul(v, lf * (cuts - 0.5) * 2 + 0.008)) : add(S, mul(u, la * cuts * 2)), dir = cuts > 0.5 ? v : u, bell = T.bell ? rod(lerp(E, w, 0.35), armR[1] * s + T.sleeve[1], add(end, [0, -T.bell * 0.55, 0]), armR[2] * s + T.bell, 1) : null;
     return (x, y, z) => {
       let d = f(x, y, z); if (d > 0.12) return d; if (bell) d = smin(d, bell(x, y, z), 0.03);
       const p = [x - E[0], y - E[1], z - E[2]], a = dot(p, u), b = dot(p, v), at = Math.abs(Math.min(Math.abs(a), Math.abs(b))), crease = Math.exp(-(at * at) / 0.0045), along = b > 0 ? b : a, q = noise(x * 21 + sd, y * 21, z * 21), end2 = Math.exp(-(((lf - b) / 0.05) ** 2));
-      d += (0.0022 + 0.0034 * crease + 0.0026 * end2) * Math.sin(along * 150 + q * 3.4) + 0.0028 * q;
+      d += (0.0006 + 0.0026 * crease + 0.0014 * end2) * Math.sin(along * 105 + q * 2.6) + 0.0020 * q;
       if (cuts < 0.98 && T.roll) { const e = (x - end[0]) * dir[0] + (y - end[1]) * dir[1] + (z - end[2]) * dir[2]; d -= 0.010 * Math.exp(-(((e + 0.018) / 0.016) ** 2)) * (1 + 0.3 * Math.sin(q * 5)); }
       return smax(d, (x - end[0]) * dir[0] + (y - end[1]) * dir[1] + (z - end[2]) * dir[2], 0.006);
     };
@@ -53,7 +53,7 @@ function build(o) {
   const sl = { L: sleeve('L'), R: sleeve('R') }, throat = egg(add(N, [0, 0.030, 0.012]), [T.neck, T.neck * 0.9, T.neck * 1.05]), folds = o.seed || 1, skirts = !!o.skirt;
   const trunk = (x, y, z) => {
     let d = L.torso(x, y, z) - T.ease; if (d > 0.15) return d; const a = Math.atan2(x - W[0], z - W[2]), up = y - belt;
-    if (T.quilt) d -= 0.0055 * Math.sqrt(Math.abs(Math.sin(a * 15))) - 0.003; else d += 0.0038 * Math.sin(a * 13 + noise(x * 9, y * 5, z * 9 + folds) * 4 + y * 5) * Math.exp(-((up / 0.22) ** 2)) + 0.004 * noise(x * 14, y * 11 + folds, z * 14);
+    if (T.quilt) d -= 0.0055 * Math.sqrt(Math.abs(Math.sin(a * 15))) - 0.003; else d += 0.0036 * Math.sin(a * 13 + noise(x * 9, y * 5, z * 9 + folds) * 4 + y * 5) * Math.exp(-((up / 0.16) ** 2)) + 0.0025 * noise(x * 11, y * 7 + folds, z * 11);
     d += tight * (0.013 * Math.exp(-((up / 0.020) ** 2)) - 0.012 * Math.exp(-(((up - 0.055) / 0.034) ** 2)));
     if (!T.high) d = smax(d, -throat(x, y, z), 0.008);
     return d;
@@ -72,7 +72,7 @@ function build(o) {
 
   // ---- Hands, legs, feet
   const skinHand = o.mitts ? MAT.under : MAT.skin;
-  for (const n of ['L', 'R']) if (!o.hands[n].hidden) item('hand' + n, skinHand, one(BONE['fore' + n]), J['hand' + n].shape);
+  for (const n of ['L', 'R']) if (!o.hands[n].hidden) item('hand' + n, skinHand, one(BONE['fore' + n]), J['hand' + n].shape); if (!o.mitts) for (const n of ['L', 'R']) if (!o.hands[n].hidden) item('hand' + n, MAT.nail, one(BONE['fore' + n]), J['hand' + n].nails);
   for (const n of ['L', 'R']) { const w = wLeg(n), bare = o.bare || (o.bareLeg === n); item('feet', bare ? MAT.skin : MAT.leather, w, B.foot(J, n, o)); const leg = L.leg(n, bare ? -0.002 : 0.005), a = J['ankle' + n], k = J['knee' + n]; item('body', bare ? MAT.skin : MAT.hose, w, (x, y, z) => { const e = leg(x, y, z); return Math.max(e + (bare ? 0 : 0.0024 * Math.sin(y * 190 + noise(x * 30, y * 30, z * 30) * 3) * Math.exp(-(((y - k[1]) / 0.06) ** 2)) + 0.0020 * Math.sin(y * 260 + noise(x * 40, 2, z * 40) * 3) * Math.exp(-(((y - a[1] - 0.07) / 0.05) ** 2))), a[1] - 0.02 - y); }); }
 
   // ---- What they carry and what is fastened to them
@@ -91,7 +91,8 @@ function build(o) {
     hang('tube', k.mat === undefined ? T.mat : k.mat, wHang(top), sh, { cut: k.cut, trim: k.trim, puff: k.puff, share: k.share }); solid.wear(sh, cx, cz); sheets[sheets.length - 1].hem = k.hem;
   }
   if (o.apron) { const a = o.apron, top = belt + 0.004, sh = C.panel(solid, cx, cz, Object.assign({ y: top, half: 1.0, length: top - a.hemY }, a, { bib: a.bib ? { y: Ch[1] + a.bib * s, half: 0.62 } : null })); hang('panel', a.mat === undefined ? MAT.linen : a.mat, (x, y, z) => (y > top ? wTorso(x, y) : wHang(top)(x, y, z)), sh); solid.wear(sh, cx, cz); }
-  for (const m of [].concat(o.mantle || [])) {
+  const bib = wears.includes('wimple') ? [{ length: 0.155, turn: 4.3, closed: true, r: 0.082, y: N[1] + 0.030, step: 0.014, seed: folds + 9, bind: 'chest', mat: MAT.linen, share: 0.42, off: 0.007 }] : []; // the lower part of a wimple, spread on the breast
+  for (const m of bib.concat(o.mantle || [])) {
     const c = m.about ? m.about(J) : [N[0], N[2]], pins = m.pins ? m.pins(J) : [], sh = C.mantle(solid, c[0], c[1], Object.assign({ y: N[1] + 0.012, length: 1.0, open: 0.5, turn: 3.6, seed: folds + 4 }, m, { pins }));
     hang('mantle', m.mat === undefined ? MAT.over : m.mat, m.bind === 'chest' ? (x, y) => [BONE.chest, BONE.skirt, 0.12 * smooth(Ch[1], P[1], y)] : wMantle, sh, { cx: c[0], cz: c[1] - 0.02, cut: m.cut, trim: m.trim, puff: m.puff, share: m.share || Math.min(1, 0.35 + m.length * 0.65) }); solid.wear(sh, c[0], c[1]);
   }
@@ -106,29 +107,35 @@ function build(o) {
   for (const g in groups) {
     // every material is a surface of its own and runs on a little under its neighbour, so that hair, collar and cuff end in a clean line
     if (!groups[g].length) continue;
-    const layers = [...new Set(groups[g].map((i) => i.mat))].map((mat) => { const list = groups[g].filter((i) => i.mat === mat), nearest = (x, y, z) => { let d = 9, k = 0; for (let i = 0; i < list.length; i++) { const e = list[i].field(x, y, z); if (e < d) { d = e; k = i; } } return [d, k]; }; return { mat, field: (x, y, z) => nearest(x, y, z)[0], bind: (x, y, z) => list[nearest(x, y, z)[1]].bind(x, y, z) }; });
+    const layers = [...new Set(groups[g].filter((i) => !i.given).map((i) => i.mat))].map((mat) => { const list = groups[g].filter((i) => i.mat === mat && !i.given), nearest = (x, y, z) => { let d = 9, k = 0; for (let i = 0; i < list.length; i++) { const e = list[i].field(x, y, z); if (e < d) { d = e; k = i; } } return [d, k]; }; return { mat, field: (x, y, z) => nearest(x, y, z)[0], bind: (x, y, z) => list[nearest(x, y, z)[1]].bind(x, y, z) }; });
     const pts = [], F = [], tag = [];
     layers.forEach((l, t) => {
-      const [a, b] = box(l.field), m = M.nets(l.field, a, b, CELL[g] * (g === 'head' && l.mat === MAT.skin ? 0.84 : 1), slack), n0 = pts.length / 3, buried = new Uint8Array(m.P.length / 3), rest = others[g].concat(groups[g].filter((i) => i.mat !== l.mat));
+      const [a, b] = box(l.field), m = M.nets(l.field, a, b, CELL[g], slack), n0 = pts.length / 3, buried = new Uint8Array(m.P.length / 3), rest = others[g].concat(groups[g].filter((i) => i.mat !== l.mat || i.given));
       for (let i = 0; i < buried.length; i++) { const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2]; let d = 9; for (const q of rest) { d = Math.min(d, q.field(x, y, z)); if (d < -0.0035) break; } buried[i] = d < -0.0035 || (floor && y < floor) || (y > hem && leg(l.bind(x, y, z))) || solid.hidden(x, y, z, 0.022) && y > (o.showFrom || 0.16) && !(o.skirt === undefined) && y < belt + 0.02 ? 1 : 0; }
       for (const v of m.P) pts.push(v);
       for (let i = 0; i < m.F.length; i += 3) { const p = m.F[i], q = m.F[i + 1], r = m.F[i + 2]; if (buried[p] && buried[q] && buried[r]) continue; F.push(p + n0, q + n0, r + n0); tag.push(t); }
     });
-    const kind = g.startsWith('hand') ? 'hand' : g; parts.push({ mesh: compact(pts, F, tag), kind, list: layers, near: NEAR[kind] * ((o.more && o.more[g]) || 1), far: FAR[kind] * ((o.more && o.more[g]) || 1) });
+    if (!F.length) continue; const kind = g.startsWith('hand') ? 'hand' : g; parts.push({ mesh: compact(pts, F, tag), kind, list: layers, near: NEAR[kind] * ((o.more && o.more[g]) || 1), far: FAR[kind] * ((o.more && o.more[g]) || 1) });
   }
   for (const h of sheets) parts.push({ mesh: h, kind: h.kind, sheet: h, near: NEAR[h.kind] * h.share, far: FAR[h.kind] * h.share, N: M.normals(h.P, h.F) });
-  const open = M.shadeGrid(parts.map((p) => p.mesh), [-1.1, -0.03, -1.1], [1.1, 2.4, 1.1], 0.017);
+  const bald = heads.map((P, l) => { const W = new Float64Array(P.length); for (let i = 0; i < P.length; i += 3) W.set(hf.out([P[i] / 1000, P[i + 1] / 1000, P[i + 2] / 1000]), i); return { P: W, F: nets[l].F }; });
+  const open = M.shadeGrid(parts.map((p) => p.mesh).concat([bald[0]]), [-1.1, -0.03, -1.1], [1.1, 2.4, 1.1], 0.017);
+  // the head: what is deep under hair or cloth is not drawn. The shared picture knows the shade of the bare face; this is the shade of all that is worn.
+  const worn = groups.head.filter((i) => !i.given).concat(groups.body, groups.props).map((i) => i.field), skulls = bald.map(({ P, F }, l) => {
+    const n3 = H.welded(P, F, nets[l].weld), ao = [], deep = [], hidden = [], least = (x, y, z) => { let d = 9; for (const f of worn) d = Math.min(d, f(x, y, z)); return d; };
+    for (let v = 0; v < P.length / 3; v++) { const [x, y, z] = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], [a, b, c] = [n3[v * 3], n3[v * 3 + 1], n3[v * 3 + 2]], near = smooth(0, 0.012, least(x + a * 0.012, y + b * 0.012, z + c * 0.012)); deep.push(least(x, y, z) < -0.0035); ao.push(v < nets[l].eyes ? Math.min(1, 0.30 + 0.80 * open(x, y, z, a, b, c)) * (0.55 + 0.45 * near) : 0.85); }
+    for (let t = 0; t < F.length; t += 3) hidden.push(deep[F[t]] && deep[F[t + 1]] && deep[F[t + 2]] ? 1 : 0);
+    return { P, N: n3, F, ao, hidden, pack: M.packHead(nets[l], heads[l], ao, hidden) };
+  });
 
-  // the face's own middle, for a finer mesh there
-  const eyes = hf.out([0, -0.03, 0.09]), weight = (x, y, z) => { const d = Math.hypot(x - eyes[0], y - eyes[1], z - eyes[2]); return 1 + 9 * smooth(0.17, 0.05, d); };
   const codes = [], keys = new Map(), code = (mat, a, b) => { const k = mat * 10000 + a * 100 + b; if (!keys.has(k)) { keys.set(k, codes.length); codes.push([mat, a, b]); } return keys.get(k); };
   const lods = [{ P: [], N: [], F: [], ao: [], code: [], w: [], mat: [] }, { P: [], N: [], F: [], ao: [], code: [], w: [], mat: [] }];
   for (const p of parts) {
-    const thin = M.thinner(p.mesh, p.kind === 'head' ? weight : null);
+    const thin = M.thinner(p.mesh, null);
     [p.near, p.far].forEach((want, l) => {
       const m = thin(Math.round(want)), out = lods[l], near = p.sheet ? finder(p.mesh.P) : null, map = new Map(), e = p.kind === 'head' ? (l ? 0.006 : 0.0022) : l ? 0.010 : 0.0045;
       for (let i = 0; i < m.F.length; i += 3) for (let k = 0; k < 3; k++) {
-        const v = m.F[i + k], t = m.tag[i / 3], key = v * 256 + t; let at = map.get(key);
+        const v = m.F[i + k], t = m.tag[i / 3], key = v * 256 + t; if (l && p.list && p.list[t].mat === MAT.nail) continue; let at = map.get(key); // no nails far off
         if (at === undefined) {
           at = out.P.length / 3; map.set(key, at); const x = m.P[v * 3], y = m.P[v * 3 + 1], z = m.P[v * 3 + 2]; let n, bind, mat;
           if (p.sheet) { const q = near(x, y, z) * 3; n = [p.N[q], p.N[q + 1], p.N[q + 2]]; bind = p.sheet.bind(x, y, z); mat = t; }
@@ -143,9 +150,9 @@ function build(o) {
   }
   for (const l of lods) l.count = l.P.length / 3;
   const mm = (p) => p.map((v) => Math.round(v * 1000)), under = [].concat(o.mantle || []).some((m) => m.length >= 0.5); // under a cloak no arm swings
-  const data = { id: o.id, H: Math.round(o.H * 1000), inside: o.inside ? 1 : 0, lamp: kit.lamp ? mm(kit.lamp) : null, codes, dyes: o.dyes, hem: skirts ? Math.round(Math.min(...[].concat(o.skirt).map((k) => k.hem)) * 1000) : null, free: { L: under ? 0 : o.hands.L.free || 0, R: under ? 0 : o.hands.R.free || 0 }, face: { at: mm(J.head), k: +hf.k.toFixed(3), u: hf.u.map((v) => +v.toFixed(3)), v: hf.v.map((v) => +v.toFixed(3)), w: hf.w.map((v) => +v.toFixed(3)), man: man ? 1 : 0, age: face.age, chin: face.chin, wide: face.w, nose: face.nose[0], stubble: man && !o.beard ? (o.stubble === undefined ? 0.5 : o.stubble) : 0 },
+  const data = { id: o.id, H: Math.round(o.H * 1000), inside: o.inside ? 1 : 0, lamp: kit.lamp ? mm(kit.lamp) : null, codes, dyes: o.dyes, hem: skirts ? Math.round(Math.min(...[].concat(o.skirt).map((k) => k.hem)) * 1000) : null, free: { L: under ? 0 : o.hands.L.free || 0, R: under ? 0 : o.hands.R.free || 0 }, face: { at: mm(J.head), k: +hf.k.toFixed(3), u: hf.u.map((v) => +v.toFixed(3)), v: hf.v.map((v) => +v.toFixed(3)), w: hf.w.map((v) => +v.toFixed(3)), man: man ? 1 : 0, age: face.age, chin: face.chin, wide: face.w, nose: face.nose[0], stubble: !man ? 0 : o.beard ? 1 : o.stubble === undefined ? 0.5 : o.stubble },
     joints: Object.fromEntries(['hips', 'chest', 'neck', 'shoulderL', 'elbowL', 'wristL', 'shoulderR', 'elbowR', 'wristR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR'].map((k) => [k, mm(J[k])])), swing: Object.fromEntries(Object.entries(swing).map(([k, v]) => [k, mm(v)])) };
-  return { data, lods };
+  return { data, lods, skulls };
 }
 /* Only the points that are used. */
 function compact(P, F, tag) { const map = new Int32Array(P.length / 3).fill(-1), V = [], G = []; for (const v of F) { if (map[v] < 0) { map[v] = V.length / 3; V.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); } G.push(map[v]); } return { P: Float64Array.from(V), F: Int32Array.from(G), tag }; }
@@ -157,28 +164,32 @@ function finder(P) {
 }
 
 // ---- Everybody, on up to four threads ---------------------------------------------------------------------
+const FILE = path.join(__dirname, '..', 'js', 'street_folk.js');
+/* The head joined to the rest, for the plain picture. */
+function joined(l, s) { const n = l.P.length / 3, F = l.F.slice(); for (let t = 0; t < s.hidden.length; t++) if (!s.hidden[t]) for (let k = 0; k < 3; k++) F.push(s.F[t * 3 + k] + n); return { P: l.P.concat([...s.P]), N: l.N.concat([...s.N]), F, ao: l.ao.concat(s.ao), mat: l.mat.concat(new Array(s.P.length / 3).fill(0)) }; }
 if (!isMainThread) {
-  const { PEOPLE } = require('./folk_list.js');
-  parentPort.on('message', (id) => { const t = Date.now(), o = PEOPLE.find((p) => p.id === id); try { const r = build(o); parentPort.postMessage({ id, data: r.data, packs: r.lods.map(M.pack), lod: workerData.sheet ? r.lods[workerData.far ? 1 : 0] : null, ms: Date.now() - t }); } catch (e) { parentPort.postMessage({ id, error: e.stack }); } });
+  const { PEOPLE } = require('./folk_list.js'), { nets, sheet, far } = workerData;
+  parentPort.on('message', (id) => { const t = Date.now(), o = PEOPLE.find((p) => p.id === id); try { const r = build(o, nets), l = far ? 1 : 0; parentPort.postMessage({ id, data: r.data, packs: r.lods.map((m, k) => Object.assign(M.pack(m), { head: r.skulls[k].pack })), lod: sheet ? joined(r.lods[l], r.skulls[l]) : null, ms: Date.now() - t }); } catch (e) { parentPort.postMessage({ id, error: e.stack }); } });
 } else if (require.main === module) { // not when another script only wants build()
-  const args = process.argv.slice(2), take = (k) => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; }, only = take('--only'), sheet = take('--sheet'), far = args.includes('--far'), turns = (take('--turns') || '0,-1.57').split(',').map(Number), zoom = +(take('--zoom') || 0), wide = +(take('--wide') || 1800);
-  const { PEOPLE } = require('./folk_list.js'), ids = only ? only.split(',') : PEOPLE.map((p) => p.id), left = ids.slice(), done = {}; let busy = 0;
+  const args = process.argv.slice(2), take = (k) => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; }, only = take('--only'), sheet = take('--sheet'), far = args.includes('--far'), into = args.includes('--into'), turns = (take('--turns') || '0,-1.57').split(',').map(Number), zoom = +(take('--zoom') || 0), wide = +(take('--wide') || 1800);
+  const { PEOPLE, DYE } = require('./folk_list.js'), ids = only ? only.split(',') : PEOPLE.map((p) => p.id), left = ids.slice(), done = {}; let busy = 0;
+  const old = into ? (() => { const LOOK = {}; new Function('window', fs.readFileSync(FILE, 'utf8'))({ LOOK }); return LOOK; })() : {}, keep = into && old.folkHead && !args.includes('--pictures'), T = H.template(args.includes('--quick'), (s) => console.log(s), !!only && (!into || keep)), nets = [T.near, T.far];
   const finish = () => {
-    let kb = 0; for (const id of ids) { const r = done[id]; const size = (r.packs[0].d.length + r.packs[1].d.length) / 1024; kb += size; console.log(id.padEnd(12), 'near', String(r.packs[0].t).padStart(6), 'triangles', String(r.packs[0].n).padStart(6), 'points | far', String(r.packs[1].t).padStart(5), '|', size.toFixed(0).padStart(4), 'KB |', (r.ms / 1000).toFixed(1), 's'); } console.log('together', kb.toFixed(0), 'KB');
+    let kb = 0; for (const id of ids) { const r = done[id], size = r.packs.reduce((s, p) => s + p.d.length + p.head.d.length, 0) / 1024; kb += size; console.log(id.padEnd(12), 'near', String(r.packs[0].t).padStart(6), 'triangles', String(r.packs[0].n).padStart(6), 'points | far', String(r.packs[1].t).padStart(5), '|', size.toFixed(0).padStart(4), 'KB |', (r.ms / 1000).toFixed(1), 's'); } console.log('together', kb.toFixed(0), 'KB');
     if (sheet) {
       const list = [], few = ids.length * turns.length < 9, per = few ? ids.length * turns.length : Math.min(ids.length, 11), rows = few ? 1 : Math.ceil(ids.length / per) * turns.length; ids.forEach((id, i0) => turns.forEach((turn, r0) => { const i = few ? i0 * turns.length + r0 : i0, r = few ? 0 : r0, l = done[id].lod, d = done[id].data.dyes, c = new Float64Array(l.P.length); l.mat.forEach((m, v) => c.set((d[m] || DYE[m] || [0.3, 0.3, 0.3]).map((q) => Math.min(1, q * 2.2)), v * 3)); const row = Math.floor(i / per) * turns.length + r; list.push({ P: l.P, N: l.N, F: l.F, ao: l.ao, color: c, at: [((i % per) - (per - 1) / 2) * 1.12, (rows - 1 - row) * 2.15, 0], turn }); }));
       const hw = per * 1.12 / 2, hh = rows * 2.15 / 2, fov = 12, tall = Math.round((wide * hh) / hw), dist = hh / Math.tan((fov * Math.PI) / 360); const eye = zoom ? [0, zoom > 0 ? +(process.env.EYE_Y || 1.55) : 1, Math.abs(zoom)] : [0, hh - 0.08, dist];
       fs.writeFileSync(sheet, M.picture(list, { eye, yaw: 0, pitch: 0, fov, w: wide, h: zoom ? Math.round(wide * 0.6) : tall })); console.log(sheet);
     }
-    if (!only) {
-      const out = {}; for (const id of ids) out[id] = Object.assign(done[id].data, { near: done[id].packs[0], far: done[id].packs[1] });
-      const file = path.join(__dirname, '..', 'js', 'street_folk.js'); fs.writeFileSync(file, '/* AUTO-GENERATED by tools/street_bake.js: do not edit by hand. The people of the lane. */\nwindow.LOOK.folkData = ' + JSON.stringify(out) + ';\n'); console.log(file, (fs.statSync(file).size / 1024).toFixed(0), 'KB');
+    if (!only || into) {
+      const out = into ? old.folkData : {}; for (const id of ids) out[id] = Object.assign(done[id].data, { near: done[id].packs[0], far: done[id].packs[1] });
+      const head = { near: M.packNet(nets[0]), far: M.packNet(nets[1]), pictures: T.pictures || old.folkHead.pictures }; if (T.pictures || !head.pictures.folds) { const f = require('./folk_fold.js').folds(); head.pictures.folds = H.webp(f.texels, f.size, 88); }
+      fs.writeFileSync(FILE, '/* AUTO-GENERATED by tools/street_bake.js: do not edit by hand. The people of the lane, and the head they share. */\nwindow.LOOK.folkHead = ' + JSON.stringify(head) + ';\nwindow.LOOK.folkData = ' + JSON.stringify(out) + ';\n'); console.log(FILE, (fs.statSync(FILE).size / 1024).toFixed(0), 'KB, of that the pictures', Object.entries(head.pictures).map(([k, p]) => k + ' ' + Math.round(p.length / 1024)).join(', '));
     }
     process.exit(process.exitCode || 0);
   };
-  const { DYE } = require('./folk_list.js');
   for (let i = 0; i < Math.min(4, ids.length); i++) {
-    const w = new Worker(__filename, { workerData: { sheet: !!sheet, far } }), next = () => { if (left.length) { busy++; w.postMessage(left.shift()); } else if (!busy) finish(); };
+    const w = new Worker(__filename, { workerData: { sheet: !!sheet, far, nets } }), next = () => { if (left.length) { busy++; w.postMessage(left.shift()); } else if (!busy) finish(); };
     w.on('message', (r) => { busy--; if (r.error) { console.log(r.id, r.error); process.exitCode = 1; process.exit(1); } done[r.id] = r; next(); }); w.on('error', (e) => { console.log(e); process.exit(1); }); next();
   }
 }

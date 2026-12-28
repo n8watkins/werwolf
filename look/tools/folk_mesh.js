@@ -170,17 +170,33 @@ function varint(out, v) { while (v > 127) { out.push((v & 127) | 128); v = Math.
 /* m: { P (metres), N, F, code: small number per point, w: 0..255 per point, ao: 0..1 per point, count }.
  * Points in half millimetres, as steps from the point before. Read back by `unpack` in js/street_people.js. */
 function pack(m) {
-  const { F, back } = ordered(m), b = [], n = back.length; let hx = 0, hy = 0, hz = 0;
-  for (const v of back) { const x = Math.round(m.P[v * 3] * 2000), y = Math.round(m.P[v * 3 + 1] * 2000), z = Math.round(m.P[v * 3 + 2] * 2000); varint(b, zig(x - hx)); varint(b, zig(y - hy)); varint(b, zig(z - hz)); hx = x; hy = y; hz = z; }
-  for (const v of back) { // the normal on an octahedron, two bytes
+  const { F, back } = ordered(m), b = [], n = back.length;
+  for (let c = 0; c < 3; c++) { let h = 0; for (const v of back) { const x = Math.round(m.P[v * 3 + c] * 2000); varint(b, zig(x - h)); h = x; } }
+  const oct = []; for (const v of back) { // the normal on an octahedron, two bytes
     let x = m.N[v * 3], y = m.N[v * 3 + 1]; const z = m.N[v * 3 + 2], s = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= s; y /= s;
     if (z < 0) { const ox = x; x = (1 - Math.abs(y)) * (ox < 0 ? -1 : 1); y = (1 - Math.abs(ox)) * (y < 0 ? -1 : 1); }
-    b.push(Math.round((x * 0.5 + 0.5) * 255), Math.round((y * 0.5 + 0.5) * 255));
+    oct.push([Math.round((x * 0.5 + 0.5) * 255), Math.round((y * 0.5 + 0.5) * 255)]);
   }
-  for (const v of back) b.push(Math.round(Math.min(1, Math.max(0, m.ao[v])) * 255));
+  for (let c = 0; c < 2; c++) for (const o of oct) b.push(o[c]);
+  bytes(b, back.map((v) => m.ao[v]));
   for (const a of [m.code, m.w]) { let i = 0; while (i < n) { let k = i; while (k < n && a[back[k]] === a[back[i]]) k++; varint(b, a[back[i]]); varint(b, k - i); i = k; } }
   let high = 0; for (const i of F) { varint(b, high - i); if (i === high) high++; }
-  return { n, t: F.length / 3, d: Buffer.from(Uint8Array.from(b)).toString('base64') };
+  return Object.assign({ n, t: F.length / 3 }, tight(b));
+}
+/* 0..1 per point, as steps of a byte that goes round. */
+function bytes(b, list) { let h = 0; for (const a of list) { const v = Math.round(Math.min(1, Math.max(0, a)) * 255); b.push((v - h) & 255); h = v; } }
+const tight = (b) => ({ s: b.length, d: zlib.deflateRawSync(Buffer.from(Uint8Array.from(b)), { level: 9 }).toString('base64') });
+/* The net all heads share: points in eighths of a millimetre, where on the pictures (0 to 8191), triangles, which points are one. */
+function packNet(net) {
+  let top = 0; for (const i of net.F) { if (i > top) throw new Error('points must be numbered as they come up'); if (i === top) top++; }
+  const b = [], n = net.P.length / 3; for (let c = 0; c < 3; c++) { let h = 0; for (let v = 0; v < n; v++) { const x = Math.round(net.P[v * 3 + c] * 8); varint(b, zig(x - h)); h = x; } }
+  for (let c = 0; c < 2; c++) { let h = 0; for (let v = 0; v < n; v++) { const x = Math.round(net.uv[v * 2 + c] * 8191); varint(b, zig(x - h)); h = x; } }
+  let high = 0; for (const i of net.F) { varint(b, high - i); if (i === high) high++; } net.weld.forEach((w, v) => varint(b, v - w)); return Object.assign({ n, t: net.F.length / 3, eyes: net.eyes }, tight(b));
+}
+/* One head on that net: how far each point has gone (eighths of a millimetre), shade, and which triangles are hidden. */
+function packHead(net, P, ao, hidden) {
+  const b = [], n = net.P.length / 3; for (let c = 0; c < 3; c++) { let h = 0; for (let v = 0; v < n; v++) { const x = Math.round(P[v * 3 + c] * 8) - Math.round(net.P[v * 3 + c] * 8); varint(b, zig(x - h)); h = x; } }
+  bytes(b, ao); for (let t = 0; t < hidden.length; t += 8) { let v = 0; for (let k = 0; k < 8; k++) if (hidden[t + k]) v |= 1 << k; b.push(v); } return tight(b);
 }
 
 // ---- A plain picture -----------------------------------------------------------------------------------
@@ -221,4 +237,4 @@ function png(w, h, raw) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw, { level: 6 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-module.exports = { nets, thinner, normals, shadeGrid, pack, picture };
+module.exports = { nets, thinner, normals, shadeGrid, ordered, pack, packNet, packHead, picture };

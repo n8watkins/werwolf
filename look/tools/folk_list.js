@@ -15,6 +15,23 @@ const SKIN = { pale: [0.40, 0.245, 0.180], fair: [0.36, 0.205, 0.140], ruddy: [0
 const HAIRS = { black: [0.018, 0.014, 0.012], brown: [0.052, 0.030, 0.017], chestnut: [0.085, 0.040, 0.018], fair: [0.200, 0.130, 0.060], red: [0.170, 0.062, 0.022], grey: [0.200, 0.190, 0.180], white: [0.400, 0.385, 0.360] };
 const dyes = (skin, hair, more) => Object.assign({ 0: SKIN[skin], 7: HAIRS[hair] }, more);
 
+/* What makes each head somebody's own, for `shape` in tools/folk_head.js: long or short in the face, heavy or thin, the
+ * bridge, tip and bend of the nose, cheekbones, how far the forehead falls back, ears, eyes, the two sides unlike. */
+const HEADS = {
+  wife: { long: -0.1, fat: 0.55, cheek: 0.3, nose: [0.97, 0.98, -0.1], tip: 0.3, one: 0.4 }, washer: { w: 1.06, long: -0.5, fat: 0.95, jaw: 1.04, nose: [0.95, 1.22, -0.2], bent: 0.3, one: -0.5, eye: 0.95 },
+  fishwife: { w: 0.97, long: 0.6, fat: 0, thin: 0.55, nose: [1.10, 0.98, 0.6], tip: -0.3, bent: -0.4, chin: 1.06, cheek: 0.6, one: 0.5 }, crone: { w: 0.96, long: 0.3, fat: 0, thin: 1, nose: [1.14, 1.12, 0.5], tip: -0.8, bent: 0.3, chin: 1.09, lips: 0.6, cheek: 0.5, one: -0.7, fore: 0.3, brow: 0.5 },
+  maid: { w: 0.96, long: -0.35, fat: 0.45, jaw: 0.94, nose: [0.88, 0.92, -0.5], tip: 0.8, lips: 1.3, eye: 1.06, one: 0.3, ear: 0.3 }, lady: { w: 0.96, long: 0.45, fat: 0.2, nose: [1.05, 0.86, 0.35], tip: -0.1, cheek: 0.5, neck: 0.92, one: -0.3, tilt: 0.3 },
+  alewife: { w: 1.08, long: -0.5, fat: 1.35, jaw: 1.05, nose: [0.90, 1.22, -0.4], tip: 0.5, lips: 1.1, one: 0.4, smile: 0.5 }, nun: { w: 0.95, long: 0.75, fat: 0, thin: 0.55, nose: [1.08, 0.88, 0.2], lips: 0.8, one: -0.4, tilt: -0.3 },
+  cloaked: { w: 0.97, long: 0.1, fat: 0.25, cheek: 0.7, nose: [0.96, 0.95, 0.0], lips: 1.15, one: 0.3, tilt: 0.4 }, market: { w: 1.05, long: -0.1, fat: 0.1, thin: 0.4, cheek: 1.1, nose: [1.0, 1.18, -0.2], bent: 0.4, lips: 0.85, one: 0.6 },
+  merchant: { w: 1.07, long: -0.15, fat: 1.15, jaw: 1.06, brow: 0.3, nose: [1.06, 1.18, 0.3], tip: -0.5, ear: 0.4, one: 0.5, fore: 0.3 }, porter: { w: 1.05, long: -0.4, fat: 0.3, jaw: 1.10, brow: 0.8, nose: [0.96, 1.22, -0.3], bent: 1, cheek: 0.6, ear: 0.7, one: -0.7 },
+  carter: { w: 0.95, long: 1, fat: 0, thin: 0.65, brow: 0.4, chin: 1.06, nose: [1.14, 0.96, 0.6], ear: 0.9, one: 0.5 }, smith: { w: 1.06, long: 0, fat: 0.35, jaw: 1.12, brow: 1.0, nose: [0.99, 1.25, 0.1], bent: -0.5, ear: 0.4, one: 0.4, fore: 0.3 },
+  watchman: { w: 1.0, long: 0.4, fat: 0.15, jaw: 1.05, brow: 0.8, nose: [1.05, 1.02, 0.4], bent: -0.6, one: -0.5 }, elder: { w: 0.96, long: 0.6, fat: 0, thin: 0.85, brow: 0.9, nose: [1.13, 1.06, 0.5], tip: -0.6, fore: 0.5, ear: 0.6, lips: 0.75, one: 0.5 },
+  beggar: { w: 0.95, long: 0.45, fat: 0, thin: 1, brow: 0.6, nose: [1.06, 1.05, 0.1], bent: 0.9, cheek: 0.6, lips: 0.85, one: 0.9 }, friar: { w: 1.05, long: -0.6, fat: 0.85, brow: 0.2, nose: [0.96, 1.12, -0.1], tip: 0.2, fore: 0.3, ear: 0.3, one: -0.4, smile: 0.4 },
+  baker: { w: 1.06, long: -0.5, fat: 1.0, brow: 0.2, jaw: 0.98, nose: [0.90, 1.18, -0.5], tip: 0.7, ear: 0.7, one: 0.5 }, youth: { w: 0.95, long: 0.35, fat: 0.1, thin: 0.25, jaw: 0.93, chin: 0.96, brow: 0.15, nose: [1.0, 0.94, 0.1], ear: 0.6, eye: 1.04, lips: 1.12, neck: 0.90, one: 0.4 },
+  traveller: { w: 0.99, long: 0.6, fat: 0, thin: 0.4, jaw: 1.02, brow: 0.8, nose: [1.10, 1.0, 0.6], cheek: 0.6, one: -0.5 }, cup: { w: 1.02, long: -0.2, fat: 0.4, jaw: 1.04, brow: 0.6, nose: [1.0, 1.12, 0.1], bent: 0.4, one: 0.5 },
+  over: { w: 1.06, long: -0.1, fat: 0.8, jaw: 1.06, brow: 0.7, nose: [1.02, 1.2, 0.1], ear: 0.5, one: -0.6 }, serve: { w: 0.97, long: 0, fat: 0.5, nose: [0.95, 0.96, -0.1], tip: 0.4, lips: 1.2, one: 0.4 },
+  mug: { w: 0.98, long: 0.5, fat: 0, thin: 0.8, brow: 0.9, nose: [1.10, 1.1, 0.4], tip: -0.5, fore: 0.4, ear: 0.5, one: 0.6 }, tale: { w: 1.05, long: -0.4, fat: 0.85, brow: 0.4, nose: [0.96, 1.2, -0.3], tip: 0.3, one: -0.5, smile: 0.6 },
+};
 // ---- Hands and feet at rest ---------------------------------------------------------------------------
 /* Hanging at the side. side 1: his left. k: height against 1.72 m. */
 const hang = (side, k, out, ahead) => ({ at: [side * (0.232 + (out || 0)) * k, 0.790 * k, ahead === undefined ? 0.045 : ahead], dir: [side * 0.05, -1, 0.14], palm: [-side, 0, 0.12], curl: 0.30, pole: [side * 0.35, 0, -1], free: 1 }); // free: how far it swings and speaks, 0 to 1
@@ -64,7 +81,7 @@ const ragged = (seed, deep) => (u, v) => v > 1 - deep * (0.5 + 0.5 * noise(u * 2
 
 // ---- The women ---------------------------------------------------------------------------------------------
 const PEOPLE = [];
-const woman = (o) => PEOPLE.push(Object.assign({ man: false, feet: STAND }, o)), man = (o) => PEOPLE.push(Object.assign({ man: true, feet: STAND }, o));
+const put = (o) => PEOPLE.push(Object.assign(o, { face: Object.assign({}, o.face, HEADS[o.id]) })), woman = (o) => put(Object.assign({ man: false, feet: STAND }, o)), man = (o) => put(Object.assign({ man: true, feet: STAND }, o));
 
 { // a wife in a long kirtle, a white wimple under a veil, a mantle held together at the breast
   const H = 1.62, k = H / 1.72;
