@@ -33,7 +33,7 @@ function finger(p, n, side, r) {
   const d = norm(sub(p[last], p[last - 1])), N = n[last - 1], e = p[last], R = r[last];
   S.add(ball(add(e, add(mul(d, -R * 0.45), mul(N, -R * 0.22))), [R * 1.55, R * 1.04, R * 0.92], d, side), 3);
   const nail = add(e, add(mul(d, -R * 0.30), mul(N, R * 0.36))), shape = [R * 1.02, R * 0.84, R * 0.60];
-  S.cut(ball(add(nail, mul(N, R * 0.13)), shape.map((v) => v + 0.35), d, side), 0.7);
+  const big = R > 8; S.cut(ball(add(nail, mul(N, R * (big ? 0.24 : 0.13))), shape.map((v) => v + (big ? 0.15 : 0.35)), d, side), big ? 1.6 : 0.7); // a thumb's bed is shallow, or it tears
   S.add(ball(add(nail, add(mul(d, R * 0.10), mul(N, R * 0.02))), shape, d, side), 0.5);
   return S;
 }

@@ -50,18 +50,18 @@ function boots() {
 }
 
 // ---- Trousers --------------------------------------------------------------------------------------
-const HEM = 0.372, BELT = 1.000;
+const HEM = 0.297, BELT = 1.000; // to the middle of the calf
 function legsForm() {
   const F = clay(0.05); F.add(loft({ o: [0, 0, 0], v: [0, 1, 0], x: [1, 0, 0], y: [0, 0, -1] }, [[0.86, 0.150, 0.092, 0.112], [0.91, 0.174, 0.104, 0.128], [0.96, 0.178, 0.108, 0.126, 0, 0.002], [1.02, 0.170, 0.110, 0.108, 0, 0.004], [1.06, 0.163, 0.110, 0.098, 0, 0.004]], 2.35, [0.03, 0.03]), 0.001);
-  for (const e of [-1, 1]) F.add(loft({ o: [e * 0.088, 0.96, 0.002], v: [e * 0.026, -0.62, 0.010], x: [e, 0, 0], y: [0, 0, -1] }, [[0, 0.084, 0.098, 0.118], [0.15, 0.086, 0.099, 0.110], [0.35, 0.077, 0.089, 0.091], [0.58, 0.064, 0.072, 0.075], [0.72, 0.060, 0.069, 0.067], [0.84, 0.062, 0.060, 0.076], [1.02, 0.067, 0.063, 0.077]], 2.15, [0.04, 0.02]), 0.016);
+  for (const e of [-1, 1]) F.add(loft({ o: [e * 0.088, 0.96, 0.002], v: [e * 0.026, -0.62, 0.010], x: [e, 0, 0], y: [0, 0, -1] }, [[0, 0.084, 0.098, 0.118], [0.15, 0.086, 0.099, 0.110], [0.35, 0.077, 0.089, 0.091], [0.58, 0.064, 0.072, 0.075], [0.72, 0.060, 0.069, 0.067], [0.84, 0.063, 0.061, 0.076], [0.98, 0.066, 0.063, 0.077], [1.14, 0.062, 0.060, 0.073]], 2.15, [0.04, 0.02]), 0.016);
   return F;
 }
 function trousers() {
-  const form = legsForm(); let m = net(form, 0.0095, { lo: [-0.25, 0.33, -0.17], hi: [0.25, 1.05, 0.17] });
+  const form = legsForm(); let m = net(form, 0.0095, { lo: [-0.25, 0.26, -0.17], hi: [0.25, 1.05, 0.17] });
   m = C.cut(C.cut(m, (x, y) => y - HEM), (x, y) => 1.022 - y);
   const grow = (x, y, z, dx, dy, dz) => {
     const e = x > 0 ? 1 : -1, lean = 0.75 * bump(0.72, 0.80, 0.90, 0.96, y) * (z < 0 ? 1 : 0.6) + 1.3 * (noise(x * 14 + 9, y * 11, z * 14) - 0.5), q = (dy + dx * e * lean) / Math.sqrt(1 + lean * lean), some = clamp(2.4 * noise(x * 11 + 3, y * 12 + 5, z * 11) - 0.45, 0.1, 1.6);
-    return 1 + q * q * some * (0.012 + 0.110 * bump(0.44, 0.49, 0.55, 0.64, y) * (z > 0 ? 1.4 : 0.9) + 0.150 * (1 - smooth(0.42, 0.52, y)) + 0.055 * bump(0.80, 0.85, 0.91, 0.95, y)) + 0.004;
+    return 1 + q * q * some * (0.012 + 0.110 * bump(0.44, 0.49, 0.55, 0.64, y) * (z > 0 ? 1.4 : 0.9) + 0.150 * (1 - smooth(0.35, 0.47, y)) + 0.055 * bump(0.80, 0.85, 0.91, 0.95, y)) + 0.004;
   };
   const hold = (x, y) => (y > 0.984 || y < HEM + 0.012 ? 1 : 0.035), push = (x, y, z, t) => [Math.sin(y * 31 + (x > 0 ? 2 : 0)) * 4 * (1 - t), 0, Math.cos(y * 23 + (x > 0 ? 0.7 : 0)) * 4 * (1 - t)];
   m = C.settle(m, { grow, hold, push, body: him(), off: 0.004, bend: 4e-5, weight: 1.5, steps: 800, dt: 1 / 300 });
@@ -226,11 +226,11 @@ function pouch() {
 function turnups() {
   const form = legsForm();
   return [1, -1].map((e, n) => {
-    const h0 = 0.360, h1 = 0.420, c = (h) => [e * 0.1125, lerp(h1, h0, h), 0.011], ray = (u) => [Math.cos(u * 6.28319), 0, Math.sin(u * 6.28319)];
-    const at = (u, h) => { const o = c(h); o[1] += 0.004 * Math.sin(u * 6.283 + n * 2) + 0.003 * Math.sin(u * 12.6 + n); const y = Math.max(o[1], 0.376), q = reach(form, [o[0], y, o[2]], ray(u), 0.0085 + 0.0035 * noise(u * 5 + n * 9, h * 2, 5) + 0.003 * h, 0.03); return [q[0], o[1], q[2]]; };
+    const h0 = HEM - 0.012, h1 = HEM + 0.046, c = (h) => [e * 0.1125, lerp(h1, h0, h), 0.011], ray = (u) => [Math.cos(u * 6.28319), 0, Math.sin(u * 6.28319)];
+    const at = (u, h) => { const o = c(h); o[1] += 0.004 * Math.sin(u * 6.283 + n * 2) + 0.003 * Math.sin(u * 12.6 + n); const y = Math.max(o[1], HEM + 0.004), q = reach(form, [o[0], y, o[2]], ray(u), 0.0085 + 0.0035 * noise(u * 5 + n * 9, h * 2, 5) + 0.003 * h, 0.03); return [q[0], o[1], q[2]]; };
     let m = facing(band(at, ray, 0.0042, 168, 52, 3.5), c(0.5), [0, 1, 0]);
     const grow = (x, y, z, dx, dy, dz) => { const some = clamp(2.2 * noise(x * 17, y * 17 + n * 5, z * 17) - 0.5, 0, 1.6); return 1 + some * (0.09 * dy * dy + 0.040 * (1 - dy * dy)); };
-    const inner = (x, y, z) => form.d(x, Math.max(y, 0.38), z) < 0.0085, hold = (x, y, z) => (inner(x, y, z) ? 1 : 0.02);
+    const inner = (x, y, z) => form.d(x, Math.max(y, HEM + 0.008), z) < 0.0085, hold = (x, y, z) => (inner(x, y, z) ? 1 : 0.02);
     m = C.settle(m, { grow, hold, body: him(), off: 0.003, bend: 8e-6, weight: 2, steps: 500, dt: 1 / 300, seed: 15 + n }); m = C.settle(C.finer(m), { grow, hold, body: him(), off: 0.003, bend: 1.2e-6, weight: 2, steps: 300, dt: 1 / 420 });
     return Object.assign(C.iron(C.finer(m), 2), { name: 'turnup' + (e > 0 ? 'R' : 'L') });
   });

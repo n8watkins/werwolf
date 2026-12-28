@@ -116,9 +116,10 @@
     wide: { wolf: { x: -0.45, z: 0.4, heading: 0.95 }, cam: { yaw: -0.14, pitch: 0, dist: 2.144, side: 0.617, lift: -0.13 } },
     tall: { wolf: { x: -0.13, z: 0.35, heading: 1.35 }, cam: { yaw: -0.08, pitch: 0.06, dist: 2.35, side: 0, lift: -0.06 } },
   };
-  /* The man when the page opens with him (#man): the same spot, turned to the lamps, seen from in front of him. */
+  /* The man when the page opens with him (#man) or changes to him: the same spot, turned to the lamps, seen from in
+   * front of him and whole, down to his boots. */
   const OPEN_MAN = {
-    wide: { at: { x: -0.45, z: 0.4, heading: 2.62 }, cam: { yaw: -0.14, pitch: 0.01, dist: 2.35, side: 0.42, lift: 0.02 } },
+    wide: { at: { x: -0.45, z: 0.4, heading: 2.62 }, cam: { yaw: -0.14, pitch: 0.01, dist: 3.4, side: 0.60, lift: -0.17 } },
     tall: { at: { x: -0.13, z: 0.35, heading: 2.62 }, cam: { yaw: -0.08, pitch: 0.03, dist: 2.35, side: 0, lift: 0.02 } },
   };
   /* What differs between the two for the eye. follow: its place behind him while he is driven. walk, flat: his walk
@@ -333,7 +334,8 @@
     }
 
     // ---- Man or wolf --------------------------------------------------------
-    /* The picture dips to dark, and when it comes back the other stands on the same spot, facing the same way. */
+    /* The picture dips to dark, and when it comes back the other is there: as the page opens with him, so that the man
+     * shows his face, or, while he is driven, on the same spot and going the same way. */
     const dipEl = document.getElementById('dip'), DIP = 280; // ms, as in index.html
     let dipping = false;
     function change(name, then) {
@@ -355,8 +357,9 @@
       const [x, z] = street.collide(s.x, s.z, kind.room);
       hero.place(x, z, s.heading, false);
       ask.upright = false; ask.run = false; press('rise', false); press('run', false);
-      cam.dist = Math.max(cam.dist, kind.near); placeCamera(0, true); frames = 0; spent = 0; slow = 0;
-      told();
+      frames = 0; spent = 0; slow = 0; told();
+      if (mode !== 'walk') { opening(); return; }
+      cam.dist = Math.max(cam.dist, kind.near); placeCamera(0, true);
     }
     function told() {
       const b = document.getElementById('who'), other = who === 'man' ? 'wolf' : 'man'; document.body.dataset.who = who;

@@ -43,13 +43,13 @@
   /* m/s and m/s2, the man's of the game (sandbox/js/config.js, forty units to the metre: walk 70, run 215, accel 320, brake 420). */
   const PACE = { walk: 1.75, run: 5.375, force: 8, stop: 10.5 };
   const state = { x: 0, z: 0, heading: 0, speed: 0, upright: 1, phase: 0, t: 0, head: 0, breath: 0 };
-  let foc = [0, 1.2, 0], turnRate = 0, pitch = 0, runK = 0, walkK = 0, pant = 0, lean = 0, blink = 0, blinkDue = 2, gaze = [0, 0], jitter = [0, 0], gazeDue = 1, look = 0, tilt = 0, aim = [0, -0.08], aimDue = 0, aimAge = 0, rub = 0, rubFor = 0, rubDue = 9;
+  let foc = [0, 1.2, 0], turnRate = 0, pitch = 0, runK = 0, walkK = 0, pant = 0, lean = 0, blink = 0, blinkDue = 2, gaze = [0, 0], jitter = [0, 0], gazeDue = 1, look = 0, tilt = 0, aim = [0, -0.08], aimDue = 0, aimAge = 0, rub = 0, rubFor = 0, rubDue = 9, hook = 1;
   /* A foot: where it stands (the ground under the ankle), how far it is through the air (1 on the ground), where it left. */
   const feet = SIDES.map(([s, e], i) => ({ s, e, i, at: [0, 0], yaw: 0, on: true, u: 1, from: [0, 0, 0], fromPitch: 0, fromYaw: 0, ankle: [0, 0.1, 0], pitch: 0 }));
   const ANKLE = 0.100, HEEL = [0, -0.100, 0.062], BALL = [0.012, -0.072, -0.144]; // from the ankle, the foot flat
   const fwd = (h) => [Math.sin(h), 0, -Math.cos(h)], right = (h) => [Math.cos(h), 0, Math.sin(h)], yawQ = (h) => turn(Y, -h);
   const spot = (r, f) => [state.x + Math.cos(state.heading) * r + Math.sin(state.heading) * f, state.z + Math.sin(state.heading) * r - Math.cos(state.heading) * f];
-  const stand = (l) => spot(l.e * (l.i ? 0.150 : 0.140), l.i ? 0.060 : -0.045), beat = () => (state.speed < 0.02 ? 0.9 : clamp(0.83 * Math.pow(state.speed, 0.41), 0.55, 1.75)), duty = () => lerp(0.62, 0.36, runK);
+  const stand = (l) => spot(l.e * (l.i ? 0.182 : 0.168), l.i ? 0.060 : -0.045), beat = () => (state.speed < 0.02 ? 0.9 : clamp(0.83 * Math.pow(state.speed, 0.41), 0.55, 1.75)), duty = () => lerp(0.62, 0.36, runK);
   function pivot(l, at, yaw, p) { // where the ankle is when the foot stands at `at` and is pitched by p: over the heel (toes up) or over the ball
     const q = qmul(yawQ(yaw), turn(X, p)), o = p > 0 ? HEEL : [BALL[0] * l.e, BALL[1], BALL[2]], flat = add([at[0], ANKLE, at[1]], qrot(yawQ(yaw), o)); return sub(flat, qrot(q, o));
   }
@@ -90,14 +90,16 @@
       set('lid' + s, carry('head', rig['lid' + s].a), all(qh, turn(X, -0.62 * blink + gaze[1] * 0.5))); set('eye' + s, carry('head', rig['eye' + s].a), all(qh, turn(Y, -gaze[0]), turn(X, gaze[1])));
       // the arms go against the legs, loose when he walks, bent when he runs
       const w = Math.cos(p - 0.35 + (e > 0 ? Math.PI : 0)), sw = go * (lerp(0.36, 0.66, r) * w + lerp(0.02, -0.14, r)) + idle * (0.045 + 0.02 * Math.sin(t * 0.5 + e)), bend = lerp(idle * 0.16 + go * (0.20 + 0.18 * Math.max(0, w)), 1.45 + 0.30 * w, r), out = lerp(0.355, 0.30, r) - 0.01 * breath * idle;
-      const raise = all(turn(Y, e * 0.07 * idle), turn(Z, e * (0.02 * breath + 0.05 * r - 0.035 * idle))), qk = qmul(qc, raise); set('clav' + s, carry('chest', rig['clav' + s].a), qk); let qu = all(qk, turn(X, sw), turn(Z, -e * out), turn(Y, -e * 0.10 * r)), qf, held = null; const sh = carry('clav' + s, rig['upper' + s].a), u = norm(sub(rig['upper' + s].b, rig['upper' + s].a)), inward = [e * -0.22, 0, -1], hinge = norm(cross(u, inward)); qf = all(qu, turn(hinge, bend));
-      if (rub > 0.001) { // one hand rubs the cold out of the other, before the belt
-        const k = smooth(0, 1, rub), stroke = Math.sin(t * 7.5) * 0.5 + Math.sin(t * 3.1) * 0.5, spot_ = e > 0 ? [0.076 + 0.020 * stroke, 0.168 + 0.012 * stroke, -0.232] : [-0.058, 0.132, -0.196], to = add(rig.pelvis.t, qrot(qp, add(rig.pelvis.a, spot_))), [elbow, wrist] = joint(sh, to, rig['upper' + s].long, rig['fore' + s].long, add(qrot(qc, [e * 0.8, -0.55, 0.35]), [0, 0, 0]));
-        const fd = norm(sub(wrist, elbow)), q1 = qmul(basis(sub(elbow, sh), fd), conj(basis(u, inward))), f0 = qrot(q1, norm(sub(rig['fore' + s].b, rig['fore' + s].a))), ax = cross(f0, fd), al = len(ax), q2 = al > 1e-5 ? qmul(turn(mul(ax, 1 / al), Math.atan2(al, dot(f0, fd))), q1) : q1; qu = between(qu, q1, k); qf = between(qf, q2, k);
-        const a0 = norm(sub(rig['hand' + s].b, rig['hand' + s].a)), o0 = norm(sub([e, 0, 0], mul(a0, a0[0] * e))); held = { k, q: qmul(basis(qrot(qp, e > 0 ? [-0.95, -0.30, 0.16] : [0.90, -0.42, -0.10]), qrot(qp, e > 0 ? [-0.10, 0.55, -0.85] : [0, 0.42, -0.90])), conj(basis(a0, o0))) };
-      }
+      const raise = all(turn(Y, e * 0.07 * idle), turn(Z, e * (0.02 * breath + 0.05 * r - 0.035 * idle))), qk = qmul(qc, raise); set('clav' + s, carry('chest', rig['clav' + s].a), qk); let qu = all(qk, turn(X, sw), turn(Z, -e * out), turn(Y, -e * 0.10 * r)), qf; const held = [], sh = carry('clav' + s, rig['upper' + s].a), u = norm(sub(rig['upper' + s].b, rig['upper' + s].a)), inward = [e * -0.22, 0, -1], hinge = norm(cross(u, inward)); qf = all(qu, turn(hinge, bend));
+      /* Brings the wrist to a spot before his hips: k how far, pole where the elbow points, along and back how the hand lies. */
+      const bring = (k, spot_, pole, along, back) => {
+        const to = add(rig.pelvis.t, qrot(qp, add(rig.pelvis.a, spot_))), [elbow, wrist] = joint(sh, to, rig['upper' + s].long, rig['fore' + s].long, qrot(qc, pole)), fd = norm(sub(wrist, elbow)), q1 = qmul(basis(sub(elbow, sh), fd), conj(basis(u, inward))), f0 = qrot(q1, norm(sub(rig['fore' + s].b, rig['fore' + s].a))), ax = cross(f0, fd), al = len(ax), q2 = al > 1e-5 ? qmul(turn(mul(ax, 1 / al), Math.atan2(al, dot(f0, fd))), q1) : q1; qu = between(qu, q1, k); qf = between(qf, q2, k);
+        const a0 = norm(sub(rig['hand' + s].b, rig['hand' + s].a)), o0 = norm(sub([e, 0, 0], mul(a0, a0[0] * e))); held.push({ k, q: qmul(basis(qrot(qp, along), qrot(qp, back)), conj(basis(a0, o0))) });
+      };
+      if (e < 0 && hook > 0.001) bring(smooth(0, 1, hook), [-0.176, 0.098 + 0.002 * breath, -0.098], [-0.95, -0.15, 0.50], [0.34, -0.93, -0.08], [-0.52, 0.02, -0.85]); // standing, one thumb is behind the belt
+      if (rub > 0.001) { const stroke = Math.sin(t * 7.5) * 0.5 + Math.sin(t * 3.1) * 0.5; bring(smooth(0, 1, rub), e > 0 ? [0.076 + 0.020 * stroke, 0.168 + 0.012 * stroke, -0.232] : [-0.058, 0.132, -0.196], [e * 0.8, -0.55, 0.35], e > 0 ? [-0.95, -0.30, 0.16] : [0.90, -0.42, -0.10], e > 0 ? [-0.10, 0.55, -0.85] : [0, 0.42, -0.90]); } // one hand rubs the cold out of the other, before the belt
       set('upper' + s, sh, qu); set('fore' + s, carry('upper' + s, rig['fore' + s].a), qf);
-      let qhnd = all(qf, turn(norm(cross(norm(sub(rig['fore' + s].b, rig['fore' + s].a)), [0, 0, -1])), -0.06 - 0.10 * go * w * (1 - r))); if (held) qhnd = between(qhnd, held.q, held.k); set('hand' + s, carry('fore' + s, rig['hand' + s].a), qhnd);
+      let qhnd = all(qf, turn(norm(cross(norm(sub(rig['fore' + s].b, rig['fore' + s].a)), [0, 0, -1])), -0.06 - 0.10 * go * w * (1 - r))); for (const g of held) qhnd = between(qhnd, g.q, g.k); set('hand' + s, carry('fore' + s, rig['hand' + s].a), qhnd);
       const along = norm(sub(rig['hand' + s].b, rig['hand' + s].a)), palm = norm(cross(along, [0, 0, -1])), curl = lerp(0.10 + 0.05 * Math.sin(t * 0.7 + e) + (e > 0 ? 0.16 : -0.10) * rub, 0.75, r); void palm;
       const axis = norm(sub([0, 0, -1], mul(along, dot([0, 0, -1], along)))), q1 = all(qhnd, turn(axis, e * curl)); set('finger' + s, carry('hand' + s, rig['finger' + s].a), q1); set('ends' + s, carry('finger' + s, rig['ends' + s].a), all(q1, turn(axis, e * curl * 1.1)));
     }
@@ -173,7 +175,7 @@
       int a = int(aBone.x + .5) * 2, b = int(aBone.y + .5) * 2, c = int(aBone.z + .5) * 2; vec4 r0 = uBone[a];
       float wb = aWt.y * (dot(r0, uBone[b]) < 0. ? -1. : 1.), wc = aWt.z * (dot(r0, uBone[c]) < 0. ? -1. : 1.);
       qr = r0 * aWt.x + uBone[b] * wb + uBone[c] * wc; qd = uBone[a + 1] * aWt.x + uBone[b + 1] * wb + uBone[c + 1] * wc; float l = length(qr); qr /= l; qd /= l;
-      vec3 rest = uBox.xyz + aPos.xyz / 65535. * uBox.w; vP = place(rest); vRest = rest; int kind = int(aPos.w + .5); float arm = smoothstep(.22, .30, abs(rest.x)), loose = kind == 1 ? .35 * smoothstep(1.49, 1.54, rest.y) + arm * (.25 + .35 * smoothstep(1.32, 1.20, rest.y)) : kind == 2 ? .30 * smoothstep(.46, .38, rest.y) : 0.; vP += uSway.xyz * loose * (.6 + .4 * sin(rest.y * 40. + rest.x * 25.)); if (kind == 1 || kind == 3 || kind == 5) vP += turn(vec3(0., .25, -1.)) * uSway.w * .0035 * smoothstep(1.08, 1.32, rest.y) * smoothstep(1.52, 1.40, rest.y) * (1. - arm); vNb = aNor.xyz; vN = turn(aNor.xyz); vRx = turn(vec3(1., 0., 0.)); vRy = turn(vec3(0., 1., 0.)); vUV = aUV; vKind = kind;
+      vec3 rest = uBox.xyz + aPos.xyz / 65535. * uBox.w; vP = place(rest); vRest = rest; int kind = int(aPos.w + .5); float arm = smoothstep(.22, .30, abs(rest.x)), loose = kind == 1 ? .35 * smoothstep(1.49, 1.54, rest.y) + arm * (.25 + .35 * smoothstep(1.32, 1.20, rest.y)) : kind == 2 ? .30 * smoothstep(.38, .30, rest.y) : 0.; vP += uSway.xyz * loose * (.6 + .4 * sin(rest.y * 40. + rest.x * 25.)); if (kind == 1 || kind == 3 || kind == 5) vP += turn(vec3(0., .25, -1.)) * uSway.w * .0035 * smoothstep(1.08, 1.32, rest.y) * smoothstep(1.52, 1.40, rest.y) * (1. - arm); vNb = aNor.xyz; vN = turn(aNor.xyz); vRx = turn(vec3(1., 0., 0.)); vRy = turn(vec3(0., 1., 0.)); vUV = aUV; vKind = kind;
       gl_Position = uViewProj * vec4(vP, 1.);
     }`;
   /* kind: 0 skin, 1 linen, 2 wool, 3 leather, 4 iron, 5 wood, 6 the eyes (uv: which way of the ball). */
@@ -184,7 +186,7 @@
       vec2 q = vUV * 2. - 1.; float a = length(q), soft = fwidth(a) + .012, spin = atan(q.y, q.x), streak = vnoise(vec3(cos(spin), sin(spin), 0.) * 9. + a * 2.) * .6 + vnoise(vec3(cos(spin), sin(spin), 0.) * 23.) * .4;
       vec3 white = mix(vec3(.50, .43, .37), vec3(.42, .20, .15), smoothstep(.55, 1., a) * .75 + .25 * smoothstep(.62, .8, vnoise(vec3(q * 9., 1.)))), iris = mix(vec3(.080, .040, .019), vec3(.020, .011, .007), smoothstep(.26, .47, a)) * (.45 + 1.1 * streak);
       vec3 c = mix(iris, white, smoothstep(.485 - soft, .485 + soft, a)); c = mix(vec3(.004), c, smoothstep(.19 - soft, .19 + soft, a));
-      float lid = smoothstep(.34, -.02, q.y) * .80 + .20; c *= lid * smoothstep(1.15, .55, a); // in the shade of the lid and at the corners
+      float lid = smoothstep(.36, -.10, q.y) * .84 + .16; c *= lid * smoothstep(1.08, .46, a); // in the shade of the lid and at the corners
       vec3 l = ambient(N) + vec3(.045, .036, .032); for (int i = 0; i < 2; i++) l += uKeyCol[i] * clamp(dot(N, normalize(uKeyDir[i])) * .6 + .4, 0., 1.) * (.25 + .75 * faceShade(vP, normalize(uKeyDir[i]))); c *= l; vec3 Rf = reflect(-V, N);
       for (int i = 0; i < 2; i++) { vec3 h = normalize(V + normalize(normalize(uKeyDir[i]) + V * .9)); c += uKeyCol[i] * pow(max(dot(N, h), 0.), 1100.) * (i == 0 ? 1.6 : 5.); } /* small lights, as on any wet ball */ c += uSkyAmb.rgb * .10 * smoothstep(.2, .9, Rf.y) * lid; return c;
     }
@@ -210,8 +212,8 @@
         rough = mix(.60, .33, gl); f0 = .028; soak = vec3(.225, .175, .155); thin = d.z; Nr = normalize(mix(N, Ng, .50)); Ng_ = normalize(mix(N, Ng, .30));
         float beads = smoothstep(.62, .80, vnoise(vRest * vec3(210., 120., 210.))) * smoothstep(-.3, .5, N.y) * fine; gl *= .55 + .9 * vnoise(vec3(m * 420., 9.)); rough = mix(rough, .17, beads * .8); gl = clamp(max(gl, beads), 0., 1.); // rain on it
       } else if (k == 1) { // rain has soaked the shoulders: darker, smoother, and the skin shows through a little
-        float damp = smoothstep(-.10, .62, Ng.y + (vnoise(vRest * 21.) - .5) * 1.0) * smoothstep(1.18, 1.40, vRest.y); albedo *= mix(vec3(.92), vec3(.52, .45, .40), damp); rough = mix(.85, .42, damp); f0 = .02 + .015 * damp; gl = max(gl, damp * .7); fuzz = .07 * (1. - damp); soak = vec3(.10, .09, .07); } else if (k == 2) { rough = .9; f0 = .02; fuzz = .05; } else if (k == 3) { rough = mix(.72, .36, gl); f0 = .04; } else if (k == 4) { rough = mix(.6, .28, gl); f0 = .45; albedo *= .35; } else { rough = .55; f0 = .04; }
-      float open = capOpen(vP, Ng), edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.), wet = smoothstep(.45, .95, N.y) * (k == 0 ? .25 : .5); rough = mix(rough, .30, wet * .6);
+        float damp = smoothstep(-.10, .62, Ng.y + (vnoise(vRest * 21.) - .5) * 1.0) * smoothstep(1.18, 1.40, vRest.y); albedo *= mix(vec3(.92), vec3(.52, .45, .40), damp); rough = mix(.85, .42, damp); f0 = .02 + .015 * damp; gl = max(gl, damp * .7); fuzz = .07 * (1. - damp); soak = vec3(.10, .09, .07); } else if (k == 2) { rough = .9; f0 = .02; fuzz = .05; } else if (k == 3) { rough = max(mix(.74, .46, gl), .5); f0 = .035; } else if (k == 4) { rough = mix(.6, .28, gl); f0 = .45; albedo *= .35; } else { rough = .55; f0 = .04; }
+      float open = capOpen(vP, Ng), edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.), wet = smoothstep(.45, .95, N.y) * (k == 0 ? .25 : k == 3 ? .15 : .5); rough = mix(rough, k == 3 ? .5 : .30, wet * .6);
       vec3 c = albedo * (ambient(N) * open + vec3(.034, .029, .027) * max(dot(N, V), 0.)) * ao, rim = vec3(0.);
       float ml = dot(N, uMoonDir.xyz), sh = moonShadow(vP, N); c += uMoonCol.rgb * sh * (albedo * max(ml, 0.) * .55 + min(ggx(N, V, uMoonDir.xyz, rough, f0), 1.) * (.25 + .5 * wet));
       for (int i = 0; i < 3; i++) {
@@ -222,7 +224,7 @@
       for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); float nl = dot(N, Lp); if (nl + soak.x > 0.) c += E * (albedo * (clamp((vec3(dot(Nr, Lp), dot(Ng_, Lp), nl) + soak) / (1. + soak), 0., 1.) * .55 + thin * max(-dot(Ng, Lp), 0.) * vec3(1., .20, .08) * .6) + min(ggx(N, V, Lp, rough, f0), 2.) * step(0., nl) * .4) * mix(1., ao, .8) * open; }
       c += vec3(.16, .10, .062) * albedo * ao * open * (.4 + .6 * max(-N.y, 0.)) * smoothstep(1.1, .1, vP.y);
       c += rim * edge * (fuzz + .05 + min(albedo * 1.3, .3)) * mix(1., ao, .6);
-      c += (uSkyAmb.rgb * .9 + uMoonCol.rgb * .10) * edge * smoothstep(-.35, .75, N.y) * open * ao * (k == 0 ? .55 : .35 + .5 * wet); // the wet edge the cold sky draws
+      c += (uSkyAmb.rgb * .9 + uMoonCol.rgb * .10) * edge * smoothstep(-.35, .75, N.y) * open * ao * (k == 0 ? .55 : k == 3 ? .15 : .35 + .5 * wet); // the wet edge the cold sky draws
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, 1.);
     }`;
@@ -243,19 +245,19 @@
       clipMirror(vP);
       float t = vK.y; int k = int(vL.y + .5); vec2 uv = vec2((vL.z + (k > 0 ? 4. : 0.) + clamp(vK.x * .5 + .5, .02, .98)) * .125, clamp(t * .96 + .02, .02, .98)); vec4 q = texture(uHair, uv);
       vec2 far = fwidth(uv * vec2(1024., 256.)); float lod = log2(max(max(far.x, far.y), 1.)); // small pictures of hair are thin: made up for
-      bool lash = k > 2; /* one hair, not a lock */ float a = k > 4 ? .50 - .28 * t : lash ? 1. : q.a * (1. + lod * .22) * smoothstep(0., k == 0 ? .09 : .16, t); if (uSoft > .5) { a *= vK.z; if (a < .06) discard; } else if (a < .42) discard;
+      bool lash = k > 2; /* one hair, not a lock */ float a = k > 4 ? .50 - .28 * t : lash ? 1. : q.a * (1. + lod * .22) * smoothstep(0., k == 0 ? .09 : .16, t) * (k == 1 || k == 2 ? 1. - .62 * vL.w : 1.); /* faint at the rim of beard and brows */ if (uSoft > .5) a *= vK.z; if (a < (uSoft > 1.5 ? .03 : uSoft > .5 ? .30 : .42)) discard;
       vec3 T = normalize(vT + (q.g - .5) * .5 * vN), V = normalize(uCam.xyz - vP), N = normalize(vN + V * .25); float tone = vL.x;
-      vec3 base = mix(vec3(.0036, .0029, .0026), vec3(.0112, .0082, .0067), tone * .55 + q.r * .5) * mix(.45, 1.1, smoothstep(0., .45, t)); if (k == 1) base = mix(vec3(.0056, .0042, .0034), vec3(.0200, .0148, .0113), tone * tone * .75 + q.r * .3) * mix(.6, 1.15, t); if (k == 2) base = mix(vec3(.0070, .0052, .0042), vec3(.018, .0125, .0092), tone); if (lash) base = k > 4 ? vec3(.042, .027, .018) : vec3(.0060, .0045, .0038); if (uGrey > .5) base = vec3(.10) * mix(.5, 1.2, t);
-      float open = capOpen(vP, N) * mix(.55, 1., smoothstep(0., .4, t)) * (1. - .72 * vL.w); vec3 c = base * (ambient(N) * 1.2 + vec3(.05, .042, .038)) * open; float tv = dot(T, V);
+      vec3 base = mix(vec3(.0036, .0029, .0026), vec3(.0112, .0082, .0067), tone * .55 + q.r * .5) * mix(.45, 1.1, smoothstep(0., .45, t)); if (k == 1) base = mix(mix(vec3(.0085, .0058, .0043), vec3(.0240, .0162, .0112), tone * .6 + q.r * .4), vec3(.062, .042, .029), step(.875, fract(tone * 7.3))) * mix(.6, 1.15, t); /* one hair in eight is lighter */ if (k == 2) base = mix(vec3(.0070, .0052, .0042), vec3(.018, .0125, .0092), tone); if (lash) base = k > 4 ? vec3(.042, .027, .018) : vec3(.0060, .0045, .0038); if (uGrey > .5) base = vec3(.10) * mix(.5, 1.2, t);
+      float open = capOpen(vP, N) * mix(.55, 1., smoothstep(0., .4, t)) * (k == 0 ? 1. - .72 * vL.w : 1.); vec3 c = base * (ambient(N) * 1.2 + vec3(.05, .042, .038)) * open; float tv = dot(T, V);
       for (int i = 0; i < 3; i++) {
         vec3 Ld = normalize(uKeyDir[i]); float tl = dot(T, Ld), sl = sqrt(max(1. - tl * tl, 0.)), sv = sqrt(max(1. - tv * tv, 0.)), w = clamp(dot(N, Ld) * .6 + .4, 0., 1.), lit = (i < 2 ? capShade(vP + N * .03, Ld) : 1.) * open;
         float s1 = pow(max(sl * sv - tl * tv, 0.), 70.), s2 = pow(max(sl * sv - (tl + .12) * tv, 0.), 14.); c += uKeyCol[i] * lit * w * (base * sl * 1.4 + (vec3(.042, .041, .040) * s1 + base * 2.0 * s2) * (.2 + q.r)) * (i == 2 ? .8 : 1.);
       }
       float ml = clamp(dot(N, uMoonDir.xyz) * .6 + .4, 0., 1.), tm = dot(T, uMoonDir.xyz), sm = sqrt(max(1. - tm * tm, 0.)); c += uMoonCol.rgb * moonShadow(vP, N) * ml * open * (base * sm + vec3(.05) * pow(max(sm * sqrt(max(1. - tv * tv, 0.)) - tm * tv, 0.), 40.) * (.3 + q.r));
       for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); float tl = dot(T, Lp), sl = sqrt(max(1. - tl * tl, 0.)); c += E * open * clamp(dot(N, Lp) * .6 + .4, 0., 1.) * (base * sl * .7 + vec3(.012) * pow(max(sl * sqrt(max(1. - tv * tv, 0.)) - tl * tv, 0.), 40.)); }
-      float su = sqrt(max(1. - T.y * T.y, 0.)); c += (uSkyAmb.rgb * .55 + uMoonCol.rgb * .05) * pow(su, 10.) * smoothstep(-.1, .9, N.y) * open * (.10 + .55 * q.r) * (k == 0 ? 1. : .4); // the sky on wet hair
+      float su = sqrt(max(1. - T.y * T.y, 0.)); c += (uSkyAmb.rgb * .25 + uMoonCol.rgb * .04) * pow(su, 10.) * smoothstep(-.1, .9, N.y) * open * (.10 + .55 * q.r) * (k == 0 ? 1. : .4); // the sky on wet hair
       if (uMoonDir.w > .5) c = haze(c, vP);
-      o = vec4(c, uSoft > .5 ? smoothstep(.10, .62, a) : 1.);
+      o = vec4(c, uSoft > 1.5 ? min(a * 1.25, 1.) : uSoft > .5 ? smoothstep(.30, .85, a) : 1.);
     }`;
   const BLOB_VS = () => `${L.FRAME}
     uniform vec4 uBlob[3]; uniform vec4 uAxis[3]; out vec2 vK; out float vA; // middle, half length, half width; heading, strength
@@ -296,8 +298,8 @@
    * last four: a tuft of beard, half a dozen coarse hairs that part. r: how light, g: how it leans. */
   function hairPicture() {
     const W = 1024, Hh = 256, px = new Uint8Array(W * Hh * 4), one = W / 8; seed = 7; for (let i = 0; i < W * Hh; i++) { px[i * 4] = 110; px[i * 4 + 1] = 128; }
-    for (let b = 0; b < 8; b++) for (let i = 0, coarse = b > 3, many = coarse ? 6 : 30; i < many; i++) {
-      const x0 = coarse ? one * (0.5 + (rnd() - 0.5) * 0.80) : 5 + rnd() * (one - 10), end = coarse ? 0.55 + 0.45 * rnd() : 0.60 + 0.40 * rnd(), wide = coarse ? 2.2 + 1.6 * rnd() : 1.5 + 2.3 * rnd(), light = 40 + 200 * rnd(), bend = (rnd() - 0.5) * (coarse ? 26 : 22), ph = rnd() * 6, meet = coarse ? (x0 - one / 2) * (rnd() - 0.55) * 0.7 : (one / 2 - x0) * (0.10 + 0.40 * rnd());
+    for (let b = 0; b < 8; b++) for (let i = 0, coarse = b > 3, many = coarse ? 6 : 17; i < many; i++) {
+      const x0 = coarse ? one * (0.5 + (rnd() - 0.5) * 0.80) : 5 + rnd() * (one - 10), end = coarse ? 0.55 + 0.45 * rnd() : 0.60 + 0.40 * rnd(), wide = coarse ? 3.0 + 2.6 * rnd() : 2.4 + 3.4 * rnd(), light = 40 + 200 * rnd(), bend = (rnd() - 0.5) * (coarse ? 26 : 22), ph = rnd() * 6, meet = coarse ? (x0 - one / 2) * (rnd() - 0.55) * 0.7 : (one / 2 - x0) * (0.10 + 0.40 * rnd());
       for (let y = 0; y < Hh; y++) { const t = y / Hh; if (t > end) break; const x = x0 + (coarse ? bend * t * t : bend * Math.sin(t * 3 + ph) * t) + meet * t * t, w = wide * (1 - 0.8 * smooth(end - 0.40, end, t)) * (0.7 + 0.3 * smooth(0, 0.1, t)); for (let c = Math.floor(x - w - 1); c <= x + w + 1; c++) { if (c < 1 || c >= one - 1) continue; const a = clamp(w - Math.abs(c - x) + 0.5, 0, 1), o = (y * W + b * one + c) * 4; if (a * 255 > px[o + 3]) { px[o + 3] = a * 255; px[o] = light; px[o + 1] = clamp(128 + (c - x) / w * 90, 0, 255); } } }
     }
     return { px, w: W, h: Hh };
@@ -348,8 +350,12 @@
     const b = use(shadow ? card.depth : card.man); if (!shadow) { const on = mapsReady(); if (on) card.maps.forEach((t, k) => card.G.bind(3 + k, t)); use(b); gl.uniform1i(b.u.uNormalMap, 3); gl.uniform1i(b.u.uColourMap, 4); gl.uniform1i(b.u.uDetailMap, 5); gl.uniform1f(b.u.uMapped, on ? 1 : 0); gl.uniform1f(b.u.uTexels, data.m.texels); }
     card.body.draw(); if (shadow) return;
     const soft = scene && q.samples > 0; gl.disable(gl.CULL_FACE); if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); const h = use(card.locks); card.G.bind(3, card.hair); gl.uniform1i(h.u.uHair, 3); gl.uniform1f(h.u.uSoft, soft ? 1 : 0); gl.uniform1f(h.u.uWide, 1 / Math.sqrt(share));
-    const near = q.samples > 0 && len(sub(frame.camera.eye, foc)) < 4.5; card.strands.forEach((s, i) => { if (i === 2 && !(near && scene)) return; s.count = Math.floor(data.m.hair.sets[i].strips * share) * data.hair[i].each; s.draw(); }); // the first part of them; what one gives to draw() is copies
-    if (soft) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE);
+    const near = q.samples > 0 && len(sub(frame.camera.eye, foc)) < 4.5, some = (i) => { const s = card.strands[i]; s.count = Math.floor(data.m.hair.sets[i].strips * share) * data.hair[i].each; s.draw(); }; // the first part of them; what one gives to draw() is copies
+    some(0); if (soft) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); if (!scene) some(1);
+    else { // what is finer than a pixel is laid over it, or it would break up into dots: the rims of his locks, beard, brows, lashes and the hairs of his arms
+      gl.uniform1f(h.u.uSoft, 2); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); some(0); some(1); if (near) some(2); gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+    gl.enable(gl.CULL_FACE);
   }
   function stepAir(dt) {
     for (let i = puffs.length - 1; i >= 0; i--) { const a = puffs[i]; a.age += dt; if (a.age >= a.life) { puffs.splice(i, 1); continue; } a.p = add(a.p, mul(a.v, dt)); a.v = mul(a.v, Math.exp(-1.6 * dt)); a.v[1] += 0.09 * dt; }
@@ -363,7 +369,7 @@
 
   // ---- Moving ---------------------------------------------------------------------------------------------
   function place(x, z, heading) {
-    Object.assign(state, { x, z, heading, speed: 0, phase: 0, t: 0.6, head: 0, breath: 0 }); sunk = 0; cadence = 0.9; turnRate = pitch = runK = walkK = pant = lean = blink = look = tilt = rub = rubFor = 0; rubDue = 7; aim = [0.10, -0.15]; aimDue = 1.4; aimAge = 1; jitter = [0, 0]; puffs.length = 0; gaze = [0, 0]; foc = [x, 1.22, z]; sway = [0, 0, 0]; swayV = [0, 0, 0]; headAt = null; look = 0.10; tilt = -0.10;
+    Object.assign(state, { x, z, heading, speed: 0, phase: 0, t: 0.6, head: 0, breath: 0 }); sunk = 0; cadence = 0.9; turnRate = pitch = runK = walkK = pant = lean = blink = look = tilt = rub = rubFor = 0; rubDue = 7; hook = 1; aim = [0.10, -0.15]; aimDue = 1.4; aimAge = 1; jitter = [0, 0]; puffs.length = 0; gaze = [0, 0]; foc = [x, 1.22, z]; sway = [0, 0, 0]; swayV = [0, 0, 0]; headAt = null; look = 0.10; tilt = -0.10;
     for (const l of feet) { l.at = stand(l); l.yaw = heading; l.on = true; l.u = 1; l.pitch = 0; l.landed = 0; l.ankle = [l.at[0], ANKLE, l.at[1]]; } keyData.col.fill(0); keyData.dir.fill(0); if (rig) { pose(); placeCaps(); }
   }
   /* input: { move: [x, z], run, camYaw }. street: LOOK.street. */
@@ -376,13 +382,13 @@
     const idle = state.speed < 0.2, to = clamp(wrap(input.camYaw - state.heading), -0.7, 0.7) * 0.5 + turnRate * 0.12; aimDue -= dt; aimAge += dt; if (idle && aimDue < 0) { const far = rnd() < 0.3; aim = [clamp((rnd() - 0.5) * (far ? 1.9 : 0.9), -0.85, 0.85), -0.12 + 0.16 * (rnd() - 0.5) - (rnd() < 0.15 ? 0.18 : 0)]; aimDue = 1.8 + 4.5 * rnd(); aimAge = 0; if (rnd() < 0.7) blinkDue = Math.min(blinkDue, 0.04); } if (!idle) { aim = [clamp(to, -0.9, 0.9), -0.06 + 0.05 * runK]; aimAge = 1; if (aimDue > 1) aimDue = 1; }
     const come = smooth(0.08, 0.35, aimAge), turnTo = aim[0] * (Math.abs(aim[0] - look) < 0.12 ? 0.9 : 0.86); look += (turnTo - look) * (1 - Math.exp(-3.4 * come * dt)); tilt += (aim[1] - tilt) * (1 - Math.exp(-3.0 * come * dt)); state.head = look;
     gazeDue -= dt; if (gazeDue < 0) { jitter = [(rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.05]; gazeDue = 0.25 + 1.3 * rnd(); } const see = [clamp(aim[0] - look + jitter[0], -0.55, 0.55), clamp(aim[1] - tilt + jitter[1], -0.28, 0.22)], quick = 1 - Math.exp(-55 * dt); gaze = [gaze[0] + (see[0] - gaze[0]) * quick, gaze[1] + (see[1] - gaze[1]) * quick]; // in a twentieth of a second they are there
-    rubDue -= dt; if (rubFor > 0) rubFor -= dt; else if (idle && rubDue < 0) { rubFor = 2.6 + 2.2 * rnd(); rubDue = 12 + 14 * rnd(); } rub = clamp(rub + (rubFor > 0 && idle ? dt / 0.9 : -dt / (idle ? 0.9 : 0.35)), 0, 1); blinkDue -= dt; blink = blinkDue < 0 ? Math.sin(Math.PI * clamp(-blinkDue / 0.17, 0, 1)) : 0; if (blinkDue < -0.17) blinkDue = 1.6 + 3.4 * rnd();
+    rubDue -= dt; if (rubFor > 0) rubFor -= dt; else if (idle && rubDue < 0) { rubFor = 2.6 + 2.2 * rnd(); rubDue = 12 + 14 * rnd(); } rub = clamp(rub + (rubFor > 0 && idle ? dt / 0.9 : -dt / (idle ? 0.9 : 0.35)), 0, 1); hook = clamp(hook + (idle ? dt / 1.4 : -dt / 0.4), 0, 1); blinkDue -= dt; blink = blinkDue < 0 ? Math.sin(Math.PI * clamp(-blinkDue / 0.17, 0, 1)) : 0; if (blinkDue < -0.17) blinkDue = 1.6 + 3.4 * rnd();
     foc = [state.x, 1.22, state.z]; if (!rig) return; sinkDt = dt; stepFeet(dt); pose(); sinkDt = 0; placeCaps(); stepAir(dt);
     // his hair comes a little after his head
     const at = carry('head', rig.head.b), v = headAt ? mul(sub(at, headAt), 1 / Math.max(dt, 1e-3)) : [0, 0, 0], h = Math.min(dt, 1 / 30); headAt = at; for (let k = 0; k < 3; k++) { const acc = clamp((v[k] - headV[k]) / Math.max(dt, 1e-3), -25, 25); swayV[k] += (-acc * 0.35 - v[k] * 0.4 - sway[k] * 160 - swayV[k] * 11) * h; sway[k] = clamp(sway[k] + swayV[k] * h, -0.02, 0.02); headV[k] = v[k]; }
   }
   /* For pictures: holds a moment of his walk (phase 0 to 1, speed in m/s) on the spot. */
-  function hold(phase, speed) { state.speed = speed; runK = smooth(2.1, 3.7, speed); walkK = smooth(0.05, 0.9, speed); pant = runK; const h = [state.x, state.z]; for (const l of feet) { l.on = true; l.u = 1; } const n = 160, dt = 1 / 120; state.phase = frac(phase - beat() * dt * n); state.x -= Math.sin(state.heading) * speed * dt * n; state.z += Math.cos(state.heading) * speed * dt * n; for (const l of feet) { l.at = stand(l); l.ankle = [l.at[0], ANKLE, l.at[1]]; l.yaw = state.heading; } for (let i = 0; i < n; i++) { state.t += dt; state.x += Math.sin(state.heading) * speed * dt; state.z -= Math.cos(state.heading) * speed * dt; stepFeet(dt); } state.x = h[0]; state.z = h[1]; pose(); placeCaps(); foc = [state.x, 1.22, state.z]; headAt = null; }
+  function hold(phase, speed) { state.speed = speed; hook = speed < 0.2 ? 1 : 0; runK = smooth(2.1, 3.7, speed); walkK = smooth(0.05, 0.9, speed); pant = runK; const h = [state.x, state.z]; for (const l of feet) { l.on = true; l.u = 1; } const n = 160, dt = 1 / 120; state.phase = frac(phase - beat() * dt * n); state.x -= Math.sin(state.heading) * speed * dt * n; state.z += Math.cos(state.heading) * speed * dt * n; for (const l of feet) { l.at = stand(l); l.ankle = [l.at[0], ANKLE, l.at[1]]; l.yaw = state.heading; } for (let i = 0; i < n; i++) { state.t += dt; state.x += Math.sin(state.heading) * speed * dt; state.z -= Math.cos(state.heading) * speed * dt; stepFeet(dt); } state.x = h[0]; state.z = h[1]; pose(); placeCaps(); foc = [state.x, 1.22, state.z]; headAt = null; }
   const focus = () => foc.slice(), pace = { walk: PACE.walk, run: PACE.run, runOf: (v) => smooth(2.2, 4.4, v) };
   LOOK.man = { state, init, place, update, draw, drawAir, focus, ready, pace, hold, inside: () => ({ rig, carry, feet, boneData, get blink() { return blink; }, set blink(v) { blink = v; pose(); }, get grey() { return grey; }, set grey(v) { grey = v; }, face() { look = 0; tilt = 0; gaze = [0, 0]; blink = 0; pose(); placeCaps(); } }) };
 })(window);

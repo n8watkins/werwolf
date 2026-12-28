@@ -12,22 +12,23 @@ const ridge = (p, s, o) => 1 - Math.abs(2 * noise(p[0] * s + o, p[1] * s + o, p[
 function line(p, l) { let best = 1e9; for (let i = 0; i + 1 < l.length; i++) { const a = l[i], d = sub(l[i + 1], a), q = sub(p, a), t = clamp(dot(q, d) / dot(d, d), 0, 1), e = len(sub(q, mul(d, t))); if (e < best) best = e; } return best; }
 
 // ---- The face -----------------------------------------------------------------------------------------
-const lips = (q) => Math.hypot(q[0] / 25, (q[1] + 74.4 + 0.0045 * q[0] * q[0]) / (q[1] > -73.8 - 0.0045 * q[0] * q[0] ? 5.2 : 8.0)); // 1 at their edge
+const between = (x) => -74.2 + 0.0016 * x * x, lips = (q) => { const v = q[1] - between(q[0]), bow = 1 - 0.16 * Math.exp(-((q[0] / 3.2) ** 2)); return Math.hypot(q[0] / 24, v / (v > 0 ? 6.2 * bow : 8.6)); }; // where they meet; 1 at their edge
 /* The beard's edge on the cheek: from the whiskers before the ear down to the jaw. */
 const cheekLine = (z) => 6 - 70 * Math.pow(clamp((z - 14) / 60, 0, 1), 0.62);
 /* Where the beard grows, 0 to 1 (q in the head's millimetres). */
 function beard(q) {
   const a = Math.abs(q[0]), y = q[1], z = q[2], wob = 5 * (noise(z * 0.2, a * 0.1, 3) - 0.5) + 3 * (noise(z * 0.6, a * 0.5, 8) - 0.5);
-  const cheek = cheekLine(z) + wob, edge = lerp(cheek, -54.5 - 0.30 * Math.max(0, a - 13), smooth(76, 88, z) * smooth(36, 28, a)), low = lerp(-80, -121, smooth(2, 62, z)) + wob; // from the whiskers before the ear it falls to the jaw and leaves the cheek bare; below, just under the jaw
-  return smooth(7, -11, y - edge) * smooth(3, 13, z + 10 * smooth(-38, -66, y)) * smooth(low - 8, low + 7, y) * smooth(0.94, 1.16, lips(q)) * (a < 4 && y > -64 ? 0.5 : 1) * lerp(1, 0.78, smooth(9, 4, Math.hypot((a - 13) / 1.3, y + 90)) * smooth(85, 95, z));
+  const cheek = cheekLine(z) + wob, edge = lerp(cheek, -45 - 0.42 * Math.max(0, a - 13), smooth(76, 88, z) * smooth(36, 28, a)), low = lerp(-80, -121, smooth(2, 62, z)) + wob; // from the whiskers before the ear it falls to the jaw and leaves the cheek bare; below, just under the jaw
+  return smooth(13, -20, y - edge) * smooth(0, 15, z + 10 * smooth(-38, -66, y)) * smooth(low - 12, low + 10, y) * smooth(0.94, y > -74 || a > 14 ? 1.10 : 1.20, lips(q)) * lerp(1, 0.55, smooth(5, 2, a) * smooth(-66, -60, y)) * lerp(1, 0.78, smooth(9, 4, Math.hypot((a - 13) / 1.3, y + 90)) * smooth(85, 95, z));
 }
 /* Where the hair of the head grows. */
 function scalp(q) {
   const a = Math.abs(q[0]), y = q[1], z = q[2], front = y - (58 - 0.0056 * a * a + 3 * (noise(a * 0.15, 1, z * 0.1) - 0.5)), low = lerp(-80, 2, smooth(-36, -6, z)), ear = Math.hypot((z + 9) / 17, (y + 13) / 31), side = Math.min((lerp(30, 38, smooth(10, 45, y)) - z) * 0.8, y - low, a > 58 ? (ear - 1) * 20 : 99);
-  return smooth(-4, 5, Math.max(z > 15 ? front : -99, side, z <= 15 && y > 40 ? 9 : -99));
+  const ragged = 5 * (noise(y * 0.22, z * 0.22, a * 0.05) - 0.5) + 4 * (noise(y * 0.7, z * 0.7, a * 0.7) - 0.5); // no edge cut with a ruler: the hair thins out over a centimetre
+  return smooth(-9, 6, Math.max(z > 15 ? front : -99, side, z <= 15 && y > 40 ? 9 : -99) + ragged);
 }
 const browLine = (a) => 8.4 + 5.0 * Math.sin(clamp((a - 7) / 50, 0, 1) * 2.4) - 5.5 * smooth(38, 57, a);
-function brow(q) { const a = Math.abs(q[0]); if (a < 7 || a > 58 || q[2] < 50) return 0; const y = browLine(a), w = lerp(4.8, 2.3, smooth(24, 57, a)); return smooth(1.35, 0.55, Math.abs(q[1] - y) / w) * smooth(6.5, 12, a); }
+function brow(q) { const a = Math.abs(q[0]); if (a < 7 || a > 58 || q[2] < 50) return 0; const y = browLine(a), w = lerp(4.8, 2.3, smooth(24, 57, a)); return smooth(1.45, 0.40, Math.abs(q[1] - y) / w) * smooth(5, 19, a) * smooth(58, 44, a); }
 const CUTS = [[[-20, 52, 95], [-31, 44, 91], [-38, 40, 88]], [[14, 66, 90], [22, 58, 91]], [[44, -14, 84], [54, -24, 72], [57, -29, 66]], [[50, -12, 78], [58, -21, 65]], [[-42, -20, 84], [-50, -26, 76]], [[-3, -8, 101], [6, -13, 101]], [[36, 30, 93], [43, 27, 88]], [[40, -118, 24], [46, -134, 6], [47, -146, -4]], [[-34, -150, 14], [-42, -160, -2]]];
 const wound = (q) => { let b = 9; CUTS.forEach((c, i) => { const d = line(q, c) / (0.55 + 0.35 * noise(q[0] * 0.5, q[1] * 0.5, i)); if (d < b) b = d; }); return b; };
 function faceHeight(p) {
@@ -42,20 +43,20 @@ function faceHeight(p) {
   if (y < -115) for (const at of [-138, -156]) h -= 0.0004 * Math.exp(-(((y - at + 0.06 * a) / 1.6) ** 2)) * smooth(-30, 5, z);
   return h;
 }
-const SKIN = lin(143, 111, 92), RED = lin(138, 88, 74), PALE = lin(158, 128, 108), HAIR = lin(27, 21, 17), LIP = lin(99, 67, 60), BLOOD = lin(84, 20, 15), GRIME = lin(82, 63, 49);
+const SKIN = lin(143, 111, 92), RED = lin(138, 88, 74), PALE = lin(158, 128, 108), HAIR = lin(27, 21, 17), LIP = lin(92, 58, 52), BLOOD = lin(84, 20, 15), GRIME = lin(82, 63, 49);
 function face(p) {
   const q = H.into(p[0], p[1], p[2]), a = Math.abs(q[0]), y = q[1], z = q[2], g = (c, r) => Math.exp(-(((a - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2)), n1 = cloud(p, 45, 3), n2 = cloud(p, 160, 9);
   let c = mixc(SKIN, PALE, 0.55 * g([20, 50, 92], [45, 30, 40]) + 0.25 * (n1 - 0.5)); // sunburnt, uneven
-  c = mixc(c, RED, clamp(0.34 * g([4, -40, 112], [15, 14, 14]) + 0.20 * g([46, -26, 78], [20, 14, 22]) + 0.42 * g([80, -14, -8], [14, 30, 26]) + 0.20 * g([30, 6, 88], [16, 6, 12]) + 0.20 * (n1 - 0.42) + 0.14 * smooth(-100, -140, y), 0, 0.7));
+  c = mixc(c, RED, clamp(0.20 * g([4, -40, 112], [15, 14, 14]) + 0.20 * g([46, -26, 78], [20, 14, 22]) + 0.26 * g([80, -14, -8], [14, 30, 26]) + 0.20 * g([30, 6, 88], [16, 6, 12]) + 0.20 * (n1 - 0.42) + 0.14 * smooth(-100, -140, y), 0, 0.7));
   c = mixc(c, lin(100, 64, 56), 0.20 * g([29, -11, 88], [15, 6, 14]) + 0.40 * g([20, 1, 86], [6, 6, 10]) + 0.25 * g([33, 8, 88], [18, 5, 12])); // tired round the eyes
-  const l = lips(q); if (z > 70) c = mixc(c, LIP, 0.85 * smooth(1.06, 0.86, l)); if (z > 70 && l < 1) c = mixc(c, lin(60, 26, 24), 0.8 * smooth(1.5, 0.3, Math.abs(y + 73.6 + 0.0045 * a * a)));
-  const bd = beard(q), grow = Math.max(bd * 0.90, scalp(q) * 0.97, brow(q) * 0.72); c = mixc(c, HAIR, clamp(grow * (0.98 + 0.4 * (noise(q[0] * 1.5, y * 0.4, z * 1.5) - 0.5)), 0, 1));
+  const l = lips(q); if (z > 70) c = mixc(c, LIP, 0.74 * smooth(1.16, 0.62, l)); if (z > 70 && l < 1.1) c = mixc(c, lin(50, 24, 21), 0.85 * smooth(1.7, 0.2, Math.abs(y - between(a))) * smooth(1.1, 0.9, l)); // no edge drawn round them
+  const bd = beard(q), grow = Math.max(bd * 0.56, Math.pow(scalp(q), 1.5) * 0.97, brow(q) * 0.42); c = mixc(c, HAIR, clamp(grow * (0.98 + 0.5 * (noise(q[0] * 1.5, y * 0.4, z * 1.5) - 0.5)), 0, 1));
   const dirt = smooth(0.50, 0.95, cloud([p[0] + p[1] * 0.4, p[1] * 0.45, p[2]], 60, 21)) * 0.40 * smooth(0.30, 0.75, 0.55 * noise(q[0] * 0.55 + y * 0.35, y * 0.20 - q[0] * 0.12, z * 0.30) + 0.45 * noise(q[0] * 1.5, y * 0.8, z * 0.9)) + smooth(0.50, 0.85, n2) * 0.24 + 0.25 * smooth(-112, -150, y) * n1; c = mixc(c, GRIME, clamp(dirt, 0, 0.6) * (1 - grow)); // smeared, not in spots
   if (grow < 0.5) { const m = noise(q[0] * 0.62, y * 0.62, z * 0.62), f = noise(q[0] * 0.27 + 5, y * 0.27, z * 0.27); c = c.map((v, k) => v * (1 + (m - 0.5) * [0.22, 0.34, 0.38][k] + (f - 0.5) * [0.20, 0.32, 0.36][k])); } // blood under it, freckles, weather
-  if (z > 10 && y < -20 && y > -128) { const s = noise(q[0] * 2.1, y * 2.1, z * 2.1); c = mixc(c, HAIR, 0.34 * smooth(0.42, 0.85, s) * smooth(24, 2, y - cheekLine(z)) * smooth(1.0, 1.15, l) * (1 - grow)); } // stubble above the beard
+  if (z > 10 && y < -20 && y > -128) { const s = 0.6 * noise(q[0] * 3.5, y * 2.2, z * 3.5) + 0.4 * noise(q[0] * 1.3, y * 1.3, z * 1.3); c = mixc(c, HAIR, (0.10 + 0.30 * smooth(0.36, 0.80, s)) * smooth(30, -4, y - cheekLine(z)) * smooth(1.0, 1.15, l) * (1 - grow)); } // stubble above the beard
   const w = wound(q); if (w < 6) c = mixc(mixc(c, RED, 0.35 * smooth(4, 1.2, w)), BLOOD, 0.80 * smooth(0.95, 0.35, w));
   if (g([30, 0, 84], [18, 7, 14]) > 0.2 && Math.abs(H.opening(a, y)) < 1.4) c = mixc(c, lin(72, 34, 28), 0.55 * smooth(1.4, 0.2, Math.abs(H.opening(a, y)))); // the rims of the lids
-  const oil = 0.42 + 0.22 * g([0, 45, 95], [40, 30, 30]) + 0.25 * g([0, -25, 108], [12, 30, 20]) + 0.12 * g([46, -20, 78], [16, 12, 18]) - 0.25 * dirt + (l < 1 ? 0.15 : 0); const thin = Math.max(g([82, -14, -14], [11, 34, 18]), 0.7 * g([15, -48, 104], [6, 7, 9]), 0.25 * (l < 1 ? 1 : 0)); // where light comes through him: ears, the wings of the nose, lips
+  const oil = 0.42 + 0.22 * g([0, 45, 95], [40, 30, 30]) + 0.25 * g([0, -25, 108], [12, 30, 20]) + 0.12 * g([46, -20, 78], [16, 12, 18]) - 0.25 * dirt + (l < 1 ? 0.15 : 0); const thin = Math.max(0.42 * g([82, -14, -14], [11, 34, 18]), 0.18 * g([15, -48, 104], [6, 7, 9]), 0.12 * smooth(1.1, 0.7, l)); // where light comes through him: ears, the wings of the nose, lips
   return [...c, clamp(oil * (1 - 0.65 * grow), 0.05, 1), thin * (1 - grow)];
 }
 
@@ -81,14 +82,13 @@ function hand(p) {
 /* A row of stitches along a line: d how far beside it, s how far along it; one every `step` metres. */
 const stitch = (d, s, step) => { const k = s / step - Math.floor(s / step); return Math.exp(-((d / 0.0011) ** 2)) * smooth(0.10, 0.22, k) * smooth(0.82, 0.70, k); };
 const PATCH = { // laid-on pieces: middle, the way out, half width and height, turned by
-  trousers: [{ o: [0.112, 0.545, -0.07], n: [0.1, 0, -1], w: 0.040, h: 0.046, a: 0.12, c: lin(72, 60, 46) }, { o: [-0.150, 0.735, -0.05], n: [-0.8, 0, -0.6], w: 0.034, h: 0.040, a: -0.25, c: lin(50, 50, 54) }, { o: [0.06, 0.86, 0.11], n: [0.1, 0, 1], w: 0.038, h: 0.030, a: 0.1, c: lin(58, 46, 36) }],
-  shirt: [{ o: [-0.300, 1.330, -0.02], n: [-0.75, 0.5, -0.45], w: 0.026, h: 0.030, a: 0.3, c: lin(146, 134, 114) }, { o: [0.262, 1.385, 0.055], n: [0.6, 0.45, 0.66], w: 0.024, h: 0.022, a: -0.2, c: lin(158, 148, 130) }],
-  vest: [{ o: [0.105, 1.135, -0.11], n: [0.35, 0, -1], w: 0.034, h: 0.028, a: 0.18, c: lin(68, 53, 42) }, { o: [-0.09, 1.20, 0.09], n: [-0.3, 0, 1], w: 0.036, h: 0.040, a: -0.12, c: lin(60, 40, 29) }],
+  trousers: [{ o: [0.112, 0.545, -0.07], n: [0.1, 0, -1], w: 0.036, h: 0.044, a: 0.16, c: lin(56, 49, 40) }],
+  vest: [{ o: [-0.09, 1.20, 0.09], n: [-0.3, 0, 1], w: 0.036, h: 0.040, a: -0.12, c: lin(60, 40, 29) }],
 };
 function patch(name, r) {
   for (const q of PATCH[name] || []) {
     const v = sub(r, q.o); if (len(v) > 0.085) continue; const n = norm(q.n), s0 = norm([n[2], 0, -n[0]]), up = norm(sub([0, 1, 0], mul(n, n[1]))), co = Math.cos(q.a), si = Math.sin(q.a), a0 = dot(v, s0), b0 = dot(v, up), a = a0 * co + b0 * si, b = b0 * co - a0 * si; if (dot(v, n) < -0.06) continue;
-    const wob = 0.0022 * (noise(a * 90, b * 90, 4) - 0.5), da = q.w - Math.abs(a) + wob, db = q.h - Math.abs(b) + wob, d = Math.min(da, db), s = da < db ? b : a; return { d, s, c: q.c };
+    const wob = 0.011 * (noise(a * 42, b * 42, 4) - 0.5) + 0.0045 * (noise(a * 170, b * 170, 9) - 0.5), da = q.w * (1 + 2.2 * b) - Math.abs(a) + wob, db = q.h * (1 - 1.8 * a) - Math.abs(b) + wob, round = 0.012, m = Math.min(da, db), d = da < round && db < round ? round - Math.hypot(round - da, round - db) : m, s = (da < db ? b : a) + 0.0022 * (noise(a * 210, b * 210, 2) - 0.5); return { d, s, c: q.c }; // cut by eye, frayed, sewn by hand
   }
   return null;
 }
@@ -122,7 +122,7 @@ function stuff(name, r, p, open, out) {
   if (n === 'shirt') {
     c = mixc(c, lin(122, 108, 88), 0.75 * smooth(0.40, 0.72, n1)); c = mixc(c, lin(172, 163, 146), 0.35 * smooth(0.5, 0.2, n1)); c = mixc(c, lin(82, 66, 50), 0.66 * smooth(0.56, 0.78, cloud(p, 24, 40)) + (name.startsWith('sleeve') ? 0.22 : 0) + 0.25 * smooth(0.6, 0.8, n2)); c = c.map((v) => v * (0.90 + 0.22 * n3)); g = 0.06;
   } else if (n === 'trousers') {
-    c = mixc(c, lin(66, 58, 50), 0.7 * smooth(0.42, 0.7, n1) * 0.8 + 0.5 * clamp(out, 0, 1)); c = mixc(c, lin(27, 25, 24), 0.6 * smooth(0.52, 0.3, n1)); c = mixc(c, lin(76, 62, 47), smooth(0.62, 0.40, y + 0.12 * (n1 - 0.5)) * (0.22 + 0.75 * smooth(0.45, 0.7, n2))); c = mixc(c, lin(96, 80, 62), 0.30 * Math.exp(-(((y - 0.53) / 0.06) ** 2)) * (p[2] < -0.02 ? 1 : 0)); c = c.map((v) => v * (0.82 + 0.36 * n3)); g = 0.05;
+    c = mixc(c, lin(66, 58, 50), 0.7 * smooth(0.42, 0.7, n1) * 0.8 + 0.5 * clamp(out, 0, 1)); c = mixc(c, lin(27, 25, 24), 0.6 * smooth(0.52, 0.3, n1)); c = mixc(c, lin(76, 62, 47), smooth(0.62, 0.40, y + 0.12 * (n1 - 0.5)) * (0.14 + 0.52 * smooth(0.45, 0.7, n2))); c = mixc(c, lin(96, 80, 62), 0.30 * Math.exp(-(((y - 0.53) / 0.06) ** 2)) * (p[2] < -0.02 ? 1 : 0)); c = c.map((v) => v * (0.82 + 0.36 * n3)); g = 0.05;
   } else {
     const worn = clamp(0.9 * out + 0.55 * smooth(0.52, 0.75, n2) + 0.25 * (n3 - 0.5), 0, 1); c = mixc(c, lin(33, 25, 20), 0.6 * smooth(0.52, 0.28, n1)); c = mixc(c, n === 'boots' ? lin(74, 58, 45) : lin(94, 74, 57), worn * 0.42); c = mixc(c, lin(26, 19, 15), 0.6 * Math.pow(ridge(p, 95, 2), 7)); g = 0.55 - 0.25 * worn + 0.25 * (n1 - 0.5);
     if (n === 'vest') { const q = K.vestParts(r[0], r[1], r[2]), e = Math.min(q.hole, q.neck, q.hem); c = mixc(c, lin(116, 91, 69), 0.42 * smooth(0.0030, 0.0, e) + 0.12 * smooth(0.012, 0.004, e)); c = mixc(c, lin(98, 76, 57), 0.30 * smooth(0.02, 0.0, Math.abs(r[0] + 0.004)) * (r[2] < 0 ? 1 : 0)); }
@@ -136,7 +136,7 @@ function stuff(name, r, p, open, out) {
 const kind = (name) => ({ head: 0, handR: 0, handL: 0, shirt: 1, trousers: 2, vest: 3, boots: 3, belt: 3, pouch: 3, strap: 3, iron: 4, peg: 5, thong: 3 })[base(name)];
 
 module.exports = {
-  kind, beard, scalp, brow, browLine, under: (p) => { const q = H.into(p[0], p[1], p[2]); return lerp(1, 0.16, scalp(q)) * lerp(1, 0.50, beard(q)); }, // how much light the hair leaves the skin beneath it
+  kind, beard, scalp, brow, browLine, under: (p) => { const q = H.into(p[0], p[1], p[2]); return lerp(1, 0.16, scalp(q)) * lerp(1, 0.62, beard(q)) * lerp(1, 0.50, smooth(12, -22, q[2]) * smooth(-150, -118, q[1]) * smooth(-40, -80, q[1])); }, // how much light the hair leaves the skin beneath it
   lips, lin, HAIR,
   height: (name, r, p) => (name === 'head' ? faceHeight(p) : name.startsWith('hand') ? handHeight(p) : stuffHeight(name, r, p)),
   colour: (name, r, p, open, out) => (name === 'head' ? face(p) : name.startsWith('hand') ? hand(p) : stuff(name, r, p, open, out)),
