@@ -14,7 +14,8 @@
    * comes back, not from a second page left open either: only "Begin again" gives it back (anew). Perkin's lane is a scene of its own, to be played more than once: nothing of it is kept. */
   const K = WW.keep, RUN = 'werwolf-kept', OLD = 'werwolf-lost' /* all that was kept before there was RUN: it is an older entry like any other */, kept = () => { let t = null; try { t = localStorage.getItem(RUN) || localStorage.getItem(OLD); } catch (e) { /* not allowed here */ } return K.read(t); };
   let { run, bad } = kept(); const keep = (q, anew) => { if (anew) try { localStorage.removeItem(RUN); localStorage.removeItem(OLD); } catch (e) { /* not allowed here. Where it is only full, there is room now */ } run = Object.assign({}, q, { lost: anew ? 0 : Math.max(q.lost, run.lost, kept().run.lost) }); store.set(RUN, run); };
-  let s = fresh();
+  let s = null; s = fresh();
+  let wanted = ''; const bodies = () => [view.F.body, view.F.man].filter(Boolean), there = () => bodies().every((b) => b.ready); // what was chosen before the wolf and the man had their bodies, on the title or ('back') on the pause page after a lost picture: it begins by itself once they are there
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
   // held: keys that count now. down: keys a finger is on, also while a panel is up. taps: pressed since the last step, so that a press shorter than a picture is not lost
   const held = new Set(), down = new Set(), taps = { jump: false, use: false, drop: false, attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false, bite: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, bite: false, on: false };
@@ -81,12 +82,13 @@
     if (k === 'KeyF') taps.howl = true; if (k === 'KeyR') taps.rush = true; if (k === 'KeyX') taps.stance = true; if (k === 'KeyQ') taps.dodge = true; if (k === 'KeyT') taps.change = true; if (k === 'KeyN') swap();
   });
   addEventListener('keyup', (e) => { held.delete(e.code); down.delete(e.code); });
-  const away = () => { letGo(); down.clear(); if (started && playing() && !paused) setPaused(true); };
+  const away = () => { letGo(); down.clear(); if (wanted === 'back') wanted = ''; /* it does not go on behind his back */ if (started && playing() && !paused) setPaused(true); };
   addEventListener('pagehide', () => diary('left')); addEventListener('blur', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
   /* A panel comes up: nothing stays pressed but the run button on touch, which stays on until it is tapped. When the panel is gone, goOn() takes up the ways still held, so nobody has to press them anew. */
   const goOn = () => { for (const k of down) if (k in MOVE || k in LOOK || k === 'ShiftLeft' || k === 'ShiftRight') held.add(k); };
   function letGo() { held.clear(); for (const k in taps) taps[k] = false; for (const k in hold) if (k !== 'run') hold[k] = false; for (const b of document.querySelectorAll('#touch button')) b.classList.remove('on'); stick.id = looker.id = null; stick.dx = stick.dy = 0; }
-  function setPaused(v) { if (!playing()) return; paused = v; letGo(); if (v) release(); }
+  function setPaused(v) { if (!playing()) return; paused = v; wanted = ''; letGo(); if (v) release(); }
+  const resume = () => { if (there()) { paused = false; acc = 0; capture(); } else wanted = 'back'; };
 
   // ---- Gamepad: looked at once a picture, and only once there is one ------------
   addEventListener('gamepadconnected', () => { pad.on = true; });
@@ -144,7 +146,7 @@
    * attack at the moment of death from skipping the panel. */
   function advance(where) {
     if (started && !paused && !sub && sunrise()) { lit = true; return; } if (performance.now() - panelAt < (started && !paused ? 700 : 120)) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    if (WW.story.shows && started && !paused && !sub) { WW.story.shows = null; capture(); return; } const to = where || next(); if (!started) { started = true; begin(to); } else if (paused) paused = false; else if (ended()) begin(to);
+    if (WW.story.shows && started && !paused && !sub) { WW.story.shows = null; capture(); return; } const to = where || next(); if (started && paused) return resume(); if (!started && !there()) { wanted = to; WW.hurry = true; /* nothing else matters now: see work() in js/hero.js */ document.querySelector('#title .go').textContent = 'One moment.'; } else if (!started) { started = true; begin(to); } else if (ended()) begin(to);
     acc = 0; capture();
   }
   function begin(where, part) {
@@ -160,7 +162,7 @@
   /* Dawn in a part that is a night counts like any other. If the part is done by then the next one follows, and if it is not he stands at the same step in the next night. */
   const dawned = (s) => { const P = WW.story.parts[s.story.part], n = WW.story.after(s.story.part); return !P.done || !P.done(s) ? run.story : n ? { part: n, step: '', seen: {} } : null; };
   function openKeys() { if (sub) return; from = !panelOpen() ? 'play' : 'panel'; if (from === 'play') setPaused(true); sub = 'keys'; }
-  function closeKeys() { sub = ''; if (from === 'play' && paused) { paused = false; acc = 0; capture(); } }
+  function closeKeys() { sub = ''; if (from === 'play' && paused) resume(); }
   /* Day and night at any moment, with you where you are. */
   function swap() { if (panelOpen() || s.player.rage || s.lane || s.story) return; diary('left'); keep(Object.assign(K.after(s), { day: s.mode === 'day' ? 0 : 1 })); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading }); WW.become(n, p.form); s = n; view.fresh(true); }
   for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights, #end > div > :last-child'))) return; advance(b ? b.dataset.start : undefined); });
@@ -230,6 +232,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000 || 0, dt = Math.min(0.1, raw); last = now; if (pad.on) readPad(dt);
+    if (wanted && there()) { const to = wanted; wanted = ''; if (to === 'back') resume(); else { WW.hurry = false; started = true; begin(to); acc = 0; capture(); } } else if (!started && bodies().some((b) => b.failed)) document.querySelector('#title .go').textContent = 'The wolf did not come through. Load the page again.';
     const on = started && !paused && !sub && !view.lost, film = WW.story.shows, run = on && !film; if (on && film && (film.t += dt) > FILM.stays) WW.story.shows = null;
     if (run) {
       let lx = 0, ly = 0; for (const k of held) if (LOOK[k]) { lx += LOOK[k][0]; ly += LOOK[k][1]; }

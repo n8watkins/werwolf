@@ -1,5 +1,5 @@
 /* What becomes of somebody in the wolf's jaws, as it is drawn: pinned, shaken, limp. The rules of it are in moves.js. */
-const test = require('node:test'), assert = require('node:assert'), { scene, F, G, WW, sim } = require('./chomp_film.js'), { geo } = WW, { hypot, max, min, abs, cos, sin } = Math;
+const test = require('node:test'), assert = require('node:assert'), { scene, F, G, WW, sim } = require('./chomp_film.js'), { rods } = require('./bodies_pic.js'), { geo } = WW, { hypot, max, min, abs, cos, sin } = Math;
 const P = WW.parts, at = (l, name, e) => l[P.I[name]].slice(e ? 3 : 0, e ? 6 : 3), far = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), KEEP = ['ribs', 'pelvis', 'skull', 'shinL', 'shinR', 'farmL', 'farmR'];
 /* Plays a chomp and keeps, for every picture, where the parts of the victim are. secs: how long, or after(x): until x seconds after the jaws have let go, however long the rules make a chomp.
  * fps: pictures a second; the rules always run at 60. */
@@ -103,7 +103,7 @@ test('a meal drags him a hand\'s breadth with each pull, the first no further th
 });
 
 test('small prey is not thrown about faster than a man: a short throw goes less far', () => {
-  const fastest = (group, q) => { const sc = scene(group, q), { s, o, p } = sc; o.hp = 3; F.reset(); let was = null, w = 0; for (let i = 0; i < 180; i++) { sim.step(s, { heavy: i === 12 }); G.clear(); G.low = false; if (o.mode !== 'gone') F[group](s, o, { x: o.x, y: o.y, z: o.z || 0 }, 1 / 60, false, 0, []); const n = G.list.length; F.player(s, { x: p.x, y: p.y, z: p.z }, 1 / 60, 0); const l = G.list.slice(n).map((c) => c.slice(0, 6)); if (p.attack && p.attack.beat === 'shake' && was && was.length === l.length) l.forEach((c, k) => { w = max(w, far(c.slice(3), was[k].slice(3))); }); was = l; } assert.ok(w > 3, 'he shakes it'); return w; };
+  const fastest = (group, q) => { const sc = scene(group, q), { s, o, p } = sc; o.hp = 3; F.reset(); let was = null, w = 0; for (let i = 0; i < 180; i++) { sim.step(s, { heavy: i === 12 }); G.clear(); G.low = false; if (o.mode !== 'gone') F[group](s, o, { x: o.x, y: o.y, z: o.z || 0 }, 1 / 60, false, 0, []); F.player(s, { x: p.x, y: p.y, z: p.z }, 1 / 60, 0); const l = rods(F).map((c) => c.slice(0, 6)); /* the bones of his real body */ if (p.attack && p.attack.beat === 'shake' && was && was.length === l.length) l.forEach((c, k) => { w = max(w, far(c.slice(3), was[k].slice(3))); }); was = l; } assert.ok(w > 3, 'he shakes it'); return w; };
   const man = fastest('person', { a: 0 }); for (const kind of ['deer', 'boar', 'hare']) { const w = fastest('animal', { kind, a: 0, r: kind === 'hare' ? 6 : 14 }); assert.ok(w < man * 1.4, `${kind}: the wolf moves ${w.toFixed(1)} a picture, with a man ${man.toFixed(1)}`); }
 });
 

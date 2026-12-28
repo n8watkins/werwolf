@@ -18,7 +18,7 @@
     const F = WW.makeFigures(G), cam = WW.makeCamera(), g = over.getContext('2d'), V = { w: 1, h: 1, dpr: 1, scale: 1, fps: 60, u: 1, device: 'key', map: true, stick: null, rate: 1 }; let puffs = [], hits = [], blows = [], mind = new Map(), from = null, slowT = 0, warm = 0;
     const teach = WW.makeTeach(V), hud = WW.makeHud(V, teach); let chart = drawMap(geo.world), falls = 0; const kick = cam.kick; cam.kick = (v) => { if (!WW.still) kick(v); }; V.lost = false; // WW.still: less motion, set by main.js
     /* The browser may lose everything drawn so far. main.js then says so; the map is painted again with the rest, and the second time it is drawn more simply. */
-    G.onLost = () => { V.lost = true; if (++falls > 1) { V.locked = true; G.setQuality('low'); } }; G.onBack = () => { V.lost = false; chart = drawMap(geo.world); };
+    G.onLost = () => { V.lost = true; if (++falls > 1) { V.locked = true; G.setQuality('low'); } }; G.onBack = () => { V.lost = false; F.body.again(); F.man.again(); chart = drawMap(geo.world); };
     let taken = [], takenT = 0, bellC = null; // what floating words keep clear of: the still parts of the screen, and the words before them
     function size() { const k = V.dpr * V.scale; canvas.width = max(1, round(V.w * k)); canvas.height = max(1, round(V.h * k)); over.width = round(V.w * V.dpr); over.height = round(V.h * V.dpr); }
     function resize(w, h, dpr) { V.w = w; V.h = h; V.dpr = dpr; V.u = clamp(0.45 + 0.55 * min(w / 1280, h / 720), 0.8, 1.4); document.documentElement.style.setProperty('--u', V.u.toFixed(3)); size(); }
