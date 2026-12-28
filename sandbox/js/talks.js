@@ -243,6 +243,23 @@
     ['cut-cough', 'dueafter !opened', 'I was at the hearth. I held my breath, so as not to cough.', 'He says it quite kindly. “And one for the counting.”', 'The pot had boiled over by the time they went.'],
     ['cut-nail', 'dueafter !opened onlysum', 'I hung it back on the nail, and I counted.', '{Cut}. We’d said {owed} all week.', 'I counted again with the door shut.'],
     ['cut-hens', 'dueafter', 'Next door told him about my hens. I heard it through the wall.', 'They’ll have had a notch off for that.', 'I’d have thought about it too.'],
+    // ---- Signs that something is wrong: the fourth bowl, after the bell, the dogs. Nobody says what it is ---
+    ['bowl-count', 'bowlwife', 'Count them for me, would you? My eyes are running.', 'Four. Yes. I get four as well.', 'And there’s {One}, and {Two}, and me.', 'I’ll leave it out. It does no harm there.'],
+    ['bowl-rim', 'bowlwife', 'This one’s chipped. I turn the chip away, so nobody cuts a lip.', 'We never threw it out. It’s the one for...', 'Wait. It wants a wipe first.'],
+    ['bowl-fill', 'bowlwife', 'That one I only fill to here. Any more and it slops over.', '{One}’s I fill to the top. {Two}’s too, and mine.', 'I can smell the pot. I must see to it.'],
+    ['bowl-peg', 'bowlwife', 'Mind your knee. There’s a low peg there, by the door.', '{One}’s coat goes on the top one. Then {Two}’s, then mine.', '{One} was going to saw that one off. I wouldn’t let him.'],
+    ['bowl-take', 'bowlwife', 'You look hungry. Take the one at the end, it’s nobody’s.', 'No. Not that one. Put it down.', 'Here, have mine. I wasn’t going to finish it.'],
+    ['bowl-bed', 'bowlwife', 'Don’t mind my face. I sleep badly.', 'We’re three in the bed. {Two} by the wall, {One}, then me.', 'There’s room, and I still wake up right out on the edge.', 'The straw wants changing.'],
+    ['after-word', 'afterbell !beggar !carter !monk !watch', 'And the other two are for the widow at the corner.', 'Loaves. I was telling you about it, wasn’t I?', 'I’ll take them over before she goes to bed.'],
+    ['after-pail', 'afterbell woman !beggar', 'I had a full pail. I filled it to the brim at the well.', 'When I got it home it was half empty, and my shoes were wet.', 'It doesn’t leak. It’s nearly new.'],
+    ['after-hand', 'afterbell man !beggar !carter !monk !watch', 'My hand’s like ice. I only lifted the latch.', 'Look, it’s left a mark. Right across.', 'I’ll go in and hold it to the fire.'],
+    ['after-late', 'afterbell !beggar !carter !monk !watch', 'I’m listening for the bell. It must be nearly time.', 'It has rung? No. I’ve been standing here all the while.', 'I’d have heard it. You hear it in every house.'],
+    ['after-cart', 'afterbell carter !village !away', 'I came in by the gate, and nobody got out of my way.', 'I shouted, and pulled the mare round. She nearly trod on a man.', 'Then he moved. He wished me good evening.', 'I’ve left her at the trough. She won’t drink.'],
+    ['after-feet', 'afterbell beggar', 'I look at feet all day. I know whose most of them are.', 'When that bell goes I can hear the gutter run.', 'Then they go on, and I pull mine in.'],
+    ['dogs-strap', 'dogs carter', 'There’s a dog under there. It isn’t mine.', 'What carriage? I was doing up this strap.', 'It works loose, this one. I do it up all day long.'],
+    ['dogs-wheel', 'dogs carter', 'Lay your hand on the wheel. Feel that?', 'That’s not the horse. That’s the dog, leaning on it.', 'Nobody can drive on with it there. I’ll eat my bread.'],
+    ['dogs-heels', 'dogs man !carter !beggar !monk !watch', 'It was at my heels all the way from the well.', 'Now look at it. Flat on its belly.', 'I’ll go round by the other street. It’s no further.'],
+    ['dogs-dish', 'dogs woman !beggar', 'That’s ours, under the cart. I called him twice.', 'He looked at me, and he stayed where he was.', 'I’ll leave his dish by the door, then.'],
   ];
   /* The steward's round, said for all to hear. `hush` is low, while he is near, `before` and `after` what people say to themselves until he has knocked and once he has gone, `opened` only whoever stood in the door; with `mate` at the end to somebody of the same house, with `in` at their own door to those inside; `walk` he to his man on the way, `crier` what his man calls out, `osbert` and `sticks` when they have been asked often enough.
    * `scenes` are what is said at a door: `fits` who can come out there (m a man, y a woman, o an old one), `item` what stays in the house out of the store, and who speaks: O the steward, D his man, H whoever lives there. {cut} is always one more than {owed}. */
@@ -279,19 +296,29 @@
       { id: 'attwood-2', fits: 'agnes', item: '', owed: 2, things: 'the oven', say: ['O: She felt that, in the wood. Good day, Agnes.', 'H: Two, for the oven.', 'O: Two. That’s right.', 'O: And one for the counting.', 'H: Look up, Osbert. What did you say?', 'O: Three, Agnes.', 'H: I baked twice.'] },
     ],
   };
+  /* What is said aloud where something is wrong. `bowls` she says in this order, `wait` when he asks before they are all on the bench, `others` is somebody who goes by her, `dogs` people beside a cart with dogs under it,
+   * `stopped` are pairs: the first half, then the bell and one breath, then the second half out of the same mouth. */
+  const SIGNS = {
+    bowls: ['One here.', 'Two.', 'Three.', 'And four. Mind, it’s hot.', '{One}. {Two}. Me.', 'That’s three of us.', 'Once more. One, two, three...', 'Whose is this one?', 'I’ll take it in again.', 'No. It can stay there.', 'It’s the smoke.', 'My sleeve’s wet through.', 'Have I called them yet?', 'Come and eat, before it’s cold.'],
+    wait: ['Wait. Let me put these down first.', 'A moment. They’re hot.', 'Mind. I need both hands.', 'Not yet. I haven’t got them all out.'],
+    others: ['You sit. I’ll fetch the spoons.', 'You’ve been on your feet since dawn.', 'It’s this wind. My eyes run as well.', 'That smells good. What’s in it?', 'Shall I carry that one in for you?', 'Here, take my cloth. It’s dry.'],
+    dogs: ['Out of there. Come on. Out.', 'Let it be. It’ll come out.', 'I’m looking at the wheel, that’s all.', 'This rope wants tying again.', 'Have you got your end? Then lift.', 'Stand still, girl. Stand.'],
+    stopped: ['That’s two for my sister, and the rest...', 'Goes back in the sack.', 'He came about the roof, and I said...', 'Not before Friday.', 'I told her, if the hem’s still wet...', 'Hang it by the fire.', 'Have you shut the hens in, or...', 'Do I have to go back?'],
+  };
   /* The words a talk can ask for. Whoever calls pick() uses these and no others. */
   const TAGS = ['porter', 'carter', 'smith', 'monk', 'beggar', 'drunk', 'baker', 'fishwife', 'merchant', 'wife', 'man', 'woman', 'old', 'seller', 'keeper', 'watch', 'docker', // who he is
     'day', 'night', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
     'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid', // what he knows: one of his is dead, or only gone; somebody else found dead
     'agnes', 'wat', 'both', 'back', 'indoors', 'well', 'outside', 'hearth', 'table', 'draw', 'horse', 'pail', 'notched', // his own people: which of them, the other one stands near as well, he has only just come home, where they are and what is in their hands
     'opened', 'onlysum', 'hefirst', 'isaid', 'heldit', // whoever stood in the door for the steward; nothing was left there; which of the two said the sum first, or that they said it at all; they held the stick for him
-    'osbert', 'sticks', 'homeward', 'duebefore', 'dueafter', 'gothood', 'gotspoon', 'gotlock']; // the steward, his man, both on their way home, somebody whose door he has yet to knock on, or has been to, and what he left there
+    'osbert', 'sticks', 'homeward', 'duebefore', 'dueafter', 'gothood', 'gotspoon', 'gotlock', // the steward, his man, both on their way home, somebody whose door he has yet to knock on, or has been to, and what he left there
+    'bowlwife', 'afterbell', 'dogs']; // she who sets one bowl too many, the first minute after the curfew bell, dogs under a cart close by
   /* Whoever has a part in the story says what is written for him, and nothing that anybody could say. */
   const PARTS = ['agnes', 'wat', 'osbert', 'sticks'];
   /* {mark} in a line: the fact it stands for. {he} {him} {his} are whoever the talk is about. */
-  const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3', 'owed', 'cut', 'things'];
+  const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3', 'owed', 'cut', 'things', 'one', 'two'];
   /* What weighs most on him comes first. */
-  const FIRST = ['back', 'kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood', 'duebefore', 'dueafter'];
+  const FIRST = ['back', 'kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood', 'bowlwife', 'afterbell', 'dogs', 'duebefore', 'dueafter'];
   const need = TALKS.map((t) => t[1].split(' ').filter(Boolean)), fits = (n, tags) => n.every((w) => (w[0] === '!' ? !tags.includes(w.slice(1)) : w.split('|').some((v) => tags.includes(v))));
   const PRONOUN = { m: ['he', 'him', 'his'], f: ['she', 'her', 'her'] };
   /* Whom {he} means in this talk: one of theirs, last night's dead, or tonight's. */
@@ -306,5 +333,5 @@
     if (!l.length) return null; for (const w of FIRST) { let m = l.filter((q) => q.n.includes(w)); if (!m.length) continue; if (w === 'boy') { const one = m.filter((q) => /^service/.test(q.id)); if (one.length) m = one; } l = m; break; } // the sentence that three mouths say comes before the rest
     const w = l.map((q) => 1 + 2 * q.n.filter((v) => v[0] !== '!').length); let r = luck() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && (r -= w[i]) >= 0) i++; const { id, lines, by } = l[i]; return by ? { id, lines, by } : { id, lines };
   }
-  WW.talks = { pick, TALKS, TAGS, MARKS, PARTS, ROUND };
+  WW.talks = { pick, TALKS, TAGS, MARKS, PARTS, ROUND, SIGNS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
