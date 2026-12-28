@@ -42,3 +42,22 @@ test('the front paws take hold first, one shortly after the other, and the hind 
 test('no knee, hock or elbow bends the wrong way', () => { const j = worst((q) => q.bent); assert.ok(j.bent < 1.5, `${j.bent.toFixed(1)} ${j.bentAt}: ${j.say}`); });
 test('no paw is faster than a paw can be', () => { const j = worst((q) => q.speed); assert.ok(j.speed < 1310, `${j.speed.toFixed(0)} ${j.speedAt}: ${j.say}`); });
 test('no joint jumps from one step to the next', () => { const j = worst((q) => q.step); assert.ok(j.step < 12, `${j.step.toFixed(1)} ${j.stepAt}: ${j.say}`); });
+
+// ---- On an ordinary screen, and flights that do not end on a floor --------------------
+/* How far the joints of all four legs are bent the wrong way, the worst of them. */
+const wrong = (a) => max(...RIG.J.map((J, i) => (i > 1 ? max(0, bow(J, 3, a)) : max(0, -bow(J, 3, a), bow(J, 6, a)))));
+for (const [sub, rate] of [[1, 60], [2, 120]]) test(`the joints bend the right way at ${rate} pictures a second too`, () => { let w = 0, why = ''; for (const j of jumps) { let up = false; play({ ...j, sub }, (t, p) => { up = up || !p.ground; if (!up || p.state !== 'free' || t > j.up + j.flown + 0.6) return; const d = wrong(j.a); if (d > w) { w = d; why = `${d.toFixed(1)} at ${t.toFixed(3)}: ${j.say}`; } }); } assert.ok(w < 1.5, why); });
+test('he jumps off his hind legs, whatever moment of the stride the key comes in', () => { for (let i = 0; i < 20; i++) { const at = 0.8 + i * 0.02, on = [0, 0, 0, 0]; let t0 = 0; play({ secs: 1.5, sub: SUB, inp: (t) => ({ x: 1, y: 0, run: true, jump: t > at && t < at + 0.05 }) }, (t, p) => { if (p.ground || t < at) return; t0 = t0 || t; if (t < t0 + 0.2) RIG.feet.forEach((f, n) => { if (f.on) on[n] = t - t0; }); }); assert.ok(t0 && max(on[0], on[1]) > max(on[2], on[3]), `key at ${at.toFixed(2)}: ${on.map((x) => x.toFixed(3))}`); } });
+test('at a wall his paws take hold on it and not in it, and no joint jumps when they do', () => {
+  let deep = 0, step = 0, held = false, first = true; const was = new Float64Array(60), H = [0, 0, 0];
+  play({ secs: 1.6, sub: SUB, parts: [{ x: 2470, y: 2000, hw: 300, hd: 400, top: 900, climb: true }], start(s) { s.player.heading = 0; }, inp: (t) => ({ x: 1, y: 0, jump: t > 0.2 && t < 0.8 }) }, (t, p) => {
+    held = held || p.state === 'climb'; RIG.J.forEach((J, i) => { deep = max(deep, J[9] - 2170); for (let k = 0; k < 15; k += 3) { const d = hypot(J[k] - was[i * 15 + k] - RIG.H[0] + H[0], J[k + 1] - was[i * 15 + k + 1] - RIG.H[1] + H[1], J[k + 2] - was[i * 15 + k + 2] - RIG.H[2] + H[2]); if (!first && !p.ground) step = max(step, d); } was.set(J, i * 15); }); for (let k = 0; k < 3; k++) H[k] = RIG.H[k]; first = false;
+  }); assert.ok(held, 'he has to get there'); assert.ok(deep < 5, `${deep.toFixed(1)} into the wall`); assert.ok(step < 12, `a step of ${step.toFixed(1)}`);
+});
+test('a wall he reaches and does not take is not where he lands: his paws are at the ground', () => {
+  const wall = (x) => ({ x, y: 2000, hw: 300, hd: 400, top: 900, climb: true }); let off = false, down = null;
+  play({ secs: 3.4, sub: SUB, parts: [wall(2400), wall(1540)], start(s) { s.player.heading = 0; s.player.x = 1880; }, inp: (t) => (t < 1.5 ? { x: 1, y: 0, run: true } : t > 1.53 && t < 1.6 ? { jump: true, x: 0, y: 0 } : {}) }, (t, p) => { off = off || (t > 1.45 && p.state === 'free' && !p.ground); if (off && !down && p.ground && me[1] < p.z + 0.5) down = [high(RIG.J[2], p.z), high(RIG.J[3], p.z)]; });
+  assert.ok(down && max(...down) < 6, `${down && down.map((h) => h.toFixed(1))}`);
+});
+test('in a hop no joint bends the wrong way, wherever he goes', () => { let w = 0, why = ''; for (let k = 0; k < 16; k++) for (const x of [0, 1]) { const b = (k * PI) / 8; play({ secs: 1.3, sub: 1, start(s) { s.player.heading = 0; }, inp: (t) => (t < 0.8 ? { x, y: 0 } : t < 0.83 ? { x: cos(b), y: sin(b), dodge: true } : {}) }, (t, p) => { if (p.state !== 'dodge') return; const d = wrong(0); if (d > w) { w = d; why = `${d.toFixed(1)} at ${(t - 0.8).toFixed(3)}, ${(k * 22.5).toFixed(0)} degrees, ${x ? 'trotting' : 'standing'}`; } }); } assert.ok(w < 3, why); });
+test('to draw him changes nothing in the rules', () => { const { sim, flat } = require('./bodies_pic.js'); for (const j of jumps.slice(0, 12)) { const seen = play({ ...j, sub: 2 }), s = flat(j.parts, j.opt); j.start(s); for (let i = 0; i <= j.secs * 60 + 0.5; i++) sim.step(s, j.inp(i / 60, s)); assert.strictEqual(JSON.stringify(s.player), JSON.stringify(seen.player), j.say); } });
