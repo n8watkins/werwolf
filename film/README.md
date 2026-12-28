@@ -8,6 +8,7 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the wh
 | [out/board.mp4](out/board.mp4) | The same drawings as a film of 90 seconds, with sounds and the words as subtitles |
 | [out/ink-01.mp4](out/ink-01.mp4) | Shot 1: the stick that is cut and split |
 | [out/ink-04.mp4](out/ink-04.mp4) | Shot 4: the light in the cracks, the door, the riders |
+| [out/ink-05.mp4](out/ink-05.mp4) | Shot 5: Tom on his knees, and the lantern that stops on Wat |
 | [out/ink-1.png](out/ink-1.png), [out/ink-page.png](out/ink-page.png), [out/ink.mp4](out/ink.mp4) | "The shadow": a picture, a comic page, the six seconds |
 
 | Realistic | |
