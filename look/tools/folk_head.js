@@ -67,7 +67,7 @@ const DIRS = (n) => Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / 
 /* -> { near: { P, F, uv }, far: { P, F, uv }, pictures: { form, skin } }. P in millimetres, uv 0 to 1. */
 function template(quick, say, plain) { // plain: only the nets
   say = say || (() => {}); const { unwrap } = require('./wolf_mesher.js'), paint = require('./man_paint.js'), raw = fine(quick ? 0.0016 : 0.0011), Nf = normals(raw.P, raw.F); say('one head: ' + raw.F.length / 3 + ' triangles');
-  const scale = (m, k) => ({ P: m.P.map((v) => v * k), F: m.F }), mid = N.thin(raw, 60000, dear), last = N.thin(mid, NET.near, dear), few = N.thin(last, NET.far, dear), Nl = normals(last.P, last.F);
+  const mid = N.thin(raw, 60000, dear), last = N.thin(mid, NET.near, dear), few = N.thin(last, NET.far, dear), Nl = normals(last.P, last.F);
   // the face, the ears and the rest are cut from each other first, so that each gets as many texels as it deserves
   const verts = [], nor = [], own = [], cut = new Map(), faces = Array.from({ length: last.F.length / 3 }, (_, t) => {
     const f = [0, 1, 2].map((k) => last.F[t * 3 + k]), m = [0, 1, 2].map((c) => (last.P[f[0] * 3 + c] + last.P[f[1] * 3 + c] + last.P[f[2] * 3 + c]) / 3), part = region(m);
@@ -78,7 +78,7 @@ function template(quick, say, plain) { // plain: only the nets
   const near = { P: Float64Array.from(flat.from.flatMap((v) => verts[v])), F: Int32Array.from(flat.faces.flat()), uv: Float64Array.from(flat.uv.flat(), (v) => v / FORM), weld: Int32Array.from(flat.from, (v) => own[v][0]) }, Nn = flat.from.map((v) => nor[v]);
 
   // the pictures: for every texel the fine form over the thin one
-  void scale; const T = N.tree(raw.P, raw.F), Tm = N.tree(mid.P, mid.F), D = DIRS(quick ? 14 : 40), form = new Float32Array(FORM * FORM * 4).fill(0.5), skin = new Float32Array(SKIN * SKIN * 4), cover = new Uint8Array(FORM * FORM), had = new Uint8Array(SKIN * SKIN), E4 = [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]], E = 0.35, q8 = (v) => clamp(0.5 + v * 0.5, 0, 1);
+  const T = N.tree(raw.P, raw.F), Tm = N.tree(mid.P, mid.F), D = DIRS(quick ? 14 : 40), form = new Float32Array(FORM * FORM * 4).fill(0.5), skin = new Float32Array(SKIN * SKIN * 4), cover = new Uint8Array(FORM * FORM), had = new Uint8Array(SKIN * SKIN), E4 = [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]], E = 0.35, q8 = (v) => clamp(0.5 + v * 0.5, 0, 1);
   const slope = (h, p) => { let g = [0, 0, 0]; for (const e of E4) g = add(g, mul(e, h(add(p, mul(e, E))))); return mul(g, 1 / (4 * E)); }, k2 = FORM / SKIN;
   for (let t = 0; t < (plain ? 0 : near.F.length); t += 3) {
     const [a, b, c] = [near.F[t], near.F[t + 1], near.F[t + 2]], U = (v) => [near.uv[v * 2] * FORM, near.uv[v * 2 + 1] * FORM], [ua, va] = U(a), [ub, vb] = U(b), [uc, vc] = U(c), det = (vb - vc) * (ua - uc) + (uc - ub) * (va - vc); if (Math.abs(det) < 1e-9) continue;
@@ -103,13 +103,13 @@ function template(quick, say, plain) { // plain: only the nets
   // the thin net for far off: every triangle looks up its place in the piece of the near one that lies nearest
   const chartOf = new Int32Array(near.F.length / 3).fill(-1), byV = Array.from({ length: near.P.length / 3 }, () => []); near.F.forEach((v, i) => byV[v].push(Math.floor(i / 3))); let charts = 0;
   for (let t = 0; t < chartOf.length; t++) { if (chartOf[t] >= 0) continue; const list = [t]; chartOf[t] = charts; for (const u of list) for (let k = 0; k < 3; k++) for (const o of byV[near.F[u * 3 + k]]) if (chartOf[o] < 0) { chartOf[o] = charts; list.push(o); } charts++; }
-  const Tn = N.tree(near.P, near.F), nf = normals(few.P, few.F), farP = [], farF = [], farUv = [], seen = new Map();
+  const Tn = N.tree(near.P, near.F), farP = [], farF = [], farUv = [], seen = new Map();
   const at = (t, p) => { const V = (k) => [near.P[near.F[t * 3 + k] * 3], near.P[near.F[t * 3 + k] * 3 + 1], near.P[near.F[t * 3 + k] * 3 + 2]], A = V(0), e1 = sub(V(1), A), e2 = sub(V(2), A), d = sub(p, A), a11 = dot(e1, e1), a12 = dot(e1, e2), a22 = dot(e2, e2), b1 = dot(d, e1), b2 = dot(d, e2), q = a11 * a22 - a12 * a12 || 1; return [(b1 * a22 - b2 * a12) / q, (b2 * a11 - b1 * a12) / q, len(sub(p, A))]; };
   for (let t = 0; t < few.F.length; t += 3) {
     const v3 = [0, 1, 2].map((k) => few.F[t + k]), P3 = v3.map((v) => [few.P[v * 3], few.P[v * 3 + 1], few.P[v * 3 + 2]]), m = mul(add(add(P3[0], P3[1]), P3[2]), 1 / 3), n = norm(cross(sub(P3[1], P3[0]), sub(P3[2], P3[0]))), s = Tn.cast(m[0] + n[0] * 14, m[1] + n[1] * 14, m[2] + n[2] * 14, -n[0], -n[1], -n[2], 30, false, 1), ch = s < Infinity ? chartOf[Tn.hit.t] : 0;
     v3.forEach((v, k) => { const key = v + ':' + ch; let i = seen.get(key); if (i === undefined) { i = farP.length / 3; seen.set(key, i); let best = null, bd = 1e9; for (let u = 0; u < chartOf.length; u++) { if (chartOf[u] !== ch) continue; const q = at(u, P3[k]), a = clamp(q[0], 0, 1), b = clamp(q[1], 0, 1 - a), V = (j) => [near.P[near.F[u * 3 + j] * 3], near.P[near.F[u * 3 + j] * 3 + 1], near.P[near.F[u * 3 + j] * 3 + 2]], e = len(sub(P3[k], add(V(0), add(mul(sub(V(1), V(0)), a), mul(sub(V(2), V(0)), b))))); if (e < bd) { bd = e; best = [u, a, b]; } } const [u, a, b] = best, g = (j, c) => near.uv[near.F[u * 3 + j] * 2 + c]; farP.push(...P3[k]); for (const c of [0, 1]) farUv.push(g(0, c) + (g(1, c) - g(0, c)) * a + (g(2, c) - g(0, c)) * b); } farF.push(i); });
   }
-  void nf; const weld = new Map(), farWeld = Int32Array.from({ length: farP.length / 3 }, (_, i) => { const key = farP.slice(i * 3, i * 3 + 3).join(); if (!weld.has(key)) weld.set(key, weld.size); return weld.get(key); });
+  const weld = new Map(), farWeld = Int32Array.from({ length: farP.length / 3 }, (_, i) => { const key = farP.slice(i * 3, i * 3 + 3).join(); if (!weld.has(key)) weld.set(key, weld.size); return weld.get(key); });
   say('near ' + near.F.length / 3 + ' triangles, ' + near.P.length / 3 + ' points; far ' + farF.length / 3 + ', ' + farP.length / 3);
   // neighbours follow each other, for the card and for the packing
   const tidy = (n) => { const { F, back } = ordered({ F: Array.from(n.F), count: n.P.length / 3 }), take = (X, s) => { const o = new X.constructor(back.length * s); back.forEach((v, i) => { for (let k = 0; k < s; k++) o[i * s + k] = X[v * s + k]; }); return o; }, w = take(n.weld, 1), first = new Map(); w.forEach((v, i) => { if (!first.has(v)) first.set(v, i); }); return { P: take(n.P, 3), F: Int32Array.from(F), uv: take(n.uv, 2), weld: w.map((v) => first.get(v)) }; };
@@ -132,7 +132,7 @@ function shape(f, base) {
   const [nl, nw, nb] = f.nose, get = (k) => f[k] || 0, age = f.age, W = f.man ? 0 : 1, [bx, by, bz] = base.map((v) => v * 1000), eye = (f.eye || 1) * (1 + 0.07 * W), fat = get('fat'), thin = get('thin'), long = get('long'), cheek = get('cheek'), one = get('one');
   const brow = (f.man ? f.brow : f.brow * 0.5 - 0.12) - 1, jaw = f.jaw * (1 - 0.15 * W) - 1, chin = f.chin * (1 - 0.065 * W) - 1, wing = nw * (1 - 0.18 * W) - 1, nose = nl * (1 - 0.10 * W) - 1, lips = f.lips * (1 - 0.28 * age) * (1 + 0.14 * W) - 1, mouth = (f.mouth || 1) * (1 - 0.05 * W) - 1, thick = (f.neck || 1) * (0.93 - 0.13 * W) * (1 + 0.12 * fat - 0.06 * thin);
   const move = (q, still) => { // still: what moves an eyeball, without the size of the eye
-    const x0 = q[0], a = Math.abs(x0), e = x0 < 0 ? -1 : 1, y0 = q[1], z0 = q[2], B = (c, r) => bell(q, c, r), front = smooth(40, 75, z0); let a1 = a, y = y0, z = z0, x = 0;
+    const x0 = q[0], a = Math.abs(x0), e = x0 < 0 ? -1 : 1, y0 = q[1], z0 = q[2], B = (c, r) => bell(q, c, r); let a1 = a, y = y0, z = z0, x = 0;
     // the ridge over the eyes, the forehead over it, how deep the root of the nose lies
     const ridge = B([27, 27, 104], [38, 15, 24]); z += brow * 7.0 * ridge; y -= brow * -2.5 * B([30, 24, 100], [30, 12, 24]); z += brow * 2.5 * B([0, 12, 103], [14, 14, 16]);
     z += 3.5 * W * B([0, 60, 90], [44, 24, 30]) - get('fore') * 11 * smooth(20, 95, y0) * smooth(0, 60, z0); a1 *= 1 + 0.02 * W * smooth(30, 60, y0);
@@ -155,7 +155,7 @@ function shape(f, base) {
     if (!still && eye !== 1) { const d = [a - EYE[0], y0 - EYE[1], z0 - EYE[2]], k = (eye - 1) * smooth(30, 17, len(d)); a1 += d[0] * k; y += d[1] * k; z += d[2] * k; }
     if (a > 64) { const ear = smooth(66, 76, a) * smooth(-62, -40, y0) * smooth(36, 10, y0) * smooth(-50, -30, z0) * smooth(26, 10, z0); a1 += get('ear') * 8 * ear * smooth(8, -26, z0); y += (y0 + 14) * (0.12 * age - 0.08 * W) * ear; if (f.flat) a1 = lerp(a1, Math.min(a1, 66.5 + 0.12 * (a - 66)), smooth(65, 69, a) * smooth(-70, -50, y0) * smooth(40, 20, y0) * smooth(-56, -36, z0) * smooth(30, 14, z0)); } // flat: pressed on by a cap
     // the whole: wide or long, and the neck from the skull to where it stands
-    void front; a1 *= f.w * (1 - 0.02 * W); y *= y0 < 0 ? 1 + 0.085 * long : 1 + 0.03 * long;
+    a1 *= f.w * (1 - 0.02 * W); y *= y0 < 0 ? 1 + 0.085 * long : 1 + 0.03 * long;
     const nk = smooth(-62, -112, y0) * (y0 < -128 ? 1 : 1 - smooth(18, 42, z0)); if (nk > 0) { const cz = -29 - 0.05 * (-140 - y0), s = lerp(1, thick, nk); a1 *= s; z = cz + (z - cz) * s; }
     const t = clamp((-66 - y0) / (-66 - by), 0, 1.5) * (y0 < -128 ? 1 : 1 - smooth(20, 66, z0)); return [e * a1 + x + bx * t, y, z + (bz + 33) * t];
   };

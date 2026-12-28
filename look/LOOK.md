@@ -241,11 +241,17 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 - Steep roofs with rows of wet slates whose lower edges catch the moon.
 - Windows with small leaded panes, warm and uneven, with people as dark shapes behind them that move a little.
 - The tavern is different: its windows are open into a real room with a table, a candle, mugs, shelves and drinkers, and its front is turned a little toward whoever comes down the lane.
-- People are bodies, heads, hands and close clothes made as distance fields, and hanging cloth that a small simulation lets fall in folds, all baked into meshes with bones (at most about 12,300 triangles near, 2,300 far).
-  They are drawn one by one, near ones fine and far ones coarse, with a skeleton that `js/street_people.js` moves by rule: feet that do not slide, a skirt that follows the thighs, a lantern that swings.
-  Their faces are painted by the shader in the head's own measures (eyes, brows, lips, beard shadow, age).
-  Each is lit by the six lamps that matter most where he stands, wherever the wolf is.
-  Some turn their heads to him, and whoever stands between him and the eye is faded out.
+- People are bodies, hands and close clothes made as distance fields, and hanging cloth that a small simulation lets fall in folds, all baked into meshes with bones (with the head at most about 11,200 triangles near, 2,250 far).
+  They are drawn one by one, fine within 9 m of the eye (5.5 m on low) and coarse beyond, with a skeleton that `js/street_people.js` moves by rule: feet that do not slide, a skirt that follows the thighs, a lantern that swings.
+  Far off, hats, beards and fingers get their triangles first, because one tells people by them.
+- They share one head: one net and two pictures (fine form with the lines of age, and skin with blood, shade, beard, brow and lips), which `tools/folk_head.js` sculpts.
+  Each has his own numbers that bend it long, round, heavy, thin or old, so nobody has another's face.
+  The eyes are balls between lids, and the lids come down now and then.
+- Hair and beards near the eye are strips with hairs drawn on them (at most 1,400 to a head), planted when the page starts; farther off they are a painted surface.
+- Cloth has threads that cross, seen only from near by, and folds from one shared picture: rings round a limb, long falls on trunk and skirt.
+  Folds are light on their backs and dark between; never clouds of colour.
+- The strongest lamp shapes a person: he is lit by the four lamps that matter most where he stands (three far off), the first stronger than the rest, and near by his own head, trunk and arms, as six rounded rods, keep it off him.
+  Some turn their heads to the wolf, and whoever stands between him and the eye is faded out.
 - A church tower with pinnacles and a lit rose window under a large moon with a face, clouds round it.
 - Near clutter at the sides frames the picture: barrels with hoops, a cart wheel, a hanging sign, a lantern on a bracket, a banner.
 
@@ -318,7 +324,7 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `js/main.js` | camera, input, time, quality step, the passes |
 | `js/street.js` | the world: geometry, materials, the paving, windows, the tavern room, the list of lamps, rain, sky, moon, far skyline, what one bumps into |
 | `js/street_people.js` | the people of the lane and the drinkers: who stands where, how they go, their bones and shaders (`LOOK.people(town)`, called by `js/street.js`, loads before it) |
-| `js/street_folk.js` | the people's shapes, written by `tools/street_bake.js`; loads before `js/street_people.js` |
+| `js/street_folk.js` | the people's shapes, the head they share and three pictures (its form, its skin, folds), written by `tools/street_bake.js`; loads before `js/street_people.js` |
 | `js/wolf.js` | the wolf: body, fur, cloth, pose, movement |
 | `js/man.js` | the man: skin, eyes, hair, cloth, pose, walk, breath; unpacks his numbers |
 | `js/man_mesh.js` | the man's net, pictures and hairs, written by `tools/man_bake.js`; loads before `js/man.js` |
@@ -328,7 +334,9 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `tools/street_match.js` | the opening view alone or beside a picture, the wolf hidden or not, from any place |
 | `tools/street_bake.js` | makes `js/street_folk.js`, on up to four threads |
 | `tools/folk_list.js` | who the people are: build, age, face, clothes, colours, what they carry |
-| `tools/folk_body.js`, `tools/folk_cloth.js`, `tools/folk_mesh.js` | bodies, heads, hats and hair; falling cloth; meshing, thinning and packing |
+| `tools/folk_body.js`, `tools/folk_cloth.js`, `tools/folk_mesh.js` | bodies, hats and hair; falling cloth and torn hems; meshing, thinning and packing |
+| `tools/folk_head.js`, `tools/folk_hand.js`, `tools/folk_fold.js` | the shared head with its two pictures and how it is bent to somebody; hands and how they hold; the picture of folds |
+| `tools/folk_shot.js` | pictures of the people on the processor, without the graphics card: beside the man in the lane, faces, whole figures; the time they take; nobody in anybody; a lost context |
 | `tools/people_shot.js`, `tools/people_stage.html` | pictures of the people in even light and in the lane, and a check that nobody stands in anybody |
 | `tools/wolf_bake.js` | makes `js/wolf_mesh.js` (needs ffmpeg); with `--head` only the head, in under a minute; with `--coat` it only lays the coat anew, in a second, for trying |
 | `tools/wolf_sculpt.js` | the wolf's form: joints, muscles, trunk, neck, hands and feet; `h()` and `j()` give places on the head and on the lower jaw |

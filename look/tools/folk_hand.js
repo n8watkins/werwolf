@@ -24,7 +24,7 @@ function finger(p, n, side, r, bony) {
 }
 
 /* side: 1 his left, -1 his right. h: { at: middle of the palm, or of the thing held, dir: the way the fingers point,
- * palm: the way the palm looks, curl: 0 flat .. 1 a fist, spread, hold: half the thickness of a thing held (m) }. k: how big. bony 0..1.
+ * palm: the way the palm looks, curl: 0 flat .. 1 a fist, spread }. k: how big. bony 0..1.
  * -> { shape, nails: fields in metres, wrist, d, n, t } */
 function hand(side, h, k, bony, slim) {
   const d = norm(h.dir), n = norm(sub(h.palm, mul(d, dot(h.palm, d)))), t = mul(cross(d, n), -side), c = h.curl, grip = c > 0.55, b = bony || 0, wrist = sub(sub(h.at, mul(d, 0.078 * k)), mul(n, (grip ? 0.024 : 0.010) * k)), fat = (slim || 1);
