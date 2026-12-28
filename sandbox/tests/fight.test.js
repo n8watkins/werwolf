@@ -16,14 +16,14 @@ test('a heavy blow breaks a guard at once, and from the side it is no use to him
   const [s2, g2, p2] = face('captain'); g2.block = 1; g2.set = 1; put(p2, g2.x, g2.y + 60); const l = claw(s2, g2); has(l, 'flanked', 'stagger'); assert.ok(!l.includes('clang') && g2.open > 0 && g2.stagger > 0.8 && !(g2.block > 0));
 });
 test('harm adds up until he stumbles back wide open, and he forgets it when you wait', () => {
-  const [s, g] = face('bill', 60), x = g.x; let l = claw(s, g, 46); assert.ok(!l.includes('stagger')); g.stagger = 0; l = claw(s, g, 46); has(l, 'stagger'); let most = 0, act = 0; run(s, 0.3, () => { most = max(most, g.reel); act = max(act, g.reelOf); return {}; });
+  const [s, g] = face('bill', 60), x = g.x; let l = claw(s, g, 60); assert.ok(!l.includes('stagger')); g.stagger = 0; l = claw(s, g, 60); has(l, 'stagger'); let most = 0, act = 0; run(s, 0.3, () => { most = max(most, g.reel); act = max(act, g.reelOf); return {}; });
   assert.ok(most > 0.6 && act >= most && g.open > 0, most + ' of ' + act); assert.ok(g.x > x + 15, 'back ' + (g.x - x)); run(s, 1, () => { g.rest = 9; return {}; }); assert.equal(g.reel, 0); assert.equal(g.mode, 'chase');
-  const [s2, g2, p2] = face('bill', 60); claw(s2, g2, 46); put(p2, p2.x - 200, p2.y); run(s2, 2.2, () => { g2.rest = 9; put(p2, 8400, 6005); return {}; }); put(p2, g2.x - 60, g2.y); g2.stagger = 0; g2.block = 0; g2.mode = 'chase'; assert.ok(!claw(s2, g2, 46).includes('stagger'));
+  const [s2, g2, p2] = face('bill', 60); claw(s2, g2, 60); put(p2, p2.x - 200, p2.y); run(s2, 2.2, () => { g2.rest = 9; put(p2, 8400, 6005); return {}; }); put(p2, g2.x - 60, g2.y); g2.stagger = 0; g2.block = 0; g2.mode = 'chase'; assert.ok(!claw(s2, g2, 60).includes('stagger'));
 });
 test('a planted bill throws back a sprint and a pounce from the front, not one from the side', () => {
   const go = (inp, turn) => { const [s, g, p] = face('bill', 430), log = []; let act = 0, up = 0, x = 0; run(s, 2.2, (t) => { g.rest = 9; if (turn && g.act === 'brace') g.heading = turn; if (g.act === 'brace' && !log.includes('braced')) { act++; up = g.block; } return log.includes('braced') || t > 2 ? {} : inp(t, g, p, s); }, log); return { log, act, up, g, p }; };
   const a = go(() => ({ x: 1, y: 0, run: true })); has(a.log, 'braced', 'hurt'); assert.ok(a.act > 12 && a.up > 0, 'seen for ' + a.act + ' steps'); assert.ok(a.p.x < a.g.x - 60 && a.g.hp === a.g.max && a.g.mode !== 'down');
-  const b = go((t, g, p) => ({ x: 1, y: 0, run: true, aim: 0, attack: p.speed > 320 && g.x - p.x < 230 && g.x - p.x > 100 && p.ground })); has(b.log, 'swing', 'braced'); assert.equal(b.g.hp, b.g.max);
+  const b = go((t, g, p) => ({ x: 1, y: 0, run: true, aim: 0, attack: p.speed > 300 && g.x - p.x < 230 && g.x - p.x > 100 && p.ground })); has(b.log, 'swing', 'braced'); assert.equal(b.g.hp, b.g.max);
   const c = go(() => ({ x: 1, y: 0, run: true }), PI / 2); assert.ok(!c.log.includes('braced') && c.log.includes('bowl'), 'he looked the other way');
 });
 test('nothing in the game hurts a child', () => {

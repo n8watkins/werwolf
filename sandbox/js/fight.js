@@ -14,7 +14,7 @@
     lie: 24,                           // so many bodies lie about at most
     tear: 50, clamp: 0.45, ripe: 4,    // a healthy man is bitten this hard and tears himself free, this long into a chomp; how long a thrown or broken man may be eaten
     wrench: 0.7, grace: 0.25, back: 0.55, // so long a healthy man who saw you coming can be held, but never less than this from when your jaws are free to do something with him; and how hard he hits as he gets loose, as a share of his blow
-    thrown: 34, bowl: 3, land: 20, wall: 32, stout: 1.5, high: 250, // a man thrown: what he does to whoever he hits, how many, what landing and a wall do to him, how much more all of that is for a man in mail, and the fall that kills
+    thrown: 34, bowl: 3, land: 20, wall: 32, stout: 2.6, high: 250, // a man thrown: what he does to whoever he hits, how many, what landing and a wall do to him, how much more all of that is for a man in mail, and the fall that kills
   };
   /* How many pulls there are in somebody. Whoever is not in this list (a bird, a squirrel, a rat, a mouse) he swallows whole. */
   const PULLS = { person: 8, guard: 8, boss: 10, deer: 6, cow: 6, boar: 6, hound: 4, dog: 4, fox: 3, hare: 2, cat: 2 }, pulls = (o) => PULLS[o.breed || WW.worth(o)] || 0;
@@ -52,8 +52,9 @@
 
   /* Harm somebody. o: { down: knocked off the feet, heavy: breaks a guard, quiet, raw: exactly n, how: what he died of, if it was not the blow itself } */
   WW.hurt = function (s, t, n, o) {
-    const q = o || {}, p = s.player; if (t.hp <= 0 || t.look === 'child') return; /* no child is ever hurt, whoever strikes */ const g = t.group === 'guard', a = atan2(t.y - p.y, t.x - p.x), B = g && WW.GUARD ? WW.GUARD[t.kind] : null, un = blind(t), k = p.attack ? p.attack.k : '', raw = n; let broke = false, reel = false;
+    let q = o || {}; const p = s.player; if (t.hp <= 0 || t.look === 'child') return; /* no child is ever hurt, whoever strikes */ const g = t.group === 'guard', a = atan2(t.y - p.y, t.x - p.x), B = g && WW.GUARD ? WW.GUARD[t.kind] : null, un = blind(t), k = p.attack ? p.attack.k : '', raw = n; let broke = false, reel = false;
     if (g && k === 'pounce' && planted(s, t)) { impale(s, t); return; }
+    if (q.down && k === 'claw' && B && p.might < B.stands && !un && t.mode !== 'down' && !(t.open > 0) && !(t.stagger > 0.2)) q = Object.assign({}, q, { down: false }); // both paws do not yet throw a man in mail off his feet: they only add to what makes him stumble
     if (g) {
       if (!q.raw) { if (un) n *= 3; else if (t.mode === 'down') n *= 1.5; if (t.open > 0) n *= t.dazed > s.time ? N.dazed : N.wide; }
       const ready = guardHot(t) && t.mode !== 'attack' && !(t.open > 0) && !(t.stagger > 0.05) && B && !q.fall, off = abs(wrap(a + PI - t.heading));

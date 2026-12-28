@@ -10,7 +10,7 @@
  * s.tally is the diary of the night, WW.summary(s) the short of it. */
 (function (root) {
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, wrap, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, ceil, round, PI } = Math, S0 = WW.sim, noise = S0.noise, H = C.hunger;
-  const MIDNIGHT = 120, HOUR = 60, WATCH = 0.3, EXTRA = 10, DRY = 0.3, SOAK = 20, DRAIN = 60;   // when more guards come, how long the weather lasts, the share held back until then, how many more; the share of nights without rain, and the seconds until the ground is wet and dry again
+  const MIDNIGHT = 120, HOUR = 60, WATCH = 0.3, EXTRA = 2, DRY = 0.3, SOAK = 20, DRAIN = 60;   // when more guards come, how long the weather lasts, the share held back until then, how many more; the share of nights without rain, and the seconds until the ground is wet and dry again
   const LEVEL = [55, 74, 88], WARN = ['Your stomach growls. Eat something.', 'You are starving. Eat, or you will lose control.', 'It is waking up. Eat NOW.'];
   const NEED = [1.65, 1.9, 2.1, 2.3], EASY = 45, CALM = 75;              // how much faster than C.hunger.rate it comes at each strength, the first seconds, when it comes at half that, and how long nobody rings the alarm
   const COST = { hunger: 55, hp: [0.2, 0.45], heard: 1800, full: { hunger: 35, lull: 60 } }; // a rage: how hungry and how weak it leaves you, and how far off they hear it. full: when he has eaten his fill of ordinary hearts he is less hungry, and it comes slowly for longer
@@ -71,7 +71,7 @@
   function start(s) {
     const N = s.night, p = s.player, late = N.length - 2 * HOUR - 30, at = min(late, MIDNIGHT + 30 + WW.rnd(s) * 70), r = WW.rnd(s), u = (r - DRY) / (1 - DRY); Object.assign(N, { part: 'quiet', hour: 22, see: 1, rung: 0, weather: { kind: r < DRY ? 'fog' : 'rain', k: 0, wet: 0, peak: r < DRY ? 'fog' : 'storm', from: at, to: at + HOUR, rain: r < DRY ? null : [15 + 45 * u, N.length - 30 - 25 * ((u * 7) % 1)], sky: '', flash: 0, next: 4 }, off: [] }); s.tally = { x: p.x, y: p.y, first: {}, kill: null, meals: {}, all: 0, roofs: 0, wood: 0, seen: 0, lost: 0, rages: 0, freed: 0, great: 0 }; deed(s);
     // A quiet start: part of the watch is still in bed, those near you first, so that there is time to learn. Never when there are few
-    const town = s.guards.filter((o) => !o.ward); let n = town.length > 30 && N.length > 200 ? (town.length * WATCH) | 0 : 0; const near = (g) => g.z < 60 && hypot(g.x - p.x, g.y - p.y) < 1500; for (const g of n ? town.filter((o) => o.mode === 'patrol' || (o.mode === 'post' && near(o))).reverse().sort((a, b) => near(b) - near(a)) : []) { if (n-- <= 0) break; N.off.push(g); s.guards.splice(s.guards.indexOf(g), 1); }
+    const town = s.guards.filter((o) => !o.ward); let n = town.length > 12 && N.length > 200 ? (town.length * WATCH) | 0 : 0; const near = (g) => g.z < 60 && hypot(g.x - p.x, g.y - p.y) < 1500; N.more = n ? EXTRA : 0; for (const g of n ? town.filter((o) => o.mode === 'patrol' || (o.mode === 'post' && near(o))).reverse().sort((a, b) => near(b) - near(a)) : []) { if (n-- <= 0) break; N.off.push(g); s.guards.splice(s.guards.indexOf(g), 1); }
   }
   /* The second watch: those who were asleep, and some more. One after another they step out of a house of the watch that you cannot see from where you are, the one nearest to where they belong, and walk to their post or their round. */
   const HOUSES = ['keep', 'gate', 'north', 'hall', 'church'], unseen = (p, q) => { const d = hypot(q.x - p.x, q.y - p.y); return d > 2600 || d > 900 && ![46, 60].some((h) => geo.sees(p.x, p.y, p.z + h, q.x, q.y, 60)); };
@@ -81,8 +81,8 @@
   }
   function hours(s) {
     const N = s.night, W = N.weather, left = N.length - N.t; N.hour = (22 + N.t / 60) % 24;
-    if (N.part === 'quiet' && N.t >= MIDNIGHT) { N.part = 'dark'; if (N.off.length) for (let i = 0; i < EXTRA; i++) N.off.push(WW.recruit(s, i)); emit(s, 'midnight', { text: 'Midnight. The second watch comes out.' }); }
-    if (N.part !== 'quiet' && N.off.length) relief(s);
+    if (N.part === 'quiet' && N.t >= MIDNIGHT) { N.part = 'dark'; for (let i = 0; i < (N.more || 0); i++) N.off.push(WW.recruit(s, i)); emit(s, 'midnight', { text: 'Midnight. The second watch comes out.' }); }
+    if ((N.part !== 'quiet' || s.watch && s.watch.alarm > 0) && N.off.length) relief(s); // the bell gets them out of bed earlier
     const top = W.peak || W.kind, peak = N.t > W.from && N.t < W.to, falls = !!W.rain && N.t > W.rain[0] && N.t < W.rain[1], sky = peak ? top : falls ? 'rain' : ''; // what comes down now
     if (sky !== (W.sky || '')) { const was = W.sky; W.sky = sky; if (sky) W.kind = sky; emit(s, 'weather', { kind: sky || 'clear', text: sky === 'fog' ? 'Fog comes up from the river. They cannot see far.' : sky === 'storm' ? 'A storm. It hides you, until the lightning comes.' : sky ? (was ? 'The thunder moves on.' : 'Rain. They see a little less far.') : was === 'fog' ? 'It clears.' : 'The rain stops.' }); }
     const to = sky === 'rain' ? 0.46 + 0.12 * sin(N.t / 19 + W.from) : sky ? 1 : 0; W.k = W.k < to ? min(to, W.k + DT / 7) : max(to, W.k - DT / 7); W.wet = clamp((W.wet || 0) + (sky && sky !== 'fog' ? DT / SOAK : -DT / DRAIN), 0, 1);
