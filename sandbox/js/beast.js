@@ -461,7 +461,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
    * TRUNK: how steep the back lies, along s, which is 1 where it is level, whenever that is: 1 as steep as he left, -1 as steep as he will land.
    * ARM: how far it has gone from folded (0) to reaching for its place (1), and how long the leg is (1 is straight).
    * A hind leg: how far it has come round from lying straight out behind the back toward the belly, in radians, and how long it is. TRAIL: flat over a gap, HANG: in a high leap, TUCK: close over something, UP: at an edge above him. */
-  const TRUNK = [[0, 1], [0.2, 0.8], [0.5, 0.42], [1, 0], [1.4, -0.45], [1.7, -0.8], [2, -1]], ARM = [[0, 0, 0.62], [0.1, 0.04, 0.62], [0.25, 0.4, 0.72], [0.42, 0.78, 0.83], [0.65, 1, 0.90], [0.85, 1, 0.94], [1, 1, 0.95]];
+  const TRUNK = [[0, 1], [0.2, 0.8], [0.5, 0.42], [1, 0], [1.4, -0.45], [1.7, -0.8], [2, -1]], ARM = [[0, 0, 0.62], [0.1, 0.04, 0.62], [0.22, 0.4, 0.82], [0.38, 0.8, 0.95], [0.6, 1, 0.965], [0.85, 1, 0.965], [1, 1, 0.955]];
   const TRAIL = [[0, 0.14, 0.98], [0.15, 0.16, 0.97], [0.4, 0.34, 0.94], [0.58, 0.55, 0.88], [0.75, 0.85, 0.70], [0.9, 0.95, 0.58], [1, 1.0, 0.58]], HANG = [[0, 0.14, 0.98], [0.12, 0.18, 0.97], [0.28, 0.34, 0.93], [0.5, 1.2, 0.74], [0.7, 1.35, 0.64], [0.88, 1.2, 0.56], [1, 1.15, 0.56]];
   const TUCK = [[0, 0.14, 0.98], [0.2, 0.3, 0.94], [0.4, 1.1, 0.7], [0.6, 1.9, 0.5], [0.85, 1.9, 0.47], [1, 1.5, 0.52]], UP = [[0, 0.14, 0.98], [0.4, 0.2, 0.95], [1, 0.6, 0.86]];
   const FALL = 1000, FORE = BONE.arm + BONE.fore + BONE.paw, HIND = BONE.thigh + BONE.shin + BONE.foot, K2 = new Float64Array(2), K3 = new Float64Array(3), GOAL = [0, 0, 0]; // FALL: gravity, as in the rules
@@ -694,7 +694,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
       if (fr) {
         const g = this.place(i, A, ca, sa), dx = g[0] - J[0], dh = g[1] - J[1], dy = g[2] - J[2], go = dx * ca + dy * sa, far = sqrt(dx * dx + dy * dy + dh * dh); at(ARM, lerp(u, sat((u - 0.3) / 0.5), up) + (first ? -0.02 : 0.02), K3);
         const t = sat(K3[1]), chest = X[K.p1] + this.pitch, folded = chest - 1.29, reach = clamp(atan2(dh, go), chest - 2.1, chest + 0.7), open = A.land.wall ? 0 : smooth(0.2, 0.05, A.land.t);
-        l = lerp(K3[2] * FORE, min(K3[2] * FORE, far), t); a = lerp(folded, lerp(reach, Math.asin(clamp((dh + A.z - A.land.z + 4) / l, -1, 1)), first || up > 0.1 ? 0 : open) /* the second one cannot reach its place yet when he comes down: it is a hand's breadth over the ground then */, t) + (first ? -0.16 : 0.16) * (1 - smooth(0.55, 0.9, u)); r = lerp(4 * s, (dy * ca - dx * sa) * min(1, l / far), t);
+        l = lerp(K3[2] * FORE, min(K3[2] * FORE, far), t); a = lerp(folded, lerp(reach, Math.asin(clamp((dh + A.z - A.land.z + (first ? 0 : 4)) / l, -1, 1)), up > 0.1 || A.land.man ? 0 : open) /* at the end what counts is that the first one is on the ground when he comes down, and the second one, which cannot reach its place yet, a hand's breadth over it */, t) + (first ? -0.16 : 0.16) * (1 - smooth(0.55, 0.9, u)); r = lerp(4 * s, (dy * ca - dx * sa) * min(1, l / far), t);
         f.ha = lerp(lerp(a - 1.2, a - 0.1, smooth(0.1, 0.9, t)), lerp(-0.7, -0.2, up), open); f.op = open; // the hand hangs from the wrist, goes along with the arm, and opens just before
       } else {
         const v = u * (1 - 0.45 * q.man) + (first ? 0.05 : -0.04), flat = smooth(300, 430, q.v), m = 0.41 * X[K.p0] + 0.59 * X[K.p1] + this.pitch; at(TRAIL, v, K3); let [, b, c] = K3; for (const [tab, w] of [[HANG, 1 - flat], [TUCK, q.near], [UP, up]]) if (w > 0) { at(tab, v, K3); b = lerp(b, K3[1], w); c = lerp(c, K3[2], w); }
@@ -702,7 +702,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
       }
       const z = cos(a) * l, h = sin(a) * l, e = exp(-(fr ? 16 : 12) * dt); if (!f.free || cut || !f.sail) { const x = f.x - J[0], y = f.y - J[2]; f.er = cut ? 0 : y * ca - x * sa - r; f.eu = cut ? 0 : f.h - J[1] - h; f.ef = cut ? 0 : x * ca + y * sa - z; } else { f.er *= e; f.eu *= e; f.ef *= e; }
       f.free = f.sail = true; f.on = f.slide = false; f.r = r + f.er; f.u = h + f.eu; f.f = z + f.ef; f.x = J[0] - sa * f.r + ca * f.f; f.y = J[2] + ca * f.r + sa * f.f; f.gr = floorAt(f.x, f.y); f.h = max(J[1] + f.u, f.gr); f.u = f.h - J[1]; f.a += wrap(A.a - f.a) * (cut ? 1 : 1 - exp(-24 * dt)); f.ox = f.oy = 0;
-      if (fr && !A.land.wall && !A.land.man && A.land.t < 0.1 && (f.x - GOAL[0]) ** 2 + (f.h - GOAL[1]) ** 2 + (f.y - GOAL[2]) ** 2 < 6) { f.free = f.sail = false; f.on = true; f.s = 1; f.miss = 0; f.x = GOAL[0]; f.h = f.gr = GOAL[1]; f.y = GOAL[2]; }
+      if (fr && !A.land.wall && !A.land.man && A.land.t < 0.1) { const there = (f.x - GOAL[0]) ** 2 + (f.h - GOAL[1]) ** 2 + (f.y - GOAL[2]) ** 2 < 6, down = first && !A.land.edge && A.land.t < 0.02 && f.h - f.gr < 0.6; if (there) { f.x = GOAL[0]; f.h = f.gr = GOAL[1]; f.y = GOAL[2]; } if (there || down) { f.free = f.sail = false; f.on = true; f.s = 1; f.miss = 0; f.h = f.gr = there ? f.h : floorAt(f.x, f.y); } }
     }
     /* One paw in a hop to the side, ahead or back. The legs on the side he goes to leave the ground first and the others push; each comes down where it will stand when he is there, front paws before the hind ones. Back it is the other way round. */
     hop(i, f, A, floorAt, ahead, ca, sa, dt, cut) {
