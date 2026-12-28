@@ -65,7 +65,7 @@ svg { display: block; }
 }
 @media (orientation: landscape) and (max-height: 340px) { .tabs { padding: 8px 10px 2px; gap: 5px; } .tabs button { height: 40px; } .foot { padding-top: 4px; } }
 @media (min-width: 900px) and (min-height: 621px) {
-  body { max-width: 1100px; margin: 0 auto; } .tabs { grid-template-columns: repeat(6, 1fr); } .list { grid-template-columns: 1fr 1fr; } .tip, .none { grid-column: 1 / -1; }
+  body { max-width: 1100px; margin: 0 auto; } .tabs { grid-template-columns: repeat(var(--n, 6), 1fr); } .list { grid-template-columns: 1fr 1fr; } .tip, .none { grid-column: 1 / -1; }
 }
 </style>
 </head>
@@ -79,18 +79,22 @@ const DATA = /*DATA*/null/*END*/;
 </script>
 <script>
 {
-  const $ = (q) => document.querySelector(q), tabs = $('.tabs'), list = $('.list'), says = $('.stage p'), wave = $('.wave'), copy = $('.copy'), box = $('.foot textarea'), KEY = 'werwolf-voices-1';
-  const MOOD = { passing: 'In passing', alarm: 'Alarmed', low: 'Low, tired', long: 'Longer sample' }, STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg>';
+  const $ = (q) => document.querySelector(q), tabs = $('.tabs'), list = $('.list'), says = $('.stage p'), wave = $('.wave'), copy = $('.copy'), box = $('.foot textarea'), KEY = 'werwolf-voices-' + DATA.round;
+  const MOOD = { passing: 'In passing', alarm: 'Alarmed', low: 'Low, tired', long: 'Longer sample', you: 'At first', we: 'Later', harsh: 'When he starves', end: 'At the end' }, STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg>';
   const GO = '<span class="go"><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg></span>';
   const safe = (t) => t.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), of = (kind) => DATA.voices.filter((v) => v.kind === kind.id);
   let kind = DATA.kinds[0], picks = {};  // picks: kind id -> [voice ids], or ['none']
   try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k of DATA.kinds) { const good = (old[k.id] || []).filter((id) => id === 'none' || of(k).some((v) => v.id === id)); if (good.length) picks[k.id] = good.slice(0, k.pick); } } catch (e) {}
+  /* A kind that follows another (the wolf follows Tom) sounds like the one that has the star there, or like the first while none has. */
+  const lead = () => { const k = DATA.kinds.find((q) => q.id === kind.follows), vs = of(k), i = vs.findIndex((v) => (picks[k.id] || [])[0] === v.id); return { id: vs[Math.max(0, i)].id, name: `${k.name} ${Math.max(0, i) + 1}`, kind: k.name, starred: i >= 0 }; };
+  const lines = (v) => (kind.follows ? v.clips[lead().id] : v.clips);
+  const hint = () => { if (!kind.follows) return kind.tip; const q = lead(); return `This is ${q.name}, ${q.starred ? 'the one you starred' : `as no ${q.kind} has a star yet`}. ${kind.tip}`; };
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) {} };
 
   /* Sound: one player for everything, so a new line always ends the one before. `queue` holds what is still to come when all lines of a voice are played. */
   const player = new Audio(), urls = {}; let turn = 0, now = null, queue = [], all = null;
   const url = (c) => { if (!urls[c.id]) { const s = atob(c.mp3), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); urls[c.id] = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); } return urls[c.id]; };
-  const clips = {}; for (const v of DATA.voices) for (const c of v.clips) clips[c.id] = c;
+  const clips = {}; for (const v of DATA.voices) for (const c of Object.values(v.clips).flat()) clips[c.id] = c;
   function show() {
     for (const b of list.querySelectorAll('.row')) { const on = !!now && b.dataset.clip === now.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     for (const b of list.querySelectorAll('.all')) { const on = all === b.dataset.voice; b.classList.toggle('on', on); b.textContent = on ? 'Stop' : 'Play all'; }
@@ -115,17 +119,18 @@ const DATA = /*DATA*/null/*END*/;
   }
   function draw() {
     const vs = of(kind);
-    list.innerHTML = (kind.tip ? `<p class="tip">${safe(kind.tip)}</p>` : '') + vs.map((v, i) => `<article class="voice"><div class="head"><div><b>Voice ${i + 1}</b><span>${safe(v.label)}</span></div><button class="all" type="button" data-voice="${v.id}">Play all</button><button class="star" type="button" data-voice="${v.id}" aria-label="Voice ${i + 1} is my favourite">${STAR}</button></div>` +
-      v.clips.map((c) => `<button class="row ${c.mood}" type="button" data-clip="${c.id}">${GO}<span><small>${MOOD[c.mood]}</small>${safe(c.text)}</span></button>`).join('') + '</article>').join('') + `<button class="none" type="button">${vs.length > 2 ? 'None of these fits' : 'Neither fits'}</button>`;
+    list.innerHTML = (kind.tip ? `<p class="tip">${safe(hint())}</p>` : '') + vs.map((v, i) => `<article class="voice"><div class="head"><div><b>Voice ${i + 1}</b><span>${safe(v.label)}</span></div><button class="all" type="button" data-voice="${v.id}">Play all</button><button class="star" type="button" data-voice="${v.id}" aria-label="Voice ${i + 1} is my favourite">${STAR}</button></div>` +
+      lines(v).map((c) => `<button class="row ${c.mood}" type="button" data-clip="${c.id}">${GO}<span><small>${MOOD[c.mood]}</small>${safe(c.text)}</span></button>`).join('') + '</article>').join('') + `<button class="none" type="button">${vs.length > 2 ? 'None of these fits' : 'Neither fits'}</button>`;
     list.scrollTop = 0; wave.innerHTML = '<i></i>'.repeat(48); marks(); show(); tell(HELP, true);
   }
   const HELP = 'Tap a line to hear it. Star the voice you like best.';
+  document.body.style.setProperty('--n', DATA.kinds.length);
   tabs.innerHTML = DATA.kinds.map((k) => `<button type="button" role="tab" data-kind="${k.id}"></button>`).join('');
   tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.dataset.kind === kind.id) return; stop(); kind = DATA.kinds.find((k) => k.id === b.dataset.kind); draw(); });
   list.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('row')) { const c = clips[b.dataset.clip], again = now === c; stop(); if (!again) start(c); }
-    else if (b.classList.contains('all')) { const id = b.dataset.voice, again = all === id; stop(); if (!again) { all = id; queue = DATA.voices.find((v) => v.id === id).clips.filter((c) => c.mood !== 'long'); start(queue.shift()); } }
+    else if (b.classList.contains('all')) { const id = b.dataset.voice, again = all === id; stop(); if (!again) { all = id; queue = lines(DATA.voices.find((v) => v.id === id)).filter((c) => c.mood !== 'long'); start(queue.shift()); } }
     else { /* a star: one per kind, two for guards, where a third takes the place of the first */
       const id = b.dataset.voice || 'none'; let p = (picks[kind.id] || []).slice();
       if (p.includes(id)) p = p.filter((x) => x !== id); else if (id === 'none') p = ['none']; else { p = p.filter((x) => x !== 'none'); p.push(id); p = p.slice(-kind.pick); }
