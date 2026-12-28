@@ -154,10 +154,10 @@
     }
     vec4 seen(vec3 P, vec3 N, vec3 V, float d, Matter m, vec3 glow) {
       vec3 c = mix(m.c, uHurt.rgb, uHurt.a), Q = P + N * uLook.z; float nl = dot(N, uSun.xyz), e = 1. - max(dot(N, V), 0.), o = m.ao * among(P - uFrom, N), edge = e * e; edge *= edge; findRoom(P);
-      vec3 lamp = lamps(P, N) * mix(.4, 1., o), shine = mirrored(P, N, V, m) * mix(.4, 1., o);
-      if (gRoom > 0.) { vec3 S = uSunC.rgb * shade(Q, N, nl, 0.); return show(mix(c, pale(c), .2) * (within(P, N) * 1.15 * o + S * max(nl, 0.)) + S * min(ggx(N, V, uSun.xyz, m.rough, m.f0), 1.) * m.gloss + c * lamp + shine + glow + uRim.rgb * uLook.x * pow(e, 2.6) * .05); }
+      vec3 lamp = lamps(P, N) * mix(.4, 1., o), shine = mirrored(P, N, V, m) * mix(.4, 1., o), rim = uRim.rgb * uLook.x * pow(e, 2.6) * mix(.3, 1., min(m.gloss, 1.)); // dull stuff has less of an edge: cloth is no satin
+      if (gRoom > 0.) { vec3 S = uSunC.rgb * shade(Q, N, nl, 0.); return show(mix(c, pale(c), .2) * (within(P, N) * 1.15 * o + S * max(nl, 0.)) + S * min(ggx(N, V, uSun.xyz, m.rough, m.f0), 1.) * m.gloss + c * lamp + shine + glow + rim * .05); }
       vec2 q = open(P, vec2(0.)); vec3 S = uSunC.rgb * shade(Q, N, nl, q.y), A = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-d / 420.)) * o;
-      vec3 l = mix(c, pale(c), .6) * (A + S * max(nl, 0.)) + (S * min(ggx(N, V, uSun.xyz, m.rough, m.f0), 1.) + uSky.rgb * q.x * o * (m.f0 + edge * .25) * max(N.y * .5 + .5, 0.)) * m.gloss + c * (lamp + spill(P, N)) + shine + glow + uRim.rgb * uLook.x * pow(e, 2.6) * (.10 + .90 * max(N.y, 0.)) * mix(.4, 1., o);
+      vec3 l = mix(c, pale(c), .6) * (A + S * max(nl, 0.)) + (S * min(ggx(N, V, uSun.xyz, m.rough, m.f0), 1.) + uSky.rgb * q.x * o * (m.f0 + edge * .25) * max(N.y * .5 + .5, 0.)) * m.gloss + c * (lamp + spill(P, N)) + shine + glow + rim * (.10 + .90 * max(N.y, 0.)) * mix(.4, 1., o);
       return show(air(l, P, -V, d));
     }\n`;
   /* Anything solid. The body's own files give `rest`, where a point is before the bones take it, and `made`, what it is made of there (it may throw a dot away). */

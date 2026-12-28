@@ -313,6 +313,7 @@
         float wet = uMapped > .5 ? d.y : 0., fur = 1. - wet; s.ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .92 + .08);
         s.c = texture(uColourMap, vUV).rgb; s.c = uMapped > .5 ? s.c * s.c * .2 * (.7 + .6 * d.z) * (1. + .5 * fur) : vec3(.02); s.rough = mix(.62, .30, wet); s.f0 = mix(.018, .045, wet); s.gloss = mix(.12, .9, wet * wet);` : `
         int m = int(vM.x + .5); s.ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .85 + .15);
+        s.ao *= 1. - .75 * smoothstep(.25, .75, normalize(vNb).y) * smoothstep(-.03, -.11, vRest.z) * smoothstep(1.25, 1.33, vRest.y); // the edge of his breast lies in the shade of head and mane
         // hairs drawn out along each axis and mixed by the lie: drawing out along the lie itself swirls where it turns
         vec3 w = f * f * f * f, q = vRest * 190.; w /= w.x + w.y + w.z; float hairs = dot(w, vec3(vnoise(q * vec3(.10, 1., 1.)), vnoise(q * vec3(1., .10, 1.)), vnoise(q * vec3(1., 1., .10))));
         // under the coat the hide is as dark as the roots of the hair; the coat thins out in streaks, not at an edge
@@ -325,8 +326,9 @@
   /* How far from the torn edge, m: tongues and frays, longest at the end of a strip. */
   const TORN = `in vec4 vU;
     float torn(vec4 U) {
-      float id = floor(U.z / 8.), far = id > 0. ? smoothstep(.12, .45, U.y) : 1., tongue = vnoise(vec3(U.x * 30., U.y * 5. + id * 7., id * 3.)), nick = vnoise(vec3(U.x * 18., U.y * 26., id * 5.)), fray = vnoise(vec3(U.x * 170., U.y * 70., id)), amp = id > 0. ? mix(.004, .11, far * far) : .095;
-      if (id > 0. && mod(U.z, 8.) > 2.5) return U.w; return U.w - amp * tongue * tongue * (id > 0. ? 1. : step(U.w, .049)) - (id > 0. ? .022 * smoothstep(.45, .8, nick) : 0.) - .005 * fray + (id > 0. ? .002 : .022);
+      float id = floor(U.z / 8.), far = id > 0. ? smoothstep(.12, .45, U.y) : 1., tongue = vnoise(id > 0. ? vec3(U.x * 30. + .8 * vnoise(vec3(U.y * 12., id, 3.)), id * 7., id * 3.) : vec3(U.x * 30., U.y * 5., 0.)), nick = vnoise(vec3(U.x * 18., U.y * 26., id * 5.)), fray = vnoise(vec3(U.x * 170., U.y * 70., id)), amp = id > 0. ? mix(.004, .11, far * far) : .095;
+      if (id > 0. && mod(U.z, 8.) > 2.5) return U.w; float left = U.w - amp * tongue * tongue * (id > 0. ? 1. : step(U.w, .049)); if (id > 0.) left -= min(.022 * smoothstep(.45, .8, nick), max(left, 0.) * .6); // what is torn stays torn below, and no hole goes right through: no rag hangs on nothing
+      return left - .005 * fray + (id > 0. ? .002 : .022);
     }\n`;
   /* His cloth: what lies on him is carried by his bones, the strips are moved on the processor; one stuff for both. vU: metres across and down, what it is made of (and 8 times which strip), metres to the torn edge. */
   const CLOTH = { cut: TORN + 'void cut() { if (torn(vU) < 0.) discard; }',
@@ -334,7 +336,7 @@
       void made(inout vec3 N, vec3 V, inout Matter s, inout vec3 glow, inout float a) {
         float left = torn(vU); a = clamp(left / max(fwidth(left), 1e-5) + .5, 0., 1.); if (a < (uSoft > .5 ? .1 : .5)) discard; float inner = 0.; if (dot(N, V) < 0.) { N = -N; inner = 1.; }
         float id = floor(vU.z / 8.); int kind = int(mod(vU.z, 8.) + .5); vec3 q = vec3(vU.x + id * 3.7, vU.y, id * 1.3);
-        float weave = vnoise(q * vec3(520., 130., 1.)) * .5 + vnoise(q * vec3(130., 520., 1.)) * .5, dirt = vnoise(q * vec3(11., 9., 1.)), crease = vnoise(q * vec3(46., 7., 1.) + 2. * vnoise(q * 9.)), bump = .8; s = Matter(vec3(.031, .0275, .0275), .62, .03, .35, 1.);
+        float weave = vnoise(q * vec3(520., 130., 1.)) * .5 + vnoise(q * vec3(130., 520., 1.)) * .5, dirt = vnoise(q * vec3(11., 9., 1.)), crease = vnoise(q * vec3(46., 7., 1.) + 2. * vnoise(q * 9.)), bump = .8; s = Matter(vec3(.031, .0275, .0275), .74, .03, .16, 1.);
         if (kind == 1) s.c = vec3(.040, .0118, .0102); else if (kind == 2) s.c = vec3(.066, .053, .041); else if (kind == 3) { s.c = vec3(.020, .0125, .0090); s.rough = .36; s.gloss = 1.; bump = .15; } else if (kind == 4) { s.c = vec3(.050, .046, .040); s.rough = .30; s.gloss = 6.; bump = 0.; } else if (kind == 5) { s.c = vec3(.019, .0162, .0160); bump = 1.; }
         // the sash is wound, so it wrinkles along; everything else creases down its length
         if (kind == 1 && id < .5) { crease = vnoise(vec3(vU.x * 11., vU.y * 95. + 9. * vnoise(vec3(vU.x * 14., 0., 5.)), 2.)); N = normalize(N + vec3(0., (crease - .5) * .9, 0.)); } else N = normalize(N + normalize(cross(N, vec3(0., 1., 0.)) + 1e-4) * (crease - .5) * bump);
