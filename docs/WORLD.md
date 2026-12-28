@@ -89,7 +89,7 @@ Ours are vampires and nothing else, and the game says so without any doubt.
 - One man, one face. The wolf is Tom's own voice, lower and closer. No second name ever stands beside his words.
 - He tempts. He is calm, and gets harsh when he starves or is refused.
 - He never lies about what he hears or smells, only about what it means.
-- At most once in about five minutes, at most ten words, never funny.
+- At most once in about five minutes, and while he starves about every 45 seconds. At most ten words, never funny.
 - Silent near Agnes and near children.
 - He says "you" at first, then "we", and in the end "I".
 
@@ -97,7 +97,9 @@ Ours are vampires and nothing else, and the game says so without any doubt.
 - Killing and eating are two acts. After a kill the wolf's head goes down by itself, and Tom can hold him back.
 - Eating a person fills and heals him for a night and takes a piece of Wat. It gives no lasting strength.
 - The madness is both: he forgets his son, and now and then he sees or hears something that is not there.
-- Starving, he goes for the nearest beating heart and can only be leaned away.
+- Hunger never takes the reins from him. Whether he eats, and whom, is his own doing every time, and so is whoever dies of it.
+- Starving, his wounds stay open, his breath is short and he wastes away to a third, but hunger alone does not kill him. He also strikes harder and smells furthest.
+- Left alone, his head turns to the nearest beating heart by itself. Only his head.
 - Eating a vampire gives one power and one memory.
 - We see his back, the dark and the sound. Afterwards a shape under torn cloth.
 - He keeps one size and fits through every door. Strength shows in shoulders, fur, scars and eyes.

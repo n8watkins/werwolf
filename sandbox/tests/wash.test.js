@@ -1,0 +1,46 @@
+/* The washing place on the bank outside the west wall, the paths to it, and the hill across the river where the map ends. */
+const { test } = require('node:test'), assert = require('node:assert/strict');
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
+const { WW } = globalThis, { geo, sim } = WW, { cos, sin, hypot, abs, atan2, PI } = Math, w = WW.buildWorld(7), S = w.spots.wash, meshes = WW.buildMeshes(w), of = (k) => w.parts.filter((p) => p.kind === k); geo.use(w);
+const empty = (form, x, y) => { const s = sim.newGame(5, { form, mode: 'day' }), p = s.player; for (const k of ['people', 'guards', 'animals', 'bosses', 'strays', 'carts']) s[k] = []; p.x = p.px = x; p.y = p.py = y; p.z = p.pz = p.airFrom = geo.floorAt(x, y, 30); return s; };
+const drive = (s, l, limit, each) => { const p = s.player; let i = 0; for (let t = 0; t < limit * 60 && i < l.length; t++) { const d = hypot(l[i][0] - p.x, l[i][1] - p.y); if (d < 16) { i++; continue; } const a = atan2(l[i][1] - p.y, l[i][0] - p.x); sim.step(s, { x: cos(a), y: sin(a) }); if (each) each(p); } return i === l.length; };
+
+test('every place is where the washing already is, so nobody who works there has to move', () => {
+  const Q = WW.mod.crowd.plan().wash; assert.ok(Q); for (const k of ['x', 'y', 'a', 'edge', 'scrub', 'wring', 'hang', 'line', 'clothes', 'bush', 'wake', 'top']) assert.deepEqual(S[k], Q[k], k);
+  for (const k of ['scrub', 'wring', 'hang', 'clothes', 'wake']) { const [x, y] = S[k]; assert.ok(geo.clear(x, y, 12, w.ground(x, y), 68), k + ' is free'); assert.ok(geo.route(w.spots.gate.x, w.spots.gate.y, x, y, 90000), k + ' can be walked to'); }
+  assert.ok(geo.clear(S.wake[0], S.wake[1], 34, 0, 68), 'he can lie there'); assert.equal(geo.placeName(S.x, S.y), 'at the washing place');
+});
+test('worn steps go down into the river, one low enough after the other, and he walks up and down them without a jump', () => {
+  const l = of('washstep').sort((a, b) => a.y - b.y); assert.ok(l.length >= 5); l.forEach((p, i) => { assert.ok(p.top >= w.ground(p.x, p.y) && p.top < 3, 'on the bank, not in it'); if (i) { assert.ok(l[i - 1].top - p.top > 3 && l[i - 1].top - p.top <= geo.STEP); assert.ok(abs(l[i - 1].y + l[i - 1].hd - p.y + p.hd) < 0.01, 'no gap'); } });
+  assert.ok(l[0].top > -1 && l[l.length - 1].top < w.water(l[0].x, S.edge + 20), 'from the grass to under the water'); const top = [l[0].x, l[0].y - 30], end = [l[0].x, l[l.length - 1].y]; for (const form of ['man', 'wolf']) { const s = empty(form, ...top); let leap = 0; assert.ok(drive(s, [end, top, end, top], 40, (p) => { if (p.state !== 'free' || (!p.ground && p.z > p.floor + 16)) leap++; }), form + ' got as far as ' + (s.player.y | 0)); assert.equal(leap, 0); }
+});
+test('whoever is in the river gets out over the steps and past the planks by holding towards the land, and even the wolf fits through between them', () => {
+  let held = []; for (const form of ['man', 'wolf']) for (let x = 5600; x <= 5880; x += 20) for (const a of [-PI / 2, -PI / 2 - 0.3, -PI / 2 + 0.3]) { const s = empty(form, x, 11030), p = s.player; p.z = p.pz = -78; const l = of('washplank').some((q) => abs(x - q.x) < q.hw + p.r && abs(a + PI / 2) < 0.1); /* straight at a plank he has to hop */ for (let t = 0; t < 60 * 15 && p.y > 10860; t++) sim.step(s, { x: cos(a), y: sin(a), jump: l && t % 40 < 4 }); if (p.y > 10860) held.push([form, x, a.toFixed(1), p.x | 0, p.y | 0].join(' ')); } assert.ok(held.length === 0, held.join(', '));
+  const row = [...of('washplank'), of('washstep')[0]].sort((a, b) => a.x - b.x); for (let i = 1; i < row.length; i++) assert.ok(row[i].x - row[i].hw - row[i - 1].x - row[i - 1].hw >= 2 * 17, 'the wolf fits between them');
+});
+test('two planks lie at the edge of the water, one of them where she scrubs', () => {
+  const l = of('washplank'); assert.equal(l.length, 2); for (const p of l) { assert.ok(abs(p.y - S.edge) < 1 && abs(p.top - S.top) < 1e-9); assert.ok(w.ground(p.x, p.y - p.hd - 4) > w.water(p.x, p.y + p.hd + 4), 'land on this side, water on the other'); } assert.ok(l.some((p) => p.x === S.scrub[0])); assert.ok(abs(l[0].x - l[1].x) > l[0].hw + l[1].hw, 'side by side');
+});
+test('a willow stands by the steps, and two paths lead on to the wall path: down to the steps and up to the west gate', () => {
+  const t = w.trees.find((q) => q.kind === 'willow'), p = of('tree').find((q) => q.x === t.x && q.y === t.y); assert.ok(p && p.climb && hypot(t.x - S.x, t.y - S.y) < 300 && abs(t.z - w.ground(t.x, t.y)) < 0.01);
+  const [down, up] = ['the way to the washing place', 'the short cut to the west gate'].map((n) => w.wood.trails.find((q) => q.name === n)), wall = w.wood.trails.find((q) => q !== down && q.l.some(([x, y]) => hypot(x - down.l[0][0], y - down.l[0][1]) < 30)); assert.ok(down && up && wall); const on = ([x, y]) => wall.l.some((q) => hypot(q[0] - x, q[1] - y) < 40); assert.ok(on(down.l[0]) && on(up.l[up.l.length - 1]), 'they start on the wall path');
+  const first = of('washstep').sort((a, b) => a.y - b.y)[0]; assert.ok(hypot(down.l[down.l.length - 1][0] - first.x, down.l[down.l.length - 1][1] - first.y) < 12); assert.ok(hypot(up.l[0][0] - w.spots.gate.x, up.l[0][1] - w.spots.gate.y) < 200);
+  for (const q of [down, up]) for (let i = 1; i < q.l.length; i++) for (let k = 0; k <= 20; k++) { const x = q.l[i - 1][0] + (q.l[i][0] - q.l[i - 1][0]) * k / 20, y = q.l[i - 1][1] + (q.l[i][1] - q.l[i - 1][1]) * k / 20; assert.ok(geo.clear(x, y, 20, w.ground(x, y), 68), q.name + ' at ' + (x | 0) + ' ' + (y | 0)); assert.ok(!w.hides.some((h) => hypot(h.x - x, h.y - y) < h.r), 'a bush on ' + q.name); }
+  const s = empty('man', ...up.l[0]), i = wall.l.findIndex((q) => hypot(q[0] - 5827, q[1] - 6745) < 40), j = wall.l.findIndex((q) => hypot(q[0] - down.l[0][0], q[1] - down.l[0][1]) < 30); assert.ok(drive(s, [...up.l, ...wall.l.slice(i + 1, j), ...down.l], 90), 'got as far as ' + (s.player.x | 0) + ' ' + (s.player.y | 0));
+});
+/* All corners of the hill, near and far, each side of a square with what it shares. */
+const skin = (which, own) => { const l = []; for (const c of meshes) { const m = which === 'near' ? c : c.far || c, f = new Float32Array(m.data); for (let i = 0; i < m.n; i += 3) { const t = [0, 1, 2].map((k) => [f[(i + k) * 6], f[(i + k) * 6 + 2], f[(i + k) * 6 + 1]]); if (own(t)) l.push(t); } } return l; };
+const hits = (T, o, d, most) => T.some(([a, b, c]) => { const e = b.map((v, i) => v - a[i]), g = c.map((v, i) => v - a[i]), p = [d[1] * g[2] - d[2] * g[1], d[2] * g[0] - d[0] * g[2], d[0] * g[1] - d[1] * g[0]], D = e[0] * p[0] + e[1] * p[1] + e[2] * p[2]; if (abs(D) < 1e-9) return false; const s = o.map((v, i) => v - a[i]), u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / D; if (u < -1e-6 || u > 1 + 1e-6) return false; const q = [s[1] * e[2] - s[2] * e[1], s[2] * e[0] - s[0] * e[2], s[0] * e[1] - s[1] * e[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / D; const k = (g[0] * q[0] + g[1] * q[1] + g[2] * q[2]) / D; return v > -1e-6 && u + v < 1 + 1e-6 && k > 0.001 && k < (most || 1e9); });
+test('the rock across the river is one closed hill: from the bank no light comes through it, near or far', () => {
+  for (const which of ['near', 'far']) { const T = skin(which, (t) => t.some((p) => p[1] > 11800) && t.every((p) => p[1] < 12690 && abs(p[0]) < 9000)); for (const [x, y] of [[S.wake[0], S.wake[1]], [S.scrub[0], S.scrub[1]], [6620, 10700]]) for (let u = 300; u < 6850; u += 11.3) assert.ok(hits(T, [x, y, 60], [u - x, 12000 - y, 30]), which + ': the sky shows at ' + (u | 0) + ', seen from ' + (x | 0)); }
+});
+test('the hill stands where one is stopped, not before and not far behind', () => {
+  const T = skin('near', (t) => t.some((p) => p[2] < -140) && t.every((p) => p[1] > 11800 && p[1] < 11975)); for (const p of of('crag').filter((q) => q.y === 11975 && q.x > 300 && q.x < 6800)) { const o = [p.x, 11700, 20]; assert.ok(hits(T, o, [0, 300, 0], 1), 'rock at ' + (p.x | 0)); const front = 11975 - p.hd; assert.ok(!hits(T, o, [0, front - 24 - 11700, 0], 1), 'not in front of where he is stopped, at ' + (p.x | 0)); }
+});
+test('nobody gets on top of the rock where the map ends, nor into the hill at its east end', () => {
+  const C = of('crag'); for (const t of w.trees) { const z = t.z + t.h; for (const c of geo.near(t.x, t.y, 420)) if (c.kind === 'crag') assert.ok(c.top > z + 300, 'from the tree at ' + (t.x | 0) + ' ' + (t.y | 0)); }
+  const last = (l) => Math.max(...l.map((p) => p.x + p.hw)), south = last(C.filter((p) => p.y > 11000)), T = skin('near', (t) => t.every((p) => p[1] > 11800 && p[1] < 11990 && p[2] < 300) && t.some((p) => p[0] > south + 14 && p[0] < 7400) && t.some((p) => p[2] > -30)); assert.equal(T.length, 0, 'something of the hill is drawn past the solid rock');
+});
+test('from the strip outside the north wall one looks at the end of the hill there, not under it', () => {
+  const T = skin('near', (t) => t.every((p) => p[1] < 90 && p[1] > -720 && p[0] > 5800 && p[0] < 6400)); for (const [x, y] of [[6400, 300], [6600, 300], [6900, 250], [7600, 250]]) for (let v = -60; v > -500; v -= 40) assert.ok(hits(T, [x, y, 60], [6050 - x, v - y, 30]), 'the sky shows under the slope, from ' + x + ' to ' + v);
+});

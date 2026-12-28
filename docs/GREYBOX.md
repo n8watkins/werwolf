@@ -1,4 +1,6 @@
 # Addendum: greybox first
+> **Old, kept as a record (28 December 2026).** The game has long passed this first test. Nothing here is a plan any more. [PRD.md](PRD.md) and [WORLD.md](WORLD.md) say what counts.
+
 Status: proposed, December 26 2026. Adds to PRD v0.3. Where the two disagree, this page applies to the greybox only; the PRD still describes the full demo.
 
 ## Why

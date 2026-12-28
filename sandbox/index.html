@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Werwolf</title>
+<meta name="claude:search" content="A playable third-person 3D browser game in plain blocks. You are a werewolf in a walled quarter of London in 1247: run on all fours, climb houses, leap roofs, fight and eat the watch, hunt a wood full of animals, and last until dawn. Also known as: werewolf game, open-world sandbox prototype, greybox.">
+<link rel="icon" href="data:,">
+<style>
+  /* --u is the size of everything on the screen; view.js sets it from the window. The --in- values keep clear of notches and bars. */
+  :root { --ink: #2a241a; --page: #ece3cd; --pale: #f4eedd; --warm: #ffb070; --red: #d6503c; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; --u: 1;
+    --in-t: calc(14px * var(--u) + env(safe-area-inset-top, 0px)); --in-r: calc(16px * var(--u) + env(safe-area-inset-right, 0px)); --in-b: calc(16px * var(--u) + env(safe-area-inset-bottom, 0px)); --in-l: calc(16px * var(--u) + env(safe-area-inset-left, 0px)); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1118; font-family: var(--serif); overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  #stage { position: fixed; inset: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #game { touch-action: none; }
+  #over { pointer-events: none; }
+  [hidden] { display: none !important; }
+  kbd { font: inherit; font-size: .92em; background: var(--pale); color: #1c1814; padding: .02em .42em; margin-right: .3em; white-space: nowrap; text-shadow: none; }
+
+  /* ---- Over the game ---- */
+  .veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
+  #red { background: radial-gradient(ellipse at center, rgba(150, 20, 10, 0) 52%, rgba(150, 20, 10, .92) 118%); }
+  #rim { inset: -25%; background: radial-gradient(ellipse at center, rgba(10, 1, 1, 0) 14%, rgba(10, 1, 1, .42) 30%, rgba(8, 0, 0, .84) 47%, rgba(5, 0, 0, .98) 63%); } /* starving: it closes in with every beat of his heart (view.js). Larger than the window, so that nothing of its own edge is ever seen */
+  #hud { font-size: calc(16px * var(--u)); color: var(--pale); text-shadow: 0 0 .25em rgba(10, 9, 10, .9), 0 1px 2px rgba(10, 9, 10, .9); font-variant-numeric: tabular-nums; }
+  #hud > * { position: fixed; pointer-events: none; }
+
+  #corner { top: var(--in-t); right: var(--in-r); width: 12.6em; display: grid; gap: .4em; justify-items: end; text-align: right; }
+  #clock { width: 100%; background: linear-gradient(90deg, rgba(16, 14, 16, 0), rgba(16, 14, 16, .55) 45%); padding: .25em .55em .55em 0; }
+  #dawn { font-size: 1.3em; line-height: 1.2; } #dawn.soon { color: var(--warm); }
+  #track { position: relative; height: 2px; margin: .55em .3em 0 2.6em; background: rgba(244, 238, 221, .34); }
+  #track::after { content: ""; position: absolute; right: -.18em; top: -.2em; width: .4em; height: .4em; border-radius: 50%; background: var(--warm); }
+  #track i { position: absolute; top: 1px; width: .82em; height: .82em; margin: -.41em 0 0 -.41em; border-radius: 50%; background: #f7f2df; box-shadow: 0 0 .5em .05em rgba(247, 242, 223, .6); }
+  #corner button { pointer-events: auto; font: inherit; color: var(--pale); background: rgba(16, 14, 16, .66); border: 1px solid rgba(244, 238, 221, .35); padding: .38em .6em; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+  #corner button:hover { border-color: var(--pale); } #corner button kbd { margin: 0 0 0 .5em; }
+
+  #bars { left: var(--in-l); bottom: var(--in-b); display: grid; }
+  .row { display: flex; align-items: center; gap: .55em; line-height: 1.1; padding: .2em 1.6em .2em .6em; background: linear-gradient(90deg, rgba(16, 14, 16, .55) 55%, rgba(16, 14, 16, 0)); transition: opacity .4s; } .row.off { opacity: 0; } /* a bar is there while it matters, and none of the others moves when it goes */
+  .row span { width: 4.5em; font-size: .92em; }
+  .bar { position: relative; width: 12em; height: .56em; background: rgba(8, 7, 9, .8); overflow: hidden; outline: 1px solid rgba(244, 238, 221, .22); }
+  .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); } .bar .ghost { background: rgba(244, 238, 221, .65); }
+  #health .fill { background: #c9483a; } #stamina .fill { background: #d9c65a; } #hunger .fill { background: #b06ab8; }
+  #stamina .spend { background: repeating-linear-gradient(115deg, #fff 0 3px, #e8763a 3px 7px); transform: none; inset: 0 auto 0 0; width: 0; }
+  #stamina b { display: none; font-weight: 400; } #stamina.out { flex-wrap: wrap; width: 17.9em; background: rgba(74, 52, 20, .9); margin: 0 0 0 .3em; padding: .25em .3em .3em; outline: 1px solid #d8b98a; } #stamina.out b { display: block; flex: 0 0 100%; } #stamina.out .fill { background: #b99a5c; } #stamina.out .bar::after { content: ""; position: absolute; left: 22%; top: 0; bottom: 0; width: 2px; background: #fff; } /* winded: why he is slow, and where that ends */
+  .touch #stamina.out { width: 11.4em; } @media (max-width: 620px) { .touch #stamina.out { width: 10.4em; } }
+  #stamina.no { animation: no .35s; } #stamina.no span { color: #ff8a6a; } #stamina.no .fill { background: #ff6a4a; } #stamina.no .bar { outline: 2px solid #ff6a4a; } .still #stamina.no { animation: none; }
+  @keyframes no { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-.35em); } 40%, 80% { transform: translateX(.35em); } }
+  #hunger.look .bar { outline: 2px solid #ffd75e; outline-offset: 2px; } #hunger.full .fill { background: #7d2a3c; } #hunger.full span { color: #e0a394; }
+
+  #top { top: var(--in-t); left: 50%; transform: translateX(-50%); width: calc(100vw - 27.5em); max-width: 40em; display: flex; flex-direction: column; align-items: center; gap: .45em; text-align: center; }
+  #boss { width: min(100%, 27em); } #boss span { font-size: 1.15em; } #boss .bar { width: 100%; height: .62em; margin-top: .2em; } #boss .fill { background: #c9483a; }
+  #place { font-size: 1.35em; letter-spacing: .05em; margin-top: .3em; opacity: 0; transition: opacity .8s; } #place.on { opacity: .95; }
+  #note { font-size: 1.3em; padding: .12em .7em; margin-top: 1.4em; background: rgba(16, 14, 16, .5); opacity: 0; transition: opacity .3s; } #note.on { opacity: 1; } #note:empty, #place:empty { display: none; }
+
+  #hint { left: 50%; bottom: calc(var(--in-b) + .4em); transform: translate(-50%, .5em); width: max-content; max-width: min(34em, calc((100vw - 43.5em) / 1.12)); background: rgba(16, 14, 16, .78); padding: .55em .95em .6em; font-size: 1.12em; line-height: 1.4; text-align: center; opacity: 0; transition: opacity .25s, transform .25s; }
+  #hint.on { opacity: 1; transform: translate(-50%, 0); } #hint.good { background: rgba(48, 74, 38, .9); }
+  #hint > i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #b8e0a0; transform-origin: left; transform: scaleX(0); }
+  /* What somebody says to him: large enough to read on a phone, at the bottom and clear of the bars, the map and the buttons */
+  #word { left: 50%; bottom: calc(var(--in-b) + 9em); transform: translateX(-50%); width: max-content; max-width: min(24em, calc(100vw - 2em)); margin: 0; font-size: 1.5em; font-style: italic; line-height: 1.35; text-align: center; color: #cfc6b4; text-shadow: 0 0 .5em #000, 0 0 .2em #000; } /* the voice in his head: no name, no box */
+  #talk { left: 50%; bottom: calc(var(--in-b) + .4em); transform: translateX(-50%); width: min(30em, calc(100vw - 43em)); background: rgba(16, 14, 16, .84); padding: .7em 1.1em .75em; } #talk b { display: block; font-weight: 400; color: #e2c98f; } #talk p { margin: .15em 0 0; font-size: 1.4em; line-height: 1.35; } #talk span { display: block; margin-top: .4em; text-align: right; font-size: .95em; } #talk span:empty { display: none; }
+  #mute { left: var(--in-l); top: var(--in-t); background: rgba(16, 14, 16, .6); padding: .25em .6em; font-size: .9em; }
+  @media (max-width: 1150px) { /* no room in the middle: the card sits between the bars and the map */
+    body:not(.touch) #hint { left: calc(18.8em + env(safe-area-inset-left, 0px)); right: calc(10.4em + env(safe-area-inset-right, 0px)); margin: auto; width: fit-content; max-width: none; transform: translateY(.5em); } body:not(.touch) #hint.on { transform: none; }
+    body:not(.touch) #talk { left: calc(21.1em + env(safe-area-inset-left, 0px)); right: calc(11.7em + env(safe-area-inset-right, 0px)); width: auto; transform: none; }
+  }
+
+  /* ---- Panels ---- */
+  .panel { position: fixed; inset: 0; display: grid; place-items: center; align-content: safe center; padding: calc(18px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px)); background: rgba(12, 13, 18, .78); color: var(--page); cursor: pointer; overflow: auto; font-size: 17px; line-height: 1.45; }
+  .panel > div { width: min(36rem, 100%); }
+  h1 { font-weight: 400; font-size: clamp(40px, 9vh, 60px); line-height: 1; margin: 0 0 10px; }
+  h2 { font-weight: 400; font-size: 32px; line-height: 1.15; margin: 0 0 12px; } h3 { font-weight: 400; font-size: 17px; opacity: .72; margin: 0 0 6px; }
+  p { font-size: 19px; line-height: 1.5; margin: 0 0 14px; }
+  .go { margin: 18px 0 0; font-size: 16px; opacity: .78; }
+  .starts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; } .column { flex-direction: column; align-items: flex-start; }
+  .panel button { font: inherit; color: var(--page); background: rgba(236, 227, 205, .10); border: 1px solid rgba(236, 227, 205, .45); padding: 9px 15px; cursor: pointer; }
+  .panel button kbd { margin: 0 0 0 .6em; } .panel button.first { background: var(--page); color: var(--ink); } .panel button.first kbd { background: var(--ink); color: var(--page); }
+  .panel [data-do=again] { min-width: 17.2em; display: flex; justify-content: space-between; } /* as wide as the question, so that it stays under the pointer when it asks */
+  .panel button:hover, .panel button:focus-visible { outline: 2px solid var(--page); outline-offset: 2px; }
+  #pause > div, #end > div { width: min(50rem, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 16px 44px; } #keys > div { width: min(58rem, 100%); display: grid; grid-template-columns: 1fr auto; align-items: center; } #keys .starts { grid-area: 1 / 2; margin: 0 0 10px; } #keys .keys { grid-column: 1 / -1; } /* Back stays in sight when the list is longer than the screen */
+  .set { display: grid; gap: 9px; cursor: default; } .set > * { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; } .set input { grid-column: 1 / -1; width: 100%; accent-color: var(--page); margin: 0; height: 22px; } .set button { padding: 3px 11px; min-width: 4.2em; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 10px; } .head h2 { margin: 0; }
+  .nights { flex-basis: 100%; width: 100%; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--page); background: rgba(0, 0, 0, .4); border: 1px solid rgba(236, 227, 205, .45); padding: 8px; resize: none; cursor: text; }
+  .marks { grid-column: 1 / -1; font-size: .92em; margin: 8px 0 0; }
+  .keys { columns: 2; column-gap: 40px; margin: 0; } .keys div { break-inside: avoid; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(236, 227, 205, .16); } .keys kbd { margin: 0 0 0 .3em; }
+  #end { background: rgba(10, 10, 14, .92); outline: 0; } #end > div > :first-child { position: sticky; top: 0; align-self: start; } #endhow { margin: 0 0 10px; opacity: .8; } #endsum { margin: 0; } #endmissed { margin: 4px 0 0; } #endboy { margin: 14px 0 0; }
+  .names { list-style: none; margin: 0 0 18px; padding: 0; } .names li { padding: 3px 0; } .names b { font-weight: 400; font-size: 1.12em; color: #fff8e6; } .names li { color: rgba(236, 227, 205, .78); }
+  #film { background: #060607; } #film > div { width: auto; } #film h1 { margin: 0; animation: comes 2.4s 1.2s both; } @keyframes comes { from { opacity: 0; } }
+  #tools { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 2; --claude-color: #ece3cd; --claude-background: rgba(236, 227, 205, .12); --claude-radius: 0; }
+  #debug { position: fixed; left: 12px; top: 52px; margin: 0; padding: 10px 12px; background: rgba(0, 0, 0, .78); color: #b8e0a0; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; white-space: pre-wrap; max-width: 460px; }
+
+  /* ---- Fingers: bars at the top, buttons under the right thumb, the left side free for walking ---- */
+  #touch button { position: fixed; width: 68px; height: 68px; border-radius: 50%; border: 1px solid rgba(244, 238, 221, .5); background: rgba(20, 19, 18, .52); color: var(--pale); font: 15px var(--serif); padding: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #touch button.on { background: rgba(244, 238, 221, .45); } #touch button.lock { background: #d9c65a; color: #1c1814; } #touch button.dim { opacity: .38; } #touch button.call { outline: 3px solid #ffd75e; } #touch button.off { opacity: 0; pointer-events: none; }
+  .idle #touch [data-k=attack], .idle #touch [data-k=heavy], .idle #touch [data-k=dodge] { display: none; }
+  #touch [data-k=attack] { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 84px; height: 84px; }
+  #touch [data-k=heavy] { right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
+  #touch [data-k=jump] { right: calc(114px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  #touch [data-k=dodge] { right: calc(96px + env(safe-area-inset-right, 0px)); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  #touch [data-k=use] { right: calc(192px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; }
+  #touch [data-k=drop] { right: calc(172px + env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; font-size: 14px; }
+  #touch [data-k=run] { left: calc(110px + env(safe-area-inset-left, 0px)); top: calc(104px + env(safe-area-inset-top, 0px)); width: 60px; height: 60px; }
+  #touch [data-k=hunt] { left: calc(178px + env(safe-area-inset-left, 0px)); top: calc(104px + env(safe-area-inset-top, 0px)); width: 60px; height: 60px; } #touch [data-k=hunt].lock { background: rgba(96, 14, 10, .82); color: #f6d9cd; border-color: rgba(214, 92, 72, .8); }
+  @media (max-width: 760px) and (orientation: landscape) { #touch [data-k=run], #touch [data-k=hunt] { width: 52px; height: 52px; font-size: 14px; left: calc(100px + env(safe-area-inset-left, 0px)); } #touch [data-k=hunt] { left: calc(155px + env(safe-area-inset-left, 0px)); } } /* clear of the hints in the middle */
+  #touch [data-k=pause] { left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); width: 54px; height: 44px; border-radius: 0; }
+  .touch #bars { left: calc(74px + env(safe-area-inset-left, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; padding: .3em .4em; gap: .22em; } .touch #bars .row span { width: 3.9em; } .touch #bars .bar { width: 6em; }
+  .touch .row { padding-top: 0; padding-bottom: 0; }
+  .touch #corner button { padding: .55em .7em; } .touch #corner { width: max-content; min-width: 14.6em; gap: .3em .35em; grid-template-columns: 1fr auto; align-items: center; } .touch #clock { grid-column: 1 / -1; }
+  .touch #top { width: calc(100vw - 36em - 2 * env(safe-area-inset-left, 0px)); min-width: 15em; top: calc(8px + env(safe-area-inset-top, 0px)); }
+  .touch #hint { position: relative; left: auto; bottom: auto; transform: none; max-width: 100%; order: 9; font-size: 1.02em; } .touch #hint:not(.on) { display: none; } .touch #note { margin-top: .3em; font-size: 1.1em; }
+  .touch #word { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); left: calc((100vw - 254px) / 2); max-width: calc(100vw - 300px); font-size: 20px; } .touch #talk:not([hidden]) + #word { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+  .touch #talk { left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(268px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: auto; transform: none; padding: .5em .8em .55em; } .touch #talk p { font-size: max(18px, 1.2em); }
+  .touch #mute { top: auto; bottom: var(--in-b); }
+  .touch .panel kbd { display: none; } .touch .keys kbd { display: inline; }
+
+  @media (max-width: 620px) {
+    #pause > div, #end > div { grid-template-columns: 1fr; } #end > div > :first-child { position: static; } .keys { columns: 1; }
+    .touch #bars .bar { width: 4.6em; } .touch #corner { width: 11.4em; min-width: 0; grid-template-columns: 1fr; } .touch #corner > * { grid-column: 1; }
+  }
+  @media (max-width: 620px) and (orientation: landscape) { .touch #top { left: calc(50% + 14px); min-width: 14em; } } /* a small phone on its side: hints and names stay up in the middle, clear of the buttons */
+  @media (max-width: 620px) and (orientation: portrait) {
+    .touch #top { top: calc(238px + env(safe-area-inset-top, 0px)); width: calc(100vw - 28px); }
+    .touch #word { left: 50%; max-width: calc(100vw - 28px); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk:not([hidden]) + #word { bottom: calc(306px + env(safe-area-inset-bottom, 0px)); } }
+  @media (max-height: 360px) and (orientation: landscape) { .touch #talk[hidden] + #word { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); } }
+  @media (max-height: 520px) { .panel { font-size: 15px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } p { font-size: 16px; margin-bottom: 8px; } h2 { font-size: 27px; margin-bottom: 8px; } .starts { margin-top: 12px; gap: 8px; } .panel button { padding: 7px 13px; } .go { margin-top: 12px; font-size: 15px; } .set { gap: 6px; } .set button { padding: 2px 10px; } .keys { font-size: 14px; line-height: 1.3; } .keys div { padding: 1px 0; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game"></canvas><canvas id="over"></canvas></div>
+<div id="red" class="veil"></div><div id="rim" class="veil"></div>
+
+<div id="hud" hidden>
+  <div id="top">
+    <div id="boss" hidden><span></span><div class="bar"><i class="ghost"></i><i class="fill"></i></div></div>
+    <div id="place"></div>
+    <div id="note"></div>
+  </div>
+  <div id="corner" hidden>
+    <div id="clock"><span id="dawn"></span><div id="track"><i></i></div></div>
+    <button id="change" tabindex="-1"></button><button id="swap" tabindex="-1"></button>
+  </div>
+  <div id="bars">
+    <div class="row off" id="health"><span>Health</span><div class="bar"><i class="ghost"></i><i class="fill"></i></div></div>
+    <div class="row off" id="stamina"><span>Breath</span><div class="bar"><i class="ghost"></i><i class="fill"></i><i class="spend"></i></div><b>Winded: no running yet</b></div>
+    <div class="row off" id="hunger"><span>Hunger</span><div class="bar"><i class="fill"></i></div></div>
+  </div>
+  <div id="hint" role="status"></div>
+  <div id="talk" role="status" hidden><b></b><p></p><span></span></div>
+  <p id="word" role="status" hidden></p>
+  <div id="mute" hidden>Sound off (M)</div>
+</div>
+<div id="touch" hidden>
+  <button data-k="attack">Claw</button><button data-k="heavy">Bite</button><button data-k="jump">Jump</button><button data-k="dodge">Dodge</button><button data-k="use">Eat</button><button data-k="drop">Creep</button><button data-k="run">Run</button><button data-k="hunt">Hunt</button><button data-k="pause">Pause</button>
+</div>
+
+<section id="title" class="panel"><div>
+  <h1>Werwolf</h1>
+  <p>London, 1247. You are a werewolf, and you are hungry. Whether you eat, and whom, is up to you. Stay alive until dawn.</p>
+  <p id="help">You are shown what to press when you need it.</p>
+  <p id="kept" hidden></p>
+  <div class="starts"><button data-start="story" hidden></button><button data-start="on" hidden>Go on</button><button class="first" data-start="night">Hunt tonight<kbd>Enter</kbd></button><button data-do="again" hidden><span id="titleanew">Begin again</span><kbd>B</kbd></button><button data-start="day">Walk the town by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="keys">All the keys<kbd>H</kbd></button></div>
+  <p class="go">You hunt and kill people in this, and there is a little blood. A night takes seven minutes.</p>
+</div></section>
+<section id="pause" class="panel" hidden><div>
+  <div><h2>Paused</h2><div class="starts column"><button class="first" data-do="go">Go on<kbd>Enter</kbd></button><button data-do="keys">All the keys<kbd>H</kbd></button><button data-do="teach">Teach me again<kbd>L</kbd></button><button id="leave" data-do="leave" hidden>Leave the evening and hunt</button><button data-do="nights">Copy my nights</button></div></div>
+  <div class="set">
+    <label><span>Look speed <kbd>[</kbd><kbd>]</kbd></span><output id="speedis"></output><input id="speed" type="range" min="0.3" max="3" step="0.1"></label>
+    <label><span>Field of view <kbd>-</kbd><kbd>=</kbd></span><output id="fovis"></output><input id="fov" type="range" min="50" max="80" step="1"></label>
+    <div><span>Up and down swapped <kbd>I</kbd></span><button data-do="invert"></button></div>
+    <div><span>Map <kbd>V</kbd></span><button data-do="map"></button></div>
+    <div><span>Sound <kbd>M</kbd></span><button data-do="sound"></button></div>
+    <div><span>Less motion <kbd>O</kbd></span><button data-do="still"></button></div>
+    <div><span>Climbing <kbd>K</kbd></span><button data-do="ledges"></button></div>
+  </div>
+</div></section>
+<section id="keys" class="panel" hidden><div>
+  <div class="head"><h2>What to press</h2><button class="first" data-do="back">Back<kbd>H</kbd></button></div><div class="keys" id="keylist"></div>
+  <p class="marks">On the map: <b style="color:#c9a0ff">◆</b> something great to fight, <b style="color:#8fbf6a">▲</b> the wood, <b style="color:#ff5a3c">●</b> guards after you, <b style="color:#ffb43c">●</b> guards looking for you.</p>
+</div></section>
+<section id="end" class="panel" tabindex="-1" hidden><div>
+  <div><h2 id="endhead"></h2><p id="endhow"></p><p id="endsum"></p><p id="endmissed" hidden></p><p id="endboy" hidden></p>
+    <div class="starts"><button data-start="on" hidden>Go on</button><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-do="again" hidden><span id="endanew">Begin again</span><kbd>B</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="nights">Copy my nights</button></div></div>
+  <div><h3 id="endfoundh">Found dead</h3><ul class="names" id="endfound"></ul><h3 id="endmissingh">Missing</h3><ul class="names" id="endmissing"></ul><h3 id="endsawh">Saw you, and live</h3><ul class="names" id="endsaw"></ul></div>
+</div></section>
+<section id="film" class="panel" hidden><div><h1>Werwolf</h1></div></section>
+<section id="turn" class="panel" hidden><div>
+  <h2>Turn it on its side.</h2><p>There is more room to see the town that way.</p>
+  <div class="starts"><button data-do="upright">Play it like this</button></div>
+</div></section>
+<section id="nogl" class="panel" hidden><div>
+  <h2>This browser can’t draw it.</h2>
+  <p>The game needs WebGL 2, which is switched off or missing here. A current Chrome, Edge, Firefox or Safari has it.</p>
+</div></section>
+<section id="lost" class="panel" hidden><div>
+  <h2>The picture went out.</h2>
+  <p>Your browser stopped drawing the game. It often comes back by itself in a moment.</p>
+  <p>If it doesn’t, reload the page. If that doesn’t help either, close this tab and open the game in a new one.</p>
+  <div class="starts"><button class="first" data-do="reload">Reload</button></div>
+</div></section>
+<div id="tools"><claude-share></claude-share></div>
+<pre id="debug" hidden></pre>
+
+<script src="js/config.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/mesh.js"></script>
+<script src="js/city.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/night.js"></script>
+<script src="js/hunt.js"></script>
+<script src="js/body.js"></script>
+<script src="js/fight.js"></script>
+<script src="js/moves.js"></script>
+<script src="js/names.js"></script>
+<script src="js/talks.js"></script>
+<script src="js/crowd.js"></script>
+<script src="js/guards.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/tempt.js"></script>
+<script src="js/story.js"></script>
+<script src="js/evening.js"></script>
+<script src="js/wood.js"></script>
+<script src="js/lane.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/mood.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/draw_wood.js"></script>
+<script src="js/beast.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/wolf_body.js"></script>
+<script src="js/figures.js"></script>
+<script src="js/man.js"></script>
+<script src="js/wolf.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/aim.js"></script>
+<script src="js/view.js"></script>
+<script src="js/hunt_look.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+// pictures for light: node shoot3.js <copy> tests/senses.look.js
+module.exports = [
+  ['n1_street', () => { addEventListener('mousemove', (e) => e.stopImmediatePropagation(), true); const e = document.createElement('style'); e.textContent = '.hud,#corner,#over{display:none!important}'; document.head.append(e); WW.game.begin('night'); WW.game.run(0.5); WW.game.state.night.t = 90; put(8650, 6005, 0.05); }, 0.7],
+  ['n2_guard', () => { const s = WW.game.state, g = s.guards.filter((o) => o.mode === 'post' || o.mode === 'patrol').sort((a, b) => Math.hypot(a.x - 10450, a.y - 6000) - Math.hypot(b.x - 10450, b.y - 6000))[0]; put(g.x - 260 * Math.cos(g.heading + 1.2), g.y - 260 * Math.sin(g.heading + 1.2), g.heading + 1.2); s.player.form = 'man'; s.player.change = 0; }, 0.6],
+  ['n3_roof', () => { WW.game.begin('night'); WW.game.state.night.t = 120; const h = WW.world.houses[40]; put(h.x, h.y, 0.4, WW.geo.floorAt(h.x, h.y, 900)); }, 0.7],
+  ['n4_roof_moon', () => { const h = WW.world.houses[200]; put(h.x, h.y, 0.55, WW.geo.floorAt(h.x, h.y, 900)); WW.game.view.cam.pitch = -0.25; }, 0.6],
+  ['n5_wood', () => { put(4300, 6400, 3); }, 0.6], ['n6_river', () => { put(9800, 10700, 0.9); }, 0.6],
+  ['n7_cloud', () => { WW.game.state.night.t = 0; let b = 0; for (let t = 60; t < 340; t++) { WW.game.state.night.t = t; if (WW.moodOf(WW.game.state).cover[0] > 0.98) { b = t; break; } } const h = WW.world.houses[200]; put(h.x, h.y, 0.55, WW.geo.floorAt(h.x, h.y, 900)); WW.game.view.cam.pitch = -0.25; return b; }, 0.6],
+  ['n8_dawn', () => { WW.game.state.night.t = 412; const h = WW.world.houses[200]; put(h.x, h.y, -0.3, WW.geo.floorAt(h.x, h.y, 900)); }, 0.6],
+  ['d1_market', () => { WW.game.begin('day'); WW.game.run(1); const m = WW.world.spots.market; put(m.x - 500, m.y - 300, 0.5); }, 0.8], ['d2_street', () => { put(8650, 6005, 0.05); }, 0.6], ['d3_roof', () => { const h = WW.world.houses[200]; put(h.x, h.y, 0.55, WW.geo.floorAt(h.x, h.y, 900)); }, 0.6], ['d4_wood', () => { put(4300, 6400, 3); }, 0.6]];

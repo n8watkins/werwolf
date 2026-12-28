@@ -1,16 +1,15 @@
 # Werewolf: product requirements
 
-Version 0.4, 28 December 2026.
+Version 0.5, 28 December 2026.
 
 This page says what the game is, what stands today and what is still to come.
 For story, people and tone [WORLD.md](WORLD.md) counts, and it wins wherever this page says something else.
 The short version is [PRD-SUMMARY.md](PRD-SUMMARY.md).
 The story and the rules of play are told in [CREATIVE-OUTLINE.md](CREATIVE-OUTLINE.md) and [GAMEPLAY.md](GAMEPLAY.md).
 
-**The game is not on `main` yet.**
-It is on the branch `claude/feel`, in the folder `sandbox/`.
-Every path on this page that begins with `sandbox/`, and the page `docs/FILM.md`, is meant on that branch.
-There `sandbox/BUILD.md` says how the game is built, and `sandbox/ROUND.md` says who builds what right now.
+The game is in the folder `sandbox/`.
+New work is joined on the branch `claude/feel` first and comes to `main` from there.
+`sandbox/BUILD.md` says how the game is built, and `sandbox/ROUND.md` says who builds what right now.
 
 ## How to read the status
 
@@ -20,8 +19,7 @@ There `sandbox/BUILD.md` says how the game is built, and `sandbox/ROUND.md` says
 - **Planned** means that it is decided or wanted, and that there is no code for it in the game.
 - **Not right yet** means that it is in the game and does not agree with [WORLD.md](WORLD.md).
 
-The status was read on 28 December 2026, from `claude/feel` at commit `8ba5810`, and from `claude/film` and `claude/look` as they stood that day.
-All 934 tests of the game passed there on that day.
+The status was read on 28 December 2026, from `claude/feel` at commit `a32f0ff`, and from `claude/film` and `claude/look` as they stood that day.
 
 ## The game in short
 
@@ -43,36 +41,56 @@ A poor man is made into a wolf by lords who drink blood, and goes into London to
 There is no score and no meter for fear.
 A score was in the game for a while and was taken out, because it felt like an arcade game.
 
+## One night
+
+The owner decided on 28 December 2026 how a night plays, and everything else serves it.
+
+1. By day, as Tom, he finds a lead: a name, a door or a cart.
+2. At night he follows that one person as the wolf, through a town that is too dangerous to fight.
+3. He chooses: he scares them into talking, he kills them, or he eats them.
+4. He gets away before dawn, and in the morning the town answers, which gives the next lead.
+
+No choice is a dead end, but each costs something else and tells him something else.
+Nothing points the way: no arrow, no mark on the map, no counter.
+Whoever ignores the lead has an ordinary night, and the lead is there again the next day.
+
+The first three people are the clerk who wrote "five", the carter of the closed carriage, and the man from the cold kitchen.
+Each of them is a person with a name, and never a child or one of the lords.
+
+- **Built:** The night around it: a town that is dangerous, ways over roofs and through rooms, the hunt, and nights that follow from each other.
+- **Being built:** The lead, the three people, being scared into talking, and the answer of the town, by `sandbox/ROUND.md`.
+
 ## Where it stands
 
 | Part | Built | Being built | Planned |
 |---|---|---|---|
-| The town, the village, the wood | yes, with the washing place | the new look, way-finding up the stairs for the people of the town, the tanners' yards and the washing place as places, his home for the evening, the neighbour's door | children's house |
-| Moving, climbing, fighting | yes, with the watch in the village and in rooms | | |
+| The town, the village, the wood | yes, with the washing place, the tanners' yards, his home for the evening and the neighbour's door | the new look, way-finding up the stairs for the people of the town, trees to hide in, deep water, rooms for the three people | children's house |
+| One night, one person | the night around it | the lead, the three people, scared into talking, the answer of the town | |
+| Moving, climbing, fighting | yes, with the watch in the village and in rooms | diving, hiding in the crowns of trees, holding somebody without biting | |
 | Killing and eating | meals in pulls, bodies stay, what eating a person costs | the fight with himself to be seen on the screen | the fight over every body, eating a vampire |
-| Hunger | hunger, losing control, starving | | seeing and hearing things |
-| The dead and the missing | yes, for one night | a day and a night that follow from the last one | |
-| People and talks | names, homes, kin, 249 talks, Agnes, Wat, Osbert, Hawise | | the clerk, the crier |
+| Hunger and the hunt | hunger, starving, hearts and scent and blood by a key | the scent of the one he follows | seeing and hearing things |
+| The dead and the missing | yes, from night to night | | |
+| People and talks | names, homes, kin, 264 talks, Agnes, Wat, Osbert, Hawise | the clerk | the crier |
 | The lords | the Black Knight as an opponent, lines in talks, signs of the spell | | the end that shows what they are, the letter, and after the demo the Quarter Table in person |
 | Perkin's lane | rules, words, sound | the movements of Perkin and of the wolf held back, to be seen on the screen | |
-| The story from start to end | | part 1 of the demo, the last quiet evening, as a scene | parts 2 to 5 as scenes |
-| The opening film | | all its shots, first in ink and then realistic; one test shot is finished in both, not part of the game | |
-| Voices | the wolf's words as text | spoken voices, once the owner has picked them | |
+| The story from start to end | part 1 of the demo, the last quiet evening, as a scene | | parts 2 to 5 as scenes |
+| The opening film, paused | | all its shots, first in ink and then realistic; one test shot is finished in both, not part of the game | |
+| Voices | the wolf's words as text | spoken voices, which the owner has picked | |
 
 ## The demo, part by part
 
 The story is in [WORLD.md](WORLD.md).
 The demo ends with part 5.
 How long it may take is open, and stands with the questions at the end of this page.
-None of the five parts can be played as a scene yet, and the first is being built.
+The first of the five parts can be played as a scene, and the other four cannot yet.
 
 | Part | Already there | Being built | Still missing |
 |---|---|---|---|
-| 1. The last quiet evening | his home and the village, Agnes and Wat by day, the steward's round | the evening as a scene, the film | |
-| 2. What you did | his home, a place by the tanneries | the tanners' yards as a place | waking there, the watch and the clerk, the walk home, the death of Agnes |
+| 1. The last quiet evening | the evening as a scene, his home and the village, Agnes and Wat, the steward's round | its light and its fire, the film (paused) | |
+| 2. What you did | his home, the tanners' yards as a place | | waking there, the watch and the clerk, the walk home, the death of Agnes |
 | 3. Rage, and a trail | the change of shape, by a key | | the change out of rage, the burial, the notches under the table |
 | 4. Among them | market, tavern, talks, the steward's room, the cold kitchen, Osbert, Hawise, signs of the spell, the Huntsman as an opponent | | the Huntsman as a person, the scenes |
-| 5. In front of the door | the Black Knight as an opponent | the neighbour's door as a place | the neighbour's child, the sight of what the Black Knight is, the letter, one glimpse of Wat, the end of the demo |
+| 5. In front of the door | the Black Knight as an opponent, the neighbour's door as a place | | the neighbour's child, the sight of what the Black Knight is, the letter, one glimpse of Wat, the end of the demo |
 
 Perkin's lane is a piece of its own: one man, one night, one morning.
 It is the first scene that has to hurt, and it can be started from the first page of the game.
@@ -86,7 +104,9 @@ He keeps one size and fits through every door.
 Strength shows in his shoulders, fur, scars and eyes, never in his height.
 
 - **Built:** The wolf is 2 m tall upright and 1.15 m on all fours, at any strength.
-- **Built:** There are four steps of strength, with more health and harder blows.
+- **Built:** There are four steps of strength, with more health, more speed, higher leaps and longer breath.
+- **Built:** The first night is the weakest.
+  He earns his strength, what he wins in a night is his at dawn, and a night that kills him takes it back.
 - **Being built:** Strength that can be seen on his body.
   Today the four steps are only in the rules, and he looks the same at each of them.
 
@@ -96,6 +116,8 @@ Strength shows in his shoulders, fur, scars and eyes, never in his height.
 - **Built:** He has weight: he needs time to get going, to stop and to turn, and flat out round a corner he slides until his paws grip.
 - **Built:** He climbs houses from hold to hold and trees with his claws, pulls himself over edges, leaps from roof to roof and hides.
 - **Built:** A held jump becomes a high leap and costs breath.
+- **Built:** In the air his legs do what an animal's legs do: he pushes off with the hind legs, reaches for the place he will land on, and comes down on one front paw and then the other.
+- **Being built:** Swimming under water, lying hidden in the crown of a tree, and ways into a house through shutters and hatches.
 - **Built:** A deep fall hurts, the wolf from about 13 m and the man from about 4 m, but a fall alone never kills him.
 
 ### Fighting
@@ -107,7 +129,8 @@ There is no cure.
 - **Built:** For the weakest wolf one man of the watch who sees him coming is a real fight, two are dangerous and three are a reason to run.
   Unseen, from behind or from above, one man still goes down in one move.
 - **Built:** The watch looks for him, loses him, calls for help and rings the bell.
-  Nobody appears out of nowhere, and a man who dies is not replaced.
+  Nobody appears out of nowhere, and a man who dies is not replaced that night.
+- **Built:** Few guards and good ones: 14 at nightfall and 20 later, with two of them in the village, and streets that are nearly empty after the curfew.
 - **Built:** There are three great opponents: the Black Knight at the keep, a bear in the pit and the Huntsman in the wood.
 - **Built:** The watch walks the village as well, where two men have the night.
   Those who search look into rooms, and they come up the stair to a room upstairs.
@@ -126,7 +149,7 @@ It gives no lasting strength.
 - **Built:** Whoever he has eaten half of or more takes a piece of Wat, once for each body, and it stays with him from night to night.
   The morning page says in one plain line what he no longer knows of the boy: the tune, the colour of his eyes, his laugh, how old he is, and last his name.
 - **Built:** A meal goes in pulls, and the player can stop after any of them.
-  He cannot stop the first three pulls when he has lost the fight over Perkin's body, and he cannot stop at all while the wolf is out of control.
+  Only in Perkin's lane, when he has lost the fight over the body, he cannot stop the first three.
 - **Built:** The body stays where it is, can be dragged and hidden, and shows afterwards as a shape under torn cloth.
 - **Built:** The wood has deer, boar, hares, squirrels, owls and other birds, and he can catch a bird in the air with a leap.
 - **Built, only in Perkin's lane:** The head that goes down by itself, and the fight to hold it back, in rules, words and sound.
@@ -137,30 +160,46 @@ It gives no lasting strength.
 
 ### Hunger and madness
 
-Starving, he goes for the nearest beating heart and can only be leaned away.
+Hunger never takes the reins from him.
+Whether he eats, and whom, is the player's own doing every time.
+Hunger is a price and a power instead.
 The madness is both: he forgets his son, and now and then he sees or hears something that is not there.
 
 - **Built:** Hunger rises all night, and faster the stronger he is.
-- **Built:** When it is full he loses control and goes for the nearest beating heart.
-  If that is one of the great opponents, he fights it, and the player gets him back by dodging in time.
-  Anybody else he runs down, kills and eats, and the player can only lean him away.
-- **Built:** Children are never a target, nor is anybody near one.
-  The Black Knight has no beating heart, and the starving wolf does not go for him.
+  Whoever eats nothing starves after about four and a half of the seven minutes.
+- **Built:** Fed, his wounds close by themselves.
+  Starving, they stay open, his breath comes back at half the speed, and after a minute his health sinks to a third, but hunger alone never kills him.
+- **Built:** Starving, he also strikes harder and hears hearts farthest.
+- **Built:** Left alone, his head turns to the nearest beating heart by itself.
+  Only his head.
+- **Not known yet:** Whether eating people is worth it over a whole night.
+  Tests with scripted players could not settle it.
 - **Planned:** Things he sees and hears that are not there.
+
+### The hunt
+
+With a key the wolf listens: the street goes dark, and what lives stands out of it.
+
+- **Built:** He sees hearts through walls, the scent somebody has left, and blood on the ground, and on a fresh trail of blood he runs faster.
+- **Built:** Somebody he has only clawed may keep his feet, bleed, and be followed.
+- **Built:** It costs him sight while it lasts, and it is never on for a man.
+- **Being built:** The scent of the one person he follows, from something he held in his hand by day.
 
 ### The wolf's voice
 
 The wolf is Tom's own voice, lower and closer, and no second name ever stands beside his words.
-He speaks at most once in about five minutes, at most ten words, and is never funny.
+He speaks at most once in about five minutes, and while he starves about every 45 seconds.
+He uses at most ten words and is never funny.
 He is silent near Agnes and near children.
 He never lies about what he hears or smells, only about what it means.
 
 - **Built:** His words as text on the screen, in Perkin's lane and in the free night, by what is happening.
-  Outside the lane he speaks only at night and as the wolf, at most once in five minutes, and not near Agnes or a child.
+  Outside the lane he speaks only at night and as the wolf, at most once in five minutes unless he starves, and not near Agnes or a child.
 - **Built:** In the free night, the way from "you" to "we" and in the end to "I", by how much of Wat is gone.
 - **Not right yet:** In the fight over Perkin's body he speaks several times within a few seconds, and he already says "we".
   Fewer words there are on the list of work.
-- **Being built:** The sound of the voice, once the owner has picked one.
+- **Being built:** The sound of the voice.
+  The owner has picked it.
 
 ### The dead, the missing and what a street has seen
 
@@ -172,9 +211,9 @@ Whoever he kills stays dead, lies where he fell, is found, and is missed.
 - **Built:** Whoever was hidden well is missing and not murdered, and his people ask for him by name.
 - **Built:** A street that has seen an attack stays warned until dawn, with more light, fewer people and people in pairs.
 - **Built:** The morning page names who was found dead, who is only missing, and who saw him and lives, and what he no longer knows of Wat.
-- **Being built:** A next day and a next night that follow from the last one.
-  Today every night begins anew, but what he has forgotten of Wat stays forgotten.
-  Seven of the 249 talks are already written for that next day, and nobody can hear them yet.
+- **Built:** A next day and a next night that follow from the last one.
+  Whoever he has killed stays dead, and people speak of them the day after and later.
+- **Being built:** The answer of the town to what became of the one he followed: company for the next one, a man at a door, a lantern, a barred shutter.
 - **Planned:** Suspicion against Tom himself, kept apart from fear of the beast.
   Today whoever saw him change runs from the man until morning.
 
@@ -183,7 +222,7 @@ Whoever he kills stays dead, lies where he fell, is found, and is missed.
 People speak plainly and briefly, and nobody is funny.
 
 - **Built:** As a man he can talk to people by day and by night, in the street and in the tavern.
-  There are 249 short talks, chosen by trade, place, hour and what has happened.
+  There are 264 short talks, chosen by trade, place, hour and what has happened.
 - **Built:** Whoever is afraid does not want to talk.
 - **Built:** No man of the watch carries a name of the story.
 - **Built:** Agnes and Wat, by day, in his home and before its door, with 48 talks.
@@ -203,7 +242,7 @@ How many they are, and that the children are eaten, is not said outright in the 
 
 | Step of finding out | Status |
 |---|---|
-| 1. The clerk who writes five | Planned |
+| 1. The clerk who writes five | Being built, as the first person he follows |
 | 2. The notches under Tom's own table | Planned |
 | 3. Three mouths with one sentence, and the carter's wax | Built, in the talks |
 | 4. Two voices in a closed carriage, and not one heart | The two voices are built, in Perkin's lane; nothing there yet says that no heart is heard |
@@ -243,7 +282,7 @@ No child is in the street at night, and no child can be hit, seized, dragged or 
 - **Built:** A night takes seven minutes, from ten in the evening to five in the morning, with a bell for the last hour.
 - **Built:** Most nights are wet, with an hour of storm, and the others have an hour of fog.
 - **Built:** The day has no clock.
-- **Built:** The player can change shape, and switch between day and night, at any time, except in Perkin's lane and while the wolf is out of control.
+- **Built:** The player can change shape, and switch between day and night, at any time, except in Perkin's lane and in a part of the story.
   That is for trying things out, and the story will need a rule of its own.
 - **Built:** Dawn ends the night with a few seconds of morning and the page with the names.
 - **Planned:** He wakes as a man in the place where the night left him.
@@ -271,21 +310,24 @@ Ours are vampires and nothing else, and the game says so without any doubt.
 | Lord Warin's keep | Built, from outside, today the Black Knight's ground |
 | The steward's house | Built, with his upper room and the cold kitchen |
 | Lantern Alley | Built |
-| The tanners' yards | Built as a part of the town, being built as a place, planned as a scene |
-| The washing place by the river | Built, by day, with Hawise; being built anew as a real place |
+| The tanners' yards | Built as a place, planned as a scene |
+| The washing place by the river | Built, by day, with Hawise |
+| The neighbour's door in the village | Built as a place, planned as a scene |
+| Rooms for the clerk, the carter and the man from the cold kitchen | Being built |
 | Lord Warin's hall with a fire in every room | Planned, after the demo |
 | The children's house | Planned, after the demo |
 
 ## Look, sound and film
 
-- **Built:** Plain shapes with good light, rain, wet ground and fog, by day, by night and in rooms.
+- **Built:** The wolf and Tom with real proportions, fur, hair and cloth.
+- **Built:** The town and its people in plain shapes, with good light, rain, wet ground and fog, by day, by night and in rooms.
 - **Being built:** The new look: dark, wet and lit by windows.
   The owner approved the direction on 27 December 2026.
-  The wolf and Tom as a realistic man stand in a preview on `claude/look`, and the game itself still has plain shapes.
-  The wolf comes first, and then the town street by street.
+  The wolf and Tom are in the game, and one street of the town stands in a preview on `claude/look`.
+  The town follows street by street.
 - **Built:** All sound is made by the code while the game runs.
-- **Being built:** The opening film, in both styles: first all of it in ink, then realistic.
-  One test shot, "The shadow", is finished in both on `claude/film`.
+- **Paused by the owner on 28 December 2026:** The opening film, in both styles: first all of it in ink, then realistic.
+  A first version of all of it in ink is on `claude/film`, with a list of what has to be repaired, and one test shot, "The shadow", is there in both.
   The change from man to wolf is only ever seen as a shadow in the film.
 
 The story of the film and its shots are in `docs/FILM.md`.
@@ -311,6 +353,7 @@ The story of the film and its shots are in `docs/FILM.md`.
 | Claw or charge, bite | left button clicked or held, right button |
 | Eat, drag, talk, use | E |
 | Hop aside, creep, stand up | Q, C, X |
+| The hunt | G |
 | Change shape, day or night | T, N |
 | Pause, all the keys | Esc, H |
 
@@ -318,12 +361,13 @@ The story of the film and its shots are in `docs/FILM.md`.
 
 - **Built:** Plain JavaScript and WebGL 2, with no engine, no library, no build step and no downloaded files.
 - **Built:** The rules run at a fixed 60 steps a second, apart from the drawing, and can be tested without a browser.
-- **Built:** The whole page is about 1.7 MB, or about 0.55 MB packed.
+- **Built:** The whole page is about 8.2 MB, or about 5.4 MB packed.
+  Three quarters of it are the bodies of the wolf and of Tom.
 - **Built:** The sharpness of the picture falls by itself when the machine is slow, and the rules never change with it.
 - **Built:** There is a plain message when WebGL 2 is missing, and the picture is built again when the browser loses it.
 - **Built:** The fixed world stays under 555,000 triangles and takes less than 40 MB of graphics memory.
-- **Being built:** A saved game.
-  Today the browser keeps only the settings, the lessons learned, a diary of the last 30 nights and how much of Wat he has forgotten.
+- **Built:** A saved game, kept in the browser by itself: at the end of every night, when he goes from night to day and back, and at every step of the story.
+  It keeps the dead, his strength, his hunger, what he has forgotten of Wat and where he is in the story.
 
 **Targets from version 0.3 that still stand:** 60 pictures a second on a laptop with integrated graphics, and 30 on a midrange phone.
 95 of 100 pictures should take less than 20 ms on the laptop and less than 40 ms on the phone, also after 15 minutes of play.
@@ -335,28 +379,29 @@ The game should run in current Chrome and Firefox on a computer, in Safari on a 
 
 These are the values in the game on 28 December 2026, and all of them may still move.
 Most of them are kept in `sandbox/js/config.js`.
-The pulls of a meal are in `sandbox/js/fight.js`, and how long a loss of control lasts is in `sandbox/js/night.js`.
+The pulls of a meal are in `sandbox/js/fight.js`.
 These files win over this table.
 
 | What | Value |
 |---|---|
 | Man: walk, run | 1.75 and 5.4 m a second |
-| Wolf: trot, sprint | 4.1 and 11.5 m a second |
+| Wolf: trot | 4.1 m a second |
+| Wolf: sprint at the four steps of strength | 8, 9, 10 and 11 m a second |
+| Wolf: highest leap at the four steps | 3.0, 4.3, 5.6 and 6.8 m |
+| A guard: run | 6.6 m a second |
+| Guards at nightfall, later | 14 and 20, two of them in the village |
 | Wolf: health at the four steps of strength | 100, 130, 165, 215 |
 | Man: health | 60 |
-| Hunger at nightfall, loss of control | 30 and 100 |
+| Hunger at nightfall, starving | 32 and 100 |
 | A meal: person, guard, great opponent | 45, 55, 100 less hunger |
 | A meal: cow or deer, boar | 40, 45 less hunger |
 | Pulls in a meal: person, great opponent, deer or cow, hare | 8, 10, 6, 2 |
 | One pull | 1.1 seconds |
-| Longest loss of control | 90 seconds |
-| Longest loss of control with no great opponent to fight | 24 seconds, meals not counted |
-| Food that ends it sooner, with no great opponent to fight | 40 |
 
 ## What has to be true before the demo is released
 
 1. The five parts can be played one after another, from the last quiet evening to the end in front of the door.
-2. Outside the scenes that the story fixes, the player is forced to kill or to eat a person only when he has let the wolf starve.
+2. Outside the scenes that the story fixes, the player is never forced to kill or to eat a person.
 3. Eating a person gives no lasting strength, and what it costs is seen and heard.
 4. A test tries to hit, seize, drag and frighten a child, and nothing of it is possible.
 5. Every line, outline and shadow has been read against the section "Care" by a person.
@@ -372,16 +417,15 @@ They are asked afterwards and never during the game: whom they did not want to e
 
 ## The order from here
 
-1. Build the first part of the demo, the last quiet evening, and let one night follow from the last, by `sandbox/ROUND.md`.
-2. Bring the new look into one street of the game, with the wolf first, and then into the others.
-3. Make all the shots of the opening film, first in ink and then realistic.
+1. Build one whole night with one person to follow, the clerk, and then the other two, by `sandbox/ROUND.md`.
+2. Bring the new look into one street of the game, and then into the others.
+3. Put the voices into the game: the watch first, then the wolf.
 4. Build the other four parts of the demo as scenes.
-5. Pick and make the voices.
-6. Test with new players, and measure on real machines and phones.
+5. Test with new players, and measure on real machines and phones.
+6. Go on with the opening film when the owner says so.
 
 Points 1 to 3 are being built.
-Point 5 is on the list of work too and waits for the owner to pick the voices, and the scripts that make them are already in `sandbox/tools/voices/`.
-Points 4 and 6 are planned, and nobody has been given them yet, though places for parts 2 and 5 are being built already.
+Points 4 and 5 are planned, and nobody has been given them yet, though the places for parts 2 and 5 are built.
 
 ## Not in the demo
 
@@ -432,14 +476,8 @@ The two Google Docs that this page and the outline were copied from are no longe
 
 ## Pages that are out of date
 
-Nothing was deleted.
-
-| Page | What is out of date | Suggestion |
+| Page | What is out of date | What happens to it |
 |---|---|---|
-| [README.md](../README.md) | It says "feed, grow", sends the reader to the greybox first, calls this page and the outline full texts of Google Docs that need copying again, and does not name WORLD.md or say where the game is | Rewrite soon and take the two links to the Google Docs out, because copying them again would undo this version |
-| [ART-DIRECTION.md](ART-DIRECTION.md) | Five forms up to 12 feet, a wolf who mostly stands upright, a predator vision with crimson scent, bounty hunters, and a sentence that says the PRD still has one step of growth and a giant form for later | Rewrite after the new look, from `look/LOOK.md` on `claude/look` |
-| [IMAGE-PROMPTS.md](IMAGE-PROMPTS.md) | Prompts for the growing forms, the first person hunt and the bounty hunters | Keep as a record, or delete |
-| [GREYBOX.md](GREYBOX.md) | A plan for a first test with three sizes, growth and 2D shapes, which the game has long passed | Keep as a record, or delete |
-| `docs/FILM.md` on `claude/feel` | It still says that the owner picks ink or realistic, and "The look", "Making it" and "First step" describe a first try that was rejected, while the story and the list of shots still count | Rewrite these parts for a film made first in ink and then realistic, which is on the list of work |
-
-[WORLD.md](WORLD.md) names `sandbox/LANE.md` and `sandbox/js/city.js` without saying that both are on `claude/feel`.
+| [ART-DIRECTION.md](ART-DIRECTION.md) | Five forms up to 12 feet and a wolf who mostly stands upright | Marked as old, and written anew with the first street in the new look |
+| [IMAGE-PROMPTS.md](IMAGE-PROMPTS.md), [GREYBOX.md](GREYBOX.md) | A wolf that grows, a hunt in the first person, a first test in plain shapes | Marked as old and kept as a record |
+| [FILM.md](FILM.md) | "The look", "Making it" and "First step" describe a first try that was rejected, while the story and the list of shots still count | Waits, as the film does |

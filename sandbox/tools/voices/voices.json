@@ -1,0 +1,142 @@
+{
+  "kinds": [
+    { "id": "townswoman", "tab": "Woman", "name": "Townswoman", "pick": 1, "tip": "Pick one.", "picked": ["townswoman_2"] },
+    { "id": "townsman", "tab": "Man", "name": "Townsman", "pick": 1, "tip": "Pick one.", "picked": ["townsman_1"] },
+    { "id": "drunk", "tab": "Drunk", "name": "Old drunk", "pick": 1, "tip": "Pick one.", "picked": ["drunk_1"] },
+    { "id": "monk", "tab": "Monk", "name": "Monk or preacher", "pick": 1, "tip": "Pick one.", "picked": ["monk_2"] },
+    { "id": "guard", "tab": "Guard", "name": "Guard", "pick": 2, "tip": "Pick two. 1 and 2 are the easiest to tell apart.", "picked": ["guard_2", "guard_3"] },
+    { "id": "captain", "tab": "Captain", "name": "Captain of the watch", "pick": 1, "tip": "Pick one.", "picked": ["captain_2"] }
+  ],
+  "voices": [
+    {
+      "id": "townswoman_1", "kind": "townswoman", "sex": "woman", "pitch": 190, "label": "Stallholder, 45, warm and rough",
+      "described": "An English woman of about 45 who sells fish at a street market. British English, plain working London accent. Warm, low, slightly rough voice, quick and dry, used to talking over a crowd. Real everyday speech, not acting, no theatre.",
+      "says": "Come on, they're fresh, I had them off the boat myself. No? Then don't just stand there, you're in the way!",
+      "lines": {
+        "passing": "Do you want it or not? There's people waiting.",
+        "alarm": "It's up there! On the roof! Get inside, get inside!",
+        "low": "I've been on my feet since before light."
+      }
+    },
+    {
+      "id": "townswoman_2", "kind": "townswoman", "sex": "woman", "pitch": 225, "label": "Neighbour, 28, light and quick",
+      "described": "An English woman of about 28, a weaver talking to her neighbour across a narrow lane. British English, ordinary southern English accent, not posh. Light, clear voice, a little breathy, curious and quick. Documentary realism, not acting.",
+      "says": "She told me not to say anything, so you never heard it from me. He came home with blood on his sleeve. All over it!",
+      "lines": {
+        "passing": "Did you hear it last night? It went right over our roof.",
+        "alarm": "Behind you! Oh God, run! Run!",
+        "low": "I don't sleep any more. I just lie there and listen."
+      }
+    },
+    {
+      "id": "townsman_1", "kind": "townsman", "sex": "man", "pitch": 105, "label": "Porter, 50, deep and gruff",
+      "described": "An English man of about 50 who has carried loads at the docks all his life. British English, plain working London accent. Deep, chesty, gruff voice, short of patience but not unkind. Real everyday speech, not acting, no theatre.",
+      "says": "That's thirty sacks since this morning, and every one of them wet. No, leave it there. I'll do it myself. I said leave it!",
+      "lines": {
+        "passing": "Careful with that. It's worth more than you are.",
+        "alarm": "Leave the cart! Leave it! It's after the horse!",
+        "low": "My knees won't see another winter of this."
+      }
+    },
+    {
+      "id": "townsman_2", "kind": "townsman", "sex": "man", "pitch": 135, "label": "Shopkeeper, 32, open and lighter",
+      "described": "An English man of about 32, a shoemaker with a small shop. British English with a soft northern English accent. Medium, open, friendly voice, a bit hoarse at the end of the day. Conversational, documentary realism, not acting.",
+      "says": "I was only shutting up the shop. Then something went over the wall. Big as a calf, and it never made a sound. I ran, I tell you!",
+      "lines": {
+        "passing": "A penny, for that? You'd have to pay me to carry it home.",
+        "alarm": "It's in the yard! Bar the door! Bar the door!",
+        "low": "They found Hob down by the well. I'd known him all my life."
+      }
+    },
+    {
+      "id": "drunk_1", "kind": "drunk", "sex": "man", "pitch": 125, "label": "Cheerful, 60, hoarse",
+      "described": "An English man of about 60, drunk, sitting against a wall at night. British English, working London accent. Hoarse, warm, worn-out voice, slow, slurring his words a little, pleased with himself. Real, like somebody recorded in the street, not a comic drunk.",
+      "says": "I'm not drunk, I'm resting. This wall here is the only friend I've got, and he's never once asked me for money.",
+      "lines": {
+        "passing": "Evening, my lord. You couldn't spare a drop, could you?",
+        "alarm": "That's... that's not a dog. That is not a dog!",
+        "low": "I had a house once. It was round here somewhere."
+      }
+    },
+    {
+      "id": "drunk_2", "kind": "drunk", "sex": "man", "pitch": 145, "label": "Sad, 70, thin and wheezy",
+      "described": "A frail English man of about 70 who drinks too much. British English, ordinary country accent. Thin, high, cracked old voice, wheezy, mumbling, unsteady, stops in the middle of a thought. Quiet and real, not acting.",
+      "says": "One more, I said, and then... one more after that. My wife knows where I am. She always knows where I am.",
+      "lines": {
+        "passing": "Who moved the street? It was here this morning.",
+        "alarm": "Get it away from me! Get it away!",
+        "low": "Ah, leave me here. The ground's not so cold."
+      }
+    },
+    {
+      "id": "monk_1", "kind": "monk", "sex": "man", "pitch": 110, "label": "Monk, 60, quiet and kind",
+      "described": "An English monk of about 60, a quiet man who looks after the poor. British English, gentle educated accent, not grand. Low, soft, dry voice, unhurried, kind, a little tired. Intimate and natural, not a sermon, not acting.",
+      "says": "Come in out of the rain. There's bread, and there's a fire. Quickly, quickly, shut the door! Nobody will ask your name here.",
+      "lines": {
+        "passing": "Wipe your feet, brother. I've only just swept.",
+        "alarm": "Inside, all of you! Into the church, now!",
+        "low": "I've buried two this week. I've run out of things to say."
+      }
+    },
+    {
+      "id": "monk_2", "kind": "monk", "sex": "man", "pitch": 140, "label": "Street preacher, 45, hoarse and carrying",
+      "described": "An English man of about 45 who preaches in the street every day. British English, plain London accent. Strong, dry voice, hoarse from hours outdoors, certain of what he says, talking straight at people. Real, not grand, not acting.",
+      "says": "You all heard it. You lay in your beds, and you heard it! And this morning you came out and bought fish, as if nothing had happened.",
+      "lines": {
+        "passing": "Go on, laugh. You'll be at my door by nightfall.",
+        "alarm": "There it is! God help us, it stands up like a man!",
+        "low": "I've prayed all night. I don't know if anybody hears."
+      }
+    },
+    {
+      "id": "guard_1", "kind": "guard", "sex": "man", "pitch": 90, "label": "Steady, 38, gruff",
+      "described": "An English man of about 38, a night watchman who has done this for years. British English, plain working London accent. Medium-low, gruff, steady voice, matter-of-fact, a bit bored. Real everyday speech, not a soldier in a film, not acting.",
+      "says": "Hold on. Where are you going at this hour? All right. Go home, and stay out of the back lanes. Go on, move!",
+      "lines": {
+        "passing": "Curfew's rung. Off home with you.",
+        "alarm": "There! On the roof! Get round the other side!",
+        "low": "All night on this wall, and not so much as a hot supper."
+      }
+    },
+    {
+      "id": "guard_2", "kind": "guard", "sex": "man", "pitch": 155, "label": "Young, 24, on edge",
+      "described": "An English man of about 24, new in the town watch and frightened of the dark. British English, ordinary southern English accent, not posh. Lighter, slightly thin voice, quick, tense, trying to sound braver than he is. Real, not acting.",
+      "says": "I did see it. I'm telling you, it looked straight at me. No. No, I'm not going back in there on my own!",
+      "lines": {
+        "passing": "It's rats. It's only ever rats.",
+        "alarm": "It's up there! It's right above you!",
+        "low": "I can't feel my hands any more."
+      }
+    },
+    {
+      "id": "guard_3", "kind": "guard", "sex": "man", "pitch": 105, "label": "Old hand, 52, hoarse and dry",
+      "described": "An English man of about 52, the oldest man of the night watch. British English with a plain northern English accent. Low, hoarse, dry voice, laconic, has seen everything. Conversational, documentary realism, not acting.",
+      "says": "Twenty years I've walked this street. You get to know the sounds, and that wasn't one of them. Here! Over here, quick!",
+      "lines": {
+        "passing": "Nothing. A cat, most likely. Come on.",
+        "alarm": "It's on the tiles! Don't let it over the wall!",
+        "low": "I'm too old for this. My back's gone."
+      }
+    },
+    {
+      "id": "captain_1", "kind": "captain", "sex": "man", "pitch": 110, "label": "Quiet and sharp, 45",
+      "described": "An English man of about 45, captain of a town watch, respected and never loud without need. British English, plain southern English accent, not posh. Clear, firm, dry voice, short sentences, used to being obeyed. Real, not a film officer, not acting.",
+      "says": "Two men on the gate, two on the bridge. Nobody goes off alone. If you see it, you shout. You don't go after it. You shout!",
+      "lines": {
+        "passing": "Stand up straight. You look like a sack of turnips.",
+        "alarm": "It's on the roof! Bowmen, with me! Move!",
+        "low": "Four good men since Sunday. I have to tell their wives."
+      }
+    },
+    {
+      "id": "captain_2", "kind": "captain", "sex": "man", "pitch": 90, "label": "Big and weathered, 55",
+      "described": "An English man of about 55, an old soldier who now commands a town watch. British English, plain working accent. Very deep, broad, weathered voice, slow and heavy when calm, hard when he raises it. Real, not a film officer, not acting.",
+      "says": "Who left this door open? I asked you a question. No, don't look at him. Look at me! Who left it open?",
+      "lines": {
+        "passing": "You're late. Again. Get up on the wall.",
+        "alarm": "Up there, on the church! Bring it down!",
+        "low": "Let them sleep an hour. They'll need it."
+      }
+    }
+  ]
+}

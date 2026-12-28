@@ -6,11 +6,10 @@ This page tells the story in order, and says for each part what stands and what 
 The people, the lords, the spell and the tone are decided in [WORLD.md](WORLD.md), and it wins wherever this page says something else.
 How it plays is in [GAMEPLAY.md](GAMEPLAY.md), and what has to be built is in [PRD.md](PRD.md).
 
-**Built** means that it is in the game on the branch `claude/feel`.
-**Being built** means that it is on the list of work in `sandbox/ROUND.md` on that branch, or finished on another branch and not joined yet.
+**Built** means that it is in the game, in the folder `sandbox/`.
+**Being built** means that it is on the list of work in `sandbox/ROUND.md`, or finished on another branch and not joined yet.
 Being on that list does not mean that the work on it has begun.
 **Planned** means that there is no code for it in the game.
-Nothing of the game is on `main` yet.
 
 ## The story in one sentence
 
@@ -69,7 +68,8 @@ Tom goes outside and tells Agnes to bar the door.
 
 - **Built:** The village, and Tom's home with its hearth, table and bed.
 - **Built:** Agnes and Wat by day, and the steward on his round.
-- **Being built:** The evening itself as a scene that can be played, and the opening film.
+- **Built:** The evening itself as a scene that can be played.
+- **Paused:** The opening film.
 
 ### 2. What you did
 
@@ -85,7 +85,7 @@ Then she dies.
 This part is played, and is not a film.
 
 - **Built:** The way from the tanneries to the village, and the home.
-- **Being built:** The tanners' yards as a place.
+- **Built:** The tanners' yards as a place.
 - **Planned:** Everything that happens in this part.
 
 ### 3. Rage, and a trail
@@ -94,7 +94,7 @@ He changes in daylight, out of rage.
 Later he takes the table apart to bury her, and finds the notches under it, one for every lost child.
 
 - **Built:** The change from man to wolf and back, when the player presses a key.
-  At night a man whose hunger is full also turns into the wolf by himself.
+  He never changes by himself.
 - **Planned:** The change out of rage, the burial and the notches.
 
 ### 4. Among them
@@ -124,7 +124,7 @@ There is one glimpse of Wat, alive.
 There the demo ends.
 
 - **Built:** The Black Knight as an opponent, at the keep.
-- **Being built:** The neighbour's door as a place.
+- **Built:** The neighbour's door as a place.
 - **Planned:** The scene, what the Black Knight is, the letter, the glimpse of Wat and the end.
 
 ## Perkin's lane
@@ -191,7 +191,7 @@ It tells the last quiet evening and ends where Tom opens his eyes.
 
 The film is made in both styles: first in ink, then realistic.
 
-- **Being built:** All the shots, in ink first.
+- **Paused:** All the shots, in ink first.
   One test shot, "The shadow", is finished in both on `claude/film` and is not part of the game.
 
 The shots are in `docs/FILM.md` on `claude/feel`.
