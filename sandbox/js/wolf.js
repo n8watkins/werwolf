@@ -26,7 +26,7 @@
 
   WW.makeWolf = function (G, emit) {
     const A = buf(), B1 = buf(), B2 = buf(), RIG = new WW.WolfRig(), BODY = WW.makeWolfBody(G), SHOW = { a: 0, fast: 0, floor: 0, dead: false, angry: 0, red: false, fade: 0, rim: 0, shine: 0, hurt: [...RED, 0] };
-    const P = { a: 0, speed: 0, last: null, change: 0, howl: 0, called: 0, look: 0, was: '', whirl: 0, fly: 0, vz: 0, land: 0, pin: 0, haste: 0 };
+    const P = { a: 0, speed: 0, last: null, change: 0, howl: 0, called: 0, look: 0, was: '', whirl: 0, fly: 0, vz: 0, land: 0, pin: 0, haste: 0, full: false };
     // ---- The player: man, wolf, or somewhere between ---------------------------------------
     const ACT = { x: 0, y: 0, z: 0, a: 0, speed: 0, turn: 0, moved: 0, go: [0, 0, 0], mode: 'ground', low: 0, brake: 0, charge: 0, crouch: 0, vz: 0, atk: null, wd: 17, edge: 0, ex: 0, ey: 0, t: 0, change: 0, howl: 0, stun: 0, side: 0, look: 0, ride: null, dir: 0, on: true, rear: 0, power: 0, level: 0, sprint: 0, eat: null, grip: false, drag: null, ease: 0, prey: null, g: null, reach: null, hop: null, claw: -1, slope: 0, across: 0, up: 0, glide: 0, slip: 0 }, RIDE = [0, 0], PREY = [0, 0, 0], me2 = memo(0, 0), STEP = { catch: 0, swing: 1, kick: 2, chest: 3, legs: 4 }; let victim = null, vid = 0, vs = null;
     /* Whoever has this id, looked up once. */
@@ -72,7 +72,8 @@
         ease(m, 'fall', dead ? -PI / 2 : 0, 7, dt); m.roll = clamp(p.turn * m.v * 0.0006, -0.2, 0.2) * (air ? 0 : 1); ease(m, 'lean', lean, 13, dt); ease(m, 'crouch', crouch, 15, dt); ease(m, 'nod', nod, 10, dt); m.turn = clamp(p.turn * 0.07, -0.5, 0.5); m.gape = c > 0.1 ? 1 : 0; man(A, m, dt, 14); m.v = P.speed;
       }
       const flash = p.hurt > 0 ? min(0.4, p.hurt * 1.2) : 0;
-      if (w0 === 1) {
+      const was = P.full; P.full = w0 === 1; if (P.full) {
+        if (!was) BODY.reset(); // back from the man: his hair and rags know nothing of where he was before
         const red = !!(p.rage || p.rush > 0), snap = RIG.snap, S = SHOW; S.a = P.a; S.fast = clamp((P.speed - 90) / 150, 0, 1); S.floor = me.z; S.dead = !!dead; S.angry = dead ? 0 : p.attack || p.hold || red ? 1 : p.charge > 0.05 ? 0.8 : p.hunted > 0 ? 0.4 : 0; S.red = red; S.fade = fade || 0; S.hurt[3] = flash;
         S.rim = 0.9 + 1.3 * snap * snap; S.shine = 3 * RIG.full + 5 * snap; /* the sign of a full charge: a glint runs over his back and his eyes light up */ BODY.show(RIG, dt, S); claws(dt, p, me, fade); scratch(dt, p.ground && P.speed > 60 && (RIG.gli ? RIG.gd > 0.6 : RIG.sit >= 0.3)); return P;
       }
