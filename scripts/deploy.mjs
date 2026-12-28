@@ -1,0 +1,102 @@
+// Builds dist/ from committed files and puts it on Cloudflare. See DEPLOY.md.
+//   node scripts/deploy.mjs [--game <ref>] [--art <ref>] [--build-only]
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const out = join(root, 'dist');
+const { values: opt } = parseArgs({
+  options: {
+    game: { type: 'string', default: 'origin/claude/preview' },
+    art: { type: 'string', default: 'origin/claude/look' },
+    'build-only': { type: 'boolean', default: false },
+  },
+});
+
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 });
+
+function put(path, text) {
+  mkdirSync(dirname(join(out, path)), { recursive: true });
+  writeFileSync(join(out, path), text);
+}
+
+/* Only <dir>/index.html and the scripts in <dir>/js/ of a commit go up, to <to>. */
+function copy(commit, dir, to, patch) {
+  const files = git('ls-tree', '-r', '--name-only', commit, '--', `${dir}/js`).split('\n').filter((f) => f.endsWith('.js'));
+  if (!files.length) throw new Error(`no scripts in ${dir}/js of ${commit}`);
+  for (const f of files) put(to + f.slice(dir.length + 1), git('show', `${commit}:${f}`));
+  const page = git('show', `${commit}:${dir}/index.html`);
+  for (const [, src] of page.matchAll(/<script src="([^"]+)"/g)) {
+    if (!files.includes(`${dir}/${src}`)) throw new Error(`${dir}/index.html of ${commit} needs ${src}, which is not committed`);
+  }
+  put(`${to}index.html`, patch(page, version(commit)));
+}
+
+/* "Version of 27 December, 7:06 pm": when the commit was made, in the owner's time zone. */
+function version(commit) {
+  const date = new Date(1000 * Number(git('show', '-s', '--format=%ct', commit)));
+  const format = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hourCycle: 'h12' });
+  const p = Object.fromEntries(format.formatToParts(date).map((x) => [x.type, x.value]));
+  return `Version of ${p.day} ${p.month}, ${p.hour}:${p.minute} ${p.dayPeriod.toLowerCase()}`;
+}
+
+/* A change to a page that stops the build when the page no longer has the place it was made for. */
+function swap(page, find, put_) {
+  const n = page.split(find).length - 1;
+  if (n !== 1) throw new Error(`expected once, found ${n} times: ${find}`);
+  return page.replace(find, () => put_);
+}
+
+function game(page, made) {
+  page = swap(page, '</style>', `  .made { position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); margin: 0; font-size: 12px; line-height: 1.2; opacity: .7; white-space: nowrap; }
+</style>`);
+  // every screen the game can open on: the title, the pause, and "turn it on its side" on an upright phone
+  for (const id of ['title', 'pause', 'turn']) {
+    const panel = id === 'title' ? `<section id="${id}" class="panel"><div>` : `<section id="${id}" class="panel" hidden><div>`;
+    page = swap(page, panel, panel.replace('<div>', `<p class="made">${made}</p><div>`));
+  }
+  return page;
+}
+
+function art(page, made) {
+  // The concept picture is not in the repository and does not go up: without a source the page asks for nothing,
+  // and its Compare button stays away.
+  page = swap(page, '<img src="your-picture.jpg" ', '<img ');
+  page = swap(page, '<button id="compare" ', '<button id="compare" hidden ');
+  page = swap(page, '<style>', '<link rel="icon" href="data:,">\n<style>');
+  // the line of help moves down a row, to leave the corner to the version
+  page = swap(page, '</style>', `  #made { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); margin: 0; font-size: 11px; line-height: 1.2; text-shadow: 0 1px 2px #000; opacity: .65; pointer-events: none; }
+  #help { top: calc(max(8px, env(safe-area-inset-top)) + 20px); }
+</style>`);
+  return swap(page, '<div id="acts">', `<p id="made">${made}</p>\n<div id="acts">`);
+}
+
+if (!opt['build-only']) git('fetch', '--quiet', 'origin');
+const commit = (ref) => git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`).trim();
+const from = { game: commit(opt.game), art: commit(opt.art) };
+
+rmSync(out, { recursive: true, force: true });
+copy(from.game, 'sandbox', '', game);
+copy(from.art, 'look', 'art/', art);
+put('_headers', `/*
+  X-Robots-Tag: noindex
+  X-Content-Type-Options: nosniff
+  Cache-Control: no-cache
+`);
+put('robots.txt', 'User-agent: *\nDisallow: /\n');
+put('404.html', `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Werwolf - not found</title>
+<link rel="icon" href="data:,">
+<style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; padding: 24px; background: #0d1118; color: #ece3cd; font: 18px/1.5 Georgia, serif; } a { color: #ffb070; }</style>
+<div><p>There is nothing here.</p><p><a href="/">The game</a> · <a href="/art/">The art test</a></p></div>
+</html>
+`);
+
+console.log(`Built dist/: game ${from.game.slice(0, 7)} (${version(from.game)}), art test ${from.art.slice(0, 7)} (${version(from.art)})`);
+if (!opt['build-only']) execFileSync('npx', ['wrangler', 'deploy'], { cwd: root, stdio: 'inherit' });
