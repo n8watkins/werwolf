@@ -5,6 +5,9 @@
   const WW = (root.WW = root.WW || {}), geo = WW.geo, { clamp, lerp, smooth } = WW.m, { sin, cos, abs, hypot, atan2, max, min, sign, round, PI } = Math;
   const WEST = 6200, EAST = 15750, NORTH = 520, QUAY = 10860, WOOD = 5400;
   const BOARD = 300, SQUARES = 400, NX = 41, NY = 31; // the longest board from roof to roof; squares for looking things up
+  /* The town is laid out with low storeys, and which gaps get a board, a washing line or nothing is chosen by those heights and the dice. Only then the houses grow to their real height (grow): so they can be made higher or lower without anything moving.
+   * STOREY and ROOF: how much higher a storey and a roof really are. MOST: no house has more storeys than that, and no tower, so that the church stands above them all. COTTAGE: the same for the walls in the village. */
+  const STOREY = 1.26, ROOF = 1.15, MOST = [4, 6], COTTAGE = 1.2;
   WW.LAND = { WEST, EAST, NORTH, QUAY, WOOD };
   /* The village outside the west wall, between the mill and the wood. The ground is level from x0 on, between y0 and y1. ways: its street from the farm down to the chapel, and a lane out to the fields.
    * cottages: [which way, how far along it, side, step back from it, wide, deep, height of the wall, height of the roof above that, how crooked it stands]. */
@@ -154,6 +157,7 @@
     // ---- Houses
     const storeys = (k) => { let v = rnd(); for (let i = 0; i < k.floors.length; i++) if ((v -= k.floors[i]) < 0) return i + 1; return 2; };
     /* Puts up a house. o: x, y (its middle), out [x, y] (toward the street), wide (along it), deep, k (a KIND), floors, sty, end (gable to the street), flat, gap (half the width of a way under it), gallery. */
+    const riders = [], ride = (h, p) => riders.push([h, p]); // what stands on a house or leans against it, and grows with it
     const raise = (o) => {
       const [ox, oy] = o.out, end = !!o.end, k = o.k, n = o.floors, sty = o.sty || pick(k.sty), a = end ? atan2(oy, ox) : atan2(-ox, oy), hw = (end ? o.deep : o.wide) / 2, hd = (end ? o.wide : o.deep) / 2, g = R(94, 101), fh = R(80, 91), eave = g + (n - 1) * fh, h = w.houses.length, seedling = (rnd() * 1e6) | 0;
       const flatTop = !!o.flat, rise = flatTop ? 0 : min(hd * R(0.8, 1.1), 165), roof = flatTop ? 'flat' : 'gable', jet = n > 1 && sty !== 'stone' && !o.gap && !o.gallery && rnd() < k.jet ? R(8, 11.5) : 0, steps = jet ? min(2, n - 1) : 0, lev = [], common = { kind: 'house', h, a, climb: true };
@@ -162,8 +166,8 @@
       if (!o.gap && o.wide > 130) along = R(-0.28, 0.28) * o.wide; const fx = o.x + (ox * o.deep) / 2 - oy * along, fy = o.y + (oy * o.deep) / 2 + ox * along;
       const q = { h, x: o.x, y: o.y, a, hw, hd, c: cos(a), s: sin(a), end, floors: n, g, fh, eave, rise, roof, jet, lev, sty, tile: rnd() < k.tile, door: [fx + ox * 16, fy + oy * 16], doorT: end ? along : -along, out: [ox, oy], front: end ? 2 : 0, wide: o.wide, deep: o.deep, gap: o.gap || 0, leg: o.gap ? o.wide / 2 - o.gap : 0, shop: rnd() < k.shop && !o.gap && !o.gallery, forge: k === KIND.smith, hoist: !!k.hoist && n > 1, lean: (k.lean || 0) * R(0.3, 1) * (n > 1 ? 1 : 0.6), lit: rnd(), seed: seedling, solid, gallery: !!o.gallery };
       w.houses.push(q); if (!o.quiet) take(geo.part({ x: o.x, y: o.y, hw, hd, a }));
-      if (!flatTop && rnd() < k.chimney) { const [cx, cy] = geo.at(q, hw * R(-0.62, 0.62), hd * 0.34 * (end && rnd() < 0.5 ? -1 : 1) * (end ? 1 : -1)); add({ kind: 'chimney', x: cx, y: cy, hw: 13, hd: 13, a, base: eave, top: eave + rise + R(16, 44), climb: true }); }
-      if (o.gallery) { const d = o.deep / 2 + 22.5; add({ kind: 'gallery', x: o.x + ox * d, y: o.y + oy * d, hw: o.wide / 2 - 3, hd: 22, a: atan2(-ox, oy), base: g - 7, top: g, climb: true, thin: true }); if (o.steps) for (const s of [o.steps, -o.steps]) { const e = o.deep / 2 + 45 + 21, f = geo.part({ kind: 'ramp', x: o.x + ox * e - oy * s * (o.wide / 2 - 118), y: o.y + oy * e + ox * s * (o.wide / 2 - 118), hw: 20, hd: 112, a: atan2(oy * s, ox * s), base: 0, top: 0, roof: 'lean', rise: g, thin: true, foot: true }); if (RIM.some(([u, v]) => offStreet(...geo.at(f, u * f.hw, v * f.hd)) < 4)) continue; w.parts.push(f); break; } }
+      if (!flatTop && rnd() < k.chimney) { const [cx, cy] = geo.at(q, hw * R(-0.62, 0.62), hd * 0.34 * (end && rnd() < 0.5 ? -1 : 1) * (end ? 1 : -1)); ride(q, add({ kind: 'chimney', x: cx, y: cy, hw: 13, hd: 13, a, base: eave, top: eave + rise + R(16, 44), climb: true })); }
+      if (o.gallery) { const d = o.deep / 2 + 22.5; ride(q, add({ kind: 'gallery', x: o.x + ox * d, y: o.y + oy * d, hw: o.wide / 2 - 3, hd: 22, a: atan2(-ox, oy), base: g - 7, top: g, climb: true, thin: true })); if (o.steps) for (const s of [o.steps, -o.steps]) { const e = o.deep / 2 + 45 + 21, f = geo.part({ kind: 'ramp', x: o.x + ox * e - oy * s * (o.wide / 2 - 118), y: o.y + oy * e + ox * s * (o.wide / 2 - 118), hw: 20, hd: 112, a: atan2(oy * s, ox * s), base: 0, top: 0, roof: 'lean', rise: g, thin: true, foot: true }); if (RIM.some(([u, v]) => offStreet(...geo.at(f, u * f.hw, v * f.hd)) < 4)) continue; w.parts.push(f); ride(q, f); break; } }
       return q;
     };
     for (const o of arches) { // the houses over the alley mouths come first, and the row closes up against them
@@ -181,7 +185,7 @@
         const name = district(e, A.x + tx * t, A.y + ty * t, alley), k = KIND[name], w0 = R(...k.wide), d0 = R(...k.deep), tall = (name === 'rich' || name === 'ware') && rnd() < 0.16 && towers.every((q) => hypot(q[0] - A.x - tx * t, q[1] - A.y - ty * t) > 1050); let done = 0;
         for (const s of tall ? [0, 1, 0.75, 0.56] : [1, 0.75, 0.56]) {
           const wide = s ? max(92, w0 * s) : R(130, 160), deep = s ? max(100, d0 * (s < 0.6 ? 0.72 : 1)) : R(150, 175), back = e.w / 2 + R(4, alley ? 8 : 15), m = t + wide / 2, x = A.x + tx * m + nx * (back + deep / 2), y = A.y + ty * m + ny * (back + deep / 2), f = box(x, y, wide / 2, deep / 2, atan2(ty, tx)); if (!fits(f, 1.5, 3)) continue;
-          if (!s) { const n = 5 + ((rnd() * 3) | 0); raise({ x, y, out: [-nx, -ny], wide, deep, k, floors: n, sty: 'stone', flat: true }).tower = true; towers.push([x, y]); last = n; const q = w.houses[w.houses.length - 1]; if (rnd() < 0.6) { add({ kind: 'turretlet', x, y, hw: 44, hd: 44, base: q.eave, top: q.eave + 40, a: q.a, roof: 'hip', rise: 90, climb: true }); } else dress('flag', { x, y, z: q.eave, h: 130, c: n }); }
+          if (!s) { const n = 5 + ((rnd() * 3) | 0); raise({ x, y, out: [-nx, -ny], wide, deep, k, floors: n, sty: 'stone', flat: true }).tower = true; towers.push([x, y]); last = n; const q = w.houses[w.houses.length - 1]; if (rnd() < 0.6) { ride(q, add({ kind: 'turretlet', x, y, hw: 44, hd: 44, base: q.eave, top: q.eave + 40, a: q.a, roof: 'hip', rise: 90, climb: true })); } else { dress('flag', { x, y, z: q.eave, h: 130, c: n }); ride(q, w.dress[w.dress.length - 1]); } }
           else { let n = storeys(k); if (n === last && rnd() < 0.6) n = clamp(n + (rnd() < 0.5 ? -1 : 1), 1, k.floors.length); if (wide < 104) n = min(n, 3); raise({ x, y, out: [-nx, -ny], wide, deep, k, floors: n, sty: n === 1 ? pick(['plaster', 'board', 'grey', 'sage']) : undefined, end: wide < deep * 1.25 && rnd() < k.end }); last = n; }
           done = wide; break;
         }
@@ -244,19 +248,22 @@
         if (best && abs(best.z - z) < best.g * 0.55 && min(z, best.z) > 92) links.push({ a: h, b: best.o, x, y, dx, dy, g: best.g, z0: z, z1: best.z }); } }
     links.sort((p, q) => ((p.a.seed * 31 + (p.x | 0)) % 997) - ((q.a.seed * 31 + (q.x | 0)) % 997)); w.boards = [];
     /* A board must not shut a third roof (or shed) that it only passes. A climber is 34 wide and needs 50 of height where he comes to stand, 23 in from the edge.
-     * piece: the longest free piece of one side of h (0, 1 the ends, 2, 3 the long sides), as it is or with a board b there. */
-    const WAY = 56, sheds = w.parts.filter((p) => p.kind === 'shed').map((p) => ({ x: p.x, y: p.y, c: p.c, s: p.s, r: p.r, hw: p.hw, hd: p.hd, eave: p.top + p.rise, rise: 0 }));
-    const piece = (h, k, b) => { const long = k < 2 ? h.hd : h.hw, d = (k % 2 ? -1 : 1) * ((k < 2 ? h.hw : h.hd) + 18); let from = null, best = 0;
-      for (let t = -long; t <= long; t += 4) { const [x, y] = k < 2 ? geo.at(h, d, t) : geo.at(h, t, d), u = b ? (x - b.x) * b.dx + (y - b.y) * b.dy : 0;
-        const shut = (b && abs((y - b.y) * b.dx - (x - b.x) * b.dy) < b.hw + 17 && u > -17 && u < b.g + 17 && lerp(b.z0, b.z1, clamp(u / b.g, 0, 1)) < h.eave + h.rise * (k < 2 ? 1 - abs(t) / long : min(1, 23 / h.hd)) + 54) || spots[ci(y, NY) * NX + ci(x, NX)].some((o) => { if (o === h) return false; const [p, q] = geo.local(o, x, y); return abs(p) < o.hw + 17 && abs(q) < o.hd + 17; });
+     * piece: the longest free piece of one side of h (0, 1 the ends, 2, 3 the long sides), as it is, with the boards already laid beside it, or with a board b there as well. A sloping board is in the way from its lower end up, all along. */
+    const WAY = 56, laid = [], crosses = (b, x, y, z) => { const u = (x - b.x) * b.dx + (y - b.y) * b.dy; return abs((y - b.y) * b.dx - (x - b.x) * b.dy) < b.hw + 17 && u > -17 && u < b.g + 17 && min(b.z0, b.z1) < z; }, sheds = w.parts.filter((p) => p.kind === 'shed').map((p) => ({ x: p.x, y: p.y, c: p.c, s: p.s, r: p.r, hw: p.hw, hd: p.hd, eave: p.top + p.rise, rise: 0 }));
+    const piece = (h, k, on) => { const long = k < 2 ? h.hd : h.hw, d = (k % 2 ? -1 : 1) * ((k < 2 ? h.hw : h.hd) + 18); let from = null, best = 0;
+      for (let t = -long; t <= long; t += 4) { const [x, y] = k < 2 ? geo.at(h, d, t) : geo.at(h, t, d), z = h.eave + h.rise * (k < 2 ? 1 - abs(t) / long : min(1, 23 / h.hd)) + 54;
+        const shut = on.some((b) => crosses(b, x, y, z)) || spots[ci(y, NY) * NX + ci(x, NX)].some((o) => { if (o === h) return false; const [p, q] = geo.local(o, x, y); return abs(p) < o.hw + 17 && abs(q) < o.hd + 17; });
         if (shut) from = null; else { if (from === null) from = t; best = max(best, min(long, t + 17) - max(-long, from - 17)); } } return best; };
-    const shuts = (l, s, hw) => { const b = { ...l, x: l.x - l.dy * s, y: l.y + l.dx * s, hw }, mx = b.x + (l.dx * l.g) / 2, my = b.y + (l.dy * l.g) / 2, by = (h) => h !== l.a && h !== l.b && hypot(h.x - mx, h.y - my) < h.r + l.g / 2 + 40 && [0, 1, 2, 3].some((k) => piece(h, k, b) < WAY && piece(h, k) >= WAY); return spots[ci(my, NY) * NX + ci(mx, NX)].some(by) || sheds.some(by); };
+    const shuts = (l, s, hw) => { const b = { ...l, x: l.x - l.dy * s, y: l.y + l.dx * s, hw }, old = laid.filter((q) => hypot(q.x - b.x, q.y - b.y) < 3 * BOARD), all = [...old, b], mx = b.x + (l.dx * l.g) / 2, my = b.y + (l.dy * l.g) / 2, by = (h) => h !== l.a && h !== l.b && hypot(h.x - mx, h.y - my) < h.r + l.g / 2 + 40 && [0, 1, 2, 3].some((k) => piece(h, k, all) < WAY && piece(h, k, old) >= WAY); return spots[ci(my, NY) * NX + ci(mx, NX)].some(by) || sheds.some(by); };
     /* Can it lie s further along: both ends on an eave, away from the corners, and nothing in its way? */
     const lies = (l, s) => [[l.a, 0], [l.b, l.g]].every(([h, g]) => { const [u, v] = geo.local(h, l.x + l.dx * g - l.dy * s, l.y + l.dy * g + l.dx * s); return abs(abs(v) - h.hd) < 3 ? abs(u) < h.hw - 18 : h.roof === 'flat' && abs(v) < h.hd - 18; }) && ![0.2, 0.5, 0.8].some((t) => over(l.x + l.dx * l.g * t - l.dy * s, l.y + l.dy * l.g * t + l.dx * s, lerp(l.z0, l.z1, t), l.a, l.b));
     for (const l of links) { const n = max(used.get(l.a.h) || 0, used.get(l.b.h) || 0), mx = l.x + (l.dx * l.g) / 2, my = l.y + (l.dy * l.g) / 2, wide = offStreet(mx, my) < -50, z = min(l.z0, l.z1), at = (t) => [l.x + l.dx * l.g * t, l.y + l.dy * l.g * t, lerp(l.z0, l.z1, t)]; if (n > 2 || (wide && z < 150) || w.boards.some((q) => hypot(q.x - mx, q.y - my) < 70) || [0.2, 0.5, 0.8].some((t) => over(...at(t), l.a, l.b))) continue; if (!join(l.a.h, l.b.h) && rnd() < 0.86) continue;
-      used.set(l.a.h, n + 1); used.set(l.b.h, n + 1); const dz = l.z1 - l.z0, up = dz >= 0 ? 1 : -1, low = min(l.z0, l.z1), board = !(wide && l.g > 230 && rnd() < 0.5); w.boards.push({ x: mx, y: my });
-      if (!board || rnd() < 0.2) { dress(wide ? 'flags' : 'wash', { x: l.x, y: l.y, z0: l.z0 - 16, dx: l.dx, dy: l.dy, g: l.g, z1: l.z1 - 16, n: (rnd() * 1000) | 0 }); if (!board || rnd() < 0.5) continue; }
-      const hw = R(11, 16), off = shuts(l, 0, hw) ? [12, -12, 24, -24, 36, -36, 48, -48, 60, -60, 72, -72].find((s) => lies(l, s) && !shuts(l, s, hw)) : 0; if (off === undefined) continue; // it slides along both eaves, or is not laid; the dice are thrown as ever
+      used.set(l.a.h, n + 1); used.set(l.b.h, n + 1); const board = !(wide && l.g > 230 && rnd() < 0.5); w.boards.push({ x: mx, y: my });
+      if (!board || rnd() < 0.2) { l.cloth = [wide ? 'flags' : 'wash', (rnd() * 1000) | 0]; if (!board || rnd() < 0.5) continue; }
+      l.hw = R(11, 16); }
+    grow(w, links, riders);
+    for (const l of links) { const mx = l.x + (l.dx * l.g) / 2, my = l.y + (l.dy * l.g) / 2, dz = l.z1 - l.z0, up = dz >= 0 ? 1 : -1, low = min(l.z0, l.z1), hw = l.hw; if (l.cloth) dress(l.cloth[0], { x: l.x, y: l.y, z0: l.z0 - 16, dx: l.dx, dy: l.dy, g: l.g, z1: l.z1 - 16, n: l.cloth[1] });
+      if (!hw || [0.2, 0.5, 0.8].some((t) => over(l.x + l.dx * l.g * t, l.y + l.dy * l.g * t, lerp(l.z0, l.z1, t), l.a, l.b))) continue; const off = shuts(l, 0, hw) ? [12, -12, 24, -24, 36, -36, 48, -48, 60, -60, 72, -72].find((s) => lies(l, s) && !shuts(l, s, hw)) : 0; if (off === undefined) continue; laid.push({ ...l, x: l.x - l.dy * off, y: l.y + l.dx * off }); // it slides along both eaves, or is not laid
       add({ kind: 'plank', x: mx - l.dy * off, y: my + l.dx * off, a: atan2(-l.dx * up, l.dy * up), hw, hd: l.g / 2 + 1, base: low - 4, top: low + 1.5, roof: abs(dz) > 3 ? 'lean' : 'flat', rise: abs(dz) > 3 ? abs(dz) : 0, low: true, thin: true }); }
     // How much of every wall is covered by a neighbour, so that nothing is drawn where nobody can see it
     const probe = (h, u, v) => { const x = h.x + u * h.c - v * h.s, y = h.y + u * h.s + v * h.c; let t = 0; for (const o of spots[ci(y, NY) * NX + ci(x, NX)]) { if (o === h || o.eave <= t) continue; const dx = x - o.x, dy = y - o.y; if (dx * dx + dy * dy > o.r * o.r + 60 * o.r) continue; const a = abs(dx * o.c + dy * o.s), b = abs(dy * o.c - dx * o.s); if (a < o.hw + 1 && b < o.hd + 1) t = max(t, o.eave); } return t; };
@@ -352,7 +359,7 @@
       if (id) enclose(w, add, Object.assign(q, { room: id }), id); else q.solid.push(add({ kind: 'house', h, x, y, a, hw, hd, top: eave, roof: 'gable', rise, climb: true, level: 0 })); w.houses.push(q); w.village.cottages.push(h); return q;
     };
     w.rooms = []; const of = (id) => [2 * (INSIDE[id].hw + THICK), 2 * (INSIDE[id].hd + THICK), LID, INSIDE[id].rise];
-    const cottage = ([way, t, side, gap, wide, deep, eave, rise, turn], i) => { const id = i === V.home ? 'home' : '', d = R(-0.16, 0.16) * wide; if (id) [wide, deep, eave, rise] = of(id); const [x, y, run] = along(V.ways[way], t, side * (V.wide[way] / 2 + gap + deep / 2)); return build(x, y, run + (side * PI) / 2 + turn, wide, deep, eave, rise, id ? -INSIDE[id].doors[0][0] : d, id); };
+    const cottage = ([way, t, side, gap, wide, deep, eave, rise, turn], i) => { const id = i === V.home ? 'home' : '', d = R(-0.16, 0.16) * wide; if (id) [wide, deep, eave, rise] = of(id); else { eave *= COTTAGE; rise *= ROOF; } const [x, y, run] = along(V.ways[way], t, side * (V.wide[way] / 2 + gap + deep / 2)); return build(x, y, run + (side * PI) / 2 + turn, wide, deep, eave, rise, id ? -INSIDE[id].doors[0][0] : d, id); };
     const C = V.cottages.map(cottage), back = (h, u, o) => [h.x - h.out[0] * (h.deep / 2 + o) - h.out[1] * u, h.y - h.out[1] * (h.deep / 2 + o) + h.out[0] * u]; w.village.home = C[V.home].h; C[V.home].home = true; C[V.mill].mill = true;
     { const h = C[V.home]; w.spots.home = { x: h.door[0] + h.out[0] * 32, y: h.door[1] + h.out[1] * 32, a: atan2(h.out[1], h.out[0]) }; w.spots.village = { x: V.x, y: V.y }; }
 
@@ -431,10 +438,24 @@
     geo.use(w); return w;
   }
 
+  // ---- The houses grow to their real height
+  /* STOREY for the walls, ROOF for what is above the eaves. What stands on a house goes with it (riders), and so do the two ends of every gap from roof to roof (links). Nothing moves on the ground, and no dice are thrown. */
+  function grow(w, links, riders) {
+    const share = (h, z) => (h.rise ? (z - h.eave) / h.rise : 0), was = new Map(), solid = new Set(); for (const l of links) { l.f0 = share(l.a, l.z0); l.f1 = share(l.b, l.z1); }
+    for (const h of [...w.houses, ...w.wings]) {
+      const of = h.lap === undefined ? null : w.houses[h.h] /* a wing stays under the roof it leans on */, eave = h.eave, up = (z) => (z >= eave ? h.eave : z * STOREY); was.set(h, eave + h.rise); h.floors = min(h.floors, MOST[h.tower ? 1 : 0]); h.g *= STOREY; h.fh *= STOREY; h.lean /= STOREY; // it hangs over the street no further than it did
+      h.eave = h.g + (h.floors - 1) * h.fh; h.rise *= ROOF; if (of) { h.eave = min(h.eave, of.eave - 3); if (!of.end) h.rise = min(h.rise, of.eave + of.rise - h.eave - 6); }
+      for (const l of h.lev) { l.z0 = up(l.z0); l.z1 = up(l.z1); } for (const p of h.solid) { p.base = up(p.base); p.top = up(p.top); if (p.roof !== 'flat') p.rise = h.rise; geo.turn(p); solid.add(p); }
+    }
+    for (const p of w.parts) if (p.kind === 'house' && !solid.has(p)) { p.top *= STOREY; geo.turn(p); } // the legs of a house over an alley
+    for (const [h, p] of riders) { if (p.k === 'flag') { p.z = h.eave; continue; } if (p.kind === 'ramp') p.rise = h.g; else if (p.kind === 'gallery') { p.top = h.g; p.base = h.g - 7; } else { p.top += h.eave + h.rise - was.get(h); p.base = h.eave; } geo.turn(p); }
+    for (const l of links) { l.z0 = l.a.eave + l.f0 * l.a.rise; l.z1 = l.b.eave + l.f1 * l.b.rise; }
+  }
+
   // ---- Ledges: beams, sills and string courses that stick out far enough to hold on to
-  const FIRST = 125, NEXT = 100, ROOM = 15; // the first one above the ground, from one to the next, and half the room a climber needs
+  const FIRST = 132, NEXT = 118, ROOM = 15; // the first one above the ground, from one to the next (a storey), and half the room a climber needs
   /* Heights that lead up a plain wall: the first a good jump above the ground, the others even, the last within reach of the top. */
-  const courses = (top) => { if (top <= FIRST) return []; const n = Math.ceil((top - FIRST) / (NEXT - 1) - 0.01), d = top / (n + 1.25); return Array.from({ length: n }, (_, i) => d * (1.25 + i)); };
+  const courses = (top) => { if (top <= 125) return []; const n = Math.ceil((top - 125) / 99 - 0.01), d = top / (n + 1.25); return Array.from({ length: n }, (_, i) => d * (1.25 + i)); };
   /* Which buildings have them, besides the houses: how far they stick out, on which sides (0 +u, 1 -u, 2 +v, 3 -v), and the heights where windows or doors set them. */
   const TOWER = [111, 199, 288, 376, 465, 553, 642], COURSE = { keep: [8, null, TOWER.slice(0, 6)], turret: [5], forehouse: [6], belltower: [8], gatetower: [7], wall: [5, [2, 3], [104, 168]], parapet: [5, [2, 3], [104, 168]], hall: [7, null, [106, 204, 286]], weighhouse: [5, null, [115]], aisle: [6, [3], [42]], barn: [5, null, [96]], crane: [5, null, [124]], mill: [7, null, [112, 206]] };
   const spot = (p, f, t, o) => { const d = (f % 2 ? -1 : 1) * ((f < 2 ? p.hw : p.hd) + o); return f < 2 ? geo.at(p, d, t) : geo.at(p, t, d); }; // a place o in front of one side
@@ -457,7 +478,7 @@
       const rows = zs.map((z) => { const p = h.solid.find((q) => q.base < z - 2 && q.top >= z), tilt = h.lean && h.front >= 0 ? h.lean * z : 0, [u, v] = geo.local(h, p.x, p.y); return { p, off: f < 2 ? v : u, l: open(p, f, z, 5 + (front ? tilt : 0)) }; });
       h.held[k] = keep(rows, (r, l) => { for (let i = 0; i < 9; i++) { const t = lerp(l.a, l.b, i / 8), z = end ? geo.topAt(top, 0, clamp(t + r.off - (f < 2 ? geo.local(h, top.x, top.y)[1] : 0), -top.hd, top.hd)) : h.eave; if (z - l.z <= NEXT && geo.clear(...spot(r.p, f, t, l.out + ROOM + 1), ROOM, z - 46, 40)) return true; } return false; }) ? 1 : 0; }
       if (h.front >= 0 && h.floors > 1 && !h.held[h.front]) for (const p of geo.near(h.x + (h.out[0] * h.deep) / 2, h.y + (h.out[1] * h.deep) / 2, h.wide / 2)) if (p.kind === 'plank') bars.add(p); } // a board that bars the way up a narrow front is taken away
-    if (!some) for (const p of w.parts) { const K = COURSE[p.kind]; if (!K || (p.kind === 'barn' && p.top <= FIRST)) continue; const zs = p.kind === 'turret' && p.top > 700 ? TOWER : K[2] || courses(p.top); for (const f of K[1] || [0, 1, 2, 3]) if (p.kind !== 'wall' || !geo.near(...spot(p, f, 0, 0), 9).some((q) => q.kind === 'parapet' && abs(geo.local(q, ...spot(p, f, 0, 0))[1]) < 10)) /* its outer face is the parapet's */ keep(zs.map((z) => ({ p, off: 0, l: open(p, f, z, K[0]) })), (r, l) => l.z === zs[zs.length - 1]); }
+    if (!some) for (const p of w.parts) { const K = COURSE[p.kind]; if (!K || (p.kind === 'barn' && p.top <= 125)) continue; const zs = p.kind === 'turret' && p.top > 700 ? TOWER : K[2] || courses(p.top); for (const f of K[1] || [0, 1, 2, 3]) if (p.kind !== 'wall' || !geo.near(...spot(p, f, 0, 0), 9).some((q) => q.kind === 'parapet' && abs(geo.local(q, ...spot(p, f, 0, 0))[1]) < 10)) /* its outer face is the parapet's */ keep(zs.map((z) => ({ p, off: 0, l: open(p, f, z, K[0]) })), (r, l) => l.z === zs[zs.length - 1]); }
     return bars;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);
