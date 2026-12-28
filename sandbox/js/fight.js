@@ -74,7 +74,7 @@
       emit(s, 'hit', { x: t.x, y: t.y, z: (t.z || 0) + 45, n, who: 'person', heavy: false, down: false, id: t.id }); emit(s, 'scream', { x: t.x, y: t.y, z: (t.z || 0) + 60, id: t.id }); noise(s, t.x, t.y, 620, 'scream', t.id); return;
     }
     if (t.group === 'person' && !t.maim && t.mode !== 'down' && !q.heavy && !q.fall && !q.quiet && k !== 'bite' && t.hp - n <= 0) { // the first claw never kills one of the townspeople who still stands: he goes down, and crawls. Whoever lies there already is finished by it. Whatever would have thrown him flat kills him at once
-      t.maim = 1; t.hp = 1; t.hurt = 0.25; t.kx = cos(a) * 200; t.ky = sin(a) * 200; t.wind = t.stagger = 0; t.path = null; t.mode = 'down'; t.t = 0; s.stains.push({ x: t.x, y: t.y, z: t.z || 0, r: 9, t: 60 });
+      t.maim = 1; t.hp = 1; t.hurt = 0.25; if (t.cut) t.cut = t.ran = 0; t.kx = cos(a) * 200; t.ky = sin(a) * 200; t.wind = t.stagger = 0; t.path = null; t.mode = 'down'; t.t = 0; s.stains.push({ x: t.x, y: t.y, z: t.z || 0, r: 9, t: 60 });
       emit(s, 'hit', { x: t.x, y: t.y, z: (t.z || 0) + 45, n, who: 'person', heavy: false, down: true, id: t.id }); emit(s, 'down', { x: t.x, y: t.y, z: t.z || 0, id: t.id, who: 'person' }); emit(s, 'maim', { x: t.x, y: t.y, z: (t.z || 0) + 20, id: t.id }); noise(s, t.x, t.y, 620, 'scream', t.id); return;
     }
     const tough = g && t.mode === 'attack' && !q.heavy && !reel && !(t.open > 0) && (t.firm > 0 || t.kind === 'captain' || t.wind < N.set[p.might]); // set on his blow: only a bite or a dodge helps now
