@@ -49,7 +49,7 @@ def turn(axis, angle):
 class Eye:
     """A camera at `at` that looks to `to`; `lens` is how many degrees wide it sees."""
     def __init__(self, at, to, lens=40, size=(1280, 720), roll=0.0):
-        self.w, self.h = size; self.at = np.array(at, float); f = unit(np.array(to, float) - self.at); r = unit(np.cross(f, [0, 0, 1.0])) if abs(f[2]) < 0.999 else np.array([1.0, 0, 0]); u = np.cross(r, f)
+        self.w, self.h = size; self.at, self.to = np.array(at, float), np.array(to, float); f = unit(np.array(to, float) - self.at); r = unit(np.cross(f, [0, 0, 1.0])) if abs(f[2]) < 0.999 else np.array([1.0, 0, 0]); u = np.cross(r, f)
         if roll: c, s = np.cos(np.radians(roll)), np.sin(np.radians(roll)); r, u = c * r + s * u, c * u - s * r
         self.axes = np.stack([r, u, f]); self.k = self.w / 2 / np.tan(np.radians(lens) / 2)
 
