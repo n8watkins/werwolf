@@ -20,7 +20,7 @@
     stone: 470, shot: 680, low: 240, mid: 400, top: 560, // how far they throw and shoot; up to how high a stone is sure, where it mostly misses, and where they stop
     trouble: 60, alarm: 38, wave: 15, waves: 3, // when the bell is rung, for how long, and how often it calls three more
     come: [2, 3], far: [900, 2600], same: 8, bell: 4000, // a scream: how many come, and from how far, the second number for a street that is warned already; how long one answer holds for a place (s); and from how far the bell calls
-    most: 4, quiet: 60, end: 8, own: 160, // so many are after him at once, the fallen counted in, in the first minute; then as many more as he has killed, up to the last number. Whoever is one too many holds his place, unless the wolf comes this near
+    most: 4, quiet: 60, lull: 6, end: 8, own: 160, // so many are after him at once, the fallen counted in, in the first minute of fighting, and it is a new hunt once nobody has seen him for `lull` seconds; then as many more as he has killed, up to the last number. Whoever is one too many holds his place, unless the wolf comes this near
     near: 260, pairs: 3, hang: 170, glow: 320, first: 4, then: 3, // how far from a street something still belongs to it, how many of the warned streets are walked in pairs, how far apart lights are hung out there and how far they shine, and when the first of them burns and each one after it (s)
     calm: 1.6,                       // how fast the town forgets
     body: 24, again: 14, call: 720, keen: 25, // a body found: the trouble it makes, the same for each more within that long of the first, how far the shout carries, and how long they look for you twice as hard (s)
@@ -54,9 +54,9 @@
   const hot = (o) => o.mode === 'chase' || o.mode === 'attack', pack = [], seek = [], fallen = [];
   let crowd = 0, stairs = null, stairsOf = null, lain = [];
   /* How many more may go after him now. The watch is thin, and nobody leaves his place while four are at it already: more come only when he stays and goes on killing.
-   * w.since: when they first went for him, 0 while nobody does; w.fell: how many he has killed since; w.at: how many are after him. */
-  const places = (s) => { const w = s.watch, l = !w.since || s.time - w.since < N.quiet; return (l ? N.most - w.fell : min(N.end, N.most + w.fell)) - w.at; };
-  const watch = (s) => s.watch || (s.watch = { since: 0, fell: 0, at: 0, trouble: 0, alarm: 0, wave: 0, waves: 0, talk: 0, blows: 0, gap: 0, order: 0, fear: 0, gave: 0, on: '', x: 0, y: 0, z: 0, next: 0, cut: 0, foot: null, idle: 0, stone: null, answer: null, keen: 0, said: [], warned: {}, calls: [], hid: -9 });
+   * w.fought: how many seconds somebody has been at him in this hunt; only looking for him does not count, and when nobody has seen him for a while (N.lull) it begins anew. w.fell: how many he has killed in it; w.at: how many are after him. */
+  const places = (s) => { const w = s.watch, l = w.fought < N.quiet; return (l ? N.most - w.fell : min(N.end, N.most + w.fell)) - w.at; };
+  const watch = (s) => s.watch || (s.watch = { fought: 0, lull: 0, fell: 0, at: 0, trouble: 0, alarm: 0, wave: 0, waves: 0, talk: 0, blows: 0, gap: 0, order: 0, fear: 0, gave: 0, on: '', x: 0, y: 0, z: 0, next: 0, cut: 0, foot: null, idle: 0, stone: null, answer: null, keen: 0, said: [], warned: {}, calls: [], hid: -9 });
   /* One of them speaks at a time within 15 metres, with a breath between two of them, and nobody says what was said in the last 20 seconds. now 1: before his turn to speak; 2: it matters, and the others near him fall silent.
    * Which line it is comes from the clock and not from the dice, so that talk never changes how a night goes. */
   function talk(s, o, l, now) {
@@ -262,7 +262,7 @@
   function step(s) {
     const p = s.player, w = watch(s); loft = upstairs(p); pack.length = seek.length = fallen.length = 0; w.blows = w.chief = w.men = 0;
     if (p.hidden) w.hid = s.time; for (const o of s.guards) { o.d = hypot(p.x - o.x, p.y - o.y); if (o.hp <= 0 && !o.fell) { o.fell = 1; w.fell++; } if (o.hp <= 0 || o.mode === 'gone' || o.held || o.air) continue; if (hot(o)) { o.at = atan2(o.y - p.y, o.x - p.x); pack.push(o); if (o.kind === 'captain') w.chief = 1; if (o.kind === 'bill' || o.kind === 'captain') w.men++; if (o.mode === 'attack') w.blows++; } else if (o.mode === 'search') seek.push(o); else if (o.mode === 'down') fallen.push(o); }
-    w.at = pack.length + seek.length + fallen.length; if (pack.length) w.since = w.since || s.time; else if (!w.at && w.alarm <= 0) w.since = w.fell = 0;
+    w.at = pack.length + seek.length + fallen.length; if (pack.length) { w.fought += DT; w.lull = 0; } else if ((w.lull += DT) > N.lull && w.alarm <= 0) w.fought = w.fell = 0;
     if (pack.length > 1) pack.sort((a, b) => a.d - b.d); if (s.frame % 6 === 0 || p.lit === undefined) p.lit = light(s, p);
     if (s.frame % 10 === 0) { crowd = 0; if (p.form !== 'wolf') for (const q of s.people) if (q.hp > 0 && q.mode !== 'in' && abs(q.x - p.x) < 150 && abs(q.y - p.y) < 150) crowd++; w.on = ''; if (pack.length && p.z > 60 && !loft) { geo.floorAt(p.x, p.y, p.z + 3); w.on = geo.on ? geo.on.kind : ''; } }
     if (pack.length) { if (s.frame % 15 === 0) reach(s, w, p); turns(s, w, p); mates(s, w, p); crossbow(s, w, p); }
