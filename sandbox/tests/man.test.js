@@ -46,6 +46,19 @@ test('in deep water he stands to his chest in it and wades, both hands at the to
   let n = 0; play({ secs: 4, inp: (t) => (t > 1.5 ? E : {}), before: (s) => { WW.geo.world.water = () => 0; WW.geo.world.ground = () => -90; WW.geo.world.floorAt = undefined; s.player.z = -44; } }, (p, t) => { if (!p.wet || t < 1) return; n++; const top = WW.geo.world.water(p.x, p.y), high = K.carry('head', J.headEnd)[1]; assert.ok(high - top > 20 && high - top < 36, `his head ${(high - top).toFixed(0)} over the water`); for (const s of SIDES) { const h = K.end('hand' + s)[1] - top; assert.ok(abs(h) < 7, `a hand ${h.toFixed(1)} from it at ${t.toFixed(2)}`); } }); assert.ok(n > 100, 'he was in it: ' + n);
 });
 
+/* How far a bone leans forward from upright, radians. */
+const leans = (n) => { const u = WW.body.q.qrot(K.bone(n).skin, [0, 1, 0]); return Math.atan2(u[0] * cos(F.P.a) + u[2] * sin(F.P.a), u[1]); };
+test('what happens to him is seen in his posture: struck he doubles up with an arm across his belly, sneaking he goes low, over an edge he bends down to it', () => {
+  const most = (take, from, to, f) => { let m = -Infinity; play(take, (p, t) => { if (t >= from && t <= to) m = max(m, f(p, t)); }); return m; }, chest = () => leans('chest'), low = (p) => -(K.bone('head').at[1] - p.z);
+  assert.ok(most(TAKES.standing, 1, 9, chest) < 0.15, 'upright when he stands'); assert.ok(most(TAKES.struck, 0.6, 1.2, chest) > 0.45, 'struck'); assert.ok(most(TAKES.struck, 1.8, 2, chest) < 0.2, 'and up again');
+  const aside = (p) => { const q = K.end('handL'); return -abs((q[0] - p.x) * -sin(F.P.a) + (q[2] - p.y) * cos(F.P.a)); }, hangs = -most(TAKES.standing, 1, 9, aside), held = -most(TAKES.struck, 0.9, 1.1, aside); console.log(`# his left hand hangs ${hangs.toFixed(1)} from his middle, struck ${held.toFixed(1)}`); assert.ok(held < 5 && hangs > 7, 'a hand before his belly'); assert.ok(most(TAKES.sneaking, 1, 3, chest) > 0.4, 'sneaking'); const down = -most(TAKES.sneaking, 1, 3, low), tall = -most(TAKES.standing, 1, 9, low); console.log(`# his head stands ${tall.toFixed(1)} high, sneaking ${down.toFixed(1)}`); assert.ok(down < tall * 0.85 && down > tall * 0.55, 'lower, but not on his knees'); assert.ok(most(TAKES['up a wall'], 0.5, 3, (p) => (p.state === 'pull' ? chest() : -9)) > 0.8, 'over an edge');
+});
+
+test('dead he lies on the ground, not over it and not in it', () => {
+  const m = TOM.data.far, skin = (p) => { const low = {}; for (let v = 0; v < m.n; v++) { const at = [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]]; let y = 0, w = 0; for (let c = 0; c < 3; c++) { const k = m.wt[v * 4 + c]; if (k) { y += K.carry(m.bone[v * 4 + c], at)[1] * k; w += k; } } const n = K.bones[m.bone[v * 4]].name; low[n] = min(n in low ? low[n] : 1e9, y / w - p.z); } return low; };
+  for (const k of ['dead', 'dead as he runs']) { let end = null; play(TAKES[k], (p, t) => { if (t > 3.9) end = skin(p); }); console.log(`# ${k}, his skin over the ground: ` + Object.entries(end).map(([n, y]) => n + ' ' + y.toFixed(1)).join(', ')); for (const n of ['chest', 'pelvis', 'handL', 'handR', 'footL', 'footR']) assert.ok(end[n] < 1, n + ' lies ' + end[n].toFixed(1) + ' over the ground'); assert.ok(end.head < 1.5, 'his head too, on its hair'); for (const n in end) assert.ok(end[n] > -0.9, n + ' is in the ground'); }
+});
+
 test('he is a grown man of one size, whatever he does', () => {
   const long = K.bones.map((b) => b.long); let low = 1e9, high = 0; play({ secs: 8 }, (p, t) => { if (t < 1) return; const top = K.carry('head', J.headEnd)[1] - p.z; low = min(low, top); high = max(high, top); }); assert.ok(low > 1.72 * U && high < 1.86 * U, `standing ${(low / U).toFixed(2)} to ${(high / U).toFixed(2)} m`);
   play({ secs: 3, inp: (t) => ({ ...R, jump: t > 1 && t < 1.2 }) }, () => {}); assert.deepEqual(K.bones.map((b) => b.long), long);
