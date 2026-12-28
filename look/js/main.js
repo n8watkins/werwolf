@@ -33,15 +33,15 @@
     /* How much light is left where things meet: a point is shut in if, on both sides of it, something stands
      * nearer than it. One over the depth runs straight across a flat thing, so floors and walls stay clean. */
     float shut(float here, vec2 px) {
-      float turn = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), sum = 0.;
+      float sum = 0.;
       float reach = clamp(.16 / (here * uRes.w * .85), 3., 60.); // about 16 cm round the point, in pixels
-      for (int i = 0; i < 6; i++) {
-        float a = (float(i) + turn) * .5236, r = reach * (i % 2 == 0 ? 1. : .45);
+      for (int i = 0; i < 8; i++) {
+        float a = (float(i) + .5) * .3927, r = reach * (i % 2 == 0 ? 1. : .45);
         vec2 o = vec2(cos(a), sin(a)) * r * px;
         float under = (.5 / deep(vUV + o) + .5 / deep(vUV - o) - 1. / here) * here * here;
         sum += smoothstep(.006, .09, under) * (1. - smoothstep(.35, .8, under));
       }
-      return 1. - .55 * min(sum / 3., 1.);
+      return 1. - .55 * min(sum / 4., 1.);
     }
     void main() {
       vec3 c = texture(uColor, vUV).rgb; float z = texture(uDepth, vUV).r;

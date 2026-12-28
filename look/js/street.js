@@ -97,7 +97,7 @@
   const C = {
     plaster: [0.34, 0.32, 0.29], plaster2: [0.24, 0.23, 0.22], timber: [0.012, 0.009, 0.008], plank: [0.050, 0.030, 0.018],
     slate: [0.034, 0.037, 0.047], stone: [0.082, 0.072, 0.066], flag: [0.062, 0.060, 0.064], iron: [0.016, 0.016, 0.019],
-    stave: [0.056, 0.040, 0.028], sack: [0.075, 0.055, 0.035], red: [0.040, 0.007, 0.006], coach: [0.020, 0.010, 0.010],
+    stave: [0.027, 0.041, 0.037], sack: [0.075, 0.055, 0.035], red: [0.040, 0.007, 0.006], coach: [0.020, 0.010, 0.010],
   };
   const X0 = [0, 0, 0, 1];
   function vert(p, n, col, mat, uv, x) { out.p.push(p[0], p[1], p[2]); out.n.push(n[0], n[1], n[2]); out.c.push(col[0], col[1], col[2], mat); out.u.push(uv[0], uv[1]); out.x.push(x[0], x[1], x[2], x[3]); }
@@ -341,9 +341,9 @@
     for (const w of wins) holes.push([w.u - w.hw, w.u + w.hw, w.y - w.hh, w.y + w.hh]);
     const door = o.door === undefined ? { u: len * span(0.14, 0.3), w: 0.5, h: span(1.9, 2.1) } : o.door;
     if (door) holes.push([door.u - door.w, door.u + door.w, 0, door.h]);
-    const foot = stoneFoot ? 1.0 : 0.32;
+    const foot = o.stoneHigh ? g : stoneFoot ? 1.0 : 0.32;
     wall(H, 0, len, 0, foot, 0.06, holes, C.stone, MAT.stone, 0.55, 0.9);
-    wall(H, 0, len, foot, g, 0, holes, stoneFoot ? pc : [pc[0] * 0.85, pc[1] * 0.8, pc[2] * 0.76], MAT.plaster, 0.95, 0.5);
+    if (!o.stoneHigh) wall(H, 0, len, foot, g, 0, holes, stoneFoot ? pc : [pc[0] * 0.85, pc[1] * 0.8, pc[2] * 0.76], MAT.plaster, 0.95, 0.5);
     slab(H, 0, len, foot - 0.06, foot, 0, 0.09, C.stone, MAT.stone, { noBottom: true });
     for (const u of [0, len]) { H.q([u, 0, u ? 0 : -3], [u, 0, u ? -3 : 0], [u, g, u ? -3 : 0], [u, g, u ? 0 : -3], C.stone, MAT.stone, [[0, 0], [3, 0], [3, g], [0, g]]); }
     for (const w of wins) window_(H, w.u, w.y, w.hw, w.hh, 0.02, w);
@@ -351,7 +351,7 @@
     // ground floor timbers
     beam(H, 0.08, 0, 0.08 + span(-0.04, 0.04), g, 0.19, -0.02, 0.1); beam(H, len - 0.08, 0, len - 0.08 + span(-0.04, 0.04), g, 0.19, -0.02, 0.1);
     for (let u = 0.9; u < len - 0.5; u += span(0.75, 1.15)) {
-      if (holes.some((h) => u > h[0] - 0.16 && u < h[1] + 0.16)) continue;
+      if (o.stoneHigh || holes.some((h) => u > h[0] - 0.16 && u < h[1] + 0.16)) continue;
       beam(H, u, foot, u + span(-0.06, 0.06), g - 0.05, span(0.10, 0.15), -0.02, 0.045);
     }
     if (!stoneFoot) beam(H, 0, foot + 0.02, len, foot + 0.02, 0.13, -0.02, 0.085);
@@ -428,7 +428,7 @@
     }
     lathe([x, y0, z], [[bulge(0) - 0.012, 0.0], [bulge(0.5) - 0.014, h * 0.5], [bulge(1) - 0.012, h]], 20, col.map((v) => v * 0.15), MAT.stave);
     lathe([x, y0 + h - 0.04, z], [[r * 0.96, 0], [0.001, 0.0]], 20, col.map((v) => v * 0.6), MAT.stave);
-    for (const t of [0.05, 0.24, 0.76, 0.95]) { const rr = bulge(t) + 0.009; lathe([x, y0 + t * h - 0.024, z], [[rr - 0.006, 0], [rr + 0.004, 0.008], [rr + 0.004, 0.04], [rr - 0.006, 0.048]], 20, C.iron.map((v) => v * 3), MAT.iron); }
+    for (const t of [0.05, 0.24, 0.76, 0.95]) { const rr = bulge(t) + 0.009; lathe([x, y0 + t * h - 0.024, z], [[rr - 0.006, 0], [rr + 0.004, 0.008], [rr + 0.004, 0.04], [rr - 0.006, 0.048]], 20, [0.022, 0.048, 0.068], MAT.iron); }
   }
   /* A spoked wheel about axis n, standing at m. */
   function wheel(m, n, R, col) {
@@ -471,20 +471,32 @@
       for (const v of [a, b, c, a, c, d]) vert(v.p, v.n, col, MAT.cloth, v.uv, X0);
     }
   }
+  /* The four horn panes of a lantern from height lo to hi, half as wide as b below and t above: amber, the
+   * flame showing through each as a bright tongue, and iron bars crossed over it. burn 0 is out, a pane lost. */
+  function panes(x, z, lo, hi, b, t, burn) {
+    const I = C.iron.map((v) => v * 2), body = L.PAL.lamp.map((v, i) => v * [0.75, 0.62, 0.4][i] * burn), core = [9 * burn, 6 * burn, 2.4 * burn];
+    for (const [nx, nz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      // u across the pane, v up it, o out from it
+      const P = (u, v, o) => { const w = mix(b, t, v) + (o || 0); return [x + nx * w + nz * u * mix(b, t, v), mix(lo, hi, v), z + nz * w - nx * u * mix(b, t, v)]; };
+      if (!burn && nz < 0) continue; // that is why it is here
+      quad(P(-1, 0), P(1, 0), P(1, 1), P(-1, 1), burn ? body : [0.028, 0.022, 0.014], burn ? MAT.glow : MAT.iron);
+      if (burn) {
+        const F = (u, v) => P(u, v, 0.002);
+        tri(F(-0.3, 0.3), F(0.3, 0.3), F(0, 0.78), core, MAT.glow, [0, 0], [1, 0], [0.5, 1], X0);
+        tri(F(0.3, 0.3), F(-0.3, 0.3), F(0, 0.16), core, MAT.glow, [0, 0], [1, 0], [0.5, 1], X0);
+      }
+      rod(P(0, 0, 0.005), P(0, 1, 0.005), 0.0045, I, MAT.iron);
+      rod(P(-1, 0.52, 0.005), P(1, 0.52, 0.005), 0.0045, I, MAT.iron);
+    }
+  }
   /* An iron lantern hung from a bracket on the wall. dir: +1 the wall is at +x of the lantern. */
   function lantern(x, y, z, dir, reach, strength) {
-    const h = 0.16, w = 0.105, wallX = x + dir * reach, I = C.iron, glow = [L.PAL.lamp[0] * 5.0, L.PAL.lamp[1] * 3.9, L.PAL.lamp[2] * 2.8];
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rod([x + a * w * 0.75, y - h, z + b * w * 0.75], [x + a * w, y + h, z + b * w], 0.011, I, MAT.iron);
-    for (const [yy, ww] of [[y - h, w * 0.75], [y + h, w]]) for (const a of [-1, 1]) { rod([x - ww, yy, z + a * ww], [x + ww, yy, z + a * ww], 0.014, I, MAT.iron); rod([x + a * ww, yy, z - ww], [x + a * ww, yy, z + ww], 0.014, I, MAT.iron); }
-    lathe([x, y + h, z], [[w * 1.6, 0], [w * 0.9, 0.07], [w * 0.3, 0.1], [w * 0.34, 0.14], [0.001, 0.17]], 4, I, MAT.iron);
-    lathe([x, y - h, z], [[0.001, -0.09], [0.028, -0.05], [w * 0.8, 0]], 4, I, MAT.iron);
-    lathe([x, y - h * 0.7, z], [[0.001, 0], [0.035, 0.04], [0.04, 0.1], [0.018, 0.17], [0.001, 0.21]], 8, glow, MAT.glow);
-    rod([x, y - h, z], [x, y - h * 0.7, z], 0.016, [0.3, 0.2, 0.1], MAT.plaster);
-    // the horn panes: thin glowing sides seen as a soft wash behind the flame
-    for (const [a, b] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) {
-      const lo = (q) => [x + q[0] * w * 0.72, y - h * 0.96, z + q[1] * w * 0.72], hi = (q) => [x + q[0] * w * 0.97, y + h * 0.96, z + q[1] * w * 0.97];
-      quad(lo(a), lo(b), hi(b), hi(a), [L.PAL.lamp[0] * 1.0, L.PAL.lamp[1] * 0.9, L.PAL.lamp[2] * 0.9], MAT.glow);
-    }
+    const h = 0.13, w = 0.082, wallX = x + dir * reach, I = C.iron;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rod([x + a * w * 0.72, y - h, z + b * w * 0.72], [x + a * w, y + h, z + b * w], 0.012, I, MAT.iron);
+    for (const [yy, ww] of [[y - h, w * 0.72], [y + h, w]]) for (const a of [-1, 1]) { rod([x - ww, yy, z + a * ww], [x + ww, yy, z + a * ww], 0.015, I, MAT.iron); rod([x + a * ww, yy, z - ww], [x + a * ww, yy, z + ww], 0.015, I, MAT.iron); }
+    lathe([x, y + h, z], [[w * 1.7, 0], [w * 0.95, 0.065], [w * 0.3, 0.095], [w * 0.34, 0.13], [0.001, 0.16]], 4, I, MAT.iron);
+    lathe([x, y - h, z], [[0.001, -0.085], [0.024, -0.045], [w * 0.8, 0]], 4, I, MAT.iron);
+    panes(x, z, y - h, y + h, w * 0.72, w * 0.97, 1);
     rod([x, y + h + 0.17, z], [x, y + 0.45, z], 0.008, I, MAT.iron);
     rod([x - dir * 0.05, y + 0.45, z], [wallX, y + 0.45, z], 0.022, I, MAT.iron);
     rod([x + dir * reach * 0.35, y + 0.45, z], [wallX, y + 0.12, z], 0.014, I, MAT.iron);
@@ -494,14 +506,15 @@
   /* A painted banner on a long iron arm from the wall, swaying a little: a black beast on old ochre. */
   function hangingSign(x, y, z, dir, reach, s) {
     const wallX = x + dir * reach, I = C.iron, top = y + 0.40 * s, arm = top + 0.14;
-    rod([x - dir * 0.55 * s, arm, z], [wallX, arm, z], 0.035, I, MAT.iron);
-    rod([x + dir * 0.2, arm, z], [wallX, arm - 0.5, z], 0.022, I, MAT.iron);
+    rod([x - dir * 0.6 * s, arm, z], [wallX, arm, z], 0.042, I, MAT.iron);
+    rod([x - dir * 0.6 * s, arm + 0.04, z], [wallX, arm + 0.04, z], 0.007, [0.05, 0.055, 0.075], MAT.glow); // the night on its wet top
+    rod([x + dir * 0.2, arm, z], [wallX, arm - 0.5, z], 0.026, I, MAT.iron);
     lathe([x - dir * 0.58 * s, arm - 0.035, z], [[0.001, 0], [0.055, 0.035], [0.001, 0.09]], 8, I, MAT.iron);
     const sway = [arm, 0.05, 1.3, 1];
     for (const k of [-0.26, 0.26]) rod([x + k * s, arm, z], [x + k * s, top, z], 0.01, I, MAT.iron, sway);
     const w = 0.33, pts = [[-w, 0.40], [-w, -0.22], [-w * 0.55, -0.36], [0, -0.46], [w * 0.55, -0.36], [w, -0.22], [w, 0.40]].map(([a, b]) => [a * s, b * s]);
     for (const side of [-1, 1]) {
-      const P = pts.map(([a, b]) => [x + a, y + b, z + side * 0.025]), col = [0.050, 0.034, 0.018];
+      const P = pts.map(([a, b]) => [x + a, y + b, z + side * 0.025]), col = [0.040, 0.040, 0.022];
       for (let i = 1; i < pts.length - 1; i++) { const a = P[0], b = P[i], c = P[i + 1], uv = (p) => [(p[0] - x) * 0.55 / s, (p[1] - y) * 0.55 / s]; if (side > 0) tri(a, b, c, col, MAT.sign, uv(a), uv(b), uv(c), sway); else tri(a, c, b, col, MAT.sign, uv(a), uv(c), uv(b), sway); }
     }
     for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; rod([x + a[0], y + a[1], z], [x + b[0], y + b[1], z], 0.032, C.stave.map((v) => v * 0.7), MAT.timber, sway); }
@@ -715,12 +728,7 @@
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rod([x + a * w * 0.62, lo, z + b * w * 0.62], [x + a * w * 0.8, top - 0.07, z + b * w * 0.8], 0.009, I, MAT.iron);
     for (const [y, ww] of [[lo, w * 0.66], [top - 0.07, w * 0.84], [lo + h, w * 0.73]]) for (const a of [-1, 1]) { rod([x - ww, y, z + a * ww], [x + ww, y, z + a * ww], 0.008, I, MAT.iron); rod([x + a * ww, y, z - ww], [x + a * ww, y, z + ww], 0.008, I, MAT.iron); }
     lathe([x, lo - 0.05, z], [[0.001, 0], [w * 0.3, 0.015], [w * 0.75, 0.05]], 4, I, MAT.iron);
-    const pane = burn ? L.PAL.lamp.map((v) => v * burn) : [0.028, 0.022, 0.014];
-    for (const [a, b] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) {
-      if (!burn && a[1] < 0) continue; // a pane is missing: that is why it is here
-      const P = (q, k, y) => [x + q[0] * w * k, y, z + q[1] * w * k];
-      quad(P(a, 0.6, lo + 0.01), P(b, 0.6, lo + 0.01), P(b, 0.76, top - 0.08), P(a, 0.76, top - 0.08), pane, burn ? MAT.glow : MAT.iron);
-    }
+    panes(x, z, lo + 0.01, top - 0.08, w * 0.62, w * 0.76, burn && Math.min(1, 0.3 + burn * 0.45));
   }
   /* The lantern mender's house: the first story scene happens at this door. */
   function mender() {
@@ -771,12 +779,12 @@
     rod([x, y + h - 0.2, z], [x, y + h + 0.6, z], 0.05, C.iron, MAT.iron); box(x, y + h + 0.3, z, 0.22, 0.05, 0.05, 0, col, MAT.iron);
   }
   /* A tall pointed window: stone round it, a mullion, bars. glow 0 is a dark one. */
-  function lancet(x, y, z, w, h, glow) {
+  function lancet(x, y, z, w, h, glow, plain) {
     const col = [L.PAL.window[0] * glow * 2.4, L.PAL.window[1] * glow * 2.1, L.PAL.window[2] * glow * 1.9], top = y + h + w * 1.7;
     quad([x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z], col, MAT.glow);
     tri([x - w, y + h, z], [x + w, y + h, z], [x, top, z], col, MAT.glow, [0, 0], [1, 0], [0.5, 1], X0);
     rod([x, y, z + 0.04], [x, top - 0.25, z + 0.04], 0.055, C.iron, MAT.iron);
-    for (let yy = y + 0.7; yy < y + h; yy += 0.7) rod([x - w, yy, z + 0.04], [x + w, yy, z + 0.04], 0.04, C.iron, MAT.iron);
+    if (!plain) for (let yy = y + 0.7; yy < y + h; yy += 0.7) rod([x - w, yy, z + 0.04], [x + w, yy, z + 0.04], 0.04, C.iron, MAT.iron);
     const S = [0.05, 0.055, 0.07];
     for (const k of [-1, 1]) { rod([x + k * (w + 0.09), y - 0.1, z + 0.08], [x + k * (w + 0.09), y + h, z + 0.08], 0.09, S, MAT.stone); rod([x + k * (w + 0.09), y + h, z + 0.08], [x, top + 0.18, z + 0.08], 0.09, S, MAT.stone); }
     box(x, y - 0.18, z + 0.1, w + 0.25, 0.09, 0.14, 0, S, MAT.stone);
@@ -812,10 +820,29 @@
       rod([x + a * 2.9, 23.2, z + 2.8], [x + a * 2.9, 28, z + 2.8], 0.03, EDGE.map((v) => v * 0.7), MAT.glow);
       box(x + a * 3.6, 9, z - 3.0, 0.55, 9, 0.55, 0, S, MAT.stone); spire(x + a * 3.6, 18, z - 3.0, 0.62, 5.2, S);
     }
-    for (const a of [-1.5, -0.75, 0.75, 1.5]) spire(x + a, 27.0, z + 2.55, 0.2, 1.7, S);
+    for (let i = -4; i <= 4; i++) if (i) spire(x + i * 0.62, 27.3, z + 2.65, 0.15, i % 2 ? 1.3 : 2.1, S);
     spire(x, 27, z, 1.5, 9.5, S);
     for (const a of [-1, 1]) spire(x + a * 1.25, 27, z + 1.0, 0.6, 5.6, S);
-    for (const a of [-0.95, 0.95]) lancet(x + a, 15.2, z + 3.2, 0.6, 3.6, 1.15);
+    // the great window: four narrow pointed lights under one arch, the middle two the taller
+    for (const a of [-1.2, -0.4, 0.4, 1.2]) lancet(x + a, 14.6, z + 3.2, 0.2, Math.abs(a) < 1 ? 3.9 : 3.1, 1.15, true);
+    for (const k of [-1, 1]) {
+      const arc = (t) => [x + k * 1.82 * Math.cos(t * 1.5708) ** 0.8, 17.8 + 2.0 * Math.sin(t * 1.5708), z + 3.3];
+      rod([x + k * 1.82, 14.4, z + 3.3], arc(0), 0.15, S, MAT.stone);
+      // the stone inside the arch takes a little of the light from the panes, so that its shape is read from far off
+      const dim = L.PAL.window.map((v) => v * 0.3), low = [x, 14.4, z + 3.04], back = (q) => [q[0], q[1], z + 3.04];
+      const fan = (a, b) => (k > 0 ? tri(low, a, b, dim, MAT.glow, [0, 0], [1, 0], [0, 1], X0) : tri(low, b, a, dim, MAT.glow, [0, 0], [0, 1], [1, 0], X0));
+      fan([x + k * 1.82, 14.4, z + 3.04], back(arc(0)));
+      for (let i = 0; i < 8; i++) { const a = arc(i / 8), b = arc((i + 1) / 8); fan(back(a), back(b)); rod(a, b, 0.15, S, MAT.stone); rod([a[0], a[1] + 0.22, a[2]], [b[0], b[1] + 0.22, b[2]], 0.075, EDGE, MAT.glow); }
+    }
+    // a slim pinnacle tower standing free on each side
+    for (const a of [-1, 1]) {
+      const px = x + a * 5.3, pz = z + 1.5;
+      box(px, 9.5, pz, 0.6, 9.5, 0.6, 0, S, MAT.stone); box(px, 20.4, pz, 0.45, 1.5, 0.45, 0, S, MAT.stone);
+      for (const y of [12, 19, 21.9]) box(px, y, pz, 0.72, 0.14, 0.72, 0, S, MAT.stone);
+      spire(px, 22, pz, 0.62, a < 0 ? 7.4 : 6.6, S);
+      for (const k of [-1, 1]) spire(px + k * 0.62, 19.1, pz + 0.6, 0.17, 3.6, S);
+      lancet(px, 14.5, pz + 0.66, 0.13, 1.6, 0.25, true);
+    }
     // the gable over the clock
     for (const a of [-1, 1]) rod([x + a * 2.1, 23.2, z + 3.05], [x, 25.9, z + 3.05], 0.11, S, MAT.stone), rod([x + a * 2.1, 23.34, z + 3.1], [x, 26.04, z + 3.1], 0.03, EDGE, MAT.glow);
     for (const a of [-1.3, -0.45, 0.45, 1.3]) lancet(x + a, 24.5, z + 2.56, 0.23, 1.3, Math.abs(a) < 1 ? 0.3 : 0.14); // the bells
@@ -945,7 +972,7 @@
     tavern();
     mender();
     // the left side: tall fronts, jutting out, gable after gable
-    house({ side: -1, z0: 2.4, len: 7.0, floors: 2, g: 2.6, h1: 2.15, h2: 1.9, jet: 0.3, stone: true, gable: false, rise: 2.0, set: 0.02, lean: 0.004, door: { u: 1.2, w: 0.5, h: 2.05 }, windows: [{ u: 3.2, y: 1.55, hw: 0.4, hh: 0.42, lit: true, kind: 1, light: 0.8, people: false }], ups: [[[2.4, 0.38, 0.42, true], [5.35, 0.34, 0.44, true]], [[1.6, 0.34, 0.4, false], [4.3, 0.3, 0.4, true], [6.3, 0.34, 0.4, true]]], dormers: [3.4] });
+    house({ side: -1, z0: 2.4, len: 7.0, floors: 2, g: 2.6, h1: 2.15, h2: 1.9, jet: 0.3, stone: true, stoneHigh: true, gable: false, rise: 2.0, set: 0.02, lean: 0.004, door: { u: 1.2, w: 0.5, h: 2.05 }, windows: [{ u: 3.2, y: 1.55, hw: 0.4, hh: 0.42, lit: true, kind: 1, light: 0.8, people: false }], ups: [[[2.4, 0.38, 0.42, true], [5.35, 0.34, 0.44, true]], [[1.6, 0.34, 0.4, false], [4.3, 0.3, 0.4, true], [6.3, 0.34, 0.4, true]]], dormers: [3.4] });
     house({ side: -1, z0: 8.4, len: 6.0, stone: true, litUp: 0.4 }); house({ side: -1, z0: 13.8, len: 5.4 });
     house({ side: -1, z0: -8.8, len: 4.6, floors: 2, g: 2.45, h1: 1.9, h2: 1.65, jet: 0.42, gable: true, rise: 2.5, set: 0.5, over: 0.55, litUp: 0.6 });
     house({ side: -1, z0: -13.4, len: 4.4, floors: 2, g: 2.6, h1: 2.3, h2: 2.0, jet: 0.45, gable: false, rise: 2.6, set: -0.25, litUp: 0.55, dormers: [1.2, 3.2] });
@@ -965,7 +992,10 @@
     for (let zz = 9; zz > -31; zz -= span(0.55, 0.9)) {
       const zm = zz - 0.36, slope = Math.atan(center(zm - 0.5) + kerb(zm - 0.5) - center(zm + 0.5) - kerb(zm + 0.5));
       const k = center(zm) + kerb(zm), w = center(zm) + (zm > -5.1 && zm < 1.9 ? turned(RIGHT, zm) : RIGHT) + 0.15;
-      box(k + 0.1, 0.055 + span(-0.008, 0.008), zm, 0.12, 0.075, 0.355, slope + span(-0.02, 0.02), C.flag.map((v) => v * span(1.0, 1.7)), MAT.flag);
+      for (const [at_, long] of [[-0.18, 0.17], [0.175, 0.17]]) { // two to a flag's width, none level with the next
+        const tone = span(0.5, 1.15), lift = span(-0.014, 0.012);
+        box(k + 0.1 + span(-0.018, 0.018), 0.052 + lift, zm + at_, 0.115, 0.07, long - span(0.004, 0.02), slope + span(-0.05, 0.05), [C.flag[0] * tone * 0.62, C.flag[1] * tone * 0.8, C.flag[2] * tone], MAT.flag);
+      }
       for (let xx = k + 0.23; xx < w - 0.05;) { const wide = Math.min(w - xx, span(0.28, 0.55)); box(xx + wide / 2, 0.04 + span(-0.008, 0.008), zm, wide / 2 - 0.008, 0.06, 0.36, slope + span(-0.015, 0.015), C.flag.map((v) => v * span(0.6, 1.2)), MAT.flag); xx += wide; }
       box(center(zm) - 3.28 + span(-0.02, 0.02), 0.02, zm, 0.22, 0.04, 0.38, Math.atan(center(zm - 0.5) - center(zm + 0.5)) + span(-0.04, 0.04), C.flag.map((v) => v * span(0.6, 1.1)), MAT.flag);
     }
@@ -1205,10 +1235,18 @@
       Surf s; s.P = vP; s.albedo = vC.rgb; s.rough = .7; s.f0 = .03; s.ao = vX.w; s.rim = 0.;
       float big = texture(uNoise, vec2(vP.x + vP.z, vP.y) * .11).r, run = texture(uNoise, vec2((vP.x + vP.z) * 1.7, vP.y * .16)).g;
       if (m == 0) { // lime plaster over wattle: cracked, patched, streaked by years of rain
-        vec4 t = texture(uPlaster, vU / 1.7); s.N = bump(N, t, 1.0);
+        vec4 t = texture(uPlaster, vU / 1.7); s.N = bump(N, t, .6);
         float patch_ = smoothstep(.52, .56, texture(uNoise, vU * .13 + .27).b);
         s.albedo *= (.45 + 1.1 * t.a) * mix(.35, 1., smoothstep(.1, .7, t.b)) * mix(1., .62, patch_) * (.55 + .9 * big);
-        s.albedo *= mix(1., .78, smoothstep(.52, .78, run) * smoothstep(.3, .6, big)) * mix(.45, 1., smoothstep(0., .9, vP.y + big * .5));
+        s.albedo *= mix(.45, 1., smoothstep(0., .9, vP.y + big * .5));
+        // years of rain: narrow dirty runs down it, brown where the timbers bleed, and coats fallen to the daub
+        float fine = texture(uNoise, vec2((vP.x + vP.z) * 5.3, vP.y * .31) + .2).b, runs = smoothstep(.50, .74, run * .6 + fine * .4);
+        s.albedo *= mix(vec3(1.), vec3(.52, .46, .40), runs);
+        float brown = smoothstep(.50, .66, texture(uNoise, vec2((vP.x + vP.z) * .23, vP.y * .17) + .81).a);
+        s.albedo *= mix(vec3(1.), vec3(.78, .60, .42), brown * .8);
+        float bare = smoothstep(.645, .665, texture(uNoise, vec2(vP.x + vP.z, vP.y) * .16 + .39).g * .8 + t.a * .2);
+        s.albedo = mix(s.albedo, vec3(.050, .030, .019) * (.4 + 1.2 * t.a), bare);
+        s.albedo *= .82 + .36 * texture(uNoise, vec2(vP.x + vP.z, vP.y) * 1.9).r;
         // damp: broad dark patches with ragged edges, climbing from the ground and spreading under the eaves
         float soak = texture(uNoise, vec2((vP.x + vP.z) * .058, vP.y * .083) + .63).r * .75 + texture(uNoise, vec2(vP.x + vP.z, vP.y) * .31).g * .25;
         float damp = smoothstep(.47, .60, soak + .10 * smoothstep(1.6, .2, vP.y));
@@ -1225,23 +1263,36 @@
         s.albedo *= .55 + .9 * t.a; s.rough = .16 + .3 * big; s.f0 = .06;
         s.albedo = mix(s.albedo, vec3(.016, .025, .012), smoothstep(.62, .75, texture(uNoise, vP.xz * .45).a) * .7);
       } else if (m == 5 || m == 3) { // old stone
-        vec2 uv = m == 3 ? vP.xz : vU;
+        vec2 uv = m == 3 ? vP.xz : vU + (vec2(texture(uNoise, vU * .55).r, texture(uNoise, vU * .8 + .5).g) - .5) * vec2(.24, .13);
         vec4 t = texture(uStone, uv / 1.25);
         s.N = m == 3 ? normalize(N + vec3(t.r - .5, 0., t.g - .5) * .9) : bump(N, t, 1.2);
         float mortar = m == 3 ? 1. : mix(.28, 1., smoothstep(.12, .42, t.b));
         s.albedo *= (.4 + 1.2 * t.a) * mortar * (.6 + .8 * big);
         s.rough = m == 3 ? .2 : .42; s.f0 = .035;
         if (m == 3) s.albedo *= .7;
+        else {
+          float soak = smoothstep(.44, .66, texture(uNoise, vec2((vP.x + vP.z) * .19, vP.y * .23) + .37).a);
+          s.albedo *= mix(vec3(1.), vec3(.36, .40, .38), soak) * mix(.55, 1., smoothstep(0., 1.1, vP.y)) * (.75 + .5 * run);
+        }
       } else if (m == 7) { float n = texture(uNoise, vec2(vP.x + vP.z, vP.y) * 2.3).g; s.albedo *= .6 + n; s.albedo = mix(s.albedo, vec3(.05, .018, .006), smoothstep(.55, .75, n) * .6); s.rough = .32; s.f0 = .22; }
       else if (m == 9) { float weave = .85 + .3 * texture(uNoise, vU * 3.7).a; s.albedo *= weave * (.55 + .9 * texture(uNoise, vU * .9).r); s.rough = .8; }
-      else if (m == 10) { // the painted sign: a red hound in a ring on old ochre
-        vec2 p = vU - vec2(0., -.01); float r = length(p);
-        float ring = smoothstep(.022, .012, abs(r - .215));
-        float dog = min(min(length((p - vec2(-.02, -.01)) * vec2(1., 1.9)) - .12, seg(p, vec2(.06, .0), vec2(.13, .09)) - .032), seg(p, vec2(.13, .09), vec2(.175, .065)) - .02);
-        dog = min(dog, min(seg(p, vec2(-.08, -.03), vec2(-.12, -.14)) - .017, seg(p, vec2(.04, -.04), vec2(.09, -.14)) - .017));
-        dog = min(dog, min(seg(p, vec2(-.12, .01), vec2(-.17, .1)) - .014, seg(p, vec2(.11, .11), vec2(.10, .165)) - .012));
-        float paint = max(ring, 1. - smoothstep(-.004, .004, dog));
-        float wear = texture(uNoise, vU * 2.3).b; s.albedo = mix(vC.rgb * (.6 + .9 * wear), vec3(.028, .006, .004), paint * smoothstep(.28, .5, wear)); s.rough = .3;
+      else if (m == 10) { // the painted sign: a black beast rearing, on old ochre
+        vec2 p = vU;
+        // trunk and haunch, neck, head with its open muzzle and ear
+        float b = min(seg(p, vec2(-.045, -.085), vec2(.015, .045)) - .052, length(p - vec2(-.05, -.095)) - .062);
+        b = min(b, min(seg(p, vec2(.015, .05), vec2(.045, .115)) - .036, length(p - vec2(.055, .132)) - .037));
+        b = min(b, min(seg(p, vec2(.07, .135), vec2(.135, .128)) - .015, seg(p, vec2(.07, .11), vec2(.118, .09)) - .010));
+        b = min(b, seg(p, vec2(.04, .15), vec2(.022, .2)) - .012);
+        // two forelegs raised to strike, two hind legs braced, and the tail swept up
+        b = min(b, min(seg(p, vec2(.02, .045), vec2(.1, .04)) - .022, seg(p, vec2(.1, .04), vec2(.14, .085)) - .016));
+        b = min(b, min(seg(p, vec2(.02, -.005), vec2(.095, -.04)) - .022, seg(p, vec2(.095, -.04), vec2(.14, -.02)) - .015));
+        b = min(b, min(seg(p, vec2(-.03, -.11), vec2(.035, -.165)) - .028, min(seg(p, vec2(.035, -.165), vec2(.01, -.225)) - .017, seg(p, vec2(.01, -.225), vec2(.055, -.232)) - .014)));
+        b = min(b, min(seg(p, vec2(-.075, -.12), vec2(-.07, -.185)) - .028, min(seg(p, vec2(-.07, -.185), vec2(-.115, -.232)) - .017, seg(p, vec2(-.115, -.232), vec2(-.075, -.245)) - .014)));
+        b = min(b, min(seg(p, vec2(-.095, -.08), vec2(-.14, -.01)) - .018, min(seg(p, vec2(-.14, -.01), vec2(-.115, .07)) - .024, seg(p, vec2(-.115, .07), vec2(-.135, .14)) - .016)));
+        b += (texture(uNoise, vU * 9.).r - .5) * .012; // a ragged brush
+        float wear = texture(uNoise, vU * 2.3).b, edge = max(abs(p.x) - .158, p.y - .195);
+        float paint = max(1. - smoothstep(-.004, .004, b), smoothstep(.010, .004, abs(edge)));
+        s.albedo = mix(vC.rgb * (.55 + .9 * wear), vec3(.004, .003, .003), paint * (.82 + .18 * smoothstep(.2, .45, wear))); s.rough = .55; s.f0 = .02;
       }
       if (m != 0 && m != 1 && m != 11 && m != 8 && m != 2 && m != 5 && m != 3) s.N = N;
       // wetness: everything out in the rain darkens and takes a sheen, most on what faces up
@@ -1465,14 +1516,14 @@
     float fbm(vec2 p) { float a = .55, s = 0.; for (int i = 0; i < 4; i++) { vec4 t = texture(uNoise, p); s += a * (i == 0 ? t.r : i == 1 ? t.g : i == 2 ? t.b : t.a); p = p * 2.13 + .17; a *= .5; } return s / 1.03; }
     void main() {
       vec4 q = uInvViewProj * vec4(vUV * 2. - 1., .5, 1.); vec3 d = normalize(q.xyz / q.w - uCam.xyz);
-      vec3 m = normalize(vec3(.142, .4395, -1.030)), c = skyBase(d) * vec3(.50, .54, .57); // where the disc is seen: clear of the church, to its upper right
+      vec3 m = normalize(vec3(.142, .4395, -1.030)), c = skyBase(d) * vec3(.38, .42, .46); // where the disc is seen: clear of the church, to its upper right
       float a = max(dot(d, m), 0.);
-      vec2 p = d.xz / (max(d.y, 0.) + .2); p.y *= 1.5;
+      vec2 p = d.xz / (max(d.y, 0.) + .62) * 1.7; p.y *= 1.15;
       vec2 wind = uCam.w * vec2(.0021, .0006);
       vec2 warp = vec2(fbm(p * .23 + wind), fbm(p * .23 + .41 + wind * 1.4)) - .5;
-      float n = fbm(p * .15 + warp * .34 + wind);
-      float torn = fbm(p * .52 + warp * .8 + wind * 2.6);
-      float cover = smoothstep(.39, .66, n + (torn - .5) * .75) * smoothstep(-.02, .14, d.y);
+      float n = fbm(p * .17 + warp * .2 + wind);
+      float torn = fbm(p * .52 + warp * .42 + wind * 2.6);
+      float cover = smoothstep(.40, .70, n + (torn - .5) * .70) * smoothstep(-.02, .14, d.y);
       float thick = smoothstep(.50, .78, n + (torn - .5) * .3);
       // the moon
       vec3 rx = normalize(cross(m, vec3(0., 1., 0.))), ry = cross(rx, m); vec2 md = vec2(dot(d - m, rx), dot(d - m, ry)) / .047; float r = length(md);
@@ -1483,25 +1534,29 @@
       for (int i = 0; i < 6; i++) {
         vec4 at = i == 0 ? vec4(-.36, .42, .30, .24) : i == 1 ? vec4(.14, .40, .22, .19) : i == 2 ? vec4(.36, .08, .24, .22)
           : i == 3 ? vec4(-.52, -.04, .22, .42) : i == 4 ? vec4(-.12, -.30, .24, .19) : vec4(.56, .38, .12, .15);
-        mare = max(mare, 1. - smoothstep(.55, 1.30, length((mw - at.xy) / at.zw)));
+        mare = max(mare, 1. - smoothstep(.55, 1.22, length((mw - at.xy) / at.zw) + (texture(uNoise, md * .9 + .1).g - .5) * .7));
       }
       mare = max(mare, smoothstep(.52, .70, fbm(md * .23 + .62)) * .55);
       float crater = smoothstep(.55, .75, texture(uNoise, md * .46 + .2).a);
       float limb = sqrt(max(0., 1. - r * r));
       float ray = 1. - smoothstep(.04, .30, length(md - vec2(.06, -.66)));
-      vec3 moon = vec3(.97, 1.04, 1.13) * (.74 + .26 * limb) * mix(vec3(1.), vec3(.38, .44, .55), mare) * (.90 + .26 * texture(uNoise, md * .9).b - .12 * crater + .25 * ray);
-      c = mix(c * .72, moon * .72, disc);
+      float pits = smoothstep(.56, .72, texture(uNoise, md * 2.3 + .7).g) - .8 * smoothstep(.62, .78, texture(uNoise, md * 2.3 + .712).g);
+      vec3 moon = vec3(1.20, 1.29, 1.40) * (.80 + .20 * limb) * mix(vec3(1.), vec3(.34, .40, .52), mare) * (.88 + .30 * texture(uNoise, md * .9).b - .14 * crater - .22 * pits + .25 * ray + .30 * (texture(uNoise, md * 2.9 + .4).r - .5));
+      c = mix(c * .72, moon * .82, disc);
       c += vec3(.19, .26, .36) * (exp(-max(r - 1., 0.) * 2.6) * .2 + exp(-max(r - 1., 0.) * .55) * .12 + pow(a, 30.) * .03) * (1. - disc) * step(0., dot(d, m));
       // clouds: dark bellies, edges lit where they pass near the moon
-      vec3 belly = uZenith.rgb * .45 + uHorizon.rgb * .05;
+      vec3 belly = uZenith.rgb * .48 + uHorizon.rgb * .08;
       float near_ = pow(a, 14.), edge = 1. - thick;
-      vec3 cloud = belly * (.35 + 1.5 * torn * torn) + uMoonCol.rgb * (near_ * edge * .42 + edge * edge * .03 * torn + .003);
-      c = mix(c, cloud, cover * mix(.93, .3, disc));
+      vec3 cloud = belly * (.60 + .8 * torn * torn) + uMoonCol.rgb * (near_ * edge * .42 + edge * edge * .03 * torn + .003);
+      // where a cloud thins out it takes the moon on its edge, the more the nearer to it
+      float rim = cover * (1. - cover) * 4.;
+      cloud += uMoonCol.rgb * rim * rim * (.004 + .20 * pow(a, 14.));
+      c = mix(c, cloud, cover * mix(.93, .2, disc));
       // one long thin cloud drawn across the lower part of the moon
       float bx = md.x + uCam.w * .012, tear = texture(uNoise, vec2(bx * .11, md.y * .55) + .3).g;
       float band = 1. - smoothstep(.05, .30, abs(md.y + .34 - md.x * .11 + (tear - .5) * .75 + (texture(uNoise, vec2(bx * .27, md.y * .9)).b - .5) * .3));
       band *= (1. - smoothstep(2.0, 4.6, abs(md.x - .4))) * (.45 + .75 * tear) * step(0., dot(d, m));
-      c = mix(c, belly * 1.25 + uMoonCol.rgb * .05 + vec3(.12, .15, .20) * exp(-abs(md.y + .2) * 2.2) * exp(-md.x * md.x * .3), clamp(band, 0., 1.) * .82);
+      c = mix(c, belly * 1.25 + uMoonCol.rgb * .05 + vec3(.12, .15, .20) * exp(-abs(md.y + .2) * 2.2) * exp(-md.x * md.x * .3), clamp(band, 0., 1.) * mix(.82, .5, disc));
       // smoke of many fires low over the town
       c = mix(c, uFogCol.rgb * .9, smoothstep(.16, .0, d.y) * .5);
       o = vec4(c, 1.);
