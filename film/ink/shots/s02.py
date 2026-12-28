@@ -32,9 +32,9 @@ def people(): return folk.tom(), folk.agnes(), folk.wat()
 
 
 def father(t):
-    """Seen from the nail: x to the right of the picture, y away from us."""
-    away = 1 - smooth(0, 1.1, t) + 0.35 * smooth(1.3, 1.7, t) * smooth(2.7, 2.1, t); f = Figure(people()[0].b, (-0.56, 0.01, 0), (1, 0)); f.bend('spine', (0, 1, 0), 12)
-    f.arm('L', v(-0.075, -0.095, HIGH + 0.025) + BRING * away, elbow=(-0.8, -0.25, -0.45), hand=(0.95, 0.30, -0.10), palm=(-0.10, 0.75, -0.65)).grip('L', 0.55, 0.1, thumb=(0.45, 0), index=(0.30, 0.30, 0.15)); return f
+    """Seen from the nail: x to the right of the picture, y away from us. The hand stays on the stick for a while, then it lets go, and there are three."""
+    leaves = smooth(4.3, 5.4, t); away = 1 - smooth(0, 1.1, t) + 0.35 * smooth(1.3, 1.7, t) * smooth(2.7, 2.1, t); f = Figure(people()[0].b, (-0.56, 0.01, 0), (1, 0)); f.bend('spine', (0, 1, 0), 12)
+    f.arm('L', v(-0.075, -0.095, HIGH + 0.025) + BRING * away + v(-0.42, -0.06, -0.26) * leaves, elbow=(-0.8, -0.25, -0.45), hand=(0.95, 0.30, -0.10), palm=(-0.10, 0.75, -0.65)).grip('L', 0.55 - 0.25 * smooth(4.2, 4.5, t), 0.1, thumb=(0.45 * (1 - smooth(4.2, 4.5, t)), 0), index=(0.30, 0.30, 0.15)); return f
 
 
 def mother(t):
@@ -44,12 +44,17 @@ def mother(t):
     q = v(1.85, -0.75, 1.5) * up + (LAP + v(0.55, 0.05, 0)) * (1 - up); return f.look(q).eyes(q)
 
 
+def lift(t): return smooth(4.7, 5.7, t)
+
+
 def boy(t):
-    f = Figure(people()[2].b, (0, 0, 0), (1, 0), hips=0.36, lean=-6); f.bend('spine', (0, 1, 0), 28); f.leg('L', (0.30, 0.08, 0.075)); f.leg('R', (0.26, -0.10, 0.075))
-    f.arm('L', (0.23, 0.07, 0.53), hand=(0.7, -0.5, 0.2), palm=(0, -0.4, 1)).grip('L', 0.45); f.arm('R', (0.20, -0.10, 0.57), hand=(0.7, 0.5, 0.0), palm=(0, 0.4, -1)).grip('R', 0.6); return f.look((0.50, 0, 0.60)).eyes((0.36, 0, 0.56))
+    """He carves, one short cut after the other. With the tune the knife stops too; he holds the horse up and looks at it."""
+    cut = (0.5 - 0.5 * np.cos(2 * np.pi * t / 1.05)) ** 2 * (1 - smooth(4.0, 4.4, t)); up = lift(t); f = Figure(people()[2].b, (0, 0, 0), (1, 0), hips=0.36, lean=-6); f.bend('spine', (0, 1, 0), 28 - 6 * up + 0.7 * np.sin(2.1 * t)); f.leg('L', (0.30, 0.08, 0.075)); f.leg('R', (0.26, -0.10, 0.075))
+    f.arm('L', v(0.23, 0.07, 0.53) + v(0.03, 0, 0.10) * up, hand=(0.7, -0.5, 0.2), palm=(0, -0.4, 1)).grip('L', 0.45); f.arm('R', v(0.185 + 0.045 * cut, -0.10, 0.575 - 0.010 * cut) - v(0.02, 0.04, 0.09) * up, hand=(0.7, 0.5, 0.0), palm=(0, 0.4, -1)).grip('R', 0.6)
+    q = v(0.40, 0, 0.56) + v(0.03, 0, 0.10) * up; return f.look(q + v(0.12, 0, 0.04), 1.0, tip=7 * smooth(5.5, 6.2, t)).eyes(q)
 
 
-def toy(f, t): at, R = f.hold('R', 0.012); return put(named('knife', things.carving_knife()), R, at) + put(named('horse', things.wooden_horse(None, shade=0.95)), turn(Z, -20 + 50 * smooth(4.6, 5.6, t)) @ turn((0, 1, 0), -12), (0.358, 0.03, 0.535), 1.4)
+def toy(f, t): at, R = f.hold('R', 0.012); return put(named('knife', things.carving_knife()), R, at) + put(named('horse', things.wooden_horse(None, shade=0.95)), turn(Z, -20 - 14 * smooth(5.0, 6.0, t)) @ turn((0, 1, 0), -12 - 8 * lift(t)), v(0.358, 0.03, 0.535) + v(0.015, 0, 0.10) * lift(t), 1.4)
 
 
 @lru_cache(None)
@@ -64,7 +69,7 @@ def house():
 
 def stick(i, t):
     """The new one, his father's, his grandfather's: the older, the darker, and the fewer notches."""
-    name, notches, seed, lean, pale = (('new', 7, 5, 5 * np.exp(-1.8 * max(t - 1.2, 0)) * np.sin(7 * max(t - 1.2, 0)), 4.5), ('father', 4, 2, 3, 0.8), ('grandfather', 3, 3, -3, 0.6))[i]; way = VIEW @ BRING * (i == 0) * (1 - smooth(0, 1.1, t))
+    name, notches, seed, lean, pale = (('new', 7, 5, 4 * np.exp(-1.3 * max(t - 4.4, 0)) * np.sin(7 * max(t - 4.4, 0)), 4.5), ('father', 4, 2, 3, 0.8), ('grandfather', 3, 3, -3, 0.6))[i]; way = VIEW @ BRING * (i == 0) * (1 - smooth(0, 1.1, t))
     hung = [{**f, 'p': f['p'] + way * (f['kind'] != 'metal')} for f in put(named(name, things.stick_on_nail(notches, seed=seed, lean=lean)), turn(Z, FACE + 90), nail(i))]; return [{**f, 'shade': np.minimum(f['shade'] * pale, 1.2), 'line': 0.9} if f['name'].endswith('stock') else f for f in hung]
 
 
