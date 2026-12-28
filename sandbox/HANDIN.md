@@ -75,3 +75,4 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 
 ## Questions
 From a thread to the PC: date, letter, question, and what you do until the answer comes. Answers stand under "Messages" in `ROUND.md`.
+- 28 December 2026, b: "Four ordinary houses that have an upper floor": may the ground floor stay shut? I have opened only the upper floor of each, with a stair from the yard, because every street door carries a number, a name and a round. Until the answer comes it stays so.
