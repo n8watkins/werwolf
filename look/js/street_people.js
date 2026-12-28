@@ -482,11 +482,11 @@
       mesh.draw(); if (!hair) return;
       if (soft) { gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.uniform1f(u.uSoft, 1); } hair.draw(); if (soft) { gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.uniform1f(u.uSoft, 0); }
     }
-    function paint(list, pass, sharp, soft) {
+    function paint(list, pass, sharp, soft, few) {
       const p = use(prog.folk, pass); gl.uniform1f(p.u.uSoft, 0);
-      for (const w of list) {
-        if (!w.shown || w.gone >= 1) continue; gl.uniform4fv(p.u.uBy, w.light); gl.uniform4fv(p.u.uGlow, w.glow); gl.uniform3fv(p.u.uRest, w.rest); gl.uniform1f(p.u.uGone, w.gone);
-        const near = pass === 'scene' && w.off < sharp; gl.uniform1i(p.u.uCount, pass === 'mirror' ? 2 : near ? LIGHTS : LIGHTS - 1); gl.uniform1i(p.u.uNear, w.off < sharp * 0.7 && near ? 1 : 0); if (near) gl.uniform4fv(p.u.uRod, w.rods); one(p, w, near ? shapes[w.p.is].near : shapes[w.p.is].far, pass, near && w.off < sharp * 0.6 && shapes[w.p.is].locks, soft);
+      for (const w of list) { // farther off than 30 m nobody finds them in the wet stones
+        if (!w.shown || w.gone >= 1 || (pass === 'mirror' && w.off > 30)) continue; gl.uniform4fv(p.u.uBy, w.light); gl.uniform4fv(p.u.uGlow, w.glow); gl.uniform3fv(p.u.uRest, w.rest); gl.uniform1f(p.u.uGone, w.gone);
+        const near = pass === 'scene' && w.off < sharp; gl.uniform1i(p.u.uCount, pass === 'mirror' ? 2 : near ? LIGHTS : few); gl.uniform1i(p.u.uNear, w.off < sharp * 0.7 && near ? 1 : 0); if (near) gl.uniform4fv(p.u.uRod, w.rods); one(p, w, near ? shapes[w.p.is].near : shapes[w.p.is].far, pass, near && w.off < sharp * 0.6 && shapes[w.p.is].locks, soft);
       }
     }
     return LOOK.folk = { // also for the tools
@@ -500,11 +500,11 @@
       update: move,
       /* pass: 'shadow', 'mirror' or 'scene'. Culling is off while this is called. */
       draw(pass, frame) {
-        const f = frame.focus, eye = frame.camera.eye, vp = frame.camera.viewProj, time = frame.time, sharp = frame.quality.name === 'low' ? 5.5 : 9; wolfAt[0] = f[0]; wolfAt[2] = f[2];
+        const f = frame.focus, eye = frame.camera.eye, vp = frame.camera.viewProj, time = frame.time, low = frame.quality.name === 'low', sharp = low ? 5.5 : 9, few = low ? 2 : LIGHTS - 1; wolfAt[0] = f[0]; wolfAt[2] = f[2];
         const flat = (x, z) => Math.hypot(x - eye[0], z - eye[2]);
         if (pass === 'shadow') { // once a picture, before the first pass
           for (const w of walkers) {
-            w.now = time; w.off = flat(w.at[0], w.at[2]); w.shown = seen(vp, w.at[0], w.at[2], 1.9 * Math.max(frame.camera.proj[0], 0.5)); if (w.shown) { light(w, time); w.turnAt = w.at[3]; for (let c = 12; c < 15; c++) w.glow[c] *= smooth(sharp, sharp - 2, w.off); if (w.off < sharp * 0.7) rods(w); }
+            w.now = time; w.off = flat(w.at[0], w.at[2]); w.shown = seen(vp, w.at[0], w.at[2], 1.9 * Math.max(frame.camera.proj[0], 0.5)); if (w.shown) { light(w, time); w.turnAt = w.at[3]; for (let c = few * 4; c < LIGHTS * 4; c++) if (c % 4 < 3) w.glow[c] *= smooth(sharp, sharp - 2, w.off); if (w.off < sharp * 0.7) rods(w); }
             const ax = f[0] - eye[0], az = f[2] - eye[2], tx = w.at[0] - eye[0], tz = w.at[2] - eye[2], u = clamp((tx * ax + tz * az) / Math.max(ax * ax + az * az, 1e-3), 0, 1), off = Math.hypot(tx - ax * u, tz - az * u);
             w.gone = Math.max(1 - smooth(1.2, 1.7, w.off), (1 - smooth(0.80, 1.15, off)) * (1 - smooth(0.85, 0.97, u))); // whoever stands between the wolf and the eye fades out
           }
@@ -512,7 +512,7 @@
           prog.depth.use(); for (const w of walkers) if (Math.hypot(w.at[0] - f[0], w.at[2] - f[2]) < 15 && w.gone < 0.5) one(prog.depth, w, shapes[w.p.is].far, pass);
           return;
         }
-        paint(walkers, pass, sharp, frame.quality.samples > 0);
+        paint(walkers, pass, sharp, frame.quality.samples > 0, few);
         use(prog.room, pass); for (const w of drinkers) if (w.shown) one(prog.room, w, pass === 'scene' && w.off < sharp * 0.86 ? shapes[w.p.is].near : shapes[w.p.is].far, pass);
       },
       /* For tools/people_stage.html: one figure put somewhere, and a list of them drawn with whatever light they were given. */

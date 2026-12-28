@@ -8,7 +8,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const S = require('./man_shape.js'), { add, sub, mul, dot, len, norm, cross, clamp, smooth, lerp, noise, normals } = S, N = require('./man_net.js'), H = require('./man_head.js'), { ordered } = require('./folk_mesh.js');
 
-const NET = { near: 2900, far: 430 }, FORM = 1024, SKIN = 512; // triangles; the size of the two pictures
+const NET = { near: 2900, far: 300 }, FORM = 1024, SKIN = 512; // triangles; the size of the two pictures
 const EYE = [31.5, 0, 76.5], EYE_R = 12.1, FLOOR = -186; // how far down the neck goes
 const bell = (q, c, r) => Math.exp(-(((Math.abs(q[0]) - c[0]) / r[0]) ** 2 + ((q[1] - c[1]) / r[1]) ** 2 + ((q[2] - c[2]) / r[2]) ** 2));
 
@@ -203,12 +203,7 @@ function skull(net, P) {
 }
 
 module.exports = { template, faceOf, shape, person, skull, welded, webp };
-if (require.main === module) { // node look/tools/folk_head.js <folder> [--quick] [--people a,b --turn 0.5]: the pictures, or a plain drawing of these heads
-  const args = process.argv.slice(2), take = (k) => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; }, who = take('--people'), turn = (take('--turn') || '0.45').split(',').map(Number), dir = args[0], t0 = Date.now(); fs.mkdirSync(dir, { recursive: true });
-  if (!who) { const t = template(args.includes('--quick'), (s) => console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s  ' + s)); console.log('pictures', Math.round(t.pictures.form.length / 1024), Math.round(t.pictures.skin.length / 1024), 'KB'); for (const k in t.pictures) fs.writeFileSync(path.join(dir, k + '.webp'), Buffer.from(t.pictures[k], 'base64')); }
-  else {
-    const { PEOPLE } = require('./folk_list.js'), M = require('./folk_mesh.js'), raw = fine(0.0016), mid = N.thin(raw, 60000, dear), net = args.includes('--rough') ? N.thin(mid, NET.near, dear) : mid, ids = who === 'all' ? PEOPLE.map((p) => p.id) : who.split(','), c = cap(9), per = Math.min(9, ids.length), rows = Math.ceil(ids.length / per) * turn.length, list = [];
-    ids.forEach((id, i) => { const o = PEOPLE.find((p) => p.id === id), s = shape(faceOf(o), [0, -0.150, -0.032]), P = person(net, s, 9), n = net.P.length / 3, F = Int32Array.from([...net.F, ...[0, 1].flatMap((k) => c.F.map((v) => v + n + k * c.P.length))]), Nn = normals(P, F), color = new Float64Array(P.length).fill(0.62); for (let v = n; v < P.length / 3; v++) { const q = c.uv, k = (v - n) % c.P.length, r = Math.hypot(q[k * 2], q[k * 2 + 1]); color.fill(r < 0.24 ? 0.02 : r < 0.5 ? 0.2 : 0.8, v * 3, v * 3 + 3); } turn.forEach((a, r) => list.push({ P: P.map((v) => v / 1000), N: Nn, F, color, at: [((i % per) - (per - 1) / 2) * 0.24, (rows - 1 - Math.floor(i / per) * turn.length - r) * 0.34 - (rows - 1) * 0.17 + 0.03, 0], turn: a })); });
-    const w = 1800, h = Math.round((w * rows * 0.34) / (per * 0.24)), fov = 9; fs.writeFileSync(path.join(dir, 'heads.png'), M.picture(list, { eye: [0, 0, (rows * 0.17) / Math.tan((fov * Math.PI) / 360)], yaw: 0, pitch: 0, fov, w, h })); console.log(ids.join(' '), ((Date.now() - t0) / 1000).toFixed(1) + ' s', path.join(dir, 'heads.png'));
-  }
+if (require.main === module) { // node look/tools/folk_head.js <folder> [--quick]: only the two pictures; look at faces with folk_shot.js
+  const dir = process.argv[2], t0 = Date.now(); fs.mkdirSync(dir, { recursive: true });
+  const t = template(process.argv.includes('--quick'), (s) => console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s  ' + s)); for (const k in t.pictures) { fs.writeFileSync(path.join(dir, k + '.webp'), Buffer.from(t.pictures[k], 'base64')); console.log(k, Math.round(t.pictures[k].length / 1024), 'KB'); }
 }

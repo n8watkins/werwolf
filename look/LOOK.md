@@ -241,16 +241,17 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 - Steep roofs with rows of wet slates whose lower edges catch the moon.
 - Windows with small leaded panes, warm and uneven, with people as dark shapes behind them that move a little.
 - The tavern is different: its windows are open into a real room with a table, a candle, mugs, shelves and drinkers, and its front is turned a little toward whoever comes down the lane.
-- People are bodies, hands and close clothes made as distance fields, and hanging cloth that a small simulation lets fall in folds, all baked into meshes with bones (with the head at most about 11,200 triangles near, 2,250 far).
+- People are bodies, hands and close clothes made as distance fields, and hanging cloth that a small simulation lets fall in folds, all baked into meshes with bones (with the head at most about 11,200 triangles near, 1,950 far).
   They are drawn one by one, fine within 9 m of the eye (5.5 m on low) and coarse beyond, with a skeleton that `js/street_people.js` moves by rule: feet that do not slide, a skirt that follows the thighs, a lantern that swings.
-  Far off, hats, beards and fingers get their triangles first, because one tells people by them.
+  Far off, hats, beards and fingers get their triangles first, because one tells people by them; look at the opening view after every change of `FAR` in `tools/street_bake.js`.
+  The wet stones mirror them up to 30 m from the eye.
 - They share one head: one net and two pictures (fine form with the lines of age, and skin with blood, shade, beard, brow and lips), which `tools/folk_head.js` sculpts.
   Each has his own numbers that bend it long, round, heavy, thin or old, so nobody has another's face.
   The eyes are balls between lids, and the lids come down now and then.
 - Hair and beards near the eye are strips with hairs drawn on them (at most 1,400 to a head), planted when the page starts; farther off they are a painted surface.
 - Cloth has threads that cross, seen only from near by, and folds from one shared picture: rings round a limb, long falls on trunk and skirt.
   Folds are light on their backs and dark between; never clouds of colour.
-- The strongest lamp shapes a person: he is lit by the four lamps that matter most where he stands (three far off), the first stronger than the rest, and near by his own head, trunk and arms, as six rounded rods, keep it off him.
+- The strongest lamp shapes a person: he is lit by the four lamps that matter most where he stands (three far off, two on low), the first stronger than the rest, and near by his own head, trunk and arms, as six rounded rods, keep it off him.
   Some turn their heads to the wolf, and whoever stands between him and the eye is faded out.
 - A church tower with pinnacles and a lit rose window under a large moon with a face, clouds round it.
 - Near clutter at the sides frames the picture: barrels with hoops, a cart wheel, a hanging sign, a lantern on a bracket, a banner.
