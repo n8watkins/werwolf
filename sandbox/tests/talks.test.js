@@ -9,8 +9,8 @@ const all = (tags, facts, seed) => { const used = [], l = [], luck = dice(seed |
 /* The people of the story, wherever crowd.js can have them: at what they do, with the other one near or not, just when he has come home or later. */
 const story = () => { const l = []; for (const both of ['', 'both']) for (const back of ['', 'back']) { for (const w of ['indoors', 'indoors hearth', 'indoors table', 'well draw', 'well', 'outside']) l.push(['agnes', 'day', w, both, back]); for (const w of ['indoors horse', 'indoors pail', 'well pail', 'outside pail', 'outside horse', 'outside', 'well horse']) l.push(['wat', 'day', w, both, back]); } l.push(['agnes', 'day', 'indoors', 'both', 'notched']); return l.map((v) => v.join(' ').split(' ').filter(Boolean)); };
 
-/* The steward and his man, on the way between two doors. */
-const PAIR = [['osbert', 'day'], ['sticks', 'day']], WASH = ['first shirt', 'again shirt', 'again told', 'first dressed', 'again dressed'].map((v) => ['hawise', 'day', ...v.split(' ')]);
+/* The steward and his man, on the way between two doors, and he in his room. */
+const PAIR = [['osbert', 'day'], ['sticks', 'day'], ['osbert', 'day', 'homeward', 'indoors']], WASH = ['first shirt', 'again shirt', 'again told', 'first dressed', 'again dressed'].map((v) => ['hawise', 'day', ...v.split(' ')]);
 
 test('enough talks, each with a number of its own and two to four short lines', () => {
   assert.ok(TALKS.length >= 100, TALKS.length + ' talks'); assert.equal(new Set(TALKS.map((t) => t[0])).size, TALKS.length); const seen = new Set();
