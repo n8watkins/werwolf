@@ -89,15 +89,22 @@
         } if (T.n > 2 && G.tri) crescent(T, 1 - 0.7 * (fade || 0));
       }
     }
-    /* Where paws slide they leave scratches: two thin dark lines for each touch of a paw, gone after a few seconds. The newest last. */
-    const STAY = 5, SCRATCHES = 40, marks = [], open = [null, null, null, null], pen = [0, 1, 2, 3].map(() => [0, 0, 0]), ink = [0.10, 0.09, 0.08, 0];
+    /* Where paws slide they leave scratches: three thin dark lines for each touch of a paw, gone after a few seconds. A long one is made of pieces that run on into each other (nx, ny: across it where it begins), thin where the claws go in and where they come out. The newest last. */
+    const STAY = 5, SCRATCHES = 26, marks = [], open = [null, null, null, null], pen = [0, 1, 2, 3].map(() => [0, 0, 0]), ink = [[0.13, 0.11, 0.09, 0], [0.13, 0.11, 0.09, 0]], NAIL = [[-2.7, 0.45, 0.7, 5], [-0.2, 0.7, 1, 0], [2.4, 0.55, 0.85, 3]]; // a claw: how far across, how broad, how dark, how much later it goes in
     function scratch(dt, on) {
       for (const m of marks) m.t -= dt; while (marks.length && marks[0].t <= 0) marks.shift();
       for (let i = 0; i < 4; i++) {
-        const J = RIG.J[i], x = J[9], y = J[11], h = on ? floorAt(x, y) : 0, m = open[i]; if (!on || !RIG.feet[i].free || J[10] - h > 2.2) { open[i] = null; continue; }
-        if (m && hypot(x - m.x0, y - m.y0) < 28) { m.x1 = x; m.y1 = y; m.h1 = h; m.t = STAY; } else { marks.push((open[i] = { x0: x, y0: y, h0: h, x1: x, y1: y, h1: h, t: STAY })); if (marks.length > SCRATCHES) marks.shift(); }
+        const J = RIG.J[i], x = J[9], y = J[11], h = on ? floorAt(x, y) : 0, m = open[i]; if (!on || !RIG.feet[i].free || J[10] - h > 2.2) { if (m) m.out = true; open[i] = null; continue; }
+        if (m && hypot(x - m.x0, y - m.y0) < 28) { m.x1 = x; m.y1 = y; m.h1 = h; m.t = STAY; } else { const on1 = m && hypot(m.x1 - m.x0, m.y1 - m.y0) || 0; marks.push((open[i] = on1 ? { x0: m.x1, y0: m.y1, h0: m.h1, x1: x, y1: y, h1: h, t: STAY, nx: -(m.y1 - m.y0) / on1, ny: (m.x1 - m.x0) / on1, on: true, out: false } : { x0: x, y0: y, h0: h, x1: x, y1: y, h1: h, t: STAY, nx: 0, ny: 0, on: false, out: false })); if (marks.length > SCRATCHES) marks.shift(); }
       }
-      if (G.tri) for (const m of marks) { const dx = m.x1 - m.x0, dy = m.y1 - m.y0, l = hypot(dx, dy); if (l < 5) continue; ink[3] = 0.4 * min(1, m.t / 2); for (const s of [-2.2, 2.2]) { for (let j = 0; j < 4; j++) { const e = j > 1, o = s + (j % 2 ? 0.8 : -0.8), v = pen[j]; v[0] = (e ? m.x1 : m.x0) - (dy / l) * o; v[1] = (e ? m.h1 : m.h0) + 2.4 /* streets and squares are drawn up to 2 above the ground */; v[2] = (e ? m.y1 : m.y0) + (dx / l) * o; } G.tri(pen[0], pen[1], pen[2], ink, ink, ink); G.tri(pen[1], pen[3], pen[2], ink, ink, ink); } }
+      if (G.tri) for (const m of marks) {
+        const dx = m.x1 - m.x0, dy = m.y1 - m.y0, l = hypot(dx, dy); if (l < (m.on ? 1 : 5)) continue; const nx = -dy / l, ny = dx / l, a = 0.42 * min(1, m.t / 2), [ia, ib] = ink;
+        for (const [side, broad, dark, late] of NAIL) {
+          ia[3] = a * dark * (m.on ? 1 : 0.2); ib[3] = a * dark * (m.out ? 0.15 : 1);
+          for (let j = 0; j < 4; j++) { const e = j > 1, o = side + (j % 2 ? 1 : -1) * broad * (e ? (m.out ? 0.3 : 1) : m.on ? 1 : 0.3), k = e || m.on ? 0 : min(late, l * 0.4) / l, v = pen[j], ax = e || !m.on ? nx : m.nx, ay = e || !m.on ? ny : m.ny; v[0] = (e ? m.x1 : m.x0 + dx * k) + ax * o; v[1] = (e ? m.h1 : m.h0) + 2.4 /* streets and squares are drawn up to 2 above the ground */; v[2] = (e ? m.y1 : m.y0 + dy * k) + ay * o; }
+          G.tri(pen[0], pen[1], pen[2], ia, ia, ib); G.tri(pen[1], pen[3], pen[2], ia, ib, ib);
+        }
+      }
     }
     function crescent(T, strength) {
       const { q, n } = T, sub = n > 9 ? 1 : n > 5 ? 2 : 3, m = (n - 1) * sub + 1; // a smooth line through the places: x, h, y, across x, h, y, age
