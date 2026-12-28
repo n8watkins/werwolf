@@ -253,7 +253,7 @@
     if (s.noises.length) screams(s, w); if (s.frame % 60 === 0) pairs(s, w);
     for (let i = 0; i < s.guards.length; i++) { const o = s.guards[i], dt = pace(s, o, i); if (dt) guard(s, o, dt, p, i); }
     if (w.answer && s.time > w.answer.t) { const o = s.guards.find((q) => q.id === w.answer.id); if (o && o.hp > 0 && !hot(o)) talk(s, o, W[w.answer.k], 2); w.answer = null; }
-    w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.might * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) emit(s, 'lost'); w.gave = 0; } }
+    w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.might * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) emit(s, 'gotaway'); w.gave = 0; } }
     let a = 0; for (const o of s.guards) if (o.hp > 0 && o.aware > a) a = o.aware; p.seen = a; if (pack.length > 1) orders(s, w); alarm(s, w, p); flying(s, p);
     if (s.frame % 200 === 0) s.guards = s.guards.filter((o) => o.mode !== 'gone');
   }

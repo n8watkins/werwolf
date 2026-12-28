@@ -5,11 +5,13 @@
   WW.buildWorld(SEED);
   try { view = WW.makeView(canvas, $('over')); } catch (e) { console.error(e); }
   if (!view) { for (const el of panelsAll) el.hidden = el.id !== 'nogl'; return; }
-  const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf' }, o));
+  const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf', lost: kept() }, o));
   /* Kept between visits when the browser allows it, and while the page is open when it does not. */
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not allowed here */ } } };
   const set = Object.assign({ speed: 1, invert: false, fov: C.camera.fov, map: true, still: null, ledges: true }, store.get('werwolf-set', {})), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => (set.still === null ? less.matches : !!set.still); // still: null does as the system asks
   if (less.addEventListener) less.addEventListener('change', () => apply(true));
+  /* What eating people has cost him (s.lost) goes with him from night to night. Perkin's lane is a scene of its own, to be played more than once: nothing of it is kept. */
+  let lost = 0; const kept = () => (lost = Math.max(lost, +store.get('werwolf-lost', 0) || 0));
   let s = fresh();
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
   // held: keys that count now. down: keys a finger is on, also while a panel is up. taps: pressed since the last step, so that a press shorter than a picture is not lost
@@ -168,7 +170,7 @@
   /* The morning after: what he did, as WW.morning says it. Of those who only saw the wolf no more than a dozen are named. */
   function results() {
     diary();
-    const M = WW.morning(s), few = 12; $('endhead').textContent = M.head; $('endhow').textContent = M.how; $('endsum').textContent = M.sum;
+    const M = WW.morning(s), few = 12; $('endhead').textContent = M.head; $('endhow').textContent = M.how; $('endsum').textContent = M.sum; $('endboy').textContent = M.boy; $('endboy').hidden = !M.boy;
     for (const k of ['found', 'missing', 'saw']) {
       const l = M[k], more = k === 'saw' ? l.length - Math.max(few, l.filter((o) => o.face).length) : 0; $('end' + k + 'h').hidden = !l.length;
       $('end' + k).replaceChildren(...(more > 0 ? l.slice(0, -more) : l).map((o) => { const n = node('li', ''); n.append(node('b', o.name), o.text ? ', ' + o.text : ''); return n; }), ...(more > 0 ? [node('li', 'and ' + more + (more === 1 ? ' other' : ' others'))] : []));
@@ -195,7 +197,7 @@
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {
     sim.step(s, input()); for (const k in taps) taps[k] = false;
-    for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k];
+    for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) store.set('werwolf-lost', (lost = Math.max(kept(), f.n)));
     audio.hear(s, cam.yaw); view.onFx(s.fx, s);
   }
 
@@ -220,8 +222,8 @@
 
   // ---- When the page is updated while you play, the game waits where it was ------
   const hot = window.claude && window.claude.hot;
-  function restore(d) { const g = d && d.game; if (!g || g.v !== sim.VERSION || !g.player || started) return; s = Object.assign(fresh(), g, { fx: [] }); WW.mod.crowd.parts(s); started = true; paused = playing(); acc = 0; cam.snap(s); }
-  try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s } : {})); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
+  function restore(d) { lost = Math.max(lost, +(d && d.lost) || 0); const g = d && d.game; if (!g || g.v !== sim.VERSION || !g.player || started) return; s = Object.assign(fresh(), g, { fx: [] }); WW.mod.crowd.parts(s); started = true; paused = playing(); acc = 0; cam.snap(s); }
+  try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s, lost } : { lost })); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
 
   // For the automated browser run: a scripted player, and time without drawing.
   WW.game = { view, get state() { return s; }, set state(v) { s = v; }, get started() { return started; }, get paused() { return paused; }, set bot(f) { bot = f; }, begin(where) { started = true; paused = false; sub = ''; begin(where || 'night'); }, swap, run(secs) { for (let i = 0; i < secs * 60; i++) tick(); return s.over; } };

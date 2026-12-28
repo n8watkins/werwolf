@@ -24,7 +24,7 @@
   const HEAR = {
     snatch: (s) => first(s), kill(s, o) { if (s.player.rage) return; first(s); if (o.who === 'boss' && s.tally) s.tally.great++; },
     spotted: (s, o) => { if (s.tally) s.tally.seen++; saw(s, o.id); }, gasp: (s, o) => saw(s, o.id), maim: (s, o) => saw(s, o.id), changed: (s) => { for (const l of [s.people, s.guards]) for (const q of l) if (q.knows > s.time) saw(s, q.id, true); },
-    lost: (s) => { if (s.tally) s.tally.lost++; }, jump: (s, o) => { if (o.high > 0.55) used(s, 'leap'); },
+    gotaway: (s) => { if (s.tally) s.tally.lost++; }, jump: (s, o) => { if (o.high > 0.55) used(s, 'leap'); },
     hurt: (s, o) => { const r = s.player.rage; if (r && r.part === 'fight' && o.n > 0) r.hold = max(0, (r.hold || 0) - RAGE.hit); },
   };
   const secs = (t) => round(t * 10) / 10, first = (s) => { const T = s.tally; if (T && T.kill === null) T.kill = secs(s.night.t); }, used = (s, k) => { const T = s.tally; if (T && T.first[k] === undefined) T.first[k] = secs(s.night.t); }, the = (n) => n.replace(/^The /, 'the ');
@@ -32,9 +32,12 @@
   function saw(s, id, face) { let q = s.saw.find((o) => o.id === id); if (!q) { const p = s.player, o = s.people.find((v) => v.id === id) || s.guards.find((v) => v.id === id); if (!o || !(p.form === 'wolf' || p.state === 'change' || o.knows > s.time)) return; s.saw.push((q = Object.assign(S0.who(o), { t: s.time, face: 0 }))); } if (face) q.face = 1; }
 
   // ---- Getting stronger -------------------------------------------------------------------------
-  /* So much of a meal: part is one pull of it, or all of it at once. o is the body, if it is still there after that. */
+  /* So much of a meal: part is one pull of it, or all of it at once. o is the body, if it is still there after that.
+   * Everybody fills and heals him. Only animals and the great ones make him stronger for good, a person or a man of the watch does not. */
   WW.feed = function (s, what, part = 1, o) {
-    const p = s.player, n = (C.eat[what] || 10) * part, G = C.wolf.grow; if (p.rage) return; if (s.tally && (!o || o.eaten <= part)) s.tally.meals[what] = (s.tally.meals[what] || 0) + 1; p.hunger = max(0, p.hunger - n); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; p.hp = min(WW.maxHp(p), p.hp + n * H.heal * (what === 'boss' ? 9 : WW.maxHp(p) / 100)); if (what !== 'boss') p.growth += n >= 40 * part ? 2 * part : n >= 14 * part ? part : part / 2; else { const up = max(6, (G[p.might + 1] || 0) - p.growth); if (o) o.gift = o.gift || up; p.growth += (o ? o.gift : up) * part; } // somebody great lifts him to the next step at least
+    const p = s.player, n = (C.eat[what] || 10) * part, G = C.wolf.grow; if (p.rage) return; if (s.tally && (!o || o.eaten <= part)) s.tally.meals[what] = (s.tally.meals[what] || 0) + 1; p.hunger = max(0, p.hunger - n); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; p.hp = min(WW.maxHp(p), p.hp + n * H.heal * (what === 'boss' ? 9 : WW.maxHp(p) / 100));
+    if (what === 'boss') { const up = max(6, (G[p.might + 1] || 0) - p.growth); if (o) o.gift = o.gift || up; p.growth += (o ? o.gift : up) * part; } // somebody great lifts him to the next step at least
+    else if (what !== 'person' && what !== 'guard') p.growth += n >= 40 * part ? 2 * part : n >= 14 * part ? part : part / 2;
     let k = 0; for (let i = 0; i < G.length; i++) if (p.growth > G[i] - 1e-6) k = i; if (k <= p.might) return;
     p.might = k; p.hp = WW.maxHp(p); p.stamina = 100; emit(s, 'grow', { might: k, text: GROWN[k], x: p.x, y: p.y, z: p.z + 60 }); deed(s);
     noise(s, p.x, p.y, 800, 'howl', 'player'); if (k > 1) for (const g of s.guards) if (g.hp > 0 && abs(g.x - p.x) + abs(g.y - p.y) < 180 && g.mode !== 'gone') { g.stagger = 1.8; g.mode = 'down'; g.t = 0; }
@@ -117,11 +120,14 @@
 
   // ---- The morning after ---------------------------------------------------------------------------
   const COUNT = ['Nobody', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
-  /* What he did, as plain data for the page: who is dead and was found, who is only missing, and who saw him and lives. Every line is a name and what there is to say after it. */
+  /* What eating people has taken from him, in the order in which it goes (s.lost, fight.js). It is said as it is, without the boy's name and without a number. */
+  const BOY = ['the tune your boy whistles', 'the colour of his eyes', 'his laugh', 'how old he is', 'his name'];
+  const forgot = (n) => { const l = BOY.slice(0, n), end = l.pop(); return end ? 'You no longer know ' + (l.length ? l.join(', ') + ' or ' : '') + end + '.' : ''; };
+  /* What he did, as plain data for the page: who is dead and was found, who is only missing, and who saw him and lives. Every line is a name and what there is to say after it. boy is what he no longer knows of his son, or ''. */
   WW.morning = function (s) {
-    if (s.lane && !s.over) return { head: 'Lantern Alley', how: '', sum: '', found: [], missing: [], saw: [] }; // that morning has been walked through already
+    if (s.lane && !s.over) return { head: 'Lantern Alley', how: '', sum: '', boy: '', found: [], missing: [], saw: [] }; // that morning has been walked through already
     const O = s.over || {}, D = s.dead, gone = new Set(D.map((o) => o.id)), line = (o, ...say) => ({ name: o.name || cap(o.what), text: [o.name ? o.what : '', ...say].filter(Boolean).join(', ') });
-    return { head: O.why === 'dead' ? 'They killed the wolf.' : 'Morning.', how: O.how || '', sum: (COUNT[D.length] || D.length) + ' died by your hand.',
+    return { head: O.why === 'dead' ? 'They killed the wolf.' : 'Morning.', how: O.how || '', sum: (COUNT[D.length] || D.length) + ' died by your hand.', boy: forgot(s.lost),
       found: D.filter((o) => o.found !== null).sort((a, b) => a.found - b.found).map((o) => line(o, 'found ' + geo.placeName(o.x, o.y) + (o.by ? ' by ' + o.by : ''))),
       missing: D.filter((o) => o.found === null).map((o) => line(o)),
       saw: s.saw.filter((o) => !gone.has(o.id)).sort((a, b) => b.face - a.face || a.t - b.t).map((o) => Object.assign(line(o, o.face ? 'saw you change' : ''), { face: o.face })) };

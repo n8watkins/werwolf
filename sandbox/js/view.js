@@ -182,8 +182,8 @@
     function line(box, parts) { box.replaceChildren(...parts.flatMap((p) => (p.key !== undefined ? (p.key ? [el('kbd', p.key)] : []) : [p]))); }
     const ghost = { hp: 1, st: 1, boss: 1 }, fade = (k, v, dt) => (ghost[k] = v >= ghost[k] ? v : max(v, ghost[k] - dt * 0.55));
     let note = null, place = { now: '', next: '', t: 0, seen: {}, left: 0 }, raging = false, empty = 0, bars = WW.makeBars();
-    const NOTE = { lost: 'You lost them.', alarm: 'The alarm bell. More of them are coming.', quiet: 'The town is quiet again.', found: 'They found a body. The whole watch is looking.', perfect: 'Now! He is wide open.', broken: 'You broke his block.', dropkill: 'From above.', trap: 'A trap. Press anything, quickly.', net: 'A net. Press anything, quickly.' };
-    function hear(f, s) { if (f.k === 'spent') empty = 0.35; if (note && note.big && note.t > 2 && f.k !== 'calm') { /* that you are back in control is not talked over */ } else if (f.text) note = { text: f.text, t: 4 }; else if (NOTE[f.k] && !(f.k === 'lost' && s.over)) note = { text: NOTE[f.k], t: 3 }; if (f.k === 'rage') raging = false; if (f.k === 'calm' && note) { note.t = 5; note.big = true; } }
+    const NOTE = { gotaway: 'You lost them.', alarm: 'The alarm bell. More of them are coming.', quiet: 'The town is quiet again.', found: 'They found a body. The whole watch is looking.', perfect: 'Now! He is wide open.', broken: 'You broke his block.', dropkill: 'From above.', trap: 'A trap. Press anything, quickly.', net: 'A net. Press anything, quickly.' };
+    function hear(f, s) { if (f.k === 'spent') empty = 0.35; if (note && note.big && note.t > 2 && f.k !== 'calm') { /* that you are back in control is not talked over */ } else if (f.text) note = { text: f.text, t: 4 }; else if (NOTE[f.k] && !(f.k === 'gotaway' && s.over)) note = { text: NOTE[f.k], t: 3 }; if (f.k === 'rage') raging = false; if (f.k === 'calm' && note) { note.t = 5; note.big = true; } }
     const tell = (t, secs) => { note = { text: t, t: secs || 3 }; };
     const hush = () => { note = null; };
     function reset() { note = null; place = { now: '', next: '', t: 0, seen: {}, left: 0 }; ghost.hp = ghost.st = ghost.boss = 1; bars = WW.makeBars(); teach.reset(); }
@@ -240,7 +240,7 @@
       hunt: { parts: () => ['You are hungry. Hold ', D('run'), 'and run to the gold mark.'], touch: ['You are hungry. ', D('run'), ', and go to the gold mark.'] },
       claw: { parts: () => [D('attack'), 'to claw, and again, and again.'] },
       eat: { parts: () => (near.reach ? ['Tap ', D('use'), 'to eat. Every pull feeds you. Move, and you stop.'] : ['Go to the body and eat.']) },
-      wood: { parts: () => ['The wood: small prey, and no guards. Look up at the birds.'] },
+      wood: { parts: () => ['The wood: no guards here. Prey makes you stronger, people never do.'] },
       bird: { parts: () => ['Look at a bird. When its mark turns gold, ', D('jump'), 'to leap at it.'], touch: ['Look at a bird. When its mark turns gold: ', D('jump')] },
       hunger: { parts: () => ['That fed you. When the hunger bar is full, you lose control.'] },
       dodge: { parts: () => V.great ? ['Leave the marked ground before it fills. ', D('dodge'), 'to dodge.'] : ['He draws back, then he strikes. ', D('dodge'), 'to dodge.'], touch: ['He draws back: ', D('dodge')] },
@@ -261,7 +261,7 @@
       const p = s.player, wolf = p.form === 'wolf'; if (s.over || p.rage) { V.rate = 1; V.threat = slow = false; return; } since += DT; blockT -= DT; blow -= DT; good -= DT; gap -= DT;
       if (go.x === null || go.x === undefined) { go.x = p.x; go.y = p.y; go.d = go.r = go.c = 0; } const d = hypot(p.x - go.x, p.y - go.y); go.x = p.x; go.y = p.y; if (d < 30) go.d += d; if (p.ground && (wolf ? p.sprint > 0.5 : p.speed > C.man.walk * 1.3)) go.r += DT; if (p.state === 'climb' || p.state === 'hang' || (p.leap && p.leap.n)) go.c += max(0, p.z - (go.z || 0)); go.z = p.z;
       for (const f of fx) {
-        if (f.k === 'jump' && wolf) { if (f.high > 0.55) { done('leap'); done('jump'); } else if (f.high < 0.3) done('jump'); } else if (f.k === 'hit') { if (f.heavy) done('bite'); if (++hits > 4) done('claw'); } else if (f.k === 'kill') done('claw'); else if (f.k === 'clang') blockT = 7; else if (f.k === 'lost') done('lose'); else if (f.k === 'changed') done('change'); else if (f.k === 'snatch') done('bird'); else if (f.k === 'tug' && (++fed > 1 || (WW.fight.byId(s, f.id) || {}).done)) done('eat'); else if (f.k === 'windup' && hypot(f.x - p.x, f.y - p.y) < 260) blow = 1; else if (f.k === 'dodge' || f.k === 'miss') { if (blow > 0 || near.guard < 330) done('dodge'); }
+        if (f.k === 'jump' && wolf) { if (f.high > 0.55) { done('leap'); done('jump'); } else if (f.high < 0.3) done('jump'); } else if (f.k === 'hit') { if (f.heavy) done('bite'); if (++hits > 4) done('claw'); } else if (f.k === 'kill') done('claw'); else if (f.k === 'clang') blockT = 7; else if (f.k === 'gotaway') done('lose'); else if (f.k === 'changed') done('change'); else if (f.k === 'snatch') done('bird'); else if (f.k === 'tug' && (++fed > 1 || (WW.fight.byId(s, f.id) || {}).done)) done('eat'); else if (f.k === 'windup' && hypot(f.x - p.x, f.y - p.y) < 260) blow = 1; else if (f.k === 'dodge' || f.k === 'miss') { if (blow > 0 || near.guard < 330) done('dodge'); }
       }
       if (known.claw) known.hunt = 1; if (now === 'hunger' && since > 6) done('hunger'); if (now === 'wood' && since > 6) done('wood'); ringT = s.ring && s.ring.why !== 'high' ? 3 : ringT - DT;
       if (!p.eat) fed = 0; if (go.d > 260) done('walk'); if (go.r > 1.1) done('run'); if (go.c > 90) done('climb');

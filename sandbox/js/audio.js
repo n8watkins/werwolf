@@ -261,7 +261,7 @@
     tear: (f, s) => { if (!again('tear', 0.09)) return; if (s.player.caught === 'trap') { one('jaws', 0.14, { p: 3, rate: 1.3 }); one('creak', 0.2, { p: 2, rate: 1.4 }); } else one('rip', 0.26, { p: 3, rate: 1 + Math.random() * 0.3 }); if (again('strain', 0.5)) one('effort', 0.22, MID); },
     net: () => { one('rope', 0.6, { p: 4 }); one('body', 0.4, { p: 3, late: 0.1 }); }, trap: (f) => { at('jaws', 0.8, f, { p: 4, front: 1 }); }, trip: () => { one('body', 0.5, { p: 3 }); one('skid', 0.3, { p: 3, late: 0.08 }); },
     // ---- They have lost you
-    lost: () => one('pant', 0.26, { p: 2, rate: 0.85 }),
+    gotaway: () => one('pant', 0.26, { p: 2, rate: 0.85 }),
     // ---- Guards
     spotted: (f) => call('shout', 0.62, f, 0.3), losing: (f) => call('lose', 0.5, f, 0.5), giveup: (f) => call('quit', 0.42, f, 0.4), lookup: (f) => call('wonder', 0.42, f, 0.6), order: (f) => call('order', 0.62, f, 0.1, f.what === 'now' ? 1.2 : 0.95), stairs: (f) => call('order', 0.4, f, 0.6), found: (f) => { at('gasp', 0.5, f, { p: 3, reach: 380, rate: WHO(f.id) * 0.9 }); call('shout', 0.56, f, 0.1, 0.86, 0.36); }, fetched: (f) => { if (again('fetched', 1.5)) call('shout', 0.4, f, 0.4, 1.3); },
     braced: (f) => { at('tock', 0.8, f, { p: 3, rate: 0.7 }); at('snap', 0.34, f, { p: 2, rate: 0.7, late: 0.02 }); at('grunt', 0.34, f, { p: 3, rate: WHO(f.id) * 0.9, late: 0.06 }); }, flanked: (f) => { at('mail', 0.4, f, { p: 3 }); at('grunt', 0.4, f, { p: 3, rate: WHO(f.id) * 1.15, late: 0.04 }); }, torn: (f) => { at('rip', 0.34, f, { p: 3, rate: 1.35 }); at('grunt', 0.4, f, { p: 3, rate: WHO(f.id) * 1.1, late: 0.1 }); at('hop', 0.3, f, { p: 2, late: 0.12 }); }, fetch: (f) => { if (again('fetch', 1.5)) call('order', 0.4, f, 0.4, 1.1); },
