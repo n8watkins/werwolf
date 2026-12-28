@@ -10,7 +10,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 | Owner | Files |
 |---|---|
 | PC, movement | `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
-| PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hero.look.js`, `tests/bodies_film.js` |
+| PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hide.test.js`, `tests/hero.look.js`, `tests/bodies_film.js` |
 | PC, Tom | `js/man.js`, `js/man_mesh.js`, the man in `js/wolf.js`, `tests/man.test.js`, `tests/man.look.js`, `tests/pack_man.js`, `tests/bodies_card.js` |
 | PC, attacks | `js/moves.js`, `tests/moves.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
@@ -32,6 +32,10 @@ They meet by pull request at the end of a round.
 The rules and the rig in `beast.js` lead: `pose()` in `wolf_body.js` hangs his bones on the rig after every step, and paws, hands and jaws stay where the rig has them.
 `hero.js` knows nothing of wolves: it unpacks, places bones, lights and draws any such body, in the picture and in the near shadow map.
 His net and pictures are in `wolf_mesh.js` (3.2 MB, packed by `tests/pack_mesh.js`), which is loaded after the page and unpacked behind the title; a night begins when `view.F.body.ready` and `view.F.man.ready` are true.
+Whoever presses Enter before that sets `WW.hurry`, and the unpacking takes more of the time.
+When the card has lost its picture, `view.js` calls `again()` of both bodies, and a paused night goes on by itself once both are ready.
+Whoever plays him sees him from behind and above: `tests/hide.test.js` holds his ears over his back, his hands on the ground and his rags hanging.
+Far off his locks are drawn fewer, wider and more alike (`uGrain`), or his coat turns to grain.
 Look at him with `tests/hero.look.js`, which takes single views and film strips and measures what he costs.
 
 **Tom.** `man()` in `figures.js` still says how he moves, as for everybody, by filling a body of cones; nothing of those is drawn.
