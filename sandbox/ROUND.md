@@ -102,6 +102,12 @@ In this order, each pushed by itself:
    Each one he has eaten from takes a piece of Wat. New: `s.lost`, a number that goes up by one at half of `o.eaten`, and the event `lost {n}`. It is kept from night to night with the rest of what is saved. The morning page says in one plain line what he no longer knows of the boy, from a fixed list in a fixed order: the tune, the colour of his eyes, his laugh, how old he is, and last his name. Never a joke, never a number.
 9. **Starving.** By the same section: starving, he turns by himself toward the nearest beating heart, and the player can only lean him away. Whoever is nearest counts, not whoever is worth most. What he does to a great one in that state stays as it is. Children are never a target and never near.
 10. **The wolf's voice, as words.** By "The wolf and the voice" in `docs/WORLD.md`: at most once in five minutes, at most ten words, no name beside it, silent near Agnes and near children. Shown like `s.lane.word`, in the middle of the screen. About 30 lines by what is happening: he smells blood, he hears a heart behind a door, he is refused, he starves, he has eaten. The sound comes after the owner has picked a voice.
+   In Perkin's lane the voice speaks too often over the body, and it says "we" there already. Say what you would take out, the PC changes `lane.js`.
+11. **Up the stairs.** Thread b's ways with heights are on `claude/preview` (`BUILD.md`, "Ways with heights"). Nobody uses them yet, so a guard cannot follow the wolf into a room upstairs, and people far away drop to the ground floor. Merge `claude/preview` first. Then, by thread b's list, each one checked before it is changed:
+   - `sim.js`, `settle`: far from the player the floor comes from `geo.level(o.x, o.y, z)`, with `z` the higher one of his own height and that of the point he walks to, and no longer from `world.ground`.
+   - `sim.js` `go` and `guards.js` `way`: one more last argument `z`, the height of the goal or undefined for the street, and with it `geo.walkable(o.x, o.y, x, y, o.z, z)` and `geo.route(o.x, o.y, x, y, limit, o.z, z)`.
+   - `guards.js`, where he decides whether he can get at the wolf: somebody upstairs counts as within reach (`geo.indoors`), somebody on a roof does not. The search may then go into rooms upstairs as well.
+   With a test: the wolf goes in at the steward's window, a guard who saw it comes up the stair, and goes down again after the hunt.
 
 ## Thread b
 In this order, each pushed by itself:
@@ -113,6 +119,7 @@ In this order, each pushed by itself:
 5. **Room in the picture budget.** 49.7 of 50 MB are used, and the new look will need some of it. Bring it down to 40 MB or less, with no difference one can see from the street or from a roof, and with every climbing hold where it is. Say what was saved where.
 6. **Ways into rooms.** `geo.route` with heights, so that a guard or a guest can walk to an upstairs room and back, with a test. Then hand thread a the call it needs in `sim.js` and `guards.js`.
 7. **The new look.** The owner has said yes to the direction on 27 December 2026: dark, wet, lit by windows, as in the preview on `claude/look`. The order is the wolf first, then the town street by street. Wait with the houses until the PC has pushed the first street of the game in it and a note here on how it is built. Stop after 6 until then and say so.
+   Pieces 1 to 6 are done and joined.
 
 Once your rooms are pushed, `js/crowd.js` and its test go to thread c. Hand it over with a clean test run, and write in `BUILD.md` what is open in it.
 Names, talking and what happens to the dead are thread c's now.
@@ -140,8 +147,9 @@ Go on with these, each pushed by itself. Read `docs/WORLD.md` again first, the p
 7. **The steward and the stick.** Osbert goes from door to door in the village by day, with a man who carries the sticks. He cuts one notch more than is owed: "And one for the counting." People have the sum ready, go quiet when he comes, and speak about it when he has gone. What the crier says has to be bought is in his store, on the stick. Talks before, during and after. He is under no spell, he just does it.
 8. **Signs that something is wrong**, by "How one notices the spell". The same sentence in the same words from several mouths is there already. New: at the curfew bell a whole street stops for one breath and goes on as if nothing had been. A woman sets four bowls for three people. Dogs crawl under carts when a closed carriage passes. Nobody ever says what it is.
 9. **Hawise** by the river, washing, by day. She leaves clothes out where he will wake. She says little and knows more, and never says what she is.
+10. **Up the stairs, in `crowd.js`.** Ways with heights are on `claude/preview` (`BUILD.md`, "Ways with heights"). The `go` of `crowd.js` gets one more last argument `z`, the height of the goal or undefined for the street, and hands it and `o.z` on to `geo.walkable` and `geo.route`. Then Osbert can really go up to his room, and a guest to his bed.
 
-After 9 stop, and say so in the chat.
+After 10 stop, and say so in the chat.
 
 ## Thread d
 Work on the branch `claude/film`. The story and the shots are in `docs/FILM.md`.
