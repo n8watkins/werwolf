@@ -108,8 +108,8 @@ function coatHead(p, n, tag, share) {
   if (jaw > 0.4) flow = add(flow, F(0, -0.35 * under, 0));
   // how light it is
   const bridge = smooth(0.55, 0.92, n[1]) * smooth(0.028, 0.010, r) * smooth(0.080, 0.105, f), noise = 0.10 * Math.sin(f * 95 + r * 60 + side) * Math.sin(u * 110 - f * 40);
-  let tone = lerp(lerp(0.80, 0.34, over), 0.86, muzzle) + noise;
-  tone = lerp(tone, 0.32, bridge); tone = lerp(tone, 0.36, smooth(0.023, 0.012, near)); tone = lerp(tone, 0.30, back * 0.75); tone = lerp(tone, 0.55, 0.6 * under);
+  let tone = lerp(lerp(0.74, 0.26, over), 0.98, muzzle) + noise; // the markings of a wolf: pale muzzle and cheeks, a dark cap; all of one tone he is a bear
+  tone = lerp(tone, 0.34, bridge * 0.8); tone = lerp(tone, 0.24, smooth(0.030, 0.014, near)); tone = lerp(tone, 0.30, back * 0.75); tone = lerp(tone, 0.55, 0.6 * under);
   tone = lerp(tone, 0.10, Math.max(over * back, nape * upward)); tone = lerp(tone, 0.28, nape * (1 - upward)); tone = lerp(tone, 0.45, smooth(0.205, 0.222, f) * (1 - jaw));
   // the ruff out of the cheek, the mane from the brow, the beard along the jaw and at the chin
   const ruff = smooth(0.080, 0.030, f) * smooth(0.062, 0.026, u) * smooth(0.035, 0.060, r + 0.05 * under), mane = smooth(0.082, 0.036, f) * smooth(0.048, 0.072, u), beard = jaw * smooth(-0.030, -0.052, u) * smooth(0.012, 0.030, f), chin = jaw * smooth(0.140, 0.180, f) * smooth(-0.045, -0.062, u);

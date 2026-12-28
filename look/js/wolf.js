@@ -457,7 +457,7 @@
   /* What wet fur is by itself: nearly black at the root, slate on the mane and a cold grey-brown on the limbs toward
    * the tips. tint: 0 mane, 1 limb, 2 the pale of muzzle and cheeks. */
   const FUR = `
-    vec3 furColour(float t, float tint) { return mix(vec3(.0050, .0045, .0044), mix(mix(vec3(.0100, .0096, .0106), vec3(.074, .0570, .0470), min(tint, 1.)), vec3(.100, .080, .066), max(tint - 1., 0.)), t); }
+    vec3 furColour(float t, float tint) { return mix(vec3(.0050, .0045, .0044), mix(mix(vec3(.0100, .0096, .0106), vec3(.074, .0570, .0470), min(tint, 1.)), vec3(.150, .128, .112), max(tint - 1., 0.)), t); }
   `;
   /* The two coats (plant, below): strips of hair rooted on him, always turned to the viewer about their own length.
    * The short one lies on him; the long one leaves his skin a little and then hangs by its weight, waves, turns up at
