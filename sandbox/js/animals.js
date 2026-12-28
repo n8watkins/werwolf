@@ -108,7 +108,7 @@
   // ---- One step -------------------------------------------------------------------------
   function step(s, inp) {
     learn(); const p = s.player, H = s.hunt, night = s.mode === 'night'; s.wild.rare -= p.x < 5600 ? DT : 0; if (s.frame % (WW.running(p) ? 6 : 12) === 0 && (treeGrid.size || roofs.length)) people(s, 8); /* twice as often while you run, or you leave them all behind */ if (WW.woodFolkStep) WW.woodFolkStep(s); if (s.evening) s.said = s.said.filter((q) => !s.people.some((o) => o.wild && o.id === q.id)); /* nobody hears them out there on the last quiet evening */
-    if (H.t > 0 && (H.t -= DT) <= 0) { if (H.n > 1) emit(s, 'huntend', { n: H.n, best: H.best, x: p.x, y: p.y, z: p.z }); H.n = 0; H.t = 0; } if (!p.ground) { if (s.ring && s.ring.air) H.up = 1; } else { if (H.up) { H.miss = H.leap ? 0 : min(4, (H.miss || 0) + 1); H.up = 0; } H.leap = 0; }
+    if (H.t > 0 && (H.t -= DT) <= 0) { H.n = 0; H.t = 0; } if (!p.ground) { if (s.ring && s.ring.air) H.up = 1; } else { if (H.up) { H.miss = H.leap ? 0 : min(4, (H.miss || 0) + 1); H.up = 0; } H.leap = 0; }
     for (const f of s.flocks) if ((s.frame + f.id) % 3 === 0) group(s, f, DT * 3);
     for (const o of s.animals) { if (o.own || o.led) continue; // boss.js moves the hounds, and evening.js the goat
       const ad = max(abs(o.x - p.x), abs(o.y - p.y)), n = ad < 900 ? 1 : ad < 1700 ? 2 : 10; if ((s.frame + o.id) % n) continue; const dt = n * DT; o.t += dt; if (o.mode === 'gone') { if (o.hole > 0 && (o.hole -= dt) <= 0) come(s, o); else paid(s, o); continue; }

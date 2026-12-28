@@ -26,6 +26,12 @@
     clerk: { id: FIRST_ID - 11, name: 'Ingram', first: 'Ingram', sex: 'm', age: 41, kind: 'clerk', look: 1064, kin: [FIRST_ID - 12], as: ['brother'], village: false },
     edric: { id: FIRST_ID - 12, name: 'Edric', first: 'Edric', sex: 'm', age: 36, kind: 'smith', look: 419, kin: [FIRST_ID - 11], as: ['brother'], village: false },
     colman: { id: FIRST_ID - 13, name: 'Colman', first: 'Colman', sex: 'm', age: 29, kind: 'porter', look: 853, kin: [], as: [], village: false },
+    wilkin: { id: FIRST_ID - 14, name: 'Wilkin', first: 'Wilkin', sex: 'm', age: 47, kind: 'carter', look: 1190, kin: [], as: [], village: false },
+    sewal: { id: FIRST_ID - 15, name: 'Sewal', first: 'Sewal', sex: 'm', age: 24, kind: 'carter', look: 655, kin: [], as: [], village: false },
+    hamond: { id: FIRST_ID - 16, name: 'Hamond', first: 'Hamond', sex: 'm', age: 39, kind: 'porter', look: 233, kin: [], as: [], village: false },
+    alwin: { id: FIRST_ID - 17, name: 'Alwin', first: 'Alwin', sex: 'm', age: 52, kind: 'baker', look: 901, kin: [], as: [], village: false },
+    aylmer: { id: FIRST_ID - 18, name: 'Aylmer', first: 'Aylmer', sex: 'm', age: 31, kind: 'porter', look: 1407, kin: [], as: [], village: false },
+    wistan: { id: FIRST_ID - 19, name: 'Wistan', first: 'Wistan', sex: 'm', age: 44, kind: 'porter', look: 78, kin: [], as: [], village: false },
   };
   for (const k in STORY) STORY[k] = Object.assign({ job: k, home: null, house: -1, trade: 'story', village: true }, STORY[k]);
   const TOLD = Object.values(STORY);

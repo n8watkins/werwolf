@@ -1,5 +1,5 @@
 /* What the people of the town say, and to whom. */
-const { test, assert, WW, geo, sim, hypot, abs, max, P, M, game, put, run, out, near, W, lines, by, H, turns } = require('./crowd.sim.js');
+const { test, assert, WW, geo, sim, hypot, abs, max, P, M, game, put, run, out, near, W, lines, by, H, turns, ask, atHome, alone1, one } = require('./crowd.sim.js');
 
 test('a man who stands still in the street is pushed aside by a cart, not carried off with it', () => {
   let most = 0; for (const [x, seed] of [[9400, 5], [8600, 5], [8600, 6]]) { const s = sim.newGame(seed, { mode: 'night', form: 'man' }); put(s.player, x, 6000); run(s, 120, () => { s.guards = []; s.player.hunger = 0; }); most = max(most, hypot(s.player.x - x, s.player.y - 6000)); } console.log('# after two minutes ' + most.toFixed(0) + ' from where he stood'); assert.ok(most < 160, 'carried ' + most);
@@ -57,4 +57,14 @@ test('whoever flees to a door that a cart stands before gives it up instead of r
     put(p, wx, wy); put(o, x, y); Object.assign(o, { mode: 'flee', act: 'run', fear: 'run', gen: 0, t: 0, door: d.i, path: null, from: [wx, wy], heading: d.out + PI, plan: 'street', post: null, stuck: 0, seek: 0, plead: 1, yell: 1e9, clumsy: false, hp: 18, edge: d.e, to: geo.world.town.edges[d.e].a, job: 'walker', carry: null, lead: 0, train: 0, off: 20 });
     let was = [x, y], t0 = 0, worst = 0; for (let i = 0; i < 60 * 20 && o.mode === 'flee'; i++) { s.people = [o]; s.guards = []; p.hp = 100; p.hunger = 0; put(p, wx, wy); sim.step(s, {}); if (hypot(o.x - was[0], o.y - was[1]) > 32) { was = [o.x, o.y]; t0 = i; } worst = max(worst, (i - t0) / 60); } assert.ok(worst < 8, 'on the spot for ' + worst.toFixed(1) + ' s at door ' + k);
   } assert.ok(n > 2, 'doors ' + n);
+});
+test('on the last quiet evening nobody in the street speaks of bad nights, and on another day they do', () => {
+  const BAD = /roof last night|whole sheep|dogs wouldn’t stop|Twice the guards|bar the shutters|hour’s sleep|walk when it’s light|if you’re afraid/, heard = (part) => { const said = new Set(), told = []; for (const seed of [5, 6]) { const s = sim.newGame(seed, { mode: 'day', form: 'man' }), hold = () => { s.guards = []; put(s.player, M.x - 250, M.y - 120); s.player.hunger = 0; if (part) s.story = { part: 'evening' }; for (const v of s.said) said.add(v.text); }; hold(); run(s, 150, hold); for (const o of s.people.filter((q) => q.mode === 'walk' && q.name && !q.his).slice(0, 25)) { if (part) s.story = { part: 'evening' }; told.push(ask(s, o).id); } } return [[...said].filter((l) => BAD.test(l)), told]; };
+  const was = WW.story; WW.story = { runs: (s, all) => all }; /* the whole day as it is, only in that part */ const [a, t] = heard(true); WW.story = was; assert.deepEqual(a, []); assert.ok(!t.some((id) => ['dogs-cart', 'keeper-ale', 'day-sleep'].includes(id))); assert.ok(heard(false)[0].length, 'else they would never say it');
+});
+test('what somebody else lets Agnes say is not cut off by her own counting', () => {
+  let cut = 0, n = 0; const s = atHome(); run(s, 5, () => alone1(s)); for (let i = 0; i < 25; i++) { const a = one(s, 'agnes'); if (!a) break; s.said = s.said.filter((v) => v.id !== a.id); sim.say(s, a, 'It was never that many.', 4); n++; for (let k = 0; k < 220; k++) { alone1(s); put(s.player, a.x + 60, a.y); sim.step(s, {}); if (!s.said.some((v) => v.id === a.id && v.text === 'It was never that many.')) { cut++; break; } } run(s, 2, () => alone1(s)); } assert.ok(n > 20); assert.equal(cut, 0, cut + ' of ' + n);
+});
+test('the night watchman turns round before the tavern, as the men on their rounds do', () => {
+  const I = geo.world.rooms.find((q) => q.kind === 'tavern'); let least = 1e9; for (const seed of [5, 8]) { const s = sim.newGame(seed, { mode: 'night', form: 'man' }); run(s, 200, () => { put(s.player, geo.world.spots.tavern.x - 700, geo.world.spots.tavern.y - 500); s.player.hunger = 0; for (const o of s.people) if (o.job === 'watch' && o.mode === 'walk') for (const d of I.doors) least = Math.min(least, hypot(d.x - o.x, d.y - o.y)); }); } assert.ok(least >= 480 && least < 1200, least + '');
 });

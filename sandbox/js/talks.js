@@ -75,7 +75,7 @@
     ['wax', 'carter', 'I take letters too, when they fill the cart.', 'Plain wax, and no name on it.', 'Same wax on the next manor. And the one past that.'],
     ['closed', 'carter', 'If a closed carriage comes, I pull over.', 'The horse does it by herself. She shakes until it has gone by.', 'There’s no crest on it. I looked once. I don’t look now.'],
     ['west-gate', 'carter', 'They open the west gate at night for one carriage.', 'For a man with a sick child they don’t open it.', 'I have sat there with one.'],
-    ['dogs-cart', 'carter|porter', 'Every dog in the yard went under my cart last night.', 'Not a sound out of them.', 'Then I heard wheels. Good wheels, with grease on.'],
+    ['dogs-cart', 'carter|porter !quiet', 'Every dog in the yard went under my cart last night.', 'Not a sound out of them.', 'Then I heard wheels. Good wheels, with grease on.'],
     ['light-load', 'carter day', 'I took a load of salt up to the steward’s. Six barrels.', 'There isn’t a cow left in that village.', 'What does he salt?'],
     ['north-road', 'carter|merchant', 'It’s the same in every place I stop.', 'The rent goes up, the mill shuts, somebody goes into service.', 'Different lord every time. So they say.'],
     // ---- The village ---------------------------------------------------------------------
@@ -96,7 +96,7 @@
     ['inn-rider', 'tavern', 'A gentleman sat there, where you are. Young. Good gloves.', 'He paid for all of us and drank nothing.', 'He asked who has sons.'],
     ['inn-notch', 'tavern man', 'I helped to carry a man’s bed out for the steward.', 'I had a notch taken off for it.', 'He watched me do it. He used to sit next to me here.'],
     ['inn-chair', 'tavern', 'Nobody sits on that bench at the end.', 'He isn’t dead. He’s only late.', 'That’s what we say.'],
-    ['keeper-ale', 'keeper', 'Sit down. You needn’t buy anything.', 'I like it better when every bench is full, these nights.', 'The back door isn’t barred. In case you need to know that.'],
+    ['keeper-ale', 'keeper !quiet', 'Sit down. You needn’t buy anything.', 'I like it better when every bench is full, these nights.', 'The back door isn’t barred. In case you need to know that.'],
     ['keeper-count', 'keeper', 'I count them when they go out of here.', 'In the morning I count who comes back.', 'I wish I had never started.'],
     ['keeper-dues', 'keeper', 'I must buy my ale from the manor, at their price.', 'If I sell less, there is a fine. If I sell more, the rent goes up.', 'Drink slowly.'],
     // ---- The market and the trades ----------------------------------------------------------
@@ -140,7 +140,7 @@
     // ---- By day ------------------------------------------------------------------------------------------
     ['day-farmer', 'day !village !away', 'You’re from outside the walls. I can tell by the shoes.', 'Be out of the gate before the bell.', 'They won’t open it again for you.'],
     ['day-boy', 'day !village', 'You look in at every door. Who is it?', 'A child?', 'No. Now you say it, I haven’t seen one for weeks.'],
-    ['day-sleep', 'day', 'Nobody sleeps. Look at their faces.', 'You lie there and you listen to the roof.', 'Then it’s light, and you go to work.'],
+    ['day-sleep', 'day !quiet', 'Nobody sleeps. Look at their faces.', 'You lie there and you listen to the roof.', 'Then it’s light, and you go to work.'],
     ['day-crier', 'day', 'The crier read out whom we should fear.', 'Last month it was the thieves. Now it’s whoever walks at night.', 'He reads what they hand him.'],
     ['day-kin', 'day kin', 'I walk {kin} to work now, and fetch {him3} again. My {kinas}.', 'We used to quarrel all day long.', 'I can’t remember what about.'],
     ['day-letter', 'day man !monk !beggar', 'They sealed the well in our yard. A letter came.', 'No name under it. The men couldn’t say who sent them.', 'So whom do I ask?'],
@@ -351,7 +351,7 @@
   };
   /* The words a talk can ask for. Whoever calls pick() uses these and no others. */
   const TAGS = ['porter', 'carter', 'smith', 'monk', 'beggar', 'drunk', 'baker', 'fishwife', 'merchant', 'wife', 'man', 'woman', 'old', 'seller', 'keeper', 'watch', 'docker', // who he is
-    'day', 'night', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
+    'day', 'night', 'quiet', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `quiet` is the last quiet evening, before all of it, `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
     'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'pastdoor', 'pastwork', 'longkin', 'astray', 'astraykin', 'morrow', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid', // what he knows: one of his is dead, or only gone; somebody else found dead; `before` last night's dead, whose door is close by, or who did the same work; `longkin` one of his own, longer ago; `astray` gone since a night before and never found; `morrow` there was such a night
     'agnes', 'wat', 'both', 'back', 'indoors', 'well', 'outside', 'hearth', 'table', 'draw', 'horse', 'pail', 'notched', // his own people: which of them, the other one stands near as well, he has only just come home, where they are and what is in their hands
     'opened', 'onlysum', 'hefirst', 'isaid', 'heldit', // whoever stood in the door for the steward; nothing was left there; which of the two said the sum first, or that they said it at all; they held the stick for him
