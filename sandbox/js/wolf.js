@@ -19,15 +19,14 @@
       const dx = A[12] - A[9], dh = A[13] - A[10], dy = A[14] - A[11], lx = Q[3], lh = Q[4], ly = Q[5], open = R.feet[i + 2].free ? 1 : 0.35, len = 0.75 + open * 1.1, sp = 1.5 + open;
       for (let c = 0; c < 3; c++) { const g = (c === 0 ? C1 : c === 1 ? C2 : C3)[i] * 8, v = (c - 1) * sp, u = v * (1 + open * 0.5); b[g] = A[9] + lx * v * 0.8 + dx * 0.4; b[g + 1] = A[10] + lh * v * 0.8 + dh * 0.4; b[g + 2] = A[11] + ly * v * 0.8 + dy * 0.4; b[g + 3] = 1.7; b[g + 4] = A[9] + lx * u + dx * (0.6 + len); b[g + 5] = A[10] + lh * u + dh * (0.6 + len) - open * 0.8; b[g + 6] = A[11] + ly * u + dy * (0.6 + len); b[g + 7] = 0.2; }
     }
-    const t = R.tail; for (let i = 0; i < 3; i++) { const o = I['tail' + (i + 1)] * 8; for (let j = 0; j < 3; j++) { b[o + j] = t[i * 3 + j]; b[o + 4 + j] = t[i * 3 + 3 + j]; } b[o + 3] = [2.4, 3.6, 3.8][i]; b[o + 7] = [3.6, 3.8, 0.9][i]; }
-    b[I.cloth * 8 + 3] = b[I.cloth * 8 + 7] = 0.05; for (let j = 0; j < 3; j++) b[I.cloth * 8 + j] = b[I.cloth * 8 + 4 + j] = H[j]; return b;
+    for (const k of [I.cloth, I.tail1, I.tail2, I.tail3]) { b[k * 8 + 3] = b[k * 8 + 7] = 0.05; for (let j = 0; j < 3; j++) b[k * 8 + j] = b[k * 8 + 4 + j] = H[j]; } return b;
   }
   const FUR = paint(hex('#2c2d33'), { ribs: hex('#2b2c31'), belly: hex('#34353b'), hackle: hex('#1b1c20'), cowl: hex('#1d1e22'), yoke: hex('#232429'), delt: hex('#222328'), cap: hex('#202126'), tail: hex('#232429'), uarm: hex('#27282d'), farm: hex('#212226'), hand: hex('#1a1b1f'), thigh: hex('#27282d'), shin: hex('#212226'), meta: hex('#1c1d21'), toe: hex('#1a1b1f'), muzzle: hex('#37383e'), jaw: hex('#45464c'), cheek: hex('#393a40'), nose: hex('#0a0a0c'), eye: hex('#ffd75e'), ear: hex('#1f2024'), c1: pale, c2: pale, c3: pale });
   const FARMER = dress(hex('#b8792a'), hex('#54483a'), hex('#51371f'));
 
   WW.makeWolf = function (G, emit) {
-    const A = buf(), B1 = buf(), B2 = buf(), RIG = new WW.WolfRig();
-    const P = { a: 0, speed: 0, last: null, change: 0, howl: 0, called: 0, look: 0, was: '', whirl: 0, fly: 0, vz: 0, land: 0, pin: 0, haste: 0 };
+    const A = buf(), B1 = buf(), B2 = buf(), RIG = new WW.WolfRig(), BODY = WW.makeWolfBody(G), SHOW = { a: 0, fast: 0, floor: 0, dead: false, angry: 0, red: false, fade: 0, rim: 0, shine: 0, hurt: [...RED, 0] };
+    const P = { a: 0, speed: 0, last: null, change: 0, howl: 0, called: 0, look: 0, was: '', whirl: 0, fly: 0, vz: 0, land: 0, pin: 0, haste: 0, full: false };
     // ---- The player: man, wolf, or somewhere between ---------------------------------------
     const ACT = { x: 0, y: 0, z: 0, a: 0, speed: 0, turn: 0, moved: 0, go: [0, 0, 0], mode: 'ground', low: 0, brake: 0, charge: 0, crouch: 0, vz: 0, atk: null, wd: 17, edge: 0, ex: 0, ey: 0, t: 0, change: 0, howl: 0, stun: 0, side: 0, look: 0, ride: null, dir: 0, on: true, rear: 0, power: 0, level: 0, sprint: 0, eat: null, grip: false, drag: null, ease: 0, prey: null, g: null, reach: null, hop: null, claw: -1, slope: 0, across: 0, up: 0, glide: 0, slip: 0 }, RIDE = [0, 0], PREY = [0, 0, 0], me2 = memo(0, 0), STEP = { catch: 0, swing: 1, kick: 2, chest: 3, legs: 4 }; let victim = null, vid = 0, vs = null;
     /* Whoever has this id, looked up once. */
@@ -46,7 +45,7 @@
     function steep(me, a, d) { if (!roof) return 0; const x = cos(a) * d, y = sin(a) * d; return (geo.topOf(roof, me.x + x, me.y + y) - geo.topOf(roof, me.x - x, me.y - y)) / (2 * d); }
     function player(s, me, dt, fade) {
       const p = s.player, w0 = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, now = s.time; let jumped = false;
-      if (!P.last || hypot(P.last[0] - me.x, P.last[1] - me.y) > 90) { P.last = [me.x, me.y, me.z]; RIG.reset(); P.a = p.heading; P.speed = 0; marks.length = 0; me2.fresh = true; me2.v = 0; me2.x = me.x; me2.y = me.y; jumped = true; trail[0].n = trail[1].n = 0; } zNow = me.z;
+      if (!P.last || hypot(P.last[0] - me.x, P.last[1] - me.y) > 90) { P.last = [me.x, me.y, me.z]; RIG.reset(); BODY.reset(); P.a = p.heading; P.speed = 0; marks.length = 0; me2.fresh = true; me2.v = 0; me2.x = me.x; me2.y = me.y; jumped = true; trail[0].n = trail[1].n = 0; } zNow = me.z;
       const cart = p.on && geo.moving && p.ground ? geo.moving.find((q) => q.key === p.on) : null, rx = cart ? (cart.vx || 0) * dt : 0, ry = cart ? (cart.vy || 0) * dt : 0, dx = me.x - P.last[0] - rx, dy = me.y - P.last[1] - ry, dz = me.z - P.last[2], moved = hypot(dx, dy); P.last[0] = me.x; P.last[1] = me.y; P.last[2] = me.z; if (dt > 0) { const v = P.speed; P.speed += (moved / dt - v) * (1 - exp(-30 * dt)); P.haste += ((p.ground && !jumped ? clamp((P.speed - v) / dt / 450, -1, 1) : 0) - P.haste) * (1 - exp(-12 * dt)); }
       // the body turns the way it goes, a little later than the rules do when they turn at once
       let want = p.heading; if (p.state === 'dodge' && !p.hop && p.t < 0.2) want = P.a; if (p.eat) { const o = who(s, p.eat.id); if (o && hypot(o.x - p.x, o.y - p.y) > 5) want = atan2(o.y - p.y, o.x - p.x); } if (p.state === 'pull' && p.grab) want = atan2(-p.grab.ny, -p.grab.nx); const bk = p.attack; if (bk && bk.k === 'back' && bk.to !== undefined && bk.t < bk.over) want = bk.to + PI; /* a kick backwards: his tail is to him until it has landed */ const da = wrap(want - P.a), sharp = p.attack || p.state !== 'free' || p.eat; if (bk && bk.k === 'back') P.whirl = 0.4; else if (P.whirl > 0) P.whirl -= dt; const top = (P.whirl > 0 ? 13 : 28) * dt; /* and then he comes round, not in one frame. Nor does he turn faster than a body can when a bite sends him at somebody beside or behind him: the head sits at the far end of it */ P.a = dt > 0 ? wrap(P.a + max(-top, min(top, da * (1 - exp(-(sharp ? 24 : abs(da) > 0.35 ? 26 : 70) * dt))))) : P.a;
@@ -62,7 +61,7 @@
         q.claw = wall && c && c.k !== undefined ? ((c.n || 0) + c.k) / 2 : -1; if (g && (hang || q.mode === 'grab')) { q.wd = (me.x - g.x) * g.nx + (me.y - g.y) * g.ny; q.edge = g.z; if (!hang) { q.speed = 0; q.turn = 0; } }
         if (q.mode === 'pull' && c) { // the old way over, for rules that do not say where the paws are
           const d = hypot(c.x1 - c.x0, c.y1 - c.y0) - p.r * 0.9 - 4; q.ex = c.x0 - c.nx * (d + 2); q.ey = c.y0 - c.ny * (d + 2); q.edge = c.z1; q.t = clamp(p.t / C.climb.pull, 0, 1); q.wd = d; q.speed = 0; }
-        RIG.solve(q, dt, low3); fur(B1, RIG);
+        RIG.solve(q, dt, low3);
       }
       if (w0 < 1) {
         const m = me2, c = p.state === 'change' ? p.change : 0, pull = p.state === 'pull', air = !p.ground && !pull, pain = c > 0 ? sin(now * 23) * 0.08 * sin(PI * c) : 0; if (jumped) m.fresh = true; m.v = P.speed; m.len = m.v < 60 ? lerp(34, 56, clamp(m.v / 45, 0, 1)) : lerp(56, 112, clamp((m.v - 60) / 130, 0, 1)); // in the air he takes one long stride, on the foot he left the ground with, and brings the legs together for the landing
@@ -72,10 +71,15 @@
         if (air) { const s = m.ph > 0.25 && m.ph < 0.75 ? 0 : 1, f = lerp(4, 11, up); crouch = lerp(0.34, 0.08, up); lean = lerp(0.02, 0.24, up); nod = lerp(0.12, -0.12, up); arm(m, s, lerp(13, 5, up), lerp(4, 9, up), f); arm(m, 1 - s, lerp(13, 9, up), lerp(1, -7, up), lerp(5, -9, up)); } if (pull) { const u = p.grab ? clamp((STEP[p.grab.phase] + p.grab.t - 1) / 4, 0, 1) : clamp(p.t / C.climb.pull, 0, 1); arm(m, 0, 3, lerp(17, -14, u), 14); arm(m, 1, 3, lerp(17, -14, u), 14); lean = 0.45 * u; crouch = 0.7 * u; } if (c > 0) { const h = sin(PI * min(1, c * 1.3)); arm(m, 0, -4, -9 + pain * 30, 12); arm(m, 1, -4, -7 - pain * 30, 12); lean = 0.95 * h + pain; crouch = 0.75 * h; nod = 0.5 * h; } if (p.stun > 0) lean = -0.2;
         ease(m, 'fall', dead ? -PI / 2 : 0, 7, dt); m.roll = clamp(p.turn * m.v * 0.0006, -0.2, 0.2) * (air ? 0 : 1); ease(m, 'lean', lean, 13, dt); ease(m, 'crouch', crouch, 15, dt); ease(m, 'nod', nod, 10, dt); m.turn = clamp(p.turn * 0.07, -0.5, 0.5); m.gape = c > 0.1 ? 1 : 0; man(A, m, dt, 14); m.v = P.speed;
       }
-      let b = w0 === 0 ? A : B1, c = w0 === 0 ? FARMER : FUR; if (w0 > 0 && w0 < 1) { b = B2; c = blendC; for (let i = 0; i < N; i++) { const z = morph[i], k = sm(z[0], z[1], w0), o = i * 8, puls = 1 + 0.06 * sin(now * 11 + i * 1.3) * sin(PI * w0), kc = sm(z[0] + 0.05, z[1], w0); for (let j = 0; j < 8; j++) B2[o + j] = lerp(A[o + j], B1[o + j], k) * (j % 4 === 3 ? puls : 1); for (let j = 0; j < 3; j++) blendC[i][j] = lerp(FARMER[i][j], FUR[i][j], kc); } }
-      const red = p.rage || p.rush > 0; if (red) eyeC(c, ANGRY); const full = w0 === 1 ? RIG.full : 0, snap = w0 === 1 ? RIG.snap : 0; /* the sign of a full charge: a glint runs over his back and his eyes light up */ emit(b, c, w0 * 0.9 + 1.3 * snap * snap, fade, 5 * w0 + 3 * full + 5 * snap, false, p.hurt > 0 ? min(0.4, p.hurt * 1.2) : 0, RED); if (red) eyeC(c, FUR0); if (w0 === 1) claws(dt, p, me, fade); scratch(dt, w0 === 1 && p.ground && P.speed > 60 && (RIG.gli ? RIG.gd > 0.6 : RIG.sit >= 0.3)); return P;
+      const flash = p.hurt > 0 ? min(0.4, p.hurt * 1.2) : 0;
+      const was = P.full; P.full = w0 === 1; if (P.full) {
+        if (!was) BODY.reset(); // back from the man: his hair and rags know nothing of where he was before
+        const red = !!(p.rage || p.rush > 0), snap = RIG.snap, S = SHOW; S.a = P.a; S.fast = clamp((P.speed - 90) / 150, 0, 1); S.floor = me.z; S.dead = !!dead; S.angry = dead ? 0 : p.attack || p.hold || red ? 1 : p.charge > 0.05 ? 0.8 : p.hunted > 0 ? 0.4 : 0; S.red = red; S.fade = fade || 0; S.hurt[3] = flash;
+        S.rim = 0.9 + 1.3 * snap * snap; S.shine = 3 * RIG.full + 5 * snap; /* the sign of a full charge: a glint runs over his back and his eyes light up */ BODY.show(RIG, dt, S); claws(dt, p, me, fade); scratch(dt, p.ground && P.speed > 60 && (RIG.gli ? RIG.gd > 0.6 : RIG.sit >= 0.3)); return P;
+      }
+      let b = A, c = FARMER; if (w0 > 0) { fur(B1, RIG); b = B2; c = blendC; for (let i = 0; i < N; i++) { const z = morph[i], k = sm(z[0], z[1], w0), o = i * 8, puls = 1 + 0.06 * sin(now * 11 + i * 1.3) * sin(PI * w0), kc = sm(z[0] + 0.05, z[1], w0); for (let j = 0; j < 8; j++) B2[o + j] = lerp(A[o + j], B1[o + j], k) * (j % 4 === 3 ? puls : 1); for (let j = 0; j < 3; j++) blendC[i][j] = lerp(FARMER[i][j], FUR[i][j], kc); } }
+      emit(b, c, w0 * 0.9, fade, 5 * w0, false, flash, RED); scratch(dt, false); return P;
     }
-    const ANGRY = hex('#ff4a26'), FUR0 = FUR[EYE[0]], eyeC = (c, v) => { c[EYE[0]] = c[EYE[1]] = v; };
     /* Three pale crescents behind the claws, so that a blow can be read: a sharp edge outside, nothing inside, and under each a dark one a little further out, because pale on pale stone is not seen. They hang in the air along the way the claws went, come along with him for the most part, and are gone LAST seconds after the claws have passed.
      * One trail for each paw: where the claws were and which way the arm pointed, the newest first, no closer together than GAP. */
     const LAST = 0.17, GAP = 1 / 80, MANY = 18, LONG = 7, trail = [0, 1].map(() => ({ q: new Float64Array(MANY * LONG), n: 0, since: 0, up: 0, on: false })), at = new Float64Array(MANY * 3 * 8), va = [0, 0, 0], vb = [0, 0, 0], vc = [0, 0, 0], vd = [0, 0, 0], ca = [0, 0, 0, 0], cb = [0, 0, 0, 0], cc = [0, 0, 0, 0], cd = [0, 0, 0, 0], away = [0, 0, 0], SHADE = [0.03, 0.03, 0.05];
@@ -111,6 +115,6 @@
         if (i) { G.tri(va, vb, vc, ca, cb, cc); G.tri(vb, vd, vc, cb, cd, cc); } for (let j = 0; j < 3; j++) { va[j] = vc[j]; vb[j] = vd[j]; } for (let j = 0; j < 4; j++) { ca[j] = cc[j]; cb[j] = cd[j]; }
       }
     }
-    return { player, P, beast: RIG, reset() { P.last = null; } };
+    return { player, P, beast: RIG, body: BODY, reset() { P.last = null; } };
   };
 })(window);

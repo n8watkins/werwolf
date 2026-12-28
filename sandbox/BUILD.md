@@ -10,7 +10,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 | Owner | Files |
 |---|---|
 | PC, movement | `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
-| PC, skeleton | `js/beast.js`, `js/wolf.js`, `tests/wolf.test.js`, `tests/bodies_film.js` |
+| PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hero.look.js`, `tests/bodies_film.js` |
 | PC, attacks | `js/moves.js`, `tests/moves.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
 | Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js`, `js/figures.js`, their tests |
@@ -25,7 +25,13 @@ They meet by pull request at the end of a round.
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, rage, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt.
-- `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `figures.js` people, guards, bosses, animals and carts. `wolf.js` the player. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `wolf.js` the player. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+
+**Bodies with a skin.** The player's wolf is a sculpted net with hair and cloth; everybody else is round-ended cones.
+The rules and the rig in `beast.js` lead: `pose()` in `wolf_body.js` hangs his bones on the rig after every step, and paws, hands and jaws stay where the rig has them.
+`hero.js` knows nothing of wolves: it unpacks, places bones, lights and draws any such body, in the picture and in the near shadow map.
+His net and pictures are in `wolf_mesh.js` (3.2 MB, packed by `tests/pack_mesh.js`), which is loaded after the page and unpacked behind the title; a night begins when `view.F.body.ready` is true.
+Look at him with `tests/hero.look.js`, which takes single views and film strips and measures what he costs.
 
 ## The world (`geo.world`, also `WW.world`)
 `parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name, village}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing, home, village, tavern, steward, kitchen, perkin}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null). `WW.onMap(w)` (view.js) is the list of what stands on the round map: every house, however low, with the ways through under it open, and whatever else is tall.

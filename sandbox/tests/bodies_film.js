@@ -2,7 +2,7 @@
  * Left limbs are painted warm and right limbs cool, so that a gait can be read.
  * It also holds the stand-ins that tests/wolf.test.js uses: they write on s.player what the rules write (the names are in BUILD.md),
  * so the skeleton can be tried without them. */
-const { WW, geo, sim, G, flat, shot } = require('./bodies_pic.js'), F = WW.makeFigures(G), RIG = F.beast, dir = __dirname + '/../shots/', PI = Math.PI, DT = 1 / 60, { sin, cos, min, max, abs, floor } = Math;
+const { WW, geo, sim, G, flat, shot, rods } = require('./bodies_pic.js'), F = WW.makeFigures(G), RIG = F.beast, dir = __dirname + '/../shots/', PI = Math.PI, DT = 1 / 60, { sin, cos, min, max, abs, floor } = Math;
 const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), near = (a, b, t) => a + max(-t, min(t, b - a)), PARTS = WW.parts.NAMES;
 
 /* See-through triangles, which only the trail of the claws uses: kept apart from the body, and the pale ones drawn as thin lines. */
@@ -116,7 +116,7 @@ const pale = (c, i) => { const n = PARTS[i] || '', l = c.map((v) => Math.pow(v, 
 /* Keeps a picture at each of the given seconds. views: camera headings measured from the body (PI / 2 looks from its left), from the world with fix, or from the way he goes with way. */
 function film(o, times, w) {
   const out = [], q = w || {}; let n = 0; play({ ...o, secs: max(...times) }, (t, p, s, others) => {
-    others(); while (n < times.length && t >= times[n] - 1e-6) { n++; for (const a of q.views || [PI / 2]) out.push({ caps: G.list.map((c, i) => { const d = c.slice(); d[8] = pale(c[8], i); return d; }).concat(glass()), cam: { x: q.cx === undefined ? p.x : q.cx, y: p.y, z: q.z === undefined ? p.z : q.z, yaw: (q.fix !== undefined ? q.fix : q.way && p.speed > 40 ? Math.atan2(p.vy, p.vx) : p.heading) + a, tilt: q.tilt, v: q.v }, ground: q.ground, solid: q.solid, scale: q.scale }); }
+    others(); while (n < times.length && t >= times[n] - 1e-6) { n++; for (const a of q.views || [PI / 2]) out.push({ caps: (p.form === 'wolf' && p.state !== 'change' ? rods(F) : []).concat(G.list).map((c, i) => { const d = c.slice(); d[8] = pale(c[8], i); return d; }).concat(glass()), cam: { x: q.cx === undefined ? p.x : q.cx, y: p.y, z: q.z === undefined ? p.z : q.z, yaw: (q.fix !== undefined ? q.fix : q.way && p.speed > 40 ? Math.atan2(p.vy, p.vx) : p.heading) + a, tilt: q.tilt, v: q.v }, ground: q.ground, solid: q.solid, scale: q.scale }); }
   });
   return out;
 }

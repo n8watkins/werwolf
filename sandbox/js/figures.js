@@ -919,6 +919,6 @@
     }
 
     const wolf = WW.makeWolf(G, emit); // the player: see wolf.js
-    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, outfit, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
+    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, body: wolf.body, outfit, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
   };
 })(window);
