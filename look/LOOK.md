@@ -139,7 +139,7 @@ Nothing on him is fat, round or puffed.
   They run together in pointed clumps with partings between, and one in ten goes its own way.
   In front the ruff runs out in a point down the breastbone.
   They make the outline.
-- Limbs: a dense short coat of warm grey-brown, clearly lighter than the back and the mane, close as velvet over the swell of the muscles so that they show, and over it locks that hang in a fringe from the backs of upper arms, forearms, elbows, thighs, shins and hocks (9 to 15 cm).
+- Limbs: a dense short coat of warm grey-brown, clearly lighter than the back and the mane, close as velvet over the swell of the muscles so that they show, and over it locks that hang in a fringe from the backs of upper arms, forearms, elbows, thighs, shins and hocks (8 to 15 cm).
   They hang wet and close; standing off they make a bear of him, or a feather boa of his leg from behind.
   Arms and legs never get less fur than this.
 - Fur is dark at the root.
@@ -147,6 +147,7 @@ Nothing on him is fat, round or puffed.
 - Bare hide is one even dark wet leather with small wet lights, never marbled or pale.
 - His clothes: a pair of skin-tight dark breeches torn off above the knee, what is left of a grey wrap over them, a leather belt with an iron buckle low on the hips, a dull dark red sash wound under it, and long narrow torn strips that hang from the sash by their weight, most of them dark grey, a few red, two pale.
   The cloth lies flat on hips and rump, never stands off, puffs or domes, and on all fours the strips fall to the sides.
+  On two legs every point of a strip hangs below the one before it, or a strip buckles outward over the lifted thigh.
   The breeches are the body's own surface a few millimetres out, so he is always covered.
 - On all fours: the hump over the shoulders is the highest point and the back falls away to low narrow hips, the belly tucked up, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
   From behind the shoulders are clearly wider than the hips.
@@ -272,7 +273,9 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
   `plant` in `js/wolf.js` roots them: some locks lead, one to a clump, and the others of the clump run to their leader's point and take its length, darkness, wave and lean to the light.
   They are lit where their vertices are, since many lie over the same pixels.
   Fewer are drawn on the lower steps, each wider.
-  From afar the picture's hairs are finer than the dots, so a strip then shows a few strands, each at least a dot or two wide, with its own length and lightness.
+  From afar the picture's hairs are finer than the dots, so its smaller sizes are drawn on purpose (`hairPicture`): a few strands to a clump, each at least a dot or two wide, with its own length and lightness.
+  Working that out in the shader cost a third of the picture's time.
+  The long locks are drawn before the short coat, so that what they cover is not shaded.
   The hide under the long locks of the head is darkened, or the skull shows between them as a pale patch.
 - His own light (`keyLights` and `LIT` in `js/wolf.js`): two warm lights from the two sides of the lane, leaning toward the lamps that are there, and a warm one behind him that edges back and haunch.
   The cold sky lies on what faces up and a little toward the viewer (`cold`), so that every muscle is light above and dark below; the face takes half as much again of it and of the edges.
