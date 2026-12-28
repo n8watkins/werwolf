@@ -154,8 +154,11 @@
   }
   /* The first part of the story lies before the first night: nothing of the nights goes into it, and nothing out of it. */
   const opens = (name) => name === WW.story.ORDER[0];
-  /* Where he is in the story, kept at every step of it. If he dies in a part, he goes back to the step. */
-  const mark = () => { const T = s.story; keep(Object.assign({}, run, { story: T.end ? null : { part: T.part, step: T.step, seen: T.seen } })); };
+  /* Where he is in the story, kept at every step of it, and in every part but the first one also whom he has killed on the way there and what he has become. If he dies in a part, he goes back to the step, and what he did in it is
+   * undone: seen is a copy, or it would go on with him. A part with nothing in it yet is not kept, because nothing would ever lead out of it. */
+  const mark = () => { const T = s.story, P = WW.story.parts[T.part]; if (!P.step && !P.done) return; keep(Object.assign({}, run, opens(T.part) ? null : Object.assign(K.after(s), { n: run.n, day: run.day }), { story: T.end ? null : { part: T.part, step: T.step, seen: Object.assign({}, T.seen) } })); };
+  /* Dawn in a part that is a night counts like any other. If the part is done by then the next one follows, and if it is not he stands at the same step in the next night. */
+  const dawned = (s) => { const P = WW.story.parts[s.story.part], n = WW.story.after(s.story.part); return !P.done || !P.done(s) ? run.story : n ? { part: n, step: '', seen: {} } : null; };
   function openKeys() { if (sub) return; from = !panelOpen() ? 'play' : 'panel'; if (from === 'play') setPaused(true); sub = 'keys'; }
   function closeKeys() { sub = ''; if (from === 'play' && paused) { paused = false; acc = 0; capture(); } }
   /* Day and night at any moment, with you where you are. */
@@ -220,7 +223,7 @@
   function tick() {
     sim.step(s, input()); for (const k in taps) taps[k] = false;
     for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) keep(Object.assign({}, run, { lost: Math.max(run.lost, f.n) })); else if (f.k === 'part') mark();
-    if (s.over && !s.over.kept && !s.lane && !s.story) { s.over.kept = 1; keep(K.after(s)); }
+    if (s.over && !s.over.kept && !s.lane && (!s.story || s.over.why === 'dawn' && !opens(s.story.part))) { s.over.kept = 1; keep(Object.assign(K.after(s), s.story ? { story: dawned(s) } : null)); }
     audio.hear(s, cam.yaw); view.onFx(s.fx, s); if (s.story && s.story.end) { const n = WW.story.after(s.story.part); if (!opens(s.story.part)) keep(K.after(s)); begin(n ? 'story' : 'night', n); }
   }
 

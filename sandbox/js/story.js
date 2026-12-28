@@ -62,7 +62,7 @@
     try {
       const q = JSON.parse(text), num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, whole = (v, a, b) => num(v, a, b) && v % 1 === 0, T = q.story, V = q.voice;
       if (q.v === VERSION && whole(q.n, 1, 1e6) && Array.isArray(q.before) && q.before.every((o) => o && whole(o.id, 1, 1e9) && typeof o.name === 'string' && whole(o.night, 0, 1e6) && WHO.includes(o.who)) && whole(q.lost, 0, 1e6) && whole(q.might, 0, WW.CONFIG.wolf.grow.length - 1) && num(q.growth, 0, 1e9) && num(q.hunger, 0, 100)
-        && (V === null || V && Number.isFinite(V.wait) && typeof V.last === 'string' && V.n && typeof V.n === 'object') && (T === null || T && typeof T.part === 'string' && typeof T.step === 'string' && T.seen && typeof T.seen === 'object')) return { run: Object.assign(blank(), q, { story: T && PARTS[T.part] ? T : null }), bad: false };
+        && (V === null || V && Number.isFinite(V.wait) && typeof V.last === 'string' && V.n && typeof V.n === 'object') && (T === null || T && typeof T.part === 'string' && typeof T.step === 'string' && T.seen && typeof T.seen === 'object')) return { run: Object.assign(blank(), q, { story: T && PARTS[T.part] && (PARTS[T.part].step || PARTS[T.part].done) ? T : null }), bad: false };
     } catch (e) { /* not even JSON */ }
     return { run: blank(), bad: true };
   }

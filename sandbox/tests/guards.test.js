@@ -223,3 +223,6 @@ test('a cry from the room upstairs brings them up there, and a body found there 
 test('Perkin standing quietly in a room upstairs is no man on a roof', () => {
   const { s, p, R, l, at } = steward(2, ['bill']), g = l[0]; WW.become(s, 'man'); run(s, 0.1); put(p, ...at); put(g, R.x - 40, R.y - 20, R.floor, atan2(at[1] - R.y + 20, at[0] - R.x + 40)); g.mode = 'post'; g.post = [g.x, g.y, g.heading]; g.aware = 0; run(s, 4); assert.equal(p.form, 'man'); assert.ok(g.aware < 5, 'wary: ' + g.aware);
 });
+test('a wolf who has killed more men of the watch than there are names for still gets a watch, and no two of them share a name', () => {
+  const at = (before) => sim.newGame(3, { form: 'wolf', before }), names = new Set(); for (let id = 1; id <= 667; id++) names.add(WW.christen({ people: [], guards: [], night: {}, dead: [], saw: [], before: [], seed: 3 }, id)); assert.equal(names.size, 667); const s = at([...names].map((name, i) => ({ id: 5000 + i, name, who: 'guard', night: 1 }))); assert.ok(s.guards.length > 20); assert.equal(new Set(s.guards.map((o) => o.name)).size, s.guards.length); assert.ok(at([]).guards.every((o) => o.name));
+});

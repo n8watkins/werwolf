@@ -22,6 +22,12 @@ What is still open in files that belong to somebody else, checked against the co
 ### js/camera.js
 - **Line 61: a comment swallows the code behind it.** Since the slide came in, `if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8);` stands behind `//` in the same line and never runs. After a look up or down the camera no longer comes back to its usual height while he walks on. Put the comment between `/* */`, or the code on a line of its own.
 
+### js/mood.js
+- **There is no late light.** A part of the story is played under the midday sun, and it cannot ask for another. `MOOD.evening` is there already. First line of `light(s, k)`: `if (k >= 1) { const late = s.story && WW.story.parts[s.story.part].light === 'evening', to = late ? DIR.low : DIR.day; put(late ? MOOD.evening : MOOD.day); aim(to, to, 0); return; }`. The part then says `light: 'evening'`; `story.js` needs nothing. Tried: a low sun and lit windows for the whole part, everything else as before.
+
+### js/figures.js
+- **The goat of the evening has no shape.** A kind that is not in `FOUR` is drawn as a hound. She is on nobody's list.
+
 ### js/config.js
 - The comment on `grow` still says "a person or a guard eaten is two". It should say: a deer, a cow or a boar eaten is two, people and the watch give none.
 
@@ -49,11 +55,21 @@ What is still open in files that belong to somebody else, checked against the co
   - In `mind`, `was`: whoever died in the first night is still said to have died "last night" in the fifth, and the widower buries his wife again every day. Add `&& v.night === s.night.n - 1` to the filter, or lines of their own for those who died longer ago.
   - In `mind`, `gone` and `was`: whoever nobody found is mourned as buried the next day. `gone = mine.find(...) || (s.before || []).find((v) => v.found === null && f.kin.includes(v.id))`, and in the filter for `was` also `&& v.found !== null`. Then his people ask for him, as in the night itself.
   - In `woodman`: a man in the wood takes the name of one who is dead since the night before. `!s.dead.concat(s.before || []).some((v) => v.name === q.name)`.
+- **What a part lets Agnes say is cut off in one line out of three**, because her own counting speaks over it (15 to 21 of 49 lines of four seconds). That hits "It was never that many." Three places, tried together:
+  - `hisDay`: `if (s.time - G.met > T.his.turn && d < 90 && !s.said.some((v) => v.id === o.id)) {`
+  - `hisDay`: `if (!wat && near && s.time > o.next && !c && !s.said.some((v) => v.id === o.id)) {`
+  - `his`: `s.said.length > 2 || A.lines || W.come` becomes `s.said.length > 2 || s.said.some((v) => v.id === A.id || v.id === W.id) || A.lines || W.come`
+- **On the last quiet evening the street already speaks of bad nights**, barred shutters and more guards: six to ten such lines in seven minutes. Tried, with this none is left:
+  - above `fresh`: `const UNEASY = /roof last night|whole sheep|It’s the nights|dogs wouldn’t stop|Twice the guards|before dark|bar the shutters|hour’s sleep|walk when it’s light|if you’re afraid/;`
+  - at the start of `fresh(s, l)`: `if (s.story && s.story.part === 'evening') { const c = l.filter((q) => !UNEASY.test(typeof q === 'string' ? q : q.join(' '))); if (c.length) l = c; }`
+  - in `mind`, before the last `return [t, q]`: `if (s.story && s.story.part === 'evening') t.push('quiet');`
+  - `js/talks.js`: `quiet` into `TAGS`, and `!quiet` to the tags of `dogs-cart`, `keeper-ale` and `day-sleep`.
 - **The night watchman passes the tavern.** The watch turns round before it by night now, out of earshot. The watchman among the people (`job: 'watch'`) does not: with seed 8 he comes to 283 units from its door and is within 480 for 21 of 200 seconds. If he counts as the watch, he should turn round as well.
 - **Bearers at the well.** With seed 6 a body at (10942, 7363) is lifted three times, set down each time at (10942, 7378), and stays there. Fifteen other tries (seeds 1 to 8, there and at the market) end well or find no bearers in time. It looks as if one of the two is stopped by what stands beside him.
 - People do not go up stairs into rooms yet. The watch does: `way(..., z)` in `guards.js` and `settle` in `sim.js` are free for use.
 
 ### js/animals.js
+- **An animal that a part of the story puts somewhere.** `kind: 'goat'` stops the rules at once, and any animal is gone after a walk to the town, so an evening that waits for her could never go on. Not `own: 1`: those are the hounds, and they pant and growl. Tried with a flag of its own, `part: 1`: in `people()` `< KEEP || o.rare)` becomes `< KEEP || o.rare || o.part)`, and in the loop of `step` `if (o.own) continue;` becomes `if (o.own || o.part) continue;`. It does not move by itself then, and it is still there when he comes back. Her shape is the PC's (`js/figures.js`).
 - Dead animals vanish after 60 seconds (`if (o.t > 60) { o.mode = 'gone'`). The body should stay, as it does with people.
 - `hunt`, `huntend` and `rare` are sent, but neither the screen nor the sound listens to them since the points are gone.
 - `tests/wood.score.js` measures the streak of leaps (`s.hunt.best`), which is shown nowhere since then. Both can probably go together.

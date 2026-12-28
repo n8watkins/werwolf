@@ -132,3 +132,26 @@ test('the dark picture that waits for the film: the game stands still, it goes o
     P.frames(90, () => up()); assert.ok(up()); assert.equal(WW.story.shows.name, 'opening'); assert.equal(P.s.story, null, 'behind it the next thing is ready'); const n = P.s; assert.equal(n.mode, 'night'); tap(P, 'Enter', 5); assert.ok(up(), 'not skipped by a key that was meant for something else'); for (const f of P.all.game.l.click) f({}); P.frames(3); assert.ok(up(), 'nor by a click'); P.frames(60); assert.equal(n.time, 0); tap(P, 'Enter', 30); assert.ok(!up() && P.s === n && n.time > 0);
     P = open1({ search: '?part=evening' }); tap(P, 'Enter'); P.frames(70); assert.ok(up()); P.frames(60); for (const f of P.all.game.l.click) f({}); P.frames(3); assert.ok(!up(), 'a click with the mouse caught lands on the picture of the game, and counts');
   } finally { WW.story.parts.evening = was; WW.story.shows = null; } });
+
+/* A second part for one test, a night with steps; afterwards it is gone again. */
+const later = (def, f) => { const order = WW.story.ORDER; order.push('later'); WW.story.part('later', Object.assign({ title: 'Later', steps: ['one', 'two'], needs: ['night'], open: { mode: 'night', form: 'wolf' }, step() {} }, def)); try { return f(); } finally { delete WW.story.parts.later; delete WW.story.parts.last; order.length = 1; } }, on1 = (P) => { const step = WW.story.parts.later.step; WW.story.parts.later.step = (s) => { WW.story.parts.later.step = step; WW.story.next(s); }; P.frames(2); };
+test('at every step of a later part it is kept whom he has killed and what he has become; if he dies he goes back to that step, and only what he did in it is undone', () => later({}, () => {
+  let P = open1({ search: '?part=later' }); tap(P, 'Enter'); const a = kill(P); Object.assign(P.s.player, { might: 1, growth: 3.5, hunger: 11 }); on1(P); const now = () => { const q = entry(P); return [q.n, q.day, q.might, q.growth, Math.round(q.hunger), q.before.map((o) => o.id), q.story && q.story.step]; }, was = [1, 0, 1, 3.5, 11, [a.id], 'two']; assert.deepEqual(now(), was);
+  const b = kill(P); assert.notEqual(b.id, a.id); ends(P); assert.deepEqual(now(), was); tap(P, 'Enter', 60); const here = () => [a, b].map((v) => P.s.people.some((o) => o.id === v.id)); assert.deepEqual([P.s.story.step, P.s.night.n, P.s.player.might, ...here()], ['two', 1, 1, false, true]);
+  P = open1({ box: P.box }); tap(P, 'Enter', 60); assert.deepEqual([P.s.story.step, P.s.night.n, P.s.player.might, ...here()], ['two', 1, 1, false, true], 'the next visit'); assert.deepEqual(now(), was);
+}));
+test('dawn in a part counts like any other: if it is done by then the next thing follows, and if not he stands at his step in the next night', () => {
+  const dawn = (P) => { P.s.night.t = P.s.night.length - 0.05; P.frames(60 * 6); assert.equal(P.s.over.why, 'dawn'); }, all = (s) => s.night.t >= s.night.length;
+  for (const [done, more, story, on] of [[all, 0, null, 'night'], [all, 1, { part: 'last', step: '', seen: {} }, 'on'], [() => false, 1, { part: 'later', step: 'two', seen: {} }, 'on']]) later({ done }, () => {
+    if (more) { WW.story.ORDER.push('last'); WW.story.part('last', { title: 'Last', steps: ['x'], step() {} }); } let P = open1({ search: '?part=later' }); tap(P, 'Enter'); on1(P); const a = kill(P); dawn(P); const q = entry(P); assert.deepEqual([q.n, q.before.map((o) => [o.id, o.night]), q.story], [2, [[a.id, 1]], story]); assert.ok(enters(P, 'end', on));
+    tap(P, 'Enter', 60); assert.deepEqual([P.s.story && P.s.story.part, P.s.night.n, P.s.people.some((o) => o.id === a.id)], [story && story.part, 2, false]);
+  });
+});
+test('what he did in a step is undone when he dies in it, on the same page as well: what the step needs is there again', () => {
+  const was = WW.story.parts.evening; WW.story.part('evening', { title: 'Trial', steps: ['one', 'two'], step(s, inp) { if (!s.story.seen.led && WW.story.ask(s, inp, 'Take her along')) WW.story.saw(s, 'led'); } }); try {
+    const P = open1({ search: '?part=evening&step=two' }); tap(P, 'Enter', 30); tap(P, 'KeyE', 30); assert.deepEqual(P.s.story.seen, { led: 1 }); assert.deepEqual(entry(P).story.seen, {}); ends(P); tap(P, 'Enter', 30); assert.deepEqual([P.s.story.step, P.s.story.seen, P.s.story.ask], ['two', {}, 'Take her along']);
+  } finally { WW.story.parts.evening = was; } });
+test('a part with nothing in it yet is not kept: a look at it takes nobody out of his nights', () => {
+  const was = WW.story.parts.evening; WW.story.part('evening', { title: 'Empty', steps: ['one'] }); try {
+    let P = open1({ box: { 'werwolf-kept': JSON.stringify(Object.assign(WW.keep.blank(), { n: 6, lost: 2, might: 2 })) }, search: '?part=evening' }); tap(P, 'Enter', 60); assert.equal(P.s.story.part, 'evening'); const q = entry(P); assert.equal(q.story, null); P = open1({ box: { 'werwolf-kept': JSON.stringify(Object.assign(q, { story: { part: 'evening', step: 'one', seen: {} } })) } }); assert.equal(P.all.kept.textContent, 'The sixth night.', 'nor does an older look at it'); tap(P, 'Enter'); assert.deepEqual([P.s.story, P.s.night.n, P.s.lost, P.s.player.might], [null, 6, 2, 2]);
+  } finally { WW.story.parts.evening = was; } });
