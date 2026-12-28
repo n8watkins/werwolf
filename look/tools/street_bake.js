@@ -1,16 +1,19 @@
 /* The people of the lane and the drinkers of the tavern, made once and committed.
  *   node look/tools/street_bake.js                     makes everybody and writes look/js/street_folk.js
- *   node look/tools/street_bake.js --only a,b --sheet out.png    makes some of them and draws a plain picture (no writing)
- * Who they are is in tools/folk_list.js; bodies in folk_body.js, hanging clothes in folk_cloth.js, triangles in
- * folk_mesh.js. Plain Node, at most four threads. The page reads the result in js/street_people.js. */
+ *   node look/tools/street_bake.js --only a,b --into   makes some of them anew and leaves the others as they are
+ *   node look/tools/street_bake.js --only a,b --sheet out.png    makes some and draws a plain picture (writes nothing else)
+ * With a sheet: --turns 0.35,-1.57, --zoom 5.2, --wide 1700, --far. --pictures: with --into, the shared pictures too.
+ * Who they are is in tools/folk_list.js; bodies in folk_body.js, heads and their two shared pictures in folk_head.js, hands in
+ * folk_hand.js, hanging clothes in folk_cloth.js, the shared folds in folk_fold.js, triangles in folk_mesh.js. Plain Node, at
+ * most four threads, one to two minutes. The page reads the result in js/street_people.js. */
 'use strict';
 const fs = require('fs'), path = require('path'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const B = require('./folk_body.js'), H = require('./folk_head.js'), C = require('./folk_cloth.js'), M = require('./folk_mesh.js');
 const { add, sub, mul, dot, len, norm, mix, lerp, smooth, smin, smax, noise, rod, egg, MAT, BONE } = B;
 
 /* How many triangles each part gets, near and far. */
-const NEAR = { head: 1500, hand: 820, feet: 520, body: 2400, props: 1000, tube: 2300, mantle: 1900, veil: 900, panel: 560 };
-const FAR = { head: 260, hand: 60, feet: 110, body: 320, props: 260, tube: 420, mantle: 380, veil: 180, panel: 90 };
+const NEAR = { head: 1300, hand: 620, feet: 380, body: 1950, props: 900, tube: 1550, mantle: 1300, veil: 650, panel: 420 };
+const FAR = { head: 170, hand: 40, feet: 80, body: 270, props: 210, tube: 300, mantle: 260, veil: 130, panel: 70 };
 const CELL = { head: 0.0048, handL: 0.0036, handR: 0.0036, feet: 0.0068, body: 0.0092, props: 0.0066 };
 
 /* nets: the two nets that all heads share, near and far, from `template` in folk_head.js. */
@@ -41,13 +44,13 @@ function build(o, nets) {
   const armR = o.arms || (man ? [0.051, 0.043, 0.027] : [0.043, 0.036, 0.0235]);
   const sleeve = (n) => {
     const S = J['shoulder' + n], E = J['elbow' + n], w = J['wrist' + n], cuts = Array.isArray(T.cuff) ? T.cuff[n === 'L' ? 0 : 1] : T.cuff, f = L.arm(n, armR[0] * s + T.sleeve[0], armR[1] * s + T.sleeve[1], armR[2] * s + T.sleeve[2]), u = norm(sub(E, S)), v = norm(sub(w, E)), la = len(sub(E, S)), lf = len(sub(w, E)), sd = n === 'L' ? 3.1 : 8.7;
-    const end = cuts > 0.5 ? add(E, mul(v, lf * (cuts - 0.5) * 2 + 0.008)) : add(S, mul(u, la * cuts * 2)), dir = cuts > 0.5 ? v : u, bell = T.bell ? rod(lerp(E, w, 0.35), armR[1] * s + T.sleeve[1], add(end, [0, -T.bell * 0.55, 0]), armR[2] * s + T.bell, 1) : null;
+    const end = cuts > 0.5 ? add(E, mul(v, lf * (cuts - 0.5) * 2 + 0.008)) : add(S, mul(u, la * cuts * 2)), dir = cuts > 0.5 ? v : u, bell = T.bell ? rod(lerp(E, w, 0.35), armR[1] * s + T.sleeve[1], add(end, [0, -T.bell * 0.55, 0]), armR[2] * s + T.bell, 1) : null, b0 = armR[1] * s + T.sleeve[1], above = cuts > 0.5 && cuts < 0.98 ? rod(S, armR[0] * s + T.sleeve[0], add(E, mul(u, -b0)), b0) : null;
     return (x, y, z) => {
       let d = f(x, y, z); if (d > 0.12) return d; if (bell) d = smin(d, bell(x, y, z), 0.03);
       const p = [x - E[0], y - E[1], z - E[2]], a = dot(p, u), b = dot(p, v), at = Math.abs(Math.min(Math.abs(a), Math.abs(b))), crease = Math.exp(-(at * at) / 0.0045), along = b > 0 ? b : a, q = noise(x * 21 + sd, y * 21, z * 21), end2 = Math.exp(-(((lf - b) / 0.05) ** 2));
       d += (0.0006 + 0.0026 * crease + 0.0014 * end2) * Math.sin(along * 105 + q * 2.6) + 0.0020 * q;
       if (cuts < 0.98 && T.roll) { const e = (x - end[0]) * dir[0] + (y - end[1]) * dir[1] + (z - end[2]) * dir[2]; d -= 0.010 * Math.exp(-(((e + 0.018) / 0.016) ** 2)) * (1 + 0.3 * Math.sin(q * 5)); }
-      return smax(d, (x - end[0]) * dir[0] + (y - end[1]) * dir[1] + (z - end[2]) * dir[2], 0.006);
+      const e = smax(d, (x - end[0]) * dir[0] + (y - end[1]) * dir[1] + (z - end[2]) * dir[2], 0.006); return above ? Math.min(e, Math.max(d, above(x, y, z))) : e;
     };
   };
   const sl = { L: sleeve('L'), R: sleeve('R') }, throat = egg(add(N, [0, 0.030, 0.012]), [T.neck, T.neck * 0.9, T.neck * 1.05]), folds = o.seed || 1, skirts = !!o.skirt;
@@ -66,7 +69,7 @@ function build(o, nets) {
   const wU = { L: wArm('L'), R: wArm('R') };
   item('body', T.mat, (x, y, z) => { const t = trunk(x, y, z), a = sl.L(x, y, z), b = sl.R(x, y, z), n = a < b ? 'L' : 'R'; return Math.min(a, b) < t + 0.012 ? wU[n](x, y, z) : wTorso(x, y); }, upper, 1);
   if (o.sleeves2) for (const n of ['L', 'R']) { const f = L.arm(n, armR[0] * s + 0.008, armR[1] * s + 0.009, armR[2] * s + 0.008), E = J['elbow' + n], w = J['wrist' + n], v = norm(sub(w, E)), e = add(w, mul(v, 0.004)); item('body', o.sleeves2, wU[n], (x, y, z) => smax(f(x, y, z) + 0.0028 * Math.sin(dot([x - E[0], y - E[1], z - E[2]], v) * 170 + noise(x * 24, y * 24, z * 24) * 3), dot([x - e[0], y - e[1], z - e[2]], v), 0.005)); }
-  if (T.cuff !== 1 && !o.sleeves2) for (const n of ['L', 'R']) { const cuts = Array.isArray(T.cuff) ? T.cuff[n === 'L' ? 0 : 1] : T.cuff; if (cuts < 0.98) item('body', MAT.skin, wU[n], L.arm(n, armR[0] * s, armR[1] * s, armR[2] * s)); }
+  if (T.cuff !== 1 && !o.sleeves2) for (const n of ['L', 'R']) { const cuts = Array.isArray(T.cuff) ? T.cuff[n === 'L' ? 0 : 1] : T.cuff; if (cuts < 0.98) item('body', MAT.skin, wU[n], L.arm(n, armR[0] * s, armR[1] * s, Math.min(armR[2] * s, (man ? 0.0225 : 0.0198) * (o.handSize || 1)))); }
   if (o.shirt) { const c = egg(add(N, [0, 0.034, 0.014]), [0.064, 0.036, 0.070]); item('body', MAT.linen, wTorso, (x, y, z) => Math.max(L.torso(x, y, z) - T.ease + 0.0035, -c(x, y, z) + 0.004, N[1] - 0.10 - y)); }
   if (o.belt) { const h = o.belt.h || 0.017, tk = 0.0065, over = 0.002 + (T.quilt ? 0.006 : 0); item('props', o.belt.mat === undefined ? MAT.leather : o.belt.mat, wTorso, o.belt.cord ? (x, y, z) => { const e = L.torso(x, y, z) - T.ease - 0.002, a = Math.atan2(x, z); return Math.hypot(e, y - belt) - 0.0095 + 0.0016 * Math.sin(a * 90 + y * 500); } : (x, y, z) => Math.max(Math.abs(L.torso(x, y, z) - T.ease - over) - tk, Math.abs(y - belt - 0.004 * Math.sin(Math.atan2(x, z))) - h)); }
 
@@ -76,7 +79,7 @@ function build(o, nets) {
   for (const n of ['L', 'R']) { const w = wLeg(n), bare = o.bare || (o.bareLeg === n); item('feet', bare ? MAT.skin : MAT.leather, w, B.foot(J, n, o)); const leg = L.leg(n, bare ? -0.002 : 0.005), a = J['ankle' + n], k = J['knee' + n]; item('body', bare ? MAT.skin : MAT.hose, w, (x, y, z) => { const e = leg(x, y, z); return Math.max(e + (bare ? 0 : 0.0024 * Math.sin(y * 190 + noise(x * 30, y * 30, z * 30) * 3) * Math.exp(-(((y - k[1]) / 0.06) ** 2)) + 0.0020 * Math.sin(y * 260 + noise(x * 40, 2, z * 40) * 3) * Math.exp(-(((y - a[1] - 0.07) / 0.05) ** 2))), a[1] - 0.02 - y); }); }
 
   // ---- What they carry and what is fastened to them
-  if (o.apron && o.apron.bib) { const a = o.apron, low = Ch[1] + a.bib * s - 0.018, wide = 0.100 * s, slope = (wide - 0.080) / (N[1] - low); item('props', a.mat === undefined ? MAT.linen : a.mat, wTorso, (x, y, z) => Math.max(Math.abs(trunk(x, y, z) - 0.0055) - 0.0042, Math.abs(Math.abs(x) - (wide - slope * (y - low))) - 0.0115, low - y, N[2] - 0.050 - z)); } // the band that holds the bib, round the neck
+  if (o.apron && o.apron.bib) { const a = o.apron, low = Ch[1] + a.bib * s - 0.018, wide = 0.100 * s, slope = (wide - 0.080) / (N[1] - low); item('props', a.mat === undefined ? MAT.linen : a.mat, wTorso, (x, y, z) => Math.max(Math.abs(trunk(x, y, z) - 0.0030) - 0.0070, Math.abs(Math.abs(x) - (wide - slope * (y - low))) - 0.0115, low - y, N[2] - 0.050 - z)); } // the band that holds the bib, round the neck
   const solids = [], prop = (mat, bone, field, solid) => { if (mat >= 0) item('props', mat, typeof bone === 'function' ? bone : one(bone), field); if (solid) solids.push(field); }, swing = {};
   const kit = { J, L, s, belt, trunk, prop, swing, hf, base, wTorso, wNeck, wU, wHang: wHang(belt), item, face, lamp: null };
   if (o.props) o.props(kit);
@@ -90,7 +93,7 @@ function build(o, nets) {
     const top = k.y === undefined ? belt + 0.006 : P[1] + k.y * s, L2 = top - k.hem, sh = C.tube(solid, cx, cz, Object.assign({ y: top, length: L2 * (k.slack || 1.015), ease: 0.006, seed: folds }, k, { hem: k.width, y: top }), core);
     hang('tube', k.mat === undefined ? T.mat : k.mat, wHang(top), sh, { cut: k.cut, trim: k.trim, puff: k.puff, share: k.share }); solid.wear(sh, cx, cz); sheets[sheets.length - 1].hem = k.hem;
   }
-  if (o.apron) { const a = o.apron, top = belt + 0.004, sh = C.panel(solid, cx, cz, Object.assign({ y: top, half: 1.0, length: top - a.hemY }, a, { bib: a.bib ? { y: Ch[1] + a.bib * s, half: 0.62 } : null })); hang('panel', a.mat === undefined ? MAT.linen : a.mat, (x, y, z) => (y > top ? wTorso(x, y) : wHang(top)(x, y, z)), sh); solid.wear(sh, cx, cz); }
+  if (o.apron) { const a = o.apron, top = belt + 0.004, sh = C.panel(solid, cx, cz, Object.assign({ y: top, half: 1.0, length: top - a.hemY }, a, { bib: a.bib ? { y: Ch[1] + a.bib * s, half: 0.62 } : null }), core); hang('panel', a.mat === undefined ? MAT.linen : a.mat, (x, y, z) => (y > top ? wTorso(x, y) : wHang(top)(x, y, z)), sh); solid.wear(sh, cx, cz); }
   const bib = wears.includes('wimple') ? [{ length: 0.155, turn: 4.3, closed: true, r: 0.082, y: N[1] + 0.030, step: 0.014, seed: folds + 9, bind: 'chest', mat: MAT.linen, share: 0.42, off: 0.007 }] : []; // the lower part of a wimple, spread on the breast
   for (const m of bib.concat(o.mantle || [])) {
     const c = m.about ? m.about(J) : [N[0], N[2]], pins = m.pins ? m.pins(J) : [], sh = C.mantle(solid, c[0], c[1], Object.assign({ y: N[1] + 0.012, length: 1.0, open: 0.5, turn: 3.6, seed: folds + 4 }, m, { pins }));

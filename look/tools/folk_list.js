@@ -11,7 +11,8 @@ const WOOL = {
 };
 /* What everybody has unless their own list says otherwise, by material. */
 const DYE = { 0: [0.34, 0.195, 0.130], 1: WOOL.undyed, 2: WOOL.brown, 3: WOOL.flax, 4: WOOL.linen, 5: WOOL.dark, 6: [0.055, 0.032, 0.020], 7: [0.050, 0.030, 0.018], 8: [0.120, 0.075, 0.042], 9: [0.200, 0.135, 0.070], 10: [0.140, 0.140, 0.145], 11: [0.190, 0.145, 0.090], 12: [1, 0.62, 0.28], 13: [0.120, 0.085, 0.060], 14: [0.300, 0.190, 0.090], 15: [0.240, 0.200, 0.140], 16: [0.03, 0.04, 0.05] };
-const SKIN = { pale: [0.40, 0.245, 0.180], fair: [0.36, 0.205, 0.140], ruddy: [0.38, 0.180, 0.120], brown: [0.25, 0.135, 0.080], olive: [0.30, 0.180, 0.110], grey: [0.31, 0.200, 0.150] };
+const SKIN = { pale: [0.385, 0.250, 0.180], fair: [0.345, 0.210, 0.140], ruddy: [0.345, 0.190, 0.125], brown: [0.25, 0.135, 0.080], olive: [0.30, 0.180, 0.110], grey: [0.31, 0.200, 0.150] };
+const CLAY = [0.135, 0.070, 0.038]; // a fired jug
 const HAIRS = { black: [0.018, 0.014, 0.012], brown: [0.052, 0.030, 0.017], chestnut: [0.085, 0.040, 0.018], fair: [0.200, 0.130, 0.060], red: [0.170, 0.062, 0.022], grey: [0.200, 0.190, 0.180], white: [0.400, 0.385, 0.360] };
 const dyes = (skin, hair, more) => Object.assign({ 0: SKIN[skin], 7: HAIRS[hair] }, more);
 
@@ -19,7 +20,7 @@ const dyes = (skin, hair, more) => Object.assign({ 0: SKIN[skin], 7: HAIRS[hair]
  * bridge, tip and bend of the nose, cheekbones, how far the forehead falls back, ears, eyes, the two sides unlike. */
 const HEADS = {
   wife: { long: -0.1, fat: 0.55, cheek: 0.3, nose: [0.97, 0.98, -0.1], tip: 0.3, one: 0.4 }, washer: { w: 1.06, long: -0.5, fat: 0.95, jaw: 1.04, nose: [0.95, 1.22, -0.2], bent: 0.3, one: -0.5, eye: 0.95 },
-  fishwife: { w: 0.97, long: 0.6, fat: 0, thin: 0.55, nose: [1.10, 0.98, 0.6], tip: -0.3, bent: -0.4, chin: 1.06, cheek: 0.6, one: 0.5 }, crone: { w: 0.96, long: 0.3, fat: 0, thin: 1, nose: [1.14, 1.12, 0.5], tip: -0.8, bent: 0.3, chin: 1.09, lips: 0.6, cheek: 0.5, one: -0.7, fore: 0.3, brow: 0.5 },
+  fishwife: { w: 0.97, long: 0.6, fat: 0, thin: 0.55, nose: [1.10, 0.98, 0.6], tip: -0.3, bent: -0.4, chin: 1.06, cheek: 0.6, one: 0.5 }, crone: { w: 0.98, long: -0.15, fat: 0, thin: 0.9, nose: [1.05, 1.06, 0.3], tip: -0.4, bent: 0.3, chin: 1.03, lips: 0.6, cheek: 0.5, one: -0.7, fore: 0.3, brow: 0.5 },
   maid: { w: 0.96, long: -0.35, fat: 0.45, jaw: 0.94, nose: [0.88, 0.92, -0.5], tip: 0.8, lips: 1.3, eye: 1.06, one: 0.3, ear: 0.3 }, lady: { w: 0.96, long: 0.45, fat: 0.2, nose: [1.05, 0.86, 0.35], tip: -0.1, cheek: 0.5, neck: 0.92, one: -0.3, tilt: 0.3 },
   alewife: { w: 1.08, long: -0.5, fat: 1.35, jaw: 1.05, nose: [0.90, 1.22, -0.4], tip: 0.5, lips: 1.1, one: 0.4, smile: 0.5 }, nun: { w: 0.95, long: 0.75, fat: 0, thin: 0.55, nose: [1.08, 0.88, 0.2], lips: 0.8, one: -0.4, tilt: -0.3 },
   cloaked: { w: 0.97, long: 0.1, fat: 0.25, cheek: 0.7, nose: [0.96, 0.95, 0.0], lips: 1.15, one: 0.3, tilt: 0.4 }, market: { w: 1.05, long: -0.1, fat: 0.1, thin: 0.4, cheek: 1.1, nose: [1.0, 1.18, -0.2], bent: 0.4, lips: 0.85, one: 0.6 },
@@ -65,7 +66,7 @@ const things = {
   },
   jug(p, c, k, bone) {
     const body = egg(add(c, [0, 0.085 * k, 0]), [0.076 * k, 0.092 * k, 0.076 * k]), neck = rod(add(c, [0, 0.155 * k, 0]), 0.036 * k, add(c, [0, 0.225 * k, 0]), 0.042 * k), lip = egg(add(c, [0, 0.226 * k, 0.034 * k]), [0.020 * k, 0.013 * k, 0.024 * k]);
-    p.prop(MAT.sack, bone, (x, y, z) => { const e = y - c[1]; let d = smin(body(x, y, z), neck(x, y, z), 0.03); d = smin(d, lip(x, y, z), 0.01); d = Math.max(d, -e, e - 0.232 * k); d += 0.0018 * Math.sin(e * 260 / k); return Math.min(d, Math.max(Math.hypot(Math.hypot(e - 0.135 * k, z - c[2] + 0.068 * k) - 0.052 * k, x - c[0]) - 0.0095 * k, z - c[2] + 0.030 * k)); });
+    p.prop(MAT.food, bone, (x, y, z) => { const e = y - c[1]; let d = smin(body(x, y, z), neck(x, y, z), 0.03); d = smin(d, lip(x, y, z), 0.01); d = Math.max(d, -e, e - 0.232 * k); return Math.min(d, Math.max(Math.hypot(Math.hypot(e - 0.135 * k, z - c[2] + 0.068 * k) - 0.052 * k, x - c[0]) - 0.0095 * k, z - c[2] + 0.030 * k)); });
   },
   /* loaves, a purse and so on: an egg with a skin */
   lump(p, mat, bone, c, r, rough, solid) { const f = egg(c, r); p.prop(mat, bone, (x, y, z) => f(x, y, z) + (rough || 0) * noise(x * 35, y * 35, z * 35), solid); },
@@ -77,7 +78,7 @@ function plait(p, pts, r) {
   p.item('head', MAT.hair, (x, y) => [BONE.chest, BONE.head, smooth(pts[0][1] - 0.16, pts[0][1], y)], (x, y, z) => { let d = 9; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], v = sub(b, a), l2 = dot(v, v), t = Math.max(0, Math.min(1, dot(sub([x, y, z], a), v) / l2)), q = lerp(a, b, t), s = (i + t), w = r * (1 - 0.45 * (s / (pts.length - 1))); for (let k = 0; k < 3; k++) { const f = s * 7.5 + (k * Math.PI * 2) / 3, e = Math.hypot(x - q[0] - Math.sin(f) * w * 0.75, y - q[1], z - q[2] - Math.sin(f * 2) * w * 0.38) - w * 0.74; d = smin(d, e, 0.004); } } return d; });
 }
 const furHem = (from) => ({ trim: (u, v, m) => (v > from ? MAT.fur : m), puff: (u, v) => (v > from - 0.02 ? 0.016 * smooth(from - 0.02, from + 0.02, v) : 0) });
-const ragged = (seed, deep) => (u, v) => v > 1 - deep * (0.5 + 0.5 * noise(u * 26, seed, 1) + 0.4 * noise(u * 70, seed, 2)) || noise(u * 16, v * 11, seed) > 0.80;
+const ragged = (seed, deep) => (u, v) => Math.max(v - 1 + deep * (0.45 + 0.55 * noise(u * 26, seed, 1) + 0.45 * noise(u * 61, seed, 2)), 0.25 * (noise(u * 16, v * 11, seed) - 0.80));
 
 // ---- The women ---------------------------------------------------------------------------------------------
 const PEOPLE = [];
@@ -112,7 +113,7 @@ const put = (o) => PEOPLE.push(Object.assign(o, { face: Object.assign({}, o.face
 { // an old woman bent under a shawl, a stick
   const H = 1.56, tip = [-0.235, 0.012, 0.500];
   woman({ id: 'crone', H, age: 1.0, stoop: 0.62, wide: 0.94, sag: 1, nod: 0.16, face: { w: 0.97, thin: 1, nose: [1.06, 1.05, 0.2], brow: 0.3, chin: 1.03, lips: 0.7 }, wear: [['shawl', MAT.over]], hair: 'drawn',
-    skirt: { hem: 0.040, width: 2.35, gather: 1.3, seed: 12 }, mantle: { length: 0.60, turn: 3.5, open: 0.30, r: 0.118, y: 1.335, back: 0.18, bind: 'chest' }, seed: 12, feet: { L: [0.080, 0.045, 0.12], R: [-0.080, 0.0, -0.15] }, drop: 0.02,
+    skirt: { hem: 0.040, width: 2.35, gather: 1.3, seed: 12 }, mantle: { length: 0.60, turn: 3.5, open: 0.30, r: 0.098, y: 1.262, back: 0.18, bind: 'chest' }, seed: 12, feet: { L: [0.080, 0.045, 0.12], R: [-0.080, 0.0, -0.15] }, drop: 0.02,
     hands: { L: { at: [0.030, 0.985, 0.330], dir: [-0.80, 0.42, 0.10], palm: [0, -0.1, -1], curl: 0.85, pole: [0.7, -0.6, -0.2] }, R: { at: [-0.215, 0.800, 0.490], dir: [0.10, -0.42, 0.90], palm: [0.98, 0.0, 0.0], curl: 0.95, pole: [-0.7, -0.3, -0.7] } },
     props: (p) => things.stick(p, [-0.212, 0.850, 0.485], tip, 0.0125, BONE.foreR, { knots: 0.004 }),
     dyes: dyes('grey', 'white', { 1: WOOL.dark, 2: WOOL.moss, 3: WOOL.undyed }) });
@@ -120,7 +121,7 @@ const put = (o) => PEOPLE.push(Object.assign(o, { face: Object.assign({}, o.face
 { // a young woman, a plait down her back, a yoke with two buckets
   const H = 1.65, k = H / 1.72;
   woman({ id: 'maid', H, age: 0.05, wide: 0.98, nod: 0.02, face: { w: 0.96, jaw: 0.82, fat: 0.30, nose: [0.90, 0.86, -0.5], lips: 1.25 }, hair: 'drawn', feet: { L: [0.090, 0.06, 0.12], R: [-0.090, -0.05, -0.15] },
-    more: { props: 2.4 }, top: { cuff: 0.92, sleeve: [0.011, 0.010, 0.010], neck: 0.094 }, belt: { h: 0.012 }, skirt: { hem: 0.150, width: 2.35, gather: 1.2, seed: 15 }, seed: 15,
+    more: { props: 2.4 }, top: { cuff: 0.92, sleeve: [0.011, 0.010, 0.010], neck: 0.082 }, belt: { h: 0.012 }, skirt: { hem: 0.150, width: 2.35, gather: 1.2, seed: 15 }, seed: 15,
     hands: { L: { at: [0.545, 1.115 * k, 0.040], dir: [0.20, 0.35, 0.90], palm: [-0.95, 0.1, 0.2], curl: 0.95, pole: [0.2, -1, -0.4] }, R: { at: [-0.545, 1.115 * k, 0.040], dir: [-0.20, 0.35, 0.90], palm: [0.95, 0.1, 0.2], curl: 0.95, pole: [-0.2, -1, -0.4] } },
     props: (p) => { const y = p.J.neck[1] - 0.018, z = p.J.neck[2] - 0.035; p.prop(MAT.wood, BONE.chest, (x, yy2, zz) => { const a = Math.abs(x), h = y + 0.018 * Math.cos(Math.min(1, a / 0.60) * 2.2) + 0.012, w = 0.030 - 0.015 * smooth(0.15, 0.55, a); return Math.max(Math.hypot((yy2 - h) * 1.35, zz - z) - w, a - 0.605) * 0.8; }, true);
       for (const [n, sd, sw] of [['L', 1, 'swingA'], ['R', -1, 'swingB']]) { const c = [sd * 0.560, 0.365, z + 0.055]; p.swing[sw] = [sd * 0.560, y, z + 0.02]; things.bucket(p, c, 0.135, 0.245, BONE[sw], [sd * 0.565, y - 0.01, z + 0.010]); } const hd = p.J.head, nk = p.J.neck, down = (y, x) => { let z2 = 0.32; while (z2 > 0 && p.trunk(x, nk[1] + y, z2) > 0.012) z2 -= 0.004; return [x, nk[1] + y, z2]; }; // over the left shoulder and down in front
@@ -137,11 +138,11 @@ const put = (o) => PEOPLE.push(Object.assign(o, { face: Object.assign({}, o.face
 }
 { // an alewife, stout, sleeves to the elbow, a jug on her arm and a white apron
   const H = 1.57, k = H / 1.72;
-  woman({ id: 'alewife', H, age: 0.55, wide: 1.13, girth: 1.0, hipsWide: 1.28, look: 0.06, face: { w: 1.08, fat: 1.1, jaw: 1.02, nose: [0.90, 1.15, -0.3], lips: 1.1 }, wear: [['coif', MAT.linen]], hair: 'none', headSize: 1.02,
+  woman({ id: 'alewife', H, age: 0.55, wide: 1.13, girth: 1.0, hipsWide: 1.28, look: 0.06, face: { w: 1.08, fat: 1.1, jaw: 1.02, nose: [0.90, 1.15, -0.3], lips: 1.1 }, wear: [['coif', MAT.linen]], hair: 'none', headSize: 1.02, more: { props: 1.7 },
     top: { cuff: 0.60, roll: 1, sleeve: [0.020, 0.024, 0.02] }, arms: [0.055, 0.047, 0.028], belt: { h: 0.014, mat: MAT.linen }, apron: { hemY: 0.22, half: 1.15, bib: 0.03 }, skirt: { hem: 0.070, width: 2.7, gather: 1.2, seed: 24 }, seed: 24, feet: { L: [0.110, 0.01, 0.30], R: [-0.110, 0.0, -0.28] },
     hands: { L: { at: [0.150, 1.130 * k, 0.330], dir: [-0.55, 0.05, 0.80], palm: [-0.6, 0.30, -0.6], curl: 0.40, pole: [0.8, -0.6, -0.4] }, R: hang(-1, k, 0.075, 0.09) },
     props: (p) => { things.jug(p, [0.085, 1.085 * k, 0.335], 1.10, BONE.foreL); },
-    dyes: dyes('ruddy', 'fair', { 1: WOOL.ochre, 3: WOOL.flax }) });
+    dyes: dyes('ruddy', 'fair', { 1: WOOL.ochre, 3: WOOL.flax, 14: CLAY }) });
 }
 { // a nun: black over white, hands in her sleeves
   const H = 1.70, k = H / 1.72;
@@ -163,7 +164,7 @@ const put = (o) => PEOPLE.push(Object.assign(o, { face: Object.assign({}, o.face
   woman({ id: 'market', H, age: 0.70, stoop: 0.24, wide: 1.04, girth: 0.2, look: -0.05, nod: 0.02, face: { w: 1.0, thin: 0.5, nose: [1.05, 1.05, 0.2], brow: 0.2, lips: 0.9 }, wear: [['kerchief', MAT.over]], belt: { h: 0.014 }, top: { cuff: 0.93, sleeve: [0.016, 0.015, 0.014] },
     apron: { mat: MAT.under, hemY: 0.34, half: 0.95 }, skirt: { hem: 0.130, width: 2.2, gather: 1.25, seed: 33 }, seed: 33, feet: WALK,
     hands: { L: { at: [0.120, 1.200 * k, 0.165], dir: [-0.15, 0.95, 0.10], palm: [-0.2, 0, -1], curl: 0.92, pole: [0.8, -0.6, 0.0] }, R: { at: [-0.120, 1.205 * k, 0.165], dir: [0.15, 0.95, 0.10], palm: [0.2, 0, -1], curl: 0.92, pole: [-0.8, -0.6, 0.0] } },
-    props: (p) => { const c = p.J.chest; things.basket(p, [0, 0.905 * k, c[2] - 0.300], 0.200, 0.520, [0, 1, -0.16], BONE.chest, { lumps: MAT.food, size: [0.088, 0.078, 0.086], n: 7, soft: 0.012 }); for (const sd of [-1, 1]) { const a = p.J['shoulder' + (sd > 0 ? 'L' : 'R')]; p.prop(MAT.leather, BONE.chest, (x, y, z) => Math.max(Math.abs(p.trunk(x, y, z) - 0.006) - 0.005, Math.abs(x - sd * 0.105 - (y - a[1]) * 0.03 * sd) - 0.017, 1.10 * k - y)); } },
+    props: (p) => { const c = p.J.chest; things.basket(p, [0, 0.905 * k, c[2] - 0.300], 0.200, 0.520, [0, 1, -0.16], BONE.chest, { lumps: MAT.food, size: [0.088, 0.078, 0.086], n: 7, soft: 0.012 }); for (const sd of [-1, 1]) { const a = p.J['shoulder' + (sd > 0 ? 'L' : 'R')]; p.prop(MAT.leather, BONE.chest, (x, y, z) => Math.max(Math.abs(p.trunk(x, y, z) - 0.0035) - 0.0075, Math.abs(x - sd * 0.105 - (y - a[1]) * 0.03 * sd) - 0.017, 1.10 * k - y)); } },
     dyes: dyes('brown', 'grey', { 1: WOOL.russet, 2: WOOL.weld, 3: WOOL.undyed, 14: [0.085, 0.150, 0.050] }) });
 }
 
@@ -278,7 +279,7 @@ const onTable = (side, x, z, turn) => ({ at: [side * x, TOP + 0.045, z], dir: [-
   const H = 1.63, k = H / 1.72;
   woman({ id: 'serve', inside: true, cutLow: 0.52, H, age: 0.25, look: -0.15, nod: 0.10, face: { w: 0.97, fat: 0.4 }, wear: [['kerchief', MAT.linen]], top: { cuff: 0.66, roll: 1, neck: 0.092, sleeve: [0.017, 0.018, 0.016] }, belt: { h: 0.012, mat: MAT.linen }, apron: { hemY: 0.40, half: 1.0, bib: 0.02 }, skirt: { hem: 0.35, width: 1.9, gather: 1.2, seed: 75 }, seed: 75,
     hands: { R: { at: [-0.175, 1.150 * k, 0.325], dir: [0.25, 0.10, 0.95], palm: [0.90, 0, -0.3], curl: 0.90, pole: [-0.8, -0.7, -0.2] }, L: onHip(1, k) },
-    props: (p) => things.jug(p, [-0.105, 0.960 * k, 0.365], 1.0, BONE.foreR), dyes: dyes('pale', 'fair', { 1: WOOL.madder }) });
+    props: (p) => things.jug(p, [-0.105, 0.960 * k, 0.365], 1.0, BONE.foreR), dyes: dyes('pale', 'fair', { 1: WOOL.madder, 14: CLAY }) });
 }
 { // an old one, both hands round his mug, his hood back
   const H = 1.68, c = [0.000, TOP + 0.005, 0.355];

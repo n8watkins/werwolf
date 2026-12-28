@@ -50,7 +50,7 @@ function turnedFrame(o, pitch, yaw, roll, k) {
 const strands = (x, y, z, k, a) => { const t = Math.atan2(x, z + 0.012); return a * (Math.sin(t * k + noise(x * 40, y * 22, z * 40) * 2.2) * 0.6 + noise(t * k * 0.7, y * 12, 3) * 0.7); };
 const scalpOf = (w, g) => { const a = egg([0, 0.026, -0.006], [0.0755 * w + g, 0.088 + g, 0.092 + g]), b = egg([0, 0.045, 0.018], [0.0640 * w + g, 0.067 + g, 0.077 + g]); return (x, y, z) => smin(a(x, y, z), b(x, y, z), 0.012); };
 /* Hair that lies on the skull where hair grows: thick(x, y, z, how much grows there) in metres. */
-const grown = (S, thick) => (x, y, z) => { const q = S(x, y, z); return q[0] > 0.05 ? q[0] - 0.02 : q[0] + 0.0042 - thick(x, y, z, q) * 1.12 - 0.0024 * smooth(0, 0.004, thick(x, y, z, q)); };
+const grown = (S, thick, low = -0.125) => (x, y, z) => { const q = S(x, y, z), t = q[0] > 0.05 ? 0 : thick(x, y, z, q); return Math.max(low - y, q[0] > 0.05 ? q[0] - 0.02 : q[0] + 0.0042 - t * 1.12 - 0.0024 * smooth(0, 0.004, t)); }; // nothing below `low`
 const HAIR = {
   /* to the nape and over the ears, a fringe on the brow: how men of the town wear it */
   bob: (f, S) => { const cap = scalpOf(f.w, 0.012), low = egg([0, -0.026, -0.026], [0.088 * f.w, 0.070, 0.074]), roll = egg([0, -0.080, -0.048], [0.070 * f.w, 0.026, 0.048]), face = egg([0, -0.043, 0.098], [0.0665 * f.w, 0.094, 0.086]), own = grown(S, (x, y, z, q) => 0.009 * q[2]);
@@ -63,7 +63,7 @@ const HAIR = {
   drawn: (f, S) => { const low = egg([0, -0.030, -0.030], [0.0800 * f.w, 0.056, 0.066]), face = egg([0, -0.058, 0.088], [0.0800 * f.w, 0.118, 0.094]), own = grown(S, (x, y, z, q) => q[2] * (0.0120 - 0.0011 * Math.sin(Math.abs(x) * 260 + z * 45 + y * 70) - 0.0045 * Math.exp(-(x * x) / 0.00002) * smooth(0.0, 0.05, y))); return (x, y, z) => smin(own(x, y, z), smax(low(x, y, z), -face(x, y, z), 0.006), 0.01); },
 };
 /* Beards stand on the skin where a beard grows, and hang from the chin. */
-const beardOf = (S, long, c, chin) => { const lip = [-1, 1].map((s) => rod([s * 0.004, -0.0615, 0.1045], 0.0042 + 0.10 * long, [s * 0.030, -0.080, 0.0875], 0.0040 + 0.16 * long)), own = grown(S, (x, y, z, q) => q[1] * (long * (1 + 0.7 * smooth(-0.060, -0.105, y)) + 0.0016 * Math.sin(x * 420 + y * 130) + 0.0020 * noise(x * 130, y * 50, z * 130)));
+const beardOf = (S, long, c, chin) => { const lip = [-1, 1].map((s) => rod([s * 0.004, -0.0615, 0.1045], 0.0042 + 0.10 * long, [s * 0.030, -0.080, 0.0875], 0.0040 + 0.16 * long)), own = grown(S, (x, y, z, q) => q[1] * (long * (1 + 0.7 * smooth(-0.060, -0.105, y)) + 0.0016 * Math.sin(x * 420 + y * 130) + 0.0020 * noise(x * 130, y * 50, z * 130)), -0.160);
   return (x, y, z) => { let d = own(x, y, z); d = smin(d, Math.min(lip[0](x, y, z), lip[1](x, y, z)) + 0.0012 * Math.sin(x * 900 + y * 300), 0.006); if (chin) d = smin(d, chin(x, y, z) + 0.0026 * Math.sin(x * 300 + noise(x * 50, y * 18, 1) * 3) + 0.0024 * noise(x * 100, y * 30, z * 100), 0.018); void c; return d; }; };
 const BEARD = {
   short: (f, S) => beardOf(S, 0.0085, f.under, null),
@@ -83,7 +83,7 @@ const HEADWEAR = {
   fillet: (f) => { const w = 0.0820 * f.w;
     return (x, y, z) => { // the band is a shell round skull and jaw, cut to a strip; the crown a short cone wall
       const s = egg([0, 0.004, 0.004], [w, 0.121, 0.092])(x, y, z), strip = Math.abs(z - 0.010 + (y - 0.02) * 0.16) - 0.021, band = Math.max(Math.abs(s) - 0.0042, strip);
-      const r = Math.hypot(x / (0.0905 * f.w), (z + 0.010) / 0.108), wall = Math.max(Math.abs((r - 1 - (y - 0.06) * 0.9) * 0.095) - 0.0048, Math.abs(y - 0.082) - 0.034 - 0.0022 * Math.sin(Math.atan2(x, z) * 26));
+      const r = Math.hypot(x / (0.0905 * f.w), (z + 0.010) / 0.108), wall = Math.max(Math.abs((r - 1 - (y - 0.06) * 0.9) * 0.095) - 0.0048, Math.abs(y - 0.077) - 0.027 - 0.0022 * Math.sin(Math.atan2(x, z) * 26));
       return Math.min(band, wall); }; },
   /* a net of thread over the hair at the back */
   net: (f) => { const n = egg([0, -0.022, -0.060], [0.084 * f.w, 0.076, 0.066]), cap = scalpOf(f.w, 0.006), face = egg([0, -0.044, 0.062], [0.090, 0.140, 0.084]); return (x, y, z) => { const d = smin(n(x, y, z), cap(x, y, z), 0.02) + 0.0018 * Math.sin((x + y) * 330) * Math.sin((x - y) * 330); return smax(d, -face(x, y, z), 0.005); }; },
@@ -99,7 +99,7 @@ const HEADWEAR = {
   straw: () => { const crown = egg([0, 0.088, -0.012], [0.094, 0.084, 0.104]); return (x, y, z) => { const r = Math.hypot(x, z + 0.010), a = Math.atan2(x, z), rim = 0.074 + 0.14 * z - Math.max(0, r - 0.085) * 0.26 + 0.007 * Math.sin(a * 2 + 0.6) * smooth(0.10, 0.22, r); const brim = Math.max(Math.abs(y - rim) - 0.0078, r - 0.205 - 0.003 * Math.sin(a * 7)); const top = Math.max(crown(x, y, z), rim - y); return smin(brim, top, 0.014); }; },
   kettle: () => { const bowl = egg([0, 0.058, -0.012], [0.094, 0.088, 0.112]); return (x, y, z) => { const r = Math.hypot(x / 0.94, (z + 0.012) / 1.10), rim = 0.062 - Math.max(0, r - 0.095) * 0.62, brim = Math.max(Math.abs(y - rim) - 0.0045, r - 0.165), top = Math.max(bowl(x, y, z), 0.055 - y), ridge = Math.max(bowl(x, y, z) - 0.004, Math.abs(x) - 0.004, 0.06 - y), band = Math.max(bowl(x, y, z) - 0.0035, Math.abs(y - 0.071) - 0.006); return Math.min(smin(brim, top, 0.010), ridge, band); }; },
   /* a soft baker's cap */
-  floury: (f) => { const cap = scalpOf(f.w, 0.010), puff = egg([0, 0.108, -0.018], [0.100, 0.044, 0.108]), face = egg([0, -0.060, 0.075], [0.110, 0.114, 0.150]), low = egg([0, -0.075, -0.030], [0.120, 0.100, 0.100]); return (x, y, z) => { let d = smin(cap(x, y, z), puff(x, y, z) + 0.004 * Math.sin(Math.atan2(x, z + 0.018) * 11), 0.02); d = smax(d, -face(x, y, z), 0.005); return smax(d, -low(x, y, z), 0.006); }; },
+  floury: (f) => { const cap = scalpOf(f.w, 0.0145), puff = egg([0, 0.108, -0.018], [0.100, 0.044, 0.108]), face = egg([0, -0.060, 0.075], [0.110, 0.114, 0.150]), low = egg([0, -0.075, -0.030], [0.120, 0.100, 0.100]); return (x, y, z) => { let d = smin(cap(x, y, z), puff(x, y, z) + 0.004 * Math.sin(Math.atan2(x, z + 0.018) * 11), 0.02); d = smax(d, -face(x, y, z), 0.005); return smax(d, -low(x, y, z), 0.006); }; },
   /* a small round felt cap */
   felt: (f) => { const cap = scalpOf(f.w, 0.0190); return (x, y, z) => { const edge = 0.050 + 0.10 * (z + 0.02) * 0.6, roll = Math.hypot(cap(x, y, z), (y - edge) * 0.8) - 0.0095, stalk = rod([0, 0.130, -0.016], 0.0075, [0.002, 0.139, -0.017], 0.0060)(x, y, z); return Math.min(smin(Math.max(cap(x, y, z), edge - y), roll, 0.006), stalk); }; },
   /* the shawl's upper part, over the head and close round the face */
@@ -129,7 +129,7 @@ function joints(o) {
   J.headFrame = turnedFrame(J.head, (o.nod === undefined ? 0.04 : o.nod), o.look || 0, o.roll || 0, J.k);
   const wd = (o.wide || 1) * (man ? 0.182 : 0.149) * s;
   for (const [n, sd] of [['L', 1], ['R', -1]]) {
-    J['shoulder' + n] = tip(J.chest, J.tilt, [sd * wd, 0.110 * s - (o.sag || 0) * 0.02, -0.004]);
+    J['shoulder' + n] = tip(J.chest, J.tilt, [sd * wd, 0.100 * s - (o.sag || 0) * 0.02, -0.004]);
     const h = o.hands[n], k = (man ? 1.03 : 0.90) * (0.5 + 0.5 * s) * (o.handSize || 1), old = o.age === undefined ? 0.3 : o.age, H = hand(sd, h, k, (man ? 0.35 : 0.05) + 0.65 * old, man ? 1 : 0.92); J['hand' + n] = H; J['wrist' + n] = H.wrist;
     J['elbow' + n] = elbowOf(J['shoulder' + n], H.wrist, 0.292 * s, 0.250 * s, h.pole || [sd * 0.55, -0.55, -0.62]);
     const ft = o.feet[n], ank = [ft[0], (ft[3] || 0) + 0.078 * s, ft[1]], hip = add(J.hips, [sd * 0.088 * s, -0.045 * s, 0]);
@@ -142,7 +142,7 @@ function limbs(o, J) {
   const s = J.s, man = o.man !== false, B = o.wide || 1, G = o.girth || 0, H = o.hipsWide || (man ? 1 : 1.10), P = J.hips, W = J.waist, C = J.chest, N = J.neck;
   const tr = [
     [rod(add(P, [0, 0.01, 0]), 0.128 * s * H, W, (man ? 0.122 : 0.108) * s * (0.92 + 0.08 * B), 0.76), 0.05], [rod(W, (man ? 0.120 : 0.104) * s, C, 0.140 * s * B, 0.74), 0.07], [egg(add(C, [0, 0.02 * s, 0.004]), [0.150 * B * s * (man ? 1 : 0.92), 0.165 * s, 0.110 * s]), 0.06],
-    [rod(J.shoulderL, 0.054 * s, J.shoulderR, 0.054 * s), 0.07], [rod(add(N, [0, -0.020, -0.016]), 0.047 * s, lerp(N, J.shoulderL, 0.8), 0.046 * s), 0.05], [rod(add(N, [0, -0.020, -0.016]), 0.047 * s, lerp(N, J.shoulderR, 0.8), 0.046 * s), 0.05],
+    [rod(J.shoulderL, 0.046 * s, J.shoulderR, 0.046 * s), 0.07], [rod(add(N, [0, -0.020, -0.016]), 0.047 * s, lerp(N, J.shoulderL, 0.8), 0.040 * s), 0.05], [rod(add(N, [0, -0.020, -0.016]), 0.047 * s, lerp(N, J.shoulderR, 0.8), 0.040 * s), 0.05],
     [egg(add(P, [0, -0.045 * s, -0.035 * s]), [0.150 * s * H, 0.100 * s, 0.098 * s]), 0.06],
   ];
   if (G) tr.push([egg(add(lerp(P, W, 0.75), [0, 0.0, 0.050 * s + 0.02 * G]), [(0.125 + 0.035 * G) * s, (0.135 + 0.02 * G) * s, (0.075 + 0.055 * G) * s]), 0.07]);

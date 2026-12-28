@@ -6,7 +6,7 @@
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  const BONES = 18, LIGHTS = 6;
+  const BONES = 18, LIGHTS = 4, CAPS = 6; // CAPS: his head, trunk and arms as rods, which throw shade on him
 
   // ---- Wool and skin: what the variants wear instead of the baked colours (linear) ------------------------
   const W = {
@@ -125,12 +125,12 @@
    * hairs on them. For who is near. u: a shape as `unpack` gives it. */
   function locks(u) {
     const { pos, nrm, key, index } = u, T = [], sums = []; let area = 0, seed = 1247; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, P = (v) => [pos[v * 4] / 2, pos[v * 4 + 1] / 2, pos[v * 4 + 2] / 2];
-    for (let t = 0; t < index.length; t += 3) { const v = index[t]; if (pos[v * 4 + 3] !== 7) continue; const a = P(v); area += len(cross(sub(P(index[t + 1]), a), sub(P(index[t + 2]), a))) / 2; T.push(t); sums.push(area); }
-    const n = Math.min(1100, Math.round(area * 0.026)); if (!n) return null; const o = { pos: new Int16Array(n * 24), nrm: new Int8Array(n * 24), key: new Uint8Array(n * 24), uv: new Uint16Array(n * 12), index: new Uint16Array(n * 12) };
+    for (let t = 0; t < index.length; t += 3) { const v = index[t]; if (pos[v * 4 + 3] !== 7 || key[v * 4 + 3] < 45) continue; const a = P(v); area += len(cross(sub(P(index[t + 1]), a), sub(P(index[t + 2]), a))) / 2; T.push(t); sums.push(area); }
+    const n = Math.min(1400, Math.round(area * 0.038)); if (!n) return null; const o = { pos: new Int16Array(n * 24), nrm: new Int8Array(n * 24), key: new Uint8Array(n * 24), uv: new Uint16Array(n * 12), index: new Uint16Array(n * 12) };
     for (let i = 0; i < n; i++) {
       const want = rnd() * area; let lo = 0, hi = T.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (sums[m] < want) lo = m + 1; else hi = m; } let a = rnd(), b = rnd(); if (a + b > 1) { a = 1 - a; b = 1 - b; }
       const f = [0, 1, 2].map((k) => index[T[lo] + k]), s = [1 - a - b, a, b], mix3 = (A, k) => A[f[0] * 4 + k] * s[0] + A[f[1] * 4 + k] * s[1] + A[f[2] * 4 + k] * s[2], p = [0, 1, 2].map((k) => mix3(pos, k) / 2), N = unit([0, 1, 2].map((k) => mix3(nrm, k))), turn = (rnd() - 0.5) * 0.7;
-      let D = unit([N[0] * N[1], N[1] * N[1] - 1.0001, N[2] * N[1]]); const S0 = cross(D, N); D = unit([0, 1, 2].map((k) => D[k] + S0[k] * turn)); const S = cross(D, N), long = 18 + 16 * rnd(), wide = 4 + 3 * rnd(), up = 1.2 + 4 * rnd() * rnd(), id = Math.floor(rnd() * 64), dark = mix3(key, 3) * (0.8 + 0.2 * rnd());
+      let D = unit([N[0] * N[1], N[1] * N[1] - 1.0001, N[2] * N[1]]); const S0 = cross(D, N); D = unit([0, 1, 2].map((k) => D[k] + S0[k] * turn)); const S = cross(D, N), long = 18 + 16 * rnd(), wide = 2.6 + 2.2 * rnd(), up = 1.2 + 4 * rnd() * rnd(), id = Math.floor(rnd() * 64), dark = mix3(key, 3) * (0.8 + 0.2 * rnd());
       for (let r = 0; r < 3; r++) for (let e = 0; e < 2; e++) { const v = i * 6 + r * 2 + e, t = r / 2, w = (e - 0.5) * wide * 2 * (1 - 0.35 * t), h = -1.2 + (up + 1.2) * t * (1.6 - 0.6 * t); for (let k = 0; k < 3; k++) { o.pos[v * 4 + k] = Math.round((p[k] + D[k] * long * (t - 0.15) + S[k] * w + N[k] * h) * 2); o.nrm[v * 4 + k] = Math.round(N[k] * 127); } o.pos[v * 4 + 3] = LOCK; o.key.set([key[f[0] * 4], key[f[0] * 4 + 1], key[f[0] * 4 + 2], dark], v * 4); o.uv[v * 2] = ((id + 0.02 + 0.96 * e) / 64) * 65535; o.uv[v * 2 + 1] = t * 65535; }
       const q = i * 6; o.index.set([q, q + 1, q + 3, q, q + 3, q + 2, q + 2, q + 3, q + 5, q + 2, q + 5, q + 4], i * 12);
     }
@@ -161,9 +161,9 @@
     const bed = (d) => { const o = {}; for (const k in d.joints) o[k] = d.joints[k].map((v) => v / 1000); return o; };
     function person(p, i) {
       const d = LOOK.folkData[p.is], J = bed(d), H = d.H / 1000, dye = new Float32Array(17 * 3);
-      BASE.forEach((b, m) => { const c = (p.dye && p.dye[m]) || d.dyes[m] || b, grey = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; dye.set(c.map((v) => mix(v, grey, !m ? 0.24 : m < 6 ? 0.26 : 0)), m * 3); }); // wool that has been worn for years, faces at night
+      BASE.forEach((b, m) => { const c = (p.dye && p.dye[m]) || d.dyes[m] || b, grey = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; dye.set(c.map((v) => mix(v, grey, !m ? 0.32 : m < 6 ? 0.26 : 0)), m * 3); }); // wool that has been worn for years, faces at night
       const swings = {}; for (const k of ['swingA', 'swingB']) if (d.swing[k]) { const q = d.swing[k].map((v) => v / 1000), nearTo = (n) => len(sub(q, J['wrist' + n])) < 0.22; swings[k] = { at: q, by: nearTo('L') ? 4 : nearTo('R') ? 6 : 1, x: 0, z: 0, vx: 0, vz: 0 }; }
-      const w = { p, d, J, i, H, dye, free: d.free, speaks: d.free.R ? 'R' : d.free.L || J.wristL[1] > J.wristR[1] ? 'L' : 'R', swings, scale: p.scale || 1, seed: (i * 2.399) % TAU, bones: new Float32Array(BONES * 12), at: new Float32Array(4), light: new Float32Array(LIGHTS * 4), glow: new Float32Array(LIGHTS * 4), rest: new Float32Array(3), stoop: J.chest[2] - J.hips[2] > 0.09 ? 1 : 0, long: d.hem === null ? 0 : smooth(0.34, 0.16, d.hem / 1000) };
+      const w = { p, d, J, i, H, dye, free: d.free, speaks: d.free.R ? 'R' : d.free.L || J.wristL[1] > J.wristR[1] ? 'L' : 'R', swings, scale: p.scale || 1, seed: (i * 2.399) % TAU, bones: new Float32Array(BONES * 12), at: new Float32Array(4), light: new Float32Array(LIGHTS * 4), glow: new Float32Array(LIGHTS * 4), rods: new Float32Array(CAPS * 8), rest: new Float32Array(3), stoop: J.chest[2] - J.hips[2] > 0.09 ? 1 : 0, long: d.hem === null ? 0 : smooth(0.34, 0.16, d.hem / 1000) };
       w.leg = { L: [len(sub(J.kneeL, J.hipL)), len(sub(J.ankleL, J.kneeL))], R: [len(sub(J.kneeR, J.hipR)), len(sub(J.ankleR, J.kneeR))] };
       w.stride = (p.speed ? clamp(0.62 + 0.62 * p.speed, 0.6, 1.35) : 1) * (H / 1.72) * (d.face.age > 0.8 ? 0.72 : 1);
       if (d.lamp) { w.flame = d.lamp.map((v) => v / 1000); const k = 1.25; w.lamp = { x: 0, y: 1, z: 0, r: L.PAL.lamp[0] * k, g: L.PAL.lamp[1] * k, b: L.PAL.lamp[2] * k, radius: 5, flicker: 0.09, halo: 0.45 }; }
@@ -305,7 +305,14 @@
       lamps.forEach((l, i) => { const f = l.flicker ? 1 + l.flicker * (0.6 * Math.sin(time * 9.1 + i * 2.3) * Math.sin(time * 5.3 + i) + 0.4 * Math.sin(time * 23 + i * 5)) : 1; add(l.x, l.y, l.z, l.r, l.g, l.b, l.radius * 1.25, f); });
       for (const f of fills) add(f[0], f[1], f[2], f[3], f[4], f[5], f[6] * 1.2, 1);
       found.sort((a, b) => b[0] - a[0]); const least = found[LIGHTS] ? found[LIGHTS][0] : 0; w.rest.fill(0); w.light.fill(0); w.glow.fill(0);
-      found.forEach((f, i) => { const k = i < LIGHTS ? (1 - least / f[0]) * (i ? 0.62 + 0.45 * f[0] / found[0][0] : 1.18) : 0, left = Math.max(0, 0.9 - k) * f[0] * 0.8; for (let c = 0; c < 3; c++) w.rest[c] += (f[5 + c] / (0.35 * f[5] + 0.5 * f[6] + 0.15 * f[7])) * left; if (i < LIGHTS) { w.light.set([f[1], f[2], f[3], f[4]], i * 4); w.glow.set([f[5] * k, f[6] * k, f[7] * k, 0], i * 4); } }); // no lamp goes on or off with a jump
+      found.forEach((f, i) => { const k = i < LIGHTS ? (1 - (least / f[0]) ** 2) * (i ? 0.45 + 0.75 * f[0] / found[0][0] : 1.45) : 0, left = Math.max(0, 0.9 - k) * f[0] * 0.55; for (let c = 0; c < 3; c++) w.rest[c] += (f[5 + c] / (0.35 * f[5] + 0.5 * f[6] + 0.15 * f[7])) * left; if (i < LIGHTS) { w.light.set([f[1], f[2], f[3], f[4]], i * 4); w.glow.set([f[5] * k, f[6] * k, f[7] * k, i ? 0 : smooth(1.02, 1.5, f[0] / (found[1] ? found[1][0] : 1e-6))], i * 4); } }); // no lamp goes on or off with a jump, nor the shade of the first
+    }
+
+    /* Head, trunk and arms as rods where they are now: [from, radius, to]. */
+    function rods(w) {
+      const { J, bones: m } = w, s = w.H / 1.72, k = w.scale, c = Math.cos(w.turnAt), n = Math.sin(w.turnAt), head = J.head || (J.head = w.d.face.at.map((v) => v / 1000)), put = (i, b, p, r, b2, q) => { [[b, p], [b2, q]].forEach(([o, v], e) => { o *= 12; const x = (m[o] * v[0] + m[o + 1] * v[1] + m[o + 2] * v[2] + m[o + 3]) * k, y = (m[o + 4] * v[0] + m[o + 5] * v[1] + m[o + 6] * v[2] + m[o + 7]) * k, z = (m[o + 8] * v[0] + m[o + 9] * v[1] + m[o + 10] * v[2] + m[o + 11]) * k, a = i * 8 + e * 4; w.rods[a] = w.at[0] + x * c - z * n; w.rods[a + 1] = w.at[1] + y; w.rods[a + 2] = w.at[2] + x * n + z * c; w.rods[a + 3] = r * s * k; }); };
+      put(0, 2, [head[0], head[1] - 0.03, head[2]], 0.088, 2, [head[0], head[1] + 0.05, head[2]]); put(1, 0, J.hips, 0.125, 1, J.chest);
+      put(2, 3, J.shoulderL, 0.052, 3, J.elbowL); put(3, 4, J.elbowL, 0.044, 4, J.wristL); put(4, 5, J.shoulderR, 0.052, 5, J.elbowR); put(5, 6, J.elbowR, 0.044, 6, J.wristR);
     }
 
     // ---- Shaders ------------------------------------------------------------------------------------------------------
@@ -344,10 +351,10 @@
         float man = uFace.x, age = uFace.y; vec4 f = vec4(.5), k = vec4(.4, .9, 0., .5); if (uMapped > .5) { f = texture(uForm, vUV); k = texture(uSkin, vUV); }
         vec3 T = normalize(vT), B = cross(s.N, T); vec2 d = (f.xy * 2. - 1.) + (f.zw * 2. - 1.) * smoothstep(.15, 1., age) * 1.15; s.N = normalize(s.N + T * d.x + B * d.y);
         vec4 n = texture(uNoise, vH.xy * 5. + vH.z * 3. + uFace.w), pore = texture(uNoise, vec2(vH.x + vH.z * .7, vH.y) * 34.); vec3 base = s.c;
-        s.c *= .80; s.c *= vec3(1.) + (k.r - .40 + (n.r - .5) * .22) * vec3(.10, -.46, -.56); s.c *= .92 + .32 * (n.g - .5) + .22 * (pore.r - .5) + .08; s.c *= mix(vec3(.72, .52, .46), vec3(1.), smoothstep(.15, .80, k.g)); // blood shines through where little sky gets in
+        s.c *= .80; s.c *= vec3(1.) + (k.r - .40 + (n.r - .5) * .22) * vec3(.02, -.36, -.42); s.c *= .92 + .32 * (n.g - .5) + .22 * (pore.r - .5) + .08; s.c *= mix(vec3(.72, .52, .46), vec3(1.), smoothstep(.15, .80, k.g)); // blood shines through where little sky gets in
         float hairs = texture(uNoise, vec2(vH.x * 34. - abs(vH.x) / max(vH.x, 1e-4) * vH.y * 40., vH.y * 8. + abs(vH.x) * 4.)).g, stub = smoothstep(.06, .75, k.b) * uFace.z; s.c = mix(s.c, s.c * .34 + uHair * .22, clamp(stub * (.50 + .75 * (pore.g - .25)), 0., .92));
         float lip = smoothstep(.42, .16, k.a), brow = smoothstep(mix(.74, .56, man), mix(1.02, .94, man), k.a + (hairs - .5) * .75 * step(.53, k.a)); s.c = mix(s.c, base * mix(vec3(.96, .44, .40), vec3(.86, .52, .46), man) * (.9 + .4 * (n.b - .5)), lip * mix(.62, .50, man) * (1. - .35 * age)); s.c = mix(s.c, uHair * .62 + base * .04, brow * mix(.72, .88, man));
-        s.rough = mix(.50, .58, pore.b); s.rough = mix(s.rough, .36, max(lip * .8, smoothstep(.50, .66, k.r) * .45)); s.f0 = .028; s.fuzz = .06; s.open = k.g; s.soak = vec3(.46, .25, .18);
+        s.rough = mix(.42, .56, pore.b); s.rough = mix(s.rough, .36, max(lip * .8, smoothstep(.50, .66, k.r) * .45)); s.f0 = .028; s.fuzz = .06; s.open = k.g; s.soak = vec3(.28, .20, .165);
         s.N = normalize(s.N + (pore.rgb - .5) * .10);
       }
       /* The ball between the lids, seen from its middle: the pupil, a ring round the iris, shade under the upper lid. Sometimes the lid comes down. */
@@ -360,13 +367,13 @@
       /* Wool and linen: kind 0 on the trunk, 1 round a limb, 2 hanging. It lies in folds, worn pale on their backs, and is wet from the shoulders and the hem. */
       void cloth(inout Stuff s, int kind, bool fur) {
         vec2 t = vUV * ${TILE}. , du = dFdx(t), dv = dFdy(t); vec3 px = dFdx(vP), py = dFdy(vP), T = px * dv.y - py * du.y, B = py * du.x - px * dv.x; float turn_ = du.x * dv.y - du.y * dv.x < 0. ? -1. : 1.; T *= turn_ * inversesqrt(max(dot(T, T), 1e-20)); B *= turn_ * inversesqrt(max(dot(B, B), 1e-20));
-        vec4 big = texture(uNoise, vec2(vR.x + vR.z * .8, vR.y) * .9 + uFace.w); vec2 lean = vec2(0.); if (uMapped > .5) { vec2 at = uFace.w * vec2(3.7, 5.3); if (kind == 1) { vec4 f = texture(uFolds, t * .5 + at), g = texture(uFolds, t + at * 1.7); float k = smoothstep(.40, .60, big.g); lean = ((f.xy * 2. - 1.) * mix(1., .35, k) + (g.xy * 2. - 1.) * mix(.10, .70, k)) * mix(.50, 1., smoothstep(.80, 1., vR.y)); } else lean = (texture(uFolds, t * vec2(1., kind == 0 ? .55 : .5) + at + vec2((big.b - .5) * .22, 0.)).zw * 2. - 1.) * (kind == 0 ? .80 : .60) * smoothstep(.36, .62, big.g); }
+        vec4 big = texture(uNoise, vec2(vR.x + vR.z * .8, vR.y) * .9 + uFace.w); float wide = max(length(du), length(dv)); vec2 lean = vec2(0.); if (uMapped > .5) { vec2 at = uFace.w * vec2(3.7, 5.3); if (kind == 1) { float k = smoothstep(.40, .60, big.g); lean = (texture(uFolds, t * .5 + at).xy * 2. - 1.) * mix(1., .35, k); if (wide < .012) lean += (textureLod(uFolds, t + at * 1.7, max(log2(wide * 256.), 0.)).xy * 2. - 1.) * mix(.10, .70, k) * smoothstep(.012, .008, wide); lean *= mix(.50, 1., smoothstep(.80, 1., vR.y)); } else lean = (texture(uFolds, t * vec2(1., kind == 0 ? .55 : .5) + at + vec2((big.b - .5) * .22, 0.)).zw * 2. - 1.) * (kind == 0 ? 1. : .66) * smoothstep(.30, .56, big.g); }
         float steep = dot(lean, lean); s.Ns = normalize(s.N + (T * lean.x + B * lean.y) * .9);
         // threads: long uneven ones that cross; every single one only from near by
-        vec2 m = kind == 1 ? t : t * vec2(1.75, kind == 0 ? 1.3 : 2.1); float weft = texture(uNoise, m * vec2(2., 9.)).r - .5, warp = texture(uNoise, m.yx * vec2(2., 7.) + .37).g - .5, wide = max(length(du), length(dv)), fine = smoothstep(.0055, .0024, wide); vec2 a = sin(m * vec2(452.4, 603.2)); float knot = a.x * a.y * fine;
-        s.c *= 1. + (weft + warp) * mix(.16, .36, smoothstep(.016, .005, wide)) + knot * .12 + (big.r - .5) * .14; s.c *= mix(1.08, .66, smoothstep(.02, .60, steep)); s.N = normalize(s.Ns + (T * (warp * .50 + a.x * fine * .10) + B * (weft * .50 + a.y * fine * .10)) * (fur ? 2. : .75));
+        vec2 m = kind == 1 ? t : t * vec2(1.75, kind == 0 ? 1.3 : 2.1); float weft = 0., warp = 0.; if (wide < .0125) { float l = max(log2(wide * 2300.), 0.); weft = textureLod(uNoise, m * vec2(2., 9.), l).r - .5; warp = textureLod(uNoise, m.yx * vec2(2., 7.) + .37, l).g - .5; } float fine = smoothstep(.0055, .0024, wide); vec2 a = sin(m * vec2(452.4, 603.2)); float knot = a.x * a.y * fine;
+        s.c *= 1. + (weft + warp) * mix(.05, .36, smoothstep(.0125, .0045, wide)) + knot * .12 + (big.r - .5) * .14; s.c *= mix(1.06, .84, smoothstep(.02, .70, steep)); s.N = normalize(s.Ns + (T * (warp * .50 + a.x * fine * .10) + B * (weft * .50 + a.y * fine * .10)) * (fur ? 2. : .75));
         if (fur) { float tuft = texture(uNoise, vec2(vR.x + vR.z * .8, vR.y) * vec2(11., 5.)).g; s.c *= .45 + 1.25 * tuft; s.fuzz = .8; }
-        float hem = smoothstep(.50, .02, vP.y - .16 * (big.b - .3)), wet = clamp(hem + smoothstep(.45, .95, s.Ns.y) * .75, 0., 1.); s.c *= mix(1., .50, wet) * mix(vec3(1.), vec3(.86, .78, .68), hem * .7); s.rough = mix(.86, .60, wet); s.f0 = mix(.012, .024, wet); s.open = s.ao * (1. - .35 * steep); s.ao *= 1. - .45 * smoothstep(.05, .6, steep); s.soak = vec3(.22);
+        float hem = smoothstep(.50, .02, vP.y - .16 * (big.b - .3)), wet = clamp(hem + smoothstep(.45, .95, s.Ns.y) * .75, 0., 1.); s.c *= mix(1., .50, wet) * mix(vec3(1.), vec3(.86, .78, .68), hem * .7); s.rough = mix(.86, .68, wet); s.f0 = mix(.012, .020, wet); s.open = s.ao * (1. - .35 * steep); s.ao *= 1. - .30 * smoothstep(.05, .6, steep); s.soak = vec3(.14);
       }
       Stuff stuff() {
         Stuff s; vec3 N = normalize(vN); s.ao = vAo; s.own = vec3(0.); s.S = vec3(0.); s.a = 1.; if (!gl_FrontFacing) { N = -N; s.ao *= .42; } // the inner side of cloth lies in its own shade
@@ -377,11 +384,11 @@
         vec2 uv = vec2(vR.x + vR.z * .8, vR.y); vec3 big = texture(uNoise, uv * 1.7 + uFace.w).rgb - .5, weave = texture(uNoise, uv * vec2(11., 7.)).rgb - .5;
         if (mat == ${NAIL}) { s.c *= vec3(.98, .92, .90); s.rough = .34; s.f0 = .035; s.fuzz = 0.; s.soak = vec3(.40, .25, .18); return s; }
         if (mat == ${BARE}) { // hands that work in the cold, and bare shins
-          vec3 fine = texture(uNoise, uv * 30.).rgb - .5; s.c *= vec3(1.) + (weave.g * .9 + .14) * vec3(.30, -.45, -.55) + fine.r * .22; s.c *= mix(vec3(.70, .50, .44), vec3(1.), smoothstep(.10, .85, vAo)); s.N = normalize(N + fine * .16); s.rough = .52; s.f0 = .028; s.fuzz = .06; s.soak = vec3(.44, .25, .18); return s;
+          vec3 fine = texture(uNoise, uv * 30.).rgb - .5; s.c *= vec3(1.) + (weave.g * .9 + .14) * vec3(.12, -.34, -.42) + fine.r * .22; s.c *= mix(vec3(.70, .50, .44), vec3(1.), smoothstep(.10, .85, vAo)); s.N = normalize(N + fine * .16); s.rough = .50; s.f0 = .028; s.fuzz = .06; s.soak = vec3(.28, .20, .165); return s;
         }
         if (mat == ${LOCK}) { // a lock: a strip with hairs drawn on it, fewer toward its end
           float id = floor(vUV.x * 64.), side = fract(vUV.x * 64.), along = vUV.y, hair = texture(uNoise, vec2(side * .42 + id * .137, along * .07 + id * .371)).r; s.a = smoothstep(-.04, .07, hair - mix(.34, .60, along * along)) * smoothstep(.0, .10, side) * smoothstep(1., .90, side);
-          vec3 S = normalize(vT); s.c *= (.35 + 1.45 * hair) * mix(.62, 1.12, along) * (.80 + .45 * fract(id * .618)); s.N = normalize(N + cross(S, N) * (side - .5) * 1.1 + cross(S, N) * (hair - .5) * 1.2); s.S = S; s.ao *= mix(.55, 1., along); s.rough = .5; s.f0 = .035; s.fuzz = .12; return s;
+          vec3 S = normalize(vT); s.c *= (.35 + 1.45 * hair) * mix(.70, 1.08, along) * (.86 + .28 * fract(id * .618)); s.N = normalize(N + cross(S, N) * (side - .5) * 1.1 + cross(S, N) * (hair - .5) * 1.2); s.S = S; s.ao *= mix(.55, 1., along); s.rough = .5; s.f0 = .035; s.fuzz = .12; return s;
         }
         if (mat == 7) { // hair: strands that fall from the parting, darker where it parts and between the locks
           float top = smoothstep(.02, .09, vH.y), across = mix(atan(vH.x, vH.z + .012) * .085, vH.z, top * .85), lock = texture(uNoise, vec2(across * 9., vH.y * .8 + vH.x * .5)).r - .5, hair = texture(uNoise, vec2(across * 62., vH.y * 1.6 + abs(vH.x) * 1.5)).g + texture(uNoise, vec2(across * 23., vH.y * 1.1 + abs(vH.x))).b - 1., part = exp(-vH.x * vH.x / .000010) * smoothstep(.06, .09, vH.y) * (1. - uFace.x);
@@ -402,7 +409,14 @@
         return (s.c * w + shine) * hide;
       }`;
     const FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${STUFF}
-      uniform vec4 uBy[${LIGHTS}]; uniform vec4 uGlow[${LIGHTS}]; uniform vec3 uRest; uniform float uGone, uSoft;
+      uniform vec4 uBy[${LIGHTS}]; uniform vec4 uGlow[${LIGHTS}]; uniform vec3 uRest; uniform float uGone, uSoft; uniform vec4 uRod[${CAPS * 2}]; uniform int uCount; uniform bool uNear;
+      /* How much of a light at the distance far toward l gets past his own head, trunk and arms. */
+      float past(vec3 P, vec3 l) {
+        float lit = 1.; for (int i = 0; i < ${CAPS}; i++) {
+          vec4 A = uRod[i * 2]; vec3 ab = uRod[i * 2 + 1].xyz - A.xyz, w = P - A.xyz; float r = A.w, c = dot(ab, ab), e = dot(w, ab), away = length(w - ab * clamp(e / c, 0., 1.)), off = smoothstep(r * 1.30, r * 1.9, away); if (off <= 0.) continue; // not on himself
+          float b = dot(ab, l), d = dot(w, l), s = clamp((e - b * d) / max(c - b * b, 1e-4), 0., 1.), t = max(b * s - d, 0.), gap = length(w + l * t - ab * s); lit *= 1. - off * (1. - smoothstep(r * .55, r * 1.25 + t * .20, gap)) * step(.02, t);
+        } return lit;
+      }
       void main() {
         clipMirror(vP); if (uGone > 0. && uGone > hash12(gl_FragCoord.xy)) discard;
         Stuff s = stuff(); if (s.a < (uSoft > .5 ? .04 : .5)) discard; vec3 V = normalize(uCam.xyz - vP), N = s.N;
@@ -410,9 +424,9 @@
         vec3 c = s.c * mix(uGndAmb.rgb, uSkyAmb.rgb, N.y * .5 + .5) * deep + s.own;
         c += s.c * uRest * (.55 + .30 * N.y) * deep; // all the light that comes from too many places to count
         float nl = dot(N, uMoonDir.xyz); if (nl > 0.) { float sh = moonShadow(vP, N); c += uMoonCol.rgb * sh * (s.c * nl + min(ggx(N, V, uMoonDir.xyz, s.rough, s.f0), .5) * s.ao); }
-        for (int i = 0; i < ${LIGHTS}; i++) {
+        for (int i = 0; i < uCount; i++) {
           vec3 d = uBy[i].xyz - vP; float r2 = dot(d, d), x = r2 / (uBy[i].w * uBy[i].w + 1e-3), w = clamp(1. - x * x, 0., 1.); if (w <= 0. || uBy[i].w <= 0.) continue;
-          vec3 Ld = d * inversesqrt(max(r2, 1e-4)), E = uGlow[i].rgb * (w * w / (r2 + 1.));
+          vec3 Ld = d * inversesqrt(max(r2, 1e-4)), E = uGlow[i].rgb * (w * w / (r2 + 1.)); if (i == 0 && uNear) E *= mix(1., past(vP, Ld), .88 * uGlow[0].w);
           c += E * mix(1., s.ao, .8) * (back(s, V, Ld, s.f0 > .1 ? 3. : 1.) + (s.c * .8 + .012) * s.fuzz * edge * clamp(dot(N, Ld) + .55, 0., 1.) * s.ao);
         }
         float e = pow(1. - nv, 4.); c += .045 * e * (uMoonCol.rgb * max(dot(-V, uMoonDir.xyz), 0.) + uSkyAmb.rgb * .5) * s.ao; // the sky along his edge
@@ -470,7 +484,7 @@
       const p = use(prog.folk, pass); gl.uniform1f(p.u.uSoft, 0);
       for (const w of list) {
         if (!w.shown || w.gone >= 1) continue; gl.uniform4fv(p.u.uBy, w.light); gl.uniform4fv(p.u.uGlow, w.glow); gl.uniform3fv(p.u.uRest, w.rest); gl.uniform1f(p.u.uGone, w.gone);
-        const near = pass === 'scene' && w.off < sharp; one(p, w, near ? shapes[w.p.is].near : shapes[w.p.is].far, pass, near && w.off < sharp * 0.6 && shapes[w.p.is].locks, soft);
+        const near = pass === 'scene' && w.off < sharp; gl.uniform1i(p.u.uCount, pass === 'mirror' ? 2 : near ? LIGHTS : LIGHTS - 1); gl.uniform1i(p.u.uNear, w.off < sharp * 0.6 && near ? 1 : 0); if (near) gl.uniform4fv(p.u.uRod, w.rods); one(p, w, near ? shapes[w.p.is].near : shapes[w.p.is].far, pass, near && w.off < sharp * 0.5 && shapes[w.p.is].locks, soft);
       }
     }
     return LOOK.folk = { // also for the tools
@@ -488,7 +502,7 @@
         const flat = (x, z) => Math.hypot(x - eye[0], z - eye[2]);
         if (pass === 'shadow') { // once a picture, before the first pass
           for (const w of walkers) {
-            w.now = time; w.off = flat(w.at[0], w.at[2]); w.shown = seen(vp, w.at[0], w.at[2], 1.9 * Math.max(frame.camera.proj[0], 0.5)); if (w.shown) light(w, time);
+            w.now = time; w.off = flat(w.at[0], w.at[2]); w.shown = seen(vp, w.at[0], w.at[2], 1.9 * Math.max(frame.camera.proj[0], 0.5)); if (w.shown) { light(w, time); w.turnAt = w.at[3]; for (let c = 12; c < 15; c++) w.glow[c] *= smooth(sharp, sharp - 2, w.off); if (w.off < sharp * 0.6) rods(w); }
             const ax = f[0] - eye[0], az = f[2] - eye[2], tx = w.at[0] - eye[0], tz = w.at[2] - eye[2], u = clamp((tx * ax + tz * az) / Math.max(ax * ax + az * az, 1e-3), 0, 1), off = Math.hypot(tx - ax * u, tz - az * u);
             w.gone = Math.max(1 - smooth(1.2, 1.7, w.off), (1 - smooth(0.80, 1.15, off)) * (1 - smooth(0.85, 0.97, u))); // whoever stands between the wolf and the eye fades out
           }
@@ -497,12 +511,12 @@
           return;
         }
         paint(walkers, pass, sharp, frame.quality.samples > 0);
-        use(prog.room, pass); for (const w of drinkers) if (w.shown) one(prog.room, w, pass === 'scene' && w.off < sharp ? shapes[w.p.is].near : shapes[w.p.is].far, pass);
+        use(prog.room, pass); for (const w of drinkers) if (w.shown) one(prog.room, w, pass === 'scene' && w.off < sharp * 0.7 ? shapes[w.p.is].near : shapes[w.p.is].far, pass);
       },
       /* For tools/people_stage.html: one figure put somewhere, and a list of them drawn with whatever light they were given. */
       stand(q) {
         const like = PEOPLE.find((p) => p.is === q.id) || {}, w = person({ is: q.id, speed: like.speed }, 7); start(w); w.walk = q.walk || 0; w.gait = q.gait || 0; w.look = q.look || 0; w.say = q.say || 0; w.now = q.time || 1;
-        for (let i = 0; i < 30; i++) pose(w, 1 / 30, w.now); w.at.set([q.at[0], q.at[1], q.at[2], q.turn || 0]); return w;
+        for (let i = 0; i < 30; i++) pose(w, 1 / 30, w.now); w.at.set([q.at[0], q.at[1], q.at[2], q.turn || 0]); w.turnAt = w.at[3]; rods(w); return w;
       },
       show(list) { paint(list, 'scene', 50, true); },
       /* For tools/people_shot.js check: who stands too close to whom or to what, and by how much. */

@@ -28,7 +28,7 @@ function finger(p, n, side, r, bony) {
  * -> { shape, nails: fields in metres, wrist, d, n, t } */
 function hand(side, h, k, bony, slim) {
   const d = norm(h.dir), n = norm(sub(h.palm, mul(d, dot(h.palm, d)))), t = mul(cross(d, n), -side), c = h.curl, grip = c > 0.55, b = bony || 0, wrist = sub(sub(h.at, mul(d, 0.078 * k)), mul(n, (grip ? 0.024 : 0.010) * k)), fat = (slim || 1);
-  const palm = clay(14), sharp = clay(9), nails = []; palm.add(cord([[-24, 1, 0, 17.5], [-10, 1, 0, 18], [6, 2, 0, 18.5]], { flat: [0, 0, 1], sq: 0.76, n: 5 }), 1);
+  const palm = clay(14), sharp = clay(9), nails = []; palm.add(cord([[-3, 1, 0, 17], [6, 2, 0, 18.5]], { flat: [0, 0, 1], sq: 0.76, n: 5 }), 1);
   FINGERS.forEach((f, i) => {
     const a = ((f.spread * (1 + 2.2 * (h.spread || 0)) + (1.5 - i) * 5 * (h.spread || 0)) * Math.PI) / 180, side0 = [-Math.sin(a), Math.cos(a), 0], more = [1, 0.96, 1.02, 1.10][i], bend = [7 + 72 * c, 5 + 82 * c, 4 + 48 * c].map((v) => v * more), r = f.r.map((v) => v * fat); let u = [Math.cos(a), Math.sin(a), 0], v = [0, 0, 1]; const p = [f.at], ns = [];
     for (let j = 0; j < 3; j++) { [u, v] = turn(u, v, bend[j]); ns.push(v); p.push(add(p[j], mul(u, j === 2 ? f.bones[j] - r[3] : f.bones[j]))); }

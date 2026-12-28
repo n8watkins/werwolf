@@ -96,15 +96,21 @@ function settle(s, solid) {
   for (let r = 0; r < 2; r++) { const y = x.slice(); for (let j = 1; j < nv - 1; j++) for (let i = loop ? 0 : 1; i < (loop ? nu : nu - 1); i++) { const o = id(i, j); if (!free[o]) continue; for (let k = 0; k < 3; k++) y[o * 3 + k] = x[o * 3 + k] * 0.6 + 0.1 * (x[id(i - 1, j) * 3 + k] + x[id(i + 1, j) * 3 + k] + x[id(i, j - 1) * 3 + k] + x[id(i, j + 1) * 3 + k]); } x.set(y); }
   s.P = x; return s;
 }
-/* Its triangles, looking away from the upright through (cx, cz). cut(u, v): true where there is a hole or a torn hem. */
+/* Its triangles, looking away from the upright through (cx, cz). cut(u, v): above 0 where there is a hole or a torn hem; the
+ * triangles are cut along the line where it is 0. */
 function faces(s, cx, cz, cut) {
-  const { nu, nv, loop, P } = s, F = [], mid = []; let out = 0;
-  const id = (i, j) => (i % nu) + nu * j;
-  for (let j = 0; j < nv - 1; j++) for (let i = 0; i < (loop ? nu : nu - 1); i++) { if (cut && cut((i + 0.5) / nu, (j + 0.5) / (nv - 1))) continue; const a = id(i, j), b = id(i + 1, j), c = id(i + 1, j + 1), d = id(i, j + 1); const w = [(i + 0.5) / nu, (j + 0.5) / (nv - 1)]; mid.push(w, w); if ((i + j) & 1) F.push(a, b, c, a, c, d); else F.push(a, b, d, b, c, d); }
+  const { nu, nv, loop } = s, P = Array.from(s.P), F = [], mid = [], spot = []; let out = 0;
+  const id = (i, j) => (i % nu) + nu * j, gone = new Map(), edge = new Map(), lost = (v) => { if (!gone.has(v)) gone.set(v, cut((v % nu) / nu, Math.floor(v / nu) / (nv - 1))); return gone.get(v); };
+  const between = (a, b) => { const k = Math.min(a, b) * 1e6 + Math.max(a, b); if (!edge.has(k)) { const t = lost(a) / (lost(a) - lost(b)), n = P.length / 3; for (let q = 0; q < 3; q++) P.push(P[a * 3 + q] + (P[b * 3 + q] - P[a * 3 + q]) * t); const at = (v) => [(v % nu) / nu, Math.floor(v / nu) / (nv - 1)], [ua, va] = at(a), [ub, vb] = at(b); spot[n] = [Math.abs(ua - ub) > 0.5 ? ua : ua + (ub - ua) * t, va + (vb - va) * t]; edge.set(k, n); } return edge.get(k); };
+  const put = (w, a, b, c) => {
+    if (!cut) { F.push(a, b, c); mid.push(w); return; } const f = [a, b, c], k = f.map((v) => lost(v) <= 0), n = k.filter(Boolean).length; if (!n) return; if (n === 3) { F.push(a, b, c); mid.push(w); return; }
+    const o = k.indexOf(n === 1), [p, q, r] = [f[o], f[(o + 1) % 3], f[(o + 2) % 3]], x = between(p, q), y = between(p, r); if (n === 1) { F.push(p, x, y); mid.push(w); } else { F.push(x, q, r, x, r, y); mid.push(w, w); }
+  };
+  for (let j = 0; j < nv - 1; j++) for (let i = 0; i < (loop ? nu : nu - 1); i++) { const a = id(i, j), b = id(i + 1, j), c = id(i + 1, j + 1), d = id(i, j + 1), w = [(i + 0.5) / nu, (j + 0.5) / (nv - 1)]; if ((i + j) & 1) { put(w, a, b, c); put(w, a, c, d); } else { put(w, a, b, d); put(w, b, c, d); } }
   for (let k = 0; k < F.length; k += 3) { const a = F[k] * 3, b = F[k + 1] * 3, c = F[k + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; out += (uy * vz - uz * vy) * (P[a] - cx) + (ux * vy - uy * vx) * (P[a + 2] - cz) + (uz * vx - ux * vz) * 0.15; }
   if (out < 0) for (let k = 0; k < F.length; k += 3) { const t = F[k + 1]; F[k + 1] = F[k + 2]; F[k + 2] = t; }
   // only the points that are used
-  const map = new Int32Array(nu * nv).fill(-1), V = [], G = [], uv = []; for (const v of F) { if (map[v] < 0) { map[v] = V.length / 3; V.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); uv.push((v % nu) / nu, Math.floor(v / nu) / (nv - 1)); } G.push(map[v]); }
+  const map = new Int32Array(P.length / 3).fill(-1), V = [], G = [], uv = []; for (const v of F) { if (map[v] < 0) { map[v] = V.length / 3; V.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); uv.push(...(spot[v] || [(v % nu) / nu, Math.floor(v / nu) / (nv - 1)])); } G.push(map[v]); }
   return { P: Float64Array.from(V), F: Int32Array.from(G), uv, mid };
 }
 
@@ -154,11 +160,11 @@ function veil(solid, frame, o) {
   return settle({ nu, nv, loop: false, P, pins, across: () => du, along: () => dv, stiff: o.stiff === undefined ? 0.03 : o.stiff, seconds: o.seconds || 2.2, off: o.off || 0.008, wind: o.wind }, solid);
 }
 /* A panel tied on in front: an apron. o: { y, half: half its width as an angle, length, flare (how much wider below), bib: { y, half } } */
-function panel(solid, cx, cz, o) {
+function panel(solid, cx, cz, o, core) { // core: what it is tied to, without arms and things
   const nu = o.nu || 44, nv = Math.max(6, Math.round(o.length / 0.0235) + 1), dv = o.length / (nv - 1), up = o.bib ? Math.round((o.bib.y - o.y) / dv) : 0, rows = nv + up, P = new Float64Array(nu * rows * 3), pins = [], mid = o.mid || 0; let L = 0, last = null;
   for (let j = 0; j < rows; j++) for (let i = 0; i < nu; i++) {
     const t = (i / (nu - 1)) * 2 - 1, v = (j - up) * dv, y = o.y - v, half = j < up ? o.half + (o.bib.half - o.half) * (1 - j / up) : o.half, a = mid + t * half, r = reach(solid, cx, cz, Math.max(y, o.y - 0.02), a) + 0.014 + (v > 0 ? 0.05 + v * 0.10 : 0), k = (i + nu * j) * 3, f = 1;
-    P[k] = cx + Math.sin(a) * r * f; P[k + 1] = y; P[k + 2] = cz + Math.cos(a) * r; if (j <= up) { const e = reach(solid, cx, cz, y, a) + 0.013; const q = [cx + Math.sin(a) * e, y, cz + Math.cos(a) * e]; pins.push([i + nu * j, ...q]); if (j === up) { if (last) L += Math.hypot(q[0] - last[0], q[2] - last[2]); last = q; } }
+    P[k] = cx + Math.sin(a) * r * f; P[k + 1] = y; P[k + 2] = cz + Math.cos(a) * r; if (j <= up) { const e = reach(core || solid, cx, cz, y, a) + 0.016; const q = [cx + Math.sin(a) * e, y, cz + Math.cos(a) * e]; pins.push([i + nu * j, ...q]); if (j === up) { if (last) L += Math.hypot(q[0] - last[0], q[2] - last[2]); last = q; } }
   }
   const wide = (j) => (j <= up ? L : L * (1 + ((o.flare || 1.28) - 1) * ((j - up) / (nv - 1)))) / (nu - 1);
   return settle({ nu, nv: rows, loop: false, P, pins, across: wide, along: () => dv, give: 0.05, stiff: o.stiff === undefined ? 0.12 : o.stiff, seconds: o.seconds || 2.0, off: 0.010, wind: o.wind }, solid);
