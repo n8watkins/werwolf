@@ -31,6 +31,9 @@ if (process.argv[2] && /png$/.test(process.argv[2])) {
   test('every animal has it in its trunk, before the middle and not in the neck', () => {
     for (const kind of BEASTS) for (const far of [false, true]) for (const q of [{ mode: 'idle' }, { mode: 'flee' }]) { const { c, list, o } = pose('animal', Object.assign({ kind }, q), 1, far, q.mode === 'flee' ? run(90) : null), what = [kind, far ? 'far' : 'near', q.mode].join(' '); assert.ok(c, what); assert.ok(list.slice(0, 3).some((v) => deep(c, v) > 0.3), what + ': outside its body'); const f = (c.x - o.x) * Math.cos(o.heading) + (c.y - o.y) * Math.sin(o.heading); if (/deer|boar|cow|dog/.test(kind)) assert.ok(f > -2 && f < 24, what + ': ' + f.toFixed(1) + ' before the middle'); }
   });
+  test('the breast of one who is cold stays dark, whoever stands behind him', () => {
+    const E = [0, 60, 0], cold = [{ x: 200, y: 0, z: 0, tall: 82, r: 16 }], see = (x, h, y) => WW.heartShade(cold, { x, h, y }, E); assert.equal(see(320, 49, 0), 0, 'right behind him'); assert.equal(see(320, 49, 10), 0); assert.equal(see(120, 49, 0), 1, 'before him'); assert.equal(see(320, 49, 90), 1, 'beside him'); assert.equal(see(320, 260, 0), 1, 'in a room above him'); assert.equal(WW.heartShade([], { x: 320, h: 49, y: 0 }, E), 1);
+  });
   test('watching a figure changes nothing in how it is drawn', () => { const cap = G.cap, a = pose('person', { act: 'walk' }, 0.5).list; assert.equal(G.cap, cap); assert.ok(a.length > 20); });
   test('a beat is two thuds close together and then rest; the faster it goes, the shorter the rest', () => {
     for (const rate of [0.8, 1.2, 2, 3]) { const l = Array.from({ length: 400 }, (_, i) => WW.heartBeat(i / 400, rate)); let tops = 0; for (let i = 1; i < 399; i++) if (l[i] > l[i - 1] && l[i] >= l[i + 1] && l[i] > 0.3) tops++; assert.equal(tops, 2, 'at ' + rate); assert.ok(l[0] === 0 && l[399] < 0.25, 'it is at rest again at ' + rate + ': ' + l[399].toFixed(2)); }

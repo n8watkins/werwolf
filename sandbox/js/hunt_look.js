@@ -22,6 +22,16 @@
   }
   WW.chestOf = chestOf;
 
+  /* How far a heart is moved towards the eye before it is asked what stands before it: over the ribs and a hand held to the breast, and with a beast seen from before or behind over the length of its trunk. */
+  const pull = (c, E, beast) => { const x = E[0] - c.x, h = E[1] - c.h, y = E[2] - c.y; return c.r * 1.5 + (beast ? 5 + c.r * 2.6 * abs(x * c.u[0] + h * c.u[1] + y * c.u[2]) / (hypot(x, h, y) || 1) : 11); };
+  /* 1, or less where one of the cold stands before that heart: nothing shines through him, so his own chest stays dark whoever is behind him. */
+  function shade(cold, c, E) {
+    let v = 1; const x = c.x - E[0], h = c.h - E[1], y = c.y - E[2], l = x * x + y * y;
+    for (const o of cold) { const t = ((o.x - E[0]) * x + (o.y - E[2]) * y) / l; if (t <= 0 || t > 1) continue; const at = E[1] + h * t - (o.z || 0); if (at < -10 || at > (o.tall || 68) + 14) continue; v = min(v, ease(clamp((hypot(E[0] + x * t - o.x, E[2] + y * t - o.y) - (o.r || 12) - 4) / 9, 0, 1))); }
+    return v;
+  }
+  WW.heartShade = shade;
+
   /* One beat: two thuds close together, then nothing. phase: 0..1 of the beat; a fast heart has less room between the two. */
   const thud = (t) => (t <= 0 ? 0 : (t / 0.06) * exp(1 - t / 0.06)), beat = (phase, rate) => { const t = phase / max(0.2, rate); return min(1, thud(t) + 0.55 * thud(t - min(0.3, 0.36 / max(0.2, rate)))); };
   WW.heartBeat = beat;
@@ -51,30 +61,31 @@
   const F_HEART = `in vec2 vQ; flat in vec4 vB; flat in float vS; uniform float uWall; out vec4 o;
     void main() {
       vec2 p = vQ; float B = vB.x, k = vB.y; vec2 off = vec2(.12 * vB.z, .02);
-      if (uWall > .5) { vec2 q = p - off; float e = dot(q, q); vec3 c = vec3(.66, .024, .018) * (exp(-e * 2.6) * (.12 + .40 * B) + exp(-e * 9.) * (.16 + .46 * B)) * .78 * k * smoothstep(1.7, 1.1, length(p)); o = vec4(c, c.r * .6); return; }
+      if (uWall > .5) { vec2 q = p - off; float e = dot(q, q); vec3 c = vec3(.66, .024, .018) * (exp(-e * 2.6) * (.12 + .40 * B) + exp(-e * 9.) * (.18 + .50 * B)) * 1.05 * k * smoothstep(1.7, 1.1, length(p)); o = vec4(c, c.r * .6); return; }
       // the fist: a blunt cone that leans to his left, with the root of the great vessels at its upper end
       vec2 c = p - off; c.x *= vB.z < 0. ? -1. : 1.; c = mat2(.84, .54, -.54, .84) * c / (1. + .13 * B); float a = length(c * vec2(1.22, .90) + vec2(0., .02)) - .31, b = length(c - vec2(-.10, .27)) - .16, h = clamp(.5 + .5 * (b - a) / .13, 0., 1.), d = mix(b, a, h) - .13 * h * (1. - h);
       float w = max(fwidth(d), .02), m = smoothstep(w, -w, d), near = smoothstep(2.2, 6., vS);
       // ribs before it, bent downwards at the sides, and the breastbone
-      float side = abs(p.x), bar = smoothstep(.30, .72, .5 + .5 * cos((p.y + .34 * p.x * p.x) * 15.)) * smoothstep(.10, .24, side), bone = max(bar, smoothstep(.15, .07, side) * .8) * smoothstep(1.25, .9, length(p * vec2(1., .8))) * near;
+      float side = abs(p.x), bar = smoothstep(.30, .72, .5 + .5 * cos((p.y + .30 * p.x * p.x) * 13.5 + 1.2)) * smoothstep(.06, .30, side), bone = max(bar, smoothstep(.13, .05, side) * .42) * smoothstep(1.25, .9, length(p * vec2(1., .8))) * near;
       vec3 n = normalize(vec3(c * 2.6, .55)); float lamp = .35 + .65 * max(0., dot(n, normalize(vec3(-.4, .6, .7)))), wet = pow(max(0., dot(n, normalize(vec3(-.25, .42, .87)))), 26.) * near;
-      vec3 meat = (vec3(.19, .008, .008) + vec3(.55, .030, .018) * B) * lamp + vec3(.9, .5, .42) * wet * (.10 + .34 * B); float g = exp(-max(d, 0.) * 3.1) * (.05 + .46 * B) * smoothstep(1.16, .42, length(p * vec2(1.08, .84)));
+      vec3 meat = (vec3(.19, .008, .008) + vec3(.55, .030, .018) * B) * lamp + vec3(.9, .5, .42) * wet * (.10 + .34 * B); float g = exp(-max(d, 0.) * 3.1) * (.05 + .46 * B) * smoothstep(1.30, .45, length(p * vec2(1.10, .84)));
       vec3 air = vec3(.72, .036, .020) * g * (1. - .62 * bone); float A = m * .92 * k * (1. - .30 * bone); o = vec4(air * k * (1. - m * .7) + meat * A, max(A, g * .30 * k));
     }`;
-  /* kind 0 scent, 1 blood in the air, 2 drops on the ground. */
+  /* kind 0 scent, 1 blood in the air, 2 drops on the ground, 3 what his own eyes throw back. */
   const V_AIR = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; uniform vec3 uR, uU; out vec2 vQ; out vec3 vW; flat out vec4 vK; // iA: place on the ground, half as wide. iB: strength, kind, a number of its own, half as high
-    void main() { vec3 c = iA.xyz, p; vQ = aP; vK = iB; float d = length(uEye.xyz - c); if (iB.y > 1.5) p = c + vec3(aP.x, 0., aP.y) * iA.w; else { p = c + vec3(0., iB.w * .82, 0.) + uR * aP.x * iA.w + normalize(vec3(0., 1., 0.) + uU) * aP.y * iB.w; vK.x *= smoothstep(50., 170., d); }
-      vW = vec3(p.x, p.y - c.y, p.z); gl_Position = uVP * vec4(p, 1.); if (iB.y > 1.5) gl_Position.z -= 26. / gl_Position.w; }`;
+    void main() { vec3 c = iA.xyz, p; vQ = aP; vK = iB; float d = length(uEye.xyz - c); if (iB.y > 2.5) p = c + (uR * aP.x + uU * aP.y) * iA.w + (uEye.xyz - c) / d * 1.6; else if (iB.y > 1.5) p = c + vec3(aP.x, 0., aP.y) * iA.w; else { p = c + vec3(0., iB.w * .82, 0.) + uR * aP.x * iA.w + normalize(vec3(0., 1., 0.) + uU) * aP.y * iB.w; vK.x *= smoothstep(50., 170., d); }
+      vW = vec3(p.x, p.y - c.y, p.z); gl_Position = uVP * vec4(p, 1.); if (iB.y > 1.5 && iB.y < 2.5) gl_Position.z -= 26. / gl_Position.w; }`;
   const F_AIR = `in vec2 vQ; in vec3 vW; flat in vec4 vK; uniform sampler2D uPuff; uniform float uTime; out vec4 o;
     float h(float n) { return fract(sin(n * 78.233 + vK.z * 41.7) * 4375.85); }
     void main() {
+      if (vK.y > 2.5) { float r = length(vQ), a = (exp(-r * r * 30.) + .09 * exp(-r * r * 5.) * smoothstep(1., .6, r)) * vK.x; o = vec4(vec3(.86, .040, .014) * a, a * .8); return; }
       if (vK.y > 1.5) { float a = 0., s = 0.; for (float i = 0.; i < 5.; i++) { vec2 q = vQ - (vec2(h(i), h(i + 9.)) * 1.5 - .75); float r = mix(.05, .21, h(i + 17.) * h(i + 5.)); q *= mat2(cos(i), sin(i), -sin(i), cos(i)); float e = length(q * vec2(1., 1.45)) / r; a = max(a, smoothstep(1., .72, e)); s = max(s, smoothstep(.5, .1, length(q / r - vec2(-.3, .35)))); }
         a *= vK.x; if (a < .01) discard; o = vec4((vec3(.30, .010, .008) + vec3(.30, .10, .09) * s) * a, a * .9); return; }
       vec2 u = vec2(vW.x + vW.z * .55, vW.y * 1.7 + (vW.z - vW.x) * .35) * .0052; float n = texture(uPuff, u + vec2(uTime * .012, -uTime * .007)).r * .62 + texture(uPuff, u * 2.7 - vec2(uTime * .017, uTime * .004) + vK.z).r * .38;
       float a = exp(-dot(vQ, vQ) * 2.6) * smoothstep(1., .72, max(abs(vQ.x), abs(vQ.y))) * smoothstep(0., 7., vW.y) * vK.x; if (a < .003) discard;
       if (vK.y < .5) { a *= smoothstep(.40, .80, n); o = vec4(vec3(.62, .66, .60) * a, a * .55); } else { a *= smoothstep(.28, .72, n); o = vec4(vec3(.50, .016, .012) * a, a * .85); }
     }`;
-  const V_ALL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, 0., 1.); }', F_ALL = 'in vec2 vQ; uniform vec2 uK; out vec4 o; void main() { float e = length(vQ * vec2(.86, 1.)); o = vec4(mix(vec3(1.), vec3(.47, .60, .72) * (1. - .62 * smoothstep(.40, 1.40, e)), uK.x), 1.); }';
+  const V_ALL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, 0., 1.); }', F_ALL = 'in vec2 vQ; uniform vec2 uK; out vec4 o; void main() { float e = length(vQ * vec2(.86, 1.)); o = vec4(mix(vec3(1.), vec3(.47, .60, .72) * (1. - .52 * smoothstep(.45, 1.45, e)), uK.x), 1.); }';
 
   /* A small cloud that repeats without a seam, for the smoke. */
   function cloud(n) {
@@ -86,7 +97,7 @@
   // ---- Around the view ---------------------------------------------------------------
   const MOST = { low: [70, 60], mid: [170, 140], high: [320, 220] }; // so many clouds of scent and stains of blood are drawn, the nearest to him first
   WW.huntLook = function (V) {
-    const G = V.G, F = V.F, gl = G.gl, hearts = new Float32Array(80 * 12), air = new Float32Array((320 + 2 * 220) * 8), drawn = new Map(), left = new Map(); let P = null, made = -1, was = 0, look = null;
+    const G = V.G, F = V.F, gl = G.gl, hearts = new Float32Array(80 * 12), air = new Float32Array((320 + 2 * 220 + 2) * 8), drawn = new Map(), left = new Map(); let P = null, made = -1, was = 0, look = null;
 
     function start() { made = G.made; P = { heart: G.begin(V_HEART, F_HEART), air: G.begin(V_AIR, F_AIR), all: G.begin(V_ALL, F_ALL), ready: false }; }
     function ready() {
@@ -100,37 +111,42 @@
 
     /* The world through his eyes: lamps small, no colour, and far off nothing. L is filled in anew for every picture. */
     function dim(L, k, night) {
-      const f = (a, v) => { for (let i = 0; i < a.length; i++) a[i] *= lerp(1, v, k); }; L.exposure *= lerp(1, night ? 0.80 : 0.34, k); L.dull[0] = lerp(L.dull[0], 1, k * 0.92); f(L.glow, 0.34); f(L.fog, 0.42); f(L.halo, 0.45); f(L.disc, 0.5); f(L.stars, 0.3); f(L.fogD, 2.6); if (!night) { f(L.sunC, 0.45); f(L.zen, 0.35); f(L.cloud, 0.4); }
+      const f = (a, v) => { for (let i = 0; i < a.length; i++) a[i] *= lerp(1, v, k); }; L.exposure *= lerp(1, night ? 0.80 : 0.34, k); L.dull[0] = lerp(L.dull[0], 1, k * 0.92); f(L.glow, 0.34); f(L.fog, 0.42); f(L.halo, 0.45); f(L.disc, 0.5); f(L.stars, 0.3); f(L.fogD, 2.2); f(L.mist, 0.45); if (!night) { f(L.sunC, 0.45); f(L.zen, 0.35); f(L.cloud, 0.4); }
       L.near[0] = lerp(L.near[0], 0.95, k); if (L.lamps) for (const q of L.lamps) q.r *= lerp(1, 0.62, k);
     }
 
     /* Every heart as numbers for the card. A heart that has just stopped sinks into the dark for a moment more. */
     function gather(s, alpha, dt, k) {
-      let n = 0; const put = (c, e, b, v, pull) => { if (n >= 80) return; const a = e.a || 0, o = n++ * 12; hearts[o] = c.x; hearts[o + 1] = c.h; hearts[o + 2] = c.y; hearts[o + 3] = c.r; hearts[o + 4] = c.u[0]; hearts[o + 5] = c.u[1]; hearts[o + 6] = c.u[2]; hearts[o + 7] = b; hearts[o + 8] = v; hearts[o + 9] = clamp((sin(a) * G.right[0] - cos(a) * G.right[2]) * 2, -1, 1); hearts[o + 10] = pull; hearts[o + 11] = 0; };
+      const cold = s.bosses.concat(s.people).filter((o) => WW.hunt.cold(o) && o.mode !== 'gone');
+      let n = 0; const put = (c, e, b, v, pull) => { if (cold.length) v *= shade(cold, c, G.eye); if (n >= 80 || v <= 0) return; const a = e.a || 0, o = n++ * 12; hearts[o] = c.x; hearts[o + 1] = c.h; hearts[o + 2] = c.y; hearts[o + 3] = c.r; hearts[o + 4] = c.u[0]; hearts[o + 5] = c.u[1]; hearts[o + 6] = c.u[2]; hearts[o + 7] = b; hearts[o + 8] = v; hearts[o + 9] = clamp((sin(a) * G.right[0] - cos(a) * G.right[2]) * 2, -1, 1); hearts[o + 10] = pull; hearts[o + 11] = 0; };
       const now = new Set(); for (const e of look) {
         const o = e.o; let c = drawn.get(e.id); now.add(e.id);
         if (!c && o) { const flat = o.hp > 0 && (o.mode === 'down' || o.act === 'sleep'), x = lerp(o.px === undefined ? o.x : o.px, o.x, alpha), y = lerp(o.py === undefined ? o.y : o.py, o.y, alpha), beast = o.group === 'animal'; c = { x, y, h: e.z + (beast ? 14 : flat ? 8 : 49), u: flat || beast ? [cos(e.a), 0, sin(e.a)] : [0, 1, 0], r: beast ? 5 : 7.4 }; }
-        else if (!c) { const q = e.cart, x = q ? lerp(q.px, q.x, alpha) - q.x : 0, y = q ? lerp(q.py, q.y, alpha) - q.y : 0; c = { x: e.x + x, y: e.y + y, h: e.z, u: e.lies || e.horse ? [cos(e.a), 0, sin(e.a)] : [0, 1, 0], r: e.horse ? 12 : 7.4 }; }
-        put(c, e, beat(e.beat, e.rate), e.k * k, e.wall ? 0 : c.r * 1.5 + 5); if (o) left.set(e.id, { o, c, e, v: e.k, t: 0 });
+        else if (!c) { const q = e.cart, x = q ? lerp(q.px, q.x, alpha) - q.x : 0, y = q ? lerp(q.py, q.y, alpha) - q.y : 0; c = { x: e.x + x, y: e.y + y, h: e.z, u: e.lies || e.horse ? [cos(e.a), 0, sin(e.a)] : [0, 1, 0], r: e.horse ? 10 : 7.4 }; }
+        put(c, e, beat(e.beat, e.rate), e.k * k, e.wall ? 0 : pull(c, G.eye, e.horse || (o && o.group === 'animal'))); if (o) left.set(e.id, { o, c, e, v: e.k, t: 0 });
       }
-      for (const [id, q] of left) { if (now.has(id)) continue; q.t += dt; if (q.o.hp > 0 || q.t > 2.2) { left.delete(id); continue; } put(drawn.get(id) || q.c, q.e, 0, q.v * k * (1 - ease(q.t / 2.2)), q.c.r * 1.5 + 5); }
+      for (const [id, q] of left) { if (now.has(id)) continue; q.t += dt; if (q.o.hp > 0 || q.t > 2.2) { left.delete(id); continue; } put(drawn.get(id) || q.c, q.e, 0, q.v * k * (1 - ease(q.t / 2.2)), pull(q.c, G.eye, q.o.group === 'animal')); }
       return n;
     }
-    /* What hangs in the air and lies on the ground: scent, then blood in the air, then its drops. Returns how many of each. */
+    /* What hangs in the air and lies on the ground: scent, then blood in the air, then its drops, and last his own eyes. Returns how many of each. */
     function trails(s, k) {
       const S = s.sense, p = s.player, r = WW.hunt.reach(p), N = WW.hunt.N, most = MOST[G.quality] || MOST.mid, E = G.eye, seen = (q) => { const x = q[1] - E[0], y = q[2] - E[2]; return x * G.fwd[0] + y * G.fwd[2] > -90; }; let n = 0;
       const pick = (l, R, m) => { const a = []; for (const q of l) { const d = hypot(q[1] - p.x, q[2] - p.y); if (d < R && seen(q)) a.push([d, q]); } if (a.length > m) { a.sort((u, v) => u[0] - v[0]); a.length = m; } return a; }, put = (x, h, y, w, v, kind, own, high) => { const o = n++ * 8; air[o] = x; air[o + 1] = h; air[o + 2] = y; air[o + 3] = w; air[o + 4] = v; air[o + 5] = kind; air[o + 6] = own; air[o + 7] = high; };
-      for (const [d, q] of pick(S.scent, r, most[0])) { const t = s.time - q[4], own = small(q[0] * 3.1 + q[4]), a = own * 2 * PI, go = t * 1.6, f = min(1, t / 1.2) * (1 - t / N.scent) * clamp((r - d) / (r * 0.35), 0, 1); if (f > 0) put(q[1] + cos(a) * go + t * 0.9, q[3], q[2] + sin(a) * go, 54 + t * 1.5, 0.40 * f * k, 0, own, 17 + t * 0.5); }
-      const one = n, R = r * N.blood, l = pick(S.blood, R, most[1]); for (const [d, q] of l) { const t = s.time - q[4], own = small(q[0] * 1.7 + q[4]), f = (1 - 0.7 * min(1, t / 100)) * min(1, (N.stain - t) / 30) * clamp((R - d) / (R * 0.3), 0, 1); if (f > 0) put(q[1] + sin(own * 9 + s.time * 0.21) * 5, q[3], q[2], 32 + min(16, t * 0.4), 0.72 * f * k, 1, own, 11 + own * 5); }
+      for (const [d, q] of pick(S.scent, r, most[0])) { const t = s.time - q[4], own = small(q[0] * 3.1 + q[4]), a = own * 2 * PI, go = t * 1.6, f = min(1, t / 1.2) * (1 - t / N.scent) * clamp((r - d) / (r * 0.35), 0, 1); if (f > 0) put(q[1] + cos(a) * go + t * 0.9, q[3], q[2] + sin(a) * go, 56 + t * 1.6, 0.50 * f * k, 0, own, 18 + t * 0.5); }
+      const one = n, R = r * N.blood, l = pick(S.blood, R, most[1]); for (const [d, q] of l) { const t = s.time - q[4], own = small(q[0] * 1.7 + q[4]), f = (1 - 0.7 * min(1, t / 100)) * min(1, (N.stain - t) / 30) * clamp((R - d) / (R * 0.3), 0, 1); if (f > 0) put(q[1] + sin(own * 9 + s.time * 0.21) * 5, q[3], q[2], 34 + min(18, t * 0.4), 0.90 * f * k, 1, own, 13 + own * 6); }
       const two = n; for (const [, q] of l) { const t = s.time - q[4], own = small(q[0] * 1.7 + q[4]); put(q[1], q[3] + 0.9, q[2], 11 + 7 * own, min(1, (N.stain - t) / 30) * k, 2, own * 6 + q[4] % 1, 0); }
-      return [one, two - one, n - two];
+      const three = n, D = F.beast && F.beast.D; if (D && p.hp > 0 && !(V.cam.near > 0.3)) for (let i = -1; i < 2; i += 2) { // his eyes: seen from before him, as a night animal's are
+        const x = D[0] + D[3] * 2.45 * i + D[6] * 2.85 + D[9] * 9.9, h = D[1] + D[4] * 2.45 * i + D[7] * 2.85 + D[10] * 9.9, y = D[2] + D[5] * 2.45 * i + D[8] * 2.85 + D[11] * 9.9, d = hypot(E[0] - x, E[1] - h, E[2] - y) || 1, see = ((E[0] - x) * (D[9] + D[3] * i * 0.5) + (E[1] - h) * (D[10] + D[4] * i * 0.5) + (E[2] - y) * (D[11] + D[5] * i * 0.5)) / d, open = 1 - (F.body && F.body.face && F.body.face.blink || 0);
+        if (see > 0.05) put(x, h, y, max(1.9, d * 0.007), ease(clamp((see - 0.05) / 0.6, 0, 1)) * open * 0.85 * k, 3, i, 0);
+      }
+      return [one, two - one, three - two, n - three];
     }
 
     function paint(s, alpha, dt, k) {
-      if (gl.isContextLost()) return; ready(); const high = G.quality !== 'low', n = gather(s, alpha, dt, k), [a, b, c] = trails(s, k), eye = (p) => { gl.useProgram(p.p); gl.uniform3f(p.u.uR, G.right[0], G.right[1], G.right[2]); gl.uniform3f(p.u.uU, G.up[0], G.up[1], G.up[2]); };
+      if (gl.isContextLost()) return; ready(); const high = G.quality !== 'low', n = gather(s, alpha, dt, k), [a, b, c, e] = trails(s, k), eye = (p) => { gl.useProgram(p.p); gl.uniform3f(p.u.uR, G.right[0], G.right[1], G.right[2]); gl.uniform3f(p.u.uU, G.up[0], G.up[1], G.up[2]); };
       gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.useProgram(P.all.p); gl.uniform2f(P.all.u.uK, k, 0); gl.bindVertexArray(P.none); gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST);
-      if (a + b + c) { eye(P.air); send(P.puffs, air, a + b + c); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, P.tex); gl.uniform1i(P.air.u.uPuff, 7); gl.uniform1f(P.air.u.uTime, s.time % 1000); from(P.puffs, a + b); some(c); from(P.puffs, 0); some(a + b); gl.activeTexture(gl.TEXTURE0); }
+      if (a + b + c + e) { eye(P.air); send(P.puffs, air, a + b + c + e); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, P.tex); gl.uniform1i(P.air.u.uPuff, 7); gl.uniform1f(P.air.u.uTime, s.time % 1000); from(P.puffs, a + b); some(c); from(P.puffs, 0); some(a + b); if (e) { from(P.puffs, a + b + c); some(e); } gl.activeTexture(gl.TEXTURE0); }
       if (n) { eye(P.heart); send(P.hearts, hearts, n); from(P.hearts, 0); gl.uniform2f(P.heart.u.uSize, (2 * G.tan * (high ? 4.6 : 4)) / G.h, 0); gl.uniform1f(P.heart.u.uWall, 1); gl.depthFunc(gl.GREATER); some(n); gl.uniform1f(P.heart.u.uWall, 0); gl.depthFunc(gl.LEQUAL); some(n); }
       gl.depthMask(true); gl.bindVertexArray(null);
     }
@@ -140,12 +156,12 @@
       if (made !== G.made && !gl.isContextLost()) start(); const S = s.sense, p = s.player; if (!S || !(S.k > 0) || p.form !== 'wolf') { if (was) { was = 0; left.clear(); drawn.clear(); } return draw0.call(V, s, alpha, dt, raw, quiet); } was = 1;
       const k = ease(clamp(S.k, 0, 1)), night = s.mode === 'night', own = {}, body = F.body, show = body && body.show, G0 = { draw: G.draw, sprite: G.sprite, cap: G.cap, box: G.box }, parts = WW.parts, stray = parts && parts.animal; look = WW.hunt.hearts(s); const want = new Set(); for (const e of look) if (e.o) want.add(e.id); for (const [id] of left) want.add(id); drawn.clear();
       /* Clothes and hides lose their colour as well: nothing but blood is red. What shines by itself stays as it is, only dimmer. */
-      const T = [0, 0, 0], w = 0.78 * k, grey = (c) => { const v = c[0] * 0.32 + c[1] * 0.53 + c[2] * 0.15; T[0] = c[0] + (v - c[0]) * w; T[1] = c[1] + (v - c[1]) * w; T[2] = c[2] + (v - c[2]) * w; return T; };
+      const T = [0, 0, 0], w = 0.78 * k, low = 1 - 0.3 * k, grey = (c) => { const v = c[0] * 0.32 + c[1] * 0.53 + c[2] * 0.15; T[0] = (c[0] + (v - c[0]) * w) * low; T[1] = (c[1] + (v - c[1]) * w) * low; T[2] = (c[2] + (v - c[2]) * w) * low; return T; };
       G.cap = (ax, ay, az, bx, by, bz, ra, rb, c, em, mat, rim, fade) => G0.cap.call(G, ax, ay, az, bx, by, bz, ra, rb, em > 0 ? c : grey(c), em > 0 ? em * (1 - 0.4 * k) : em, mat, rim, fade); G.box = (x, h, y, X, Y, Z, c, em, mat, rim, fade) => G0.box.call(G, x, h, y, X, Y, Z, em > 0 ? c : grey(c), em > 0 ? em * (1 - 0.55 * k) : em, mat, rim, fade);
       const note = (f, beast) => (st, o, ...a) => { if (!want.has(o.id)) return f(st, o, ...a); const c = chestOf(G, beast, o, () => f(st, o, ...a)); if (c) drawn.set(o.id, c); };
       for (const n of ['person', 'guard', 'boss', 'animal']) { own[n] = F[n]; F[n] = note(own[n], n === 'animal'); } if (stray) parts.animal = note(stray, true);
       G.sprite = (x, y, z, size, c, a, kind, flat, through, width) => G0.sprite.call(G, x, y, z, size, c, !kind && c[0] > 0.9 && c[2] < 0.6 ? a * lerp(1, 0.34, k) : a, kind, flat, through, width); // the glow round a lamp
-      if (show) body.show = (R, d, o) => { if (k > 0.3) { o.red = true; o.shine = max(o.shine, 1.5 * k); } o.rim *= 1 + 0.5 * k; return show.call(body, R, d, o); };
+      if (show) body.show = (R, d, o) => { if (k > 0.3) o.red = true; o.rim *= 1 + 0.5 * k; return show.call(body, R, d, o); };
       G.draw = (L, c) => { dim(L, k, night); G0.draw.call(G, L, c); paint(s, alpha, dt, k); };
       try { return draw0.call(V, s, alpha, dt, raw, quiet); } finally { Object.assign(F, own); Object.assign(G, G0); if (stray) parts.animal = stray; if (show) body.show = show; }
     };
