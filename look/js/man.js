@@ -53,14 +53,16 @@
   function pivot(l, at, yaw, p) { // where the ankle is when the foot stands at `at` and is pitched by p: over the heel (toes up) or over the ball
     const q = qmul(yawQ(yaw), turn(X, p)), o = p > 0 ? HEEL : [BALL[0] * l.e, BALL[1], BALL[2]], flat = add([at[0], ANKLE, at[1]], qrot(yawQ(yaw), o)); return sub(flat, qrot(q, o));
   }
+  let cadence = 0.9, sunk = 0, sinkDt = 0; // steps by twos a second; how far his hips have sunk so that both legs reach the ground
   function stepFeet(dt) {
-    const moving = state.speed > 0.12 || Math.abs(turnRate) > 0.9, d = duty(), f = beat(), stride = state.speed / f; if (moving) state.phase = frac(state.phase + f * dt); const off = add(mul(fwd(state.heading), 1), [0, 0, 0]);
+    const moving = state.speed > 0.12 || Math.abs(turnRate) > 0.9, d = duty(), calm = beat(); cadence = calm > cadence ? calm : cadence + (calm - cadence) * (1 - Math.exp(-2.2 * dt)); // it quickens at once and calms slowly: he brakes in short quick steps
+    let far = 0; for (const l of feet) if (l.on) far = Math.max(far, Math.hypot(l.at[0] - state.x, l.at[1] - state.z)); const reach = lerp(0.58, 0.70, runK), f = cadence * (1 + 3.5 * smooth(reach, reach + 0.22, far)), stride = state.speed / cadence; if (moving) state.phase = frac(state.phase + f * dt); /* a leg left too far behind hurries */ const off = add(mul(fwd(state.heading), 1), [0, 0, 0]);
     for (const l of feet) {
       const ph = frac(state.phase + (l.i ? 0.5 : 0)), swing = moving && ph > d, home = stand(l);
       if (l.on && swing && l.u >= 1) { l.on = false; l.u = 0; l.from = l.ankle.slice(); l.fromPitch = l.pitch; l.fromYaw = l.yaw; l.quick = 0; }
       if (l.on && !moving && Math.hypot(home[0] - l.at[0], home[1] - l.at[1]) + 0.12 * Math.abs(wrap(state.heading + l.e * 0.13 - l.yaw - 0.13 * l.e)) > 0.045 && feet[1 - l.i].on) { l.on = false; l.u = 0; l.from = l.ankle.slice(); l.fromPitch = l.pitch; l.fromYaw = l.yaw; l.quick = 1; } // standing, he sets his feet right one by one
       if (!l.on) {
-        l.u = l.quick ? Math.min(1, l.u + dt / 0.36) : swing ? Math.max(l.u, Math.min(1, (ph - d) / (1 - d))) : 1; const left = (1 - l.u) * (1 - d) / f, ahead = l.quick ? 0 : state.speed * left + stride * d * lerp(0.52, 0.40, runK), track = l.quick ? null : spot(l.e * lerp(0.095, 0.060, runK) * lerp(1.2, 1, walkK), 0);
+        l.u = l.quick ? Math.min(1, l.u + dt / 0.36) : swing ? Math.max(l.u, Math.min(1, (ph - d) / (1 - d))) : 1; const left = (1 - l.u) * (1 - d) / f, ahead = l.quick ? 0 : state.speed * left + stride * d * lerp(0.41, 0.36, runK), track = l.quick ? null : spot(l.e * lerp(0.095, 0.060, runK) * lerp(1.2, 1, walkK), 0);
         const want = l.quick ? home : [track[0] + off[0] * ahead, track[1] + off[2] * ahead], k = l.u > 0.9 ? 0 : 1 - Math.exp(-30 * dt); if (l.u <= dt * 8) l.at = want; else l.at = [lerp(l.at[0], want[0], k), lerp(l.at[1], want[1], k)]; l.yaw = lerp(l.fromYaw, l.fromYaw + wrap(state.heading - l.fromYaw), smooth(0, 0.8, l.u));
         const land = l.quick ? 0 : lerp(0.34, 0.16, runK) * walkK, to = pivot(l, l.at, l.yaw, land), u = l.u, ease = lerp(u, smooth(0, 1, u), 0.45), high = l.quick ? 0.05 : lerp(0.045, 0.23, runK) * Math.max(0.5, walkK); l.pitch = u < 0.55 ? lerp(l.fromPitch, -0.15 - 0.45 * runK, smooth(0, 0.55, u)) : lerp(-0.15 - 0.45 * runK, land, smooth(0.55, 0.96, u));
         const c = mix(l.from, to, ease); c[1] = lerp(l.from[1], to[1], smooth(0, 1, u)) + high * Math.sin(Math.PI * Math.pow(u, lerp(0.75, 0.72, runK))); l.ankle = c; if (l.u >= 1) { l.on = true; l.pitch = land; l.landed = land; }
@@ -72,11 +74,14 @@
   function pose() {
     const h = state.heading, t = state.t, p = state.phase * Math.PI * 2, go = walkK, r = runK, d = duty(), F = fwd(h), R = right(h), breath = Math.sin(t * lerp(1.45, 4.4, pant)) * lerp(0.6, 1, pant); state.breath = breath;
     // the weight: over the standing leg when he walks, over one hip and slowly shifting when he stands
-    const mid = (d / 2) * Math.PI * 2, over = Math.cos(p - mid), idle = 1 - go, rest = Math.tanh(3.2 * Math.sin(t * 0.19 + 0.9)) + 0.12 * Math.sin(t * 0.53), side = go * lerp(0.020, 0.008, r) * over + idle * 0.036 * rest, bob = go * (r < 0.5 ? 0.017 * Math.cos((p - mid) * 2) : 0) + go * r * 0.030 * -Math.cos((p - mid) * 2);
-    let high = rig.pelvis.a[1] - lerp(0.012, 0.030, go) - 0.035 * r + bob + 0.003 * breath * idle; const base = [state.x + R[0] * side + F[0] * lean * 0.02, 0, state.z + R[2] * side + F[2] * lean * 0.02];
+    const mid = (d / 2) * Math.PI * 2, over = Math.cos(p - mid), idle = 1 - go, rest = Math.tanh(3.2 * Math.sin(t * 0.19 + 0.9)) + 0.12 * Math.sin(t * 0.53), side = go * lerp(0.020, 0.008, r) * over + idle * 0.036 * rest, bob = go * (1 - r) * 0.022 * Math.cos((p - mid) * 2) - go * r * 0.026 * Math.cos((p - mid) * 2);
+    let high = rig.pelvis.a[1] - lerp(0.012, 0.050, go) - 0.060 * r + bob + 0.003 * breath * idle; const base = [state.x + R[0] * side + F[0] * lean * 0.02, 0, state.z + R[2] * side + F[2] * lean * 0.02];
     const twist = go * lerp(0.10, 0.16, r) * Math.cos(p - 0.2), drop = go * lerp(0.045, 0.05, r) * over + idle * 0.052 * rest, fore = lerp(0.045, 0.055, go) + 0.17 * r + lean * 0.12; // the leg that swings lets its hip down
     // the pelvis sinks until both legs reach the ground
-    const qp = all(yawQ(h + twist), turn(Z, drop), turn(X, -fore * 0.35)); for (let n = 0; n < 2; n++) for (const l of feet) { const hip = add([base[0], high, base[2]], qrot(qp, sub(rig['thigh' + l.s].a, rig.pelvis.a))), v = sub(l.ankle, hip), most = rig['thigh' + l.s].long + rig['shin' + l.s].long - 0.004, flat = Math.hypot(v[0], v[2]); if (len(v) > most) high -= Math.min(0.12, Math.max(0, -v[1] - Math.sqrt(Math.max(0.01, most * most - flat * flat)))); }
+    const qp = all(yawQ(h + twist), turn(Z, drop), turn(X, -fore * 0.35)), hipAt = (l) => add([base[0], high, base[2]], qrot(qp, sub(rig['thigh' + l.s].a, rig.pelvis.a))), most = (l) => rig['thigh' + l.s].long + rig['shin' + l.s].long - 0.004;
+    const free = high; high -= sunk; for (const l of feet) if (l.on && l.pitch <= 0) { const hip = hipAt(l); while (l.pitch > -1.10 && len(sub(l.ankle, hip)) > most(l)) { l.pitch -= 0.03; l.ankle = pivot(l, l.at, l.yaw, l.pitch); } } // first the heel rises
+    high = free; const loose = (l) => !l.on && l.u < 0.72; for (let n = 0; n < 3; n++) for (const l of feet) { if (loose(l)) continue; const v = sub(l.ankle, hipAt(l)), flat = Math.hypot(v[0], v[2]), m = most(l); if (len(v) > m) high -= Math.max(0, -v[1] - Math.sqrt(Math.max(0.01, m * m - flat * flat))); }
+    const need = free - high; sunk = need > sunk ? need : need + (sunk - need) * Math.exp(-9 * sinkDt); high = free - sunk; /* down as far as he must, up again in his own time */ for (const l of feet) if (loose(l)) { const hip = hipAt(l), v = sub(l.ankle, hip), long = len(v), m = most(l) - 0.004; if (long > m) l.ankle = add(hip, mul(v, m / long)); } // a foot in the air is drawn along
     set('pelvis', [base[0], high, base[2]], qp);
     const qc = all(yawQ(h - twist * lerp(0.75, 0.95, r) + look * 0.14), turn(Z, -drop * 0.55), turn(X, -fore - 0.012 * breath * (0.5 + pant))); set('spine', carry('pelvis', rig.spine.a), between(qp, qc, 0.5)); set('chest', carry('spine', rig.chest.a), qc);
     // the head stays level and looks where he looks
@@ -202,7 +207,7 @@
       float ao = d.x * d.x * .55 + d.x * .45, gl = d.y, rough, f0, fuzz = 0.; vec3 soak = vec3(0.); // soak: light that comes round the edge through skin
       vec3 Nr = N, Ng_ = N; float thin = 0.;
       if (k == 0) { // light goes into skin, red farthest: red sees the broad form, blue every pore
-        rough = mix(.60, .33, gl); f0 = .028; soak = vec3(.230, .165, .140); thin = d.z; Nr = normalize(mix(N, Ng, .72)); Ng_ = normalize(mix(N, Ng, .35));
+        rough = mix(.60, .33, gl); f0 = .028; soak = vec3(.225, .175, .155); thin = d.z; Nr = normalize(mix(N, Ng, .50)); Ng_ = normalize(mix(N, Ng, .30));
         float beads = smoothstep(.62, .80, vnoise(vRest * vec3(210., 120., 210.))) * smoothstep(-.3, .5, N.y) * fine; gl *= .55 + .9 * vnoise(vec3(m * 420., 9.)); rough = mix(rough, .17, beads * .8); gl = clamp(max(gl, beads), 0., 1.); // rain on it
       } else if (k == 1) { // rain has soaked the shoulders: darker, smoother, and the skin shows through a little
         float damp = smoothstep(-.10, .62, Ng.y + (vnoise(vRest * 21.) - .5) * 1.0) * smoothstep(1.18, 1.40, vRest.y); albedo *= mix(vec3(.92), vec3(.52, .45, .40), damp); rough = mix(.85, .42, damp); f0 = .02 + .015 * damp; gl = max(gl, damp * .7); fuzz = .07 * (1. - damp); soak = vec3(.10, .09, .07); } else if (k == 2) { rough = .9; f0 = .02; fuzz = .05; } else if (k == 3) { rough = mix(.72, .36, gl); f0 = .04; } else if (k == 4) { rough = mix(.6, .28, gl); f0 = .45; albedo *= .35; } else { rough = .55; f0 = .04; }
@@ -238,9 +243,9 @@
       clipMirror(vP);
       float t = vK.y; int k = int(vL.y + .5); vec2 uv = vec2((vL.z + (k > 0 ? 4. : 0.) + clamp(vK.x * .5 + .5, .02, .98)) * .125, clamp(t * .96 + .02, .02, .98)); vec4 q = texture(uHair, uv);
       vec2 far = fwidth(uv * vec2(1024., 256.)); float lod = log2(max(max(far.x, far.y), 1.)); // small pictures of hair are thin: made up for
-      bool lash = k > 2; /* one hair, not a lock */ float a = lash ? 1. : q.a * (1. + lod * .22) * smoothstep(0., k == 0 ? .09 : .16, t); if (uSoft > .5) { a *= vK.z; if (a < .06) discard; } else if (a < .42) discard;
+      bool lash = k > 2; /* one hair, not a lock */ float a = k > 4 ? .50 - .28 * t : lash ? 1. : q.a * (1. + lod * .22) * smoothstep(0., k == 0 ? .09 : .16, t); if (uSoft > .5) { a *= vK.z; if (a < .06) discard; } else if (a < .42) discard;
       vec3 T = normalize(vT + (q.g - .5) * .5 * vN), V = normalize(uCam.xyz - vP), N = normalize(vN + V * .25); float tone = vL.x;
-      vec3 base = mix(vec3(.0036, .0029, .0026), vec3(.0112, .0082, .0067), tone * .55 + q.r * .5) * mix(.45, 1.1, smoothstep(0., .45, t)); if (k == 1) base = mix(vec3(.0056, .0042, .0034), vec3(.0200, .0148, .0113), tone * tone * .75 + q.r * .3) * mix(.6, 1.15, t); if (k == 2) base = mix(vec3(.0070, .0052, .0042), vec3(.018, .0125, .0092), tone); if (lash) base = k > 4 ? vec3(.026, .0165, .0110) : vec3(.0060, .0045, .0038); if (uGrey > .5) base = vec3(.10) * mix(.5, 1.2, t);
+      vec3 base = mix(vec3(.0036, .0029, .0026), vec3(.0112, .0082, .0067), tone * .55 + q.r * .5) * mix(.45, 1.1, smoothstep(0., .45, t)); if (k == 1) base = mix(vec3(.0056, .0042, .0034), vec3(.0200, .0148, .0113), tone * tone * .75 + q.r * .3) * mix(.6, 1.15, t); if (k == 2) base = mix(vec3(.0070, .0052, .0042), vec3(.018, .0125, .0092), tone); if (lash) base = k > 4 ? vec3(.042, .027, .018) : vec3(.0060, .0045, .0038); if (uGrey > .5) base = vec3(.10) * mix(.5, 1.2, t);
       float open = capOpen(vP, N) * mix(.55, 1., smoothstep(0., .4, t)) * (1. - .72 * vL.w); vec3 c = base * (ambient(N) * 1.2 + vec3(.05, .042, .038)) * open; float tv = dot(T, V);
       for (int i = 0; i < 3; i++) {
         vec3 Ld = normalize(uKeyDir[i]); float tl = dot(T, Ld), sl = sqrt(max(1. - tl * tl, 0.)), sv = sqrt(max(1. - tv * tv, 0.)), w = clamp(dot(N, Ld) * .6 + .4, 0., 1.), lit = (i < 2 ? capShade(vP + N * .03, Ld) : 1.) * open;
@@ -358,7 +363,7 @@
 
   // ---- Moving ---------------------------------------------------------------------------------------------
   function place(x, z, heading) {
-    Object.assign(state, { x, z, heading, speed: 0, phase: 0, t: 0.6, head: 0, breath: 0 }); turnRate = pitch = runK = walkK = pant = lean = blink = look = tilt = rub = rubFor = 0; rubDue = 7; aim = [0.10, -0.15]; aimDue = 1.4; aimAge = 1; jitter = [0, 0]; puffs.length = 0; gaze = [0, 0]; foc = [x, 1.22, z]; sway = [0, 0, 0]; swayV = [0, 0, 0]; headAt = null; look = 0.10; tilt = -0.10;
+    Object.assign(state, { x, z, heading, speed: 0, phase: 0, t: 0.6, head: 0, breath: 0 }); sunk = 0; cadence = 0.9; turnRate = pitch = runK = walkK = pant = lean = blink = look = tilt = rub = rubFor = 0; rubDue = 7; aim = [0.10, -0.15]; aimDue = 1.4; aimAge = 1; jitter = [0, 0]; puffs.length = 0; gaze = [0, 0]; foc = [x, 1.22, z]; sway = [0, 0, 0]; swayV = [0, 0, 0]; headAt = null; look = 0.10; tilt = -0.10;
     for (const l of feet) { l.at = stand(l); l.yaw = heading; l.on = true; l.u = 1; l.pitch = 0; l.landed = 0; l.ankle = [l.at[0], ANKLE, l.at[1]]; } keyData.col.fill(0); keyData.dir.fill(0); if (rig) { pose(); placeCaps(); }
   }
   /* input: { move: [x, z], run, camYaw }. street: LOOK.street. */
@@ -372,7 +377,7 @@
     const come = smooth(0.08, 0.35, aimAge), turnTo = aim[0] * (Math.abs(aim[0] - look) < 0.12 ? 0.9 : 0.86); look += (turnTo - look) * (1 - Math.exp(-3.4 * come * dt)); tilt += (aim[1] - tilt) * (1 - Math.exp(-3.0 * come * dt)); state.head = look;
     gazeDue -= dt; if (gazeDue < 0) { jitter = [(rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.05]; gazeDue = 0.25 + 1.3 * rnd(); } const see = [clamp(aim[0] - look + jitter[0], -0.55, 0.55), clamp(aim[1] - tilt + jitter[1], -0.28, 0.22)], quick = 1 - Math.exp(-55 * dt); gaze = [gaze[0] + (see[0] - gaze[0]) * quick, gaze[1] + (see[1] - gaze[1]) * quick]; // in a twentieth of a second they are there
     rubDue -= dt; if (rubFor > 0) rubFor -= dt; else if (idle && rubDue < 0) { rubFor = 2.6 + 2.2 * rnd(); rubDue = 12 + 14 * rnd(); } rub = clamp(rub + (rubFor > 0 && idle ? dt / 0.9 : -dt / (idle ? 0.9 : 0.35)), 0, 1); blinkDue -= dt; blink = blinkDue < 0 ? Math.sin(Math.PI * clamp(-blinkDue / 0.17, 0, 1)) : 0; if (blinkDue < -0.17) blinkDue = 1.6 + 3.4 * rnd();
-    foc = [state.x, 1.22, state.z]; if (!rig) return; stepFeet(dt); pose(); placeCaps(); stepAir(dt);
+    foc = [state.x, 1.22, state.z]; if (!rig) return; sinkDt = dt; stepFeet(dt); pose(); sinkDt = 0; placeCaps(); stepAir(dt);
     // his hair comes a little after his head
     const at = carry('head', rig.head.b), v = headAt ? mul(sub(at, headAt), 1 / Math.max(dt, 1e-3)) : [0, 0, 0], h = Math.min(dt, 1 / 30); headAt = at; for (let k = 0; k < 3; k++) { const acc = clamp((v[k] - headV[k]) / Math.max(dt, 1e-3), -25, 25); swayV[k] += (-acc * 0.35 - v[k] * 0.4 - sway[k] * 160 - swayV[k] * 11) * h; sway[k] = clamp(sway[k] + swayV[k] * h, -0.02, 0.02); headV[k] = v[k]; }
   }

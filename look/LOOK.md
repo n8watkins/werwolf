@@ -183,6 +183,8 @@ He is always fully dressed, and he never grows.
 - His breath smokes, thin and grey, more of it after a run.
 - He walks 1.75 m/s and runs 5.4 m/s, sets off with 8 m/s2 and brakes with 10.5 m/s2: the numbers of the game's man (`sandbox/js/config.js`, 40 units to a metre).
 - A boot that stands does not move at all: the heel comes down first, and the foot rolls over the ball.
+  A leg that gets short lifts its heel first, and only then do the hips sink: 3 to 9 cm in a walk, 10 to 15 cm in a run.
+  He brakes in short quick steps, because the beat of his steps calms down more slowly than his speed.
 
 ### The people
 
