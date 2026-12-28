@@ -216,18 +216,18 @@
   }
   /* A flight worked out ahead of time, step by step as it will be: points along it, where it ends, and on what: the floor, an edge his paws take, or a wall
    * his claws take (n is the way that faces). The paws come first: at a wall he waits for an edge that is still in reach. t: how long he flies, at: where he is then. */
-  function fly(p, vx, vy, vz, leap) {
+  function fly(p, vx, vy, vz, leap, slip) {
     const o = Object.assign({}, p, { vx, vy, vz, ground: false, on: 0, leap: leap || { kind: 'plan' }, reach: null }), v = hypot(vx, vy), n = leap && leap.n, w = n ? { x: -n[0], y: -n[1] } : v > 40 ? { x: vx / v, y: vy / v } : { x: cos(p.heading), y: sin(p.heading) }, most = grasp(p), pts = [[p.x, p.y, p.z]]; let wall = null, i = 1;
     const done = (kind, end, n, edge) => { pts.push(end); return { pts, kind, end, n, edge: edge || null, t: i * DT, at: [o.x, o.y, o.z] }; }, claw = () => { pts.length = wall.k; i = wall.i; [o.x, o.y, o.z] = wall.end; return done('wall', wall.end, wall.n); };
     for (; i < 170; i++) {
       const hits = shift(null, o).hits.slice(), down = sink(o); if (down) return wall && o.z < wall.end[2] + geo.STEP ? claw() : done('floor', [o.x, o.y, o.z], null); const sea = geo.world.water(o.x, o.y); if (sea !== null && sea !== undefined && o.z < sea - DEEP) return done('floor', [o.x, o.y, sea - DEEP], null);
       o.deaf = max(0, o.deaf - DT); const e = o.deaf > 0 ? null : holds(o, o.x, o.y, o.z, o.vz, w.x, w.y, most, n ? 0.35 : v > 40 ? 0.4 : 0.6); if (e) return done('edge', [e.x, e.y, e.z], [e.nx, e.ny], e); if (wall && i > wall.i + 25) return claw();
-      if (!wall && v > 40 && o.vz <= GRIP && hits.length && !(o.deaf > 0) && p.form === 'wolf' && p.stamina >= 4 && faces(o, hits, w)) { const c = grip(o, w); if (c) wall = { i, k: pts.length, end: [o.x, o.y, o.z], n: [c.nx, c.ny] }; } if (i % 4 === 0) pts.push([o.x, o.y, o.z]);
+      if (!wall && !slip && v > 40 && o.vz <= GRIP && hits.length && !(o.deaf > 0) && p.form === 'wolf' && p.stamina >= 4 && faces(o, hits, w)) { const c = grip(o, w); if (c) wall = { i, k: pts.length, end: [o.x, o.y, o.z], n: [c.nx, c.ny] }; } if (i % 4 === 0) pts.push([o.x, o.y, o.z]);
     }
     return wall ? claw() : done('floor', [o.x, o.y, o.z], null);
   }
-  /* The rest of the flight he is in, as it will be if nobody changes it. Only the skeleton asks, and it changes nothing. */
-  const falls = (p) => fly(p, p.vx, p.vy, p.vz, p.leap && p.leap.n ? p.leap : null);
+  /* The rest of the flight he is in, as it will be if nobody changes it. Only the skeleton asks, and it changes nothing. slip: he slides down the wall he is at and does not take hold of it. Stunned he takes hold of nothing. */
+  const falls = (p, slip) => fly(p.stun > 0 ? Object.assign({}, p, { deaf: max(p.deaf || 0, p.stun) }) : p, p.vx, p.vy, p.vz, p.leap && p.leap.n ? p.leap : null, slip);
   /* Sprinting at something low: up off the ground just before it, so that the paws can take it on the way over. A fallen tree he is already on he just runs up. */
   function spring(s, p, a) {
     geo.floorAt(p.x, p.y, p.z); if (geo.on && geo.on.low) return; const c = cos(p.heading), n = sin(p.heading); for (const d of [14, 28, 42]) { const e = seek(p, p.x + c * d, p.y + n * d, p.z, c, n, K.step, 0.6); if (!e || !e.h.low || e.z - p.z < 18) continue; p.vz = sqrt(2 * J.gravity * max(16, e.z - p.z - 14)); p.ground = false; p.coyote = 0; p.airFrom = p.z; p.launch = p.speed; p.leap = { z: e.z, a, off: 0 }; emit(s, 'jump', { high: 0 }); return; }
