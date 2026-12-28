@@ -121,7 +121,9 @@ Nothing on him is fat, round or puffed.
   Nothing else is left of his clothes.
 - On all fours: the hump over the shoulders is the highest point and the back falls away to low narrow hips, the belly tucked up, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
   From behind the shoulders are clearly wider than the hips.
-- On two legs: stooped, head forward of the chest, arms hanging a little out from the body, knees bent. Never a man standing straight.
+- On two legs: stooped, head forward of the chest, arms hanging a little out from the body, knees bent.
+  Walking on two legs he sinks 5 to 10 cm deeper into his knees, so that his feet reach the whole stride.
+  Never a man standing straight.
 
 ### The people
 

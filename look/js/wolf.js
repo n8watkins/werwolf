@@ -649,12 +649,12 @@
     if (!clothFresh && w.last) { const m = sub(hipAt, w.last); for (let i = 0; i < NC * NR * 3; i++) { P[i] += m[i % 3] * 0.94; Q[i] += m[i % 3] * 0.94; } }
     w.last = hipAt;
     // the rods of the body, a little fatter than it: hips, thighs, shins, belly
-    const rods = [[8, 1.22], [4, 1.38], [5, 1.38], [6, 1.25], [7, 1.25], [9, 1.2]].map(([i, fat]) => {
+    const rods = [[8, 1.02], [4, 1.18], [5, 1.18], [6, 1.20], [7, 1.20], [9, 1.05]].map(([i, fat]) => {
       const o = i * 8, p = [capData[o], capData[o + 1], capData[o + 2]], d = sub([capData[o + 4], capData[o + 5], capData[o + 6]], p);
       return { p, d, l2: dot(d, d) || 1e-6, r: capData[o + 3] * fat + 0.012, side: i === 4 ? -1 : i === 5 ? 1 : 0 }; // a thigh's side: the cloth lies outside it
     });
     const top = [], outw = [];
-    for (let c = 0; c < NC; c++) { const s = skinnedOn(data.near, w.at[c]); top.push(add(s.p, mul(s.n, 0.028))); outw.push(s.n); }
+    for (let c = 0; c < NC; c++) { const s = skinnedOn(data.near, w.at[c]); top.push(add(s.p, mul(s.n, 0.016))); outw.push(s.n); }
     const tail = norm(sub(carry('pelvis', rig.J.pelvis), carry('spine', rig.J.chest))); // from the chest back to the rump
     const fall = norm(add([0, -1, 0], mul(tail, 0.6 * (1 - state.upright))));
     if (clothFresh) for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
@@ -677,7 +677,7 @@
       for (let c = 0; c < NC; c++) P.set(top[c], c * 3);
       for (let it = 0; it < 3; it++) {
         for (let r = 1; r < NR; r++) {
-          const flare = 1 + 0.45 * (r / (NR - 1));
+          const flare = 1 + 0.28 * (r / (NR - 1));
           for (let c = 0; c < NC; c++) {
             const i = r * NC + c, j = r * NC + ((c + 1) % NC), seg = w.length[c] / (NR - 1);
             tie(i - NC, i, seg, 1, r === 1, false);
