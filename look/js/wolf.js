@@ -366,19 +366,20 @@
       vec3 w = f * f * f * f, q = vRest * vec3(190.); w /= w.x + w.y + w.z;
       float hairs = dot(w, vec3(vnoise(q * vec3(.10, 1., 1.)), vnoise(q * vec3(1., .10, 1.)), vnoise(q * vec3(1., 1., .10))));
       // under the coat the hide is as dark as the roots of the hair; the coat thins out in streaks, not at an edge
-      float fur = smoothstep(.25, .75, smoothstep(.0015, .0115, vM.z) + (hairs - .5) * .9);
+      float fur = smoothstep(.25, .75, max(smoothstep(.0015, .0115, vM.z), smoothstep(.15, .55, vM.w)) + (hairs - .5) * .9);
       // the bare hide: dark wet leather, near black in the folds, a little ashen on the ridges, one even colour
       vec3 albedo = mix(vec3(.010, .0074, .0070), vec3(.048, .036, .032), smoothstep(.15, .95, tone)) * (.92 + .16 * vnoise(vRest * 38.));
-      albedo = mix(albedo, furColour(.04 + .30 * hairs * hairs, .4), fur);
+      albedo = mix(albedo, furColour(.22 + .55 * hairs * hairs, .6), fur);
       vec3 fromHead = vRest - vec3(${rig.J.head.map((v) => v.toFixed(3)).join(', ')});
-      albedo *= mix(.85, 1., smoothstep(.17, .30, length(fromHead + vec3(0., .02, .08))));
+      float face = 1. - smoothstep(.17, .30, length(fromHead + vec3(0., .02, .08)));
+      albedo *= 1. - .15 * face;
       float rough = mix(.44 + .18 * smoothstep(.3, .75, vnoise(vRest * 140.)), .60, fur), f0 = mix(.036, .020, fur), gloss = 1. - .85 * fur;
       if (m == 2) { albedo = vec3(.008, .006, .006); rough = .17; f0 = .05; gloss = 2.; }
       else if (m == 3) { albedo = vec3(.070, .014, .013); rough = .2; f0 = .03; ao *= .5; }
       vec3 V = normalize(uCam.xyz - vP);
       float open = capOpen(vP, Ng), edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.), drop = smoothstep(.74, .9, vnoise(vRest * 260.));
       // the faintest light from where one stands, so that the side toward the viewer is never a hole
-      vec3 c = albedo * (ambient(N) * open + vec3(.11, .085, .075) * max(dot(N, V), 0.)) * ao, rim = vec3(0.);
+      vec3 c = albedo * (ambient(N) * open + vec3(.11, .085, .075) * (1. + 1.2 * face) * max(dot(N, V), 0.)) * ao, rim = vec3(0.);
       float ml = dot(N, uMoonDir.xyz), sh = moonShadow(vP, N);
       c += uMoonCol.rgb * sh * (albedo * max(ml, 0.) + min(ggx(N, V, uMoonDir.xyz, rough, f0), 1.) * gloss * .5);
       for (int i = 0; i < 3; i++) {
@@ -391,7 +392,7 @@
       for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); float nl = dot(N, Lp); if (nl > 0.) c += E * (albedo * nl * .45 + min(ggx(N, V, Lp, rough, f0), 2.) * gloss * .5) * ao * open; }
       // warm light off the wet stones under him, on his feet and shins
       c += vec3(.55, .33, .20) * albedo * ao * open * (.4 + .6 * max(-N.y, 0.)) * smoothstep(.95, .1, vP.y);
-      c += rim * edge * (.20 + .18 * (1. - fur)) * mix(1., ao, .5);
+      c += rim * edge * mix(.38, mix(.05, .30, face), fur) * mix(1., ao, .5); // between the locks nothing shines
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, 1.);
     }`;
@@ -399,7 +400,7 @@
   /* What wet fur is by itself: nearly black at the root, slate on the mane and grey-brown on the limbs toward the
    * tips. tint: 0 mane, 1 limb. */
   const FUR = `
-    vec3 furColour(float t, float tint) { return mix(vec3(.0052, .0044, .0040), mix(vec3(.0135, .0135, .0155), vec3(.064, .047, .035), tint), t); }
+    vec3 furColour(float t, float tint) { return mix(vec3(.0052, .0044, .0040), mix(vec3(.0100, .0104, .0125), vec3(.058, .043, .033), tint), t); }
   `;
   /* The two coats (plant, below): strips of hair rooted on him, always turned to the viewer about their own length.
    * The short one lies on him; the long one leaves his skin a little and then hangs by its weight, trails behind
@@ -431,7 +432,7 @@
       float open = capOpen(p, n), ao = aWt.w * .75 + .25, edge = pow(1. - clamp(dot(n, V), 0., 1.), 2.);
       vDiff = ambient(N) * open + vec3(.20, .155, .135) * max(dot(n, V), 0.) + uMoonCol.rgb * max(dot(N, uMoonDir.xyz), 0.) * .8;
       vec3 Hm = normalize(uMoonDir.xyz + V); float mh = dot(along, Hm);
-      vGloss = uMoonCol.rgb * pow(max(1. - mh * mh, 0.), 40.) * clamp(dot(N, uMoonDir.xyz) + .35, 0., 1.) * .11 + uSkyAmb.rgb * max(N.y, 0.) * .10 * open;
+      vGloss = uMoonCol.rgb * pow(max(1. - mh * mh, 0.), 40.) * clamp(dot(N, uMoonDir.xyz) + .35, 0., 1.) * .11 + uSkyAmb.rgb * max(N.y, 0.) * .06 * open;
       vRim = vec3(0.);
       for (int i = 0; i < 3; i++) {
         vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld), lit = capShade(p, Ld), th = dot(along, normalize(Ld + V));
@@ -442,7 +443,7 @@
         vec3 to = uLampPos[i].xyz - p; float r2 = dot(to, to), R = uLampPos[i].w, x = r2 / (R * R), w = clamp(1. - x * x, 0., 1.);
         vDiff += uLampCol[i].rgb * (w * w / (r2 + 1.)) * clamp(dot(N, to * inversesqrt(r2 + 1e-4)) * .9 + .1, 0., 1.) * .35 * open;
       }
-      vRim += (uSkyAmb.rgb * 3.2 + uMoonCol.rgb * .75) * max(n.y + .15, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 1.5) * open;
+      vRim += (uSkyAmb.rgb * 4.2 + uMoonCol.rgb * 1.) * max(n.y + .15, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 4.) * open;
       vP = p; vM = vec4(t, aLook.y, mix(.38 + .25 * r, r, long_), ao); // the short coat is even; the locks over it differ
       vUV = vec2(aLook.x + (aK.y * .5 + .5) * .125, t * .5 + (1. - long_) * .5);
       gl_Position = uViewProj * vec4(p, 1.);
@@ -455,8 +456,8 @@
       vec4 h = texture(uHair, vUV);
       float t = vM.x, a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.);
       if (a < (uSoft > .5 ? .1 : .5)) discard;
-      float ao = vM.w * mix(.55, 1., smoothstep(0., .45, t)), wet = h.g * h.g, low = step(.5, vUV.y); // low: the short coat, darker and duller, a ground for the locks
-      vec3 c = furColour(smoothstep(-.35, .85, t) * (1. - .25 * low), vM.y) * (.25 + 1.5 * h.g) * (.50 + .95 * vM.z) * vDiff * ao;
+      float ao = vM.w * mix(mix(.55, .75, vM.y), 1., smoothstep(0., .45, t)), wet = h.g * h.g, low = step(.5, vUV.y); // low: the short coat, duller, a ground for the locks
+      vec3 c = furColour(smoothstep(mix(-.35, -.8, vM.y), .9, t) * (1. - .06 * low), vM.y) * (1. + .30 * low * vM.y) * (.30 + 1.4 * h.g) * mix(.50 + .95 * vM.z, .72 + .55 * vM.z, vM.y) * vDiff * ao;
       c += vGloss * (1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.25, 1., t) * (.02 + .24 * wet) * ao;
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, a);
@@ -493,7 +494,7 @@
       vec3 rest = vec3(vU.x + id * 3.7, vU.y, id * 1.3);
       float weave = vnoise(rest * vec3(520., 130., 1.)) * .5 + vnoise(rest * vec3(130., 520., 1.)) * .5, dirt = vnoise(rest * vec3(11., 9., 1.)), crease = vnoise(rest * vec3(46., 7., 1.) + 2. * vnoise(rest * 9.));
       vec3 albedo = vec3(.031, .0275, .0275); float rough = .62, gloss = .35, bump = .8;
-      if (kind == 1) { albedo = vec3(.034, .0112, .0102); }
+      if (kind == 1) { albedo = vec3(.028, .0112, .0102); }
       else if (kind == 2) { albedo = vec3(.066, .053, .041); }
       else if (kind == 3) { albedo = vec3(.020, .0125, .0090); rough = .36; gloss = 1.; bump = .15; }
       else if (kind == 4) { albedo = vec3(.050, .046, .040); rough = .30; gloss = 6.; bump = 0.; }
@@ -577,7 +578,7 @@
   /* Two coats, planted on the body where tools/wolf_coat.js says: a dense short one that lies along him and hides
    * the hide, and long wet locks over it. One row of numbers a lock; the card draws the same strip for each. */
   const LOCK = 0.20; // the longest lock, m, as in tools/wolf_coat.js
-  const COATS = { short: { count: 27000, seg: 2 }, long: { count: 9000, seg: 5 } };
+  const COATS = { short: { count: 27000, seg: 2 }, long: { count: 12000, seg: 5 } };
   function plant(m, which) {
     const long = which === 'long', { count, seg } = COATS[which]; seed = long ? 911 : 5501;
     const names = rig.bones.map((b) => b.name), tris = m.idx.length / 3, weight = new Float32Array(tris), V = (arr, i) => [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]];
@@ -602,7 +603,7 @@
       const full = on(m.coat, 4, 2) / 255 * LOCK, face = kind === 'head' || kind === 'jaw' || kind === 'ear';
       const length = long ? full * (0.60 + 0.40 * rnd()) * (0.70 + 0.6 * odd(5)) : (face ? 0.015 : 0.027) * (0.7 + 0.6 * rnd());
       const lie = norm([0, 1, 2].map((k) => on(m.flow, 4, k) + (rnd() - 0.5) * 0.16 + (odd(k) - 0.5) * (long ? 0.45 : 0.35) + ((cell[k] + 0.5) * size - root[k]) * Math.min(16, 0.9 / length)));
-      const half = long ? (0.0040 + 0.0045 * rnd()) * (0.55 + 4.5 * length) : (face ? 0.0034 : 0.0056) * (0.75 + 0.5 * rnd());
+      const half = long ? (0.0032 + 0.0036 * rnd()) * (0.55 + 4.5 * length) : (face ? 0.0034 : 0.0056) * (0.75 + 0.5 * rnd());
       // the mane is nearly black, the limbs browner, in patches
       const dark = { neck: 0.05, chest: 0.10, head: 0.45, clav: 0.35, spine: 0.15 }[kind], tint = clamp((dark === undefined ? 0.80 : dark + 0.60 * smooth(0.06, 0.20, Math.abs(root[0]))) + (odd(7) - 0.5) * 0.35 + (rnd() - 0.5) * 0.25, 0, 1);
       o.pos.set(root, r * 3); o.nor.set(nor, r * 3);
@@ -649,8 +650,8 @@
   const STRIPS = [
     [0.00, 0.18, 0.46, GREY, 0], [0.62, 0.17, 0.40, GREY, 0], [-0.62, 0.17, 0.44, GREY, 0], [1.25, 0.16, 0.42, GREY, 0], [-1.25, 0.16, 0.37, GREY, 0], [1.85, 0.14, 0.44, GREY, 0], [-1.85, 0.15, 0.40, GREY, 0],
     [2.40, 0.13, 0.42, GREY, 0], [-2.40, 0.13, 0.43, GREY, 0], [3.14, 0.20, 0.55, GREY, 0],
-    [0.30, 0.09, 0.57, GREY, 1], [-0.32, 0.08, 0.36, PALE, 1], [-0.90, 0.10, 0.54, GREY, 1], [0.88, 0.09, 0.36, RED, 1], [1.95, 0.13, 0.43, RED, 1], [2.36, 0.15, 0.50, RED, 1], [2.88, 0.065, 0.31, PALE, 1],
-    [-2.44, 0.075, 0.58, RED, 1], [-2.60, 0.050, 0.40, RED, 1], [-1.95, 0.09, 0.57, GREY, 1],[-2.98, 0.036, 0.25, HIDE, 1],
+    [0.30, 0.09, 0.57, GREY, 1], [-0.32, 0.08, 0.36, PALE, 1], [-0.90, 0.10, 0.54, GREY, 1], [0.88, 0.09, 0.36, RED, 1], [1.95, 0.13, 0.43, RED, 1], [2.36, 0.15, 0.50, RED, 1], [2.94, 0.065, 0.31, PALE, 2],
+    [-2.44, 0.075, 0.58, RED, 1], [-2.72, 0.050, 0.40, GREY, 2], [-1.95, 0.09, 0.57, GREY, 1], [-3.08, 0.036, 0.25, HIDE, 2],
   ];
   const SN = 8, SR = SN * 2 - 1, SC = 5; // points down a rail; rows and columns of a strip as it is drawn
   const HEM = 0.56; // how far down the thigh the breeches reach before they are torn
@@ -770,8 +771,8 @@
       const id = rig.index[name], b = rig.bones[id], back = [-b.q[0], -b.q[1], -b.q[2], b.q[3]], pts = []; let lo = 9, hi = -9;
       for (let i = 0; i < m.pos.length / 3; i++) {
         let w = 0; for (let k = 0; k < 3; k++) if (m.bone[i * 4 + k] === id) w += m.wt[i * 4 + k] / 255;
-        if (w < 0.4) continue;
-        const v = qrot(back, sub([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], b.head)); pts.push(v); lo = Math.min(lo, v[1]); hi = Math.max(hi, v[1]);
+        if (w < (name === 'pelvis' ? 0.15 : 0.4)) continue; // the hip bone's reaches down to where only the legs' swelling fills it
+        const v = qrot(back, sub([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], b.head)); if (w >= 0.4) pts.push(v); lo = Math.min(lo, v[1]); hi = Math.max(hi, v[1]);
       }
       const R = new Float32Array(HA * HL);
       for (const v of pts) {
@@ -779,8 +780,45 @@
         for (const i of [Math.floor(a), Math.floor(a) + 1]) for (const j of [Math.floor(y), Math.floor(y) + 1]) if (j < HL) { const c = j * HA + (i % HA); R[c] = Math.max(R[c], r); }
       }
       for (let pass = 0; pass < HA; pass++) for (let c = 0; c < HA * HL; c++) if (!R[c]) { const j = Math.floor(c / HA), i = c % HA, l = R[j * HA + ((i + HA - 1) % HA)], r = R[j * HA + ((i + 1) % HA)]; R[c] = l && r ? (l + r) / 2 : Math.max(l, r); }
-      return { bone: b, R, lo, hi, m: new Float32Array(9), o: [0, 0, 0] };
+      return { bone: b, R, rest: R.slice(), lo, hi, m: new Float32Array(9), o: [0, 0, 0] };
     });
+  }
+
+  /* Lays one point of `arr` on a bone's surface if it is inside it; `laid` is how far it was moved. */
+  const laid = [0, 0, 0];
+  function layOn(u, arr, o, thick) {
+    const M = u.m, x = arr[o] - u.o[0], y = arr[o + 1] - u.o[1], z = arr[o + 2] - u.o[2], ly = M[3] * x + M[4] * y + M[5] * z; if (ly < u.lo || ly > u.hi) return false;
+    const lx = M[0] * x + M[1] * y + M[2] * z, lz = M[6] * x + M[7] * y + M[8] * z, r = Math.sqrt(lx * lx + lz * lz); if (r > 0.34 || r < 1e-4) return false;
+    const fa = (Math.atan2(lx, lz) / (Math.PI * 2) + 1) * HA, fy = ((ly - u.lo) / (u.hi - u.lo)) * (HL - 1), a0 = Math.floor(fa), y0 = Math.min(HL - 2, Math.floor(fy)), ta = fa - a0, ty = fy - y0, c0 = a0 % HA, c1 = (a0 + 1) % HA, T = u.R;
+    const need = (T[y0 * HA + c0] * (1 - ta) + T[y0 * HA + c1] * ta) * (1 - ty) + (T[(y0 + 1) * HA + c0] * (1 - ta) + T[(y0 + 1) * HA + c1] * ta) * ty + thick;
+    if (r >= need) return false;
+    const g = (need - r) / r, nx = lx * g, nz = lz * g;
+    for (let c = 0; c < 3; c++) { laid[c] = M[c] * nx + M[6 + c] * nz; arr[o + c] += laid[c]; }
+    return true;
+  }
+  /* Behind, where thigh and hip meet, the body swells when a leg is drawn up: some of its points there, and what they
+   * add to the hip bone's surface now. Moved as the card moves them. */
+  function softPoints(m) {
+    const names = rig.bones.map((b) => b.name), all = [];
+    for (let i = 0; i < m.pos.length / 3; i++) {
+      if (m.nor[i * 3 + 2] < 0.25) continue;
+      let hip = 0, leg = 0; for (let k = 0; k < 3; k++) { const n = names[m.bone[i * 4 + k]], w = m.wt[i * 4 + k] / 255; if (n === 'pelvis') hip += w; else if (/^thigh/.test(n)) leg += w; }
+      if (hip > 0.08 && leg > 0.08) all.push({ p: [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], bone: [0, 1, 2].map((k) => m.bone[i * 4 + k] * 8), wt: [0, 1, 2].map((k) => m.wt[i * 4 + k] / 255) });
+    }
+    const every = Math.max(1, all.length / 360); return all.filter((_, i) => Math.floor(i / every) !== Math.floor((i - 1) / every));
+  }
+  const dq = new Float32Array(8);
+  function swell(C) {
+    const u = C.hulls[0], M = u.m, B = boneData; u.R.set(u.rest);
+    for (const s of C.soft) {
+      const a = s.bone[0]; dq.fill(0);
+      for (let k = 0; k < 3; k++) { const b = s.bone[k], w = s.wt[k] * (B[a] * B[b] + B[a + 1] * B[b + 1] + B[a + 2] * B[b + 2] + B[a + 3] * B[b + 3] < 0 ? -1 : 1); for (let i = 0; i < 8; i++) dq[i] += B[b + i] * w; }
+      const l = Math.hypot(dq[0], dq[1], dq[2], dq[3]); for (let i = 0; i < 8; i++) dq[i] /= l;
+      const q = [dq[0], dq[1], dq[2], dq[3]], d = [dq[4], dq[5], dq[6]], p = add(qrot(q, s.p), mul(add(sub(mul(d, q[3]), mul(q, dq[7])), cross(q, d)), 2));
+      const x = p[0] - u.o[0], y = p[1] - u.o[1], z = p[2] - u.o[2], ly = M[3] * x + M[4] * y + M[5] * z, fy = ((ly - u.lo) / (u.hi - u.lo)) * (HL - 1); if (fy < 0 || fy > HL - 1) continue;
+      const lx = M[0] * x + M[1] * y + M[2] * z, lz = M[6] * x + M[7] * y + M[8] * z, r = Math.min(0.30, Math.sqrt(lx * lx + lz * lz)), a0 = Math.floor((Math.atan2(lx, lz) / (Math.PI * 2) + 1) * HA), y0 = Math.floor(fy);
+      for (let j = y0; j <= Math.min(HL - 1, y0 + 1); j++) for (let i = a0; i <= a0 + 1; i++) { const c = j * HA + (i % HA), out = Math.min(r, u.rest[c] ? u.rest[c] + 0.05 : 0.17); if (u.R[c] < out) u.R[c] = out; }
+    }
   }
 
   let cloth = null;
@@ -794,15 +832,16 @@
         u.set([(x - 0.5) * width, v * length, kind + 8 * (s + 1), Math.min(Math.min(x, 1 - x) * width - (width / 2) * (1 - taper), (1 - v) * length)], ((s * SR + row) * SC + c) * 4);
         if (row < SR - 1 && c < SC - 1) { const i = (s * SR + row) * SC + c; idx.push(i, i + SC, i + 1, i + 1, i + SC, i + SC + 1); }
       }
-      return { hold, lie, width, seg: length / (SN - 1), thick: off + 0.002, bend: ((s * 7) % 5) / 4 - 0.5 };
+      return { hold, lie, width, seg: length / (SN - 1), thick: off + 0.002, layer, bend:((s * 7) % 5) / 4 - 0.5 };
     });
-    return { strips, p: new Float32Array(n * 2 * SN * 3), q: new Float32Array(n * 2 * SN * 3), pos: new Float32Array(n * SR * SC * 3), nor: new Float32Array(n * SR * SC * 3), u, idx: Uint16Array.from(idx), hulls: measureHulls(m), at: null, v: [0, 0, 0], h: 1 / 60 };
+    return { strips, p: new Float32Array(n * 2 * SN * 3), q: new Float32Array(n * 2 * SN * 3), pos: new Float32Array(n * SR * SC * 3), nor: new Float32Array(n * SR * SC * 3), u, idx: Uint16Array.from(idx), hulls: measureHulls(m), soft: softPoints(m), at: null, v: [0, 0, 0], h: 1 / 60 };
   }
   function stepCloth(dt) {
     const C = cloth, P = C.p, Q = C.q, at = carry('pelvis', rig.J.pelvis), n = C.strips.length;
     for (const h of C.hulls) {
       const b = h.bone, turn = qmul(b.skin, b.q), x = qrot(turn, [1, 0, 0]), y = qrot(turn, [0, 1, 0]), z = qrot(turn, [0, 0, 1]); h.o = b.at; h.m.set([...x, ...y, ...z]);
     }
+    swell(C);
     // they go with his hips; the wind of his way and his starts and stops pull at them
     let wind = [0, 0, 0];
     if (C.at && !clothFresh) {
@@ -812,8 +851,13 @@
       C.v = far ? [0, 0, 0] : v;
     }
     C.at = at;
-    const pelvis = rig.bones[rig.index.pelvis], tops = [], lies = [];
-    for (const s of C.strips) for (let e = 0; e < 2; e++) { tops.push(heldAt(s.hold[e])); lies.push(qrot(pelvis.skin, s.lie[e])); }
+    const pelvis = rig.bones[rig.index.pelvis], tops = [], lies = [], winds = [];
+    for (const s of C.strips) for (let e = 0; e < 2; e++) {
+      tops.push(heldAt(s.hold[e])); lies.push(qrot(pelvis.skin, s.lie[e]));
+      // what presses a strip against him is mostly borne by him: it stays on that side of him and is not driven through between his legs
+      const out = qrot(pelvis.skin, s.hold[e].n), flat = Math.hypot(out[0], out[2]) || 1, into = Math.min(0, (wind[0] * out[0] + wind[2] * out[2]) / flat) * 0.8;
+      winds.push([wind[0] - into * out[0] / flat, wind[1], wind[2] - into * out[2] / flat]);
+    }
     if (clothFresh) C.strips.forEach((s, k) => { for (let e = 0; e < 2; e++) for (let i = 0; i < SN; i++) { const o = ((k * 2 + e) * SN + i) * 3, p = add(add(tops[k * 2 + e], mul(lies[k * 2 + e], s.seg * Math.min(i, 2))), [0, -s.seg * Math.max(0, i - 2), 0]); P.set(p, o); Q.set(p, o); } });
     const steps = clothFresh ? 90 : dt > 0 ? clamp(Math.ceil(dt * 60 - 0.05), 1, 3) : 0, h = clothFresh ? 1 / 60 : dt / (steps || 1);
     /* Draws two points to their distance; wa and wb say how much each gives. */
@@ -826,7 +870,7 @@
       for (let k = 0; k < n * 2; k++) for (let i = 0; i < SN; i++) {
         const o = (k * SN + i) * 3;
         if (!i) { for (let c = 0; c < 3; c++) Q[o + c] = P[o + c] = tops[k][c]; continue; }
-        const flap = Math.sin(state.t * 2.3 + k * 1.7 + i * 0.4) * (0.35 + 0.10 * len(wind)), a0 = wind[0] + flap * 0.6, a1 = wind[1] * 0.6 - 9.8, a2 = wind[2] + flap * 0.4;
+        const flap = Math.sin(state.t * 2.3 + k * 1.7 + i * 0.4) * (0.35 + 0.10 * len(wind)), a0 = winds[k][0] + flap * 0.6, a1 = winds[k][1] * 0.6 - 9.8, a2 = winds[k][2] + flap * 0.4;
         let x = P[o]; P[o] += (x - Q[o]) * keep + a0 * hh; Q[o] = x;
         x = P[o + 1]; P[o + 1] += (x - Q[o + 1]) * keep + a1 * hh; Q[o + 1] = x;
         x = P[o + 2]; P[o + 2] += (x - Q[o + 2]) * keep + a2 * hh; Q[o + 2] = x;
@@ -845,14 +889,8 @@
         for (let i = 1; i < SN; i++) for (let e = 0; e < 2; e++) {
           const o = (e ? R : L) + i * 3;
           for (const u of C.hulls) {
-            const M = u.m, x = P[o] - u.o[0], y = P[o + 1] - u.o[1], z = P[o + 2] - u.o[2], ly = M[3] * x + M[4] * y + M[5] * z; if (ly < u.lo || ly > u.hi) continue;
-            const lx = M[0] * x + M[1] * y + M[2] * z, lz = M[6] * x + M[7] * y + M[8] * z, r = Math.sqrt(lx * lx + lz * lz); if (r > 0.34 || r < 1e-4) continue;
-            const fa = (Math.atan2(lx, lz) / (Math.PI * 2) + 1) * HA, fy = ((ly - u.lo) / (u.hi - u.lo)) * (HL - 1), a0 = Math.floor(fa), y0 = Math.min(HL - 2, Math.floor(fy)), ta = fa - a0, ty = fy - y0, c0 = a0 % HA, c1 = (a0 + 1) % HA, T = u.R;
-            const need = (T[y0 * HA + c0] * (1 - ta) + T[y0 * HA + c1] * ta) * (1 - ty) + (T[(y0 + 1) * HA + c0] * (1 - ta) + T[(y0 + 1) * HA + c1] * ta) * ty + s.thick;
-            if (r >= need) continue;
-            const g = (need - r) / r, nx = lx * g, nz = lz * g, px = M[0] * nx + M[6] * nz, py = M[1] * nx + M[7] * nz, pz = M[2] * nx + M[8] * nz;
-            P[o] += px; P[o + 1] += py; P[o + 2] += pz; Q[o] += px; Q[o + 1] += py; Q[o + 2] += pz; // it is laid there, not thrown off
-            for (let c = 0; c < 3; c++) Q[o + c] += (P[o + c] - Q[o + c]) * 0.10; // and wet cloth sticks
+            if (!layOn(u, P, o, s.thick)) continue;
+            for (let c = 0; c < 3; c++) { Q[o + c] += laid[c]; Q[o + c] += (P[o + c] - Q[o + c]) * 0.10; } // it is laid there, not thrown off, and wet cloth sticks
           }
           if (P[o + 1] < 0.02) P[o + 1] = 0.02;
         }
@@ -872,8 +910,9 @@
       for (let r = 0; r < SR; r++) { const u = Math.max(0, r - 1), d = Math.min(SR - 1, r + 1), a = norm(cross(sub(row(rowR, r), row(rowL, r)), sub(add(row(rowL, d), row(rowR, d)), add(row(rowL, u), row(rowR, u))))); ns.push(a); out += dot(a, sub(row(rowL, r), hip)); }
       const flip = out < 0 ? -1 : 1;
       for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) {
-        const x = c / (SC - 1), v = r / (SR - 1), fold = Math.sin(x * Math.PI) * (0.004 + s.width * 0.11 * smooth(0.05, 0.6, v)) * (1 + 0.5 * Math.sin(v * 5 + k)) + Math.sin(x * Math.PI * 2 + k) * s.width * 0.05 * s.bend * v, o = (base + r * SC + c) * 3;
+        const x = c / (SC - 1), v = r / (SR - 1), fold = Math.sin(x * Math.PI) * (0.004 + s.width * 0.11 * smooth(0.05, 0.6, v)) * (1 + 0.5 * Math.sin(v * 5 + k)) + Math.sin(x * Math.PI * 2 + k) * s.width * 0.05 * s.bend * v + s.layer * 0.013 * smooth(0, 0.4, v), o = (base + r * SC + c) * 3;
         for (let i = 0; i < 3; i++) X[o + i] = lerp(rowL[r * 3 + i], rowR[r * 3 + i], x) + ns[r][i] * flip * fold;
+        if (r && c && c < SC - 1) for (let u = 0; u < 4; u++) if (u !== 1) layOn(C.hulls[u], X, o, s.thick); // hips and thighs are round between its two edges
       }
       const pt = (r, c) => { const o = (base + clamp(r, 0, SR - 1) * SC + clamp(c, 0, SC - 1)) * 3; return [X[o], X[o + 1], X[o + 2]]; };
       for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) N.set(mul(norm(cross(sub(pt(r, c + 1), pt(r, c - 1)), sub(pt(r + 1, c), pt(r - 1, c)))), flip), (base + r * SC + c) * 3);
