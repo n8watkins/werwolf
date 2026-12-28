@@ -1,8 +1,8 @@
 {
   "kinds": [
-    { "id": "tom", "tab": "Tom", "name": "Tom", "pick": 1, "tip": "Pick Tom first. The wolf is always made from the Tom you star." },
-    { "id": "wolf", "tab": "Wolf", "name": "The wolf in his head", "pick": 1, "tip": "Pick how far the voice has gone.", "follows": "tom" },
-    { "id": "agnes", "tab": "Agnes", "name": "Agnes", "pick": 1, "tip": "Pick one." }
+    { "id": "tom", "tab": "Tom", "name": "Tom", "pick": 1, "tip": "Pick Tom first. The wolf is always made from the Tom you star.", "picked": ["tom_1"] },
+    { "id": "wolf", "tab": "Wolf", "name": "The wolf in his head", "pick": 1, "tip": "Pick how far the voice has gone.", "follows": "tom", "picked": ["deep"] },
+    { "id": "agnes", "tab": "Agnes", "name": "Agnes", "pick": 1, "tip": "Pick one.", "picked": ["agnes_1"] }
   ],
   "round": "2",
   "wolf": {
