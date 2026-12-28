@@ -4,7 +4,7 @@
  * For the figures: o.act is what it is doing, o.k how far through the wind-up it is (0 to 1), o.open when it can be hit freely, o.reel of o.reelOf when it staggers.
  * For the ground: o.tell is where the blow that is coming will hurt, and nowhere else: { shape: arc|line|disc|ring, x, y, a, half, r, w, k, key: dodge|jump|go }.
  *   A wolf whose middle is inside it when it lands is hit, one whose middle is outside is not (WW.within). The last LOCK seconds it no longer moves.
- * For the rage: o.soon is how many seconds until harm reaches you, or 9. */
+ * o.soon is how many seconds until harm reaches you, or 9: what a player sees coming, for the bots that fight in tests/. */
 (function (root) {
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, wrap } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, ceil, PI } = Math, { emit, noise, say, sight, walk, go } = WW.sim;
   const FAR = 9, LOCK = 0.3, GRACE = 0.6, PROUD = 1.3, MOST = 0.6, STUB = 0.4; // GRACE: after a hit nothing else touches you for this long, so nobody beats a wolf that is still flying back; PROUD: and he stands open for this long, looking at what he has done; MOST: no single blow takes more of a full health than this; STUB: every hit since the wolf last hopped aside makes the next one this much harder (three at most), so one button alone does not win
@@ -33,13 +33,11 @@
       { k: 'shoot', shape: 'line', key: 'dodge', wind: 0.78, reach: 620, wide: 6, dmg: 14, push: 90, after: 0.4, fly: 1050 },
       { k: 'whistle', wind: 0.6, reach: 0, dmg: 0, push: 0, after: 0.3 }] },
   };
-  /* How hard they fight by how strong the wolf is when the fight begins: health, harm, and the time between two blows. mood: how much of the harm there is right after he has hurt you, and after twelve seconds in which he has not.
-   * For a wolf in a rage: how much health he has then, and how often it ducks a blow by itself (night.js), so that watching is an even bet at any strength. */
-  WW.BOSS.knight.cold = true; // no heart beats in him: starving, the wolf does not go for him (night.js)
-  WW.BOSS.knight.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.56, 1.7, 1.9], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65], rage: [0.94, 1.22, 1.4, 1.78], own: [0.65, 0.58, 0.53, 0.52] };
-  WW.BOSS.bear.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.4, 1.55, 1.7], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65], rage: [0.84, 1.03, 1.26, 1.59], own: [0.6, 0.57, 0.52, 0.45] };
-  WW.BOSS.hunter.match = { hp: [1, 1.4, 1.8, 2.3], harm: [1.42, 1.64, 1.88, 2], rest: [1, 0.85, 0.75, 0.65], mood: [0.7, 1.5], rage: [0.86, 1.1, 1.33, 1.72], own: [0.56, 0.53, 0.47, 0.51] };
-  const FURY = 1.1; // a wolf out of its mind does not cover itself
+  /* How hard they fight by how strong the wolf is when the fight begins: health, harm, and the time between two blows. mood: how much of the harm there is right after he has hurt you, and after twelve seconds in which he has not. */
+  WW.BOSS.knight.cold = true; // no heart beats in him: a starving wolf does not turn his head for him (WW.heart in night.js), and he has no scent. The same field on anybody else says the same of him
+  WW.BOSS.knight.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.56, 1.7, 1.9], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65] };
+  WW.BOSS.bear.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.4, 1.55, 1.7], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65] };
+  WW.BOSS.hunter.match = { hp: [1, 1.4, 1.8, 2.3], harm: [1.42, 1.64, 1.88, 2], rest: [1, 0.85, 0.75, 0.65], mood: [0.7, 1.5] };
   const HOUND = { n: 2, hp: 44, r: 10, tall: 30, run: 330, wind: 0.62, lock: 0.2, dmg: 9, leap: 166, speed: 520 }, TRAPS = 6, RING = 28, WAVE = 480;
   const MOVE = {}; for (const k in WW.BOSS) for (const m of WW.BOSS[k].moves) MOVE[k + m.k] = m;
   /* Is a point inside the place a blow will hurt? */
@@ -68,7 +66,7 @@
   /* Changing shape and back closes no wounds in the middle of one of these fights, nor for a minute after: p.cut is how whole the wolf was when it last was one. */
   function wounds(s, p) {
     const c = p.cut, on = s.bosses.some((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')), m = WW.maxHp(p); if (p.form !== 'wolf') { if (c) c.man = 1; return; }
-    if (c && c.man && !p.rage) p.hp = min(p.hp, max(1, m * min(1, c.k + (s.time - c.t) / 60))); p.cut = on || (c && s.time - c.on < 60) ? { k: p.hp / m, t: s.time, on: on ? s.time : c.on, man: 0 } : null;
+    if (c && c.man) p.hp = min(p.hp, max(1, m * min(1, c.k + (s.time - c.t) / 60))); p.cut = on || (c && s.time - c.on < 60) ? { k: p.hp / m, t: s.time, on: on ? s.time : c.on, man: 0 } : null;
   }
 
   // ---- What all three share -------------------------------------------------------
@@ -102,17 +100,16 @@
   /* The longer you go untouched the harder he hits, and the first blow after that lets it out of him. */
   const temper = (o) => { const q = WW.BOSS[o.kind].match.mood; return q[0] + (q[1] - q[0]) * o.sore / 12; };
   /* Harm from one of them, or from what he throws or keeps. */
-  function harm(s, o, n, from, M) { const p = s.player, q = (o ? WW.BOSS[o.kind].match.harm[o.big] * temper(o) : 1) * (o && !p.rage ? 1 + STUB * clamp(o.row - 1, 0, 3) : 1); if (!WW.hurtPlayer(s, min(n * q * (p.rage ? FURY : 1), WW.maxHp(p) * MOST), from, M)) return false; if (!s.over) p.safe = max(p.safe, GRACE); if (o) { o.landed++; o.row += M && M.wind ? 1 : 0.5; o.sore = 0; o.rest += 0.4; } return true; }
+  function harm(s, o, n, from, M) { const p = s.player, q = o ? WW.BOSS[o.kind].match.harm[o.big] * temper(o) * (1 + STUB * clamp(o.row - 1, 0, 3)) : 1; if (!WW.hurtPlayer(s, min(n * q, WW.maxHp(p) * MOST), from, M)) return false; if (!s.over) p.safe = max(p.safe, GRACE); if (o) { o.landed++; o.row += M && M.wind ? 1 : 0.5; o.sore = 0; o.rest += 0.4; } return true; }
   /* The blow lands. Never through a wall, and only as high as he reaches. */
   const level = (o, p, high) => abs(p.z - o.z) < high, bare = (o, p) => geo.sees(o.x, o.y, o.z + 50, p.x, p.y, p.z + 40);
 
   function think(s, o, B, p) {
     const d = hypot(p.x - o.x, p.y - o.y), a = wrap(atan2(p.y - o.y, p.x - o.x) - o.heading), beast = p.form === 'wolf' && !s.over, got = max(0, o.was - o.hp), flat = level(o, p, B.high); o.was = o.hp; o.soon = o.fly > 0 ? (o.fly -= DT) : FAR; o.rest = max(0, o.rest - DT);
-    const hunts = p.rage && p.rage.boss === o.id && d < 460;
     if (o.mode === 'idle') {
       const far = hypot(o.home[0] - o.x, o.home[1] - o.y); o.act = 'stand'; o.open = false; o.k = 0; o.hp = min(o.max, o.hp + 14 * DT); o.was = o.hp; if (o.hp === o.max) o.phase = 1;
       if (far > 60) go(s, o, o.home[0], o.home[1], B.walk, DT); else { o.speed = 0; o.heading = wrap(o.heading + sin(o.t * 0.4) * 0.3 * DT); }
-      if (beast && (got > 0 || hunts || (d < B.see && hypot(p.x - o.home[0], p.y - o.home[1]) < B.arena + 120 && sight(s, o, B.see, 2.2)))) { match(o, B, p); o.mode = 'fight'; o.t = 0; o.out = o.up = o.row = o.rear = o.sore = o.swings = o.landed = o.poise = o.jam = o.round = 0; o.rest = 0.7; o.path = null; emit(s, 'boss', { id: o.id, kind: o.kind, x: o.x, y: o.y, z: 80 }); if (o.kind === 'hunter') begin(s, o, 'whistle'); }
+      if (beast && (got > 0 || (d < B.see && hypot(p.x - o.home[0], p.y - o.home[1]) < B.arena + 120 && sight(s, o, B.see, 2.2)))) { match(o, B, p); o.mode = 'fight'; o.t = 0; o.out = o.up = o.row = o.rear = o.sore = o.swings = o.landed = o.poise = o.jam = o.round = 0; o.rest = 0.7; o.path = null; emit(s, 'boss', { id: o.id, kind: o.kind, x: o.x, y: o.y, z: 80 }); if (o.kind === 'hunter') begin(s, o, 'whistle'); }
       return;
     }
     // Enough harm in a short time and it reels: that is what a small wolf is after
@@ -126,7 +123,7 @@
   /* Seconds until he may strike again: long after he has hurt you, short when he has not touched you for a while. */
   const pause = (s, o) => (0.4 + WW.rnd(s) * 0.6) * WW.BOSS[o.kind].match.rest[o.big] * (1.6 - 1.1 * o.sore / 12);
   /* The stronger the wolf, the more it takes. Settled once, when the fight begins. */
-  function match(o, B, p) { const k = o.hp / o.max; o.big = clamp(p.might | 0, 0, 3); o.max = Math.round(B.hp * WW.BOSS[o.kind].match[p.rage ? 'rage' : 'hp'][o.big]); o.hp = o.was = o.max * k; }
+  function match(o, B, p) { const k = o.hp / o.max; o.big = clamp(p.might | 0, 0, 3); o.max = Math.round(B.hp * WW.BOSS[o.kind].match.hp[o.big]); o.hp = o.was = o.max * k; }
 
   /* From the wind-up through the blow to the opening after it. */
   function strike(s, o, B, p, d, a) {
@@ -251,7 +248,7 @@
   /* One line of advice: what each of them cannot help, until you have made it happen twice, and the moment when it does. */
   const HELP = { knight: ['After three blows he is out of breath', 'He is out of breath. Now'], bear: ['Step aside and let it run into the wall', 'It is dazed. Now'], hunter: ['Get close while he takes aim', 'He has dropped it. Now'] };
   function coach(s, p) {
-    if (p.rage || p.caught || s.over || p.form !== 'wolf') return; const o = s.bosses.find((b) => b.hp > 0 && (b.mode === 'fight' || b.mode === 'strike') && abs(b.x - p.x) + abs(b.y - p.y) < 900); if (!o) return;
+    if (p.caught || s.over || p.form !== 'wolf') return; const o = s.bosses.find((b) => b.hp > 0 && (b.mode === 'fight' || b.mode === 'strike') && abs(b.x - p.x) + abs(b.y - p.y) < 900); if (!o) return;
     const T = o.tell; if (T && T.key !== 'dodge' && o.fought < 40 && within(T, p.x, p.y, T.key === 'jump' ? 130 : 0) && !(o.wave && o.wave.hit)) { s.tip = T.key === 'jump' ? { key: 'Space', text: 'Jump over it', act: 'wave' } : { key: 'Shift', text: 'Get out of the ring', act: 'ring' }; return; }
     if (o.open && o.openOf > 1.2 && o.after > 0.25 && o.trick < 4) s.tip = { key: 'Click', text: /tired|stun|fumble/.test(o.act) ? HELP[o.kind][1] : 'It is open. Now', act: 'open' }; else if (o.trick < 2 && o.fought > 5 && o.fought % 14 < 6) s.tip = { key: '', text: HELP[o.kind][0], act: 'trick' };
   }

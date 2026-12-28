@@ -247,7 +247,7 @@
   // ---- What they do -------------------------------------------------------------
   /* How slow a man is to strike: more than three armed men get in each other's way, and with every mate they see fall they lose heart. A captain does not. */
   const slow = (s, w, o) => (w.men > 3 ? N.crush : 1) * (o.kind === 'captain' ? 1 : 1 + w.fear * N.fear[s.player.might]);
-  const most = (s) => s.player.rage && s.player.rage.part === 'fight' ? 0 : max(2, (N.turns[s.player.might] || 2) - (s.watch.chief ? 0 : 1)); // three only against a strong wolf, and only when a captain leads them
+  const most = (s) => max(2, (N.turns[s.player.might] || 2) - (s.watch.chief ? 0 : 1)); // three only against a strong wolf, and only when a captain leads them
   function step(s) {
     const p = s.player, w = watch(s); loft = upstairs(p); pack.length = seek.length = fallen.length = 0; w.blows = w.chief = w.men = 0;
     if (p.hidden) w.hid = s.time; for (const o of s.guards) { o.d = hypot(p.x - o.x, p.y - o.y); if (o.hp <= 0 || o.mode === 'gone' || o.held || o.air) continue; if (hot(o)) { o.at = atan2(o.y - p.y, o.x - p.x); pack.push(o); if (o.kind === 'captain') w.chief = 1; if (o.kind === 'bill' || o.kind === 'captain') w.men++; if (o.mode === 'attack') w.blows++; } else if (o.mode === 'search') seek.push(o); else if (o.mode === 'down') fallen.push(o); }
@@ -399,9 +399,9 @@
     if (x === undefined) { turn(s, o); if (w.foot && d > 150) { above(s, o, dt, p, d, w); o.act = 'circle'; return; } x = d < 120 + p.r ? o.x + c * 60 : o.x; y = d < 120 + p.r ? o.y + n * 60 : o.y; }
     const e = hypot(x - o.x, y - o.y); if (e < 14) turn(s, o); if (!strafe(s, o, x, y, e > 110 || abs(d - R) > 60 ? K.walk * 2.2 : K.walk * 1.15, dt, p) && o.speed > 10) turn(s, o);
   }
-  /* A bill planted against you when you come straight at him: a sprint or a pounce ends on its point. He sees it in your first strides, long before you are at your fastest. Not when he has lost himself and is on his way to a great one, or at him: there he cannot help where he runs. */
+  /* A bill planted against you when you come straight at him: a sprint or a pounce ends on its point. He sees it in your first strides, long before you are at your fastest. */
   function brace(s, o, dt, p, d, up) {
-    if (o.kind !== 'bill' || up || o.mode !== 'chase' || (p.rage && p.rage.part !== 'wild')) return false; const c = o.x - p.x, n = o.y - p.y, v = hypot(p.vx, p.vy), at = v > 1 ? (c * p.vx + n * p.vy) / v : 0, off = v > 1 ? abs(c * p.vy - n * p.vx) / v : 99, leap = p.attack && p.attack.k === 'pounce' && !p.attack.hit;
+    if (o.kind !== 'bill' || up || o.mode !== 'chase') return false; const c = o.x - p.x, n = o.y - p.y, v = hypot(p.vx, p.vy), at = v > 1 ? (c * p.vx + n * p.vy) / v : 0, off = v > 1 ? abs(c * p.vy - n * p.vx) / v : 99, leap = p.attack && p.attack.k === 'pounce' && !p.attack.hit;
     if ((p.ground && (p.sprint || 0) > 0.45 && at > 150 || leap) && at > 30 && off < 46 && d < 470) o.plant = 0.35; else o.plant = max(0, (o.plant || 0) - dt); if (!(o.plant > 0)) return false;
     o.act = 'brace'; raise(o, 0.3); o.speed = 0; face(o, atan2(p.y - o.y, p.x - o.x), 4 * dt); return true;
   }

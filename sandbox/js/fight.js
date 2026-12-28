@@ -105,7 +105,7 @@
 
   // ---- Eating -------------------------------------------------------------------
   /* Loose again, he hits back with whatever he has in his hands. */
-  function answer(s, o) { const R = s.player.rage; if (R && R.part !== 'wild') return; /* the watch stands back from that fight */ const B = (WW.GUARD && WW.GUARD[o.kind]) || {}, h = B.hard || [1.13, 1.13, 1.4, 1.85]; o.rest = max(o.rest || 0, 0.5); WW.hurtPlayer(s, (B.dmg || 16) * h[s.player.might] * N.back, o, { push: 220 }); }
+  function answer(s, o) { const B = (WW.GUARD && WW.GUARD[o.kind]) || {}, h = B.hard || [1.13, 1.13, 1.4, 1.85]; o.rest = max(o.rest || 0, 0.5); WW.hurtPlayer(s, (B.dmg || 16) * h[s.player.might] * N.back, o, { push: 220 }); }
   /* Held, but strong enough and with his eyes on you: he is out of your jaws before you can do much with him. Be quick, or do not let him see you come. */
   function wrench(s) {
     const p = s.player, h = p.hold || p.drag; if (!h || p.attack && p.attack.k !== 'shake') return; h.free = (h.free || 0) + DT; if (h.t < N.wrench || h.free < N.grace) return; const o = byId(s, h.id); if (!o || o.group !== 'guard' || o.hp <= 0 || !o.held || o.un || edible(o)) return;

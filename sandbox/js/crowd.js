@@ -810,7 +810,7 @@
   function part(s) { const G = s.town, o = s.people.find((q) => q.id === s.talk.id); if (o && o.mode === 'walk') { o.talk = 0; if (o.plan === 'hold' && o.act === 'talk') o.act = G.did; } s.talk = null; G.party = 0; }
   /* E next to somebody: he stops, turns, and says one line for every press. */
   function talking(s, inp) {
-    const G = s.town, p = s.player, press = inp && inp.use && !s.prev.use, man = p.form === 'man' && p.state !== 'change' && !p.rage && !s.over; let c = s.talk;
+    const G = s.town, p = s.player, press = inp && inp.use && !s.prev.use, man = p.form === 'man' && p.state !== 'change' && !s.over; let c = s.talk;
     if (s.time < G.sign.still && !(c && deafTo(s.people.find((q) => q.id === c.id)))) { if (s.tip && s.tip.act === 'talk') s.tip = null; return; } // nobody answers, and nobody is asked
     if (c) { const o = s.people.find((q) => q.id === c.id); if (!man || !o || !asked(o) || hypot(o.x - p.x, o.y - p.y) > arm(o) + 60 || s.noises.some((n) => n.kind === 'scream' && hypot(n.x - p.x, n.y - p.y) < n.r)) part(s); else if (press) { c.t = 0; if (++c.i >= c.lines.length) part(s); else if (c.by) c.name = c.by[c.i]; } else c.t += DT; if (!s.talk && press) { if (s.tip && s.tip.act === 'talk') s.tip = null; return; } }
     c = s.talk; const own = !s.tip || s.tip.act === 'talk', o = man && !c ? beside1(s) : null, deaf = o && o.job === 'agnes' && !faces(s, o); if (own) s.tip = c ? (c.i < c.lines.length - 1 ? { key: 'E', text: 'Go on', act: 'talk' } : null) : o ? { key: 'E', text: (deaf ? 'Call ' : 'Talk to ') + o.name, act: 'talk' } : null; if (!o || !press) return;
@@ -836,7 +836,7 @@
   /* Are they there, and what do they say to each other? */
   function his(s) {
     const P = plan(), H = P.his, p = s.player, N = T.his, G = s.town.his || (s.town.his = fresh1().his); if (!H || !P.folk) return; let A = null, W = null; for (const o of s.people) if (o.his) { if (o.job === 'wat') W = o; else A = o; }
-    if (s.mode !== 'day' || p.form !== 'man' || p.state === 'change' || p.rage || p.hunted) { if (A || W) away(s); G.gone = s.time + N.gone; G.been = 1; return; } /* nor while anybody is after him with a blade */ const d = hypot(p.x - H.x, p.y - H.y); G.far = d > N.away ? (G.far || 0) + DT : 0; if (G.far > N.long) { G.away = 1; G.back = ['agnes', 'wat']; }
+    if (s.mode !== 'day' || p.form !== 'man' || p.state === 'change' || p.hunted) { if (A || W) away(s); G.gone = s.time + N.gone; G.been = 1; return; } /* nor while anybody is after him with a blade */ const d = hypot(p.x - H.x, p.y - H.y); G.far = d > N.away ? (G.far || 0) + DT : 0; if (G.far > N.long) { G.away = 1; G.back = ['agnes', 'wat']; }
     if (A && W) {
       if (d > N.near + 300) { away(s); return; } if (s.time < G.word || s.talk || s.said.length > 2 || A.lines || W.come || summoned(s) || hypot(A.x - p.x, A.y - p.y) > T.talk.hear) return; const e = hypot(A.x - W.x, A.y - W.y), a = abs(wrap(atan2(W.y - A.y, W.x - A.x) - A.heading)), R = geo.room(A.x, A.y, A.z), up = e < 130 && a < N.side && geo.room(W.x, W.y, W.z) === R; G.word = s.time + 4; if (!up) return; // she only knows of what she sees, and he knows that
       if (luck(s) < 0.5) tell(s, A, fresh(s, HIS.hers.concat(HIS[W.carry] || [], R ? HIS.indoors : []))); else if (!near1(W) && s.time >= s.town.sign.still) tell(s, W, fresh(s, HIS.his)); else return; G.word = s.time + N.word[0] + luck(s) * (N.word[1] - N.word[0]); return;
@@ -1019,7 +1019,7 @@
   }
   /* The clothes. Whoever is asked something is asked first. */
   function takes(s, inp) {
-    const Q = plan().wash, G = s.town.wash, p = s.player; if (!Q || !WASH || !G.shirt || s.talk || s.tip || s.mode !== 'day' || p.form !== 'man' || p.state === 'change' || p.rage || s.over || hypot(p.x - Q.clothes[0], p.y - Q.clothes[1]) > T.wash.reach) return; if (!(inp && inp.use && !s.prev.use)) { s.tip = { key: 'E', text: 'Take the clothes', act: 'clothes' }; return; }
+    const Q = plan().wash, G = s.town.wash, p = s.player; if (!Q || !WASH || !G.shirt || s.talk || s.tip || s.mode !== 'day' || p.form !== 'man' || p.state === 'change' || s.over || hypot(p.x - Q.clothes[0], p.y - Q.clothes[1]) > T.wash.reach) return; if (!(inp && inp.use && !s.prev.use)) { s.tip = { key: 'E', text: 'Take the clothes', act: 'clothes' }; return; }
     G.shirt = 0; const o = s.people.find((v) => v.wash); if (o && audible(s, o, T.talk.hear)) { o.next = s.time + 12; tell(s, o, fresh(s, WASH.taken)); }
   }
 
