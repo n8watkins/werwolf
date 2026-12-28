@@ -6,9 +6,9 @@
 
   /* pixels: most that are drawn. lamps: lights per frame. shells: fur layers. rain: drops. */
   const QUALITY = {
-    low: { name: 'low', pixels: 0.62e6, samples: 0, shadow: 1024, softShadow: 0, mirror: 0.33, lamps: 8, shells: 10, rain: 4000, bloom: 4, ms: 33.4 },
-    mid: { name: 'mid', pixels: 1.3e6, samples: 4, shadow: 1536, softShadow: 1, mirror: 0.45, lamps: 12, shells: 20, rain: 9000, bloom: 5, ms: 16.7 },
-    high: { name: 'high', pixels: 2.1e6, samples: 4, shadow: 2048, softShadow: 1, mirror: 0.5, lamps: 16, shells: 28, rain: 16000, bloom: 6, ms: 16.7 },
+    low: { name: 'low', pixels: 0.62e6, samples: 0, shadow: 1024, softShadow: 0, mirror: 0.33, lamps: 8, shells: 10, rain: 6000, bloom: 4, ms: 33.4 },
+    mid: { name: 'mid', pixels: 1.3e6, samples: 4, shadow: 1536, softShadow: 1, mirror: 0.45, lamps: 12, shells: 20, rain: 14000, bloom: 5, ms: 16.7 },
+    high: { name: 'high', pixels: 2.1e6, samples: 4, shadow: 2048, softShadow: 1, mirror: 0.5, lamps: 16, shells: 28, rain: 26000, bloom: 6, ms: 16.7 },
   };
   const WET = 1.0, RAIN = 1.0;
   const VFOV = 46, HFOV_MIN = 46, VFOV_MAX = 74; // the lens: LOOK.md, "Camera"
@@ -65,7 +65,7 @@
       if (D > 8.) wet += sheet(round_, 8., .10);
       if (D > 14.) wet += sheet(round_, 14., .12) * .8;
       if (D > 24.) wet += sheet(round_, 24., .17) * .6;
-      c += (uHorizon.rgb * .55 + uMist.rgb * .2 + air * 1.6) * wet * .36 * uWet.y;
+      c += (uHorizon.rgb * .55 + uMist.rgb * .2 + air * 1.6) * wet * .50 * uWet.y;
       o = vec4(c, 1.);
     }`;
   const DOWN_FS = `uniform sampler2D uPic; uniform vec2 uTexel; uniform float uCut; in vec2 vUV; out vec4 o;

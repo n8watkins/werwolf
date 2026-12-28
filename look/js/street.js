@@ -1638,6 +1638,7 @@
     }`;
 
   // ---- Rain, drops off the eaves, splashes and smoke --------------------------------------------
+  const BY_TAVERN = `float byTavern(vec3 p) { return 1. - .5 * step(1.2, p.x) * step(-6., p.z) * step(p.z, 2.6); }`;
   const LAMPLIGHT = `vec3 lampsOn(vec3 p) { vec3 l = vec3(0.); for (int n = 0; n < int(uWet.z); n++) { vec3 t = uLampPos[n].xyz - p; float r2 = dot(t, t), R = uLampPos[n].w, x = r2 / (R * R), w = clamp(1. - x * x, 0., 1.); l += uLampCol[n].rgb * (w * w / (r2 + .6)); } return l; }`;
   const RAIN_VS = () => `${L.FRAME} ${L.NOISE} ${LAMPLIGHT}
     out float vA; out vec2 vK; out vec3 vC;
@@ -1648,21 +1649,21 @@
       vec3 mid = uCam.xyz + vec3(0., 1.5, -7.);
       p = mod(p - mid + size * .5, size) - size * .5 + mid;
       vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-      vec3 fall = normalize(vec3(.11 + .025 * h.z, -1., .03)), across = normalize(cross(fall, p - uCam.xyz));
+      vec3 fall = normalize(vec3(.18 + .025 * h.z, -1., .03)), across = normalize(cross(fall, p - uCam.xyz));
       float d = length(p - uCam.xyz);
       // long hair-thin lines: a drop is seen as the whole way it falls while the eye looks
-      float len = .22 + .34 * h.y;
+      float len = .14 + .20 * h.y;
       float thin = .0011 + .0001 * d, wide = max(thin, d * 1.1 * uRes.w); // never thinner than a pixel, or it breaks into dots
       vec3 v = p + fall * (k.y - .5) * len + across * (k.x - .5) * wide;
       vec3 lit = lampsOn(p); vK = k;
       float glow = dot(lit, vec3(.33));
       // cool everywhere; before a lamp or a window brighter and only a little warmer
       vC = uHorizon.rgb * 2.2 + uMoonCol.rgb * .16 + mix(vec3(glow) * vec3(.92, .96, 1.08), lit, .22) * .8;
-      vA = (.045 + .10 * h.z * h.z) * smoothstep(.8, 3.0, d) * (1. - .45 * smoothstep(10., 19., d)) * uWet.y * step(0., v.y) * sqrt(thin / wide);
+      vA = (.016 + .035 * h.z * h.z) * smoothstep(2.0, 5.5, d) * (1. - .45 * smoothstep(10., 19., d)) * uWet.y * step(0., v.y) * sqrt(thin / wide);
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const RAIN_FS = 'in float vA; in vec2 vK; in vec3 vC; out vec4 o; void main() { float a = vA * sin(3.14159 * vK.y) * (1. - abs(vK.x * 2. - 1.) * .6); o = vec4(vC * a, a * .12); }';
-  const DRIP_VS = () => `${L.FRAME} ${L.NOISE} ${LAMPLIGHT}
+  const DRIP_VS = () => `${L.FRAME} ${L.NOISE} ${LAMPLIGHT} ${BY_TAVERN}
     layout(location=0) in vec4 aD; out float vA; out vec2 vK; out vec3 vC;
     void main() {
       float T = .75 + .9 * fract(aD.w * 7.13), t = fract(uCam.w / T + aD.w) * T, fall = 4.9 * max(t - .18, 0.) * max(t - .18, 0.);
@@ -1671,10 +1672,10 @@
       float len = .025 + min(fall * .09, .2);
       vec3 across = normalize(cross(vec3(0., 1., 0.), p - uCam.xyz));
       vec3 v = p + vec3(0., (k.y - .5) * len, 0.) + across * (k.x - .5) * .008;
-      vC = uHorizon.rgb * .9 + uMoonCol.rgb * .1 + lampsOn(p) * 1.3; vK = k; vA = .55 * step(fall, aD.y) * uWet.y * smoothstep(.8, 2.6, length(p - uCam.xyz));
+      vC = uHorizon.rgb * .9 + uMoonCol.rgb * .1 + lampsOn(p) * .55; vK = k; vA = .55 * byTavern(p) * step(fall, aD.y) * uWet.y * smoothstep(.8, 2.6, length(p - uCam.xyz));
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
-  const SPLASH_VS = () => `${L.FRAME} ${L.NOISE} ${LAMPLIGHT}
+  const SPLASH_VS = () => `${L.FRAME} ${L.NOISE} ${LAMPLIGHT} ${BY_TAVERN}
     out float vA; out vec2 vK; out vec3 vC;
     void main() {
       float i = float(gl_InstanceID), T = .26 + .2 * hash12(vec2(i, 9.)), n = floor(uCam.w / T + hash12(vec2(i, 4.))), ph = fract(uCam.w / T + hash12(vec2(i, 4.)));
@@ -1688,7 +1689,7 @@
       float wide = .014 + .04 * ph, up = .03 * sin(3.14159 * min(ph * 1.3, 1.));
       vec3 v = p + across * (k.x - .5) * wide + vec3(0., k.y * up, 0.);
       vec3 lit = lampsOn(p + vec3(0., .1, 0.));
-      vC = uHorizon.rgb * 2.6 + uMoonCol.rgb * .3 + mix(vec3(dot(lit, vec3(.33))), lit, .5) * 1.4; vK = k; vA = .10 * (1. - ph) * uWet.y;
+      vC = uHorizon.rgb * 2.6 + uMoonCol.rgb * .3 + mix(vec3(dot(lit, vec3(.33))), lit, .5) * 1.4; vK = k; vA = .10 * byTavern(p) * (1. - ph) * uWet.y;
       gl_Position = uViewProj * vec4(v, 1.);
     }`;
   const SPLASH_FS = `in float vA; in vec2 vK; in vec3 vC; out vec4 o;
