@@ -184,7 +184,7 @@
   /* card: what js/gfx.js lends (gl, begin, finish). Everything it makes is made again by build() after a lost picture, and by fit() when the picture changes its size. Gives null where the card cannot draw into light without a ceiling: then all is as it was. */
   function make(card) {
     const { gl } = card; if (!gl.getExtension('EXT_color_buffer_float')) { WW.look.on = false; return null; }
-    const T = gl.TEXTURE_2D, F = gl.FRAMEBUFFER, U = new Float32Array(20), at = new Float32Array(HALOS * 4), tint = new Float32Array(HALOS * 3), bytes = { targets: 0, map: 0, stone: 0 }; let P = null, S = null, ubo, none, black, map = null, stone = null, Q = QUALITY.mid, size = '', halos = 0, night = 0;
+    const T = gl.TEXTURE_2D, F = gl.FRAMEBUFFER, U = new Float32Array(20), at = new Float32Array(HALOS * 4), tint = new Float32Array(HALOS * 3), bytes = { targets: 0, map: 0, stone: 0 }; let P = null, S = null, ubo, none, black, map = null, stone = null, Q = QUALITY.mid, size = '', halos = 0, night = 0, hunt = 0;
     const picture = (unit, w, h, levels, format, near) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(T, t); gl.texStorage2D(T, levels, format, w, h); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     const frame = (color, deep) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(F, f); gl.framebufferTexture2D(F, gl.COLOR_ATTACHMENT0, T, color, 0); if (deep) gl.framebufferTexture2D(F, gl.DEPTH_ATTACHMENT, T, deep, 0); return f; };
     const LIGHT = gl.R11F_G11F_B10F;
@@ -211,6 +211,7 @@
     const own = {
       P: null, get glass() { return S && S.glass; },
       build(lean) {
+        gl.getExtension('EXT_color_buffer_float'); // asked for again: with the picture the browser also loses what it was allowed to do
         const b = { halo: card.begin(V_FULL, F_HALO), down: card.begin(V_FULL, F_DOWN), up: card.begin(V_FULL, F_UP), last: card.begin(V_FULL, F_LAST), map: card.begin(V_MAP, F_MAP), stone: card.begin(card.full, F_STONE) }; P = { lean }; for (const k in b) P[k] = card.finish(b[k]); S = map = stone = null; size = '';
         ubo = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferData(gl.UNIFORM_BUFFER, U.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 1, ubo); none = gl.createVertexArray(); black = picture(8, 1, 1, 1, gl.RGBA8, true);
         const near = (p, u, n) => { if (p.u[u]) gl.uniform1i(p.u[u], n); }; gl.useProgram(P.halo.p); near(P.halo, 'uDepth', 9); gl.useProgram(P.last.p); near(P.last, 'uBloom', 8); near(P.last, 'uHalo', 10); near(P.last, 'uDepth', 9);
@@ -224,9 +225,9 @@
         gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); } gl.useProgram(P.map.p); gl.uniform2f(P.map.u.uBox, w.W, w.H); if (d.length) gl.drawArrays(gl.TRIANGLES, 0, d.length / 8);
         gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.bindFramebuffer(F, null); gl.deleteFramebuffer(fb); gl.deleteVertexArray(vao); gl.deleteBuffer(b);
       },
-      /* Before anything of a picture is drawn. L from js/mood.js. Says whether the mirror is wanted. */
+      /* Before anything of a picture is drawn. L from js/mood.js. Says whether the mirror is wanted. js/hunt_look.js takes the colour out of a picture and darkens it, made for brighter nights: `hunt`, known by the lost colour, gives that light back in end(), so that he sees no worse for hunting. */
       start(G, L, W, H, time) {
-        fit(W, H, G.quality); night = L.look || 0; const glow = L.glow[0], sky = Math.min(1, (L.sky[0] + L.sky[2]) * 5), wet = L.wet || 0, on = !!(S.glass && night > 0.02 && wet > 0.02 && G.eye[0] > 5200 && G.eye[1] < 2600);
+        fit(W, H, G.quality); night = L.look || 0; hunt = Math.min(1, Math.max(0, (L.dull[0] - 0.6) / 0.35)); const glow = L.glow[0], sky = Math.min(1, (L.sky[0] + L.sky[2]) * 5), wet = L.wet || 0, on = !!(S.glass && night > 0.02 && wet > 0.02 && G.eye[0] > 5200 && G.eye[1] < 2600);
         U.set([HIGH, 0, on ? 1 : 0, night, 1 / W, 1 / H, (2 * G.tan) / H, time, 0.0105 + 0.0055 * (L.rain || 0), 0.62, 5.2, 1.35 * glow, 0.052 * sky, 0.038 * sky, 0.036 * sky, 0, G.right[0], G.right[2], G.fwd[0], G.fwd[2]]); own.tell();
         // the lamps with haze round them: the nearest that can be seen
         const E = G.eye, l = [], add = (x, y, z, R, c, k) => { const dx = x - E[0], dz = z - E[2], d = Math.hypot(dx, dz); if (d < 4200 && dx * G.fwd[0] + dz * G.fwd[2] > -260) l.push([d, x, y, z, R, c, k * Math.min(1, (4200 - d) / 900)]); }; if (night > 0.02 && glow > 0.05) for (const q of (WW.world && WW.world.lamps) || []) add(q.x, q.z, q.y, 9, [1, 0.485, 0.195], 4.6 * glow); for (const q of L.lamps || []) if (q.cos > -0.9) add(q.x, q.y, q.z, 5, [1, 0.52, 0.22], 1.5);
@@ -253,7 +254,7 @@
           const l = S.blur; for (let i = 0; i < l.length; i++) { full(P.down, l[i].fb, l[i].w, l[i].h); pic(3, i ? l[i - 1].tex : S.pic); gl.uniform3f(P.down.u.uStep, 0.5 / l[i].w, 0.5 / l[i].h, i ? 0 : 0.75); go(); }
           gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = l.length - 1; i > 0; i--) { full(P.up, l[i - 1].fb, l[i - 1].w, l[i - 1].h); pic(3, l[i].tex); gl.uniform3f(P.up.u.uStep, 1 / l[i].w, 1 / l[i].h, 0); go(); } gl.disable(gl.BLEND);
         }
-        full(P.last, null, S.W, S.H); pic(3, S.pic); pic(8, S.blur[0].tex); pic(10, S.halo.tex); gl.uniform4f(P.last.u.uMix, 0.055, 0.0032, 1.12, 0.42); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); go(); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE);
+        full(P.last, null, S.W, S.H); pic(3, S.pic); pic(8, S.blur[0].tex); pic(10, S.halo.tex); gl.uniform4f(P.last.u.uMix, 0.055, 0.0032, 1.12 * (1 + 1.5 * hunt), 0.42 * (1 - 0.5 * hunt)); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); go(); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE);
       },
       get bytes() { return bytes; },
     };

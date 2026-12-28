@@ -26,7 +26,7 @@ They meet by pull request at the end of a round.
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
-- `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `street_look.js` the new look of the night, only with `?look=new` in the address (see "The new look: how a street gets it"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 - `evening.js` is the first part of the story, after `story.js`. It adds nothing to `WW.mod`: `crowd.js` calls it.
 
 **Bodies with a skin.** The player is a sculpted net with hair and cloth, as the wolf and as Tom; everybody else is round-ended cones.
@@ -253,6 +253,46 @@ Read it through two numbers, both 0..1: `WW.hunger(p)` (1 is starving) and `WW.s
 **The wolf's voice.** `tempt.js`: `s.voice {wait, last, n, due, word: null|{text, t}}`. `word` is what stands in the middle of the screen, painted like `s.lane.word`, with the event `word`. At most once in 300 seconds, once in 45 while he starves, and never in the first minute of a night; `WW.tempt.keep(s)` carries the rest of that time into the next night (`voice` in `sim.newGame`), all of it after Perkin's lane. Two lines for each of six moments in each of three voices, in `WW.tempt.LINES`: `refused` (he had somebody, was hungry, let him go or lie of his own will and went away, with nobody after him), `starves` (as soon as he starves), `sinks` (once his health sinks), `eaten` (half or more of a person or a man of the watch, and he is no longer hungry), and what lies in the air when nothing else weighs more: `blood` (somebody who lives bleeds 140 to 900 away) and `heart` (somebody is behind the door he has before him). It says you, from two pieces of Wat on (`s.lost`) we, from five on I. Silent within 600 of a child (`look: 'child'`) or of somebody whose name begins with Agnes, as a man, by day, over a meal, in a talk, in a fight, and in Perkin's lane. It rolls no dice, so a night goes the same way with it or without. Ten words at most, never a name, never funny, and never something that is not there.
 
 **Not stuck.** `main.js` turns fingers into the input of a step. A direction still held when a meal begins counts for nothing for 0.25 s, then it ends the meal, on keys, pad and touch alike (a stick or thumb pushed halfway is enough); Space during a meal counts as a dodge. When a panel closes, the ways still held go on. A press shorter than a picture is kept for the next step (`taps`). `s.prev` is what the fingers held in the step before. The slow motion of the dodge lesson says that it is one, comes twice at most (`slowed` in `werwolf-learnt`, set back only by "Teach me again"; one broken off counts too) and never with a boss or more than two guards near. While `p.tired` the stamina bar says "Winded: no running yet"; the white mark on it is where that ends.
+
+## The new look: how a street gets it
+The approved look is a dark, wet night street lit by windows, and so far one street has all of it: Cheap Street, from the west gate to where every night begins.
+It stands behind one switch, `?look=new` in the address, which `js/street_look.js` reads once into `WW.look`.
+Without the switch `WW.look` is null and the game makes the same calls to the card as before, so keep every new line behind `look` or `#ifdef LOOK`.
+It is drawing only: no rule, ledge, route or solid part knows of it.
+
+**What the whole town has already.**
+The light is in metres now: a lamp is strong close by, a third of that four steps on, and nothing at the end of its reach.
+All lit windows are painted once into a map of the town seen from above (`warm()`), and walls and ground read their light from it, so a street gets it by having windows.
+The ground of the town is level, so one mirror at height 1.7 serves every paved place in it.
+A ground that lies higher or lower than that mirrors only the sky and the lamps, not the houses.
+Haze, lit air round the lamps, bloom, the tone curve and the grain come at the end of every picture (`end()`).
+Walls get streaks of rain (`worn()`), slates and plaster lose their colour (`night()`), and windows get lead and depth (`panes()` for lit ones, `dark()` for the others).
+A dark window is known only by the colour `PANE` of `js/draw.js`: change it there and in `blind()` together, and use it for nothing but glass.
+
+**What a street needs of its own.**
+1. Put it into `STREETS` in `js/street_look.js`: its name as `js/city.js` has it, and from which x to which x. That lays the new paving, by day too.
+2. Look at it from the player's camera on all fours, from a roof and in a sprint, in rain, after three seconds of play, for the rain comes in over two.
+3. Hold the five brightness numbers beside the target: 1, 10, 50, 90 and 99 of 100 dots are darker than about 3 to 6, 8 to 13, 28 to 40, 78 to 105 and 158 to 212.
+4. If it is too dark, it lacks lit windows or a lamp, so give it one in `js/city.js` or `js/draw.js`. Do not turn up the light of the whole town for one street.
+5. If it is too bright, it has pale walls close to a lamp: `night()` takes them down, by how pale they are.
+6. Still plain in every street, and next to do with real shapes in `js/draw.js`: fronts that lean, uneven timber, slates with an edge, gutters and a kerb.
+
+**Where the numbers are.**
+`MOODS` and `RAIN` say what the sky gives, in the words of `js/mood.js`.
+`near` in them is the little extra light round the player: it keeps ledges and beams in sight, so do not take it away to get a darker picture.
+The strengths of lamps, windows and haze are in `start()`, those of bloom, exposure and dark edges in `end()`.
+`DAMP` is how wet the streets are on a night without rain.
+
+**What to keep to.**
+- The scene is drawn into light without a ceiling, so a colour above 1 blooms. A lamp or flame gets its strength from `em`, never from a paler colour.
+- A mark or a glow in `F_SPR` either covers or adds. Whatever shines must add, or it becomes a hard ball.
+- While the mirror is drawn its own picture must not be bound: `bind(true)` before, `bind(false)` after.
+- A body draws itself in the mirror only after it was in the picture once, because it asks the card a single time how edges are smoothed.
+- Everything made on the card is made in `build()`, `fit()`, `pave()` or `warm()`, so that it comes back after a lost picture. Extensions have to be asked for again too.
+- `js/hunt_look.js` paints on the screen after the picture is done, so the last step must hand on the depth.
+- A picture that repeats is baked with whole numbers in `mod`, because some cards say that 7 goes into 7 not quite once, and then it has a seam.
+- The lowest quality, with which phones begin, has no mirror: there the wet ground shows only sky, windows' light and the streaks of the lamps.
+- `tests/street_look.test.js` holds the switch, the lost picture and the card that cannot draw bright targets.
 
 ## Who lives here (`names.js`)
 `WW.names.make(seed, {homes: [{door, village}], stalls})` gives the whole town, always the same for the same seed. It is never saved.
