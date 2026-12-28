@@ -26,6 +26,9 @@ test('a planted bill throws back a sprint and a pounce from the front, not one f
   const b = go((t, g, p) => ({ x: 1, y: 0, run: true, aim: 0, attack: p.speed > 320 && g.x - p.x < 230 && g.x - p.x > 100 && p.ground })); has(b.log, 'swing', 'braced'); assert.equal(b.g.hp, b.g.max);
   const c = go(() => ({ x: 1, y: 0, run: true }), PI / 2); assert.ok(!c.log.includes('braced') && c.log.includes('bowl'), 'he looked the other way');
 });
+test('nothing in the game hurts a child', () => {
+  const [s, , p] = face('bill', 900), c = s.people.find((o) => o.hp > 0) || Object.assign(sim.newGame(3).people.find((o) => !o.wild && !o.inside), { id: s.next++ }); if (!s.people.includes(c)) s.people.push(c); c.look = 'child'; put(c, p.x + 40, p.y); const was = JSON.stringify(c); for (const o of [{}, { heavy: true }, { down: true, raw: true }, { how: 'fall', fall: true, raw: true }]) for (const n of [1, 22, 999]) { s.fx.length = 0; WW.hurt(s, c, n, o); assert.equal(s.fx.length, 0); } assert.equal(JSON.stringify(c), was);
+});
 test('a healthy man who saw you coming wrenches himself out of the jaws and hits back, one who did not is yours', () => {
   const [s, g, p] = face('bill', 46), log = []; g.rest = 9; p.hp = 100; let t = 0, held = 0; for (; t < 2.5 && !log.includes('torn'); t += 1 / 60) { sim.step(s, { heavy: t < 0.02, aim: 0 }); for (const f of s.fx) log.push(f.k); if (p.hold) held += 1 / 60; } has(log, 'grabbed', 'torn', 'hurt'); assert.ok(held > 0.5 && held < 0.75, 'held for ' + held); const B2 = WW.GUARD.bill; assert.ok(abs(100 - p.hp - B2.dmg * B2.hard[0] * WW.FN.back) < 0.01, 'it cost ' + (100 - p.hp)); assert.equal(p.hold, null); assert.ok(!g.held && g.hp > 0 && g.mode === 'chase');
   const [q, h, r] = face('bill', 46); h.mode = 'post'; h.post = [h.x, h.y, 0]; h.aware = 0; h.see = 0; h.heading = 0; r.hp = 100; run(q, 2.6, (u) => ({ heavy: u < 0.02, aim: 0 })); assert.ok(h.hp <= 0 || h.held, 'he never saw it'); assert.equal(r.hp, 100);
@@ -123,4 +126,8 @@ test('a guard who never saw you is taken and eaten in silence; one who tears him
 });
 test('a body is not cleared away while he eats it, however long it has lain there', () => {
   const [s, o, p] = folk(); o.hp = 0; o.mode = 'dead'; o.t = 99; run(s, 0.05, { use: true }); assert.ok(p.eat); p.hunger = 80; let t = 0; while (p.eat && t < 10) { sim.step(s, {}); t += 1 / 60; } assert.ok(o.eaten >= 1, 'eaten ' + o.eaten); assert.ok(p.hunger < 45, 'and it fed him');
+});
+test('whoever is struck down on a stair lies on its steps, not in the air above them', () => {
+  const R = WW.geo.world.rooms.find((q) => q.floor > 40), way = R.doors.find((d) => d.way).way, own = WW.mod.guards.step; WW.mod.guards.step = () => {}; let n = 0;
+  try { for (const k of [0.25, 0.4, 0.55, 0.7, 0.85]) for (const side of [1, -1]) { const s = WW.sim.newGame(3, { form: 'wolf' }), o = s.guards[0], a = Math.atan2(way[1][1] - way[0][1], way[1][0] - way[0][0]); s.guards = [o]; s.people = []; s.bosses = []; s.animals = []; s.carts = []; const x = way[0][0] + (way[1][0] - way[0][0]) * k, y = way[0][1] + (way[1][1] - way[0][1]) * k, z = WW.geo.level(x, y, 84 * k); if (!WW.geo.indoors(x, y, z)) continue; Object.assign(o, { x, y, z, px: x, py: y, pz: z, hp: 0, mode: 'dead', kx: Math.cos(a) * 300 * side, ky: Math.sin(a) * 300 * side }); Object.assign(s.player, { x: x + 900, y }); for (let i = 0; i < 180; i++) WW.sim.step(s, {}); const f = WW.geo.floorAt(o.x, o.y, o.z + 4); n++; assert.ok(Math.abs(o.z - f) < 2, 'at ' + k + ' he lies at ' + o.z.toFixed(0) + ' over a floor of ' + f.toFixed(0)); } } finally { WW.mod.guards.step = own; } assert.ok(n >= 6, n + ' tried');
 });
