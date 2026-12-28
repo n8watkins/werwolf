@@ -1,32 +1,13 @@
-/* The player: the farmer, the wolf, and everything between. Nobody else is drawn here.
- * The skeleton is WolfRig in beast.js; the list of body parts and the man come from figures.js. */
+/* The player: Tom, the wolf, and the change between them. Nobody else is drawn here.
+ * The wolf's skeleton is WolfRig in beast.js and his body js/wolf_body.js. How Tom moves is man() in figures.js, as for everybody, and his body js/man.js. */
 (function (root) {
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, hex = WW.hex, { clamp, lerp, wrap } = WW.m, { sin, cos, max, min, abs, exp, hypot, atan2, PI } = Math, TAU = PI * 2;
-  const { NAMES, N, I, EAR, EYE, CHEEK, UARM, FARM, HAND, THIGH, SHIN, META, TOE, DELT, C1, C2, C3, buf, seg, bone, paint, dress, man, memo, arm, ease } = WW.parts;
-  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, pale = hex('#8f8778'), CLAW = hex('#e6dfcf'), RED = [0.42, 0.08, 0.06];
+  const { buf, man, memo, arm, ease } = WW.parts;
+  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, CLAW = hex('#e6dfcf'), RED = [0.42, 0.08, 0.06], COLD = [0.17, 0.18, 0.21], PALE = [0.46, 0.46, 0.47]; // the colour of breath and steam by night and by day
 
-  function fur(b, R) {
-    const { H, C: Q, N: K, D, J } = R, e = R.ear, jw = R.jaw * 0.95, z = 1 - 0.1 * R.low;
-    seg(b, I.pelvis, H, 0, 0, -3, 6.6, H, 0, 0, 7, 6.7); seg(b, I.belly, H, 0, -1, 5, 6.3, Q, 0, -2, 4, 8); seg(b, I.ribs, Q, 0, -2, 3, 8.6, Q, 0, -3, 14, 10.6); seg(b, I.hackle, Q, 0, 3, 1, 6.6, Q, 0, 4.6, 15, 8.8);
-    seg(b, I.yoke, Q, -7.6 * z, 0.5, 15, 7.6, Q, 7.6 * z, 0.5, 15, 7.6); seg(b, I.neck, Q, 0, 1.5, 17, 9, K, 0, 0.5, 9, 6.4); seg(b, I.cowl, Q, 0, 6, 14, 7.6, D, 0, 3.6, -1.5, 5.2);
-    seg(b, I.skull, D, 0, 1.8, 2.6, 5.4, D, 0, 1.3, 7, 4.2); seg(b, I.cap, D, 0, 4.2, 1, 3.7, D, 0, 3.3, 6, 3); seg(b, I.muzzle, D, 0, -0.2, 9, 3.1, D, 0, -1, 17.6, 2); seg(b, I.nose, D, 0, -0.1, 19, 1.3, D, 0, -0.1, 19.5, 1.1);
-    const cj = cos(jw), sj = sin(jw); seg(b, I.jaw, D, 0, -3.2, 6, 2.6, D, 0, -3.2 - 10.5 * sj, 6 + 10.5 * cj, 1.4);
-    for (let i = 0; i < 2; i++) {
-      const s = i ? 1 : -1, L = J[i], A = J[i + 2]; seg(b, EAR[i], D, 3.2 * s, 5, 2, 2.3, D, (4.8 + e * 0.8) * s, 13.5 - e * 4, 1 - e * 7, 0.35); seg(b, EYE[i], D, 2.5 * s, 2.9, 9.4, 0.75, D, 2.4 * s, 2.8, 10, 0.75); seg(b, CHEEK[i], D, 3.4 * s, -1, 3.4, 3.7, K, 4.2 * s, -3, 5, 4.6);
-      bone(b, THIGH[i], L, 0, 3, 7, 3.7); bone(b, SHIN[i], L, 3, 6, 4, 2.3); bone(b, META[i], L, 6, 9, 2.3, 2.2); bone(b, TOE[i], L, 9, 12, 2.9, 2.1);
-      const o = DELT[i] * 8; bone(b, DELT[i], A, 0, 3, 6.6 * z, 4.4); for (let j = 4; j < 7; j++) b[o + j] = b[o + j - 4] + (b[o + j] - b[o + j - 4]) * 0.5; bone(b, UARM[i], A, 0, 3, 5.4 * z, 3.7); bone(b, FARM[i], A, 3, 6, 4, 2.4); bone(b, HAND[i], A, 6, 9, 2.4, 2.9);
-      // three claws, spread when the hand is free
-      const dx = A[12] - A[9], dh = A[13] - A[10], dy = A[14] - A[11], lx = Q[3], lh = Q[4], ly = Q[5], open = R.feet[i + 2].free ? 1 : 0.35, len = 0.75 + open * 1.1, sp = 1.5 + open;
-      for (let c = 0; c < 3; c++) { const g = (c === 0 ? C1 : c === 1 ? C2 : C3)[i] * 8, v = (c - 1) * sp, u = v * (1 + open * 0.5); b[g] = A[9] + lx * v * 0.8 + dx * 0.4; b[g + 1] = A[10] + lh * v * 0.8 + dh * 0.4; b[g + 2] = A[11] + ly * v * 0.8 + dy * 0.4; b[g + 3] = 1.7; b[g + 4] = A[9] + lx * u + dx * (0.6 + len); b[g + 5] = A[10] + lh * u + dh * (0.6 + len) - open * 0.8; b[g + 6] = A[11] + ly * u + dy * (0.6 + len); b[g + 7] = 0.2; }
-    }
-    for (const k of [I.cloth, I.tail1, I.tail2, I.tail3]) { b[k * 8 + 3] = b[k * 8 + 7] = 0.05; for (let j = 0; j < 3; j++) b[k * 8 + j] = b[k * 8 + 4 + j] = H[j]; } return b;
-  }
-  const FUR = paint(hex('#2c2d33'), { ribs: hex('#2b2c31'), belly: hex('#34353b'), hackle: hex('#1b1c20'), cowl: hex('#1d1e22'), yoke: hex('#232429'), delt: hex('#222328'), cap: hex('#202126'), tail: hex('#232429'), uarm: hex('#27282d'), farm: hex('#212226'), hand: hex('#1a1b1f'), thigh: hex('#27282d'), shin: hex('#212226'), meta: hex('#1c1d21'), toe: hex('#1a1b1f'), muzzle: hex('#37383e'), jaw: hex('#45464c'), cheek: hex('#393a40'), nose: hex('#0a0a0c'), eye: hex('#ffd75e'), ear: hex('#1f2024'), c1: pale, c2: pale, c3: pale });
-  const FARMER = dress(hex('#b8792a'), hex('#54483a'), hex('#51371f'));
-
-  WW.makeWolf = function (G, emit) {
-    const A = buf(), B1 = buf(), B2 = buf(), RIG = new WW.WolfRig(), BODY = WW.makeWolfBody(G), SHOW = { a: 0, fast: 0, floor: 0, dead: false, angry: 0, red: false, fade: 0, rim: 0, shine: 0, hurt: [...RED, 0] };
-    const P = { a: 0, speed: 0, last: null, change: 0, howl: 0, called: 0, look: 0, was: '', whirl: 0, fly: 0, vz: 0, land: 0, pin: 0, haste: 0, full: false };
+  WW.makeWolf = function (G) {
+    const A = buf(), RIG = new WW.WolfRig(), BODY = WW.makeWolfBody(G), TOM = WW.makePerson(G, 'manMesh', 'js/man_mesh.js'), SHOW = { a: 0, fast: 0, floor: 0, dead: false, angry: 0, red: false, fade: 0, rim: 0, shine: 0, hurt: [...RED, 0] }, HIM = { x: 0, y: 0, a: 0, floor: 0, floorAt: null, speed: 0, turn: 0, loose: false, dead: false, hold: null, kneel: 0, fold: 0, see: null, hard: 0, cold: 0, air: COLD, rim: 0, fade: 0, hurt: [...RED, 0] };
+    const P = { a: 0, speed: 0, last: null, change: 0, howl: 0, called: 0, look: 0, was: '', whirl: 0, fly: 0, vz: 0, land: 0, pin: 0, haste: 0, wolf: false, man: false, kneel: 0, fold: 0 }; // wolf, man: which of the two was to be seen a moment ago
     // ---- The player: man, wolf, or somewhere between ---------------------------------------
     const ACT = { x: 0, y: 0, z: 0, a: 0, speed: 0, turn: 0, moved: 0, go: [0, 0, 0], mode: 'ground', low: 0, brake: 0, charge: 0, crouch: 0, vz: 0, atk: null, wd: 17, edge: 0, ex: 0, ey: 0, t: 0, change: 0, howl: 0, stun: 0, side: 0, look: 0, ride: null, dir: 0, on: true, rear: 0, power: 0, level: 0, sprint: 0, eat: null, grip: false, drag: null, ease: 0, prey: null, g: null, reach: null, hop: null, claw: -1, slope: 0, across: 0, up: 0, glide: 0, slip: 0 }, RIDE = [0, 0], PREY = [0, 0, 0], me2 = memo(0, 0), STEP = { catch: 0, swing: 1, kick: 2, chest: 3, legs: 4 }; let victim = null, vid = 0, vs = null;
     /* Whoever has this id, looked up once. */
@@ -38,14 +19,13 @@
       if (h) { const f = p.r + 9; PREY[0] = me.x + cos(P.a) * f; PREY[1] = z + 7; PREY[2] = me.y + sin(P.a) * f; return PREY; }
       const d = hypot(o.x - me.x, o.y - me.y) || 1, q = flat ? 0 : min(o.r * 0.5, d) / d; PREY[0] = o.x + (me.x - o.x) * q; PREY[2] = o.y + (me.y - o.y) * q; PREY[1] = z + (flat ? (small ? min(10, 2 + o.r * 0.5) : big ? 13 : 9) : (o.tall || 66) * (small ? 0.6 : 0.72)); if (P.pin > 0.01) PREY[1] = lerp(PREY[1], me.z + 21, P.pin); return PREY; // in the first grip he is still pressed to the ground, whatever height the rules already hold him at
     }
-    const morph = NAMES.map((n) => (/^(pelvis|belly|ribs|hackle|yoke|thigh|shin|meta|toe|delt)/.test(n) ? [0.05, 0.70] : /^(uarm|farm|hand|cowl|neck)/.test(n) ? [0.16, 0.80] : /^c\d/.test(n) ? [0.55, 0.92] : /^tail/.test(n) ? [0.45, 0.95] : [0.32, 0.95])), blendC = NAMES.map(() => [0, 0, 0]);
     /* The ground under a paw. Over an edge it does not reach for the street. On a pitched roof the tiles a step ahead are far above his feet, or far below: there the roof he stands on is asked itself. */
     let zNow = 0, roof = null; const floorAt = (x, y) => geo.floorAt(x, y, zNow + 16), low3 = (x, y) => { const f = geo.floorAt(x, y, zNow + 16); if (roof) { const [u, v] = geo.local(roof, x, y); if (abs(u) < roof.hw + 5 && abs(v) < roof.hd + 5) return max(f, geo.topOf(roof, x, y)); } return f < zNow - 26 ? zNow - 26 : f; };
     /* How steep the roof under him is, that way: 1 is as far up as ahead. */
     function steep(me, a, d) { if (!roof) return 0; const x = cos(a) * d, y = sin(a) * d; return (geo.topOf(roof, me.x + x, me.y + y) - geo.topOf(roof, me.x - x, me.y - y)) / (2 * d); }
     function player(s, me, dt, fade) {
       const p = s.player, w0 = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, now = s.time; let jumped = false;
-      if (!P.last || hypot(P.last[0] - me.x, P.last[1] - me.y) > 90) { P.last = [me.x, me.y, me.z]; RIG.reset(); BODY.reset(); P.a = p.heading; P.speed = 0; marks.length = 0; me2.fresh = true; me2.v = 0; me2.x = me.x; me2.y = me.y; jumped = true; trail[0].n = trail[1].n = 0; } zNow = me.z;
+      if (!P.last || hypot(P.last[0] - me.x, P.last[1] - me.y) > 90) { P.last = [me.x, me.y, me.z]; RIG.reset(); BODY.reset(); TOM.reset(); P.kneel = P.fold = 0; steam.length = 0; P.a = p.heading; P.speed = 0; marks.length = 0; me2.fresh = true; me2.v = 0; me2.x = me.x; me2.y = me.y; jumped = true; trail[0].n = trail[1].n = 0; } zNow = me.z;
       const cart = p.on && geo.moving && p.ground ? geo.moving.find((q) => q.key === p.on) : null, rx = cart ? (cart.vx || 0) * dt : 0, ry = cart ? (cart.vy || 0) * dt : 0, dx = me.x - P.last[0] - rx, dy = me.y - P.last[1] - ry, dz = me.z - P.last[2], moved = hypot(dx, dy); P.last[0] = me.x; P.last[1] = me.y; P.last[2] = me.z; if (dt > 0) { const v = P.speed; P.speed += (moved / dt - v) * (1 - exp(-30 * dt)); P.haste += ((p.ground && !jumped ? clamp((P.speed - v) / dt / 450, -1, 1) : 0) - P.haste) * (1 - exp(-12 * dt)); }
       // the body turns the way it goes, a little later than the rules do when they turn at once
       let want = p.heading; if (p.state === 'dodge' && !p.hop && p.t < 0.2) want = P.a; if (p.eat) { const o = who(s, p.eat.id); if (o && hypot(o.x - p.x, o.y - p.y) > 5) want = atan2(o.y - p.y, o.x - p.x); } if (p.state === 'pull' && p.grab) want = atan2(-p.grab.ny, -p.grab.nx); const bk = p.attack; if (bk && bk.k === 'back' && bk.to !== undefined && bk.t < bk.over) want = bk.to + PI; /* a kick backwards: his tail is to him until it has landed */ const da = wrap(want - P.a), sharp = p.attack || p.state !== 'free' || p.eat; if (bk && bk.k === 'back') P.whirl = 0.4; else if (P.whirl > 0) P.whirl -= dt; const top = (P.whirl > 0 ? 13 : 28) * dt; /* and then he comes round, not in one frame. Nor does he turn faster than a body can when a bite sends him at somebody beside or behind him: the head sits at the far end of it */ P.a = dt > 0 ? wrap(P.a + max(-top, min(top, da * (1 - exp(-(sharp ? 24 : abs(da) > 0.35 ? 26 : 70) * dt))))) : P.a;
@@ -61,24 +41,41 @@
         q.claw = wall && c && c.k !== undefined ? ((c.n || 0) + c.k) / 2 : -1; if (g && (hang || q.mode === 'grab')) { q.wd = (me.x - g.x) * g.nx + (me.y - g.y) * g.ny; q.edge = g.z; if (!hang) { q.speed = 0; q.turn = 0; } }
         if (q.mode === 'pull' && c) { // the old way over, for rules that do not say where the paws are
           const d = hypot(c.x1 - c.x0, c.y1 - c.y0) - p.r * 0.9 - 4; q.ex = c.x0 - c.nx * (d + 2); q.ey = c.y0 - c.ny * (d + 2); q.edge = c.z1; q.t = clamp(p.t / C.climb.pull, 0, 1); q.wd = d; q.speed = 0; }
-        RIG.solve(q, dt, low3);
+        if (!P.wolf) RIG.reset(); RIG.solve(q, dt, low3); // back from the man: his paws are not where he left them
       }
       if (w0 < 1) {
-        const m = me2, c = p.state === 'change' ? p.change : 0, pull = p.state === 'pull', air = !p.ground && !pull, pain = c > 0 ? sin(now * 23) * 0.08 * sin(PI * c) : 0; if (jumped) m.fresh = true; m.v = P.speed; m.len = m.v < 60 ? lerp(34, 56, clamp(m.v / 45, 0, 1)) : lerp(56, 112, clamp((m.v - 60) / 130, 0, 1)); // in the air he takes one long stride, on the foot he left the ground with, and brings the legs together for the landing
+        const m = me2, pull = p.state === 'pull', air = !p.ground && !pull, still = P.speed < 8 && p.ground && p.state === 'free' && !dead; if (jumped || !P.man) m.fresh = true; m.v = P.speed; m.len = m.v < 60 ? lerp(34, 56, clamp(m.v / 45, 0, 1)) : lerp(56, 112, clamp((m.v - 60) / 130, 0, 1)); // in the air he takes one long stride, on the foot he left the ground with, and brings the legs together for the landing
         const z = (P.fly += ((air ? 1 : 0) - P.fly) * (jumped ? 1 : 1 - exp(-15 * dt))), up = sm(-190, 90, p.vz); if (air) { const o = 0.98 - m.ph; m.ph = (m.ph + (o - Math.round(o * 2) / 2) * (1 - exp(-12 * dt)) + 1) % 1; P.vz = p.vz; } else { m.ph = (m.ph + moved / m.len) % 1; if (P.vz < 0) P.land = clamp(-P.vz / 620, 0, 1); P.vz = 0; } P.land = max(0, P.land - dt * 3.4); if (z > 0.01) { m.v = lerp(m.v, lerp(15, 38, up), z); m.len = lerp(m.len, lerp(76, 112, up), z); }
-        m.x = me.x; m.y = me.y; m.z = me.z; m.a = P.a; m.t = now; m.hem = 23; m.hair = 3.6; if (dead) m.v = 0;
-        arm(m, 0, 1, -21.5, 2, 1); arm(m, 1, 1, -21.5, 2, 1); const u = P.haste, heavy = max(0, -u); let lean = 0.04 + 0.3 * P.land + (u > 0 ? 0.2 : 0.17) * u /* he leans into a start and back into a stop */, crouch = max(p.stun > 0 ? 0.7 : 0, p.crouch * 0.75, P.land * 0.85, 0.34 * heavy), nod = -0.1 * u; if (p.charge > 0.02) { const q = sm(0, 0.25, p.charge) * (0.6 + 0.4 * p.charge); lean = 0.44 * q; crouch = max(crouch, 0.9 * q); nod = -0.3 * q; arm(m, 0, 6, -11, -14); arm(m, 1, 6, -11, -14); }
-        if (air) { const s = m.ph > 0.25 && m.ph < 0.75 ? 0 : 1, f = lerp(4, 11, up); crouch = lerp(0.34, 0.08, up); lean = lerp(0.02, 0.24, up); nod = lerp(0.12, -0.12, up); arm(m, s, lerp(13, 5, up), lerp(4, 9, up), f); arm(m, 1 - s, lerp(13, 9, up), lerp(1, -7, up), lerp(5, -9, up)); } if (pull) { const u = p.grab ? clamp((STEP[p.grab.phase] + p.grab.t - 1) / 4, 0, 1) : clamp(p.t / C.climb.pull, 0, 1); arm(m, 0, 3, lerp(17, -14, u), 14); arm(m, 1, 3, lerp(17, -14, u), 14); lean = 0.45 * u; crouch = 0.7 * u; } if (c > 0) { const h = sin(PI * min(1, c * 1.3)); arm(m, 0, -4, -9 + pain * 30, 12); arm(m, 1, -4, -7 - pain * 30, 12); lean = 0.95 * h + pain; crouch = 0.75 * h; nod = 0.5 * h; } if (p.stun > 0) lean = -0.2;
-        ease(m, 'fall', dead ? -PI / 2 : 0, 7, dt); m.roll = clamp(p.turn * m.v * 0.0006, -0.2, 0.2) * (air ? 0 : 1); ease(m, 'lean', lean, 13, dt); ease(m, 'crouch', crouch, 15, dt); ease(m, 'nod', nod, 10, dt); m.turn = clamp(p.turn * 0.07, -0.5, 0.5); m.gape = c > 0.1 ? 1 : 0; man(A, m, dt, 14); m.v = P.speed;
+        m.x = me.x; m.y = me.y; m.z = me.z; m.a = P.a; m.t = now; if (dead) m.v = 0; const sneak = p.crouch || 0; m.len *= 1 - 0.26 * sneak;
+        for (let i = 0; i < 2; i++) arm(m, i, lerp(4.2, 3.8, sneak), lerp(-22.4, -17.5, sneak), lerp(2, 7, sneak), lerp(1, 0.55, sneak)); const u = P.haste, heavy = max(0, -u); let lean = 0.04 + 0.3 * P.land + (u > 0 ? 0.2 : 0.17) * u /* he leans into a start and back into a stop */ + 0.50 * sneak, crouch = max(p.stun > 0 ? 0.7 : 0, sneak * 0.62, P.land * 0.85, 0.34 * heavy), nod = -0.1 * u - 0.30 * sneak; if (p.charge > 0.02) { const q = sm(0, 0.25, p.charge) * (0.6 + 0.4 * p.charge); lean = 0.44 * q; crouch = max(crouch, 0.9 * q); nod = -0.3 * q; arm(m, 0, 6, -11, -14); arm(m, 1, 6, -11, -14); }
+        if (air) { const s = m.ph > 0.25 && m.ph < 0.75 ? 0 : 1, f = lerp(4, 11, up); crouch = lerp(0.34, 0.08, up); lean = lerp(0.02, 0.24, up); nod = lerp(0.12, -0.12, up); arm(m, s, lerp(13, 5, up), lerp(4, 9, up), f); arm(m, 1 - s, lerp(13, 9, up), lerp(1, -7, up), lerp(5, -9, up)); } if (pull) { const u = p.grab ? clamp((STEP[p.grab.phase] + p.grab.t - 1) / 4, 0, 1) : clamp(p.t / C.climb.pull, 0, 1); arm(m, 0, 3, lerp(17, -14, u), 14); arm(m, 1, 3, lerp(17, -14, u), 14); lean = 0.45 * u; crouch = 0.7 * u; } if (p.stun > 0) lean = -0.2;
+        ease(m, 'fall', dead ? -PI / 2 : 0, 7, dt); m.roll = clamp(p.turn * m.v * 0.0006, -0.2, 0.2) * (air ? 0 : 1); ease(m, 'lean', lean, 13, dt); ease(m, 'crouch', crouch, 15, dt); ease(m, 'nod', nod, 10, dt); m.turn = clamp(p.turn * 0.05, -0.4, 0.4); ease(m, 'hip', still && sneak < 0.1 ? 0.75 * Math.tanh(3 * sin(now * 0.31)) : 0, 1.6, dt); /* standing, his weight is on one leg, and now and then he shifts it */ man(A, m, dt, 14); m.v = P.speed;
       }
-      const flash = p.hurt > 0 ? min(0.4, p.hurt * 1.2) : 0;
-      const was = P.full; P.full = w0 === 1; if (P.full) {
-        if (!was) BODY.reset(); // back from the man: his hair and rags know nothing of where he was before
-        const red = !!(p.rage || p.rush > 0), snap = RIG.snap, S = SHOW; S.a = P.a; S.fast = clamp((P.speed - 90) / 150, 0, 1); S.floor = me.z; S.dead = !!dead; S.angry = dead ? 0 : p.attack || p.hold || red ? 1 : p.charge > 0.05 ? 0.8 : p.hunted > 0 ? 0.4 : 0; S.red = red; S.fade = fade || 0; S.hurt[3] = flash;
-        S.rim = 0.9 + 1.3 * snap * snap; S.shine = 3 * RIG.full + 5 * snap; /* the sign of a full charge: a glint runs over his back and his eyes light up */ BODY.show(RIG, dt, S); claws(dt, p, me, fade); scratch(dt, p.ground && P.speed > 60 && (RIG.gli ? RIG.gd > 0.6 : RIG.sit >= 0.3)); return P;
-      }
-      let b = A, c = FARMER; if (w0 > 0) { fur(B1, RIG); b = B2; c = blendC; for (let i = 0; i < N; i++) { const z = morph[i], k = sm(z[0], z[1], w0), o = i * 8, puls = 1 + 0.06 * sin(now * 11 + i * 1.3) * sin(PI * w0), kc = sm(z[0] + 0.05, z[1], w0); for (let j = 0; j < 8; j++) B2[o + j] = lerp(A[o + j], B1[o + j], k) * (j % 4 === 3 ? puls : 1); for (let j = 0; j < 3; j++) blendC[i][j] = lerp(FARMER[i][j], FUR[i][j], kc); } }
-      emit(b, c, w0 * 0.9, fade, 5 * w0, false, flash, RED); scratch(dt, false); return P;
+      const flash = p.hurt > 0 ? min(0.4, p.hurt * 1.2) : 0; melting(w0, me, dt);
+      if (w0 > 0) { if (!P.wolf) BODY.reset(); /* back from the man: his hair and rags know nothing of where he was before */ showWolf(p, me, dt, fade, flash, dead, w0); } if (w0 < 1) { if (!P.man) TOM.reset(); showTom(s, p, me, dt, fade, flash, dead, w0); if (w0 > 0 && TOM.K) { const q = TOM.K.carry('chest', SEAM); for (let i = 0; i < 3; i++) MAN.at[i] = q[i]; } }
+      P.wolf = w0 > 0; P.man = w0 < 1; if (w0 === 1) { claws(dt, p, me, fade); scratch(dt, p.ground && P.speed > 60 && (RIG.gli ? RIG.gd > 0.6 : RIG.sit >= 0.3)); } else scratch(dt, false); return P;
+    }
+    function showWolf(p, me, dt, fade, flash, dead, w0) {
+      const red = !!(p.rage || p.rush > 0), snap = RIG.snap, S = SHOW; S.a = P.a; S.fast = clamp((P.speed - 90) / 150, 0, 1); S.floor = me.z; S.dead = !!dead; S.angry = dead ? 0 : p.attack || p.hold || red || w0 < 1 ? 1 : p.charge > 0.05 ? 0.8 : p.hunted > 0 ? 0.4 : 0; S.red = red; S.fade = fade || 0; S.hurt[3] = flash;
+      S.rim = 0.9 + 1.3 * snap * snap; S.shine = 3 * RIG.full + 5 * snap; /* the sign of a full charge: a glint runs over his back and his eyes light up */ BODY.show(RIG, dt, S);
+    }
+    /* Tom's own body on the cones that man() has just filled. */
+    const HOLD = [0, 1].map(() => ({ at: [0, 0, 0], dir: [1, 0, 0], back: [0, 1, 0], w: 0 })), SEE = [0, 0, 0];
+    function showTom(s, p, me, dt, fade, flash, dead, w0) {
+      const o = HIM, night = s.mode === 'night' || s.lane && s.lane.phase === 'morning', g = p.state === 'pull' && p.grab, whom = s.talk && s.talk.id ? who(s, s.talk.id) : null; o.x = me.x; o.y = me.y; o.a = P.a; o.floor = me.z; o.floorAt = floorAt; o.speed = dead ? 0 : P.speed; o.turn = p.turn; o.loose = !p.ground || !!dead || p.state === 'pull'; o.dead = !!dead; o.lie = abs(me2.fall) / (PI / 2); o.kneel = P.kneel; o.fold = P.fold; o.arms = p.ground && p.state === 'free' && !dead && !(p.stun > 0) ? 1 - max(p.crouch || 0, min(1, p.charge || 0), P.land) : 0;
+      o.see = null; if (whom && !dead) { SEE[0] = whom.x; SEE[1] = (whom.z || 0) + (whom.tall || 66) * 0.92; SEE[2] = whom.y; o.see = SEE; } o.hard = max(P.kneel, p.stun > 0 ? 1 : 0, p.hunted > 0 ? 0.35 : 0); o.cold = night && !p.room ? 1 : 0; o.air = night ? COLD : PALE; o.rim = lerp(0.55, 0.9, w0); o.fade = fade || 0; o.hurt[3] = flash;
+      // over an edge his palms lie on top of it, a shoulder's width apart, until he is up
+      o.hold = null; if (g) { const u = STEP[g.phase] + g.t, tx = -g.ny, ty = g.nx, along = (me.x - g.x) * tx + (me.y - g.y) * ty, w = sm(0, 0.35, u) * (1 - sm(3.45, 4.1, u)), right = -sin(P.a) * tx + cos(P.a) * ty > 0 ? 1 : -1; for (let i = 0; i < 2; i++) { const h = HOLD[i], v = along + (i ? 7.4 : -7.4) * right; h.at[0] = g.x + tx * v - g.nx * 2.6; h.at[1] = g.z + 0.4; h.at[2] = g.y + ty * v - g.ny * 2.6; h.dir[0] = -g.nx; h.dir[2] = -g.ny; h.w = w; } o.hold = HOLD; }
+      TOM.show(A, dt, o);
+    }
+    /* From one to the other: he goes down on his knees and doubles over, and while he is down the wolf comes through from back and shoulders and the man goes, in clumps, both dark meanwhile, with his breath steaming off him. There he gets up again in his own time, also when the rules let him go already. */
+    const SEAM = [0, 1.40, 0.13] /* between his shoulder blades: there it begins */, MAN = { far: 0, side: -1, dark: 0, reach: 54, at: [0, 0, 0] }, WOLF = { far: 0, side: 1, dark: 0, reach: 54, at: MAN.at }, steam = []; let boil = 0, many = 0;
+    function melting(w0, me, dt) {
+      const down = w0 > 0 && w0 < 1 ? sm(0, 0.32, w0) : 0, over = w0 > 0 && w0 < 1 ? sm(0.03, 0.40, w0) : 0, rise = dt / (P.speed > 20 ? 0.4 : 0.85); P.kneel = w0 === 1 ? 0 : max(down, P.kneel - rise); P.fold = w0 === 1 ? 0 : max(over, P.fold - rise * 1.1);
+      const mid = w0 > 0 && w0 < 1; if (BODY.K) BODY.K.melt = mid ? WOLF : null; if (TOM.K) TOM.K.melt = mid ? MAN : null; if (mid) { MAN.far = WOLF.far = clamp((w0 - 0.30) / 0.50, 0, 1); MAN.dark = WOLF.dark = 0.80 * sm(0.04, 0.30, w0) * (1 - sm(0.74, 1, w0)); }
+      for (const q of steam) { q.t += dt; q.x += q.vx * dt; q.h += q.vh * dt; q.y += q.vy * dt; } while (steam.length && steam[0].t > steam[0].life) steam.shift();
+      boil = mid && dt > 0 ? boil + dt * 30 * sin(PI * clamp((w0 - 0.08) / 0.92, 0, 1)) : 0; while (boil >= 1) { boil--; const n = many++, a = n * 2.4, r = 3 + (n * 7) % 9, f = ((n * 5) % 11) / 11; steam.push({ x: MAN.at[0] - cos(P.a) * 20 * f + cos(a) * r, h: MAN.at[1] - 4 * f, y: MAN.at[2] - sin(P.a) * 20 * f + sin(a) * r, vx: cos(a) * 5, vh: 13 + (n % 4) * 5, vy: sin(a) * 5, t: 0, life: 0.8 + (n % 5) * 0.14, s: 3 + (n % 3) }); } // off his back, as off a horse in winter
+      if (G.sprite) for (const q of steam) { const u = q.t / q.life; G.sprite(q.x, q.h, q.y, q.s + 9 * u, HIM.air, 0.15 * (1 - u) * min(1, u * 5), 0); }
     }
     /* Three pale crescents behind the claws, so that a blow can be read: a sharp edge outside, nothing inside, and under each a dark one a little further out, because pale on pale stone is not seen. They hang in the air along the way the claws went, come along with him for the most part, and are gone LAST seconds after the claws have passed.
      * One trail for each paw: where the claws were and which way the arm pointed, the newest first, no closer together than GAP. */
@@ -110,11 +107,11 @@
         const o = i * 8, a = max(0, i - 1) * 8, b = min(m - 1, i + 1) * 8, tx = at[a] - at[b], th = at[a + 1] - at[b + 1], ty = at[a + 2] - at[b + 2], rx = at[o + 3], rh = at[o + 4], ry = at[o + 5]; let x = th * ry - ty * rh, h = ty * rx - tx * ry, y = tx * rh - th * rx; const l = hypot(x, h, y) || 1, r = 0.45 / (hypot(rx, rh, ry) || 1); at[o + 3] = (x / l) * up + rx * r; at[o + 4] = (h / l) * up + rh * r; at[o + 5] = (y / l) * up + ry * r;
       }
       for (const ink of [SHADE, CLAW]) for (let g = -1; g < 2; g++) for (let i = 0; i < m; i++) {
-        const o = i * 8, u = i / (m - 1), fat = Math.sqrt(sin(PI * min(1, 0.06 + 0.94 * (1 - u) ** 0.8))), life = clamp(1 - at[o + 6] / LAST, 0, 1), s = g * 5.6 * (0.62 + 0.38 * sin(PI * u)), w = (g ? 4.6 : 6) * fat * (0.35 + 0.65 * life), dark = ink === SHADE, out = dark ? 1.3 * fat : 0, e = strength * life * (g ? 0.62 : 0.85) * min(1, 0.25 + u * 5) * (dark ? 0.8 : 1);
-        for (let j = 0; j < 3; j++) { const c = at[o + j], d = at[o + 3 + j]; vc[j] = c + d * (s + w * 0.5 + out); vd[j] = c + d * (s - w * 0.5); cc[j] = cd[j] = ink[j]; } cc[3] = e; cd[3] = e * 0.06;
+        const o = i * 8, u = i / (m - 1), fat = Math.sqrt(sin(PI * min(1, 0.06 + 0.94 * (1 - u) ** 0.8))), life = clamp(1 - at[o + 6] / LAST, 0, 1), s = g * 5.6 * (0.62 + 0.38 * sin(PI * u)), w = (g ? 3.0 : 3.8) * fat * (0.35 + 0.65 * life), dark = ink === SHADE, out = dark ? 1.1 * fat : 0, inner = dark ? 0.5 * w - 0.5 * fat : -0.5 * w /* the dark one is only an outline, or the two together look like a pipe */, e = strength * life * (g ? 0.50 : 0.72) * min(1, 0.25 + u * 5) * (dark ? 0.7 : 1);
+        for (let j = 0; j < 3; j++) { const c = at[o + j], d = at[o + 3 + j]; vc[j] = c + d * (s + w * 0.5 + out); vd[j] = c + d * (s + inner); cc[j] = cd[j] = ink[j]; } cc[3] = e; cd[3] = 0;
         if (i) { G.tri(va, vb, vc, ca, cb, cc); G.tri(vb, vd, vc, cb, cd, cc); } for (let j = 0; j < 3; j++) { va[j] = vc[j]; vb[j] = vd[j]; } for (let j = 0; j < 4; j++) { ca[j] = cc[j]; cb[j] = cd[j]; }
       }
     }
-    return { player, P, beast: RIG, body: BODY, reset() { P.last = null; } };
+    return { player, P, beast: RIG, body: BODY, man: TOM, cones: A, reset() { P.last = null; } };
   };
 })(window);

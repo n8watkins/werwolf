@@ -918,7 +918,7 @@
       if (L.brim) cone(FD, -3.4 * m.k, 8.4 * m.k, -0.6, 4.6, FD, 3.4 * m.k, 8.4 * m.k, -0.6, 4.6, L.brim); if (d < 500) for (let i = 0; i < 2; i++) { palm(A, i); pt(FT, i ? 3 : -3, 0, 6, X6, 3); G.cap(HX[0], HX[1], HX[2], X6[3], X6[4], X6[5], 0.55, 0.45, leather); }
     }
 
-    const wolf = WW.makeWolf(G, emit); // the player: see wolf.js
-    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, body: wolf.body, outfit, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
+    const wolf = WW.makeWolf(G); // the player: see wolf.js
+    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, body: wolf.body, man: wolf.man, cones: wolf.cones, outfit, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
   };
 })(window);
