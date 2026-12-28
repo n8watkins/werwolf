@@ -2,12 +2,11 @@
 
 90 seconds, lit by one light at a time.
 
-**Where it stands on 27 December 2026:**
-- The first try, flat lamplit outlines (shots 5 and 9 on `claude/film`), is rejected. No more shots are made in it.
-- The owner wants the film much more realistic and alive.
-- **The transformation is only ever seen as a shadow.** Nobody sees the body change. This replaces the half face in shot 9.
-- Next is one test shot, "The shadow" below, made twice: as an ink comic (hard black, paper white, red as the only colour) and realistic. The owner picks.
-- The story and the list of shots still stand. "The look" and "Making it" describe the rejected try and are written anew after the test.
+**Where it stands on 28 December 2026:**
+- The film is made twice: all of it in ink first, then the same film realistic. The owner wants both.
+- "The shadow" (shot 9) is there in both ways, `film/out/ink.mp4` and `film/out/shadow.mp4`. The first try, flat lamplit outlines, is rejected.
+- **The transformation is only ever seen as a shadow.** Nobody sees the body change.
+- Next is the storyboard in ink, then the shots of it one by one. No realistic shot before the ink film is complete.
 
 The people and the world are in [WORLD.md](WORLD.md), its care rules apply to every outline here.
 
@@ -18,11 +17,26 @@ The change from man to wolf is never shown, only its shadow on the wall.
 The wolf says two words in the whole film, and they are Tom's own: "Please, sir."
 
 ## The look
-- Flat dark shapes in several layers, real proportions, smoke and dust in the light, rough edges. One warm lamp or one cold moon.
-- No curls, no puppet joints, nothing cute, nothing like a fairy tale.
+What holds for both ways:
+- One light at a time, a warm lamp or a cold moon, and most of the picture is black. Every room, body and thing is a solid form that this light falls on. Flat paper people were what sank the first try.
+- Real proportions and real weight. Nothing cute, no caricature. People are mostly in the dark. Where a face does not hold, the hands, the back or the edge of light tell it instead.
 - Poor people and Osbert have a warm edge of light on them. The lords have none: they are like holes in the picture.
 - The lords are read by a hawk on a fist, spurs, fur edges and a dragon on the carriage door. No purse, no coins, no pointed hat, no long nose, no sign of any faith.
-- Never more than one hard change of light in a second.
+- Never more than one hard change of light in a second. A flame that dies never flares up again.
+- What must not be seen happens in real darkness, not in smoke that glows.
+
+**In ink**
+- About two thirds are solid black, the paper is a warm white, and between them there are only strokes, no flat grey.
+- Every stroke follows the form it lies on: round a barrel, down a beam, along a muscle, with the hair, down a fold. It swells, thins out and breaks off. Even parallel lines look dead at once.
+- Light is scratched out of the black: rain, the edge of a beam, hair against a lamp.
+- Outlines are heavy on the dark side and gone on the lit side.
+- One red thing in a picture, a flame or a rag, never blood.
+- Twelve drawings a second. A stroke keeps its place from one drawing to the next and only trembles a little. So it lives and does not flicker.
+
+**Realistic**
+- The light is traced. The flame has a size, so a shadow is sharp near the wall and soft far from it.
+- Smoke holds the light, a wet floor gives some of it back.
+- What gives a picture away is what is too clean: a wall that meets the floor in a straight line, a near shoulder with a sharp edge.
 
 ## The shots
 | # | Seconds | Picture | Words and sound |
@@ -53,13 +67,17 @@ Six seconds, one camera that does not move.
 - Then the flame drowns, and a strip of moonlight under the door is all that is left. This leads into shots 10 and 11.
 
 ## Making it
-- Its own folder `film/` with its own `package.json`. The game itself stays without any dependency, and gets one finished film file.
-- 24 pictures a second. One size 1920x1080 and one 1280x720.
-- Everything in it is drawn by code in this repository. No picture, sound or font of unknown licence.
-- Subtitles are data, not part of the picture. The game's page draws them, so they can be turned off and translated.
-- The voices are recorded on the PC later and picked by ear. Leave their places and lengths in one list.
-- Sounds that exist in `sandbox/js/audio.js` (bell, rain, hooves, wheels, wood, heartbeat) are played into a file and used again.
+- Everything is in `film/`, and how to run it is in [film/README.md](../film/README.md). The game stays without any dependency and gets one finished film file.
+- Both ways stand on the same forms, the same cameras and the same timing. So the ink film is also the plan for the realistic one.
+- Ink: our own pen in Python. It knows for every point of the picture which way the surface runs and how much light it gets, and lays the strokes along it. About 8 seconds for a drawing of "The shadow".
+- Realistic: Bloodshot at a fixed commit, on the processor. About 40 seconds for a picture of 1280x720, so about a day for all 90 seconds on one machine.
+- 24 pictures a second in the file. One size 1920x1080 and one 1280x720.
+- Everything is drawn by code in this repository. No picture, sound or font of unknown licence.
+- Subtitles are data, not part of the picture. The game's page draws them, so they can be turned off and translated. Only the storyboard has them in the picture.
+- The voices are recorded on the PC later and picked by ear. Their places and lengths are in one list.
+- Sounds come from `sandbox/js/audio.js` and are played into a file.
 
-## First step
-Only shots 5 and 9, 18 seconds, silent apart from sounds that already exist, with the subtitles shown.
-The owner says yes or no to the style before anything else is made.
+## In what order
+1. The storyboard: one ink drawing for each shot, all of them on one sheet, and the same drawings as a film of 90 seconds with sounds and words.
+2. The shots in ink, moving: 1 first, because hands and wood show what the pen can do. Then 4, 5 and 6. Then 9, longer than now. Then the rest.
+3. The same shots realistic, in the same order.
