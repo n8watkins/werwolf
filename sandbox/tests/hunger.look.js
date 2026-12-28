@@ -30,6 +30,7 @@ const S = (o) => `K.begin(${o});`, all = {
   beat: `${S('100, 58, 80')} K.man(420, 60); K.go({}, 5); K.beat(0.1); return K.tell();`,
   between: `K.beat(0.85); return K.tell();`, // right after the one before
   deep: `${S('100, 140, 34')} K.man(420, 60); K.go({}, 5); K.beat(0.1); return K.tell();`,
+  jaws: `${S('100, 30, 60')} const q = K.man(38, 0), g = K.s.guards.find((o) => o.kind === 'bill'), a = K.at.a, post = () => { const x = K.p.x + Math.cos(a) * 340, y = K.p.y + Math.sin(a) * 340; Object.assign(g, { x, y, px: x, py: y, z: K.p.z, pz: K.p.z, mode: 'chase', aware: 100, wind: 0, heading: a + Math.PI }); }; for (let i = 0; i < 60; i++) { if (i === 20) K.hold = null; post(); K.go({ use: i > 19 && i < 23 }, 1 / 60); } return Object.assign(K.tell(), { holds: K.p.hold, card: document.getElementById('hint').textContent });`, // somebody in his jaws, and one of the watch down the street
   voice: `${S('100, 40, 90')} K.man(420, 60); K.s.voice.wait = 0; K.go({}, 6.2); K.beat(0.4); return K.tell();`,
   right: `${S('100, 30, 90')} K.man(60, 330); K.go({}, 3); K.beat(0.6); return K.tell();`,
   left: `${S('100, 30, 90')} K.man(60, -330); K.go({}, 3); K.beat(0.6); return K.tell();`,
