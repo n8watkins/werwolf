@@ -8,7 +8,7 @@
   /* One mark follows the leap; one that no longer holds fades where it is while the next comes up, so that nothing jumps about.
    * On the run the way he goes is not lag: a mark on the ground moves along with him and also keeps the pace at which it runs ahead. */
   function follow(s, me, dt, alpha) {
-    const p = s.player, a = p.rage ? null : p.arc && p.arc.end ? p.arc : p.leap && p.leap.end && !p.ground ? p.leap : null, t = clamp(dt, 0.002, 0.08); if (of !== s) { of = s; marks = []; last = null; }
+    const p = s.player, a = p.arc && p.arc.end ? p.arc : p.leap && p.leap.end && !p.ground ? p.leap : null, t = clamp(dt, 0.002, 0.08); if (of !== s) { of = s; marks = []; last = null; }
     const run = p.arc === a && a && a.kind === 'floor', dx = last ? me.x - last[0] : 0, dy = last ? me.y - last[1] : 0; last = [me.x, me.y]; let now = null;
     if (a) {
       const b = a.from || a.end, k = hypot(a.end[0] - b[0], a.end[1] - b[1]) < FAR ? alpha : 1, x = lerp(b[0], a.end[0], k), y = lerp(b[1], a.end[1], k), z = a.end[2]; for (const m of marks) if (m.kind === a.kind) { if (m.run && run && hypot(dx, dy) < 60) { m.x += dx; m.y += dy; } if (!now && hypot(x - m.x, y - m.y) < FAR && abs(z - m.z) < 40) now = m; }

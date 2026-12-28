@@ -134,6 +134,8 @@ Until it is there, set it yourself in your tests.
 
 ## Thread a: rules, the night, the screen
 Owner of the files in the table above, and of the new `js/lead.js` with `tests/lead.test.js`.
+**Hunger was changed on the PC, on 28 December 2026.** The loss of control is gone: there is no `p.rage`, `p.woke` or `p.lull` any more, no events `rage`, `calm`, `evade` or `rival`, and no `WW.rageSays`.
+Do not build on any of them. Read `WW.hunger(p)` and `WW.starving(p)`, both 0..1; "Hunger" in `BUILD.md` says the rest.
 1. **The lead**, `js/lead.js`, by the names and the table above: from the day into the night and on into the next morning, kept by `WW.keep`.
    Push it early, with one plain person in it who walks from the market to the church, because thread c waits for it.
    With tests: each of the four ends leads on; somebody who ignores the lead for three nights; dying while he holds somebody; saved and loaded in each state; a mark who dies in another way, by a fall or by a cart, counts as killed.

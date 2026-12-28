@@ -37,7 +37,7 @@ test('whoever skips the other talks hears the bell anyway, by waiting or by walk
 });
 test('a night of nothing: he walks and knocks, the carriage leaves at 150 s, he goes in, and it is morning', () => {
   const s = night(7), t = s.time, p = s.player; let low = 999; assert.ok(until(s, () => (low = Math.min(low, p.hp), s.lane.phase === 'morning'), 200, {}));
-  assert.equal(s.lane.end, 'waited'); assert.ok(s.time - t > T.coachLeaves && s.time - t < 175, 'after ' + (s.time - t)); assert.equal(count(s, 'rage'), 0); assert.equal(count(s, 'shut'), 1, 'he barred his door'); assert.ok(low >= T.spare); assert.equal(s.lane.heard, 0); assert.equal(s.over, null);
+  assert.equal(s.lane.end, 'waited'); assert.ok(s.time - t > T.coachLeaves && s.time - t < 175, 'after ' + (s.time - t)); assert.equal(s.player.starve, 0); assert.equal(count(s, 'shut'), 1, 'he barred his door'); assert.ok(low >= T.spare); assert.equal(s.lane.heard, 0); assert.equal(s.over, null);
 });
 test('he cannot be passed: not walking, not sprinting, on neither side', () => {
   for (const side of [-27, 0, 27]) for (const quick of [false, true]) {

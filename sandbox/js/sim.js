@@ -11,7 +11,7 @@
     const o = opt || {}, W = geo.world, S = W.spots[o.at] || W.spots.start, s = {
       v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length, n: o.night || 1 }, over: null, fx: [], noises: [], routes: 0, story: null, /* which part of the story is played, story.js */
       dead: [], saw: [], /* who died tonight, and who has seen the wolf */ before: o.before || [], /* the dead of the nights before, each with its night, story.js */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
-      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: o.hunger === undefined ? C.hunger.start : o.hunger, growth: o.growth || 0, might: o.might || 0, rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
+      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: o.hunger === undefined ? C.hunger.start : o.hunger, starve: o.growth || 0, raw: o.might || 0, heart: 0, growth: 0, might: 0, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
     for (const k of ORDER) if (WW.mod[k] && WW.mod[k].init) WW.mod[k].init(s); if (WW.village) WW.village(s); s.people = s.people.filter((o) => !o.wild || !s.before.some((q) => q.look === o.look)); /* those out in the wood have no names: one knows them by their faces */ return s;
@@ -20,15 +20,15 @@
   WW.become = (s, form) => { const p = s.player, w = form === 'wolf', part = p.form0 ? min(1, p.hp / WW.maxHp(p)) : 1; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r : C.man.r; p.tall = w ? C.wolf.tall : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : max(1, m * part); p.form0 = form; };
   WW.maxHp = (p) => (p.form === 'wolf' ? C.wolf.hp[p.might] : C.man.hp);
 
-  /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use, resist (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
+  /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
   function step(s, inp) {
-    s.fx.length = 0; s.routes = 2; s.frame++; s.time += DT; if (s.over) { s.over.t += DT; return; } if (s.story && s.story.end) return;
+    s.fx.length = 0; s.routes = 2; s.frame++; s.time += DT; if (s.over) { s.over.t += DT; if (WW.hunt && s.sense && s.sense.k > 0) WW.hunt.step(s); /* it goes out, and the morning is seen as it is */ return; } if (s.story && s.story.end) return;
     for (const l of [[s.player], s.people, s.guards, s.bosses, s.animals]) for (const o of l) { o.px = o.x; o.py = o.y; o.pz = o.z; }
     for (const c of s.carts) { c.px = c.x; c.py = c.y; c.pa = c.a; }
     const i = Object.assign({ x: 0, y: 0 }, inp), m = hypot(i.x, i.y); if (m > 1) { i.x /= m; i.y /= m; }
     s.noises = s.noises.filter((n) => (n.t -= DT) > 0); s.said = s.said.filter((n) => (n.t -= DT) > 0); s.stains = s.stains.filter((n) => (n.t -= DT) > 0);
     for (const k of s.lane ? LANE : s.story ? WW.story.runs(s, ORDER) : ORDER) if (WW.mod[k]) { WW.mod[k].step(s, i); if (k === 'lane' && WW.mod.crowd && WW.mod.crowd.parts) WW.mod.crowd.parts(s); } // his carriage is solid where it stands now, and nothing is where no cart is any more
-    if (s.lane) s.tip = null; const last = WW.mod[s.lane ? 'lane' : s.story ? 'story' : 'night']; if (last && last.late) last.late(s, i); if (s.lane && s.over && WW.sum) WW.sum(s); /* in the lane only lane.js says what to press */ const k = s.player.rage ? i : inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what a rage made of it: a key still down when the rage ends is not a new press
+    if (s.lane) s.tip = null; const last = WW.mod[s.lane ? 'lane' : s.story ? 'story' : 'night']; if (last && last.late) last.late(s, i); if (s.lane && s.over && WW.sum) WW.sum(s); /* in the lane only lane.js says what to press */ const k = inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what the rules made of it
   }
   /* A sound others may hear. Kinds: step, land, crash, scream, howl, fight, shout. */
   const noise = (s, x, y, r, kind, by) => { s.noises.push({ x, y, r, kind, by, t: 0.1 }); };
