@@ -115,7 +115,7 @@ function clay(room) {
       let f = 1e3, near = 1e3;
       for (let i = 0; i < ops.length; i++) {
         const o = ops[i], dx = Math.max(o.x0 - x, x - o.x1, 0), dy = Math.max(o.y0 - y, y - o.y1, 0), dz = Math.max(o.z0 - z, z - o.z1, 0), off = Math.max(dx, dy, dz);
-        if (off > o.r && o.kind !== 3) { if (!o.kind) { const g = Math.sqrt(dx * dx + dy * dy + dz * dz) - o.r + 0.002; if (g < near) near = g; } continue; }
+        if (off > o.r && o.kind !== 3) { if (!o.kind) { const g = Math.sqrt(dx * dx + dy * dy + dz * dz) * 0.9; if (g < near) near = g; } continue; }
         if (o.kind === 2) { f -= o.d(x, y, z); continue; }
         let d = o.d(x, y, z); const t = off / o.r; if (t > 0.56 && o.kind !== 3) d += o.r * (t - 0.56) * 2.4; // it has let go of the rest where it is no longer asked
         f = o.kind === 0 ? smin(f, d, o.k) : o.kind === 1 ? smax(f, -d, o.k) : smax(f, d, o.k);

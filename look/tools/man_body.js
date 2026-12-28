@@ -40,8 +40,8 @@ for (const [s, e] of [['L', -1], ['R', 1]]) {
   limbs['thigh' + s] = loft(line('hip', 'knee'), [[-0.10, 0.070, 0.082, 0.085], [0.06, 0.080, 0.090, 0.095], [0.22, 0.080, 0.092, 0.090], [0.45, 0.074, 0.085, 0.080], [0.70, 0.064, 0.070, 0.068], [0.90, 0.056, 0.058, 0.058], [1.02, 0.054, 0.057, 0.054]], 2.15, [0.05, 0.05]);
   limbs['shin' + s] = loft(line('knee', 'ankle'), [[-0.04, 0.053, 0.056, 0.053], [0.10, 0.053, 0.050, 0.060], [0.27, 0.056, 0.046, 0.072], [0.45, 0.050, 0.042, 0.064], [0.68, 0.038, 0.036, 0.046], [0.88, 0.032, 0.033, 0.038], [1.02, 0.033, 0.036, 0.036]], 2.1);
 }
-/* The whole body, melted together. */
-function body() {
+/* The body, melted together: all of it, or only down to the thighs. */
+function body(upper) {
   const S = clay(); S.add(trunk);
   for (const [s, e] of [['L', -1], ['R', 1]]) {
     const Sh = J['shoulder' + s], El = J['elbow' + s], X = (v) => v * e, d = norm(sub(El, Sh)), [o, f] = square(d, e), arm = (t, out, fw) => add(mix(Sh, El, t), add(mul(o, out), mul(f, fw)));
@@ -55,6 +55,7 @@ function body() {
     S.add(limbs['fore' + s], 0.016);
     // seat and thigh
     S.add(ball([X(0.076), 0.915, 0.058], [0.074, 0.088, 0.060]), 0.045);
+    if (upper) continue;
     S.add(limbs['thigh' + s], 0.030);
     S.add(limbs['shin' + s], 0.020);
     S.add(cord([[...J['ankle' + s].map((v, i) => v + [0, -0.02, 0.018][i]), 0.040], [...J['ball' + s].map((v, i) => v + [0, 0.018, 0][i]), 0.040], [...J['toe' + s].map((v, i) => v + [0, 0.004, 0][i]), 0.026]], {}), 0.020);
