@@ -7,6 +7,10 @@ test('every kind of speaker has enough voices to choose from', () => {
   assert.equal(new Set(voices.map((v) => v.id)).size, voices.length, 'a voice name is used twice');
 });
 
+test('the owner has picked by ear, as many of each kind as are needed', () => {
+  for (const k of kinds) { assert.equal(new Set(k.picked).size, k.pick, k.id); for (const id of k.picked) assert.ok(voices.some((v) => v.id === id && v.kind === k.id), id); }
+});
+
 test('every voice is a described adult and has one line for each mood', () => {
   for (const v of voices) {
     assert.deepEqual(Object.keys(v.lines), ['passing', 'alarm', 'low'], v.id); assert.ok(['woman', 'man'].includes(v.sex), v.id);
