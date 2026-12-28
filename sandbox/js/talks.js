@@ -158,7 +158,7 @@
     ['ag-both-bowls', 'agnes both table', 'One. Two. Where’s the third?', 'Wat: I’ve got it. There was a spider in it.', 'Rinse it. Then sit down, both of you.'],
     ['ag-both-pot', 'agnes both hearth', 'Tom: What’s in the pot?', 'You were looking at the pot. Say it again.', 'Wat: He wants to know what’s in it!', 'Barley. And half an onion.'],
     ['ag-both-post', 'agnes both indoors', 'Heels to the door post. Stand straight.', 'Wat: I am straight.', 'A finger more than at Michaelmas. I’ll cut it here.', 'Wat: Can I do it?'],
-    ['ag-both-stick', 'agnes both indoors', 'Rent, four. The oven, two. The mill, one.', 'Wat: That’s seven.', 'Seven. And how many on the stick?', 'Tom: Eight.'],
+    ['ag-both-stick', 'agnes both indoors notched', 'Rent, four. The oven, two. The mill, one.', 'Wat: That’s seven.', 'Seven. And how many on the stick?', 'Tom: Eight.'],
     ['ag-light', 'agnes', 'Turn a little. To the light.', 'You mumble when you’re tired.', 'Now. Once more.'],
     ['ag-eat', 'agnes', 'You cut your bread up and moved it about.', 'You didn’t eat any. Nor yesterday.', 'I’ve put it by. It’s in the chest.'],
     ['ag-side', 'agnes', 'Your side was cold again. Three nights now.', 'Lie down for an hour, before we eat.', 'I’ll wake you when the pot’s done.'],
@@ -198,25 +198,107 @@
     ['wat-mouse', 'wat indoors', 'There’s a mouse behind the chest.', 'Mother can’t hear it. I can.', 'It goes along the wall, and then it stops.'],
     ['wat-echo', 'wat well', 'If you shout down there, it shouts back.', 'It only does the end of the word.', 'Mother says I have to stand back here.'],
     ['wat-cow', 'wat outside', 'A cart went by with a cow in it, standing up.', 'She looked at me as far as the bend.', 'Nine carts today, with that one.'],
+    // ---- The steward: he, the man with the sticks, and the village before he knocks and after ---
+    ['osbert-road', 'osbert !homeward', 'Not on the road, Tom. I cut at the door.', 'Agnes will have the sum. She always has.'],
+    ['osbert-ditch', 'osbert', 'We took eels out of the lower ditch, you and I.', 'You held the sack.', 'It’s two notches for an eel now.'],
+    ['osbert-full', 'osbert', 'Your stick is nearly full, Tom.', 'There’s room on the back.', 'After that we start another.'],
+    ['osbert-count', 'osbert', 'You want to ask me if I can count.', 'I can count, Tom.', 'Let us by.'],
+    ['osbert-heel', 'osbert !homeward', 'Your mother used to give me the heel of the loaf.', 'With dripping on it.', 'Whose stick is next?', 'Diggory: This one.'],
+    ['osbert-strip', 'osbert', 'Your strip is under water. I saw it from the road.', 'It’s the same all the way down to the mill.', 'The rent stays as it is.'],
+    ['osbert-gate', 'osbert', 'You had that face when we broke the mill gate.', 'Our fathers paid for that gate all winter.', 'What is it you want?'],
+    ['osbert-hood', 'osbert', 'The crier went past your door twice, Tom.', 'There are blue hoods left in the store.', 'I’ll have one with me next time.'],
+    ['sticks-home', 'sticks', 'I’m from two villages on.', 'Somebody else carries the sticks there.', 'A man from here, I think.'],
+    ['sticks-off', 'sticks', 'I get a notch off for each day I carry.', 'This is the ninth day.', 'I haven’t asked him to show me.'],
+    ['sticks-knock', 'sticks', 'He doesn’t like to knock. I do it.', 'Twice, and not hard.', 'You hear them stop talking.'],
+    ['sticks-hands', 'sticks', 'It’s hazel. You smell of it afterwards.', 'I wash my hands before I eat.'],
+    ['sticks-step', 'sticks', 'I look at the step. Every house has a different one.', 'Yours has a dip on the left, where the water stands.'],
+    ['sticks-wife', 'sticks', 'They come to my door on Thursday.', 'I’ll be here with him, so my wife has to do it.', 'I’ve told her where the stick is.'],
+    ['due-say', 'duebefore', 'I have the number. I say it over while I split the wood.', 'If I stop, I lose it.', 'Don’t ask me what it is. Not now.'],
+    ['due-loaf', 'duebefore', 'Have you half a loaf? Only until he’s been.', 'If the table’s bare, he asks what I live on.', 'You’ll have it back before dark.'],
+    ['due-pot', 'duebefore', 'The good pot is under the bed.', 'He doesn’t look under beds. He asks what I cook in.', 'I’ll show him the small one.'],
+    ['due-kin', 'duebefore kin', 'We’ve agreed that one of us speaks, and it isn’t me.', 'We went through it twice last night.', 'Somebody will still say too much.'],
+    ['due-thumb', 'duebefore old', 'My eyes are bad. I feel the notches with my thumb.', 'I did it this morning, and again just now.', 'It was the same both times.'],
+    ['due-apron', 'duebefore woman', 'When they knock, I stay at the hearth.', 'I’m to say good day, and nothing after that.', 'I keep my hands under the apron.'],
+    ['due-swept', 'duebefore man', 'I’ve swept the step. I don’t know why.', 'My father swept it too, on the day.'],
+    ['due-half', 'duebefore', 'I can’t find our half of the stick.', 'It was on the nail on Sunday.', 'If we don’t have it, he goes by his own.'],
+    ['due-hens', 'duebefore', 'If he asks you, I have one hen.', 'You’ve seen two. I know you have.', 'One, Tom.'],
+    ['due-shoes', 'duebefore', 'I’ve taken my good shoes off.', 'He looks at the feet first.', 'After that he only looks at the stick.'],
+    ['cut-right', 'dueafter opened', '{Owed} for {things}. I had it ready, and it was right.', 'He cut {cut}.', 'I stood in the door so long that the fire went down.'],
+    ['cut-feel', 'dueafter onlysum', 'Here, feel it yourself. That’s {cut}.', 'I thought the last one would be smaller.', 'It’s as deep as the others.'],
+    ['cut-hood', 'dueafter opened gothood', 'I have a blue hood now.', 'I had a hood. It was brown, and it kept the rain out.', 'I don’t know what I said to him. I must have nodded.'],
+    ['cut-knee', 'dueafter opened', 'Last time he asked about my knee. He knew which one it was.', 'Today he didn’t look up from the knife.', 'It’s better. I’d have told him so.'],
+    ['cut-shutter', 'dueafter opened', 'Next door they had the shutter open, this much.', 'They saw him cut it. They can count as well as I can.', 'When I looked over there, it was shut.'],
+    ['cut-step', 'dueafter opened isaid', 'I said {owed}. He cut {cut}.', 'He stood on the loose step the whole time.', 'I meant to mend it before he came.'],
+    ['cut-knew', 'dueafter opened hefirst', 'He said {owed} for {things} before I could.', 'So he knew. He knew that it was {owed}.', 'Then he cut the other one.'],
+    ['cut-before', 'dueafter opened old', 'The steward before him turned round to do it.', 'You only heard the knife.', 'Osbert does it in front of you. I look at the hinge.'],
+    ['cut-spoon', 'dueafter kin gotspoon', 'We have a pewter spoon now.', 'It lies in the middle of the table.', 'Nobody has eaten with it yet.'],
+    ['cut-lock', 'dueafter gotlock', 'He left us a lock for the door. It’s on the stick.', 'You’ve been in there. You’ve seen what there is.', 'I have the key on a string. It’s cold on the skin.'],
+    ['cut-held', 'dueafter opened heldit', 'Lower, he said. So I held it lower.', 'You can feel the knife in your fingers.', 'I asked him if I could let go. It’s my own stick.'],
+    ['cut-loaf', 'dueafter opened', 'The loaf on my table is next door’s.', 'He looked past me at it, and then at me.', 'He never said a word about it.'],
+    ['cut-shoe', 'dueafter opened', 'His man has a hole in his shoe. He stands so that it’s hidden.', 'I nearly asked him in to the fire.', 'Then the knife was out.'],
+    ['cut-finger', 'dueafter', 'I went along the row and asked them how many over.', 'Nobody said it. They all held up one finger.'],
+    ['cut-floor', 'dueafter', 'It’s only one. I say that every time.', 'Then I laid the old sticks side by side on the floor.', 'I’ve put them back up in the thatch.'],
+    ['cut-quiet', 'dueafter kin', 'We haven’t talked about it in there.', 'The stick’s on its nail, and somebody’s stirring the pot.', 'I came out for some air.'],
+    ['cut-wall', 'dueafter !opened', 'I stood behind the door the whole time.', 'I heard {owed}, and then I heard the knife.', 'It takes him no longer than slicing bread.'],
+    ['cut-cough', 'dueafter !opened', 'I was at the hearth. I held my breath, so as not to cough.', 'He says it quite kindly. “And one for the counting.”', 'The pot had boiled over by the time they went.'],
+    ['cut-nail', 'dueafter !opened onlysum', 'I hung it back on the nail, and I counted.', '{Cut}. We’d said {owed} all week.', 'I counted again with the door shut.'],
+    ['cut-hens', 'dueafter', 'Next door told him about my hens. I heard it through the wall.', 'They’ll have had a notch off for that.', 'I’d have thought about it too.'],
   ];
+  /* The steward's round, said for all to hear. `hush` is low, while he is near, `before` and `after` what people say to themselves until he has knocked and once he has gone, `opened` only whoever stood in the door; with `mate` at the end to somebody of the same house, with `in` at their own door to those inside; `walk` he to his man on the way, `crier` what his man calls out, `osbert` and `sticks` when they have been asked often enough.
+   * `scenes` are what is said at a door: `fits` who can come out there (m a man, y a woman, o an old one), `item` what stays in the house out of the store, and who speaks: O the steward, D his man, H whoever lives there. {cut} is always one more than {owed}. */
+  const ROUND = {
+    hush: ['Not now. He’s two doors off.', 'Shh. He hears well.', 'Talk about the rain.', 'I was saying... nothing. Good day.', 'That was next door’s knock.', 'Look at your hands, not at him.', 'Go in. Go on in.', 'Walk on. He’s seen us standing here.', 'I’ll tell you when he’s gone.', 'Not so loud. He knows my voice.'],
+    before: ['It was right this morning.', 'It can’t be more than last time.', 'I’ll go through it once more.', 'I’m not the one who says it.', 'He hasn’t been to us yet.', 'I won’t thank him this time.'],
+    beforemate: ['Not a word about the hens.', 'Keep your hands still when he comes.', 'We don’t say anything. Good day, and that’s all.', 'Don’t go in the doorway.'],
+    beforein: ['Say the number. Nothing else.', 'Take the stick down. Have it in your hand.', 'Cover the meal. Put the cloth on it.', 'Don’t thank him this time.', 'The fire’s too high. Take a log off.', 'Say it before he does.'],
+    after: ['He never looked in. Not once.', 'There are shavings on our step.', 'More water in the pot tonight.', 'The sum was right. It was right all week.', 'I’ll hang it where I can’t see it.'],
+    opened: ['I looked at his boots the whole time.', 'I wished him a good day.', 'I had it all ready to say.', 'My hands were quite still.'],
+    aftermate: ['He’s far enough off. You can talk.', 'You said nothing either.', 'Don’t count it again. Not out here.', 'He looked at you, not at me.'],
+    afterin: ['Get the pot out again.', 'Turn it to the wall. I don’t want to see it.', 'You can put a log on now.', 'Leave the door open. Let it air.'],
+    walk: ['Keep the cloth over them.', 'That one’s done. Put it at the bottom.', 'Knock, and step back.', 'How many hoods are left?', 'There was a pear tree here.', 'Mind the ruts. You’ll drop them.'],
+    crier: ['Blue hoods, at the steward’s store.', 'Honest houses wear a blue hood this winter.', 'Wax candles. Honest houses burn wax.', 'Pewter spoons. One for every table.', 'Brass pins, for the collar.', 'A lock for the door. Honest houses have one.', 'Bring nothing with you. It goes on the stick.', 'Ask at the store, or when we knock.'],
+    osbert: ['I’ve said it, Tom.', 'You have work to do. So have I.', 'That will do, Tom.', 'Not twice in one day.'],
+    sticks: ['I only carry them.', 'I have to keep up with him.', 'He doesn’t like me to stand about.', 'I shouldn’t talk.'],
+    things: ['the rent', 'the mill', 'the oven', 'the fine'],
+    scenes: [
+      { id: 'door-nail', fits: 'm', item: '', say: ['D: The steward. Your half, please.', 'H: It’s here. {Owed}, for {things}.', 'O: {Owed} for {things}.', 'O: And one for the counting.', 'O: That makes {cut}, {name}.', 'H: I’ll hang it back on the nail.'] },
+      { id: 'door-eggs', fits: 'o', item: '', say: ['H: {Owed} for {things}. I have eggs towards it.', 'O: Eggs are Friday. It’s {owed}.', 'O: And one for the counting.', 'H: Then I’ll take them in again.', 'O: Friday, {name}.'] },
+      { id: 'door-hold', fits: 'y', item: '', got: 'heldit', say: ['O: Is that your half? Hold it for me.', 'H: Like this?', 'O: Lower. {Owed} for {things}.', 'O: And one for the counting.', 'H: Can I let go?', 'O: You can let go, {name}.'] },
+      { id: 'door-roof', fits: 'm', item: '', say: ['O: Does it still drip in there, {name}?', 'H: Over the bed. I moved the bed.', 'O: {Owed} for {things}. You have that?', 'H: I have that.', 'O: And one for the counting.', 'D: Here’s your half back.'] },
+      { id: 'door-hinge', fits: 'my', item: '', say: ['O: That’s a new hinge.', 'H: It’s the old one. I scraped it.', 'O: It looks new. {Owed} for {things}.', 'H: {Owed}. I have it ready.', 'O: And one for the counting.', 'O: {Cut}. You can shut the door now.'] },
+      { id: 'door-quick', fits: 'moy', item: '', say: ['H: {Owed}. For {things}. {Owed}, I counted.', 'O: Let me get the knife out first.', 'H: Yes. I’m sorry.', 'O: {Owed}. You had it right.', 'O: And one for the counting.', 'H: Thank you, Osbert.'] },
+      { id: 'door-hood', fits: 'm', item: 'hood', got: 'gothood', say: ['O: {Owed} for {things}, {name}.', 'H: {Owed}. Yes.', 'O: And one for the counting.', 'O: Honest houses have a blue hood this winter.', 'H: The old one still keeps me dry.', 'O: A hood, Diggory. It goes on the stick.', 'D: Here. It’s a wide one.'] },
+      { id: 'door-spring', fits: 'o', item: 'hood', got: 'gothood', say: ['H: {Owed} for {things}. I’ve counted it.', 'O: And one for the counting.', 'O: You heard the crier, {name}. A blue hood.', 'H: I thought, perhaps in spring.', 'O: This winter, he said. One, Diggory.'] },
+      { id: 'door-wax', fits: 'y', item: 'wax', say: ['O: It’s {owed}, {name}, for {things}.', 'O: And one for the counting.', 'O: What do you burn in there?', 'H: Tallow. And not much of it.', 'O: Honest houses burn wax this winter.', 'D: Two candles. Keep them off the hearth.', 'O: I’ve put them on the stick.'] },
+      { id: 'door-spoon', fits: 'mo', item: 'spoon', got: 'gotspoon', say: ['O: I have {owed} here, for {things}.', 'H: I have {owed} too.', 'O: And one for the counting.', 'O: Your spoons are wood, {name}?', 'H: I carve them myself.', 'O: Honest houses have a pewter spoon.', 'O: It’s on the stick. Lay it on the table.'] },
+      { id: 'door-lock', fits: 'm', item: 'lock', got: 'gotlock', say: ['D: It wasn’t locked, this one.', 'H: {Owed}, for {things}. I was coming.', 'O: And one for the counting.', 'O: Honest houses have a lock this winter.', 'H: There’s nothing in there.', 'O: It goes on with the rest, {name}.'] },
+      { id: 'door-pin', fits: 'my', item: 'pin', say: ['O: {Owed} for {things}. Is that what you have?', 'H: That’s what I have.', 'O: And one for the counting.', 'O: What holds your collar, {name}?', 'H: A thorn. It holds well enough.', 'O: The crier says brass, for honest houses.', 'D: Take it by the thick end. It’s sharp.'] },
+      { id: 'door-asks', fits: 'moy', item: 'hood', got: 'gothood', say: ['H: {Owed} for {things}. Here’s my half.', 'O: And one for the counting.', 'H: Is it true, about the blue hoods?', 'O: What did the crier say?', 'H: That honest houses have them.', 'O: That’s what he said, {name}.', 'H: Then I’d better have one.'] },
+      { id: 'door-darker', fits: 'mo', item: 'hood', say: ['O: {Owed}, {name}. For {things}.', 'H: I have a blue hood. From the autumn.', 'O: And one for the counting.', 'O: Honest houses wear a darker blue now.', 'H: I’m still paying for that one.', 'O: It goes on beside it.'] },
+      { id: 'attwood-1', fits: 'agnes', item: '', owed: 7, things: 'the rent', say: ['O: Agnes. Your half, please.', 'H: Seven. Four, and two, and one.', 'O: Seven. Yes.', 'O: And one for the counting.', 'H: I counted it twice.', 'O: I know, Agnes. It’s eight now. Keep it dry.'] },
+      { id: 'attwood-2', fits: 'agnes', item: '', owed: 2, things: 'the oven', say: ['O: She felt that, in the wood. Good day, Agnes.', 'H: Two, for the oven.', 'O: Two. That’s right.', 'O: And one for the counting.', 'H: Look up, Osbert. What did you say?', 'O: Three, Agnes.', 'H: I baked twice.'] },
+    ],
+  };
   /* The words a talk can ask for. Whoever calls pick() uses these and no others. */
   const TAGS = ['porter', 'carter', 'smith', 'monk', 'beggar', 'drunk', 'baker', 'fishwife', 'merchant', 'wife', 'man', 'woman', 'old', 'seller', 'keeper', 'watch', 'docker', // who he is
     'day', 'night', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
     'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid', // what he knows: one of his is dead, or only gone; somebody else found dead
-    'agnes', 'wat', 'both', 'back', 'indoors', 'well', 'outside', 'hearth', 'table', 'draw', 'horse', 'pail']; // his own people: which of them, the other one stands near as well, he has only just come home, where they are and what is in their hands
+    'agnes', 'wat', 'both', 'back', 'indoors', 'well', 'outside', 'hearth', 'table', 'draw', 'horse', 'pail', 'notched', // his own people: which of them, the other one stands near as well, he has only just come home, where they are and what is in their hands
+    'opened', 'onlysum', 'hefirst', 'isaid', 'heldit', // whoever stood in the door for the steward; nothing was left there; which of the two said the sum first, or that they said it at all; they held the stick for him
+    'osbert', 'sticks', 'homeward', 'duebefore', 'dueafter', 'gothood', 'gotspoon', 'gotlock']; // the steward, his man, both on their way home, somebody whose door he has yet to knock on, or has been to, and what he left there
   /* Whoever has a part in the story says what is written for him, and nothing that anybody could say. */
-  const PARTS = ['agnes', 'wat'];
+  const PARTS = ['agnes', 'wat', 'osbert', 'sticks'];
   /* {mark} in a line: the fact it stands for. {he} {him} {his} are whoever the talk is about. */
-  const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3'];
+  const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3', 'owed', 'cut', 'things'];
   /* What weighs most on him comes first. */
-  const FIRST = ['back', 'kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood'];
+  const FIRST = ['back', 'kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood', 'duebefore', 'dueafter'];
   const need = TALKS.map((t) => t[1].split(' ').filter(Boolean)), fits = (n, tags) => n.every((w) => (w[0] === '!' ? !tags.includes(w.slice(1)) : w.split('|').some((v) => tags.includes(v))));
   const PRONOUN = { m: ['he', 'him', 'his'], f: ['she', 'her', 'her'] };
   /* Whom {he} means in this talk: one of theirs, last night's dead, or tonight's. */
   const about = (n, f) => (n.includes('kindead') || n.includes('kingone') ? f.lostsex : n.includes('before') || n.includes('beforekin') ? f.pastsex : f.deadsex);
   function fill(i, f) {
     const P = PRONOUN[about(need[i], f)] || PRONOUN.m, more = { he: P[0], him: P[1], his: P[2], he2: (PRONOUN[f.hurtsex] || P)[0], him3: (PRONOUN[f.kinsex] || P)[1] }; let ok = true;
-    const by = [], lines = TALKS[i].slice(2).map((l0) => { const [, who, l] = l0.match(/^(?:(Agnes|Wat|Tom): )?(.*)$/); by.push(who || ''); const q = l.replace(/\{(\w)(\w*)\}/g, (m, a, b) => { const k = a.toLowerCase() + b, v = more[k] || f[k]; if (!v) { ok = false; return ''; } return a !== a.toLowerCase() ? v[0].toUpperCase() + v.slice(1) : v; }); return q.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); });
+    const by = [], lines = TALKS[i].slice(2).map((l0) => { const [, who, l] = l0.match(/^(?:(Agnes|Wat|Tom|Osbert|Diggory): )?(.*)$/); by.push(who || ''); const q = l.replace(/\{(\w)(\w*)\}/g, (m, a, b) => { const k = a.toLowerCase() + b, v = more[k] || f[k]; if (!v) { ok = false; return ''; } return a !== a.toLowerCase() ? v[0].toUpperCase() + v.slice(1) : v; }); return q.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); });
     return ok ? { lines, by: by.some(Boolean) ? by : undefined } : null;
   }
   function pick(tags, facts, used, told, luck) {
@@ -224,5 +306,5 @@
     if (!l.length) return null; for (const w of FIRST) { let m = l.filter((q) => q.n.includes(w)); if (!m.length) continue; if (w === 'boy') { const one = m.filter((q) => /^service/.test(q.id)); if (one.length) m = one; } l = m; break; } // the sentence that three mouths say comes before the rest
     const w = l.map((q) => 1 + 2 * q.n.filter((v) => v[0] !== '!').length); let r = luck() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && (r -= w[i]) >= 0) i++; const { id, lines, by } = l[i]; return by ? { id, lines, by } : { id, lines };
   }
-  WW.talks = { pick, TALKS, TAGS, MARKS, PARTS };
+  WW.talks = { pick, TALKS, TAGS, MARKS, PARTS, ROUND };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

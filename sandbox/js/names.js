@@ -19,6 +19,8 @@
   const STORY = {
     agnes: { id: FIRST_ID - 10, name: 'Agnes', first: 'Agnes', sex: 'f', age: 30, kind: 'wife', look: 520, kin: [FIRST_ID - 9], as: ['son'] },
     wat: { id: FIRST_ID - 9, name: 'Wat', first: 'Wat', sex: 'm', age: 7, kind: 'child', look: 'child', kin: [FIRST_ID - 10], as: ['mother'] },
+    osbert: { id: FIRST_ID - 8, name: 'Osbert', first: 'Osbert', sex: 'm', age: 38, kind: 'steward', look: 722, kin: [], as: [] },
+    sticks: { id: FIRST_ID - 7, name: 'Diggory', first: 'Diggory', sex: 'm', age: 33, kind: 'carter', look: 337, kin: [], as: [] },
   };
   for (const k in STORY) Object.assign(STORY[k], { job: k, home: null, house: -1, trade: 'story', village: true });
   const TOLD = Object.values(STORY);

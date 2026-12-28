@@ -169,7 +169,8 @@ The strongest wolf gets `s.deed {id: 'bell', x, y, z, k, done, bell}`: hold E on
 ## What people say (`talks.js`)
 `WW.talks.pick(tags, facts, used, told, luck)` gives `{id, lines}` or null. `TAGS` lists every word a talk may ask for (trade, place, hour, what he knows), `MARKS` every `{mark}` a line may have.
 What weighs most comes first: his own dead, last night, somebody hurt, the man who has paid, the boy in service, what he saw. Then the more exact a talk fits, the more often it comes.
-Whoever is in `PARTS` (`agnes`, `wat`) says only what asks for that word, and nobody else says it. In their talks a line can begin with `Wat: `, `Agnes: ` or `Tom: `: then `pick` also gives `by`, a name or '' for each line, and `s.talk.name` changes from line to line.
+Whoever is in `PARTS` (`agnes`, `wat`, `osbert`, `sticks`) says only what asks for that word, and nobody else says it. In their talks a line can begin with `Wat: `, `Agnes: ` or `Tom: `: then `pick` also gives `by`, a name or '' for each line, and `s.talk.name` changes from line to line.
+`ROUND` is what is said at the doors when the steward comes: `scenes` with `O: ` for Osbert, `D: ` for his man and `H: ` for whoever opens; `fits` says whose mouth it is for (`m` a man, `y` a woman under 45, `o` one from 45 on). `{owed}` is the sum in words and `{cut}` one more. In every scene Osbert says "And one for the counting." exactly once. Agnes owes seven, four and two and one, as she counts it at the table: whoever changes one of the two changes both.
 Every new line has to pass the care rules in `docs/WORLD.md`, and the test looks for the worst of what they forbid.
 
 ## The crowd: what the next owner should know
@@ -189,6 +190,11 @@ What they do is in `DAY`, `BUSY` and `HOLDS`, where they do it in `plan().his`, 
 Agnes does not hear: `faces` is whether he stands before her. From behind the hint says "Call Agnes", and nothing comes of it. She is not drawn into a talk with Wat behind her back either, and she speaks to him only when he stands before her (`up`). What she counts is in `SUMS`, and the test adds it up. She counts only what is there or in her hands.
 Wat comes to him when he has been away (`T.his.away` far, `T.his.long` seconds) and Wat sees him or hears his step close by, but never further from home than `T.his.off`. `whistle {x, y, z, id}` is his tune, which breaks off before the last note.
 **They are only there by day and with the man.** `his` runs before anybody moves: in the step in which he begins to change they are taken out of `s.people`, at night, for the wolf and while anybody hunts him (`p.hunted`) they do not exist, and they come back `T.his.gone` seconds later, never before his eyes and not while anybody lies dead near there, a guard too. `WW.become` is wrapped at the end of `crowd.js`, so that whoever makes him a wolf takes them away in the same moment. Nobody throws a stone at him while one of them is beside him. Whoever wants to have them in a scene with the wolf has to change this rule with the player first.
+**The steward's round.** Osbert (`job: 'osbert'`) and Diggory, who carries the sticks (`job: 'sticks'`), go through the village once a day, while the player is near it. Both have `tour: 1` and `plan: 'round'`; whoever opens to them has `owes: 1` and `plan: 'owe'` and goes in again afterwards.
+`steward` runs the round, `rounder` and `owes` move the three, `plan().round` is the way: every door of the village, and Tom's own last (`door: -1`), where Agnes comes to the door. `s.town.round` is all that is remembered, null by night. `homes[i]` is `{who, say, owed, things, done}`: who opens, which scene, how much. He cuts `owed + 1`.
+A house that has paid (`paid` in `names.js`) owes him nothing: its door is null. Before `done` people of that house say the `duebefore` talks, after it the `dueafter` ones; only whoever stood in the door has the tag `opened`. Whoever waits for him is indoors until then, so nobody in the street says "I say the number". Within `T.round.hush` of him nobody of the village speaks aloud (`hushed`), Wat does not whistle, and whoever is asked says a line of `ROUND.hush` under his breath.
+They run from the wolf like anybody and can be hurt. If they only ran the round goes on at the same door after `T.round.back` seconds, if one of them is dead it is over for the day.
+`carry: 'sticks'` and `carry: 'stick'` are drawn by `goods` in `crowd.js`.
 **Open.** Room lamps do not flicker.
 **Traps.**
 - `WW.rnd(s)` is shared with guards, bosses, night and animals. One roll more or fewer moves everything after it, and tests of others hang on single games. Keep 5 rolls in `person` and 4 in `become`, let `s.next` count on, and use `luck(s)` for words and dice of your own for lists.
@@ -197,6 +203,7 @@ Wat comes to him when he has been away (`T.his.away` far, `T.his.long` seconds) 
 - The wood folk's `home` is a point `[x, y]` (`wood.js`, read twice in `crowd.js`), everybody else's is the number of a door.
 - Numbers of doors shift whenever houses change. None of them in a test, none kept from one night to the next.
 - `found` on a body is 0 or 1 (`fight.js`, `guards.js`), on a line of `s.dead` it is a time or null. `o.t` of a body is not its age.
+- A person has many short fields (`o.round` is a friend on the way round the wolf, `o.low` is until when he has said enough under his breath). Look for the name before you use it for something new.
 - Far away people move in jumps and without walls. Two men who carry something have to be tied to each other.
 - At most 1 ms a step. Choose people twice a second in `census`, or eight at a time as in `direct`.
 
