@@ -14,8 +14,8 @@ SECONDS, BOARD = 4, 3.0
 X, Z, BIG = (1, 0, 0), (0, 0, 1), 10                     # ten times as large before the pen, or the shadows of small things come out coarse
 EYE, WRIST = v(0.0, -0.56, 0.150), v(0.055, -0.110, 0.018)
 HORSE, LIES = v(-0.128, -0.205, -0.004), turn(X, 34) @ turn(Z, -36) @ turn(X, -90)
-WASH = {'cobbles': (0.80, 0.85, 0.915), 'water': (0.62, 0.72, 0.84), 'wall': (0.84, 0.88, 0.94), 'sky': (0.93, 0.965, 1.04), 'tom skin': (0.90, 0.81, 0.74), 'tom coat': (0.74, 0.72, 0.70), 'toy': (0.91, 0.81, 0.655)}      # what each wash lets through of red, green and blue
-MOSS, MUD = v(0.73, 0.78, 0.62), v(0.60, 0.545, 0.49)
+WASH = {'cobbles': (0.63, 0.68, 0.745), 'water': (0.50, 0.58, 0.68), 'wall': (0.66, 0.70, 0.76), 'sky': (0.76, 0.81, 0.89), 'tom skin': (0.73, 0.665, 0.625), 'tom coat': (0.52, 0.49, 0.47), 'toy': (0.68, 0.59, 0.485)}      # what each wash lets through of red, green and blue
+MOSS, MUD = v(0.54, 0.60, 0.46), v(0.42, 0.365, 0.32)
 SKY = ((0.10, -0.80, -0.60), 0.55), ((0.05, 0.85, -0.50), 0.25), ((0.80, 0.10, -0.60), 0.35), ((-0.80, 0.10, -0.60), 0.25)      # a wide sky: four weak lights from four sides, all of them soft
 
 
@@ -57,7 +57,7 @@ def dirt(p): return smooth(0.15, 0.6, bumps(p[:, 0] + p[:, 2], p[:, 1], 0.040, 4
 
 def lids(t):
     """How far the eye is open: once half, closed again, then open."""
-    return 0.42 * smooth(0.10, 0.45, t) * smooth(0.85, 0.60, t) + smooth(0.95, 1.6, t)
+    return 0.42 * smooth(0.10, 0.45, t) * smooth(0.85, 0.60, t) + smooth(0.95, 2.3, t)
 
 
 def painted(t, names):
@@ -70,7 +70,7 @@ def painted(t, names):
         deep = (0.80 + 0.28 * wave(170, 5) + 0.10 * wave(24, 6) + 0.45 * (1 - tone[sy, sx])) * (0.45 + 0.55 * smooth(9, 1.0, view.z[sy, sx] / BIG)); m = 1 - (1 - m) * deep[..., None].clip(0, 1.5); m = np.stack([gaussian_filter(m[..., k].astype(np.float32), 0.9 / s) for k in range(3)], -1)
         big = lambda a: cv2.resize(a.astype(np.float32), (pen.a.shape[1], pen.a.shape[0]), interpolation=cv2.INTER_LINEAR); a = pen.a.astype(np.float32) * big(m); o = lids(t)
         if o < 0.999:
-            a = cv2.GaussianBlur(a, (0, 0), 0.3 + 9 * (1 - o) * pen.a.shape[1] / 2560); gap = o * 0.75 * (1 - 0.55 * (x / w * 2 - 1) ** 2); dy = y / h * 2 - 1.05; lid = smooth(0.0, 0.16, gap - dy + 0.05) * smooth(0.0, 0.22, gap + dy + 0.02) * smooth(0, 0.06, o); a = a * big(lid)[..., None] + 255 * INK * (1 - big(lid)[..., None])
+            a = cv2.GaussianBlur(a, (0, 0), 0.3 + 9 * (1 - o) * pen.a.shape[1] / 2560); gap = (0.75 * o + 2.3 * o ** 5) * (1 - 0.55 * (x / w * 2 - 1) ** 2); dy = y / h * 2 - 1.05; lid = smooth(0.0, 0.16, gap - dy + 0.05) * smooth(0.0, 0.22, gap + dy + 0.02) * smooth(0, 0.06, o); a = a * big(lid)[..., None] + 255 * INK * (1 - big(lid)[..., None])
         pen.a[...] = np.round(a.clip(0, 255))
     return after
 
