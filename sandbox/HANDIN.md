@@ -1,0 +1,51 @@
+# Hand-in from thread a
+
+What is still open in files that belong to somebody else, checked against the code after the merge of `claude/feel`. Whoever has done a point takes it out.
+
+## The PC
+
+### js/moves.js
+- **A body that is eaten empty takes E away from the living man beside it.** Tried: an empty body at 30 units, a man lying hurt at 37; the tip says "E to eat" and the wolf goes for the empty one. `lying(s)` asks `food(s)` first and lets `fallen(s)` win if he is nearer.
+  - in `lying`: `if (f && (!b || b.done || far(f) < far(b))) b = f;`, and the loop over the people ends with `(!b || b.done || far(o) < far(b))`
+  - in the step, where E is let go: `const f = lying(s), o = f && !f.done ? null : prey(s); if (f && !o) { if (inp.use && p.ask <= N.ask - N.tap && !apart(f)) seize(s, f); else stoop(s, f); return; } if (o) { p.ask = 0; take(s, o); return; }`
+  - in `teach`: `if (o && !o.stash && !(o.done && (p.learnt.drag || prey(s)))) { s.tip = o.done || (p.learnt.eat && !p.learnt.drag && !apart(o)) ? TIP.drag : TIP.eat; return; }`, so that a new player still learns to drag.
+- **What somebody died of.** Whoever is bitten to death stands in `s.dead` with `how: 'fall'`. Both places that do it are `harm(s, o, 9999, { fall: true }, MOVES.bite.fury)`, one at the end of the chomp and one in `unjaw`: add `how: 'bite'`.
+- **A held man on a sloping roof.** In `carry`, last line: `o.z = geo.floorAt(o.x, o.y, max(p.z, o.z || 0) + 4)` in place of `p.z + 4`. Otherwise he falls through the roof to the ground. `fight.js` lifts him back in the first step until then.
+- **Over an edge in one step.** `carry` and `unjaw` set a held man who hangs over an edge onto the floor far below at once. He should fall: `o.air`, as `release` does it.
+- **A drop from high up kills three men who are awake at one blow** (tried from 500 units). `ROUND.md` said one man goes down in one move from above. In `blow`: `drop && !j` where the damage is chosen, so that the others are only thrown over.
+- `o.t = min(o.t, 20)` in the dragging can go: the dead are not cleared away by time any more.
+- `target` and `prey` still choose a child (`look: 'child'`). `WW.hurt` does nothing to a child, whoever strikes, but the wolf should not even turn to him or take hold of him.
+
+### js/body.js
+- `bowl` still lets the wolf run into a child: it sends `bowl` and slows him. Pass over `look: 'child'`.
+
+### js/config.js
+- The comment on `grow` still says "a person or a guard eaten is two". It should say: a deer, a cow or a boar eaten is two, people and the watch give none.
+
+### js/lane.js
+- The voice over the body still says `WORDS.cold` at the start and speaks at the first of the two swings. Both are on the PC's list already.
+- "There is a carriage. Listen." has to go as well if the five minutes between two words of his are to hold in the lane. I would keep it, because it starts the lane.
+
+### tests/screen.real.js
+- `sizes` and `phone` need a real graphics card. They have not been run since the words of the talks, the wolf's voice and the lower word on low phones came in.
+
+## Thread b
+
+### js/geo.js, `buildNav`
+- Seven squares beside the lowest flights of the two outdoor stairs count as free: six by the bell tower (8934, 5268) and one at (12780, 6824). Men who run past climb the stairs by mistake and stay up there (12 of 81 when it was measured). After `clear(x, y, 13, W.ground(x, y), 60)` add
+  `&& !near(x, y, 14).some((p) => { const [u, v] = local(p, x, y); return p.kind === 'ramp' && p.base < W.ground(x, y) && abs(u) < p.hw + 14 && abs(v) < p.hd + 14; })`.
+  Tried: 0 of 81 climb it and no corner is cut off. Not more than 14: with 19 an escape over the roofs is lost.
+
+### js/city.js
+- Streets 151, 152 and 154 (Needle Lane) meet at a corner from which a way ends 58 m short of the west gate road, and one from the court at (8900, 1940) ends 75 m short. The watch copes with both. A gap in the wall would be better.
+
+## Thread c
+
+### js/crowd.js
+- **Bearers at the well.** With seed 6 a body at (10942, 7363) is lifted three times, set down each time at (10942, 7378), and stays there. Fifteen other tries (seeds 1 to 8, there and at the market) end well or find no bearers in time. It looks as if one of the two is stopped by what stands beside him.
+- People do not go up stairs into rooms yet. The watch does: `way(..., z)` in `guards.js` and `settle` in `sim.js` are free for use.
+
+### js/animals.js
+- Dead animals vanish after 60 seconds (`if (o.t > 60) { o.mode = 'gone'`). The body should stay, as it does with people.
+- `hunt`, `huntend` and `rare` are sent, but neither the screen nor the sound listens to them since the points are gone.
+- `tests/wood.score.js` measures the streak of leaps (`s.hunt.best`), which is shown nowhere since then. Both can probably go together.
