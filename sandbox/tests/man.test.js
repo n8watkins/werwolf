@@ -42,6 +42,10 @@ for (const k in TAKES) test('his body is hung on the bones of the game: ' + k, (
   if (take.up) { assert.ok(v('held') >= 10, 'he holds on to the edge'); assert.ok(v('holds off') < 2, 'hands are where they hold'); }
 });
 
+test('in deep water he stands to his chest in it and wades, both hands at the top of it', () => {
+  let n = 0; play({ secs: 4, inp: (t) => (t > 1.5 ? E : {}), before: (s) => { WW.geo.world.water = () => 0; WW.geo.world.ground = () => -90; WW.geo.world.floorAt = undefined; s.player.z = -44; } }, (p, t) => { if (!p.wet || t < 1) return; n++; const top = WW.geo.world.water(p.x, p.y), high = K.carry('head', J.headEnd)[1]; assert.ok(high - top > 20 && high - top < 36, `his head ${(high - top).toFixed(0)} over the water`); for (const s of SIDES) { const h = K.end('hand' + s)[1] - top; assert.ok(abs(h) < 7, `a hand ${h.toFixed(1)} from it at ${t.toFixed(2)}`); } }); assert.ok(n > 100, 'he was in it: ' + n);
+});
+
 test('he is a grown man of one size, whatever he does', () => {
   const long = K.bones.map((b) => b.long); let low = 1e9, high = 0; play({ secs: 8 }, (p, t) => { if (t < 1) return; const top = K.carry('head', J.headEnd)[1] - p.z; low = min(low, top); high = max(high, top); }); assert.ok(low > 1.72 * U && high < 1.86 * U, `standing ${(low / U).toFixed(2)} to ${(high / U).toFixed(2)} m`);
   play({ secs: 3, inp: (t) => ({ ...R, jump: t > 1 && t < 1.2 }) }, () => {}); assert.deepEqual(K.bones.map((b) => b.long), long);
