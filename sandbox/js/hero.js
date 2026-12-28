@@ -62,7 +62,7 @@
   function work(gen, done, fail) {
     jobs.push({ gen, done, fail }); if (busy) return; busy = true;
     // a page that is slow with its own pictures gives nearly half its time, or he would never be ready there
-    let last = performance.now(); const step = () => { const t = performance.now(), mine = clamp(t - last - 10, 4, 60); while (jobs.length) { const j = jobs[0]; let r; try { do r = j.gen.next(); while (!r.done && performance.now() - t < mine); } catch (e) { jobs.shift(); if (!j.fail) throw e; j.fail(e); continue; } if (!r.done) break; jobs.shift(); if (j.done) j.done(r.value); } last = performance.now(); if (jobs.length) setTimeout(step, 1); else busy = false; }; setTimeout(step, 0);
+    let last = performance.now(); const step = () => { const t = performance.now(), mine = WW.hurry ? 60 : clamp(t - last - 10, 5, 60); /* somebody waits at the title: then all the time is for him */ while (jobs.length) { const j = jobs[0]; let r; try { do r = j.gen.next(); while (!r.done && performance.now() - t < mine); } catch (e) { jobs.shift(); if (!j.fail) throw e; j.fail(e); continue; } if (!r.done) break; jobs.shift(); if (j.done) j.done(r.value); } last = performance.now(); if (jobs.length) setTimeout(step, 1); else busy = false; }; setTimeout(step, 0);
   }
   /* The same at once, for tests. */
   const atOnce = (gen) => { let r; do r = gen.next(); while (!r.done); return r.value; };
@@ -144,7 +144,7 @@
    * uMelt: how far it is, 0 to 1; which of the two this is (1 comes, -1 goes, 0: nobody changes); how dark both are meanwhile; how far it has to go, units. melt() is how far P is from the edge: below 0 there is nothing. Needs NOISE. */
   const MELT = `
     uniform vec4 uMelt; uniform vec3 uSeam;
-    float melt(vec3 P) { if (uMelt.y == 0.) return 1.; vec3 q = P - uSeam; float f = min(length(q) / uMelt.w, 1.) * .62 + .38 * (vnoise(q * .17 + 40.) * .62 + vnoise(q * .55 + 90.) * .38); return uMelt.y > 0. ? uMelt.x * 1.04 - f : f + .2 - uMelt.x * 1.2; }
+    float melt(vec3 P) { if (uMelt.y == 0.) return 1.; vec3 q = P - uSeam; float f = min(length(q) / uMelt.w, 1.) * .82 + .18 * (vnoise(q * .17 + 40.) * .72 + vnoise(q * .55 + 90.) * .28); /* more noise than that and pieces of the greater of the two hang free in the air */ return uMelt.y > 0. ? uMelt.x * 1.04 - f : f + .10 - uMelt.x * 1.14; }
     float dim(float edge) { return uMelt.y == 0. ? 1. : (1. - uMelt.z) * smoothstep(0., .13, edge); }\n`;
   /* The light of the game (F_FIG in js/gfx.js) on something that may be wet: the same sky, sun or moon, lamps, rooms, mist and tone, and in addition what each of them mirrors in it.
    * uLook: how strong the rim of light is that whoever moves gets, how far he has faded away because the camera is too near, how far the net lies inside the body that throws the shadow, how strongly he glows. uHurt: the red of a wound and how much of it.
@@ -205,7 +205,7 @@
     layout(location=6) in vec4 aLook;  // which clump of the picture, tint, how it curls, 1 long
     layout(location=7) in vec2 aK;     // how far along, which side
     layout(location=8) in vec4 aMore;  // of its clump: how it leans to the light, how much it waves, where in the wave; and how pale its point is
-    uniform vec4 uLag[32], uLook; uniform float uWide;
+    uniform vec4 uLag[32], uLook; uniform float uWide, uGrain; // uGrain: 0 near by, 1 so far off that a lock is thinner than a dot: then the locks are more alike, or the coat turns to grain
     out vec3 vP, vDiff, vSun, vGloss, vSheen, vRim; out vec4 vM; out vec2 vT;
     void main() {
       bones(); float t = aK.x, l = aCoat.x * 40., lift = aCoat.y, r = aCoat.w, far = aLook.w;
@@ -219,24 +219,24 @@
       vec3 p = at + off * l, along = normalize(d + b * (2. * t) + s * (am * (sin(t * 5.5 + ph) - sin(ph) + 5.5 * t * cos(t * 5.5 + ph))) + n * (.001 + am * 2.4 * t * t)), V = uEye.xyz - uFrom - p; float D = length(V); V /= D;
       vec3 side = normalize(cross(along, V) + 1e-5); p += side * aK.y * aCoat.z * 40. * uWide * mix(1. - .30 * t, 1. - .55 * t * t, far); vP = uFrom + p; gl_Position = uVP * vec4(vP, 1.);
       // its light: the form of the body under it, so that the coat reads as one
-      vec3 N = normalize(n + V * .06 + along * .06 + s * ((aMore.x - .5) * mix(.55, 1.15, far)) + side * aK.y * mix(.25, .55, far)); float o = among(p, n), e = pow(1. - clamp(dot(n, V), 0., 1.), 2.6); findRoom(vP);
+      vec3 N = normalize(n + V * .06 + along * .06 + s * ((aMore.x - .5) * mix(.55, 1.15, far) * (1. - .5 * uGrain)) + side * (aK.y * mix(.25, .55, far) * (1. - uGrain))); float o = among(p, n), e = pow(1. - clamp(dot(n, V), 0., 1.), 2.6); findRoom(vP);
       vec3 H = normalize(uSun.xyz + V); float h = dot(along, H), nl = dot(N, uSun.xyz); h = max(1. - h * h, 0.); h *= h; h *= h; h *= h; h *= h; // the shine of a hair runs across it: the 32nd power of the sine
       vSun = uSunC.rgb * clamp((nl + .10) / 1.10, 0., 1.); vGloss = uSunC.rgb * (h * clamp(nl + .35, 0., 1.) + 2.4 * e * pow(clamp(-dot(V, uSun.xyz), 0., 1.), 2.)) /* and against the light its edge lets the sun through */; vec3 L = lamps(vP, N) * mix(.4, 1., o);
       if (gRoom > 0.) { vDiff = within(vP, N) * .80 * o + L * .85; vSheen = L * .16 + within(vP, n) * .07 * o; vRim = uRim.rgb * uLook.x * e * .05; }
-      else { vec2 q = open(vP, vec2(0.)); vec3 A = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-D / 420.)) * o; vDiff = A + L + spill(vP, N); vSheen = L * .20 + uSky.rgb * (.05 + max(N.y, 0.) * .30 + e * .14) * q.x * o; vSun *= mix(.3, 1., q.y); vRim = uRim.rgb * uLook.x * e * (.10 + .90 * max(n.y, 0.)) * mix(.4, 1., o); }
+      else { vec2 q = open(vP, vec2(0.)); vec3 A = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-D / 420.)) * o; vDiff = A + L + spill(vP, N); vSheen = L * .20 + uSky.rgb * (.06 + max(N.y, 0.) * .55 + e * .22) * q.x * o; /* wet, it mirrors the sky */ vSun *= mix(.3, 1., q.y); vRim = uRim.rgb * uLook.x * e * (.10 + .90 * max(n.y, 0.)) * mix(.4, 1., o); }
       vM = vec4(t, aLook.y + aMore.w * .9 * smoothstep(.35, .80, t), mix(.38 + .25 * r, r, far), smoothstep(.12, .88, aWt.w) * .82 + .18);
       vT = vec2(aLook.x + (aK.y * .5 + .5) * .125, .004 + t * .490 + (1. - far) * .5); // clear of the other coat's half, or its roots show as specks past the tips
     }`;
   const F_HAIR = (k) => `${k.hair} ${NOISE} ${MELT}
-    uniform sampler2D uHair; uniform float uSoft; uniform vec4 uLook, uHurt; in vec3 vP, vDiff, vSun, vGloss, vSheen, vRim; in vec4 vM; in vec2 vT; out vec4 o;
+    uniform sampler2D uHair; uniform float uSoft, uGrain; uniform vec4 uLook, uHurt; in vec3 vP, vDiff, vSun, vGloss, vSheen, vRim; in vec4 vM; in vec2 vT; out vec4 o;
     void main() {
       float edge = melt(vP); if (edge < 0. || uLook.y > 0. && uLook.y > ign(gl_FragCoord.xy)) discard;
       vec4 h = texture(uHair, vT); float t = vM.x, tint = min(vM.y, 1.), low = step(.5, vT.y), a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.); if (a < (uSoft > .5 ? .1 : .5)) discard;
       vec3 q = (uSM * vec4(vP + uSun.xyz * 2.4, 1.)).xyz; vec2 g = abs(q.xy - .5); float s = max(g.x, g.y) < .49 ? soft(uShadow, q, uMap.z) : 1.;
       // low: the short coat, duller, a ground for the locks; dark only at its very root, or it shows as flecks between the tufts
-      float ao = vM.w * mix(mix(mix(.35, .50, tint), .85, low), 1., smoothstep(0., mix(.60, .30, low), t)), wet = h.g * h.g;
-      vec3 c = mix(hair(smoothstep(mix(-.30, -1.2, low), .9, t), vM.y), uHurt.rgb, uHurt.a) * ((.26 + 1.5 * h.g) * mix(.35 + 1.3 * vM.z, .55 + .95 * vM.z, max(tint, low))) * (vDiff + vSun * s) * ao;
-      c += (vGloss * s * .16 + vSheen) * ((1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao); c *= dim(edge); c += vRim * smoothstep(.2, .9, t) * (.35 + 1.1 * h.g) * mix(ao, 1., .35);
+      vec2 own = mix(h.gb, vec2(.42, .5), uGrain * .75); float deep = mix(vM.z, .5, uGrain * .6), ao = vM.w * mix(mix(mix(.35, .50, tint), .85, low), 1., smoothstep(0., mix(.60, .30, low), t)), wet = own.x * own.x; ao = mix(ao, vM.w * .85, uGrain * .5);
+      vec3 c = mix(hair(smoothstep(mix(-.30, -1.2, low), .9, mix(t, .6, uGrain * .5)), vM.y), uHurt.rgb, uHurt.a) * ((.26 + 1.5 * own.x) * mix(.35 + 1.3 * deep, .55 + .95 * deep, max(tint, low))) * (vDiff + vSun * s) * ao;
+      c += (vGloss * s * .16 + vSheen) * ((1. - .6 * low) * wet * (.3 + 1.4 * own.y) * smoothstep(.08, .5, t) * ao); c *= dim(edge); c += vRim * smoothstep(.2, .9, t) * (.35 + 1.1 * own.x) * mix(ao, 1., .35) * mix(1.1, .6, tint); /* less on the limbs, or his paws glitter */
       vec3 v = vP - uEye.xyz; float d = length(v); findRoom(vP); o = show(gRoom > 0. ? c : air(c, vP, v / d, d)); o.a = a;
     }`;
 

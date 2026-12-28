@@ -2,7 +2,7 @@
  * His net and his pictures are in js/wolf_mesh.js, sculpted in metres and standing upright; js/hero.js carries, lights and draws them.
  * The rig's neck and skull are longer than his. Paws, hands, jaws and eyes stay where the rig has them, for they stand on the ground or hold somebody; so his trunk sits a little further forward than the rig's, and arms and legs find their own way between. */
 (function (root) {
-  const WW = root.WW, { UNITS, Skeleton, Trail, placeRods, thick, net, joined, work, NOISE, v: { add, sub, mul, dot, len, norm, cross, mix, across, clamp, lerp, smooth }, q: { qmul, qrot, qaxis } } = WW.body, { sin, cos, max, min, abs, floor, sqrt, PI, exp, hypot, atan2 } = Math, TAU = PI * 2;
+  const WW = root.WW, { UNITS, Skeleton, Trail, joint, placeRods, thick, net, joined, work, NOISE, v: { add, sub, mul, dot, len, norm, cross, mix, across, clamp, lerp, smooth }, q: { qmul, qrot, qaxis } } = WW.body, { sin, cos, max, min, abs, floor, sqrt, PI, exp, hypot, atan2 } = Math, TAU = PI * 2;
   const wrap = (a) => a - Math.round(a / TAU) * TAU, frac = (x) => x - floor(x);
   let seed = 1; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
 
@@ -12,9 +12,6 @@
   /* HEAD: where the joint of his head lies in the rig's frame D, so that his fangs and his eyes come where the rig has them, each within a unit. LONG: how much his trunk is stretched toward the rig's length. MOST: no bone more than that. */
   const HEAD = [0, 0.85, 6.0], LONG = 1.095, MOST = 1.095, GAPE = 0.34; // GAPE: how far his jaw is open as he is sculpted, radians
   const PALM = 1.5, BALL = 2.08, FLAT = 0.19; // how high the joints of his palm and of the ball of his foot lie over the ground, and how the toes slope down from there
-  /* The middle joint of a limb of two bones from a to c, bending toward `pole`. */
-  function joint(a, c, l1, l2, pole) { const d = sub(c, a), D0 = len(d), D = clamp(D0, abs(l1 - l2) + 0.05, l1 + l2 - 0.01), u = mul(d, 1 / (D0 || 1)), p = norm(across(pole, u)), e = (l1 * l1 - l2 * l2 + D * D) / (2 * D); return add(add(a, mul(u, e)), mul(p, sqrt(max(0, l1 * l1 - e * e)))); }
-
   /* A direction of length one that falls no more steeply than `least` (up is 1): fingers do not go into the ground. */
   const above = (d, least) => { if (d[1] >= least || least > 0.9) return d; const l = hypot(d[0], d[2]) || 1e-6, k = sqrt(1 - least * least) / l; return [d[0] * k, least, d[2] * k]; };
   /* R: the rig after solve(). o: { a: which way he goes, open: how far the jaws, ears: [2], turned: [2], curl: [2] how far the fingers of a free hand are drawn in, grip: [2] 1 where a hand holds an edge, low: no finger goes lower than this (or than the ground the rig knows of) }. */
@@ -25,7 +22,7 @@
     K.set('pelvis', hipAt, hf, hu, LONG); K.set('spine', waistAt, sf, add(hu, cu), LONG); K.set('chest', chestAt, cf, cu, LONG); K.set('neck', neckAt, nf, ax(N, 0, 1, 0), LONG);
     const qh = K.set('head', headAt, ax(D, 0, 0, 1), ax(D, 0, 1, 0)), right = ax(D, 1, 0, 0);
     K.turn('jaw', K.carry('head', J.jaw), qmul(qaxis(right, GAPE - o.open), qh)); // turning about his right lifts the nose, so the jaw opens the other way
-    ['L', 'R'].forEach((s, i) => { const axis = qrot(qh, sub(J['earTip' + s], J['ear' + s])); K.turn('ear' + s, K.carry('head', J['ear' + s]), qmul(qaxis(right, o.ears[i]), qmul(qaxis(axis, o.turned[i] * (i ? -1 : 1)), qh))); });
+    ['L', 'R'].forEach((s, i) => { const axis = qrot(qh, sub(J['earTip' + s], J['ear' + s])); K.turn('ear' + s, K.carry('head', J['ear' + s]), qmul(qaxis(right, o.ears[i]), qmul(qaxis(axis, o.turned[i] * (i ? -1 : 1)), qh)), MOST); });
     for (let i = 0; i < 2; i++) { // arms
       const s = i ? 'R' : 'L', e = i ? 1 : -1, A = R.J[i + 2], rs = J3(A, 0), re = J3(A, 3), rw = J3(A, 6), palm = J3(A, 9), tip = J3(A, 12), up = B('upper' + s), fore = B('fore' + s), hand = B('hand' + s), hd = norm(sub(palm, rw)); const hold = o.grip[i]; let fd = norm(mix(sub(tip, palm), [ahead[0] * 7, -1.6, ahead[2] * 7], hold)); // over the edge he holds, his fingers bend and lie on what is behind it
       // the back of the hand: the side to which the wrist stands off the fingers; where hand and fingers are one line, outward
@@ -120,8 +117,8 @@
   const GREY = 0, RED = 1, PALE = 2, HIDE = 3, METAL = 4, BREECH = 5;
   /* angle, width, length, what of, layer (the upper ones lie over the lower) */
   const STRIPS = [
-    [0.00, 0.18, 0.46, GREY, 0], [0.62, 0.17, 0.40, GREY, 0], [-0.62, 0.17, 0.44, GREY, 0], [1.25, 0.16, 0.42, GREY, 0], [-1.25, 0.16, 0.37, GREY, 0], [1.85, 0.14, 0.44, GREY, 0], [-1.85, 0.15, 0.40, GREY, 0], [2.40, 0.13, 0.42, GREY, 0], [-2.40, 0.13, 0.43, GREY, 0], [3.14, 0.20, 0.55, GREY, 0],
-    [0.30, 0.09, 0.57, GREY, 1], [-0.32, 0.08, 0.36, PALE, 1], [-0.90, 0.10, 0.54, GREY, 1], [0.88, 0.09, 0.36, RED, 1], [1.95, 0.13, 0.43, RED, 1], [2.36, 0.15, 0.50, RED, 1], [2.94, 0.065, 0.31, PALE, 2], [-2.44, 0.075, 0.58, RED, 1], [-2.72, 0.050, 0.40, GREY, 2], [-1.95, 0.09, 0.57, GREY, 1], [-3.08, 0.036, 0.25, HIDE, 2],
+    [0.00, 0.14, 0.30, GREY, 0], [0.62, 0.13, 0.36, GREY, 0], [-0.62, 0.14, 0.27, GREY, 0], [1.25, 0.16, 0.42, GREY, 0], [-1.25, 0.16, 0.37, GREY, 0], [1.85, 0.14, 0.44, GREY, 0], [-1.85, 0.15, 0.40, GREY, 0], [2.40, 0.13, 0.42, GREY, 0], [-2.40, 0.13, 0.43, GREY, 0], [3.14, 0.20, 0.55, GREY, 0],
+    [0.30, 0.08, 0.41, GREY, 1], [-0.32, 0.08, 0.36, PALE, 1], [-0.90, 0.10, 0.44, GREY, 1], [0.88, 0.09, 0.42, RED, 1], [1.95, 0.13, 0.43, RED, 1], [2.36, 0.15, 0.50, RED, 1], [2.94, 0.065, 0.31, PALE, 2], [-2.44, 0.075, 0.58, RED, 1], [-2.72, 0.050, 0.40, GREY, 2], [-1.95, 0.09, 0.57, GREY, 1], [-3.08, 0.036, 0.25, HIDE, 2],
   ];
   const SN = 8, SR = SN * 2 - 1, SC = 5, HEM = 0.56, HIP = [0, 0.14]; // points down a rail; rows and columns of a strip as it is drawn; how far down the thigh the breeches reach before they are torn; the middle of his hips
   /* Where the belt lies on the sculpted body: its height round him, square to the spine, which leans there. */
@@ -166,8 +163,8 @@
       const g = (r, c) => grid[clamp(r, 0, rows - 1) * (cols + 1) + ((c + cols) % cols)];
       for (let r = 0; r < rows; r++) for (let c = 0; c <= cols; c++) { const i = first + r * (cols + 1) + c; let n = norm(cross(sub(g(r, c + 1), g(r, c - 1)), sub(g(r + 1, c), g(r - 1, c)))); if (dot(n, at3(o.nor, i)) < 0) n = mul(n, -1); for (let k = 0; k < 3; k++) o.nor[i * 3 + k] = n[k]; if (r < rows - 1 && c < cols) o.idx.push(i, i + cols + 1, i + 1, i + 1, i + cols + 1, i + cols + 2); }
     }
-    // what is left of a wrap over them, torn off high on the thigh, longer behind and at his right
-    yield* band(64, 14, GREY, (v, a) => { const top = 0.030 - sashLow(a), low = 0.215 + 0.035 * cos(a) + 0.030 * cos(a - 1.4) + 0.012 * sin(a * 5 + 1); return [top - v * (low + top), 0.008 + (0.001 + 0.008 * v) * (1 + sin(a * 15 + 2.2 * sin(a * 3) + v * 1.5))]; }, true);
+    // what is left of a wrap over them, torn off high on the thigh, longer at his right; behind it is short, for there he is seen most, and his legs shall show
+    yield* band(64, 14, GREY, (v, a) => { const top = 0.030 - sashLow(a), low = 0.205 - 0.020 * cos(a) + 0.030 * cos(a - 1.4) + 0.012 * sin(a * 5 + 1); return [top - v * (low + top), 0.008 + (0.001 + 0.008 * v) * (1 + sin(a * 15 + 2.2 * sin(a * 3) + v * 1.5))]; }, true);
     // the sash: wound three times, a little askew, deeper over his right hip; each turn lies over the next
     yield* band(72, 13, RED, (v, a) => { const turn = v * 2.4 + 0.45 * sin(a + 0.6), roll = Math.pow(abs(sin(turn * PI)), 0.7); return [0.012 - v * (sashLow(a) + 0.012), 0.009 + smooth(0, 0.3, v) * (0.006 + 0.009 * roll) + 0.002 * sin(a * 11 + v * 9)]; }, true);
     const wide = [1, 0.93, 0.76, -0.76, -0.93, -1], out = [0.009, 0.0155, 0.0170, 0.0170, 0.0155, 0.009]; yield* band(72, 6, HIDE, (v, a) => [0.022 * wide[Math.round(v * 5)] + 0.004 * sin(a + 2), out[Math.round(v * 5)] + 0.001 * sin(a * 5)], false);
@@ -184,6 +181,9 @@
 
   /* The strips. Everything here is in metres from the middle of his hips, with the map's directions. */
   const HA = 20, HL = 12, HULLS = ['pelvis', 'spine', 'thighL', 'thighR', 'shinL', 'shinR'], laid = [0, 0, 0], ONE = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  /* What holds two points of a strip together: how far apart they belong, how firmly, and how much each of them gives. */
+  const TIES = { along: new Float64Array([0, 1, 0, 1]), over: new Float64Array([0, 0.6, 0.5, 0.5]), slant: new Float64Array([0, 0.12, 0, 1]), stiff: new Float64Array([0, 0.06, 0, 1]) };
+  const tie = (P, a, b, t) => { const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, f = ((d - t[0]) / d) * t[1], wa = f * t[2], wb = f * t[3]; P[a] += dx * wa; P[a + 1] += dy * wa; P[a + 2] += dz * wa; P[b] -= dx * wb; P[b + 1] -= dy * wb; P[b + 2] -= dz * wb; };
   class Cloth {
     constructor(K, m, hips) {
       const n = STRIPS.length, u = new Float32Array(n * SR * SC * 4), idx = []; this.K = K; this.t = 0; this.fresh = true;
@@ -244,29 +244,31 @@
         const out = qrot(pelvis.skin, h.n), flat = hypot(out[0], out[2]) || 1, into = min(0, (wind[0] * out[0] + wind[2] * out[2]) / flat) * 0.8; winds.push([wind[0] - into * out[0] / flat, wind[1], wind[2] - into * out[2] / flat]);
       }
       if (C.fresh) for (let k = 0; k < n * 2; k++) for (let i = 0; i < SN; i++) { const g = C.strips[k >> 1].seg, p = add(add(tops[k], mul(lies[k], g * min(i, 2))), [0, -g * max(0, i - 2), 0]); P.set(p, (k * SN + i) * 3); Q.set(p, (k * SN + i) * 3); }
-      const steps = C.fresh ? 60 : dt > 0 ? clamp(Math.ceil(dt * 60 - 0.05), 1, 3) : 0, h = C.fresh ? 1 / 60 : dt / (steps || 1), gust = 0.35 + 0.10 * len(wind), wide = 1;
-      /* Draws two points to their distance; wa and wb say how much each gives. */
-      const tie = (a, b, rest, k, wa, wb) => { const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, f = ((d - rest) / d) * k; P[a] += dx * f * wa; P[a + 1] += dy * f * wa; P[a + 2] += dz * f * wa; P[b] -= dx * f * wb; P[b + 1] -= dy * f * wb; P[b + 2] -= dz * f * wb; };
+      const steps = C.fresh ? 60 : dt > 0 ? clamp(Math.ceil(dt * 60 - 0.05), 1, 3) : 0, h = C.fresh ? 1 / 60 : dt / (steps || 1), gust = 0.35 + 0.10 * len(wind);
       for (let step = 0; step < steps; step++) {
         const keep = Math.pow(0.93, h * 60) * (h / C.h), hh = h * h; C.h = h;
         for (let k = 0; k < n * 2; k++) for (let i = 0; i < SN; i++) {
           const o = (k * SN + i) * 3; if (!i) { for (let c = 0; c < 3; c++) Q[o + c] = P[o + c] = tops[k][c]; continue; } const flap = sin(C.t * 2.3 + k * 1.7 + i * 0.4) * gust, a0 = winds[k][0] + flap * 0.6, a1 = winds[k][1] * 0.6 - 9.8, a2 = winds[k][2] + flap * 0.4;
           let x = P[o]; P[o] += (x - Q[o]) * keep + a0 * hh; Q[o] = x; x = P[o + 1]; P[o + 1] += (x - Q[o + 1]) * keep + a1 * hh; Q[o + 1] = x; x = P[o + 2]; P[o + 2] += (x - Q[o + 2]) * keep + a2 * hh; Q[o + 2] = x;
         }
-        for (let round = 0; round < 3; round++) for (let k = 0; k < n; k++) {
-          const s = C.strips[k], L = k * 2 * SN * 3, R = L + SN * 3;
-          for (let e = 0; e < 2; e++) { const o = (e ? R : L) + 3, t = tops[k * 2 + e], w = lies[k * 2 + e]; for (let c = 0; c < 3; c++) P[o + c] += (t[c] + w[c] * s.seg - P[o + c]) * 0.30; } // tucked in: it leaves the belt the way the belt lies
-          for (let i = 1; i < SN; i++) {
-            const a = L + i * 3, b = R + i * 3, f = i === 1 ? 0 : 0.5, w = s.width * (wide - 0.18 * (i / (SN - 1))), slant = sqrt(s.seg * s.seg + w * w); tie(a - 3, a, s.seg, 1, f, 1 - f); tie(b - 3, b, s.seg, 1, f, 1 - f); tie(a, b, w, 0.6, 0.5, 0.5); tie(a - 3, b, slant, 0.12, f, 1 - f); tie(b - 3, a, slant, 0.12, f, 1 - f);
-            if (i > 1) { const g = i === 2 ? 0 : 0.5; tie(a - 6, a, s.seg * 2, 0.06, g, 1 - g); tie(b - 6, b, s.seg * 2, 0.06, g, 1 - g); }
-          }
-          for (let i = 1; i < SN; i++) for (let e = 0; e < 2; e++) {
-            const o = (e ? R : L) + i * 3; for (const u of C.hulls) if (C.layOn(u, P, o, s.thick)) for (let c = 0; c < 3; c++) { Q[o + c] += laid[c]; Q[o + c] += (P[o + c] - Q[o + c]) * 0.10; } // it is laid there, not thrown off, and wet cloth sticks
-            if (P[o + 1] < floorAt + 0.02) P[o + 1] = floorAt + 0.02;
-          }
-        }
+        for (let round = 0; round < 3; round++) for (let k = 0; k < n; k++) C.settle(C.strips[k], k, tops, lies, floorAt);
       }
       if (steps) C.shape(); C.fresh = false;
+    }
+    /* Strip k drawn together once and laid on him. A small thing of its own and called often: so the browser makes it quick, and it leaves nothing to clear away. */
+    settle(s, k, tops, lies, floorAt) {
+      const P = this.p, Q = this.q, hulls = this.hulls, L = k * 2 * SN * 3, R = L + SN * 3, along = TIES.along, over = TIES.over, slant = TIES.slant, stiff = TIES.stiff;
+      for (let e = 0; e < 2; e++) { const o = (e ? R : L) + 3, t = tops[k * 2 + e], w = lies[k * 2 + e]; for (let c = 0; c < 3; c++) P[o + c] += (t[c] + w[c] * s.seg - P[o + c]) * 0.30; } // tucked in: it leaves the belt the way the belt lies
+      along[0] = s.seg; stiff[0] = s.seg * 2;
+      for (let i = 1; i < SN; i++) {
+        const a = L + i * 3, b = R + i * 3, w = s.width * (1 - 0.18 * (i / (SN - 1))); over[0] = w; slant[0] = sqrt(s.seg * s.seg + w * w); along[2] = slant[2] = i === 1 ? 0 : 0.5; along[3] = slant[3] = 1 - along[2];
+        tie(P, a - 3, a, along); tie(P, b - 3, b, along); tie(P, a, b, over); tie(P, a - 3, b, slant); tie(P, b - 3, a, slant);
+        if (i > 1) { stiff[2] = i === 2 ? 0 : 0.5; stiff[3] = 1 - stiff[2]; tie(P, a - 6, a, stiff); tie(P, b - 6, b, stiff); }
+      }
+      for (let i = 1; i < SN; i++) for (let e = 0; e < 2; e++) {
+        const o = (e ? R : L) + i * 3; for (let h = 0; h < hulls.length; h++) if (this.layOn(hulls[h], P, o, s.thick)) for (let c = 0; c < 3; c++) { Q[o + c] += laid[c]; Q[o + c] += (P[o + c] - Q[o + c]) * 0.10; } // it is laid there, not thrown off, and wet cloth sticks
+        if (P[o + 1] < floorAt + 0.02) P[o + 1] = Q[o + 1] = floorAt + 0.02; // it is lifted, not thrown up
+      }
     }
     /* The strips as they are drawn: finer than they are moved, a soft fold down each. */
     shape() {
@@ -300,7 +302,7 @@
       return p + d + aNor * (aFlow.w * uBreath * .011);
     }\n`;
   /* What wet fur is by itself: nearly black at the root, slate on the mane and a cold grey-brown on the limbs toward the tips. tint: 0 mane, 1 limb, 2 the pale of muzzle and cheeks. */
-  const FUR = 'vec3 hair(float t, float tint) { return mix(vec3(.0050, .0045, .0044), mix(mix(vec3(.0205, .0200, .0222), vec3(.084, .0710, .0630), min(tint, 1.)), vec3(.150, .132, .119), max(tint - 1., 0.)), t); }\n';
+  const FUR = 'vec3 hair(float t, float tint) { return mix(vec3(.0050, .0045, .0044), mix(mix(vec3(.0290, .0282, .0310), vec3(.118, .0995, .0885), min(tint, 1.)), vec3(.210, .185, .167), max(tint - 1., 0.)), t); }\n';
   /* The hide. Pictures: how the sculpted surface leans away from the net's; how deep a place lies, how wet it is (head only) and its tone; and for the head its colours (squared, a fifth of full). Bare hide is wet dark leather: near black in the folds, a small wet shine on the ridges. */
   const HIDES = (head) => ({
     vertex: `${REST} uniform float uInflate; layout(location=6) in vec2 aUV; out vec3 vRest, vLie, vNb, vRx, vRy; out vec4 vM; out vec2 vUV;
@@ -336,8 +338,8 @@
       void made(inout vec3 N, vec3 V, inout Matter s, inout vec3 glow, inout float a) {
         float left = torn(vU); a = clamp(left / max(fwidth(left), 1e-5) + .5, 0., 1.); if (a < (uSoft > .5 ? .1 : .5)) discard; float inner = 0.; if (dot(N, V) < 0.) { N = -N; inner = 1.; }
         float id = floor(vU.z / 8.); int kind = int(mod(vU.z, 8.) + .5); vec3 q = vec3(vU.x + id * 3.7, vU.y, id * 1.3);
-        float weave = vnoise(q * vec3(520., 130., 1.)) * .5 + vnoise(q * vec3(130., 520., 1.)) * .5, dirt = vnoise(q * vec3(11., 9., 1.)), crease = vnoise(q * vec3(46., 7., 1.) + 2. * vnoise(q * 9.)), bump = .8; s = Matter(vec3(.031, .0275, .0275), .74, .03, .16, 1.);
-        if (kind == 1) s.c = vec3(.040, .0118, .0102); else if (kind == 2) s.c = vec3(.066, .053, .041); else if (kind == 3) { s.c = vec3(.020, .0125, .0090); s.rough = .36; s.gloss = 1.; bump = .15; } else if (kind == 4) { s.c = vec3(.050, .046, .040); s.rough = .44; s.gloss = 2.2; bump = 0.; /* old iron, no mirror */ } else if (kind == 5) { s.c = vec3(.019, .0162, .0160); bump = 1.; }
+        float weave = vnoise(q * vec3(520., 130., 1.)) * .5 + vnoise(q * vec3(130., 520., 1.)) * .5, dirt = vnoise(q * vec3(11., 9., 1.)), crease = vnoise(q * vec3(46., 7., 1.) + 2. * vnoise(q * 9.)), bump = .8; s = Matter(vec3(.074, .0665, .0635), .62, .035, .34, 1.);
+        if (kind == 1) s.c = vec3(.140, .0230, .0175); else if (kind == 2) s.c = vec3(.085, .069, .054); else if (kind == 3) { s.c = vec3(.020, .0125, .0090); s.rough = .36; s.gloss = 1.; bump = .15; } else if (kind == 4) { s.c = vec3(.050, .046, .040); s.rough = .44; s.gloss = 2.2; bump = 0.; /* old iron, no mirror */ } else if (kind == 5) { s.c = vec3(.036, .0310, .0300); bump = 1.; }
         // the sash is wound, so it wrinkles along; everything else creases down its length
         if (kind == 1 && id < .5) { crease = vnoise(vec3(vU.x * 11., vU.y * 95. + 9. * vnoise(vec3(vU.x * 14., 0., 5.)), 2.)); N = normalize(N + vec3(0., (crease - .5) * .9, 0.)); } else N = normalize(N + normalize(cross(N, vec3(0., 1., 0.)) + 1e-4) * (crease - .5) * bump);
         if (kind != 4) s.c *= (.60 + .8 * weave) * (.55 + .9 * dirt) * (1. - .4 * inner); s.ao = kind == 3 || kind == 4 ? 1. : (.55 + .8 * smoothstep(.25, .75, crease)) * (.4 + .6 * vA);
@@ -395,7 +397,7 @@
     function upload() {
       const d = W.data, uv = (m) => [{ loc: 6, size: 2, data: m.uv, unit: 1 }], made = G.made, M = WW.wolfMesh, less = low(); E.forget(); card = { made, maps: null, hair: E.texture(d.hair.w, d.hair.h, d.hair.px, 5), near: E.skin(d.near, uv(d.near)), head: E.skin(d.head, uv(d.head)), coarse: E.skin(d.coarse), far: E.skin(d.far), bits: E.skin(d.bits), bitsFar: E.skin(d.bitsFar), worn: E.skin(d.worn), wornFar: E.skin(d.wornFar), coats: {}, strips: E.mesh([{ loc: 0, size: 3, data: d.cloth.pos, moves: 1 }, { loc: 1, size: 3, data: d.cloth.nor, moves: 1 }, { loc: 2, size: 4, data: d.cloth.u }], d.cloth.idx) };
       for (const k in d.coats) card.coats[k] = E.coat(d.coats[k]); const mine = card, want = less ? [null, null, M.headMaps.normal, M.headMaps.detail, M.headMaps.colour] : [M.maps.normal, M.maps.detail, M.headMaps.normal, M.headMaps.detail, M.headMaps.colour];
-      Promise.all(want.map((s) => s && E.picture(s, less ? 512 : 0))).then((all) => { if (gl.isContextLost() || mine.made !== G.made) return; const on = []; const next = () => { if (gl.isContextLost() || mine.made !== G.made) return; const b = all[on.length]; on.push(b ? E.texture(b.width, b.height, b) : null); if (b) b.close(); if (on.length < all.length) setTimeout(next, 0); else mine.maps = on; }; next(); }).catch((e) => { console.error(e); mine.maps = []; });
+      E.pictures(want, less ? 512 : 0, () => gl.isContextLost() || mine.made !== G.made).then((on) => { if (on) mine.maps = on; }).catch((e) => { console.error(e); mine.maps = []; });
     }
 
     /* Once a picture, after R.solve(). o: { a, fast: 0 to 1, floor: height of the ground under him, angry, red: 0 to 1, rim, fade, hurt: [r, g, b, how much], shine: how strongly his eyes do of themselves, over what the night gives }. */
@@ -410,17 +412,18 @@
       if (u.uLids) gl.uniform1f(u.uLids, F.blink); if (u.uClaw) gl.uniform1f(u.uClaw, now.claw); if (u.uIris) gl.uniform4f(u.uIris, now.red, clamp(now.shine * 0.12, 0, 0.6), 0, 0.25 + now.shine); return p;
     }
     const whole = () => { if (!W.ready || gl.isContextLost()) return false; if (card.made !== G.made) { W.ready = false; wait(); return false; } return true; };
+    W.again = () => { whole(); }; // the card is back: he is made anew at once, also when he is not to be seen just now
     W.cast = (to) => {
       if (!whole()) return; card.strips.update(0, W.data.cloth.pos); card.strips.update(1, W.data.cloth.nor); const go = (name, m) => { const p = use(name + ' depth'); gl.uniformMatrix4fv(p.u.uTo, false, to); if (p.u.uInflate) gl.uniform1f(p.u.uInflate, 0.6); m.draw(); };
       go('hide', card.far); gl.disable(gl.CULL_FACE); go('bits', card.bitsFar); go('worn', card.wornFar); go('strip', card.strips); gl.enable(gl.CULL_FACE);
     };
     W.draw = (lamps) => {
-      if (!whole()) return; const d = W.data, dist = hypot(box.cx - G.eye[0], box.cy - G.eye[1], box.cz - G.eye[2]), px = (G.h * 40) / (G.tan * max(dist, 20)), fine = !low() && card.maps[0], part = clamp(px / 260, 0.4, 1) * { low: 0.3, mid: 0.6, high: 1 }[G.quality], solid = (name, m, maps, inflate) => { const p = use(name), u = p.u; lamps(p, box); if (u.uInflate) gl.uniform1f(u.uInflate, inflate || 0); if (u.uMapped) { const on = maps && maps[0]; gl.uniform1f(u.uMapped, on ? 1 : 0); E.bind(u.uNormalMap, 5, on ? maps[0] : card.hair); E.bind(u.uDetailMap, 6, on ? maps[1] : card.hair); E.bind(u.uColourMap, 7, on ? maps[2] : card.hair); } m.draw(); }; // a sampler without a picture of its own would look into the shadows, and the card refuses that
+      if (!whole()) return; const d = W.data, dist = hypot(box.cx - G.eye[0], box.cy - G.eye[1], box.cz - G.eye[2]), px = (G.h * 40) / (G.tan * max(dist, 20)), fine = !low() && card.maps[0], part = clamp(px / 260, 0.4, 1) * { low: 0.3, mid: 0.6, high: 1 }[G.quality], solid = (name, m, maps, inflate) => { const p = use(name), u = p.u; lamps(p, box); gl.uniform4f(u.uLook, look.rim * 0.45, look.fade, 1.6, 0); /* bare hide and cloth take more of the rim than fur does */ if (u.uInflate) gl.uniform1f(u.uInflate, inflate || 0); if (u.uMapped) { const on = maps && maps[0]; gl.uniform1f(u.uMapped, on ? 1 : 0); E.bind(u.uNormalMap, 5, on ? maps[0] : card.hair); E.bind(u.uDetailMap, 6, on ? maps[1] : card.hair); E.bind(u.uColourMap, 7, on ? maps[2] : card.hair); } m.draw(); }; // a sampler without a picture of its own would look into the shadows, and the card refuses that
       if (fine) solid('hide', card.near, card.maps.slice(0, 2)); else solid('hide', card.coarse, null, 0.3); solid('head', card.head, card.maps.slice(2)); gl.disable(gl.CULL_FACE); solid('bits', px < 160 ? card.bitsFar : card.bits);
       // frayed cloth and hair have soft edges where the picture is drawn with several samples
       const soft = E.soft(); if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); solid('worn', fine ? card.worn : card.wornFar); solid('strip', card.strips);
       // the locks are shuffled, so the first of them are an even share; fewer are drawn wider
-      const h = use('hair'); lamps(h, box); E.bind(h.u.uHair, 5, card.hair); for (const k in d.coats) { const s = min(1, (COATS[k].seg > 2 ? sqrt(part) : part) / d.share); gl.uniform1f(h.u.uWide, 1 / sqrt(s * d.share)); card.coats[k].draw(floor(d.coats[k].n * s)); }
+      const h = use('hair'); lamps(h, box); E.bind(h.u.uHair, 5, card.hair); gl.uniform1f(h.u.uGrain, 1 - smooth(110, 380, px)); for (const k in d.coats) { const s = min(1, (COATS[k].seg > 2 ? sqrt(part) : part) / d.share); gl.uniform1f(h.u.uWide, 1 / sqrt(s * d.share)); card.coats[k].draw(floor(d.coats[k].n * s)); }
       if (soft) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE);
     };
     if (gl && typeof document !== 'undefined') load(); W.take = take; return W;
