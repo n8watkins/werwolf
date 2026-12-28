@@ -250,18 +250,20 @@
   // ---- All of him ------------------------------------------------------------------------------------------
   /* G: the renderer; without a card (tests) he has bones but is not drawn. mesh: the name under WW of the data, src: the file it comes from. */
   WW.makePerson = function (G, mesh, src) {
-    const gl = G.gl, E = gl ? WW.makeBodies(G) : null, W = { ready: false, data: null, failed: null, face: new Face(), show, reset() { fresh = true; }, get K() { return W.data && W.data.K; }, get posture() { return posture; } }; let card = null, posture = null, progs = null, fresh = true, tries = 0, came = 0, puffs = [], due = 0;
+    const gl = G.gl, E = gl ? WW.makeBodies(G) : null, W = { ready: false, data: null, failed: null, face: new Face(), show, reset() { fresh = true; }, get K() { return W.data && W.data.K; }, get posture() { return posture; } }; let card = null, posture = null, progs = null, fresh = true, tries = 0, came = 0, cold = false, puffs = [], due = 0; // cold: all is on the card, but nothing has been drawn with it yet
     const look = { K: null, rods: new Float32Array(RODS.length * 8), breath: 0, rim: 0, fade: 0, hurt: [0, 0, 0, 0], glow: 0 }, faceRods = new Float32Array(FACE.length * 8), sway = { at: [0, 0, 0], v: [0, 0, 0], was: null, wasV: [0, 0, 0] }, box = { cx: 0, cy: 0, cz: 0, hx: 32, hy: 48, hz: 32 }, low = () => G.quality === 'low';
     /* His data comes when the page already stands, and is unpacked piece by piece behind the title. */
     function load() { const go = () => work(unpack(WW[mesh]), (d) => take(d), (e) => { W.failed = e; console.error(e); }); if (WW[mesh]) return go(); const s = document.createElement('script'); s.src = src; s.onload = go; s.onerror = () => { s.remove(); if (++tries < 6) setTimeout(load, 500 * tries); else { W.failed = new Error(src + ' is missing'); console.error(W.failed); } }; document.body.append(s); }
     function take(d) { W.data = d; look.K = d.K; posture = new Posture(d.K); fresh = true; if (E) { progs = E.programs(KINDS); wait(); } }
-    /* Ready is he when the card has his programs and his pictures too; both are made while the title stands. */
-    function wait() { if (gl.isContextLost()) return setTimeout(wait, 200); if (!card || card.made !== G.made) upload(); if (progs.ready() && card.maps) { progs.set; W.ready = true; came = performance.now(); } else setTimeout(wait, 16); }
+    /* Ready is he when the card has his programs and his pictures too and he has been drawn once: all of it while the title stands. */
+    function wait() { if (gl.isContextLost()) return setTimeout(wait, 200); if (!card || card.made !== G.made) upload(); if (progs.ready() && card.maps) { progs.set; cold = true; came = performance.now(); } else setTimeout(wait, 16); }
+    /* Called for every picture in which he is not to be seen: the first of them draws him, unseen (see E.unseen). */
+    W.warm = () => { if (cold) G.bodies.push(FIRST); }; const FIRST = { cast: (to) => E.unseen(() => W.cast(to)), draw: (lamps) => E.unseen(() => paint(lamps, 1e4)) };
     function upload() {
       const d = W.data, M = WW[mesh].maps, made = G.made, less = low(), solid = (m) => E.mesh([{ loc: 0, size: 3, data: m.pos }, { loc: 1, size: 3, data: m.nor }, { loc: 2, size: 4, data: m.bone }, { loc: 3, size: 4, data: m.wt, unit: 1 }, { loc: 6, size: 2, data: m.uv, unit: 1 }], m.idx); E.forget();
       const strip = (seg) => { const k = new Float32Array((seg + 1) * 4); for (let i = 0; i <= seg; i++) k.set([i / seg, -1, i / seg, 1], i * 4); return k; }, hair = (h) => E.mesh([{ loc: 7, size: 2, data: strip(h.r > 4 ? 10 : 3) }, ...h.at.map((data, loc) => ({ loc, size: 4, data, each: 1 })), { loc: 8, size: 4, data: h.look, each: 1 }]);
       card = { made, maps: null, near: less ? null : solid(d.near), far: solid(d.far), hair: d.hair.map(hair), locks: E.texture(d.picture.w, d.picture.h, d.picture.px, 4) }; const mine = card, gone = () => gl.isContextLost() || mine.made !== G.made;
-      Promise.all([M.normal, M.colour, M.detail].map((s) => E.picture(s, less ? 512 : 0))).then((all) => { const on = [], next = () => { if (gone()) return; const b = all[on.length]; on.push(E.texture(b.width, b.height, b)); b.close(); if (on.length < all.length) setTimeout(next, 0); else mine.maps = on; }; next(); }).catch((e) => { console.error(e); mine.maps = []; });
+      E.pictures([M.normal, M.colour, M.detail], less ? 512 : 0, gone).then((on) => { if (on) mine.maps = on; }).catch((e) => { console.error(e); mine.maps = []; });
     }
 
     /* Once a picture, after man() has filled the cones b. o: { x, y, a, floor, floorAt, speed, turn, loose, dead, hold, steps, kneel, fold, see: a place he looks at or null, curl, hard: 0 to 1 he labours, cold: how much his breath smokes, air: the colour of smoke in this light, rim, fade, hurt: [r, g, b, how much] }. */
@@ -285,15 +287,17 @@
       const p = E.tell(progs.set[name], look), u = p.u, d = W.data; if (u.uSway) gl.uniform4f(u.uSway, sway.at[0], sway.at[1], sway.at[2], look.breath); if (u.uFace) gl.uniform4fv(u.uFace, faceRods); if (u.uTexels) gl.uniform1f(u.uTexels, d.texels); if (u.uMid) gl.uniform3f(u.uMid, d.mid[0], d.mid[1], d.mid[2]);
       if (u.uHeld) gl.uniform1iv(u.uHeld, ['head', 'head', 'head', 'lidR', 'lidL', 'foreR', 'foreL'].map((n) => d.K.index[n])); if (u.uPixel) gl.uniform1f(u.uPixel, (2 * G.tan) / G.h); return p;
     }
-    const whole = () => { if (!W.ready || gl.isContextLost()) return false; if (card.made !== G.made) { W.ready = false; wait(); return false; } return true; };
+    const whole = () => { if (!(W.ready || cold) || gl.isContextLost()) return false; if (card.made !== G.made) { W.ready = cold = false; wait(); return false; } return true; };
     W.cast = (to) => { if (!whole()) return; const p = use('body depth'); gl.uniformMatrix4fv(p.u.uTo, false, to); card.far.draw(); };
-    W.draw = (lamps) => {
-      if (!whole()) return; const d = W.data, dist = hypot(box.cx - G.eye[0], box.cy - G.eye[1], box.cz - G.eye[2]), px = (G.h * 40) / (G.tan * max(dist, 20)), on = card.maps.length > 0, p = use('body'); lamps(p, box); gl.uniform1f(p.u.uMapped, on ? 1 : 0); E.bind(p.u.uNormalMap, 5, on ? card.maps[0] : card.locks); E.bind(p.u.uColourMap, 6, on ? card.maps[1] : card.locks); E.bind(p.u.uDetailMap, 7, on ? card.maps[2] : card.locks);
+    W.draw = (lamps) => paint(lamps, (G.h * 40) / (G.tan * max(hypot(box.cx - G.eye[0], box.cy - G.eye[1], box.cz - G.eye[2]), 20)));
+    /* px: how tall 80 units are in the picture where he stands. */
+    function paint(lamps, px) {
+      if (!whole()) return; const d = W.data, on = card.maps.length > 0, p = use('body'); lamps(p, box); gl.uniform1f(p.u.uMapped, on ? 1 : 0); E.bind(p.u.uNormalMap, 5, on ? card.maps[0] : card.locks); E.bind(p.u.uColourMap, 6, on ? card.maps[1] : card.locks); E.bind(p.u.uDetailMap, 7, on ? card.maps[2] : card.locks);
       (card.near && !low() && px > (G.quality === 'high' ? 240 : 420) ? card.near : card.far).draw();
       // the first locks are an even share of all; fewer are drawn wider. The hairs of his forearms only show from close by
       const share = clamp(px / 420, 0.4, 1) * { low: 0.4, mid: 0.75, high: 1 }[G.quality], soft = E.soft(), h = use('lock'); lamps(h, box); E.bind(h.u.uHair, 5, card.locks); gl.uniform1f(h.u.uWide, 1 / sqrt(share)); gl.disable(gl.CULL_FACE); if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-      d.hair.forEach((q, i) => { if (i === 2 && (px < 900 || !soft)) return; card.hair[i].draw(floor(q.n * share)); }); if (soft) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE);
-    };
+      d.hair.forEach((q, i) => { if (i === 2 && (px < 900 || !soft)) return; card.hair[i].draw(floor(q.n * share)); }); if (soft) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE); if (cold) { cold = false; W.ready = true; }
+    }
     if (gl && typeof document !== 'undefined') load(); W.take = take; return W;
   };
   WW.person = { read, unpack, Feet, Posture, Face, RODS, KINDS };
