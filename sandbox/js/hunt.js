@@ -45,7 +45,8 @@
 
   // ---- Those behind the walls ------------------------------------------------------
   /* The people who live here (names.js) and are neither about tonight nor lost sleep in their beds, each night in the same one. Of a small one nothing is there at all.
-   * Whoever ran into a house stands behind its door, and does not sleep. The sleepers are looked up twice a second. */
+   * Whoever ran into a house stands behind its door, and does not sleep. The sleepers are looked up twice a second.
+   * In a house one can walk into nobody is put: there it would be seen that nobody lies in the bed. */
   const bedOf = (h, id, i) => { const up = h.floors > 1 ? 1 + floor(small(id) * (h.floors - 1)) : 0, side = small(h.h + 3) < 0.5 ? -1 : 1, [x, y] = geo.at(h, side * max(4, h.hw - 24 - 40 * (i >> 1)) * (i > 3 ? -1 : 1), (h.hd - 26) * (small(h.h) < 0.5 ? -1 : 1) + (i & 1 ? 11 : 0) * (small(h.h) < 0.5 ? 1 : -1)); return { x, y, z: (up ? h.g + (up - 1) * h.fh : geo.world.ground(x, y)) + 20 }; };
   /* The door behind which somebody has just gone, or null. */
   const ranIn = (s, P, o) => (o.mode === 'in' && o.hp > 0 && !(o.maim > 0) && warm(o) && o.door !== null && o.door !== undefined && o.until > s.time && P.doors[o.door]) || null;
@@ -53,12 +54,12 @@
   function asleep(s, P, r) {
     if (beds.s === s && s.frame - beds.at < 30 && s.frame >= beds.at) return beds.l; const l = [], p = s.player; beds = { s, at: s.frame, l }; if (s.mode !== 'night' || !P.folk) return l;
     const out = new Set(s.town.hurt || []); for (const q of s.dead) out.add(q.id); for (const q of s.before || []) out.add(q.id); for (const c of s.carts) if (c.man) out.add(c.man); for (const o of s.people) if (o.mode !== 'in' || ranIn(s, P, o)) out.add(o.id);
-    for (const d of P.doors) { if (abs(d.x - p.x) > r + 480 || abs(d.y - p.y) > r + 480) continue; const h = geo.world.houses[d.h]; if (!h || !h.hw) continue; P.folk.of(d.i).forEach((id, i) => { const f = P.folk.at(id); if (!f || f.trade === 'gone' || f.trade === 'story' || out.has(id) || kin(f)) return; const b = bedOf(h, id, i); l.push({ id, x: b.x, y: b.y, z: b.z, a: h.a, lies: 1, rate: 0.82 * (0.9 + 0.2 * small(id)), d: hypot(b.x - p.x, b.y - p.y) }); }); }
+    for (const d of P.doors) { if (abs(d.x - p.x) > r + 480 || abs(d.y - p.y) > r + 480) continue; const h = geo.world.houses[d.h]; if (!h || !h.hw) continue; P.folk.of(d.i).forEach((id, i) => { const f = P.folk.at(id); if (!f || f.trade === 'gone' || f.trade === 'story' || out.has(id) || kin(f)) return; const b = bedOf(h, id, i); if (!geo.room(b.x, b.y, b.z)) l.push({ id, x: b.x, y: b.y, z: b.z, a: h.a, lies: 1, rate: 0.82 * (0.9 + 0.2 * small(id)), d: hypot(b.x - p.x, b.y - p.y) }); }); }
     l.sort((a, b) => a.d - b.d); if (l.length > 2 * N.beds) l.length = 2 * N.beds; return l; // he may run on for half a second: some more than he hears
   }
   function indoors(s, r) {
     const P = s.town && WW.mod.crowd ? WW.mod.crowd.plan() : null; if (!P || !P.doors) return []; const l = asleep(s, P, r).slice();
-    for (const o of s.people) { const d = ranIn(s, P, o); if (!d) continue; const shut = s.town.shut && s.town.shut[d.h] > s.time; l.push({ id: o.id, x: d.dx - cos(d.out) * 26, y: d.dy - sin(d.out) * 26, z: geo.world.ground(d.dx, d.dy) + 47, a: d.out, lies: 0, rate: (shut ? lerp(2.8, 1.5, clamp((o.t || 0) / 30, 0, 1)) : 1.2) * (0.94 + 0.12 * small(o.id)) }); }
+    for (const o of s.people) { const d = ranIn(s, P, o); if (!d) continue; const shut = s.town.shut && s.town.shut[d.h] > s.time; const x = d.dx - cos(d.out) * 26, y = d.dy - sin(d.out) * 26, z = geo.world.ground(x, y) + 47; if (!geo.room(x, y, z)) l.push({ id: o.id, x, y, z, a: d.out, lies: 0, rate: (shut ? lerp(2.8, 1.5, clamp((o.t || 0) / 30, 0, 1)) : 1.2) * (0.94 + 0.12 * small(o.id)) }); }
     return l;
   }
 
