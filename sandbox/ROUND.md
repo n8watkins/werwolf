@@ -98,6 +98,8 @@ The owner may still want the film to begin earlier or later. So every step stand
 
 ## Thread a: rules, the night, the screen
 Owner of the files in the table above, and of the new `js/story.js` and `js/tempt.js` with their tests.
+**Hunger was changed on the PC, on 28 December 2026.** The loss of control is gone: there is no `p.rage`, `p.woke` or `p.lull` any more, no events `rage`, `calm`, `evade` or `rival`, and no `WW.rageSays`.
+Do not build on any of them. Read `WW.hunger(p)` and `WW.starving(p)`, both 0..1; "Hunger" in `BUILD.md` says the rest.
 0. **Your hand-in.** It exists only in your session. Put it on GitHub as `sandbox/HANDIN.md`, only what is still open after the merge of `claude/feel`, sorted by whose file it is.
 1. **One night follows from the last.** `s.before`: whoever he killed stays dead the next day and the next night, is missing at his door and his trade, and is asked for. What he has lost of Wat, his strength, his hunger and the number of the night go on as well.
    It is kept in the browser by itself, at every dawn and at every step of the story, as plain JSON with a version number. A damaged or older entry never stops the game: it begins anew and says so in one line.
