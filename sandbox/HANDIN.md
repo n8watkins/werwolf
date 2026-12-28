@@ -58,14 +58,12 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 - **`js/marks.js` has to be on the page.** After line 215, `<script src="js/crowd.js"></script>`, add `<script src="js/marks.js"></script>`. Until then nobody is followed in the browser, and one test fails on `claude/people`: "the page loads every file of the game, each once, and only files that exist" in `tests/play.test.js`, because the file is there and the page does not name it. Tried in a copy: with this one line every test passes.
 
 ### js/sim.js
-- Line 42, `TRADE`: add `clerk: 'a clerk'`. Without it the page of the morning calls him "one of the townspeople".
+- Line 42, `TRADE`: add `clerk: 'a clerk'`. Without it the page of the morning calls him "one of the townspeople". The carter and the man from the kitchen have a kind that is there already.
 
-### js/lead.js: what the people followed offer
-- `WW.marks.at(s)` is the second of the night in which he sets out, 50 to 90, always the same for one seed. `WW.marks.put(s, key, warned)` sets him on his way at once and gives his id, or 0: he is about already, or he has died in this night or an earlier one.
-- `WW.marks.where(s)` is the person while he is alive and outside, also while he is held. When it is null, `WW.marks.end(s)` says why: `there` he went in at the last door (`away`), `home` he was let go and got home, `hurt` he was clawed and somebody brought him in (I would count that as `away`), `''` he is dead: then his line is in `s.dead`.
-- Let go he runs home by himself, in the first step in which `p.pin` is null. While he is held whoever was with him runs away. What he says from `talks` is yours, by `say(s, o, line)`.
-- By day a porter or a carter tells of him, one of them a day. In that step `s.talk` begins with `s.talk.lead = 'clerk'`: that is the moment for `known`. `WW.marks.hint(s)` says whom Tom could be told about now: the clerk if `s.lead` is null, after `over` the next one, or the same one after `away`.
-- `carries.what` lies beside him as `s.litter {kind: 'book'}` for as long as a night lasts, and `carries.line` is what it tells.
+### js/lead.js
+- Line 77 (`L.near`): count somebody who has seen the wolf as well: `|| (o.mark && o.mark.saw)` beside `o.held`. The clerk stays in mode `walk` when he takes fright, so that the crowd leaves him alone, and is never `startle` or `flee`.
+- `WW.MARKS` and `WW.marks` fit it as it is on `claude/third-person` (6c9bbc2), and the stand-ins at its end can go. Played through in a copy with both: told by day, held until he has said all, killed, or left alone, for four nights in a row. All three lead on to each other as in your table. `WW.marks.end(s)` says why `where` is null, if you ever need it: `there` he went in at the last door, `home` he was let go and got home, `hurt` he was clawed and somebody brought him in, `''` he is dead.
+- What he carries lies beside a dead one as `s.litter {kind: 'book'}` (`key`, `blanket`), and `carries.line` is what it tells.
 
 ## Thread b
 
@@ -81,7 +79,14 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 - The act `read`: both hands before him at about 42, an open book lies in them (`goods` in `crowd.js` draws it), head bent. The act `stand`, before the church: still, head down. Until then he stands there with his arms hanging.
 - `LOOKS` has no `clerk`: a long dark coat (`hem: 6`), a hood, no beard would do. Until then he is dressed like anybody without a trade.
 
+- The act `tend` is drawn as `work` for now: the carter beside his horse, one hand on her neck, the other at her hoof.
+
 ## Questions
+From a thread to the PC: date, letter, question, and what you do until the answer comes. Answers stand under "Messages" in `ROUND.md`.
+
+28 December 2026, c:
 - **"All tests pass" and "only my own files" cannot both hold for a new file in `js/`**, because the page has to name it. I have kept to my own files and pushed with that one test failing, as said above. No other test fails.
 - **Trotting openly down a street behind somebody ends in a scream after about 12 seconds**, and I have left it so. Whoever is followed looks round every 9 to 15 seconds, the watch is about, and the roofs and the dark sides of the streets are there for it. A wolf who simply trots 400 behind him in the middle of the street was dead within a minute in eight games out of eight. If that is too hard once the pin is there, the numbers are `T.look` and `T.see` in `marks.js`.
+- The carter leads the horse on foot, at her head, and does not sit on the board: so the wolf can take hold of him, and the slow pace is good to follow. His way goes along the lanes of the carts from the west gate to behind the steward's house. When the stable of thread b is there, its place can be the first of his `walk`.
+- I have named him who comes after the last one only by where he lives: "the child next door to Agnes". The child has no name and is not shown.
 - The clerk's way ends at the door beside the steward's stair, not up in the room: he goes in there and is gone. If the player should see him hand the book over, say so.
