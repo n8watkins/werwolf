@@ -8,6 +8,7 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the wh
 | [out/board.mp4](out/board.mp4) | The same drawings as a film of 90 seconds, with sounds and the words as subtitles |
 | [out/ink-01.mp4](out/ink-01.mp4) | Shot 1: the stick that is cut and split |
 | [out/ink-02.mp4](out/ink-02.mp4) | Shot 2: the stick on its nail, three bowls, the horse Wat carves |
+| [out/ink-03.mp4](out/ink-03.mp4) | Shot 3: the bell, and everybody stands still but Agnes |
 | [out/ink-04.mp4](out/ink-04.mp4) | Shot 4: the light in the cracks, the door, the riders |
 | [out/ink-05.mp4](out/ink-05.mp4) | Shot 5: Tom on his knees, and the lantern that stops on Wat |
 | [out/ink-06.mp4](out/ink-06.mp4) | Shot 6: Wat lets go and walks to the carriage |

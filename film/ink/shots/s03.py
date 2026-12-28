@@ -14,7 +14,7 @@ HERE, BOWL, WINDOW = EYE * (1, 1, 0), v(-0.20, 1.02, TOP), (-0.60, 0.66, 0.84, 1
 LANE = ((0.10, 7.0, 12), (1.32, 9.5, 5), (2.62, 13, 18), (3.45, 11, 8))                # the neighbours, and which way they go: a man with a hoe, a woman with a pail, a man with sticks, a woman with a basket
 
 
-def go(t): return 1 - smooth(0.6, 1.1, t) + smooth(4.2, 4.7, t)                       # how much they walk: they stand still for one breath
+def go(t): return 1 - smooth(1.2, 1.65, t) + smooth(4.2, 4.7, t)                       # how much they walk: they stand still for one breath
 
 
 def ladle(t):
