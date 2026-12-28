@@ -6,7 +6,7 @@ import folk, places, things
 from body import Figure, turn, unit, v
 from plate import Look
 from riders import Rider
-from shape import named, put
+from shape import form, grid, named, normals, put
 from solid import Eye, keys, smooth
 from walk import Way, walk
 
@@ -16,35 +16,69 @@ CUTS = ((0, 1.4), (PALM, 4.6), (BROW, 6.6))
 Z = (0, 0, 1)
 
 # ---- The blow, a shadow on the wall --------------------------------------------------------------------------
-HIT = 1.72; RUN = Way((-2.55, -0.9), (1.5, -0.9)); STEP = 0.72
+HIT = 1.72; RUN, STEP, LORD = Way((-2.45, -0.9), (1.5, -0.9)), 0.72, v(0.78, -0.95, 0)
 
 
 def runs(t):
-    """Three long steps with one arm out, then the blow turns his head and takes him off his feet."""
-    k = min(t, HIT); f = walk(crowd()[0].b, RUN, 2.50 * (k / HIT) ** 0.92, STEP, lean=10, lift=0.09); fall = smooth(HIT, HIT + 0.42, t); hit = smooth(HIT - 0.02, HIT + 0.10, t)
-    if fall > 0: f = Figure(crowd()[0].b, f.at * (1, 1, 0) + v(-0.42 * fall, 0, 0), (1, 0), hips=0.90 - 0.62 * fall, lean=10 - 48 * fall); q = f.at * (1, 1, 0); f.leg('L', q + v(0.20 + 0.25 * fall, 0.09, 0.09)); f.leg('R', q + v(-0.26 + 0.30 * fall, -0.09, 0.10))
-    f.bend('spine', (0, 1, 0), 14 - 26 * hit).bend('neck', (0, 1, 0), -10 - 26 * hit).bend('neck', (0, 0, 1), -35 * hit); s = f.spot('upperarm01.R')
-    f.arm('R', s + v(0.46, 0, 0.05 + 0.20 * hit), elbow=v(0, 0, -1), hand=v(1, 0, 0.15 + 0.6 * hit), palm=v(0, 1, -0.3)).grip('R', 0.12, 0.9, thumb=(0.0, 0.1)); return f
+    """Three long steps with one arm out, then the blow turns his head away and he goes down under it."""
+    k = min(t, HIT); f = walk(crowd()[0].b, RUN, 0.30 + 1.85 * (k / HIT) ** 0.9, STEP, lean=5, lift=0.09); fall, hit = smooth(HIT + 0.06, HIT + 0.66, t), smooth(HIT - 0.02, HIT + 0.14, t)
+    if fall > 0: f = Figure(crowd()[0].b, f.at * (1, 1, 0) + v(-0.50 * fall, 0, 0), (1, 0), hips=0.92 - 0.62 * fall, lean=5 - 22 * fall); q = f.at * (1, 1, 0); f.leg('L', q + v(0.20 + 0.25 * fall, 0.09, 0.09)); f.leg('R', q + v(-0.26 + 0.30 * fall, -0.09, 0.10))
+    f.bend('spine', (0, 1, 0), 6 - 16 * hit).bend('neck', (0, 1, 0), -12 + 34 * hit).bend('neck', (0, 0, 1), 62 * hit); s = f.spot('upperarm01.R')
+    f.arm('R', s + v(0.50 - 0.10 * hit, 0, -0.06 + 0.10 * hit), elbow=v(0, 0, -1), hand=v(1, 0, 0.15 + 0.5 * hit), palm=v(0, 1, -0.3)).grip('R', 0.15, 0.9, thumb=(0.0, 0.1)); s = f.spot('upperarm01.L')
+    return f.arm('L', s + v(-0.16, 0, -0.42), elbow=v(-1, 0, -0.2), hand=v(0.2, 0, -1)).grip('L', 0.5)
 
 
 def strikes(t):
-    """The back of his hand, without getting up for it. His cloak is left out, or the shadow would be one lump."""
-    f = Figure(crowd()[1].b, (0.93, -0.95, 0), (-1, 0), hips=1.40, lean=6); f.bend('spine', (0, 1, 0), 10 + 8 * smooth(1.45, HIT, t)); s = f.spot('upperarm01.R')
-    w = s + keys(t, (0.9, (-0.20, 0, -0.28)), (1.42, (-0.02, 0, 0.46)), (HIT, (-0.47, 0, -0.29)), (HIT + 0.16, (-0.28, 0, -0.46)), (2.6, (-0.22, 0, -0.42))); way = unit(w - s)
-    return f.arm('R', w, elbow=v(0.3, 0, -1) if t < 1.2 else v(0.5, 0.2, -0.6), hand=unit(way + keys(t, (1.3, (0, 0, 0.2)), (1.6, (0.8, 0, 0.8)), (HIT + 0.1, (-0.6, 0, -0.5)))), palm=v(0.2, 0, -1) if t < 1.3 else unit(np.cross(way, (0, 1, 0)))).grip('R', 0.22, 0.4, thumb=(0.2, 0.2))
-
-
-def ring(t):
-    f = strikes(t); a, b = f.spot('finger4-1.R'), f.spot('finger4-1.R', True); d, n = f._hand('R'); n = f.R['wrist.R'] @ n; m = a + (b - a) * 0.55; x = unit(b - a); y = unit(np.cross(n, x)); q = np.linspace(0, 2 * np.pi, 17)
-    return [things.rod('metal', m + 0.0115 * (np.cos(q)[:, None] * y + np.sin(q)[:, None] * n), 0.0026, 7, fine=0.004, name='ring'), things.ball('metal', m - n * 0.0150, 0.0075, 6, name='ring stone')]
+    """He rides away from us and has turned round to him: up goes his open hand, and down across the face, without his getting up for it."""
+    f = Figure(crowd()[1].b, LORD, (0.35, 1), hips=1.03, lean=0); swing = smooth(1.50, HIT, t); f.bend('spine', (0, 0, 1), 40 + 12 * swing).bend('spine', (1, 0, 0), 4 - 16 * swing + 8 * smooth(HIT + 0.2, HIT + 0.7, t)); s = f.spot('upperarm01.L')
+    w = s + keys(t, (0.45, (-0.12, 0, -0.50)), (0.85, (-0.42, 0, -0.12)), (1.25, (-0.30, 0, 0.29)), (1.48, (-0.24, 0, 0.32)), (1.60, (-0.44, 0, 0.26)), (HIT, (-0.46, 0, 0.00)), (HIT + 0.20, (-0.36, 0, -0.36)), (2.6, (-0.22, 0, -0.48))); way = unit(w - s); f.arm('R', f.spot('upperarm01.R') + v(0.02, 0.05, -0.50), elbow=(0, 0, -1)).grip('R', 0.6)
+    return f.arm('L', w, elbow=keys(t, (0.45, (-0.3, 0, -0.3)), (1.25, (-1, 0, -0.7)), (1.5, (-1, 0, -0.5)), (HIT, (0, 0, 1.0)), (2.2, (-0.6, 0, 0.6))), hand=unit(way + keys(t, (0.85, (0, 0, 0.3)), (1.25, (0.45, 0, 0.6)), (1.5, (0.6, 0, 0.5)), (HIT, (-0.1, 0, 0.05)), (2.2, (0, 0, -0.2)))), palm=(0, 1, 0)).grip('L', 0.12, 0.8, thumb=(0.0, 0.0)).look(f.spot('head') + v(-1, 0.05, -0.25), 0.95)
 
 
 @lru_cache(None)
-def front(): return [f for f in places.yard() if f['name'].split()[0] in ('house', 'mud')]
+def mantle():
+    """His cloak with its broad edge of fur, laid round him as he sits. It does not move: let fall for itself it goes up with his arm like a wing."""
+    a, h = np.meshgrid(np.linspace(0, 2 * np.pi, 97), np.linspace(0, 1, 40)); r = np.random.default_rng(5); fold = 1 + 0.05 * h * np.sin(a * 7 + 1) + 0.03 * h * np.sin(a * 13); out = np.interp(h, [0, 0.10, 0.22, 0.5, 1], [0.085, 0.175, 0.235, 0.30, 0.42]) * fold; cloth = np.stack([0.03 + out * np.cos(a) * np.where(np.cos(a) < 0, 0.72, 1), 0.6 * out * np.sin(a), 1.60 - 1.05 * h ** 1.1], -1)
+    a, u = np.meshgrid(np.linspace(0, 2 * np.pi, 121), np.linspace(0, 2 * np.pi, 13)); lump = 0.042 * (1 + 0.22 * np.interp(a, np.linspace(0, 2 * np.pi, 41), r.normal(size=41))); fur = np.stack([0.025 + (0.115 + lump * np.cos(u)) * np.cos(a), (0.09 + lump * np.cos(u)) * np.sin(a), 1.575 + lump * np.sin(u) - 0.02 * np.cos(a)], -1)
+    return put([grid('dark', cloth, name='mantle'), grid('dark', fur, name='mantle edge')], at=LORD)
+
+
+@lru_cache(None)
+def grown():
+    """What tells Tom from a boy when only his outline is seen: a full beard under the chin, and hair to the shoulders that flies behind him."""
+    b = crowd()[0].b; e, ear, _, k = folk._face(b); own = folk.skin(b); p, n = b.p[own], folk.shell(b)[own]; x, z = p[:, 0], (p[:, 2] - e[2]) / k; lock = lambda name, on, way, long, thick, **more: folk.locks(b, 'dark', name, p[on], np.tile(unit(v(*way)), (on.sum(), 1)), long, thick, hairs=10, **more)
+    chin = (z < -0.080) & (z > -0.128) & (x > ear[0] + 0.02) & (n[:, 2] < 0.6); nape = (z > -0.06) & (z < 0.09) & (x < ear[0] - 0.015) & (np.arange(len(p)) % 3 == 0)
+    return lock('chin', chin, (0.70, 0, -1), 0.042, 0.0090, seed=3, stray=0.10, fall=0.10), lock('shock', nape, (-1, 0, -0.60), 0.17, 0.011, seed=12, stray=0.16, fall=0.24)
+
+
+def broad(forms, by=0.009):
+    """A shadow is all there is of him, and the strokes eat at its edge."""
+    return [{**f, 'p': f['p'] + normals(f['p'], f['t']) * by} if f['kind'] in ('skin', 'cloth') else f for f in forms]
+
+
+def ring(f, s, size=1.0):
+    """On the third finger of that hand, with a stone."""
+    a, b = f.spot(f'finger4-1.{s}'), f.spot(f'finger4-1.{s}', True); d, n = f._hand(s); n = f.R[f'wrist.{s}'] @ n; m = a + (b - a) * 0.60; x = unit(b - a); y = unit(np.cross(n, x)); n = np.cross(x, y) * np.sign(n @ np.cross(x, y)); q = np.linspace(0, 2 * np.pi, 25)
+    return [things.rod('metal', m + (0.0108 + 0.0012 * (size - 1)) * (np.cos(q)[:, None] * y + np.sin(q)[:, None] * n), 0.0021 * size, 7, fine=0.003, name='ring'), things.ball('metal', m - n * (0.0125 + 0.004 * (size - 1)), 0.0062 * size, 8, name='ring stone')]
+
+
+@lru_cache(None)
+def wall():
+    """The same wall further along, where there is neither door nor window."""
+    return put([places.daub('house wall', 5.4, 2.6, (1.7, -1), 0.032, 1.8, light=0.85), places.cracks('house crack', 5.4, 2.4, 11, 1.2), places.frame('house frame', 5.4, 2.5, 21, None, None, 0.16, 0.045, 18, bay=1.35)], at=(-3.55, 0, 0))
+
+
+LAMP = v(0.0, -7.4, 1.30)
+
+
+def laid(forms, y=-0.10):
+    """The shadow of these forms as a flat black shape close before the wall, or the pen would blur beard and fingers."""
+    flat = lambda d: LAMP + d * ((y - LAMP[1]) / d[:, 1:2]); return [form('dark', flat(f['p'] - LAMP), f['t'], f['run'], name='shadow ' + f['name'], shade=0.0, edge=False, casts=False) for f in forms]
 
 
 def blow(t):
-    a, b = shadows(); lamp = v(0.10, -7.4, 1.30); return dict(forms=front() + [{**f, 'seen': False} for f in a(t) + [f for f in b(t) if 'cloak' not in f['name']] + ring(t)], eye=Eye((0.16, -4.1, 1.30), (0.16, 0, 1.30), 40), lamps=[dict(at=lamp, power=30, size=0.05, open=(v(0.12, 0, 1.30) - lamp, 5.5, 11.5))], look=Look(gain=1.3, white=0.66, thick=(1.0, 4.0)))
+    a, b = shadows(); tom, lord = broad(a(t)), b(t); tom += [w.at(a.person.now) for w in grown()]
+    return dict(forms=wall() + laid(tom + [f for f in lord if 'cloak' not in f['name']] + mantle() + ring(b.person.now, 'L', 2.0)), eye=Eye((0.06, -4.1, 1.44), (0.06, 0, 1.44), 36.5), lamps=[dict(at=LAMP, power=30, size=0.05, open=(v(0.04, 0, 1.42) - LAMP, 5.0, 10.5))], look=Look(gain=1.3, white=0.66, thick=(1.0, 4.0)))
 
 
 # ---- The palm, and the brow ----------------------------------------------------------------------------------

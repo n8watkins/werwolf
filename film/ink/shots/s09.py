@@ -16,8 +16,9 @@ CUTS = ((0, 0.35),)
 
 @lru_cache(None)
 def set_up():
+    """The table stands a little further right than in the realistic picture, so that none of its legs cuts the strip of moonlight under the door: in shot 11 that would be a foot."""
     import draw, ink, room
-    house = draw.House(extra=[('rag', room.rag())], laid=False); return ink, house, ink.shoulder(house)
+    house = draw.House(table=False, extra=[('timber', room.moved(m, at=(0.30, 0, 0))) for k, m in room.furniture().items() if k.split()[0] in ('table', 'apron', 'leg')]); return ink, house, ink.shoulder(house)
 
 
 def picture(t, number, size):
@@ -27,7 +28,7 @@ def picture(t, number, size):
 
 # ---- The first three seconds ---------------------------------------------------------------------------------
 Z, TOP, EDGE, G, FLOOR = (0, 0, 1), 0.762, 0.97, 9.81, 0.03
-LIES = v(0.02, -3.45, 0)                                   # it rolls past the hearth and out of the picture, to the left of us
+LIES = v(-0.08, -2.50, 0)                                  # it rolls to the hearth and lies there, at the left edge of the picture
 ROW = [(1.88, -1.36, 0.150), (1.63, -1.46, 0.345), (1.40, -1.30, 0.530)]            # the bowls: x, y, and how far before the arm each is pushed along
 LIGHT = (1.17, -1.42, 0.715)
 
@@ -101,5 +102,5 @@ def room_():
 
 
 def scene(t):
-    lamp, flame = lantern(t); forms = room_() + him()(t) + lamp + [g for i in range(3) for g in bowl(i, t)] + spilt(t); eye = Eye((1.95, -3.75, 0.86), (0.42, -1.75, 0.50), 58)
+    lamp, flame = lantern(t); forms = room_() + him()(t) + lamp + [g for i in range(3) for g in bowl(i, t)] + spilt(t); eye = Eye((0.80, -4.25, 1.12), (0.80, -1.40, 0.56), 54)
     return dict(forms=forms, eye=eye, lamps=[dict(at=flame + v(0, 0, 0.02), power=1.25 * (1 + 0.05 * np.sin(t * 31) * np.sin(t * 12.3)) * (1 - 0.9 * smooth(2.55, 2.95, t)), size=0.03)], look=Look(white=0.62, black=0.20, fill=0.06, thick=(1.0, 3.8)))

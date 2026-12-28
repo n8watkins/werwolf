@@ -97,21 +97,17 @@ def curves(p, k=9):
     u = np.linspace(0, 1, k)[None, :, None]; return (1 - u) ** 2 * p[:, 0:1] + 2 * u * (1 - u) * p[:, 1:2] + u * u * p[:, 2:3]
 
 
-def fur(S, house, him, lamp, seen, lit, r):
-    """The hairs of his shadow. At the edge each one is a stroke that starts in the black and thins out in the light;
-    on the back and the shoulders some are scratched out of the black. Every hair keeps its own place and weight."""
+def fur(S, house, him, lamp, seen, r):
+    """The hairs of his shadow, only along its edge: each one is a stroke that starts in the black and thins out in the light. Inside there is nothing, or it would be a body and no shadow.
+    Every hair keeps its own place and weight."""
     h = strands(him); s, eye, wall = house.scale, house.eye, house.wall
     if not len(h): return
-    H, V = seen.shape; f = np.random.default_rng(14); n = len(h); chance, long, weight, luck = f.random(n), f.uniform(0.9, 1.5, n), f.uniform(0.6, 1.2, n), f.random((n, 2))
-    p = eye.see(on_wall(h.reshape(-1, 3), lamp))[:, :2].reshape(-1, 3, 2); ok = ((p > 2) & (p < np.array([V, H]) - 3)).all((1, 2)); p, chance, long, weight, luck = p[ok], chance[ok], long[ok], weight[ok], luck[ok]
+    H, V = seen.shape; f = np.random.default_rng(14); n = len(h); chance, long, weight = f.random(n), f.uniform(0.9, 1.5, n), f.uniform(0.6, 1.2, n)
+    p = eye.see(on_wall(h.reshape(-1, 3), lamp))[:, :2].reshape(-1, 3, 2); ok = ((p > 2) & (p < np.array([V, H]) - 3)).all((1, 2)); p, chance, long, weight = p[ok], chance[ok], long[ok], weight[ok]
     if not len(p): return
     light = np.where(wall, seen, 0); tip = at(light, p[:, 2]); e = (tip > 0.35) & (at(gaussian_filter(light, 9 * s), p[:, 0]) < 0.62); keep = e & (chance < 7000 / max(1, e.sum()))
     q = p[keep]; q = q[:, 0:1] + (q - q[:, 0:1]) * long[keep, None, None]; q = q + r.normal(0, 0.7 * s, (len(q), 1, 2)) * np.array([0, 1, 1])[None, :, None]; L = np.hypot(*(q[:, 2] - q[:, 0]).T)
     S.strokes(list(curves(q)), list(np.clip(L * 0.16, 1.2 * s, 5.0 * s)[:, None] * (1 - np.linspace(0, 1, 9)[None]) ** 0.75 * weight[keep, None]))
-    blur = gaussian_filter(np.where(wall, seen, 1), 16 * s); out = np.stack([sobel(blur, 1), sobel(blur, 0)], -1); out /= np.maximum(np.hypot(out[..., 0], out[..., 1]), 1e-6)[..., None]
-    deep = at(gaussian_filter(light, 13 * s), p[:, 0]); up = at(out @ np.array([-0.45, -0.89]), p[:, 0])                       # only where the hair looks up into the light
-    e = (deep > 0.02) & (deep < 0.27) & (tip < 0.03) & (at(lit, p[:, 0]) > 0.12) & (up > luck[:, 0]) & (at(house.grainy, p[:, 0]) > 0.2 + 1.8 * luck[:, 1]); keep = e & (chance < 330 / max(1, e.sum()))
-    q = p[keep] + r.normal(0, 0.5 * s, (int(keep.sum()), 1, 2)); S.strokes(list(curves(q)), list((0.2 + 1.35 * weight[keep, None]) * s * SWELL[None]), PAPER)
 
 
 class Shoulder:
@@ -146,7 +142,7 @@ def picture(house, t, number=0, moon=0.0, lamp=None, shoulder=None, pool=(1.75, 
     stock['wall'].lay(S, np.where(full, dark, 0), r); stock['wood'].lay(S, dark, r); stock['ground'].lay(S, dark, r); stock['wall_across'].lay(S, np.where(full, dark, 0), r)
     stock['bowl'].lay(S, np.where(bowl, 1 - (0.10 * bright + (0.40 + 2.4 * tone) * seen).clip(0, 0.92), np.where(rim, 1 - (0.10 * bright + 0.88 * seen).clip(0, 0.95), np.where(hollow, 1 - (0.9 * (tone * seen - 0.14)).clip(0, 0.30), 0))), r)
     # 2. his shadow has fur; the wall is old, with cracks, and holes where the lime has come off
-    fur(S, house, him, where, seen, lit, r); S.blot(np.where(wall & (T > 0.15), (house.crack * 1.6).clip(0, 1), 0))
+    fur(S, house, him, where, seen, r); S.blot(np.where(wall & (T > 0.15), (house.crack * 1.6).clip(0, 1), 0))
     outline(S, house, T.clip(0, 1), r, 7.0)
     # 3. light scratched out of the black: an arris that faces the lamp, the grain of the wood
     face = np.where(wood, lit * seen, 0); rim = gaussian_filter(face, 1.0) - gaussian_filter(face, 6 * s)
@@ -160,5 +156,5 @@ def picture(house, t, number=0, moon=0.0, lamp=None, shoulder=None, pool=(1.75, 
     # 5. the one red thing
     if red.any() and bright > 0.02:
         S.blot(gaussian_filter(red.astype(np.float32), 0.7) * smooth(0.01, 0.12, gaussian_filter(lit, 8 * s)), RED); stock['rag'].lay(S, np.where(red, 0.04 + (0.90 - 2.3 * lit * seen).clip(0.04, 0.34), 0), r)
-    if shoulder is not None: shoulder.draw(S, r, s, bright)
+    if shoulder is not None: shoulder.draw(S, r, s, bright * smooth(0.1, 1.0, np.percentile(lit[wall], 90)))          # the light in his hair goes when it leaves the wall
     return S.a

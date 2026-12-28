@@ -516,22 +516,27 @@ def _hen_flesh():
     M = m.muscle; M(None, ((0.075, 0.130), (-0.020, 0.128), (-0.125, 0.140)), 0.062, 0.014); M('head', ((0.118, 0.3265), (0.130, 0.3275), (0.142, 0.3215)), 0.0060, 0.0030); M('head', ((0.1300, 0.3190), (0.1302, 0.3185)), 0.0070, -0.0035, ends=1); return m
 
 
+def _short(p):
+    """She sits low: the neck shrinks into the breast, the head keeps its form."""
+    k = smooth(0.185, 0.290, np.asarray(p, float)[..., 2:3]); return p + k * v(0.012, 0, -0.050)
+
+
 @lru_cache(2)
 def _hen(shade):
     m = _hen_flesh(); b = Beast(m); r = np.random.default_rng(4); cut = 0.270; add = lambda n, f: b.add(n, f[0], None, f[1])
     for i, box in enumerate((dict(step=0.0075, hi=(9, 9, cut)), dict(step=0.0026, lo=(-9, -9, cut)))): p, t, n = m.grow(**box); b.add(('down', 'head')[i], form(('feather', 'skin')[i], p, t, m.way(p, t, n), n=n, shade=(shade * 0.35, 0.44)[i]))
     # body and breast, from the tail to the neck: the one before always lies on the one behind
-    q = rows(m, (0.128, 0, 0.150), (-0.158, 0, 0.112), 16, 0.0185); ok = (q[:, 2] > 0.014) & ((q[:, 2] < 0.18) | (q[:, 0] < 0.0)) & ~((q[:, 0] < 0.02) & (q[:, 0] > -0.09) & (np.abs(q[:, 1]) > 0.045) & (q[:, 2] > 0.095) & (q[:, 2] < 0.165)); q = q[ok]; q = q[m.normal(q)[:, 0] < 0.72]; f = np.array([(0.3, 0.0205 * (j + 0.5 * (i % 2)), 0.028 + 0.0165 * i) for i in range(8) for j in range(-4, 5)]); f = _march(m, f, v(-1, 0, 0), 0.0); q = np.concatenate([q, f[(m.normal(f)[:, 0] >= 0.68) & (np.abs(f[:, 1]) < 0.07) & (np.abs(m.far(f)) < 0.001)]]); add('body', feathers(m, q + r.normal(0, 0.0014, q.shape), v(-1, 0, -0.42) + r.normal(0, 0.06, q.shape), r.uniform(0.034, 0.041, len(q)), 0.0118, lift=0.0048, shade=shade * r.uniform(0.70, 1.15, len(q)), mark=TILE))
+    q = rows(m, (0.128, 0, 0.150), (-0.158, 0, 0.112), 23, 0.0128); ok = (q[:, 2] > 0.014) & ((q[:, 2] < 0.18) | (q[:, 0] < 0.0)) & ~((q[:, 0] < 0.02) & (q[:, 0] > -0.09) & (np.abs(q[:, 1]) > 0.045) & (q[:, 2] > 0.095) & (q[:, 2] < 0.165)); q = q[ok]; q = q[m.normal(q)[:, 0] < 0.72]; f = np.array([(0.3, 0.0140 * (j + 0.5 * (i % 2)), 0.028 + 0.0118 * i) for i in range(11) for j in range(-6, 7)]); f = _march(m, f, v(-1, 0, 0), 0.0); q = np.concatenate([q, f[(m.normal(f)[:, 0] >= 0.68) & (np.abs(f[:, 1]) < 0.07) & (np.abs(m.far(f)) < 0.001)]]); add('body', feathers(m, q + r.normal(0, 0.0020, q.shape), v(-1, 0, -0.42) + r.normal(0, 0.13, q.shape), r.uniform(0.024, 0.037, len(q)), r.uniform(0.0072, 0.0098, len(q)), lift=r.uniform(0.0020, 0.0050, len(q)), tip=0.42, shade=shade * r.uniform(0.62, 1.18, len(q)), mark=TILE))
     # hackles: narrow and long, down over the shoulders
     q = rows(m, (0.106, 0, 0.316), (0.074, 0, 0.165), 14, 0.0085, far=0.12); ok = (q[:, 0] < 0.119) | (q[:, 2] < 0.288); q = q[ok]; w = smooth(0.31, 0.20, q[:, 2]); add('hackle', feathers(m, q + r.normal(0, 0.001, q.shape), v(-0.22, 0, -0.97) + r.normal(0, 0.05, q.shape), 0.017 + 0.027 * w, 0.0036 + 0.0030 * w, lift=0.0030 + 0.003 * w, tip=0.25, shade=shade * 1.15 * r.uniform(0.8, 1.15, len(q)), mark=lambda s, t, i: 0.6 * (np.abs(t) < 0.2) * smooth(0.2, 0.6, s)))
     # the folded wing: three rows of coverts, then the long feathers, then what shows of the longest behind them
     side = lambda p: m.from_side([(x, 0.3, z) for x, z in p]); y = v(1, -1, 1)
     def wing(name, a, b_, n, long, wide, off, way, mark=TILE, up=6):
         u = np.linspace(0, 1, n); q = side(np.stack([np.interp(u, np.linspace(0, 1, len(a)), [p[k] for p in a]) for k in (0, 1)], 1)); e = side(np.stack([np.interp(u, np.linspace(0, 1, len(b_)), [p[k] for p in b_]) for k in (0, 1)], 1)) if b_ else q + v(*way)
-        for s, k in ((1, 'L'), (-1, 'R')): f = v(1, s, 1); add(f'{name} {k}', feathers(m, q * f, (e - q) * f + r.normal(0, 0.0012, q.shape), np.linalg.norm(e - q, axis=1) if b_ else long, wide, off, 0.0035, up=up, tip=0.72, shade=shade * r.uniform(0.8, 1.1, n), mark=mark, hem=0.2 if up > 6 else 0.5, hand=-s))
+        for s, k in ((1, 'L'), (-1, 'R')): f = v(1, s, 1); add(f'{name} {k}', feathers(m, q * f, (e - q) * f + r.normal(0, 0.0012 if b_ else 0.0045, q.shape), np.linalg.norm(e - q, axis=1) if b_ else long * r.uniform(0.8, 1.2, n), wide, off, 0.0035, up=up, tip=0.72 if b_ else 0.45, shade=shade * r.uniform(0.8, 1.1, n), mark=mark, hem=0.2 if up > 6 else 0.5, hand=-s))
     pale = lambda s, t, i: 0.55 * smooth(0.1, -0.9, t) + 0.30 * (np.abs(t) < 0.12)
     wing('primaries', ((-0.030, 0.105), (-0.040, 0.125)), ((-0.178, 0.112), (-0.192, 0.148)), 5, 0, 0.0085, 0.004, None, pale, 10); wing('secondaries', ((0.020, 0.088), (-0.010, 0.128), (-0.040, 0.158)), ((-0.115, 0.070), (-0.150, 0.110), (-0.152, 0.150)), 10, 0, 0.0115, 0.007, None, pale, 10)
-    for i, (x, z0, z1, n, l) in enumerate(((-0.002, 0.090, 0.166, 7, 0.046), (0.026, 0.092, 0.168, 8, 0.042), (0.050, 0.096, 0.166, 7, 0.036), (0.070, 0.105, 0.160, 6, 0.030))): wing(f'coverts {i}', ((x + 0.006, z0), (x - 0.006, z1)), None, n, l, 0.0098, 0.0095 + 0.0018 * i, (-0.03, 0, -0.008))
+    for i, (x, z0, z1, n, l) in enumerate(((0.000, 0.086, 0.160, 9, 0.042), (0.014, 0.090, 0.168, 10, 0.036), (0.028, 0.089, 0.165, 10, 0.034), (0.041, 0.095, 0.169, 10, 0.030), (0.053, 0.096, 0.163, 9, 0.027), (0.064, 0.102, 0.163, 8, 0.025), (0.074, 0.107, 0.156, 7, 0.022))): wing(f'coverts {i}', ((x + 0.010, z0), (x, (z0 + z1) / 2), (x - 0.014, z1)), None, n, l, 0.0080, 0.0085 + 0.0012 * i, (-0.03, 0, -0.008))
     # the tail: two halves like a tent
     for s, k in ((1, 'L'), (-1, 'R')):
         n = 7; a = np.linspace(0.30, 1.28, n); d = np.stack([-np.cos(a), 0.16 * s + 0 * a, np.sin(a)], 1); q = np.stack([-0.158 + 0.012 * np.sin(a), 0.011 * s + 0 * a, 0.150 + 0.038 * np.linspace(0, 1, n)], 1) + np.arange(n)[:, None] * v(0, -0.0012 * s, 0); add('tail ' + k, feathers(m, q, d, 0.108 + 0.012 * np.sin(a * 2), 0.0145, normal=v(0.1, s, 0.1), droop=0.10, lift=0.0, up=9, tip=0.75, shade=shade * 0.75, mark=pale, hem=0.3))
@@ -542,7 +547,7 @@ def _hen(shade):
     for s, k in ((1, 'L'), (-1, 'R')):
         y = v(1, s, 1); b.add('wattle ' + k, ball('skin', v(0.1475, 0.0062, 0.2935) * y, 0.0090, (0.55, 0.28, 1.0), 9, shade=0.38), 'head'); q = m.from_side([(0.1300, 0.3, 0.3187)])[0]; c = q * y + v(0, -0.0022 * s, 0); o = unit(v(0.25, s, 0.05)); b.add('eye ' + k, ball('eye', c, 0.0058, shade=0.95, n=12), 'head'); b.add('pupil ' + k, ball('eye', c + o * 0.0037, 0.0027, n=9, shade=0.02), 'head')
         a = np.linspace(0, 2 * np.pi, 19); b.add('lid ' + k, rod('skin', np.stack([0.1300 + 0.0064 * np.cos(a), np.full(19, 0.0), 0.3187 + 0.0056 * np.sin(a)], 1) + v(0, 1, 0) * s * (q[1] + 0.0002 - 0.09 * (0.0064 * np.cos(a)))[:, None], 0.0014, 6, fine=0.0015, shade=0.06), 'head')
-    _tied(b); return b
+    b.parts = [({**f, 'p': _short(f['p'])}, *W) for f, *W in b.parts]; _tied(b); return b
 
 
 def _tied(b):
@@ -556,8 +561,8 @@ def _tied(b):
 
 
 def hen(look=0.0, head=0.0, name='hen', shade=0.55, **more):
-    """A farm hen that lies on her breast with tied legs, 0.34 m high, head up, beak a little open. `look`: radians she turns her head to the left. `head`: 1 drawn in (above 0.6 the crop swells out), -1 stretched up."""
-    b = _hen(shade); way = lambda a, z: turn((0, 0, 1), z) @ turn((0, 1, 0), a); lean = np.interp(head, (-1, 0, 1), (0.10, 0, -0.45)); R1, R2, R3 = way(lean, look * 0.15), way(lean * 1.6, look * 0.45), way(0, look); o1, o2, o3 = v(0.080, 0, 0.180), v(0.102, 0, 0.235), v(0.112, 0, 0.292); sink = v(0, 0, np.interp(head, (-1, 0, 1), (0.012, 0, -0.018))); a1 = o1 + sink * 0.3; a2 = a1 + R1 @ (o2 - o1) + sink * 0.4; a3 = a2 + R2 @ (o3 - o2) + sink * 0.3
+    """A farm hen that lies on her breast with tied legs, 0.29 m high, head up, beak a little open. `look`: radians she turns her head to the left. `head`: 1 drawn in (above 0.6 the crop swells out), -1 stretched up."""
+    b = _hen(shade); way = lambda a, z: turn((0, 0, 1), z) @ turn((0, 1, 0), a); lean = np.interp(head, (-1, 0, 1), (0.10, 0, -0.45)); R1, R2, R3 = way(lean, look * 0.15), way(lean * 1.6, look * 0.45), way(0, look); o1, o2, o3 = (_short(q) for q in (v(0.080, 0, 0.180), v(0.102, 0, 0.235), v(0.112, 0, 0.292))); sink = v(0, 0, np.interp(head, (-1, 0, 1), (0.012, 0, -0.018))); a1 = o1 + sink * 0.3; a2 = a1 + R1 @ (o2 - o1) + sink * 0.4; a3 = a2 + R2 @ (o3 - o2) + sink * 0.3
     return named(name, b.pose(dict(trunk=(np.eye(3), v(0, 0, 0), v(0, 0, 0)), base=(R1, o1, a1), neck=(R2, o2, a2), head=(R3, o3, a3)), **more))
 
 

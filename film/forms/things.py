@@ -75,38 +75,38 @@ def sliver(kind, at, way, up, long, wide, n=7, **more):
 
 
 # ---- The debt stick ----------------------------------------------------------------------------------------
-LONG, THICK, STAY = 0.22, 0.020, 0.042  # the stick; STAY: how much of its end stays on the longer half
+LONG, THICK, STAY, FIRST, APART = 0.26, 0.020, 0.052, 0.100, 0.0150  # the stick; STAY: how much of its end stays on the longer half; where the first notch is, and how far it is to the next
 
 
 def _tally(deep, part, seed):
     """The stick, or one half of it, as one body: the knife and the split push its points in."""
-    r = np.random.default_rng(seed); T, w = THICK / 2, 0.0037; at = [(0.062 + 0.0135 * i + r.uniform(-0.0012, 0.0012), k * r.uniform(0.88, 1.06)) for i, k in enumerate(deep)]; x0 = STAY if part == 'foil' else 0.0
+    r = np.random.default_rng(seed); T, w = THICK / 2, 0.0043; at = [(FIRST + APART * i + r.uniform(-0.0013, 0.0013), k * r.uniform(0.84, 1.06)) for i, k in enumerate(deep)]; x0 = STAY if part == 'foil' else 0.0
     xs = [x0, x0 + 0.0014, LONG - 0.0014, LONG] + list(np.arange(x0 + 0.004, LONG - 0.003, 0.0035)) + ([STAY - 0.001, STAY - 0.0004, STAY + 0.0004, STAY + 0.001] if part == 'stock' else []) + [x + k * w for x, _ in at for k in (-1.15, -1.0, -0.88, -0.5, -0.12, 0, 0.12, 0.5, 0.88, 1.0, 1.15)]
     xs = np.unique(np.round(xs, 6)); u = xs[:, None]; O = loop(T, T, 0.0016, 8, 8); P = np.stack([np.repeat(u, len(O), 1), *np.repeat(O.T[:, None], len(xs), 1)], -1); P[[0, -1], :, 1:] *= 0.92; y, z = P[..., 1].copy(), P[..., 2].copy(); bark = O[:, 0] < -T + 1e-6
     P[..., 1] += 0.0003 * np.sin(u * 60 + 2.5 * np.sin(z * 400)) * np.sign(y); P[..., 2] += 0.0003 * np.sin(u * 45 + 2.5 * np.sin(y * 420 + 1)); P[:, bark, 1] -= (0.0016 + 0.0001 * np.sin(u * 390 + z[:, bark] * 600)) * (1 - (z[:, bark] / T) ** 2); shade = np.full(y.shape, 0.55); shade[:, bark] = 0.20; run = np.tile(X, (*y.shape, 1))
     if part: tear = 0.0007 * np.sin(u * 75 + 1) + 0.00012 * np.sin(u * 310 + z * 700); gone = (P[..., 1] > tear) & (u > STAY) if part == 'stock' else P[..., 1] < tear; P[..., 1] = np.where(gone, tear, P[..., 1]); shade[gone] = 0.92
-    for x, k in [q for q in at if q[1] > 0]: floor = T - 0.0074 * k * (1 - np.abs(u - x) / w); low = (P[..., 2] > floor) & (np.abs(u - x) < w * 1.01); P[..., 2] = np.where(low, floor, P[..., 2]); shade[low], run[low] = 0.95, unit(v(0.1, 1, 0))
+    for x, k in [q for q in at if q[1] > 0]: floor = T - 0.0082 * k * (1 - np.abs(u - x) / w); low = (P[..., 2] > floor) & (np.abs(u - x) < w * 1.01); P[..., 2] = np.where(low, floor, P[..., 2]); shade[low], run[low] = 0.95, unit(v(0.1, 1, 0))
     return P, run, shade
 
 
 def stick(notches=5, split=None, seed=1, **more):
     """The debt stick, squared hazel. It lies along x with its middle at 0, 0, 0: notches on top, bark towards us (-y), the end that stays whole at -x.
-    `notches`: how many, or a list that says how deep each one is, 0 to 1. `split`: None is whole; 0 to 0.7 the split runs from +x along the grain, up to 1 the shorter half comes away towards +y."""
+    `notches`: how many, or a list that says how deep each one is, 0 to 1. `split`: None is whole; 0 to 0.7 the split runs from +x along the grain and both halves bend, up to 1 the shorter one comes away towards +y and both are straight again."""
     deep = [1.0] * notches if np.isscalar(notches) else list(notches); out = []
     for part in [None] if split is None else ['stock', 'foil']:
         P, run, shade = _tally(deep, part, seed); x = P[..., 0]
-        if part: run_ = min(split / 0.7, 1.0); tip = LONG - (LONG - STAY) * run_ ** 0.8; away = max(0.0, split - 0.7) / 0.3; bent = 0.016 * run_ ** 0.7 * (((x - tip) / max(LONG - tip, 1e-3)).clip(0) ** 1.7); P[..., 1] += bent * (1.0 if part == 'foil' else -0.22) + (part == 'foil') * away * (0.017 + 0.05 * (x - STAY)); P[..., 0] += (part == 'foil') * away * 0.012
+        if part: run_ = min(split / 0.7, 1.0); tip = LONG - (LONG - STAY) * run_ ** 0.8; away = max(0.0, split - 0.7) / 0.3; bent = 0.016 * run_ ** 0.7 * (1 - away) * (((x - tip) / max(LONG - tip, 1e-3)).clip(0) ** 1.7); P[..., 1] += bent * (1.0 if part == 'foil' else -0.22) + (part == 'foil') * away * 0.020
         P[..., 2] += 0.0013 * np.sin(x * 19 + 0.6); P[..., 1] += 0.0010 * np.sin(x * 23 + 2); P[..., 0] -= LONG / 2; out.append(body('wood', P, run, shade, shut=(0.85, 0.4, 0.0), **{'name': part or 'stick', **more}))
     return out
 
 
-def stick_on_nail(notches=6, seed=2, lean=4.0, **more):
-    """An old half of a stick hanging from an iron nail. The nail comes out of a wall at y = 0 at the height z = 0, the stick hangs from it by a loop of string, its notches looking to the right and a little towards us."""
-    r = np.random.default_rng(seed); R = turn(Y, lean); half = stick(notches, 1.0, seed)[:1]; half[0]['shade'] = half[0]['shade'] * 0.8
-    half = put(half, R @ turn(Z, -30 + r.uniform(-12, 12)) @ np.array([[0, 0, 1], [0, 1, 0], [-1.0, 0, 0]]), R @ v(0, 0, -0.030 - LONG / 2) + v(0, -0.020, 0)); hole = R @ v(0, 0, -0.040) + v(0, -0.020, 0)
-    nail = [board((0, 0.02, -0.003), (0, -0.036, 0.003), 0.007, 0.007, seed, face=Z, step=0.01, worn=0.0003, corner=0.001, kind='metal'), ball('metal', (0, -0.037, 0.003), (0.0075, 0.003, 0.0075))]
+def stick_on_nail(notches=6, seed=2, lean=4.0, turned=-24.0, **more):
+    """The half of a debt stick that is given to the poor, hanging from an iron nail. The nail comes out of a wall at y = 0 at the height z = 0, the stick hangs from it by a loop of string. The pale side where it was split looks at us, its notches to the right; `turned`: how far it has turned round its string."""
+    P, run, shade = _tally([1.0] * notches, 'foil', seed); P = P - (STAY, 0, 0); P[..., 2] += 0.0013 * np.sin(P[..., 0] * 19 + seed); R = turn(Y, lean); down = R @ turn(Z, turned) @ np.array([[0, 0, 1], [0, 1, 0], [-1.0, 0, 0]]); top = R @ v(0, 0, -0.034) + v(0, -0.022, 0); hole = top + down @ v(0.010, -0.001, 0)
+    half = put([body('wood', P, run, shade, shut=(0.85, 0.4, 0.0), name='stick')], down, top)
+    nail = [board((0, 0.02, -0.004), (0, -0.034, 0.002), 0.0062, 0.0056, seed, face=Z, step=0.006, worn=0.0006, corner=0.001, kind='metal', path=[(0, 0.02, -0.006), (0, -0.018, -0.001), (0.0006, -0.034, 0.004)], shade=0.30, name='nail'), board((-0.0052, -0.0345, 0.0046), (0.0056, -0.0350, 0.0040), 0.0105, 0.0032, seed + 1, face=(0, -1, 0.2), step=0.003, worn=0.0008, corner=0.0011, kind='metal', shade=0.38, name='nail head')]
     path = [hole + v(0, 0.004, 0), hole + v(0.003, 0.014, 0.004), (0.005, -0.010, -0.018), (0.001, -0.020, 0.0065), (-0.004, -0.027, -0.014), hole + v(-0.004, -0.012, 0.006), hole + v(-0.001, -0.013, -0.002)]; end = lambda q: [hole + v(0, -0.013, 0), hole + v(q, -0.016, -0.010), hole + v(1.6 * q, -0.014, -0.026)]
-    return named('old stick', [{**f, **more} for f in half + nail + [cord(path, 0.0011), ball('straw', hole + v(0, -0.0125, 0.001), 0.0030), cord(end(0.005), 0.0009), cord(end(-0.003), 0.0009)]])
+    return [{**f, **more} for f in half + nail + [cord(path, 0.0011, name='string'), ball('straw', hole + v(0, -0.0125, 0.001), 0.0030, name='string knot'), cord(end(0.005), 0.0009, name='string end'), cord(end(-0.003), 0.0009, name='string end 2')]]
 
 
 # ---- Knives ------------------------------------------------------------------------------------------------
@@ -328,13 +328,13 @@ def eggs(count=6, seed=2, **more):
 
 
 def sack(high=0.27, wide=0.21, seed=1, **more):
-    """A small sack of grain, sewn flat, so its two lower corners stick out. The grain has sunk down in it, the cloth sags over it and runs together in folds at the neck, tied with string. z = 0 to `high`, the neck at 0.8 of it, wide along x."""
+    """A small sack of grain, sewn flat, so its two lower corners stick out. The grain has sunk down in it, the cloth sags over it and runs together in folds at the neck, tied with string; what stands above the string falls over like a wilted flower. z = 0 to `high`, the neck at 0.8 of it, wide along x."""
     r = np.random.default_rng(seed); n, m = 96, 138; h = np.linspace(0, 1, n); a = np.linspace(0, 2 * np.pi, m + 1); H, A = np.meshgrid(h, a, indexing='ij'); neck = 0.80; prof = lambda *q: PchipInterpolator([0, 0.03, 0.09, 0.20, 0.36, 0.52, 0.64, 0.73, neck, 0.85, 0.93, 1.0], np.array(q) * wide / 2)(h)[:, None]
-    RX, RY = prof(0.84, 0.96, 1.02, 1.02, 0.98, 0.90, 0.72, 0.46, 0.25, 0.30, 0.41, 0.45), prof(0.52, 0.62, 0.70, 0.76, 0.75, 0.68, 0.55, 0.36, 0.23, 0.26, 0.33, 0.36); f = np.zeros_like(H)
+    RX, RY = prof(0.84, 0.96, 1.02, 1.02, 0.98, 0.90, 0.72, 0.46, 0.25, 0.27, 0.28, 0.28), prof(0.52, 0.62, 0.70, 0.76, 0.75, 0.68, 0.55, 0.36, 0.23, 0.25, 0.26, 0.26); f = np.zeros_like(H)
     for q, w in ((9, 0.6), (15, 0.35), (6, 0.45)): b = A * q + r.uniform(0, 6.3) + 1.3 * np.sin(A * 2 + r.uniform(0, 6.3)) + 0.7 * np.sin(H * 7 + q); f += w * (1 - np.abs(np.sin(b / 2)) ** 0.8 * 2)
     near = np.where(H < neck, smooth(0.25, neck - 0.03, H) ** 1.5, 1.0); k = 1 - 0.27 * f * near * (1 - 0.45 * np.exp(-((H - neck) / 0.02) ** 2)); soft = np.sin(2 * A + 0.6) * 0.03 + 0.025 * np.sin(3 * A + 2 + 4 * H) + 0.02 * np.sin(5 * A + 9 * H); k = k + soft * smooth(0, 0.1, H) * smooth(neck, 0.5, H)
     for c, q, w, l in ((0.17, -1.9, 0.9, 0.05), (0.30, -0.7, 0.8, -0.07), (0.38, -2.5, 0.7, 0.06), (0.24, 1.6, 1.0, 0.04), (0.45, -1.3, 0.6, 0.05)): d = (A - q + np.pi) % (2 * np.pi) - np.pi; k = k - 0.055 * np.exp(-((H - c - l * d + 0.05 * d * d) / 0.022) ** 2 - (d / w) ** 2)  # where it has sagged, slack folds that do not go all the way round
-    ear = np.exp(-((H - 0.035) / 0.055) ** 2); k = k + 0.22 * ear * np.abs(np.cos(A)) ** 14; x = high * (0.16 * smooth(0.45, 1.0, H) ** 1.2 + 0.03 * np.sin(H * 5)); z = high * (H - 0.07 * smooth(0.35, 0.7, H) * smooth(0.98, 0.7, H) * (1 + np.cos(A - 0.4)) + smooth(0.86, 1, H) * (0.05 * np.sin(2 * A + 1) + 0.022 * np.sin(7 * A)) + 0.05 * ear * np.abs(np.cos(A)) ** 14); P = np.stack([RX * k * np.cos(A) + x, RY * k * np.sin(A), z], -1); out = [grid('cloth', P, unit(np.gradient(P, axis=0)), **{'name': 'sack', 'shade': 0.62, **more})]
+    ear = np.exp(-((H - 0.035) / 0.055) ** 2); k = k + 0.22 * ear * np.abs(np.cos(A)) ** 14; x = high * (0.16 * smooth(0.45, 1.0, H) ** 1.2 + 0.03 * np.sin(H * 5)); z = high * (H - 0.07 * smooth(0.35, 0.7, H) * smooth(0.98, 0.7, H) * (1 + np.cos(A - 0.4)) + 0.05 * ear * np.abs(np.cos(A)) ** 14); u = ((H - neck) / (1 - neck)).clip(0); bow = np.radians(5 + 108 * u ** 1.3 * (0.80 + 0.28 * np.cos(A + 1.1) + 0.10 * np.sin(3 * A))); step = np.diff(u, axis=0, prepend=0) * 0.052 * (1 + 0.12 * np.sin(2 * A + 1) + 0.05 * np.sin(5 * A)); out_, up = np.cumsum(np.sin(bow) * step, 0) * (1 - 0.30 * f), np.cumsum(np.cos(bow) * step, 0) + 0.006 * u * f; z = np.where(H < neck, z, z[np.argmin(np.abs(h - neck))] + up); P = np.stack([(RX * k + out_) * np.cos(A) + x, (RY * k + out_) * np.sin(A), z], -1); out = [grid('cloth', P, unit(np.gradient(P, axis=0)), **{'name': 'sack', 'shade': 0.62, **more})]
     lid = np.stack([P[0] * k + P[0].mean(0) * (1 - k) for k in (0, 0.5, 1)]); out.append(grid('cloth', lid, X, name='foot')); i = int(np.argmin(np.abs(h - neck))); c = P[i, :-1].mean(0); rr = np.linalg.norm(P[i, :-1] - c, axis=1).max() + 0.0012; tie = cord(wound(c, (0.25, 0, 1), rr, 2.6, 0.0036, 0.9, ry=rr * 0.95), 0.0018, fine=0.0030, around=10, name='string'); kn = c + v(0.25 * rr, -rr - 0.001, 0); return out + [tie, ball('straw', kn, 0.0042, name='knot'), cord([kn, kn + v(0.008, -0.006, -0.006), kn + v(0.016, -0.010, -0.024), kn + v(0.013, -0.013, -0.045)], 0.0015, name='end 1'), cord([kn, kn + v(-0.007, -0.005, -0.004), kn + v(-0.011, -0.010, -0.018), kn + v(-0.018, -0.012, -0.030)], 0.0015, name='end 2')]
 
 
