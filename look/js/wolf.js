@@ -164,7 +164,8 @@
       const s = l.side < 0 ? 'L' : 'R', e = l.side, hip = carry('pelvis', J['hip' + s]);
       const lifted = l.t < 1 ? Math.sin(Math.PI * l.t) : 0;
       const ball = [l.at[0], 0.052 + l.at[1], l.at[2]];
-      const up = norm(dir(e * 0.02, lerp(0.74, 0.80, K) - lifted * 0.45, -lerp(0.67, 0.60, K) - lifted * 0.15));
+      const shown = e > 0 ? (state.comp || 0) * (1 - K) : 0; // the opening view: the near hind foot stands high and broad
+      const up = norm(dir(e * 0.02 + shown * 0.12, lerp(0.74, 0.80, K) - lifted * 0.45 + shown * 0.28, -lerp(0.67, 0.60, K) - lifted * 0.15 + shown * 0.08));
       const hock = add(ball, mul(up, B[I['foot' + s]].length));
       const [knee, end] = joint(hip, hock, B[I['thigh' + s]].length, B[I['shin' + s]].length, dir(e * lerp(0.42, 0.22, K), 0.1, 1));
       setBone('thigh' + s, hip, sub(knee, hip), dir(0, 0, 1));
@@ -172,7 +173,7 @@
       const b = add(end, mul(up, -B[I['foot' + s]].length));
       l.miss = len(sub(b, ball));
       setBone('foot' + s, end, sub(b, end), dir(0, 1, 0));
-      setBone('toe' + s, b, dir(e * 0.06, -0.19 - lifted * 0.7, 1), dir(0, 1, 0));
+      setBone('toe' + s, b, dir(e * 0.06 + shown * 0.22, -0.19 - lifted * 0.7, 1), dir(0, 1, 0));
     }
     // tail: hangs, lifts with speed, swings slowly
     let at = carry('pelvis', J.tail0);
@@ -248,7 +249,7 @@
       // a painted direction (high on its side, a little behind him) pulled toward where the lamps of that side are
       const base = norm(add(add(mul(R, n * 0.8), [0, i ? 0.50 : 0.48, 0]), mul(V, i ? 0.02 : 0.34)));
       const real = s[3] > 0.01 ? norm(s) : base, d = norm(mix(base, [real[0], Math.max(real[1], 0.2), real[2]], 0.35));
-      const e = (i ? 1.3 : 1.25) + clamp(s[3], 0, 1.2) * 0.45;
+      const e = (i ? 1.35 : 1.75) + clamp(s[3], 0, 1.2) * 0.45;
       want.push([d, i ? [e, e * 0.60, e * 0.38] : [e, e * 0.70, e * 0.56]]);
     }
     want.push([norm(add(add(mul(V, -0.85), [0, 0.6, 0]), mul(R, -0.45))), [2.7, 1.45, 0.82]]); // the edge along back and haunch
@@ -937,7 +938,7 @@
     state.hold = !!composed; state.comp = composed ? 1 : 0; puffs.length = 0;
     if (composed) {
       state.head = STANCE.head; headPitch = STANCE.pitch; pant = 0.55; state.t = 1.1;
-      limbs[0].at = world(-0.43, 0, 0.82); limbs[1].at = world(0.40, 0, 0.81); limbs[2].at = world(-0.30, 0, -0.62); limbs[3].at = world(0.12, 0, -0.19);
+      limbs[0].at = world(-0.43, 0, 0.82); limbs[1].at = world(0.40, 0, 0.81); limbs[2].at = world(-0.30, 0, -0.62); limbs[3].at = world(0.17, 0, -0.22);
     }
     if (rig) { pose(); placeCaps(); if (wrapS) stepWrap(0); }
     keyData.col.fill(0); keyData.dir.fill(0);
