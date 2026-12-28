@@ -119,7 +119,7 @@
   function bowl(s, p) {
     const a = atan2(p.vy, p.vx), c = cos(a), n = sin(a), k = C.wolf.bump;
     for (const l of [s.people, s.guards]) for (const o of l) {
-      const dx = o.x - p.x, dy = o.y - p.y; if (abs(dx) > 60 || abs(dy) > 60 || o.hp <= 0 || o.held || o.air || o.mode === 'in' || o.mode === 'gone' || o.mode === 'down' || abs((o.z || 0) - p.z) > 40) continue; const f = dx * c + dy * n; if (f < 0 || f > p.r + o.r + 8 || abs(dy * c - dx * n) > p.r + o.r) continue;
+      const dx = o.x - p.x, dy = o.y - p.y; if (abs(dx) > 60 || abs(dy) > 60 || o.hp <= 0 || o.held || o.air || o.look === 'child' || o.mode === 'in' || o.mode === 'gone' || o.mode === 'down' || abs((o.z || 0) - p.z) > 40) continue; const f = dx * c + dy * n; if (f < 0 || f > p.r + o.r + 8 || abs(dy * c - dx * n) > p.r + o.r) continue;
       if (o.group === 'guard') { if (o.stagger > 0.05) continue; o.stagger = 0.7; o.wind = 0; if (o.mode === 'attack') o.mode = 'chase'; o.kx = c * 230; o.ky = n * 230; noise(s, o.x, o.y, 260, 'crash', 'player'); } else if (WW.hurt) WW.hurt(s, o, 6, { down: true });
       p.speed *= k; p.vx *= k; p.vy *= k; emit(s, 'bowl', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id, who: o.group });
     }

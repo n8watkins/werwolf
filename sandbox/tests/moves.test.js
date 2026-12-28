@@ -299,3 +299,18 @@ test('what he carries at the jaws never ends up inside a wall', () => {
 test('the state is plain data in the middle of anything, and goes on the same from a copy', () => {
   const s = flat(); guard(s, 200); person(s, -300); person(s, 90).id = 999; const inp = (i) => ({ claw: i < 100, attack: i === 0, heavy: i === 180 || i === 400, use: i > 440 && i < 640, x: i > 560 && i < 660 ? 1 : 0, y: 0 }); run(s, 0, {}); let copy = null; for (let i = 0; i < 680; i++) { if (i % 40 === 20) { const q = JSON.parse(JSON.stringify(s)); delete q.seen; copy = JSON.parse(JSON.stringify(q)); step(s, inp(i)); sim.step(copy, Object.assign({ aim: 0 }, inp(i))); assert.deepEqual(JSON.parse(JSON.stringify(copy.player)), JSON.parse(JSON.stringify(s.player)), 'step ' + i); } else step(s, inp(i)); }
 });
+// ---- What thread a found while it wrote the morning ----------------------------------
+test('nobody turns on a child: no blow looks for him, no hold takes him and nobody runs him over', () => {
+  const s = flat(), o = person(s, 50); o.look = 'child'; o.hp = o.max = 18; tap(s, 0.6); assert.equal(o.hp, 18); assert.equal(s.player.attack, null); assert.equal(hits(s, o).length, 0); run(s, 0.6, (i) => ({ use: i < 20 })); assert.ok(!s.player.hold && !s.player.drag && !o.held);
+  const q = flat(), c = person(q, 300); c.look = 'child'; run(q, 1.4, { x: 1, y: 0, run: true }); assert.equal(events(q, 'bowl').length, 0); assert.equal(c.hp, 18); assert.ok(q.player.x > 2300, 'he ran past');
+});
+test('a body eaten empty does not take E from the man beside it', () => {
+  const s = flat(), empty = person(s, 34), o = person(s, 40); Object.assign(empty, { hp: 0, mode: 'dead', done: true, eaten: 1 }); run(s, 0.5, (i) => ({ use: i < 2 })); assert.ok(s.player.hold && s.player.hold.id === o.id || s.player.eat && s.player.eat.id === o.id, 'he goes for the living one');
+});
+test('whoever is bitten to death stands in the list as bitten', () => { const s = flat(), o = person(s, 50); bite(s, 3); assert.ok(o.hp <= 0); assert.deepEqual(s.dead.filter((d) => d.id === o.id).map((d) => d.how), ['bite']); });
+test('a drop from high up kills the one under him and not everybody round about', () => {
+  const s = flat(), p = s.player, l = [guard(s, 30, 0), guard(s, 45, 24), guard(s, 45, -24)]; p.z = p.airFrom = 260; p.ground = false; tap(s, 1.3); assert.equal(hits(s).length, 3, 'all three are hit'); assert.deepEqual(l.map((g) => g.hp <= 0).sort(), [false, false, true], l.map((g) => g.hp).join());
+});
+test('let go of over an edge he falls, and is not at the bottom at once', () => {
+  const s = flat([{ x: 1900, y: 2000, hw: 120, hd: 200, top: 200 }]), p = s.player, o = person(s, 60); p.x = p.px = 2010; p.z = p.pz = 200; o.z = o.pz = 200; o.x = o.px = 2035; run(s, 0.1, {}); assert.ok(p.z > 190, 'he stands up there: ' + p.z); let most = 0, z = o.z; run(s, 3, (i) => { most = Math.max(most, z - o.z); z = o.z; return { heavy: i === 0 }; }); assert.ok(most < 30, 'at most so much in one step: ' + most);
+});

@@ -89,7 +89,7 @@
     const k = turn(s); L.cover[0] = 0; L.lamps = []; feet(s, alpha === undefined ? 1 : alpha); light(s, k); houses(s, k); return L;
   };
   function light(s, k) {
-    if (k >= 1) { put(MOOD.day); aim(DIR.day, DIR.day, 0); return; }
+    if (k >= 1) { const part = s.story && WW.story && WW.story.parts[s.story.part], late = !!part && part.light === 'evening', to = late ? DIR.low : DIR.day; put(late ? MOOD.evening : MOOD.day); aim(to, to, 0); return; }
     night(s); weather(s); if (k <= 0) return;
     // on the way: the moon goes out, a low sun comes up and climbs (or the other way round)
     const u = clamp((k - 0.28) / 0.72, 0, 1), dim = k < 0.28 ? 1 - k / 0.28 : clamp(u * 4, 0, 1); mix(MOOD.evening, ease(clamp(k / 0.45, 0, 1))); mix(MOOD.day, ease(clamp((k - 0.45) / 0.55, 0, 1))); if (k >= 0.28) aim(DIR.low, DIR.day, ease(u)); scale(L.sunC, dim); scale(L.disc, dim); scale(L.halo, dim);
