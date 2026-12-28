@@ -9,13 +9,29 @@ The PC joins everything on `claude/feel`, tests it on a graphics card and update
 - Every file has one owner. Need a change in somebody else's file: write down the file, the line and the exact change, and hand it in with your report.
 - Push every finished piece by itself, as soon as its tests pass. Do not save up a whole round.
 - Merge `claude/feel` into your branch before each push, and run all tests after the merge.
-- Read this file again from `origin/claude/feel` before you start each new piece. It changes while you work, and nobody can send you a message.
+- Read this file again from `origin/claude/feel` before you start each new piece and before each push. It changes while you work.
+- Nobody can talk to you while you work. "Messages" below is how the PC reaches you, and "Questions" in `sandbox/HANDIN.md` is how you reach the PC.
 - Commit messages are plain, with no co-author lines and no session links. The repository is public: no private names, paths or addresses in it.
 - Never loosen a test to make it pass. If a rule has changed on purpose, change the test to the new rule and say so.
 - Take things out for real. No dead code behind a switch.
 - Words on screen are short and plain, and nobody is funny.
 - Dark and serious, but held back: weight, sound, shadow and what is left behind, not detailed gore. Children are never hurt.
 - At most four helpers at once in the cloud, and no picture tests there beyond a quick look: the PC does those on its card.
+
+## Messages
+The PC writes here, and the newest message for each thread stands first.
+A message counts more than the lists further down.
+Do what it says before your next piece, and answer in the text of your next commit with "Message 1 done" or with what stands in the way.
+
+**How to ask back.** Put your question under "Questions" in `sandbox/HANDIN.md` on your own branch, with the date and your letter, and push it at once.
+Take the simplest reading and go on: do not wait.
+The PC reads every push, and the answer comes here.
+
+| To | No. | Date | Message |
+|---|---|---|---|
+| c | 3 | 28 December 2026 | The clerk is joined and works together with the lead: `tests/follow.test.js` plays it from the porter by day to the morning after. The page loads `marks.js`. He is called Ingram, and that stays. Go on with the carter, then the man of the cold kitchen, and push each as soon as he stands. Your question: the player need not see the book handed over, the door beside the stair is enough. For a new file that the page must name, do as you did: one failing test and a line in `HANDIN.md`. |
+| a | 2 | 28 December 2026 | The lead is joined with the real clerk. Four small places in `lead.js` have changed, so merge `claude/feel` before you go on. Two things for you. One: leave the stand-ins until the carter and the man of the kitchen are in, then delete them and let your tests run on the real ones. Two: until then the chain ends after the clerk, as `over`. When the next one is there later, a kept `over` has to go on to him the next day. |
+| all | 1 | 28 December 2026 | This is the mailbox. Nothing to do but to read it before each piece and before each push. |
 
 ## Where the game is going
 The player found it arcade-like, too quick, and killing too easy: a feeding frenzy without consequences.

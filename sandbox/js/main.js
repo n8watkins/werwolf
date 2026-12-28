@@ -227,7 +227,7 @@
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {
     sim.step(s, input()); for (const k in taps) taps[k] = false;
-    for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) keep(Object.assign({}, run, { lost: Math.max(run.lost, f.n) })); else if (f.k === 'part') mark();
+    for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) keep(Object.assign({}, run, { lost: Math.max(run.lost, f.n) })); else if (f.k === 'part') mark(); else if (f.k === 'lead' && s.mode === 'day') keep(Object.assign({}, run, { lead: WW.lead.keep(s) }));
     if (s.over && !s.over.kept && !s.lane && (!s.story || s.over.why === 'dawn' && !opens(s.story.part))) { s.over.kept = 1; keep(Object.assign(K.after(s), s.story ? { story: dawned(s) } : null)); }
     audio.hear(s, cam.yaw); view.onFx(s.fx, s); if (s.story && s.story.end) { const n = WW.story.after(s.story.part); if (!opens(s.story.part)) keep(K.after(s)); begin(n ? 'story' : 'night', n); }
   }
