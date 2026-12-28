@@ -42,6 +42,14 @@ test('the wolf on all fours, upright and running, and the man: in by every door,
     const q = drive(s, l, / runs/.test(how), 40, r === upper ? 75 : 60); /* on the landing he turns: whoever sprints against the wall beside the door goes up it */ assert.ok(q.ok, `${how} in the ${r.id} by door ${i}: ${q.at}`); assert.ok(q.z < r.floor + 60, `${how} in the ${r.id}: up to ${q.z | 0}`); assert.ok(p.z < 30, 'back on the ground'); n++; worst = max(worst, q.still);
   } } console.log(`# ${n} ways through, longest halt ${worst.toFixed(2)} s`); assert.ok(n >= 32);
 });
+test('he can change his shape in every room, wherever he stands in it, as man and as wolf, and walks out by the door as the other', () => {
+  let n = 0; for (const mode of ['night', 'day']) for (const r of w.rooms) for (const form of ['man', 'wolf']) for (const [i, d] of doors(r).entries()) for (const spot of ROUND[r.kind]) {
+    const s = empty(form), p = s.player, [start, ...come] = enter(d), k = ROUND[r.kind].indexOf(spot), say = `${form} in the ${r.id}, door ${i}, at ${spot}, by ${mode}`; s.mode = mode; put(s, ...start, atan2(come[0][1] - start[1], come[0][0] - start[0]));
+    assert.ok(drive(s, [...come, ...ROUND[r.kind].slice(0, k + 1).map((q) => at(r, ...q))], false, 40).ok, 'in: ' + say); assert.equal(geo.room(p.x, p.y, p.z + 5), r, say);
+    for (const to of [form === 'man' ? 'wolf' : 'man', form]) { sim.step(s, { change: true }); assert.equal(p.state, 'change', say); for (let j = 0; j < 60 * 1.5; j++) { sim.step(s, {}); assert.equal(geo.room(p.x, p.y, p.z + 5), r, 'he stays inside: ' + say); assert.ok(p.z < r.floor + 30, 'and on the floor: ' + say); } assert.equal(p.form, to, say); assert.equal(p.state, 'free', say); assert.ok(geo.clear(p.x, p.y, p.r - 3, p.z, 46), 'in nothing: ' + say); if (to !== form && (k + i) % 2) break; } // half of them go out as they came in, half as the other
+    const o = drive(s, [...ROUND[r.kind].slice(0, k).reverse().map((q) => at(r, ...q)), ...enter(d).reverse()], false, 40); assert.ok(o.ok, 'out: ' + say + ' ' + o.at); n++;
+  } console.log(`# ${n} changes of shape indoors`); assert.ok(n > 100);
+});
 test('there is a way from the street to every place in there and back out, and it goes through a door', () => {
   const S = w.spots.start; for (const r of w.rooms) for (const [u, v] of ROUND[r.kind]) { const F = r.floor, [x, y] = at(r, u, v), l = geo.route(S.x, S.y, x, y, 90000, 0, F), b = geo.route(x, y, S.x, S.y, 90000, F, 0); for (const [k, q, e] of [['in', l, [x, y]], ['out', b, [S.x, S.y]]]) { assert.ok(q, k); const z = q[q.length - 1]; assert.ok(hypot(z[0] - e[0], z[1] - e[1]) < 50, `${k}: ${z}`); let through = 0; for (let i = 1; i < q.length; i++) { const n = 1 + (hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]) / 6 | 0); for (let j = 0; j < n; j++) { const X = q[i - 1][0] + (q[i][0] - q[i - 1][0]) * j / n, Y = q[i - 1][1] + (q[i][1] - q[i - 1][1]) * j / n; if (geo.room(X, Y, F + 5, 7) && !geo.room(X, Y, F + 5)) { const d = geo.door(X, Y, 46, F); assert.ok(d && !d.window, `${k}: through a wall of the ${r.id}`); through = 1; } } } assert.ok(through); } }
   assert.equal(geo.room(upper.x, upper.y), null, 'whoever gives no height means the ground, and there stands a house'); assert.ok(!geo.free(upper.x, upper.y));
@@ -56,9 +64,9 @@ test('people sit in the tavern at night and talk, a few by day, and the keeper s
   } console.log(`# in the tavern: ${(n.day / 4).toFixed(1)} by day, ${(n.night / 4).toFixed(1)} at night, ${sat} on benches`); assert.ok(n.night / 4 > 6 && n.day < n.night * 0.75 && sat > 12 && talks > 60 * 5);
 });
 test('guests come in by the door, find a seat, and go home again', () => {
-  let came = 0, left = 0; const bad = []; for (let seed = 1; seed <= 3; seed++) {
+  let came = 0, left = 0; const bad = []; for (let seed = 1; seed <= 8; seed++) {
     const s = evening(seed, 'night', 'man', ...at(inn, 14, 14)), was = new Map(); for (const o of s.people) if (!o.wild && o.post !== null && P.posts[o.post].job === 'guest') o.stay = Math.min(o.stay, 5 + (o.id % 9)); for (let i = 0; i < 60 * 70; i++) { sim.step(s, {}); for (const o of s.people) { if (o.wild || o.inside || o.hp <= 0) continue; const r = o.mode === 'in' ? null : geo.room(o.x, o.y, o.z + 1), b = was.get(o); if (b && b.id === o.id && b.on && o.mode !== 'in' && r !== b.r) { if (!geo.door(o.x, o.y, 42)) bad.push(`seed ${seed}: ${o.x | 0} ${o.y | 0} ${o.plan} ${o.act}`); else if (r) came++; else left++; } was.set(o, { id: o.id, r, on: o.mode !== 'in' }); } }
-  } console.log(`# ${came} came in, ${left} went out`); assert.deepEqual(bad.slice(0, 4), []); assert.ok(came > 3 && left > 10);
+  } console.log(`# ${came} came in, ${left} went out`); assert.deepEqual(bad.slice(0, 4), []); assert.ok(came > 8 && left > 27);
 });
 test('the wolf comes in: they jump up and run out by the other door, or cower, and nobody goes through a wall', () => {
   let ran = 0, stayed = 0, all = 0, far = 0; const bad = []; for (let seed = 1; seed <= 6; seed++) for (const k of [0, 1]) {

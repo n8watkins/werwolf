@@ -51,8 +51,8 @@
   const VERSION = 1, HUNGRY = 55, WHO = ['person', 'guard', 'boss']; // HUNGRY: no hungrier than this he goes into a night, so that he has a minute before it takes him over
   const blank = () => ({ v: VERSION, n: 1, day: 0, before: [], lost: 0, might: 0, growth: 0, hunger: WW.CONFIG.hunger.start, voice: null, story: null });
   function follow(s) {
-    const p = s.player, day = s.mode === 'day', n = s.night.n;
-    return { v: VERSION, n: day ? n : n + 1, day: 0, before: s.before.concat(s.dead.map((o) => Object.assign({}, o, { night: day ? n - 1 : n }))), lost: s.lost, might: p.might, growth: p.growth, hunger: Math.min(p.hunger, HUNGRY), voice: WW.tempt ? WW.tempt.keep(s) : null, story: null };
+    const p = s.player, day = s.mode === 'day', n = s.night.n, won = s.over && s.over.why === 'dead' ? Math.min(p.growth, s.had || 0) : p.growth; // what he wins is his when he sees the morning: a night that kills him takes back what it gave
+    return { v: VERSION, n: day ? n : n + 1, day: 0, before: s.before.concat(s.dead.map((o) => Object.assign({}, o, { night: day ? n - 1 : n }))), lost: s.lost, might: won < p.growth ? WW.mightOf(won) : p.might, growth: won, hunger: Math.min(p.hunger, HUNGRY), voice: WW.tempt ? WW.tempt.keep(s) : null, story: null };
   }
   /* For sim.newGame. */
   const opt = (q) => ({ night: q.n, before: q.before, lost: q.lost, might: q.might, growth: q.growth, hunger: q.hunger, voice: q.voice });

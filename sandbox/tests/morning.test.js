@@ -11,7 +11,7 @@ test('there is no score, no chain and no goal anywhere, and what still asks for 
   const log = new Set(); for (let i = 0; i < 60 * 20; i++) { sim.step(s, { x: 1, y: 0, run: true, attack: i % 14 === 0 }); for (const f of s.fx) log.add(f.k); } for (const k of ['score', 'chain', 'chainlost', 'goal', 'goalstep']) assert.ok(!log.has(k), k);
 });
 test('every man of the watch has a name, and no name is there twice in one night', () => {
-  for (let n = 1; n < 25; n++) { const s = game(n), seen = new Map(), look = () => { for (const l of [s.guards, s.night.off]) for (const o of l) { assert.match(o.name, /^[A-Z][a-z]+ [A-Z][a-z]+$/); assert.ok(!seen.has(o.name) || seen.get(o.name) === o.id, o.name + ' twice, night ' + n); seen.set(o.name, o.id); } }; look(); s.night.t = 119.9; for (let i = 0; i < 60 * 4; i++) { s.player.safe = 1; sim.step(s, {}); } look(); s.watch.alarm = 20; s.watch.waves = 3; assert.ok(seen.size > 40, 'men ' + seen.size); }
+  for (let n = 1; n < 25; n++) { const s = game(n), seen = new Map(), look = () => { for (const l of [s.guards, s.night.off]) for (const o of l) { assert.match(o.name, /^[A-Z][a-z]+ [A-Z][a-z]+$/); assert.ok(!seen.has(o.name) || seen.get(o.name) === o.id, o.name + ' twice, night ' + n); seen.set(o.name, o.id); } }; look(); s.night.t = 119.9; for (let i = 0; i < 60 * 4; i++) { s.player.safe = 1; sim.step(s, {}); } look(); s.watch.alarm = 20; s.watch.waves = 3; assert.ok(seen.size >= 20, 'men ' + seen.size); }
 });
 test('whoever dies is written down once: who he was, how, where and when', () => {
   const s = apart(game()), p = s.player, [a, b, c, d] = s.people.filter((o) => o.mode !== 'in'), g = s.guards[0], k = s.bosses.find((o) => o.kind === 'knight'), D = s.dead; assert.deepEqual(D, []);

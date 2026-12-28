@@ -119,8 +119,8 @@ if (require.main === module && process.argv[2] !== 'bots') {
   });
   test('it is only there to be seen and heard: with or without a heart in his ears the night goes the same way', () => { const own = WW.heart, play = () => { const s = sim.newGame(9, { form: 'wolf' }); starve(s.player); let n = 0; for (let i = 0; i < 60 * 25; i++) { sim.step(s, { x: cos(i / 200), y: sin(i / 200), attack: i % 50 === 0 }); if (s.player.heart) n++; } s.player.heart = 0; return [n, JSON.stringify(s)]; }, a = play(); let b; WW.heart = () => null; try { b = play(); } finally { WW.heart = own; } assert.ok(a[0] > 600 && b[0] === 0, a[0] + ' steps with a heart near'); assert.ok(a[1] === b[1]); });
   test('one of the great, killed and eaten, makes him stronger and gives him all his health back', () => {
-    const s = game(), p = s.player, b = s.bosses[0], log = []; p.x = p.px = b.x - 50; p.y = p.py = b.y; p.hp = 20; p.hunger = 100; sim.step(s, {}); WW.hurt(s, b, 9999, { heavy: true }); run(s, 0.3, {}, log); for (let i = 0; i < 60 * 14 && !b.done; i++) { p.hp = min(p.hp, 60); p.x = b.x - 40; p.y = b.y; sim.step(s, { use: i < 3 }); }
-    assert.equal(b.done, 1); assert.ok(p.might >= 1); assert.equal(p.hp, WW.maxHp(p)); assert.ok(p.hunger < 10); assert.equal(s.tally.great, 1);
+    const s = game(), p = s.player, b = s.bosses[0], log = []; p.x = p.px = b.x - 50; p.y = p.py = b.y; p.hp = 20; p.hunger = 100; sim.step(s, {}); WW.hurt(s, b, 9999, { heavy: true }); run(s, 0.3, {}, log); let whole = 0; for (let i = 0; i < 60 * 14 && !b.done; i++) { p.hp = min(p.hp, 60); p.x = b.x - 40; p.y = b.y; sim.step(s, { use: i < 3 }); if (s.fx.some((f) => f.k === 'grow')) whole = p.hp; }
+    assert.equal(b.done, 1); assert.equal(p.might, 1); assert.equal(whole, WW.maxHp(p), 'whole again in the moment he grows'); assert.ok(p.hunger < 10); assert.equal(s.tally.great, 1);
   });
 
   test('only the strongest wolf is asked to pull down the great bell', () => { for (let k = 0; k < 4; k++) assert.equal(!!game(5, k).deed, k === 3); const s = climb(game(5, 2)); run(s, 3, { use: true }); assert.ok(s.player.z > 600 && !s.deed && !(s.tip && s.tip.act === 'bell')); });

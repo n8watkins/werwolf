@@ -33,11 +33,12 @@
       { k: 'shoot', shape: 'line', key: 'dodge', wind: 0.78, reach: 620, wide: 6, dmg: 14, push: 90, after: 0.4, fly: 1050 },
       { k: 'whistle', wind: 0.6, reach: 0, dmg: 0, push: 0, after: 0.3 }] },
   };
-  /* How hard they fight by how strong the wolf is when the fight begins: health, harm, and the time between two blows. mood: how much of the harm there is right after he has hurt you, and after twelve seconds in which he has not. */
+  /* How hard they fight by how strong the wolf is when the fight begins: health, harm, and the time between two blows. They do not shrink to fit a weak wolf: on the first step somebody who ducks most blows loses two fights in three, on the last he wins three in four.
+   * mood: how much of the harm there is right after he has hurt you, and after twelve seconds in which he has not. */
   WW.BOSS.knight.cold = true; // no heart beats in him: a starving wolf does not turn his head for him (WW.heart in night.js), and he has no scent. The same field on anybody else says the same of him
-  WW.BOSS.knight.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.56, 1.7, 1.9], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65] };
-  WW.BOSS.bear.match = { hp: [1, 1.45, 2, 2.8], harm: [1.3, 1.4, 1.55, 1.7], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65] };
-  WW.BOSS.hunter.match = { hp: [1, 1.4, 1.8, 2.3], harm: [1.42, 1.64, 1.88, 2], rest: [1, 0.85, 0.75, 0.65], mood: [0.7, 1.5] };
+  WW.BOSS.knight.match = { hp: [1.7, 1.95, 2.25, 2.8], harm: [1.45, 1.56, 1.7, 1.9], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65] };
+  WW.BOSS.bear.match = { hp: [1.4, 1.9, 2.2, 2.8], harm: [1.4, 1.4, 1.55, 1.7], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65] };
+  WW.BOSS.hunter.match = { hp: [1.55, 1.9, 2.2, 2.5], harm: [1.5, 1.64, 1.88, 2], rest: [1, 0.85, 0.75, 0.65], mood: [0.7, 1.5] };
   const HOUND = { n: 2, hp: 44, r: 10, tall: 30, run: 330, wind: 0.62, lock: 0.2, dmg: 9, leap: 166, speed: 520 }, TRAPS = 6, RING = 28, WAVE = 480;
   const MOVE = {}; for (const k in WW.BOSS) for (const m of WW.BOSS[k].moves) MOVE[k + m.k] = m;
   /* Is a point inside the place a blow will hurt? */
@@ -204,7 +205,7 @@
     },
   };
   /* The bear's chain runs from the post in the middle to its collar. Run across it on the ground while it is tight and you go down. */
-  function chain(s, o, p) { const [hx, hy] = o.home, L = hypot(o.x - hx, o.y - hy); o.taut = L > 150; if (!o.taut || o.phase > 1 || p.stun > 0 || !p.ground || p.speed < 260 || p.z - o.z > 12 || o.tripT > s.time) return; const ux = (o.x - hx) / L, uy = (o.y - hy) / L, u = (p.x - hx) * ux + (p.y - hy) * uy, v = abs((p.y - hy) * ux - (p.x - hx) * uy); if (u > 30 && u < L - 60 && v < 10) { o.tripT = s.time + 3; if (WW.hurtPlayer(s, 3, null, { stun: 0.6 })) { p.safe = max(p.safe, GRACE); p.speed = 0; emit(s, 'trip', { x: p.x, y: p.y, z: p.z }); } } }
+  function chain(s, o, p) { const [hx, hy] = o.home, L = hypot(o.x - hx, o.y - hy); o.taut = L > 150; if (!o.taut || o.phase > 1 || p.stun > 0 || !p.ground || !WW.running(p) || p.z - o.z > 12 || o.tripT > s.time) return; const ux = (o.x - hx) / L, uy = (o.y - hy) / L, u = (p.x - hx) * ux + (p.y - hy) * uy, v = abs((p.y - hy) * ux - (p.x - hx) * uy); if (u > 30 && u < L - 60 && v < 10) { o.tripT = s.time + 3; if (WW.hurtPlayer(s, 3, null, { stun: 0.6 })) { p.safe = max(p.safe, GRACE); p.speed = 0; emit(s, 'trip', { x: p.x, y: p.y, z: p.z }); } } }
 
   // ---- What the huntsman throws, leaves and whistles for ------------------------------
   /* Both fly along the line he showed and no wider. */
@@ -227,7 +228,7 @@
         h.act = 'crouch'; h.speed = 0; if (h.due > HOUND.lock) h.heading = a; h.tell = houndLine(h, p, 1 - h.due / HOUND.wind); if (within(h.tell, p.x, p.y, 20)) m.soon = min(m.soon, h.due + max(0, d - h.r - p.r) / HOUND.speed); h.due -= DT;
         if (h.due <= 0) { h.dash = HOUND.leap / HOUND.speed; h.ran = 0; h.tell.k = 1; h.vx = cos(h.heading) * HOUND.speed; h.vy = sin(h.heading) * HOUND.speed; emit(s, 'strike', { id: h.id, kind: 'hound', x: h.x, y: h.y, z: 20 }); } continue; }
       if (h.dash > 0 && T) {
-        h.dash -= DT; h.act = 'leap'; h.speed = HOUND.speed; const q = geo.push(h.x + h.vx * DT, h.y + h.vy * DT, h.r, h.z, 28); h.x = q.x; h.y = q.y; h.z = geo.floorAt(h.x, h.y, h.z); h.ran += HOUND.speed * DT; const u = (p.x - T.x) * cos(T.a) + (p.y - T.y) * sin(T.a), inn = within(T, p.x, p.y) && abs(p.z - h.z) < 34; if (inn && u > h.ran - 20) m.soon = min(m.soon, max(0, u - h.ran - h.r - p.r) / HOUND.speed);
+        h.dash -= DT; h.act = 'leap'; h.speed = HOUND.speed; const q = geo.push(h.x + h.vx * DT, h.y + h.vy * DT, h.r, h.z, 28); h.x = q.x; h.y = q.y; h.z = geo.floorAt(h.x, h.y, h.z); h.ran += HOUND.speed * DT; const u = (p.x - T.x) * cos(T.a) + (p.y - T.y) * sin(T.a), low = abs(p.z - h.z) < 34, inn = low && within(T, p.x, p.y); if (low && within(T, p.x, p.y, 24) /* he may still run into it */ && u > h.ran - 20) m.soon = min(m.soon, max(0, u - h.ran - h.r - p.r) / HOUND.speed);
         if (inn && abs(u - h.ran) < h.r + p.r + 4) { harm(s, m, HOUND.dmg, { x: h.x, y: h.y, name: 'the huntsman’s hounds' }, { push: 90 }); h.dash = 0; } if (h.dash <= 0) { h.tell = null; h.rest = 2 + WW.rnd(s) * 1.6; } continue; }
       h.tell = null; if (h.rest <= 0 && !busy && d < 175 && p.z - h.z < 40 && !(m.due > 0) && !(m.fly > 0) && !(m.then && m.then.length) && !(m.back > 0) && p.safe <= 0) { h.due = HOUND.wind; busy = true; m.rest = max(m.rest, HOUND.wind + 0.35); emit(s, 'windup', { id: h.id, kind: 'hound', x: h.x, y: h.y, z: 30, t: HOUND.wind }); continue; }
       const ring = a + PI + (h.look % 2 ? 0.75 : -0.75) * (h.look > 1 ? 2.4 : 1); walk(s, h, p.x + cos(ring) * 150, p.y + sin(ring) * 150, HOUND.run * (d < 200 ? 0.8 : 1), DT, 8);

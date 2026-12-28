@@ -10,14 +10,18 @@
   function newGame(seed, opt) {
     const o = opt || {}, W = geo.world, S = W.spots[o.at] || W.spots.start, s = {
       v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length, n: o.night || 1 }, over: null, fx: [], noises: [], routes: 0, story: null, /* which part of the story is played, story.js */
-      dead: [], saw: [], /* who died tonight, and who has seen the wolf */ before: o.before || [], /* the dead of the nights before, each with its night, story.js */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
-      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: o.hunger === undefined ? C.hunger.start : o.hunger, starve: 0, raw: 0, heart: 0, growth: o.growth || 0, might: o.might || 0, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
+      dead: [], saw: [], /* who died tonight, and who has seen the wolf */ before: o.before || [], /* the dead of the nights before, each with its night, story.js */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ had: o.growth || 0, /* the strength he had won when this night began (growth points): a night he does not live through gives him no more than that */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
+      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: o.hunger === undefined ? C.hunger.start : o.hunger, starve: o.growth || 0, raw: WW.mightOf(o.growth || 0), heart: 0, growth: o.growth || 0, might: o.might === undefined ? WW.mightOf(o.growth || 0) : o.might, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
     for (const k of ORDER) if (WW.mod[k] && WW.mod[k].init) WW.mod[k].init(s); if (WW.village) WW.village(s); s.people = s.people.filter((o) => !o.wild || !s.before.some((q) => q.look === o.look)); /* those out in the wood have no names: one knows them by their faces */ return s;
   }
   /* Changing keeps the share of health you had: a wounded wolf is a wounded man. */
   WW.become = (s, form) => { const p = s.player, w = form === 'wolf', part = p.form0 ? min(1, p.hp / WW.maxHp(p)) : 1; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r : C.man.r; p.tall = w ? C.wolf.tall : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : max(1, m * part); p.form0 = form; };
+  /* Which of the four steps so many growth points are. */
+  WW.mightOf = (growth) => { let k = 0; C.wolf.grow.forEach((at, i) => { if (growth > at - 1e-6) k = i; }); return k; };
+  /* How strong he is now: every number of C.wolf, and those of his step (C.steps). How fast, how high, how far and how long he can is asked here and nowhere else. A rage gives him all of it, whatever his step. */
+  const STEPS = [0, 1, 2, 3].map((i) => { const o = Object.assign({}, C.wolf); for (const k in C.steps) o[k] = C.steps[k][i]; return o; }); WW.strength = (p) => STEPS[p.might];
   WW.maxHp = (p) => (p.form === 'wolf' ? C.wolf.hp[p.might] : C.man.hp);
 
   /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
@@ -44,8 +48,8 @@
     if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low ? 30 : 58))) return 0; return clamp(1.15 - d / range, 0.12, 1) * (off > half * 0.6 ? 0.6 : 1);
   }
 
-  /* Is he running? The wolf's ordinary trot is faster than a man's hurry and does not count; a sprint and a leap do. */
-  WW.running = (p) => p.speed > (p.form === 'wolf' ? 290 : 230);
+  /* Is he running? Whoever asks, asks here. The wolf's trot and the pace at which he fights do not count, nor does a man's hurry; a sprint does at every step of strength, also when he is out of breath, and so does a leap. What is a run for a weak wolf is less than one for a strong wolf or in a rage. */
+  WW.running = (p) => p.speed > (p.form === 'wolf' ? WW.strength(p).tired - 10 : 230);
 
   // ---- Walking for everybody who is not you ------------------------------------
   /* Moves o toward a point. Far from the player it takes the short way out and ignores small obstacles. Returns the distance left. */

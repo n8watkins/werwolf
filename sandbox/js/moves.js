@@ -148,7 +148,7 @@
     }
     if (wantBite) { face(); start(s, 'bite', { id }); return; }
     if (p.lungeT > 0) { p.lungeT = 0; lunge(s, target(s, MOVES.lunge.look, aim, 1.1) || eyed(s, p, MOVES.lunge.look), aim); return; }
-    if ((p.speed > 300 || p.sprint > 0.6) && p.idle > N.fresh && (!t || d > 70)) { face(); pounce(s, 'pounce', t); return; }
+    if ((WW.running(p) || p.sprint > 0.6) && p.idle > N.fresh && (!t || d > 70)) { face(); pounce(s, 'pounce', t); return; }
     const b = behind(s, m, aim); if (b) { start(s, 'back', { id: b.id, to: atan2(b.y - p.y, b.x - p.x) }); emit(s, 'back', { id: b.id, x: p.x, y: p.y, z: p.z + 40 }); return; }
     const n = min(2, p.combo); start(s, 'claw', { n, id, aim, held: !!inp.claw, third: n === 2 });
   }
@@ -202,8 +202,8 @@
   const veer = (p, to) => { p.heading = wrap(p.heading + clamp(wrap(to - p.heading), -N.turn * DT, N.turn * DT)); };
   /* A claw does not stop him. He steps up to whoever it is meant for, and before and after that goes on where he is pushed: at a good part of his trot, and faster when he came sprinting. */
   function onward(p, a, t, inp) {
-    const m = min(1, hypot(inp.x, inp.y)), push = m > 0.2, go = atan2(inp.y, inp.x), d = t ? gapTo(p, t) : 99, to = t ? atan2(t.y - p.y, t.x - p.x) : 0, W = C.wolf, up = t && t.mode !== 'down', meant = t && !a.hit, after = meant || t && (!push || abs(wrap(go - to)) < 1.2); p.strafe = 0;
-    if (push && inp.run && !p.tired) { p.sprint = a.dash = min(1, a.dash + 2 * DT); WW.mod.body.spend(p, C.stamina.run * DT); } else a.dash = p.sprint;
+    const m = min(1, hypot(inp.x, inp.y)), push = m > 0.2, go = atan2(inp.y, inp.x), d = t ? gapTo(p, t) : 99, to = t ? atan2(t.y - p.y, t.x - p.x) : 0, W = WW.strength(p), up = t && t.mode !== 'down', meant = t && !a.hit, after = meant || t && (!push || abs(wrap(go - to)) < 1.2); p.strafe = 0;
+    if (push && inp.run && !p.tired) { p.sprint = a.dash = min(1, a.dash + 2 * DT); WW.mod.body.spend(p, W.spend * DT); } else a.dash = p.sprint;
     if (!p.ground) return; if (meant ? d > -t.r : up && d < 60) p.heading = meant && a.t < a.wind ? wrap(p.heading + clamp(wrap(to - p.heading), -40 * DT, 40 * DT)) : to; // his face to whoever stands there
     if (after && a.t < a.over && d > 8) { const v = min(620, (d - 6) / lerp(0.09, 0.055, a.dash)); ease(p, cos(to) * v, sin(to) * v); return; }
     const run = hypot(p.vx, p.vy) - N.ebb * DT; if (!push) { if (!t) veer(p, a.aim); const v = t ? 0 : max(run, a.t < a.over ? 150 : 0); ease(p, cos(p.heading) * v, sin(p.heading) * v); return; }
