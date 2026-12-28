@@ -42,28 +42,9 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 
 ## Thread b
 
-### js/geo.js, `buildNav`
-- Seven squares beside the lowest flights of the two outdoor stairs count as free: six by the bell tower (8934, 5268) and one at (12780, 6824). Men who run past climb the stairs by mistake and stay up there (12 of 81 when it was measured). After `clear(x, y, 13, W.ground(x, y), 60)` add
-  `&& !near(x, y, 14).some((p) => { const [u, v] = local(p, x, y); return p.kind === 'ramp' && p.base < W.ground(x, y) && abs(u) < p.hw + 14 && abs(v) < p.hd + 14; })`.
-  Tried: 0 of 81 climb it and no corner is cut off. Not more than 14: with 19 an escape over the roofs is lost.
-
-### js/city.js
-- Streets 151, 152 and 154 (Needle Lane) meet at a corner from which a way ends 58 m short of the west gate road, and one from the court at (8900, 1940) ends 75 m short. The watch copes with both. A gap in the wall would be better.
+Both points are done (28 December 2026). The squares beside the outdoor stairs are no longer free. The two ways that ended short had no wall in front of them: the squares of the way-finding only touch at their corners where an alley runs aslant. They may be crossed there now if the line from middle to middle is clear, so no house needed a gap.
 
 # Hand-in from thread c
-
-## Thread a
-
-### index.html
-- **`js/marks.js` has to be on the page.** After line 215, `<script src="js/crowd.js"></script>`, add `<script src="js/marks.js"></script>`. Until then nobody is followed in the browser, and one test fails on `claude/people`: "the page loads every file of the game, each once, and only files that exist" in `tests/play.test.js`, because the file is there and the page does not name it. Tried in a copy: with this one line every test passes.
-
-### js/sim.js
-- Line 42, `TRADE`: add `clerk: 'a clerk'`. Without it the page of the morning calls him "one of the townspeople". The carter and the man from the kitchen have a kind that is there already.
-
-### js/lead.js
-- Line 77 (`L.near`): count somebody who has seen the wolf as well: `|| (o.mark && o.mark.saw)` beside `o.held`. The clerk stays in mode `walk` when he takes fright, so that the crowd leaves him alone, and is never `startle` or `flee`.
-- `WW.MARKS` and `WW.marks` fit it as it is on `claude/third-person` (6c9bbc2), and the stand-ins at its end can go. Played through in a copy with both: told by day, held until he has said all, killed, or left alone, for four nights in a row. All three lead on to each other as in your table. `WW.marks.end(s)` says why `where` is null, if you ever need it: `there` he went in at the last door, `home` he was let go and got home, `hurt` he was clawed and somebody brought him in, `''` he is dead.
-- What he carries lies beside a dead one as `s.litter {kind: 'book'}` (`key`, `blanket`), and `carries.line` is what it tells.
 
 ## Thread b
 
@@ -85,8 +66,6 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 From a thread to the PC: date, letter, question, and what you do until the answer comes. Answers stand under "Messages" in `ROUND.md`.
 
 28 December 2026, c:
-- **"All tests pass" and "only my own files" cannot both hold for a new file in `js/`**, because the page has to name it. I have kept to my own files and pushed with that one test failing, as said above. No other test fails.
 - **Trotting openly down a street behind somebody ends in a scream after about 12 seconds**, and I have left it so. Whoever is followed looks round every 9 to 15 seconds, the watch is about, and the roofs and the dark sides of the streets are there for it. A wolf who simply trots 400 behind him in the middle of the street was dead within a minute in eight games out of eight. If that is too hard once the pin is there, the numbers are `T.look` and `T.see` in `marks.js`.
 - The carter leads the horse on foot, at her head, and does not sit on the board: so the wolf can take hold of him, and the slow pace is good to follow. His way goes along the lanes of the carts from the west gate to behind the steward's house. When the stable of thread b is there, its place can be the first of his `walk`.
 - I have named him who comes after the last one only by where he lives: "the child next door to Agnes". The child has no name and is not shown.
-- The clerk's way ends at the door beside the steward's stair, not up in the room: he goes in there and is gone. If the player should see him hand the book over, say so.

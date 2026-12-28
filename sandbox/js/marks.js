@@ -1,13 +1,13 @@
 /* The people he follows by night, one after the other: who they are, who tells him of them by day, the way they go, where they stop and what they do there, what they say when he has hold of one, and what a dead one carries.
  * WW.MARKS[key] is plain data:
  *   key, name, trade; id: his number in names.js
- *   hint { who, lines }: who tells Tom by day (their kinds in names.js) and what
+ *   hint { who, lines }: who tells Tom by day (their kinds in names.js, with | between them) and what
  *   walk [{ at, act, s }]: the places in their order, by their names in spots or rooms, what he does there and for how many seconds. The first is where he sets out, at the last he goes in at the nearest door. With `road` (0 to 1) it is not the place itself but so far along the way of his carriage, which begins near the first place and ends near the last
  *   carry: what he has in his hand, if it is not what he carries. company: who goes with him when he has been warned, one for each step of `warned`
  *   talks: what he says when he is held, and only the last line says who is next, where and when. carries { what, line }: what lies beside him when he is dead, and what it tells: a place, and not when
  *   next: the key of the one after him, says: what he says on his way
  * WW.marks.put(s, key, warned) sets him on his way and gives his number, 0 if that cannot be. WW.marks.where(s) gives the person, or null when he is dead or behind a door. WW.marks.end(s) says how his way ended: '' not yet, 'there' he got to the last door, 'home' he was let go and ran home,
- * 'hurt' somebody brought him in. Who tells of him, when he sets out and what comes of it is lead.js and not here.
+ * 'hurt' somebody brought him in. WW.marks.hint(s) is the key of the one Tom could be told about now, or ''. When he sets out and what comes of it is lead.js and not here.
  * What he remembers is on himself, in o.mark: `key`, `i` the place he is at or on the way to, `leg` go, stop, light or home, `t` when that began, `l` and `k` the points of his way and the next of them, `turn` until when he stands and looks round and `to` where, `next` when he does it again, `wary` until when he goes faster,
  * `saw` how often he has seen the wolf and `last` when, `held` whether he is down under it, `lamp` the light he runs to, `with` the numbers of those who go with him, `said` how far he has got with what he says at this place, `road` the way of his carriage, `cart` whether it is there, `foot` whether he has had to leave it, `jam` for how long it has not got on. One who goes with him has only `key`, `of` (his number) and `side`. */
 (function (root) {
@@ -20,7 +20,7 @@
   const MARKS = {
     clerk: {
       key: 'clerk', name: 'Ingram', trade: 'a clerk', id: STORY.clerk.id,
-      hint: { who: ['porter', 'carter'], lines: ['Ingram, the clerk. He wrote it down, at the tanners’ yards.', 'I carried them out. There were three. He wrote five.', 'After dark he takes the book to somebody. From the guildhall, every night.'] },
+      hint: { who: 'porter|carter', lines: ['Ingram, the clerk. He wrote it down, at the tanners’ yards.', 'I carried them out. There were three. He wrote five.', 'After dark he takes the book to somebody. From the guildhall, every night.'] },
       walk: [{ at: 'hall', act: 'wait', s: 5 }, { at: 'market', act: 'listen', s: 10 }, { at: 'church', act: 'stand', s: 9 }, { at: 'perkin', act: 'read', s: 8 }, { at: 'perkin', act: 'ask', s: 9 }, { at: 'steward', act: 'in', s: 0 }],
       company: [STORY.edric.id, STORY.colman.id],
       talks: ['Three. There were three of them, and I wrote five.', 'The letter had plain wax on it. I did what it said.', 'Wilkin brings them. The carter. At the west gate, an hour after the bell.'],
@@ -29,7 +29,7 @@
     },
     carter: {
       key: 'carter', name: 'Wilkin', trade: 'a carter', id: STORY.wilkin.id,
-      hint: { who: ['smith', 'porter'], lines: ['Wilkin. He drives the closed carriage. He ties cloth round the wheels.', 'He asks if the horse is well. He never says where she’s been.', 'After the bell he’s at the west gate. Then he takes a way no honest cart takes.'] },
+      hint: { who: 'smith|porter', lines: ['Wilkin. He drives the closed carriage. He ties cloth round the wheels.', 'He asks if the horse is well. He never says where she’s been.', 'After the bell he’s at the west gate. Then he takes a way no honest cart takes.'] },
       walk: [{ at: 'gate', act: 'wait', s: 6 }, { at: 'gate', act: 'tend', s: 16, road: 0 }, { at: 'steward', act: 'listen', s: 9, road: 0.38 }, { at: 'steward', act: 'ask', s: 10, road: 0.72 }, { at: 'steward', act: 'tend', s: 9, road: 1 }, { at: 'kitchen', act: 'in', s: 0 }],
       carry: 'lantern', company: [STORY.sewal.id, STORY.hamond.id],
       talks: ['Same wax on the next manor. And the one past that.', 'I’m never late. They’d take the horse from me.', 'Alwin has the key. The cold kitchen, behind the steward’s. He goes out after the bell.'],
@@ -38,7 +38,7 @@
     },
     kitchen: {
       key: 'kitchen', name: 'Alwin', trade: 'a cook', id: STORY.alwin.id,
-      hint: { who: ['baker', 'merchant', 'porter'], lines: ['Alwin, from the back kitchen at the steward’s. He buys salt, and nothing to salt.', 'There’s never a fire in there. My dog won’t go past the door.', 'He’s out every night after the bell. And he always goes back.'] },
+      hint: { who: 'baker|merchant|porter', lines: ['Alwin, from the back kitchen at the steward’s. He buys salt, and nothing to salt.', 'There’s never a fire in there. My dog won’t go past the door.', 'He’s out every night after the bell. And he always goes back.'] },
       walk: [{ at: 'kitchen', act: 'wait', s: 4 }, { at: 'market', act: 'ask', s: 10 }, { at: 'church', act: 'squat', s: 8 }, { at: 'perkin', act: 'listen', s: 5 }, { at: 'kitchen', act: 'in', s: 0 }],
       carry: 'sack', company: [STORY.aylmer.id, STORY.wistan.id],
       talks: ['I salt what I’m told to salt. I don’t ask.', 'They said, make a place ready. A small one.', 'It’s for the child next door to Agnes, in the village. Tomorrow, after the bell.'],
@@ -52,6 +52,9 @@
   const beast = (p) => p.form === 'wolf' || p.state === 'change', heard = (s, o) => hypot(o.x - s.player.x, o.y - s.player.y) < crowd.TUNE.talk.hear && abs(o.z - s.player.z) < 250;
   const nearest = (x, y) => crowd.plan().doors.reduce((b, d) => (!b || hypot(d.x - x, d.y - y) < hypot(b.x - x, b.y - y) ? d : b), null);
   const lead = (s) => { const M = s.town && s.town.mark; const o = M && byId(s, M.id); return o && o.mark ? o : null; }, where = (s) => { const o = lead(s); return o && up(o) ? o : null; }, end = (s) => (s.town && s.town.mark ? s.town.mark.end : '');
+
+  /* Of the first one he has never heard, or he knows a place and no more. In a part of the story nobody is followed. */
+  function hint(s) { const L = s.lead; if (s.story || s.mode !== 'day') return ''; return !L ? 'clerk' : L.state === 'known' && L.knows === 'place' && MARKS[L.mark] ? L.mark : ''; }
 
   function put(s, key, warned) {
     const M = MARKS[key], P = crowd.plan(); if (!M || !s.town || !P.folk || where(s) || kit.lostTo(s, M.id)) return 0; const q = place(M.walk[0].at); if (!q) return 0;
@@ -131,6 +134,7 @@
   // ==== What he does ==============================================================
   function person(s, o, dt) {
     const m = o.mark, p = s.player, pinned = !!p.pin && p.pin.id === o.id; if (m.of) { beside(s, o, m, dt); return; }
+    if (p.hold && p.hold.id === o.id) m.held = 1; // carried in the wolf's arms: when he is let go, he has had enough as well
     if (pinned) { m.held = 1; o.speed = 0; o.act = 'down'; o.talk = 0; m.l = null; return; }
     if (m.held && o.hp > 0 && !o.held && !o.maim && !o.cut) { m.held = 0; o.mode = 'walk'; o.act = 'run'; m.leg = 'home'; m.t = s.time; m.turn = 0; for (const id of m.with) { const q = byId(s, id); if (q && q.mark) loose(s, q); } m.with = []; }
     if (o.mode !== 'walk' || o.held || o.air || o.dragged || o.maim > 0 || o.cut || o.stagger > 0) { m.l = null; if (o.mode !== 'in') kit.human(s, o, dt); return; } // struck, thrown, dragged: like anybody else
@@ -174,5 +178,5 @@
     const M = s.town.mark, o = M && lead(s); if (!o) return; brings(s, o.mark, o.id); if (o.mode === 'in') { gone(s, o, 'hurt', null); return; } if (up(o)) return;
     s.litter.push({ kind: MARKS[M.key].carries.what, x: o.x + cos(o.heading + 1.4) * 24, y: o.y + sin(o.heading + 1.4) * 24, z: o.z, a: o.heading, t: 600 }); o.carry = null; for (const id of o.mark.with) { const q = byId(s, id); if (q && q.mark) loose(s, q); } delete o.mark; // what he carried lies beside him
   }
-  WW.MARKS = MARKS; WW.marks = { put, where, end, step, person, pace, T };
+  WW.MARKS = MARKS; WW.marks = { put, where, end, hint, step, person, pace, T };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
