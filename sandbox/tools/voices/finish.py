@@ -24,7 +24,7 @@ def words(t):
     t = t.lower().replace("’", "'").replace("-", " ")
     for x, y in SAME.items(): t = re.sub(r"\b%s\b" % x, y, t)
     return re.findall(r"[a-z0-9']+", t)
-SAME = {"alright": "all right", "ya": "you", "20": "twenty", "30": "thirty", "12": "twelve", "bow men": "bowmen", "anymore": "any more", "till": "until"}  # spelt in another way, said the same
+SAME = {"alright": "all right", "ya": "you", "20": "twenty", "30": "thirty", "12": "twelve", "bow men": "bowmen", "anymore": "any more", "till": "until", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "7": "seven", "8": "eight"}  # spelt in another way, said the same
 def wrong(said, heard):  # how many words differ, as a share of the line
     p, q = [[x.replace("'", "") for x in words(t)] for t in (said, heard)]; d = list(range(len(q) + 1))
     for i, x in enumerate(p, 1):
@@ -54,7 +54,7 @@ def measure(f, text, heard, woman):
     if m["clipped"] > 8: bad.append("clipped")
     if m["hole"] > 1.1: bad.append("hole")
     if not 6 <= m["perSecond"] <= 21: bad.append("pace")
-    if woman and m["pitch"] < 140 or not woman and m["pitch"] > (330 if "-alarm." in f else 210): bad.append("pitch")  # a man who shouts in fear goes far up
+    if woman and m["pitch"] < 140 or not woman and m["pitch"] > (330 if "-alarm" in f else 210): bad.append("pitch")  # a man who shouts in fear goes far up
     m["bad"] = bad; m["score"] = round(10 * len(bad) + 12 * m["wrong"] + max(0, m["hole"] - 0.5) * 3 + max(0, m["end"] + 40) / 10, 2)
     return m, cut
 
@@ -92,7 +92,7 @@ for v in json.load(open(a.voices, encoding="utf-8"))["voices"]:
             if talk: m["score"] = round(m["score"] + max(0, m["seconds"] - 4.1) * 4, 2)  # a shout across a street is over in four seconds
             if talk:  # lift: how raised the voice is against its own design clip, in semitones, with the brightness as half a semitone a dB
                 m["lift"] = x = round(12 * np.log2(max(m["pitch"], 1) / max(talk["pitch"], 1)) + (m["bright"] - talk["bright"]) / 2, 1)
-                m["score"] = round(m["score"] + {"passing": max(0, abs(x) - 2), "alarm": max(0, 7 - m["range"]) - min(9, x), "low": max(0, x + 1)}[name.split("-")[1]] / 2, 2)
+                m["score"] = round(m["score"] + {"passing": max(0, abs(x) - 2), "alarm": max(0, 7 - m["range"]) - min(9, x), "low": max(0, x + 1)}.get(name.split("-")[1], max(0, x - 1)) / 2, 2)  # any other line (wolf.py) stays as low as the clip it goes on from
         best = str(force.get(name) or min(all_, key=lambda k: all_[k]["score"])); m = all_[best]
         if "-" not in name: talk = m; chosen[name] = int(best); lift = {}
         else:
