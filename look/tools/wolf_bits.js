@@ -2,7 +2,7 @@
  * horns of tools/wolf_sculpt.js: oval in section, ridged along the top, pale at the root inside the fold of
  * skin and black to the point; the teeth are those of tools/wolf_head.js. */
 'use strict';
-const { B, F, add, sub, mul, dot, norm, cross, clamp, horns, j } = require('./wolf_sculpt.js');
+const { B, add, sub, mul, dot, norm, cross, clamp, horns, j } = require('./wolf_sculpt.js');
 const { teeth, eyeOf } = require('./wolf_head.js');
 
 module.exports = function bits(far) {
@@ -34,13 +34,12 @@ module.exports = function bits(far) {
   /* An eye, in rings round the way it looks, so that iris and pupil have true edges: t is the angle from there as a
    * share of a half turn; the other two where round it, outward and up. */
   for (const e of [-1, 1]) {
-    const { at, r, look } = eyeOf(e), out = norm(sub([e, 0, 0], mul(look, look[0] * e))), up = mul(cross(look, out), 1), upY = up[1] > 0 ? up : mul(up, -1), Sn = far ? 8 : 20, rows = [];
+    const { at, r, look } = eyeOf(e), out = norm(sub([e, 0, 0], mul(look, look[0] * e))), up = cross(look, out), upY = up[1] > 0 ? up : mul(up, -1), Sn = far ? 8 : 20, rows = [];
     for (const a of far ? [0.02, 0.7, 1.4] : [0.01, 0.12, 0.22, 0.34, 0.5, 0.66, 0.85, 1.1, 1.45]) {
       const row = [];
       for (let s = 0; s < Sn; s++) { const g = (s / Sn) * Math.PI * 2, x = Math.sin(a) * Math.cos(g), y = Math.sin(a) * Math.sin(g), n = add(add(mul(look, Math.cos(a)), mul(out, x)), mul(upY, y)); row.push(vert(add(at, mul(n, r)), n, B.head, 6, a / Math.PI, x * 0.5 + 0.5, y * 0.5 + 0.5)); }
       rows.push(row);
     }
-    const n = cross(sub(at, at), look); void n;
     // which way round: the ring turns from outward to up; seen from before that is one way on the right eye, the other on the left
     skinRows(rows, dot(cross(out, upY), look) > 0);
   }
@@ -58,4 +57,3 @@ module.exports = function bits(far) {
   skinRows(rows, false);
   return o;
 };
-void F;

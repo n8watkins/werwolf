@@ -14,11 +14,11 @@ const eyeOf = (e) => ({ at: h(e * EYE.at[0], EYE.at[1], EYE.at[2]), look: norm(F
 
 // ---- Ears -------------------------------------------------------------------------------------------
 /* A hollow leaf: how wide it is along its length, how deep it is cupped, and where its edge is torn. */
-const EAR_WIDE = [[0, 0.035], [0.18, 0.0405], [0.38, 0.0385], [0.58, 0.0305], [0.76, 0.0195], [0.90, 0.0090], [1, 0.0015]];
-const TORN = { '-1': [[1, 0.52, 0.055, 0.36], [-1, 0.74, 0.050, 0.28]], 1: [[1, 0.66, 0.060, 0.42], [1, 0.40, 0.040, 0.20]] }; // side, where, how long, how deep
+const EAR_WIDE = [[0, 0.038], [0.18, 0.0445], [0.38, 0.0430], [0.58, 0.0345], [0.76, 0.0220], [0.90, 0.0100], [1, 0.0015]];
+const TORN = { '-1': [[1, 0.52, 0.050, 0.24], [-1, 0.76, 0.040, 0.18]], 1: [[1, 0.66, 0.055, 0.30], [1, 0.42, 0.030, 0.12]] }; // side, where, how long, how deep
 const table = (rows, t) => { let i = 0; while (i < rows.length - 2 && t > rows[i + 1][0]) i++; const [a, x] = rows[i], [b, y] = rows[i + 1], u = clamp((t - a) / (b - a), 0, 1); return x + (y - x) * u * u * (3 - 2 * u) * 0.5 + (y - x) * u * 0.5; };
 function earFrame(e) {
-  const a = h(e * EAR[0][0], EAR[0][1], EAR[0][2]), t = h(e * EAR[1][0], EAR[1][1], EAR[1][2]), L = len(sub(t, a)), ax = mul(sub(t, a), 1 / L), want = F(e * 0.66, 0.05, 0.74), face = norm(sub(want, mul(ax, dot(want, ax)))), across = mul(cross(ax, face), -e);
+  const a = h(e * EAR[0][0], EAR[0][1], EAR[0][2]), t = h(e * EAR[1][0], EAR[1][1], EAR[1][2]), L = len(sub(t, a)), ax = mul(sub(t, a), 1 / L), want = F(e * 0.80, 0.05, 0.62), face = norm(sub(want, mul(ax, dot(want, ax)))), across = mul(cross(ax, face), -e);
   /* along 0..1, across (positive toward the outer, rear edge), out of the hollow; metres but for the first */
   const at = (p) => { const q = sub(p, a); return [dot(q, ax) / L, dot(q, across), dot(q, face)]; };
   return { a, t, L, ax, face, across, at, wide: (u) => table(EAR_WIDE, clamp(u, 0, 1)) };
@@ -59,9 +59,9 @@ function skullAndJaw(S) {
   ], 0.026, { e: 2.2, caps: [0.024, 0.018] });
   /* The muzzle: long, deep, square, its bridge one straight line from the stop to the nose. */
   const muzzle = along(S, 'head', J.head, flat, [
-    [0.050, 0.060, 0.076, -0.036, 0.016], [0.085, 0.0535, 0.0680, -0.032, 0.012], [0.112, 0.0470, 0.0600, -0.029, 0.008], [0.145, 0.0430, 0.0530, -0.029, 0.004], [0.178, 0.0405, 0.0465, -0.029, 0.002], [0.206, 0.0380, 0.0405, -0.028, 0.000], [0.226, 0.0310, 0.0340, -0.023, 0.001],
+    [0.050, 0.060, 0.076, -0.036, 0.016], [0.085, 0.0535, 0.0680, -0.032, 0.012], [0.112, 0.0470, 0.0600, -0.029, 0.008], [0.145, 0.0440, 0.0560, -0.031, 0.004], [0.178, 0.0420, 0.0500, -0.031, 0.002], [0.206, 0.0375, 0.0440, -0.030, 0.000], [0.224, 0.0295, 0.0375, -0.025, 0.001],
   ], 0.022, { e: 2.7, caps: [0.02, 0.012] });
-  S.cord('head', [h(0, 0.057, 0.098), h(0, 0.0455, 0.150), h(0, 0.032, 0.212)], [0.0150, 0.0140, 0.0125], 0.016, {}); // the bone of the nose under it
+  S.cord('head', [h(0, 0.057, 0.098), h(0, 0.0480, 0.150), h(0, 0.0355, 0.212)], [0.0150, 0.0140, 0.0125], 0.016, {}); // the bone of the nose under it
   // brow: the frown between the eyes, a furrow up the forehead, the crest of the skull behind it
   S.cord('head', [h(0, 0.076, 0.020), h(0, 0.084, -0.030), h(0, 0.068, -0.095)], [0.018, 0.017, 0.016], 0.034);
   S.cord('head', [h(0, 0.074, 0.106), h(0, 0.089, 0.074), h(0, 0.096, 0.030)], [0.0030, 0.0050, 0.0030], 0.022, { sub: true });
@@ -75,7 +75,7 @@ function skullAndJaw(S) {
     S.cord('head', [h(e * 0.040, 0.0270, 0.1100), h(e * 0.058, 0.0235, 0.0860), h(e * 0.0790, 0.0250, 0.0480), h(e * 0.0890, 0.0320, 0.0050), h(e * 0.0840, 0.0400, -0.0350)], [0.0080, 0.0130, 0.0170, 0.0160, 0.0130], 0.020);
     // the cheek: the great muscle from there down to the angle of the jaw, and the flesh behind it that runs into the neck
     S.muscle('head', h(e * 0.074, 0.018, 0.022), h(e * 0.080, -0.026, 0.008), j(e * 0.056, -0.056, 0.026), 0.034, 0.024, { ends: 0.6 });
-    S.muscle('head', h(e * 0.066, 0.000, -0.012), h(e * 0.076, -0.020, -0.050), h(e * 0.070, -0.030, -0.110), 0.050, 0.040, { ends: 0.65 });
+    S.muscle('head', h(e * 0.066, 0.000, -0.012), h(e * 0.074, -0.020, -0.050), h(e * 0.062, -0.030, -0.110), 0.045, 0.036, { ends: 0.65 });
     // the pad of the whiskers, that swells the front of the muzzle over the fang
     S.blob('head', h(e * 0.0245, 0.000, 0.2060), [0.0165, 0.0210, 0.0300], F(0, 1, 0.1), 0.010);
     S.cord('head', [h(e * 0.033, -0.006, 0.185), h(e * 0.0415, -0.004, 0.150), h(e * 0.050, -0.008, 0.112)], [0.0100, 0.0100, 0.0090], 0.012);
@@ -87,26 +87,22 @@ function skullAndJaw(S) {
     // the bag under the eye
     S.cord('head', [h(e * 0.0300, 0.0360, 0.1070), h(e * 0.0480, 0.0345, 0.0970), h(e * 0.0650, 0.0420, 0.0760)], [0.0040, 0.0055, 0.0040], 0.007);
     // the flesh behind the lips, above and below, that hides the gums
-    S.cord('head', [h(e * 0.0385, -0.0150, 0.1650), h(e * 0.0445, -0.0175, 0.1260), h(e * 0.0510, -0.0220, 0.0960), h(e * 0.0570, -0.0280, 0.0760)], [0.0060, 0.0075, 0.0080, 0.0080], 0.008);
-    S.cord('jaw', [j(e * 0.0470, -0.0320, 0.0880), j(e * 0.0390, -0.0360, 0.1200), j(e * 0.0330, -0.0375, 0.1500), j(e * 0.0275, -0.0370, 0.1820)], [0.0075, 0.0072, 0.0068, 0.0060], 0.008);
+    S.cord('head', [h(e * 0.0385, -0.0150, 0.1650), h(e * 0.0445, -0.0175, 0.1300), h(e * 0.0520, -0.0220, 0.1020), h(e * 0.0600, -0.0300, 0.0800)], [0.0060, 0.0075, 0.0085, 0.0110], 0.010);
+    S.cord('jaw', [j(e * 0.0540, -0.0290, 0.0780), j(e * 0.0480, -0.0320, 0.0960), j(e * 0.0390, -0.0360, 0.1200), j(e * 0.0330, -0.0375, 0.1500), j(e * 0.0275, -0.0370, 0.1820)], [0.0110, 0.0080, 0.0072, 0.0068, 0.0060], 0.010);
+    // the skin of the cheek behind the corner of the mouth, which closes it when the jaw drops
+    S.blob('head', mix(h(e * 0.0555, -0.0400, 0.0780), j(e * 0.0555, -0.0220, 0.0780), 0.5), [0.0085, 0.0400, 0.0210], F(0, 1, 0.25), 0.014);
     // the lip, drawn up off the fang and hanging again behind it to the corner of the mouth
     S.tag = LIP;
-    S.cord('head', [h(e * 0.0060, -0.0175, 0.2330), h(e * 0.0240, -0.0175, 0.2250), h(e * 0.0375, -0.0135, 0.1990), h(e * 0.0425, -0.0170, 0.1700), h(e * 0.0455, -0.0230, 0.1380), h(e * 0.0515, -0.0285, 0.1060), h(e * 0.0570, -0.0350, 0.0830)], [0.0042, 0.0046, 0.0044, 0.0046, 0.0048, 0.0050, 0.0052], 0.0060);
+    S.cord('head', [h(e * 0.0060, -0.0175, 0.2330), h(e * 0.0240, -0.0175, 0.2250), h(e * 0.0375, -0.0135, 0.1990), h(e * 0.0425, -0.0170, 0.1700), h(e * 0.0455, -0.0230, 0.1380), h(e * 0.0500, -0.0270, 0.1180), h(e * 0.0550, -0.0325, 0.1040)], [0.0042, 0.0046, 0.0044, 0.0046, 0.0048, 0.0050, 0.0052], 0.0060);
     // its corner, one fold from the upper lip round to the lower
-    S.cord('head', [h(e * 0.0560, -0.0335, 0.0880), h(e * 0.0590, -0.0410, 0.0730), mix(h(e * 0.0600, -0.0470, 0.0660), j(e * 0.0600, -0.0180, 0.0660), 0.5), j(e * 0.0560, -0.0205, 0.0760), j(e * 0.0490, -0.0215, 0.0940)], [0.0052, 0.0060, 0.0064, 0.0058, 0.0048], 0.0070);
-    S.cord('jaw', [j(e * 0.0490, -0.0215, 0.0920), j(e * 0.0410, -0.0250, 0.1200), j(e * 0.0345, -0.0270, 0.1500), j(e * 0.0290, -0.0265, 0.1840), j(e * 0.0180, -0.0275, 0.2060), j(e * 0.0040, -0.0290, 0.2140)], [0.0047, 0.0045, 0.0044, 0.0044, 0.0044, 0.0042], 0.0055);
-    S.tag = LID;
+    S.cord('head', [h(e * 0.0545, -0.0320, 0.1060), h(e * 0.0580, -0.0390, 0.0940), mix(h(e * 0.0590, -0.0470, 0.0880), j(e * 0.0590, -0.0180, 0.0880), 0.5), j(e * 0.0550, -0.0210, 0.0960), j(e * 0.0480, -0.0225, 0.1110)], [0.0052, 0.0060, 0.0064, 0.0058, 0.0048], 0.0070);
+    S.cord('jaw', [j(e * 0.0480, -0.0225, 0.1090), j(e * 0.0425, -0.0248, 0.1260), j(e * 0.0345, -0.0270, 0.1500), j(e * 0.0290, -0.0265, 0.1840), j(e * 0.0180, -0.0275, 0.2060), j(e * 0.0040, -0.0290, 0.2140)], [0.0047, 0.0045, 0.0044, 0.0044, 0.0044, 0.0042], 0.0055);
     const E = eyeOf(e), R = E.r, la = E.look, side = norm(cross([0, 1, 0], la)), out = side[0] * e > 0 ? side : mul(side, -1), up = norm(cross(la, out)), upE = up[1] > 0 ? up : mul(up, -1);
     /* a point just over the eyeball: degrees toward the outer corner, degrees up */
     const over = (x, y, lift) => { const a = (x * Math.PI) / 180, b = (y * Math.PI) / 180; return add(E.at, mul(add(add(mul(la, Math.cos(a) * Math.cos(b)), mul(out, Math.sin(a) * Math.cos(b))), mul(upE, Math.sin(b))), R + lift)); };
     S.eyes = S.eyes || {}; S.eyes[s] = { over, out, up: upE };
     S.tag = HIDE;
     S.blob('head', add(E.at, mul(la, 0.0070)), [0.0140, 0.0085, 0.0130], add(upE, mul(out, -0.25)), 0.005, { sub: true }); // the socket
-    // the lids: the upper one drawn down straight over the iris, the slit rising to its outer corner
-    S.tag = LID;
-    S.cord('head', [over(-62, -22, 0.0012), over(-32, 14, 0.0016), over(4, 27, 0.0018), over(40, 31, 0.0014), over(68, 18, 0.0004)], [0.0026, 0.0042, 0.0050, 0.0046, 0.0032], 0.0040);
-    S.cord('head', [over(-62, -24, 0.0012), over(-26, -34, 0.0008), over(10, -32, 0.0008), over(44, -14, 0.0008), over(68, 16, 0.0004)], [0.0026, 0.0036, 0.0040, 0.0036, 0.0030], 0.0040);
-    S.tag = HIDE;
   }
   /* The lower jaw: strong, deep, its chin square. */
   along(S, 'jaw', J.jaw, open, [
@@ -121,20 +117,30 @@ function skullAndJaw(S) {
   S.cord('jaw', [j(0, -0.0180, 0.040), j(0, -0.0230, 0.090), j(0, -0.0260, 0.140), j(0, -0.0270, 0.176), j(0, -0.0270, 0.194)], [0.0370, 0.0290, 0.0215, 0.0175, 0.0120], 0.004, { sub: true });
   S.blob('head', add(mix(h(0, -0.040, 0.052), j(0, -0.018, 0.052), 0.5), [0, 0, 0]), [0.0475, 0.0260, 0.0460], F(0, 1, 0), 0.004, { sub: true });
   S.muscle('head', h(0, -0.040, 0.050), h(0, -0.050, 0.010), h(0, -0.070, -0.030), 0.026, 0.006, { sub: true, ends: 0.5 }); // the throat
-  return { skull, muzzle };
+}
+
+/* The lids, apart from the skull so that its socket is not cut out of them: the upper one drawn down straight over the
+ * iris, the slit rising to its outer corner. */
+function lids(S) {
+  S.group('lids', 0.004); S.tag = LID;
+  for (const s of ['L', 'R']) {
+    const { over } = S.eyes[s];
+    S.cord('head', [over(-66, -20, 0.0012), over(-36, 18, 0.0018), over(2, 35, 0.0022), over(40, 38, 0.0018), over(72, 20, 0.0004)], [0.0026, 0.0044, 0.0052, 0.0048, 0.0032], 0.0040);
+    S.cord('head', [over(-66, -24, 0.0012), over(-28, -37, 0.0010), over(10, -36, 0.0010), over(46, -18, 0.0010), over(72, 17, 0.0004)], [0.0026, 0.0040, 0.0044, 0.0040, 0.0030], 0.0040);
+  }
 }
 
 /* The nose: a broad wet pad with wings, two nostrils that open forward and run out in a slit to the side, and the
  * groove down to the lip. */
 function nose(S) {
   S.group('nose', 0.0055); S.tag = NOSE;
-  S.blob('head', h(0, 0.0140, 0.2300), [0.0272, 0.0215, 0.0235], F(0, 1, 0.22), 0.006);
-  S.blob('head', h(0, 0.0265, 0.2280), [0.0205, 0.0130, 0.0215], F(0, 1, -0.3), 0.008);
+  S.blob('head', h(0, 0.0185, 0.2300), [0.0220, 0.0175, 0.0235], F(0, 1, 0.22), 0.006);
+  S.blob('head', h(0, 0.0300, 0.2280), [0.0170, 0.0115, 0.0210], F(0, 1, -0.3), 0.008);
   for (const e of [-1, 1]) {
-    S.cord('head', [h(e * 0.0080, 0.0235, 0.2430), h(e * 0.0215, 0.0190, 0.2380), h(e * 0.0265, 0.0070, 0.2280)], [0.0050, 0.0062, 0.0048], 0.006); // the wing
-    S.cord('head', [h(e * 0.0060, 0.0040, 0.2465), h(e * 0.0140, -0.0010, 0.2430), h(e * 0.0220, -0.0010, 0.2320)], [0.0042, 0.0045, 0.0036], 0.005);
-    S.cone('head', h(e * 0.0112, 0.0118, 0.2540), 0.0068, h(e * 0.0160, 0.0095, 0.2310), 0.0036, 0.0030, { sub: true });
-    S.cord('head', [h(e * 0.0135, 0.0080, 0.2480), h(e * 0.0220, 0.0045, 0.2420), h(e * 0.0290, 0.0060, 0.2290)], [0.0036, 0.0026, 0.0016], 0.0022, { sub: true });
+    S.cord('head', [h(e * 0.0070, 0.0240, 0.2430), h(e * 0.0188, 0.0200, 0.2380), h(e * 0.0234, 0.0085, 0.2280)], [0.0048, 0.0058, 0.0046], 0.006); // the wing
+    S.cord('head', [h(e * 0.0055, 0.0055, 0.2465), h(e * 0.0125, 0.0008, 0.2430), h(e * 0.0195, 0.0005, 0.2320)], [0.0040, 0.0042, 0.0034], 0.005);
+    S.cone('head', h(e * 0.0100, 0.0128, 0.2540), 0.0062, h(e * 0.0142, 0.0105, 0.2310), 0.0034, 0.0030, { sub: true });
+    S.cord('head', [h(e * 0.0120, 0.0092, 0.2480), h(e * 0.0196, 0.0058, 0.2420), h(e * 0.0258, 0.0072, 0.2290)], [0.0034, 0.0025, 0.0016], 0.0022, { sub: true });
   }
   S.cord('head', [h(0, 0.0160, 0.2540), h(0, 0.0000, 0.2510), h(0, -0.0140, 0.2440), h(0, -0.0240, 0.2380)], [0.0012, 0.0019, 0.0021, 0.0018], 0.004, { sub: true });
 }
@@ -168,13 +174,13 @@ function gums(S) {
   row('head', h, UPPER, GUMUP + 0.0015, 0.0060); row('jaw', j, LOWER, GUMLOW - 0.0015, 0.0056);
 }
 
-function sculptHead() { const S = Sculpt(); skullAndJaw(S); nose(S); gums(S); for (const e of [-1, 1]) ear(S, e); return S.groups; }
+function sculptHead() { const S = Sculpt(); skullAndJaw(S); lids(S); nose(S); gums(S); for (const e of [-1, 1]) ear(S, e); return S.groups; }
 
 // ---- What a point of it is, and what carries it ------------------------------------------------------
 /* How far out the lips are, by the way forward: over the upper teeth, and round the lower ones as the jaw's own places. */
-const LIPUP = [[0.080, 0.0570], [0.106, 0.0515], [0.138, 0.0455], [0.170, 0.0425], [0.199, 0.0375], [0.225, 0.0240], [0.234, 0.0060]], LIPLOW = [[0.076, 0.0560], [0.094, 0.0490], [0.120, 0.0410], [0.150, 0.0345], [0.184, 0.0290], [0.206, 0.0180], [0.214, 0.0040]];
-/* Of what the form is made that makes the surface at p; `groups` as field(...).near gives them. */
-function matter(groups, p) {
+const LIPUP = [[0.100, 0.0560], [0.118, 0.0500], [0.138, 0.0455], [0.170, 0.0425], [0.199, 0.0375], [0.225, 0.0240], [0.234, 0.0060]], LIPLOW = [[0.096, 0.0550], [0.111, 0.0480], [0.126, 0.0425], [0.150, 0.0345], [0.184, 0.0290], [0.206, 0.0180], [0.214, 0.0040]];
+/* Of what the form is made that makes the surface at p, whose normal is n; `groups` as field(...).near gives them. */
+function matter(groups, p, n) {
   let best = 1e9, tag = HIDE;
   for (const g of groups) for (const q of g.prims) {
     if (p[0] < q.lo[0] - 0.01 || p[0] > q.hi[0] + 0.01 || p[1] < q.lo[1] - 0.01 || p[1] > q.hi[1] + 0.01 || p[2] < q.lo[2] - 0.01 || p[2] > q.hi[2] + 0.01) continue;
@@ -184,7 +190,10 @@ function matter(groups, p) {
     const r = Math.abs(p[0]), q = sub(p, J.jaw), c = Math.cos(GAPE), s = Math.sin(GAPE), f = J.head[2] - p[2], u = p[1] - J.head[1], fj = -q[2] * c - q[1] * s, uj = q[1] * c - q[2] * s;
     if ((r > table(LIPUP, f) - 0.001 && u > -0.030) || (fj > 0.08 && uj < -0.024 && r > table(LIPLOW, fj) - 0.001)) tag = HIDE;
   }
-  if (tag === HIDE && p[2] < J.head[2] - 0.222) { const q = sub(p, h(Math.sign(p[0]) * 0.0140, 0.0105, 0.2400)); if (Math.hypot(q[0], q[1]) < 0.0100) tag = NOSE; } // deep in the nostril
+  if (tag === HIDE && n && n[0] * Math.sign(p[0]) < -0.2 && Math.abs(p[0]) > 0.012) { // the inner side of cheek and lip has no hair
+    const q = sub(p, J.jaw), r = Math.hypot(q[1], q[2]), low = Math.atan2(-q[1], -q[2]); if (r > 0.03 && r < 0.21 && low > 0.04 && low < 0.72) tag = MOUTH;
+  }
+  if (tag === HIDE && p[2] < J.head[2] - 0.222) { const q = sub(p, h(Math.sign(p[0]) * 0.0125, 0.0115, 0.2400)); if (Math.hypot(q[0], q[1]) < 0.0100) tag = NOSE; } // deep in the nostril
   if (tag === EARIN) { // the hollow side of the leaf, a little in from its rim
     const E = earFrame(p[0] < 0 ? -1 : 1), [u, w, v] = E.at(p), k = clamp(w / E.wide(u), -1, 1), cup = 0.024 * smooth(1.05, 0.1, u);
     if (u < 0.03 || u > 0.985 || Math.abs(k) > 0.93 || v < -cup * (1 - k * k) + 0.006 * k * smooth(0.9, 0.2, u)) tag = HIDE;
@@ -194,7 +203,7 @@ function matter(groups, p) {
 /* Shares of [neck, head, jaw, earL, earR]. The jaw takes what lies below the opening of the mouth; behind its corner
  * the cheek is parted softly, by the angle at the joint, so that it stretches as one skin; the throat follows a little. */
 function carried(p) {
-  const q = sub(p, J.jaw), f = -q[2], r = Math.hypot(q[1], f), low = Math.atan2(-q[1], f), front = smooth(0.058, 0.108, r);
+  const q = sub(p, J.jaw), f = -q[2], r = Math.hypot(q[1], f), low = Math.atan2(-q[1], f), front = smooth(0.074, 0.126, r);
   const at = 0.53 - 0.20 * front, soft = 0.50 - 0.44 * front, jaw = smooth(at - soft, at + soft, low) * (1 - smooth(1.05, 2.5, low)) * smooth(0.005, 0.045, r);
   let ears = [0, 0]; [-1, 1].forEach((e, i) => { const E = earFrame(e), [u, w, v] = E.at(p); ears[i] = Math.hypot(w, v) < 0.06 ? smooth(-0.18, 0.16, u) * smooth(0.06, 0.045, Math.hypot(w, v)) : 0; });
   const back = J.head[2] - J.neck[2], t = (p[2] - J.neck[2]) / back, neck = smooth(0.92, 0.45, t), left = 1 - ears[0] - ears[1];

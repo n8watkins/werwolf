@@ -88,12 +88,12 @@ Each lamp has a soft ball of lit air round it about 1 m wide.
 One size for ever, about 2.0 m upright. He fits through a door. He never grows.
 
 Bulky but lean: a tall predator about eight heads high.
-A small wedge-shaped wolf's head on a thick neck, very wide shoulders, long strong arms, a deep chest and a broad back that run as a clear V into a narrow waist, narrow hips and a small flat hard rump, long legs, large hands and feet.
+A true wolf's head in a mass of ruff and mane on a thick neck, very wide shoulders, long strong arms, a deep chest and a broad back that run as a clear V into a narrow waist, narrow hips and a small flat hard rump, long legs, large hands and feet.
 Nothing on him is fat, round or puffed.
 
 | Measure | Upright | On all fours |
 |---|---|---|
-| Tips of the ears, or the hump | 1.97 m (crown 1.93 m) | hump 1.20 m, without mane |
+| Tips of the ears, or the hump | 2.00 m (crown 1.92 m) | hump 1.20 m, without mane |
 | Shoulder joint | 1.61 m | 1.01 m |
 | Elbow | 1.25 m | 0.59 m |
 | Wrist | 0.88 m | 0.19 m |
@@ -106,20 +106,28 @@ Nothing on him is fat, round or puffed.
 - His outline is held by measure: `node look/tools/wolf_measure.js` reads the widths and heights off a flat picture of him upright without fur and sets them beside the aims, in parts of his height.
   No measure may be further from its aim than a tenth.
   Three limits hold always: hips no wider than 0.21, the rump no more than 0.03 behind the back line of the thigh, the crotch no lower than 0.47.
-- The aims: head 0.12 high and 0.15 deep, shoulders over the deltoids 0.38, chest 0.26, waist 0.21, hips 0.205, thigh 0.104, knee 0.08, calf 0.088, above the hock 0.05, upper arm 0.098, forearm 0.094.
+- The aims: head 0.12 high and 0.17 from its back to the nose, shoulders over the deltoids 0.38, chest 0.26, waist 0.21, hips 0.205, thigh 0.104, knee 0.08, calf 0.088, above the hock 0.05, upper arm 0.098, forearm 0.094.
 - Arm: upper 0.46 m, forearm 0.46 m, hand with claws 0.30 m.
 - Leg: thigh 0.46 m, shin 0.45 m, hock to toes 0.25 m. He stands on his toes.
 - Neck short and thick, thrust forward. The head hangs below the line of the hump when he is on all fours.
-- Head: compact, a heavy brow over small eyes, a short strong muzzle, short broad ears lying half back, cheeks and jaw that run into the ruff.
-  It is sculpted in its own measures and grown by `HEAD` and `GROW` in `tools/wolf_sculpt.js`; `h()` and `j()` there give places on the grown head.
+- Head: a long, strong, deep muzzle with a clear stop, a straight bridge, a big wet black nose; a low skull with heavy brows that shade the eyes; broad cheekbones; a strong lower jaw with a tuft at the chin.
+  The skull is an eighth of his height; cheek ruff and mane make the mass round it about twice as wide.
+- Ears: tall and pointed, standing up and a little back and out, torn at the edges, hollow, with skin and hair inside.
+- Mouth: long curved fangs, small front teeth, cheek teeth, gums, a grooved tongue, dark lips that are drawn up in folds.
+  At rest it stands a little open (0.12 rad) with the teeth showing; when he roars, now and then while he stands, it opens to 0.65 rad.
+  The jaw turns on its joint; the skin at the corner of the mouth stretches with it.
+  He is sculpted with the mouth half open (`GAPE`, 0.34 rad, the same in `tools/wolf_sculpt.js` and `js/wolf.js`).
 - He has no tail.
-- Eyes small, amber, the only thing on him that glows.
+- Eyes small, amber, set to the front, with a dark rim, a streaked iris and a pupil, the upper lid across the iris.
+  They are the only thing on him that glows, and only a little: never a blank bright disc.
 - Every limb, the trunk and the neck are first a form with measured sections; muscles lie on it long and flat and flow into each other, with sinews between them.
   A muscle that crosses a joint is carried by both bones.
 - Hands and feet large, one thick curved claw to a digit.
 - He is a furred animal with some bare places.
-  Bare or thin: muzzle, palms, fingers, toes, chest and belly.
-  Furred: everything else, down to the feet.
+  Bare or thin: nose, lips, rims of the eyes, inside of the ears, palms, fingers, toes, chest and belly.
+  Furred: everything else, the whole face too, down to the feet.
+- Face: very short dense hair from the nose back along the muzzle and up over the brow, longer on the cheeks, from where it bursts backward into the ruff; long and upright on the forehead between the ears.
+  Muzzle, cheeks and jaw are a lighter grey-brown, bridge and forehead darker, darkest round the eyes, so that the face reads at night.
 - Mane and ruff: long wet locks (9 to 16 cm) from the brow over neck and hump to the small of the back, nearly black, standing up along the ridge.
   In front the ruff runs out in a point down the breastbone.
   They make the outline.
@@ -215,12 +223,13 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 
 ### 5. A heavy wolf with fur
 
-- One skinned body mesh with smooth joints, not separate tubes.
-  It is sculpted by code as a detailed form of about a million triangles, thinned to the drawn one (at most 60,000 near, 15,000 far).
-- What the drawn mesh cannot hold is baked into two pictures inside `js/wolf_mesh.js`: the turn of the normal, and occlusion and tone.
-- Fur is two coats of strips that turn to the viewer, each showing a clump of a small picture of hair that is made when the page starts.
-  The short coat (27,000 tufts of about 3 cm) lies along him and hides the hide; the long one (12,000 locks, up to 20 cm) lies over it, bends by its weight and trails behind the bone it grows on.
-  `tools/wolf_coat.js` says for each point of him how much, how long, which way and how upright; `plant` in `js/wolf.js` roots them, gathered in points.
+- One skinned body mesh with smooth joints, not separate tubes, and one finer mesh for the head, whose neck reaches back into the body's.
+  They are sculpted by code as detailed forms of about a million triangles, thinned to the drawn ones (at most 70,000 near with teeth and claws, 15,000 far).
+- What the drawn meshes cannot hold is baked into pictures inside `js/wolf_mesh.js`: the turn of the normal, and occlusion and tone; for the head its colours and how wet it is, too, so that nose, lips, gums and lids have clean edges.
+- Fur is coats of strips that turn to the viewer, each showing a clump of a small picture of hair that is made when the page starts.
+  The short coat (26,000 tufts of about 3 cm) lies along him and hides the hide; the long one (11,500 locks, up to 20 cm) lies over it, bends by its weight and trails behind the bone it grows on.
+  The head has the same two for itself: 26,000 fine tufts of 1 to 3 cm and 5,000 locks for cheeks, crown, chin and nape.
+  `tools/wolf_coat.js` says for each point of him how much, how long, which way and how upright, and for the head how light; `plant` in `js/wolf.js` roots them, gathered in points.
   They are lit where their vertices are, since many lie over the same pixels.
   Fewer are drawn on the lower steps, each wider.
 - His own light (`keyLights` and `LIT` in `js/wolf.js`): two warm lights from the two sides of the lane, leaning toward the lamps that are there, and a warm one behind him that edges back and haunch.
@@ -287,13 +296,14 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `tools/folk_list.js` | who the people are: build, age, face, clothes, colours, what they carry |
 | `tools/folk_body.js`, `tools/folk_cloth.js`, `tools/folk_mesh.js` | bodies, heads, hats and hair; falling cloth; meshing, thinning and packing |
 | `tools/people_shot.js`, `tools/people_stage.html` | pictures of the people in even light and in the lane, and a check that nobody stands in anybody |
-| `tools/wolf_bake.js` | makes `js/wolf_mesh.js` (needs ffmpeg); with `--coat` it only lays the coat anew, in a second, for trying |
-| `tools/wolf_sculpt.js` | the wolf's form: joints, muscles, head, hands and feet |
+| `tools/wolf_bake.js` | makes `js/wolf_mesh.js` (needs ffmpeg); with `--head` only the head, in under a minute; with `--coat` it only lays the coat anew, in a second, for trying |
+| `tools/wolf_sculpt.js` | the wolf's form: joints, muscles, trunk, neck, hands and feet; `h()` and `j()` give places on the head and on the lower jaw |
+| `tools/wolf_head.js` | his head: skull, muzzle, lids, nose, lips, gums, teeth, jaw, ears; what each point is made of and which bones carry it |
 | `tools/wolf_mesher.js`, `tools/wolf_detail.js`, `tools/wolf_coat.js`, `tools/wolf_bits.js` | meshing and unwrapping; fine relief; fur and hide; claws, teeth, eyes, tongue |
 | `tools/wolf_clay.js` | grey clay pictures of him in any posture, without the graphics card (views `sfront`, `sside`, `sback` stand him up straight for measuring) |
 | `tools/wolf_measure.js` | reads his widths and heights off such a picture and checks them against the aims |
 | `tools/wolf_feet.js` | checks that planted hands and feet stay where they are, and measures strides, starts and stops |
-| `tools/wolf_shot.js`, `tools/wolf_stage.html` | pictures of him alone on a stage, and film strips of eight pictures (`trot`, `gallop`, `start`, `stop` and others) |
+| `tools/wolf_shot.js`, `tools/wolf_stage.html` | pictures of him alone on a stage, of his head from four sides (`hs`, `hq`, `hf`, `hb`, with `o` the mouth wide open, then `f` even light, `d` dark backdrop, `b` black outline), and film strips of eight pictures (`trot`, `gallop`, `start`, `stop` and others) |
 
 Street and wolf draw only through what `gl.js` and `light.js` give them.
 Neither keeps a card handle anywhere but in what `init` makes, because after a lost context `init` is called again and every old handle is dead (do not delete the old ones).

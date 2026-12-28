@@ -60,7 +60,7 @@ const neckWide = (() => { const a = at('neck'), b = at('neck', 'tail'), d = [0, 
  * cloth on, by eye, to about 0.01; null: hidden there. aim: what he is held to, without fur. */
 const TABLE = [
   ['head, crown to chin', crown - chin, 0.105, 0.166, 0.120],
-  ['head, back to nose', headDeep, 0.149, null, 0.150],
+  ['head, back to nose', headDeep, 0.149, null, 0.170], // half turned on the sheet, so longer than it reads there
   ['neck, across its middle', neckWide, 0.108, null, 0.112],
   ['shoulders over the deltoids', most((u) => span(front(u)), shU - 0.12, shU + 0.06)[0], 0.363, 0.413, 0.380],
   ['upper arm, half way', thick('upperR', 0.5, 'arm'), 0.108, 0.092, 0.098],

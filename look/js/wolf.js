@@ -364,7 +364,7 @@
       }
       ${head ? `
       float ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .92 + .08), wet = uMapped > .5 ? d.y : 0., fur = 1. - wet, face = 1.;
-      vec3 albedo = texture(uColourMap, vUV).rgb; albedo = uMapped > .5 ? albedo * albedo * .2 * (.7 + .6 * d.z) : vec3(.02);
+      vec3 albedo = texture(uColourMap, vUV).rgb; albedo = uMapped > .5 ? albedo * albedo * .2 * (.7 + .6 * d.z) * (1. + .5 * fur) : vec3(.02);
       float rough = mix(.62, .30, wet), f0 = mix(.018, .045, wet), gloss = mix(.12, .9, wet * wet);` : `
       int m = int(vM.x + .5);
       float tone = d.z, ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .85 + .15);
@@ -403,7 +403,7 @@
   /* What wet fur is by itself: nearly black at the root, slate on the mane and grey-brown on the limbs toward the
    * tips. tint: 0 mane, 1 limb, 2 the pale of muzzle and cheeks. */
   const FUR = `
-    vec3 furColour(float t, float tint) { return mix(vec3(.0052, .0044, .0040), mix(mix(vec3(.0085, .0090, .0112), vec3(.042, .032, .0255), min(tint, 1.)), vec3(.098, .080, .066), max(tint - 1., 0.)), t); }
+    vec3 furColour(float t, float tint) { return mix(vec3(.0052, .0044, .0040), mix(mix(vec3(.0085, .0090, .0112), vec3(.042, .032, .0255), min(tint, 1.)), vec3(.112, .100, .089), max(tint - 1., 0.)), t); }
   `;
   /* The two coats (plant, below): strips of hair rooted on him, always turned to the viewer about their own length.
    * The short one lies on him; the long one leaves his skin a little and then hangs by its weight, trails behind
@@ -448,7 +448,7 @@
       }
       vRim += (uSkyAmb.rgb * 4.2 + uMoonCol.rgb * 1.) * vec3(.52, 1.02, 1.30) * max(n.y + .15, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 4.) * open;
       vP = p; vM = vec4(t, aLook.y, mix(.38 + .25 * r, r, long_), ao); // the short coat is even; the locks over it differ
-      vUV = vec2(aLook.x + (aK.y * .5 + .5) * .125, t * .5 + (1. - long_) * .5);
+      vUV = vec2(aLook.x + (aK.y * .5 + .5) * .125, .004 + t * .490 + (1. - long_) * .5); // clear of the other coat's half, or its roots show as specks past the tips
       gl_Position = uViewProj * vec4(p, 1.);
     }`;
   const LOCK_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${FUR}
@@ -459,7 +459,7 @@
       vec4 h = texture(uHair, vUV);
       float t = vM.x, tint = min(vM.y, 1.), a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.);
       if (a < (uSoft > .5 ? .1 : .5)) discard;
-      float ao = vM.w * mix(mix(.55, .75, tint), 1., smoothstep(0., .45, t)), wet = h.g * h.g, low = step(.5, vUV.y); // low: the short coat, duller, a ground for the locks
+      float ao = vM.w * mix(mix(.55, .75, tint) + .2 * max(vM.y - 1., 0.), 1., smoothstep(0., .45, t)), wet = h.g * h.g, low = step(.5, vUV.y); // low: the short coat, duller, a ground for the locks
       vec3 c = furColour(smoothstep(mix(-.35, -.8, tint), .9, t) * (1. - .06 * low), vM.y) * (1. + .30 * low * tint) * (.30 + 1.4 * h.g) * mix(.50 + .95 * vM.z, .72 + .55 * vM.z, tint) * vDiff * ao;
       c += vGloss * (1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.45, 1., t) * (.01 + .30 * wet) * ao; // the edge of light is on the tips, so that the mane stays dark under it
       if (uMoonDir.w > .5) c = haze(c, vP);
@@ -554,7 +554,7 @@
       vec3 albedo; float rough, f0, ao = 1.;
       if (k == 4) { albedo = mix(vec3(.16, .085, .042), vec3(.50, .41, .27), smoothstep(.05, .75, t)) * (.7 + .5 * vnoise(vRest * 400.)); rough = .20; f0 = .045; ao = .45 + .55 * t; }
       else if (k == 5) { albedo = mix(vec3(.040, .028, .020), vec3(.010, .008, .008), t) * (.7 + .6 * vnoise(vRest * vec3(500., 60., 500.))); rough = .2; f0 = .045; }
-      else { float rough_ = vnoise(vRest * 900.); albedo = vec3(.175, .048, .044) * (.7 + .5 * rough_) * (1. - .45 * exp(-pow((vT.y - .5) * 9., 2.))); rough = .30; f0 = .035; ao = .10 + .90 * smoothstep(.15, .75, t); N = normalize(N + (rough_ - .5) * .35); }
+      else { vec3 q = vRest * 620.; float bud = vnoise(q), spot = vnoise(vRest * 90.); albedo = mix(vec3(.125, .040, .037), vec3(.105, .050, .046), spot) * (.55 + .7 * bud) * (1. - .55 * exp(-pow((vT.y - .5) * 9., 2.))); rough = .42; f0 = .035; ao = .06 + .80 * smoothstep(.20, .85, t); N = normalize(N + (vec3(bud, vnoise(q + 31.), vnoise(q + 67.)) - .5) * .5); }
       vec3 c = albedo * (ambient(N) + vec3(.11, .085, .075) * max(dot(N, V), 0.)) * ao + uMoonCol.rgb * moonShadow(vP, N) * (albedo * max(dot(N, uMoonDir.xyz), 0.) + min(ggx(N, V, uMoonDir.xyz, rough, f0), 1.));
       float edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.);
       for (int i = 0; i < 3; i++) {
@@ -619,7 +619,7 @@
       const lie = norm([0, 1, 2].map((k) => on(m.flow, 4, k) + (rnd() - 0.5) * 0.16 + ((odd(k) - 0.5) * (long ? 0.45 : 0.35) + ((cell[k] + 0.5) * size - root[k]) * Math.min(16, 0.9 / length)) * astray));
       const half = long ? (0.0032 + 0.0036 * rnd()) * (0.55 + 4.5 * length) * (head ? 0.70 : 1) : (head ? 0.0008 + 0.060 * length : 0.0056) * (0.75 + 0.5 * rnd());
       // the mane is nearly black, the limbs browner, in patches; the head as its place says
-      const dark = { neck: 0.05, chest: 0.10, clav: 0.35, spine: 0.15 }[kind], tint = head ? clamp(on(m.tone, 1, 0) / 255 * 2 + (odd(7) - 0.5) * 0.30 + (rnd() - 0.5) * 0.35, 0, 2) : clamp((dark === undefined ? 0.80 : dark + 0.45 * smooth(0.10, 0.26, Math.abs(root[0]))) + (odd(7) - 0.5) * 0.35 + (rnd() - 0.5) * 0.25, 0, 1);
+      const dark = { neck: 0.05 + 0.45 * smooth(0.055, 0.11, Math.abs(root[0])), chest: 0.10, clav: 0.35, spine: 0.15 }[kind], tint = head ? clamp(on(m.tone, 1, 0) / 255 * 2 + (odd(7) - 0.5) * 0.30 + (rnd() - 0.5) * 0.35, 0, 2) : clamp((dark === undefined ? 0.80 : dark + 0.45 * smooth(0.10, 0.26, Math.abs(root[0]))) + (odd(7) - 0.5) * 0.35 + (rnd() - 0.5) * 0.25, 0, 1);
       o.pos.set(root, r * 3); o.nor.set(nor, r * 3);
       for (let k = 0; k < 4; k++) { o.bone[r * 4 + k] = m.bone[near * 4 + k]; o.wt[r * 4 + k] = m.wt[near * 4 + k]; }
       o.shape.set([length, on(m.coat, 4, 3) / 255, half, 0.65 * odd(6) + 0.35 * rnd()], r * 4); o.flow.set([lie[0], lie[1], lie[2], m.flow[near * 4 + 3]], r * 4);
