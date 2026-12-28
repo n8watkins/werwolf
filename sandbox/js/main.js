@@ -5,14 +5,16 @@
   WW.buildWorld(SEED);
   try { view = WW.makeView(canvas, $('over')); } catch (e) { console.error(e); }
   if (!view) { for (const el of panelsAll) el.hidden = el.id !== 'nogl'; return; }
-  const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf', lost: kept(), voice: WW.tempt ? WW.tempt.keep(s) : null }, o));
+  const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf' }, K.opt(run), o));
   /* Kept between visits when the browser allows it, and while the page is open when it does not. */
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not allowed here */ } } };
   const set = Object.assign({ speed: 1, invert: false, fov: C.camera.fov, map: true, still: null, ledges: true }, store.get('werwolf-set', {})), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => (set.still === null ? less.matches : !!set.still); // still: null does as the system asks
   if (less.addEventListener) less.addEventListener('change', () => apply(true));
-  /* What eating people has cost him (s.lost) goes with him from night to night. Perkin's lane is a scene of its own, to be played more than once: nothing of it is kept. */
-  let lost = 0; const kept = () => (lost = Math.max(lost, +store.get('werwolf-lost', 0) || 0));
-  let s = null; s = fresh();
+  /* One night follows from the last (WW.keep, story.js). run is what goes with him, kept by itself at the end of every night and at every step of the story. What he has lost of his son is kept at once, and never
+   * comes back, not from a second page left open either: only "Begin again" gives it back (anew). Perkin's lane is a scene of its own, to be played more than once: nothing of it is kept. */
+  const K = WW.keep, RUN = 'werwolf-kept', OLD = 'werwolf-lost' /* all that was kept before there was RUN: it is an older entry like any other */, kept = () => { let t = null; try { t = localStorage.getItem(RUN) || localStorage.getItem(OLD); } catch (e) { /* not allowed here */ } return K.read(t); };
+  let { run, bad } = kept(); const keep = (q, anew) => { if (anew) try { localStorage.removeItem(RUN); localStorage.removeItem(OLD); } catch (e) { /* not allowed here. Where it is only full, there is room now */ } run = Object.assign({}, q, { lost: anew ? 0 : Math.max(q.lost, run.lost, kept().run.lost) }); store.set(RUN, run); };
+  let s = fresh();
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
   // held: keys that count now. down: keys a finger is on, also while a panel is up. taps: pressed since the last step, so that a press shorter than a picture is not lost
   const held = new Set(), down = new Set(), taps = { jump: false, use: false, drop: false, attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false, bite: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, bite: false, on: false };
@@ -28,7 +30,10 @@
   function apply(quiet) { C.camera.fov = set.fov; C.climb.ledges = set.ledges ? 1 : 0; document.querySelector('#pause [data-do=ledges]').textContent = set.ledges ? 'Ledges' : 'Old way'; view.map = set.map; WW.still = still(); document.body.classList.toggle('still', WW.still); $('speed').value = set.speed; $('fov').value = set.fov; $('speedis').textContent = (+set.speed).toFixed(1); $('fovis').textContent = set.fov + '°'; for (const [k, v] of [['invert', set.invert], ['map', set.map], ['sound', !audio.isMuted()], ['still', still()]]) document.querySelector(`#pause [data-do=${k}]`).textContent = v ? 'On' : 'Off'; $('mute').hidden = !audio.isMuted(); if (!quiet) store.set('werwolf-set', set); }
   const near = (v, a, b, n) => +Math.max(a, Math.min(b, v)).toFixed(n), change = { speed: (n) => { set.speed = near(+set.speed + n * 0.1, 0.3, 3, 1); }, fov: (n) => { set.fov = near(+set.fov + n, 50, 80, 0); } };
   for (const id of ['speed', 'fov']) $(id).addEventListener('input', (e) => { set[id] = +e.target.value; apply(); });
+  let sure = false, asked = -9999; // Begin again asks once. An answer comes at least CALM ms after the last press: whoever is still hammering a button from the fight has not read the question
+  const CALM = 700;
   const DO = {
+    again: () => { const now = performance.now(), calm = now - asked > CALM; asked = now; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* or Enter, which goes on, would press this button */ if (sure && calm) { advance('anew'); return; } sure = true; offer(); },
     go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, still: () => { set.still = !still(); apply(); }, ledges: () => { set.ledges = !set.ledges; apply(); }, nights: () => copyNights(), upright: () => { upright = true; }, reload: () => location.reload(),
   };
   apply(true);
@@ -68,7 +73,7 @@
     if (k === 'Escape') { if (started && performance.now() - lostLockAt > 300) { if (paused) advance(); else setPaused(true); } return; }
     if (open) {
       if (shown === 'pause') { if (k === 'BracketLeft') change.speed(-1); if (k === 'BracketRight') change.speed(1); if (k === 'Minus') change.fov(-1); if (k === 'Equal') change.fov(1); if (k === 'KeyI') { DO.invert(); return; } if (k === 'KeyL') { DO.teach(); return; } if (k === 'KeyO') { DO.still(); return; } if (k === 'KeyK') { DO.ledges(); return; } apply(); }
-      if (k === 'KeyN' && (shown === 'title' || shown === 'end')) { advance('day'); return; }
+      if (k === 'KeyN' && canDay()) { advance('day'); return; } if (k === 'KeyB' && canAnew()) { DO.again(); return; }
       if (GO.includes(k)) { if (b === 'BUTTON' && k !== 'KeyE') return; e.preventDefault(); advance(); } return;
     }
     held.add(k); if (k === 'Space') taps.jump = true; if (k === 'KeyE') taps.use = true; if (k === 'KeyC') taps.drop = true;
@@ -88,7 +93,7 @@
     let q = null; try { for (const o of navigator.getGamepads()) if (o && o.connected && (!q || o.timestamp > q.timestamp)) q = o; } catch (e) { pad.on = false; return; } if (!q) { pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; return; }
     const ax = (i) => { const v = q.axes[i] || 0, a = Math.abs(v); return a < PAD.dead ? 0 : Math.sign(v) * (a - PAD.dead) / (1 - PAD.dead); }, down = (i) => { const b = q.buttons[i]; return !!b && (b.pressed || b.value > 0.4); }, hit = (i) => down(i) && !pad.was[i];
     const any = q.buttons.some((b) => b.pressed) || [0, 1, 2, 3].some((i) => Math.abs(ax(i)) > 0.2); if (any) { device('pad'); if (q.buttons.some((b) => b.pressed)) audio.start(); }
-    if (panelOpen()) { if (shown) $(shown).scrollTop += (ax(1) + ax(3)) * 700 * dt; if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && (shown === 'title' || shown === 'end')) advance('day'); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
+    if (panelOpen()) { if (shown) $(shown).scrollTop += (ax(1) + ax(3)) * 700 * dt; if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && canDay()) advance('day'); else if (hit(4) && canAnew()) DO.again(); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
     else {
       if (pad.block && !down(0)) pad.block = false; pad.x = ax(0); pad.y = ax(1); pad.jump = down(0) && !pad.block; pad.run = down(7); pad.drop = down(6); pad.use = down(5); pad.claw = down(2); pad.bite = down(3);
       if (hit(1)) taps.dodge = true; if (hit(2)) taps.attack = true; if (hit(3)) taps.heavy = true; if (hit(10)) taps.stance = true; if (hit(11)) taps.howl = true; if (hit(15)) taps.rush = true; if (hit(12)) taps.change = true; if (hit(13)) swap(); if (hit(14)) DO.map(); if (hit(9)) setPaused(true); if (hit(8)) openKeys();
@@ -122,8 +127,15 @@
   if (coarse) useTouch();
   for (const b of document.querySelectorAll('[data-start=lane]')) b.hidden = !WW.lane;
   /* Where Enter goes from the title and the end page, and the button there that says so. */
-  const next = () => (LANE && WW.lane || s.lane ? 'lane' : PART && !started ? 'story' : 'night'), first = (id) => { const a = document.querySelector(`#${id} .first`), b = document.querySelector(`#${id} [data-start=${next()}]`); if (a === b) return; a.classList.remove('first'); b.classList.add('first'); b.append(a.querySelector('kbd')); };
+  const next = () => (LANE && WW.lane || s.lane ? 'lane' : PART && !started ? 'story' : run.story || !started && K.any(run) ? 'on' : 'night'), first = (id) => { const a = document.querySelector(`#${id} .first`), b = document.querySelector(`#${id} [data-start=${next()}]`); if (a === b) return; a.classList.remove('first'); b.classList.add('first'); b.append(a.querySelector('kbd')); };
   if (PART) { const b = document.querySelector('#title [data-start=story]'); b.hidden = false; b.textContent = WW.story.parts[PART].title; } first('title');
+  /* What the first page and the end page offer: to go on where he is, or a night; and to begin again while there is something to forget. In the middle of the story there is no way past it. */
+  const canAnew = () => (shown === 'title' || shown === 'end' && !s.lane) && K.any(run), canDay = () => (shown === 'title' || shown === 'end') && !run.story;
+  function offer() {
+    const any = K.any(run), T = !!run.story; for (const [id, on] of [['title', any], ['end', T]]) { const q = (k) => document.querySelector(`#${id} [data-${k}]`); q('start=on').hidden = !on; q('start=night').hidden = on; q('start=day').hidden = T; q('do=again').hidden = !any || id === 'end' && !!s.lane; $(id + 'anew').textContent = sure ? 'Forget everything he did?' : 'Begin again'; }
+    $('help').hidden = any; $('kept').hidden = !any && !bad; $('kept').textContent = any ? K.says(run) : bad ? 'What was kept of your last nights cannot be read. It begins anew.' : '';
+  }
+  offer();
 
   // ---- Panels -------------------------------------------------------------------
   /* Enter, E, Space, A, a click or a tap on whichever panel is up. The short delay stops an
@@ -133,11 +145,19 @@
     const to = where || next(); if (!started) { started = true; begin(to); } else if (paused) paused = false; else if (ended()) begin(to);
     acc = 0; capture();
   }
-  function begin(where, part) { s = where === 'lane' ? WW.lane.start(SEED) : where === 'story' ? WW.story.begin(part || PART, { seed: SEED, step: part ? '' : ask.get('step') }) : fresh(where === 'day' ? { mode: 'day', form: 'man', at: 'home' } : {}); view.F.reset(); view.fresh(); cam.snap(s); }
+  function begin(where, part) {
+    if (where === 'anew') { keep(K.blank(), true); where = 'night'; } else if (where !== 'lane') { const q = kept().run; if (q.n > run.n || q.n === run.n && q.before.length > run.before.length) run = Object.assign(q, { lost: Math.max(q.lost, run.lost) }); } /* he has gone on in a second page */ const on = where === 'on', T = run.story; if (on) where = T ? 'story' : run.day ? 'day' : 'night'; sure = false;
+    if (where === 'lane') s = WW.lane.start(SEED); else if (where === 'story') { const name = on ? T.part : part || PART || WW.story.ORDER[0]; s = WW.story.begin(name, Object.assign({ seed: SEED }, opens(name) ? null : K.opt(run), on ? { step: T.step, seen: T.seen } : { step: part ? '' : ask.get('step') })); mark(); } else { keep(Object.assign({}, run, { day: where === 'day' ? 1 : 0, story: null })); const V = s.lane && Object.assign({ last: '', n: {} }, run.voice, { wait: WW.tempt.REST }); /* the voice has just spoken in the lane */ s = fresh(Object.assign(where === 'day' ? { mode: 'day', form: 'man', at: 'home' } : {}, V ? { voice: V } : null)); }
+    view.F.reset(); view.fresh(); cam.snap(s);
+  }
+  /* The first part of the story lies before the first night: nothing of the nights goes into it, and nothing out of it. */
+  const opens = (name) => name === WW.story.ORDER[0];
+  /* Where he is in the story, kept at every step of it. If he dies in a part, he goes back to the step. */
+  const mark = () => { const T = s.story; keep(Object.assign({}, run, { story: T.end ? null : { part: T.part, step: T.step, seen: T.seen } })); };
   function openKeys() { if (sub) return; from = !panelOpen() ? 'play' : 'panel'; if (from === 'play') setPaused(true); sub = 'keys'; }
   function closeKeys() { sub = ''; if (from === 'play' && paused) { paused = false; acc = 0; capture(); } }
   /* Day and night at any moment, with you where you are. */
-  function swap() { if (panelOpen() || s.player.rage || s.lane || s.story) return; diary('left'); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); n.player = Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading, might: p.might, growth: p.growth }); WW.become(n, p.form); s = n; view.fresh(true); }
+  function swap() { if (panelOpen() || s.player.rage || s.lane || s.story) return; diary('left'); keep(Object.assign(K.after(s), { day: s.mode === 'day' ? 0 : 1 })); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading }); WW.become(n, p.form); s = n; view.fresh(true); }
   for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights, #end > div > :last-child'))) return; advance(b ? b.dataset.start : undefined); });
   document.addEventListener('touchstart', () => { useTouch(); }, { passive: true, once: true });
   for (const [id, f] of [['change', () => { taps.change = true; }], ['swap', swap]]) { $(id).addEventListener('mousedown', (e) => e.preventDefault()); $(id).addEventListener('click', (e) => { e.stopPropagation(); audio.start(); f(); e.currentTarget.blur(); }); }
@@ -181,7 +201,7 @@
   function panels() {
     const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
     if ((tall || view.lost) && started && !paused && playing()) setPaused(true);
-    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want) release(); else goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
+    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want) release(); else goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
 
   let chew = 0; // seconds since the meal began. A direction still held then counts for nothing for the first MEAL of them, so that running up to a body does not end the meal; after that it ends it, like one pressed anew
@@ -197,8 +217,9 @@
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {
     sim.step(s, input()); for (const k in taps) taps[k] = false;
-    for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) store.set('werwolf-lost', (lost = Math.max(kept(), f.n)));
-    audio.hear(s, cam.yaw); view.onFx(s.fx, s); if (s.story && s.story.end) { const n = WW.story.after(s.story.part); begin(n ? 'story' : 'night', n); }
+    for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) keep(Object.assign({}, run, { lost: Math.max(run.lost, f.n) })); else if (f.k === 'part') mark();
+    if (s.over && !s.over.kept && !s.lane && !s.story) { s.over.kept = 1; keep(K.after(s)); }
+    audio.hear(s, cam.yaw); view.onFx(s.fx, s); if (s.story && s.story.end) { const n = WW.story.after(s.story.part); if (!opens(s.story.part)) keep(K.after(s)); begin(n ? 'story' : 'night', n); }
   }
 
   function frame(now) {
@@ -222,8 +243,8 @@
 
   // ---- When the page is updated while you play, the game waits where it was ------
   const hot = window.claude && window.claude.hot;
-  function restore(d) { lost = Math.max(lost, +(d && d.lost) || 0); const g = d && d.game; if (!g || g.v !== sim.VERSION || !g.player || started) return; s = Object.assign(fresh(), g, { fx: [] }); WW.mod.crowd.parts(s); started = true; paused = playing(); acc = 0; cam.snap(s); }
-  try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s, lost } : { lost })); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
+  function restore(d) { if (d && d.run) { const q = K.read(JSON.stringify(d.run)); if (!q.bad) run = Object.assign(q.run, { lost: Math.max(run.lost, q.run.lost) }); bad = false; offer(); if (!started) first('title'); } const g = d && d.game; if (!g || g.v !== sim.VERSION || !g.player || started) return; s = Object.assign(fresh(), g, { fx: [] }); WW.mod.crowd.parts(s); started = true; paused = playing(); acc = 0; cam.snap(s); }
+  try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s, run } : { run })); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
 
   // For the automated browser run: a scripted player, and time without drawing.
   WW.game = { view, get state() { return s; }, set state(v) { s = v; }, get started() { return started; }, get paused() { return paused; }, set bot(f) { bot = f; }, begin(where, part) { started = true; paused = false; sub = ''; begin(where || 'night', part); }, swap, run(secs) { for (let i = 0; i < secs * 60; i++) tick(); return s.over; } };

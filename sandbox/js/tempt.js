@@ -71,5 +71,5 @@
     },
   };
   /* keep(s): what goes with him into the next night: how long it is still silent (after Perkin's lane, where it has just spoken, the whole time), what it spoke of last and which lines were said. */
-  WW.tempt = { LINES, REST, keep: (s) => s && s.voice ? { wait: s.lane ? REST : s.voice.wait, last: s.voice.last, n: s.voice.n } : null };
+  WW.tempt = { LINES, REST, keep: (s) => s && s.voice ? { wait: s.voice.wait, last: s.voice.last, n: s.voice.n } : null };
 })(typeof window !== 'undefined' ? window : globalThis);

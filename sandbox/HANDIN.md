@@ -42,6 +42,10 @@ What is still open in files that belong to somebody else, checked against the co
 ## Thread c
 
 ### js/crowd.js
+- **`s.before` is filled now**, and holds the dead of all nights before, each with its `night` and with `found` as it was in the morning. A kill by day carries the number of the night before it. Three places read it as if it were only last night (all three tried, with these changes they are right):
+  - In `mind`, `was`: whoever died in the first night is still said to have died "last night" in the fifth, and the widower buries his wife again every day. Add `&& v.night === s.night.n - 1` to the filter, or lines of their own for those who died longer ago.
+  - In `mind`, `gone` and `was`: whoever nobody found is mourned as buried the next day. `gone = mine.find(...) || (s.before || []).find((v) => v.found === null && f.kin.includes(v.id))`, and in the filter for `was` also `&& v.found !== null`. Then his people ask for him, as in the night itself.
+  - In `woodman`: a man in the wood takes the name of one who is dead since the night before. `!s.dead.concat(s.before || []).some((v) => v.name === q.name)`.
 - **Bearers at the well.** With seed 6 a body at (10942, 7363) is lifted three times, set down each time at (10942, 7378), and stays there. Fifteen other tries (seeds 1 to 8, there and at the market) end well or find no bearers in time. It looks as if one of the two is stopped by what stands beside him.
 - People do not go up stairs into rooms yet. The watch does: `way(..., z)` in `guards.js` and `settle` in `sim.js` are free for use.
 

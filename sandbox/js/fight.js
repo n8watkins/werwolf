@@ -40,7 +40,7 @@
   const JAWS = ['bite', 'lunge', 'shake'], LEAPS = ['pounce', 'drop', 'slam', 'spin', 'lunge'];
   function die(s, o, how, quiet) {
     o.hp = 0; o.mode = 'dead'; o.t = 0; o.path = null; o.found = o.stash = o.eaten = o.done = 0; emit(s, 'kill', { x: o.x, y: o.y, z: o.z || 0, who: o.group, id: o.id, quiet }); s.stains.push({ x: o.x, y: o.y, z: o.z || 0, r: 12 /* a meal spreads it */, t: s.night.length });
-    if (o.group !== 'animal') { s.dead.push(Object.assign(who(o), { who: o.group, x: round(o.x), y: round(o.y), z: round(o.z || 0), how, eaten: 0, t: s.time, found: null, by: null })); clear(s); if (!quiet && WW.warn) WW.warn(s, o.x, o.y); }
+    if (o.group !== 'animal') { s.dead.push(Object.assign(who(o), { who: o.group, x: round(o.x), y: round(o.y), z: round(o.z || 0), how, eaten: 0, t: s.time, found: null, by: null }, o.wild ? { look: o.look } : null)); clear(s); if (!quiet && WW.warn) WW.warn(s, o.x, o.y); }
   }
   /* Too many lie about: the one furthest away goes, first of all one that nobody has found, and nobody near him while there is another. What s.dead says of him stays. */
   function clear(s) {

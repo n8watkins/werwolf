@@ -71,7 +71,7 @@
   const FIRST = ['John', 'William', 'Richard', 'Robert', 'Walter', 'Hugh', 'Ralph', 'Adam', 'Henry', 'Bennet', 'Roger', 'Geoffrey', 'Simon', 'Stephen', 'Gilbert', 'Nicholas', 'Peter', 'Philip', 'Edmund', 'Alan', 'Martin', 'Basil', 'Laurence'],
     LAST = ['Marsh', 'Hale', 'Frost', 'Reed', 'Hurst', 'Cole', 'Ashby', 'Wells', 'Thorne', 'Barrow', 'Lund', 'Kemp', 'Stroud', 'Holt', 'Ware', 'Dunn', 'Payne', 'Crane', 'Wick', 'Shore', 'Fenner', 'Blount', 'Harding', 'Osgood', 'Pell', 'Rudd', 'Tolley', 'Lorimer', 'Yarrow'];
   WW.christen = function (s, id) {
-    const had = new Set(); for (const l of [s.people, s.guards, s.night.off || [], s.dead, s.saw]) for (const o of l) if (o.name) had.add(o.name);
+    const had = new Set(); for (const l of [s.people, s.guards, s.night.off || [], s.dead, s.saw, s.before]) for (const o of l) if (o.name) had.add(o.name);
     for (let i = (id * 131 + s.seed * 17) % (FIRST.length * LAST.length); ; i = (i + 1) % (FIRST.length * LAST.length)) { const n = FIRST[i % FIRST.length] + ' ' + LAST[i % LAST.length]; if (!had.has(n)) return n; }
   };
   function recruit(s, kind, x, y, a) { const B = KIND[kind], hp = K.hp * B.hp, id = s.next++; return { id, name: WW.christen(s, id), group: 'guard', kind, look: (WW.rnd(s) * 1e6) | 0, r: 11, tall: 70, heading: a, hp, max: hp, mode: 'patrol', t: 0, speed: 0, aware: 0, wind: 0, rest: 0, open: 0, wear: 0, block: 0, act: '', reel: 0, reelOf: 0, rise: 0, last: null, to: 0, x, y, z: 0, px: x, py: y, pz: 0, d: 9e3 }; }

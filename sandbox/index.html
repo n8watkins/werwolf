@@ -93,6 +93,7 @@
   .starts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; } .column { flex-direction: column; align-items: flex-start; }
   .panel button { font: inherit; color: var(--page); background: rgba(236, 227, 205, .10); border: 1px solid rgba(236, 227, 205, .45); padding: 9px 15px; cursor: pointer; }
   .panel button kbd { margin: 0 0 0 .6em; } .panel button.first { background: var(--page); color: var(--ink); } .panel button.first kbd { background: var(--ink); color: var(--page); }
+  .panel [data-do=again] { min-width: 17.2em; display: flex; justify-content: space-between; } /* as wide as the question, so that it stays under the pointer when it asks */
   .panel button:hover, .panel button:focus-visible { outline: 2px solid var(--page); outline-offset: 2px; }
   #pause > div, #end > div { width: min(50rem, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 16px 44px; } #keys > div { width: min(58rem, 100%); display: grid; grid-template-columns: 1fr auto; align-items: center; } #keys .starts { grid-area: 1 / 2; margin: 0 0 10px; } #keys .keys { grid-column: 1 / -1; } /* Back stays in sight when the list is longer than the screen */
   .set { display: grid; gap: 9px; cursor: default; } .set > * { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; } .set input { grid-column: 1 / -1; width: 100%; accent-color: var(--page); margin: 0; height: 22px; } .set button { padding: 3px 11px; min-width: 4.2em; }
@@ -174,8 +175,9 @@
 <section id="title" class="panel"><div>
   <h1>Werwolf</h1>
   <p>London, 1247. You are a werewolf, and you are hungry. Eat, or the hunger takes over. Stay alive until dawn.</p>
-  <p>You are shown what to press when you need it.</p>
-  <div class="starts"><button data-start="story" hidden></button><button class="first" data-start="night">Hunt tonight<kbd>Enter</kbd></button><button data-start="day">Walk the town by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="keys">All the keys<kbd>H</kbd></button></div>
+  <p id="help">You are shown what to press when you need it.</p>
+  <p id="kept" hidden></p>
+  <div class="starts"><button data-start="story" hidden></button><button data-start="on" hidden>Go on</button><button class="first" data-start="night">Hunt tonight<kbd>Enter</kbd></button><button data-do="again" hidden><span id="titleanew">Begin again</span><kbd>B</kbd></button><button data-start="day">Walk the town by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="keys">All the keys<kbd>H</kbd></button></div>
   <p class="go">You hunt and kill people in this, and there is a little blood. A night takes seven minutes.</p>
 </div></section>
 <section id="pause" class="panel" hidden><div>
@@ -196,7 +198,7 @@
 </div></section>
 <section id="end" class="panel" tabindex="-1" hidden><div>
   <div><h2 id="endhead"></h2><p id="endhow"></p><p id="endsum"></p><p id="endboy" hidden></p>
-    <div class="starts"><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="nights">Copy my nights</button></div></div>
+    <div class="starts"><button data-start="on" hidden>Go on</button><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-do="again" hidden><span id="endanew">Begin again</span><kbd>B</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="nights">Copy my nights</button></div></div>
   <div><h3 id="endfoundh">Found dead</h3><ul class="names" id="endfound"></ul><h3 id="endmissingh">Missing</h3><ul class="names" id="endmissing"></ul><h3 id="endsawh">Saw you, and live</h3><ul class="names" id="endsaw"></ul></div>
 </div></section>
 <section id="turn" class="panel" hidden><div>

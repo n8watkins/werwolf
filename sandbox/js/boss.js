@@ -48,7 +48,7 @@
   function init(s) {
     s.traps = []; s.nets = [];
     for (const k in WW.BOSS) {
-      const B = WW.BOSS[k], S = geo.world.spots[B.at]; if (!S) continue; const z = geo.world.ground(S.x, S.y);
+      const B = WW.BOSS[k], S = geo.world.spots[B.at]; if (!S || s.before.some((o) => o.who === 'boss' && B.name.startsWith(o.name))) continue; /* killed in a night before, he stays dead */ const z = geo.world.ground(S.x, S.y);
       s.bosses.push({ id: s.next++, group: 'boss', kind: k, name: B.name, x: S.x, y: S.y, px: S.x, py: S.y, z, pz: z, home: [S.x, S.y], r: B.r, tall: B.tall, heading: 1.6, hp: B.hp, max: B.hp, was: B.hp, mode: 'idle', act: 'stand', k: 0, phase: 1, big: 0, t: 0, wind: 0, due: 0, len: 0, soon: FAR, dash: 0, end: '', after: 0, fly: 0, rest: 0, stagger: 0, poise: 0, firm: 0, reel: 0, reelOf: 0, hop: 0, back: 0, swings: 0, landed: 0, clangs: 0, out: 0, up: 0, jam: 0, round: 0, clear: true, open: false, openOf: 0, wave: null, tell: null, lead: 0, rear: 0, row: 0, speed: 0, move: null, then: null, trick: 0, fought: 0, sore: 0, ran: 0, sees: false, lost: 0 });
       if (k === 'hunter') for (let i = 0; i < TRAPS; i++) { const a = (i + 0.2 + WW.rnd(s) * 0.6) / TRAPS * 2 * PI, d = 170 + WW.rnd(s) * 230, x = S.x + cos(a) * d, y = S.y + sin(a) * d; s.traps.push({ x, y, z: geo.world.ground(x, y), r: 13, set: true, t: 0 }); }
     }
