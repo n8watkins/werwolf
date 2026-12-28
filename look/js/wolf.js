@@ -1,6 +1,6 @@
 /* The wolf: one size, about 2 m on two legs. A skinned body with its baked pictures, claws, teeth and eyes
- * (js/wolf_mesh.js, made by tools/wolf_bake.js), fur in shells and long strands and torn cloth, on a skeleton
- * moved by code whose hands and feet stay where they are put. Keeps the contract in LOOK.md. */
+ * (js/wolf_mesh.js, made by tools/wolf_bake.js), a short coat with long locks over it and torn cloth, on a
+ * skeleton moved by code whose hands and feet stay where they are put. Keeps the contract in LOOK.md. */
 (function (root) {
   const LOOK = root.LOOK, L = LOOK.light;
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -347,7 +347,7 @@
       gl_Position = uViewProj * vec4(p, 1.);
     }`;
   /* The hide: the detailed form from the baked pictures. normal: how the sculpted surface leans away from the
-   * mesh's, detail: occlusion, cover of fur, tone. Bare hide is wet grey-brown leather: dark in the folds,
+   * mesh's, detail: occlusion and tone (its middle channel is not used). Bare hide is wet dark leather: near black in the folds,
    * a small wet shine on the ridges. */
   const BODY_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${LIT} ${FUR}
     uniform sampler2D uNormalMap, uDetailMap; uniform float uMapped;

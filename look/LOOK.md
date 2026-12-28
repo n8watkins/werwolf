@@ -117,17 +117,38 @@ Nothing on him is fat, round or puffed.
 - Every limb, the trunk and the neck are first a form with measured sections; muscles lie on it long and flat and flow into each other, with sinews between them.
   A muscle that crosses a joint is carried by both bones.
 - Hands and feet large, one thick curved claw to a digit.
-- Mane: long wet clumps (8 to 14 cm) from the skull over the hump to mid back, standing up and back. It makes the outline.
-- The limbs below the shoulder, the hands and the feet are bare wet grey-brown hide with sinew, folds and veins.
-  Shoulders and upper arm are furred: a dark matte coat lies over them and the bare arm starts below it.
-  Fur is long clumps on the backs of the limbs, at the elbows and along mane, neck and back; the face has a very short coat.
-- One broad torn brown wrap round the hips, wound with a dull red sash at its top, with long ragged ends.
-  Nothing else is left of his clothes.
+- He is a furred animal with some bare places.
+  Bare or thin: muzzle, palms, fingers, toes, chest and belly.
+  Furred: everything else, down to the feet.
+- Mane and ruff: long wet locks (9 to 16 cm) from the brow over neck and hump to the small of the back, nearly black, standing up along the ridge.
+  In front the ruff runs out in a point down the breastbone.
+  They make the outline.
+- Limbs: a dense short coat of grey-brown, and over it locks that hang in a fringe from the backs of forearms, elbows, thighs, shins and hocks (9 to 15 cm).
+- Fur is dark at the root.
+  Its tips take amber from the lamps and a thin cold edge from the sky; between the locks nothing shines.
+- Bare hide is one even dark wet leather with small wet lights, never marbled or pale.
+- His clothes: a pair of skin-tight dark breeches torn off above the knee, what is left of a grey wrap over them, a leather belt with an iron buckle low on the hips, a dull dark red sash wound under it, and long narrow torn strips that hang from the sash by their weight, most of them dark grey, a few red, two pale.
+  The cloth lies flat on hips and rump, never stands off, puffs or domes, and on all fours the strips fall to the sides.
+  The breeches are the body's own surface a few millimetres out, so he is always covered.
 - On all fours: the hump over the shoulders is the highest point and the back falls away to low narrow hips, the belly tucked up, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
   From behind the shoulders are clearly wider than the hips.
 - On two legs: stooped, head forward of the chest, arms hanging a little out from the body, knees bent.
   Walking on two legs he sinks 5 to 10 cm deeper into his knees, so that his feet reach the whole stride.
   Never a man standing straight.
+
+How he moves (`PACE` in `js/wolf.js`; `node look/tools/wolf_feet.js` measures it):
+
+| | On all fours | Upright |
+|---|---|---|
+| At ease | 4.1 m/s, a loping trot, stride 2.1 m | 2.1 m/s, stride 1.5 m |
+| Flat out, with Run | 11.5 m/s, a gallop, stride 4.4 m, two fifths of it in the air | 5.4 m/s, stride 2.9 m |
+| To full speed | 0.5 s, in a run 0.9 s | 0.3 s, in a run 0.6 s |
+| To a stand | 0.4 s, from a run 1.0 s and 5.7 m | 0.3 s, from a run 0.6 s |
+
+- He sets off with 9.5 m/s2, up to 16 off the hind legs into a run, and turns heavily: the faster, the slower he comes round.
+- In the gallop he gathers and stretches, his spine bends, and his head stays low and steady (3 cm up and down).
+- A planted hand or foot does not move at all.
+- Fur and cloth stream back and settle late: a spring to each bone for the locks, moved points for the strips.
 
 ### The people
 
@@ -196,14 +217,19 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 
 - One skinned body mesh with smooth joints, not separate tubes.
   It is sculpted by code as a detailed form of about a million triangles, thinned to the drawn one (at most 60,000 near, 15,000 far).
-- What the drawn mesh cannot hold is baked into two pictures inside `js/wolf_mesh.js`: the turn of the normal, and occlusion, fur cover and tone.
-- Fur is locks alone, with no even fuzz: about 7000 pointed clumps, dark at the root and lit toward the tips, rooted where `tools/wolf_coat.js` and `growCoat` in `js/wolf.js` say.
-  A phone on low draws under half of them, each wider.
+- What the drawn mesh cannot hold is baked into two pictures inside `js/wolf_mesh.js`: the turn of the normal, and occlusion and tone.
+- Fur is two coats of strips that turn to the viewer, each showing a clump of a small picture of hair that is made when the page starts.
+  The short coat (27,000 tufts of about 3 cm) lies along him and hides the hide; the long one (12,000 locks, up to 20 cm) lies over it, bends by its weight and trails behind the bone it grows on.
+  `tools/wolf_coat.js` says for each point of him how much, how long, which way and how upright; `plant` in `js/wolf.js` roots them, gathered in points.
+  They are lit where their vertices are, since many lie over the same pixels.
+  Fewer are drawn on the lower steps, each wider.
 - His own light (`keyLights` and `LIT` in `js/wolf.js`): two warm lights from the two sides of the lane, leaning toward the lamps that are there, and a warm one behind him that edges back and haunch.
   The cold sky lies on what faces up, and only the faintest light comes from the viewer.
 - He shades himself: twelve rounded rods for limbs and body, worked out in the shaders without a shadow map.
   The moon's shadow map is used as for everything else.
-- The wrap is one sheet tied to him along the sash, moved by its own simple physics, with its torn hem, slits and frayed edge cut in the shader.
+- Breeches, wrap, sash and belt are made on his hips when the page starts and carried by his bones.
+  The 21 strips are moved on the processor, two rails of eight points each, and lie on hips and legs where these are in the way (`stepCloth`); behind, that surface follows the swelling of a drawn-up leg.
+  Torn hems and frayed edges are cut in the shader.
 
 ## The three buttons
 
@@ -220,7 +246,7 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 | Shadow map | 1024, 1 look | 1536, 9 looks | 2048, 9 looks |
 | Mirror, share of the size | 0.33 | 0.45 | 0.5 |
 | Lamps per picture | 8 | 12 | 16 |
-| Locks of fur drawn | 45% | 75% | all |
+| Fur drawn, short tufts / long locks | 35% / 59% | 70% / 84% | all |
 | Rain drops | 4000 | 9000 | 16000 |
 | Bloom levels | 4 | 5 | 6 |
 | Time per picture | 33 ms | 16 ms | 16 ms |
@@ -261,12 +287,13 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `tools/folk_list.js` | who the people are: build, age, face, clothes, colours, what they carry |
 | `tools/folk_body.js`, `tools/folk_cloth.js`, `tools/folk_mesh.js` | bodies, heads, hats and hair; falling cloth; meshing, thinning and packing |
 | `tools/people_shot.js`, `tools/people_stage.html` | pictures of the people in even light and in the lane, and a check that nobody stands in anybody |
-| `tools/wolf_bake.js` | makes `js/wolf_mesh.js` (needs ffmpeg) |
+| `tools/wolf_bake.js` | makes `js/wolf_mesh.js` (needs ffmpeg); with `--coat` it only lays the coat anew, in a second, for trying |
 | `tools/wolf_sculpt.js` | the wolf's form: joints, muscles, head, hands and feet |
 | `tools/wolf_mesher.js`, `tools/wolf_detail.js`, `tools/wolf_coat.js`, `tools/wolf_bits.js` | meshing and unwrapping; fine relief; fur and hide; claws, teeth, eyes, tongue |
 | `tools/wolf_clay.js` | grey clay pictures of him in any posture, without the graphics card (views `sfront`, `sside`, `sback` stand him up straight for measuring) |
 | `tools/wolf_measure.js` | reads his widths and heights off such a picture and checks them against the aims |
-| `tools/wolf_feet.js` | checks that planted hands and feet stay where they are |
+| `tools/wolf_feet.js` | checks that planted hands and feet stay where they are, and measures strides, starts and stops |
+| `tools/wolf_shot.js`, `tools/wolf_stage.html` | pictures of him alone on a stage, and film strips of eight pictures (`trot`, `gallop`, `start`, `stop` and others) |
 
 Street and wolf draw only through what `gl.js` and `light.js` give them.
 Neither keeps a card handle anywhere but in what `init` makes, because after a lost context `init` is called again and every old handle is dead (do not delete the old ones).
