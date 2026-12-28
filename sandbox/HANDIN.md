@@ -78,3 +78,6 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 - Dead animals vanish after 60 seconds (`if (o.t > 60) { o.mode = 'gone'`). The body should stay, as it does with people.
 - `hunt`, `huntend` and `rare` are sent, but neither the screen nor the sound listens to them since the points are gone.
 - `tests/wood.score.js` measures the streak of leaps (`s.hunt.best`), which is shown nowhere since then. Both can probably go together.
+
+## Questions
+From a thread to the PC: date, letter, question, and what you do until the answer comes. Answers stand under "Messages" in `ROUND.md`.
