@@ -55,14 +55,12 @@ test('no call draws more corners than a card can take', () => {
   const { within, MOST } = WW.body; assert.equal(MOST, 3e7); within(MOST, 1); within(14, 38000); assert.throws(() => within(MOST + 1, 1)); assert.throws(() => within(14, 3e6)); assert.throws(() => within(14, undefined)); assert.throws(() => within(NaN, 1)); // a count that is no number hung a card once
 });
 
-/* A card that is none: it notes what it is told. */
-function card() {
-  const src = new Map(), listen = {}, C = { programs: [], attribs: [], draws: [], lost: false, listen }; C.gl = new Proxy({}, { get(o, k) {
-    if (/^[A-Z_0-9]+$/.test(String(k))) return k; if (k === 'createShader') return () => ({}); if (k === 'createProgram') return () => { const p = []; C.programs.push(p); return p; }; if (k === 'shaderSource') return (s, t) => { src.set(s, t); }; if (k === 'attachShader') return (p, s) => { p.push(src.get(s)); };
-    if (k === 'vertexAttribPointer') return (loc, size, type) => { C.attribs.push([size, type]); }; if (k === 'drawElements') return (m, n) => { C.draws.push(n); }; if (k === 'drawArraysInstanced') return (m, a, n, i) => { C.draws.push(n * i); };
-    if (k === 'getProgramParameter') return (p, q) => (q === 'LINK_STATUS' ? true : 0); if (k === 'getParameter') return () => 0; if (k === 'getExtension') return () => null; if (k === 'isContextLost') return () => C.lost; return () => ({});
-  } }); C.G = WW.makeGfx({ width: 1280, height: 720, getContext: () => C.gl, addEventListener: (k, f) => { listen[k] = f; } }); return C;
-}
+const card = () => require('./bodies_card.js')(WW);
+test('a net asked to draw itself too often, or a number of times that is none, says so before the card hears of it', () => {
+  const C = card(), E = WW.makeBodies(C.G), strip = E.mesh([{ loc: 0, size: 3, data: new Float32Array(42) }]), solid = E.mesh([{ loc: 0, size: 3, data: new Float32Array(9) }], Uint16Array.from([0, 1, 2])); C.draws.length = 0;
+  assert.throws(() => strip.draw(2142858), 'one more than it can take'); for (const n of [3e7, NaN, -1, Infinity]) { assert.throws(() => strip.draw(n), undefined, String(n)); assert.throws(() => solid.draw(n), undefined, String(n)); } assert.deepEqual(C.draws, [], 'nothing reached the card');
+  strip.draw(2142857); solid.draw(); strip.draw(0); assert.deepEqual(C.draws, [14 * 2142857, 3], 'and what it can take does');
+});
 test('on a card: no first half of a program reads a shadow map, no corner carries three bytes or shorts, a change of quality leaves nobody out, and a lost picture is made anew', async () => {
   globalThis.createImageBitmap = async (b, o) => ({ width: 8, height: 8, close() {} }); const until = async (f, what) => { for (let i = 0; i < 400 && !f(); i++) await new Promise((ok) => setTimeout(ok, 10)); assert.ok(f(), what); };
   for (const q of ['low', 'high']) {
