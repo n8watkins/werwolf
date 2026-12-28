@@ -32,6 +32,11 @@ const VIEWS = {
   'flank': { set: C(-1.57, 2.4), run: [[2, {}]], dark: true },
   'headon': { set: C(2.75, 2.4), run: [[2, {}]], dark: true },
 };
+/* His head by itself: hs from the side, hq from three quarters, hf from the front, hb from behind; o: the mouth wide
+ * open; f in even light, d before a dark backdrop, b as a flat black outline, nothing: among the lamps, or in the lane. */
+for (const [side, yaw] of [['hs', -1.57], ['hq', -2.25], ['hf', 3.14], ['hb', -0.75]]) for (const jaw of ['', 'o']) for (const light of ['', 'f', 'd', 'b']) {
+  VIEWS[side + jaw + light] = { set: C(yaw, 0.98, { upright: true, pitch: 0, lift: -0.05, head: true, jaw: jaw ? 0.66 : 0.12 }), run: [[2.5, {}]], flat: light === 'f', dark: light === 'd', black: light === 'b' };
+}
 /* Film strips: eight pictures, `step` seconds apart, side on, over a floor with a line every metre. */
 const GO = { move: [0, -1] }, RUN = { move: [0, -1], run: true }, UP = { upright: true }, S = (run, step, input, extra) => Object.assign({ set: C(-1.57, 3.3), run, step, input, marks: true }, extra);
 const STRIPS = {
@@ -53,7 +58,7 @@ let x = null, browser = null;
   let page = null, at = '';
   for (const name of names) {
     const view = VIEWS[name] || STRIPS[name]; if (!view) throw new Error('no view ' + name + '; there are ' + [...Object.keys(VIEWS), ...Object.keys(STRIPS)].join(' '));
-    const url = pathToFileURL(lane ? path.join(__dirname, '..', 'index.html') : path.join(__dirname, 'wolf_stage.html')).href + '?q=' + q + (lane ? '' : ['flat', 'dark', 'marks'].filter((k) => view[k]).map((k) => '&' + k + '=1').join(''));
+    const url = pathToFileURL(lane ? path.join(__dirname, '..', 'index.html') : path.join(__dirname, 'wolf_stage.html')).href + '?q=' + q + (lane ? '' : ['flat', 'dark', 'marks', 'black'].filter((k) => view[k]).map((k) => '&' + k + '=1').join(''));
     if (url !== at) {
       if (page) await page.close();
       page = await browser.newPage({ viewport: { width: 1672, height: 941 } }); at = url;
@@ -81,7 +86,13 @@ let x = null, browser = null;
       continue;
     }
     const r = await page.evaluate(({ set, run }) => {
-      const a = LOOK.app; a.reset(); a.set(set); for (const [s, inp] of run) a.advance(s, inp);
+      const a = LOOK.app; LOOK.wolf.state.jaw = set.jaw; a.reset(); a.set(set); for (const [s, inp] of run) a.advance(s, inp);
+      if (set.head) { // the camera looks at the middle of his head, wherever the posture has put it
+        const focus = LOOK.wolf.focus, { rig } = LOOK.wolf.inside(), { skin: q, t } = rig.bones[rig.index.head], v = [rig.J.head[0], rig.J.head[1] + 0.03, rig.J.head[2] - 0.05];
+        const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], r = c(q, c(q, v).map((n, i) => n + q[3] * v[i])), at = v.map((n, i) => n + 2 * r[i] + t[i]);
+        a.set({ yaw: set.yaw + Math.atan2(-2 * (q[0] * q[2] + q[3] * q[1]), 1 - 2 * (q[0] * q[0] + q[1] * q[1])) }); // from the side he looks to, not the one he stands to
+        LOOK.wolf.focus = () => at.slice(); a.draw(); const said = { ms: a.bench(10), info: a.info() }; a.draw(); LOOK.wolf.focus = focus; return said;
+      }
       if (set.at) { const f = LOOK.wolf.focus; const keep = f; LOOK.wolf.focus = () => [LOOK.wolf.state.x + 0.05, 1.02, LOOK.wolf.state.z - 0.55]; a.draw(); const r = { ms: a.bench(10), info: a.info() }; a.draw(); LOOK.wolf.focus = keep; return r; }
       a.draw(); const ms = a.bench(10); a.draw(); return { ms, info: a.info() };
     }, view);

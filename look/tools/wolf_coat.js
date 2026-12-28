@@ -1,10 +1,11 @@
 /* What each point of the wolf is: how much fur and how long, where long wet locks hang and how they stand, which
- * way it lies, bare hide or nose or mouth. He is a furred animal with some bare places: muzzle, palms, fingers,
- * toes, chest and belly are bare or thin, everything else has a dense short coat, and long locks on top make the
- * mane, the ruff and the fringes along the backs of his limbs.
+ * way it lies, bare hide or nose or mouth. He is a furred animal with some bare places: palms, fingers, toes,
+ * chest and belly are bare or thin, and nose, lips, rims of the eyes and the hollow of the ears; everything else has
+ * a dense short coat, and long locks on top make the mane, the ruff and the fringes along the backs of his limbs.
  * After a change: node look/tools/wolf_bake.js --coat (seconds) shows it, the whole bake once it is right. */
 'use strict';
-const { NOSE, GROW, J, F, add, sub, mul, dot, len, norm, clamp, smooth, spine, backT } = require('./wolf_sculpt.js');
+const { J, F, add, sub, mul, dot, len, norm, cross, clamp, smooth, spine, backT, GAPE } = require('./wolf_sculpt.js');
+const H = require('./wolf_head.js');
 const MAT = { FUR: 0, SKIN: 1, NOSE: 2, MOUTH: 3 };
 const LOCK = 0.20; // metres: the longest lock there can be (tl is packed as a share of it)
 
@@ -46,20 +47,6 @@ function coat(p, n, bone) {
   } else if (kind === 'neck') {
     const crest = smooth(0.35, 0.95, n[1]) * smooth(0.09, 0.02, Math.abs(p[0]));
     fur = 0.024; tuft = 1; tl = 0.110 + 0.040 * smooth(-0.2, 0.8, n[1]) + 0.040 * crest; lift = 0.14 + 0.16 * smooth(0.1, 0.9, n[1]) + 0.26 * crest; flow = norm(sub(J.chest, J.head));
-  } else if (kind === 'head' || kind === 'jaw') {
-    const rel = sub(p, J.head).map((v, i) => v / GROW[i]), hf = -rel[2], hu = rel[1], hr = Math.abs(rel[0]);
-    flow = F(0, -0.15, -1); fur = 0.012; lift = 0.1;
-    if (hf > 0.02) { fur = 0.002 + 0.010 * smooth(0.110, 0.030, hf); if (hf > NOSE - 0.002 && hu > -0.012) { mat = MAT.NOSE; fur = 0; } else if (hu < -0.016 && hf > 0.064) { mat = MAT.SKIN; fur = 0; } }
-    if (hr < 0.070 && hu > 0.004 && hu < 0.042 && hf > 0.054 && hf < 0.108) { fur = 0.002; mat = MAT.SKIN; } // round the eye
-    // the mane begins at the brow, short, and lengthens over the crown; the cheeks run into the ruff
-    const cheek = smooth(0.040, 0.075, hr) * smooth(0.076, 0.0, hf) * smooth(0.040, -0.034, hu), crown = smooth(0.062, -0.030, hf) * smooth(0.0, 0.050, hu), jowl = smooth(0.034, -0.026, hu) * smooth(0.020, -0.042, hf);
-    tuft = Math.max(cheek * 0.95, crown, jowl * 0.9); tl = 0.026 + 0.062 * crown * smooth(0.05, -0.05, hf) + 0.050 * cheek + 0.055 * jowl; lift = 0.06 + crown * 0.28;
-    if (kind === 'jaw') { mat = n[1] > 0.45 ? MAT.MOUTH : hf > 0.062 ? MAT.SKIN : MAT.FUR; fur = mat === MAT.FUR ? 0.014 : 0; tuft = mat === MAT.FUR ? smooth(0.045, -0.010, hf) * smooth(0.2, -0.4, n[1]) : 0; tl = 0.065; }
-    else if (hf > 0.024 && n[1] < -0.55 && hu < -0.022) { mat = MAT.MOUTH; fur = 0; tuft = 0; }
-    if (hf > 0.042 && hf < 0.182 && hr < 0.032 && hu < -0.036 && hu > -0.080 && n[1] < -0.45 && kind === 'head') { mat = MAT.MOUTH; fur = 0; } // the roof of the mouth, not the lip in front of it
-  } else if (kind === 'ear') {
-    flow = along('ear' + side, 'earTip' + side); const inside = dot(n, F(e * 0.75, 0.10, 0.62)) > 0.45; fur = inside ? 0.002 : 0.010; if (inside) mat = MAT.SKIN;
-    tuft = inside ? 0 : 0.35 * smooth(0.5, 0.1, down('ear' + side, 'earTip' + side)); tl = 0.035; lift = 0.2;
   } else if (kind === 'upper') {
     flow = norm(add(along('shoulder' + side, 'elbow' + side), mul(along('chest', 'shoulder' + side), 0.7 * smooth(0.35, -0.10, down('shoulder' + side, 'elbow' + side))))); // on from the shoulder's own lie
     const t = down('shoulder' + side, 'elbow' + side), b = backness('shoulder' + side, 'elbow' + side), cap = smooth(0.80, 0.0, t) * smooth(-0.7, 0.1, n[1] + outer * 0.6);
@@ -94,11 +81,54 @@ function coat(p, n, bone) {
   } else if (kind === 'toe') {
     flow = F(0, 0, 1); const over = smooth(0.35, 0.0, down('ball' + side, 'toe' + side)) * smooth(0.0, 0.6, n[1]); fur = 0.011 * over; tuft = 0.4 * over; tl = 0.035; mat = over > 0.05 ? MAT.FUR : MAT.SKIN;
   }
-  if (mat !== MAT.FUR) { tuft = 0; if (mat === MAT.SKIN && kind !== 'head') fur = 0; }
-  flow = norm(add(flow, [0, -0.3, 0]));
-  let t = sub(flow, mul(n, dot(flow, n))); t = len(t) < 0.15 ? norm(add(flow, mul(n, 0.2))) : norm(t);
-  return { fur, tuft: clamp(tuft, 0, 1), tl: clamp(tl, 0, LOCK), lift: clamp(lift, 0, 1), mat, flow: t, breath, veins: clamp(veins, 0, 1) };
+  if (mat !== MAT.FUR) { tuft = 0; if (mat === MAT.SKIN) fur = 0; }
+  return { fur, tuft: clamp(tuft, 0, 1), tl: clamp(tl, 0, LOCK), lift: clamp(lift, 0, 1), mat, flow: laid(add(flow, [0, -0.3, 0]), n), breath, veins: clamp(veins, 0, 1) };
 }
 const lerp = (a, b, t) => a + (b - a) * t;
+/* A direction laid down on the skin. */
+function laid(flow, n) { flow = norm(flow); const t = sub(flow, mul(n, dot(flow, n))); return len(t) < 0.15 ? norm(add(flow, mul(n, 0.2))) : norm(t); }
 
-module.exports = { coat, MAT, LOCK };
+/* The head: furred all over but for nose, lips, rims of the eyes and the hollow of the ears. tag: what the place is
+ * made of, share: which bones carry it (both from tools/wolf_head.js). The hair starts behind the nose, very short,
+ * lies back along the muzzle and up over the brow, parts round the eye, is longer on the cheek and bursts out of
+ * it backward into the ruff; from the brow on it stands up into the mane. tone says how light it is, from 0, the
+ * black of the mane, over 0.5, the brown of his limbs, to 1, the grey-brown of muzzle and cheeks. */
+function coatHead(p, n, tag, share) {
+  // where it is while the mouth is shut: what the jaw carries is turned back up
+  const q = sub(p, J.jaw), a = GAPE * share.jaw, c = Math.cos(a), s = Math.sin(a), rel = add([q[0], q[1] * c - q[2] * s, q[2] * c + q[1] * s], sub(J.jaw, J.head));
+  const side = p[0] < 0 ? -1 : 1, r = Math.abs(rel[0]), u = rel[1], f = -rel[2], jaw = share.jaw, ear = share.earL + share.earR;
+  const eye = H.eyeOf(side), away = sub(p, eye.at), near = len(away), round = smooth(0.040, 0.016, near);
+  const muzzle = smooth(0.095, 0.145, f), over = smooth(0.042, 0.066, u) * (1 - muzzle), cheek = (1 - over) * (1 - muzzle);
+  const under = smooth(0.1, -0.7, n[1]) * smooth(-0.030, -0.052, u), back = smooth(0.050, -0.070, f), low = smooth(0.040, -0.030, u);
+  let fur = 0.0065 + 0.005 * smooth(0.21, 0.12, f) + 0.008 * smooth(0.11, 0.02, f) + 0.006 * back, tuft = 0, tl = 0.03, lift = 0.10, mat = MAT.FUR;
+  // which way it lies
+  let flow = add(add(mul(F(side * 0.10, -0.10, -1), muzzle), mul(F(side * 0.22, 0.75, -1), over)), mul(F(side * 0.50, lerp(-0.10, -0.60, low), -1), cheek));
+  flow = add(mul(norm(flow), 1 - 0.55 * round), mul(norm(add(away, F(0, 0, -0.012))), 0.55 * round));
+  if (jaw > 0.4) flow = add(flow, F(0, -0.35 * under, 0));
+  // how light it is
+  const bridge = smooth(0.55, 0.92, n[1]) * smooth(0.028, 0.010, r) * smooth(0.080, 0.105, f), noise = 0.10 * Math.sin(f * 95 + r * 60 + side) * Math.sin(u * 110 - f * 40);
+  let tone = lerp(lerp(0.86, 0.34, over), 0.80, muzzle) + noise;
+  tone = lerp(tone, 0.34, bridge); tone = lerp(tone, 0.12, smooth(0.034, 0.018, near)); tone = lerp(tone, 0.30, back * 0.75); tone = lerp(tone, 0.55, 0.6 * under);
+  tone = lerp(tone, 0.10, over * back); tone = lerp(tone, 0.45, smooth(0.205, 0.222, f) * (1 - jaw));
+  // the ruff out of the cheek, the mane from the brow, the beard along the jaw and at the chin
+  const ruff = smooth(0.062, 0.010, f) * smooth(0.070, 0.030, u) * smooth(0.035, 0.065, r + 0.05 * under), mane = smooth(0.082, 0.036, f) * smooth(0.048, 0.072, u), beard = jaw * smooth(-0.030, -0.052, u) * smooth(0.012, 0.030, f), chin = jaw * smooth(0.140, 0.180, f) * smooth(-0.045, -0.062, u);
+  tuft = Math.max(ruff, mane, beard * 0.55, chin * 0.9);
+  if (tuft > 0) {
+    const all = ruff + mane + beard + chin + 1e-6;
+    tl = (ruff * (0.052 + 0.068 * smooth(0.050, -0.060, f)) + mane * (0.040 + 0.075 * smooth(0.066, 0.000, f)) + beard * (0.024 + 0.030 * smooth(0.120, 0.020, f)) + chin * 0.044) / all;
+    lift = (ruff * 0.30 + mane * (0.60 - 0.20 * back) + beard * 0.14 + chin * 0.30) / all;
+    if (chin > 0.2) flow = add(mul(flow, 1 - chin), mul(F(side * 0.1, -1, -0.15), chin));
+  }
+  if (ear > 0.35) { // the back of the ear: short and close, a fringe at its root
+    const s2 = side < 0 ? 'L' : 'R', E = H.earFrame(side), [t] = E.at(p); flow = add(mul(E.ax, 1), mul(sub(J['earTip' + s2], J['ear' + s2]), 0)); fur = 0.0085; tone = 0.26 + 0.14 * t;
+    const root = smooth(0.42, 0.10, t); tuft = 0.8 * root; tl = 0.030 + 0.020 * root; lift = 0.22;
+  }
+  let hair = 0; // hair in the hollow of the ear, from its front edge
+  if (tag === H.EARIN) { const E = H.earFrame(side), [t, w] = E.at(p); hair = smooth(0.62, 0.15, t) * smooth(0.012, -0.022, w); flow = add(mul(E.ax, 0.9), mul(E.across, 0.5)); mat = MAT.SKIN; fur = 0; tuft = 0.55 * hair; tl = 0.034; lift = 0.30; tone = 0.62; }
+  else if (tag === H.NOSE) mat = MAT.NOSE; else if (tag === H.LIP || tag === H.LID) mat = MAT.SKIN; else if (tag === H.MOUTH || tag === H.GUM) mat = MAT.MOUTH;
+  if (mat !== MAT.FUR) { fur = 0; if (!hair) tuft = 0; }
+  return { fur, tuft: clamp(tuft, 0, 1), tl: clamp(tl, 0, LOCK), lift: clamp(lift, 0, 1), mat, flow: laid(add(flow, [0, -0.08, 0]), n), breath: 0, veins: 0, tone: clamp(tone, 0, 1) };
+}
+void cross;
+
+module.exports = { coat, coatHead, MAT, LOCK };

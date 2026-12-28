@@ -1,7 +1,7 @@
 /* What is too fine for triangles, as a height over the sculpted surface: pores and leather, folds along the
  * limbs, veins, the creases at every joint, and the wet locks where fur grows. Only the baked pictures see it. */
 'use strict';
-const { J, sub, add, mul, dot, len, norm, mix, clamp, smooth, FINGERS, THUMB, TOES, P, h } = require('./wolf_sculpt.js');
+const { J, sub, add, mul, norm, clamp, smooth, FINGERS, THUMB, TOES, P } = require('./wolf_sculpt.js');
 
 const fract = (x) => x - Math.floor(x);
 function hash(i, j, k) { let n = (i * 374761393 + j * 668265263 + k * 1440662683) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
@@ -28,9 +28,6 @@ for (const e of [-1, 1]) {
   crease(add(J['elbow' + s], [0, 0, 0.050]), sub(J['wrist' + s], J['shoulder' + s]), 0.050, 0.020, 0.0010);
   crease(add(J['hock' + s], [0, 0.0, -0.030]), sub(J['ball' + s], J['knee' + s]), 0.058, 0.015, 0.0015);
   crease(add(Ba, [0, 0.045, -0.02]), sub(J['toe' + s], J['hock' + s]), 0.060, 0.017, 0.0012);
-  crease(h(e * 0.044, 0.048, 0.092), [0, 1, 0.3], 0.030, 0.008, 0.0012);    // over the eye
-  crease(h(e * 0.064, 0.016, 0.064), [0, 0.6, 1], 0.026, 0.007, 0.0010);    // from the corner of the eye
-  crease(h(e * 0.034, 0.008, 0.134), [0, 0.45, 1], 0.042, 0.0090, 0.0014);  // the wrinkled muzzle
 }
 
 /* p: the point; flow: the way down the limb or the lie of the hair; fur: 0 bare .. 1 furred; veins: 0..1. */
@@ -52,10 +49,9 @@ function height(x, y, z, flow, fur, veins) {
   const bare = 1 - fur;
   if (bare > 0) {
     // long shallow folds of loose wet hide and the fibres under it
-    const hx = x - J.head[0], hy = y - J.head[1], hz = z - J.head[2], face = 1 - smooth(0.17, 0.27, Math.sqrt(hx * hx + hy * hy + hz * hz)); // the face is short hair over bone: no coarse hide there
-    let s = (1 - face * 0.7) * ((aniso(52, 0.16, 0) - 0.5) * 0.0024 - ridge(32, 0.16, 0.085, 3) * 0.0007) + (aniso(120, 0.25, 7) - 0.5) * 0.0008;
+    let s = (aniso(52, 0.16, 0) - 0.5) * 0.0024 - ridge(32, 0.16, 0.085, 3) * 0.0007 + (aniso(120, 0.25, 7) - 0.5) * 0.0008;
     // leather: a net of fine cracks, and pores
-    s -= vein(x * 72, y * 72, z * 72, 0.10) * 0.0003 * (1 - face);
+    s -= vein(x * 72, y * 72, z * 72, 0.10) * 0.0003;
     s += (noise(x * 180, y * 180, z * 180) - 0.5) * 0.0003;
     if (veins > 0) {
       const wob = noise(x * 30, y * 30, z * 30) * 1.2;
@@ -80,4 +76,25 @@ function streaks(x, y, z, flow, freq, k) {
   return 0.5 + (wx * (noise(x * freq * k, y * freq, z * freq) - 0.5) + wy * (noise(x * freq, y * freq * k, z * freq) - 0.5) + wz * (noise(x * freq, y * freq, z * freq * k) - 0.5)) / Math.sqrt(wx * wx + wy * wy + wz * wz || 1);
 }
 
-module.exports = { height, noise, vein, streaks };
+/* The head's own relief, by what it is made of (tools/wolf_head.js): hair lying close, the cobbles of the nose, lips
+ * creased across, ridges over the palate, veins in the ear. */
+const H = require('./wolf_head.js');
+/* How far to the nearest of the points strewn one to a cell, and to the next: cobbles. */
+function cobbles(x, y, z) {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let a = 9, b = 9;
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+    const X = i + dx, Y = j + dy, Z = k + dz, d = Math.hypot(X + hash(X, Y, Z) - x, Y + hash(Y + 7, Z, X) - y, Z + hash(Z, X + 3, Y) - z); if (d < a) { b = a; a = d; } else if (d < b) b = d;
+  }
+  return b - a;
+}
+function headHeight(x, y, z, tag, flow) {
+  if (tag === H.NOSE) return -0.00022 * smooth(0.28, 0.0, cobbles(x * 430, y * 430, z * 430));
+  if (tag === H.LIP) return (noise(x * 160, y * 160, z * 330) - 0.5) * 0.0011 - vein(x * 120, y * 120, z * 210, 0.12) * 0.0004;
+  if (tag === H.GUM) return (noise(x * 240, y * 240, z * 240) - 0.5) * 0.0005;
+  if (tag === H.MOUTH) { const f = J.head[2] - z, wave = Math.sin((f + 0.10 * Math.abs(x)) * 900 + noise(x * 60, y * 60, z * 60) * 2); return (y > J.jaw[1] - f * 0.17 ? wave * 0.0007 : 0) + (noise(x * 190, y * 190, z * 190) - 0.5) * 0.0006; }
+  if (tag === H.LID) return (noise(x * 260, y * 420, z * 260) - 0.5) * 0.0009;
+  if (tag === H.EARIN) return vein(x * 34 + 3, y * 24, z * 34, 0.10) * 0.0008 + (noise(x * 200, y * 90, z * 200) - 0.5) * 0.0006;
+  return (streaks(x, y, z, flow, 230, 0.16) - 0.5) * 0.0011 + (streaks(x, y, z, flow, 420, 0.16) - 0.5) * 0.0006;
+}
+
+module.exports = { height, headHeight, noise, vein, streaks };

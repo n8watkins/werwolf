@@ -16,7 +16,7 @@ function load(meshFile) {
   const noCard = new Proxy(() => {}, { get: () => noCard, apply: () => noCard }); // whatever is asked of it, it does nothing
   wolf.init({ gl: noCard, G: noCard });
   const play = (seconds, input) => { for (let i = 0; i < seconds * 60; i++) wolf.update(1 / 60, Object.assign({ move: [0, 0], run: false, upright: false, camYaw: 0 }, input), street); };
-  return { wolf, play, meta: win.LOOK.wolfMesh.maps };
+  return { wolf, play, meta: { near: win.LOOK.wolfMesh.maps, head: win.LOOK.wolfMesh.headMaps } };
 }
 module.exports = { load, skin };
 if (require.main !== module) return;
@@ -25,8 +25,8 @@ const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); return i < 0 ? def : args.splice(i, 2)[1]; };
 const { wolf, play, meta } = load(opt('--mesh', null)), mapDir = opt('--maps', path.join(os.tmpdir(), 'werwolf-wolf-bake'));
 const out = path.resolve(args[0] || '.'), names = (args[1] || 'image,side4,front4,back4,side2,front2,back2').split(',');
-let maps = null;
-if (meta && fs.existsSync(path.join(mapDir, 'normal.rgb'))) maps = { size: meta.size, normal: fs.readFileSync(path.join(mapDir, 'normal.rgb')), detail: fs.readFileSync(path.join(mapDir, 'detail.rgb')) };
+const raw = (m, name) => (m && fs.existsSync(path.join(mapDir, name + 'normal.rgb')) ? { size: m.size, normal: fs.readFileSync(path.join(mapDir, name + 'normal.rgb')), detail: fs.readFileSync(path.join(mapDir, name + 'detail.rgb')) } : null);
+const pictures = { near: raw(meta.near, ''), head: raw(meta.head, 'head-') };
 
 // ---- Postures and cameras ---------------------------------------------------------------------------
 /* pose: how to get there. cam: [yaw, pitch, distance, height looked at, side shift, forward shift, vertical angle, lens shift].
@@ -121,7 +121,7 @@ function picture(view) {
   const [pose, c] = VIEWS[view];
   POSE[pose]();
   const inside = wolf.inside();
-  const body = skin(inside.near, inside), hard = skin(inside.bits, inside, inside.claw), all = [body, hard];
+  const body = skin(inside.near, inside), face = skin(inside.head, inside), hard = skin(inside.bits, inside, inside.claw), all = [body, face, hard];
   let at = Array.isArray(c.at) ? [c.at[0] + wolf.state.x, c.at[1], c.at[2] + wolf.state.z] : c.at; // the camera goes with him
   if (at === 'head') { const b = inside.rig.bones[inside.rig.index.head]; const m = skin({ pos: [b.tail[0] * 0.45 + b.head[0] * 0.55, b.head[1], b.tail[2] * 0.45 + b.head[2] * 0.55], nor: [0, 1, 0], bone: [inside.rig.index.head, 0, 0, 0], wt: [255, 0, 0, 0] }, inside); at = [...m.P]; }
   if (at === 'handR') { const t = wolf.state.limbs[1].at; at = [t[0] - 0.02, 0.11, t[2] + 0.1]; }
@@ -151,7 +151,7 @@ function picture(view) {
     return albedo * (nl * sh * 1.55 + (0.085 + 0.10 * sky + 0.075 * fill) * ao) + Math.pow(Math.max(dot(N, hv), 0), 30) * spec * sh;
   };
   for (const m of all) {
-    const mesh = m.mesh;
+    const mesh = m.mesh, maps = m === body ? pictures.near : m === face ? pictures.head : null;
     raster(m, w, h, depth, project, (i, a, b, cc, wa, wb, wc) => {
       const mixv = (arr, k, s) => wa * arr[a * s + k] + wb * arr[b * s + k] + wc * arr[cc * s + k];
       const P = [mixv(m.P, 0, 3), mixv(m.P, 1, 3), mixv(m.P, 2, 3)];

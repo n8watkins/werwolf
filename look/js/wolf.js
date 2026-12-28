@@ -27,6 +27,7 @@
   }
 
   // ---- The skeleton -----------------------------------------------------------------------------------
+  const GAPE = 0.34; // how far the jaw is open as he is sculpted, radians, as in tools/wolf_sculpt.js
   let rig = null; // from the baked data: joints, bones, bind frames, lengths
   const boneData = new Float32Array(32 * 8);
   function makeRig(d) {
@@ -151,7 +152,8 @@
     const chain = [pel]; for (let i = 0; i < 3; i++) chain.push(add(chain[i], lies[i]));
     for (let i = 0; i < 3; i++) setBone(names[i], world(...over(chain[i])), dir(...over(lies[i])), dir(...over([0, lies[i][2], -lies[i][1]]))); // leaning to the back
     // neck and head: thrust forward, turned where he looks. On all fours the head keeps its height, whatever the back does
-    const neck = over(chain[3]), yaw = clamp(state.head + bend, -1.1, 1.1), pitch = headPitch + lerp(-0.34 + 0.08 * gal, -0.12 + 0.10 * jog, K) + 0.02 * bit(0.1, 2) * (walk + step);
+    const snarl = smooth(0.90, 0.99, Math.sin(t * 0.37 + 2.0)) * (1 - moving);
+    const neck = over(chain[3]), yaw = clamp(state.head + bend, -1.1, 1.1), pitch = headPitch + lerp(-0.34 + 0.08 * gal, -0.12 + 0.10 * jog, K) + 0.02 * bit(0.1, 2) * (walk + step) + 0.20 * snarl;
     const level = clamp((lerp(0.955, 0.90, gal) + trot * 0.008 * bit(0.43, 2) + gal * 0.016 * bit(0.20) + 0.05 * b - 0.04 * d + comp * 0.03 - neck[1]) / B[I.neck].length, -0.72, 0.62);
     const nd = norm([Math.sin(yaw * 0.45) * 0.8, lerp(level, 0.55 - 0.12 * jog, K), lerp(Math.sqrt(1 - level * level), 0.84, K)]);
     const headAt = add(neck, mul(nd, B[I.neck].length));
@@ -159,10 +161,9 @@
     const hd = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
     const qh = setBone('head', world(...headAt), dir(...hd), dir(-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)));
     const headR = dir(Math.cos(yaw), 0, -Math.sin(yaw));
-    const snarl = smooth(0.86, 0.99, Math.sin(t * 0.37 + 2.0)) * (1 - moving);
-    const open = 0.10 + 0.11 * pant * (0.6 + 0.4 * breath) + 0.04 * moving + 0.08 * run + 0.16 * snarl; // at rest the teeth show
-    // the model's x is his right: turning about it by a positive angle lifts the nose, so the jaw opens by a negative one
-    setQ('jaw', carry('head', J.jaw), qmul(qaxis(headR, -open), qh));
+    const open = state.jaw !== undefined ? state.jaw : 0.12 + 0.09 * pant * (0.6 + 0.4 * breath) + 0.04 * moving + 0.08 * run + 0.44 * snarl; // at rest the teeth show; when he roars it stands wide open
+    // the model's x is his right: turning about it by a positive angle lifts the nose, so the jaw opens by a negative one; it is bound half open
+    setQ('jaw', carry('head', J.jaw), qmul(qaxis(headR, GAPE - open), qh));
     for (const [n, e] of [['earL', -1], ['earR', 1]]) {
       const flick = smooth(0.9, 1, Math.sin(t * 1.7 + e * 2.1) * Math.sin(t * 0.9 + e)) * 0.35;
       setQ(n, carry('head', J[n]), qmul(qaxis(headR, run * 0.7 + snarl * 0.5 + flick), qh));
@@ -299,11 +300,11 @@
     });
   }
   /* How thick each rod is: the middle distance of the body's points on that bone from its line. */
-  function measureCaps(m) {
+  function measureCaps(meshes) {
     const names = rig.bones.map((b) => b.name);
     return CAPS.map(([bone, a, b]) => {
       const A = rig.J[a], d = sub(rig.J[b], A), l2 = dot(d, d), far = [];
-      for (let i = 0; i < m.pos.length / 3; i++) {
+      for (const m of meshes) for (let i = 0; i < m.pos.length / 3; i++) {
         if (names[m.bone[i * 4]] !== bone) continue;
         const w = sub([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], A), t = clamp(dot(w, d) / l2, 0, 1);
         if (t > 0.1 && t < 0.9) far.push(len(sub(w, mul(d, t))));
@@ -348,9 +349,10 @@
     }`;
   /* The hide: the detailed form from the baked pictures. normal: how the sculpted surface leans away from the
    * mesh's, detail: occlusion and tone (its middle channel is not used). Bare hide is wet dark leather: near black in the folds,
-   * a small wet shine on the ridges. */
-  const BODY_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${LIT} ${FUR}
-    uniform sampler2D uNormalMap, uDetailMap; uniform float uMapped;
+   * a small wet shine on the ridges. The head has a third picture, its colours (squared, a fifth of full), and the
+   * middle channel of its detail is how wet it is: nose, lips and gums shine, the skin under the hair does not. */
+  const BODY_FS = (head) => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${LIT} ${FUR}
+    uniform sampler2D uNormalMap, uDetailMap, uColourMap; uniform float uMapped;
     in vec3 vP, vN, vRest, vFlow, vRFlow, vNb, vRx, vRy; in vec4 vM; in vec2 vUV; out vec4 o;
     void main() {
       clipMirror(vP);
@@ -360,6 +362,10 @@
         N = normalize(x * nb.x + y * nb.y + cross(x, y) * nb.z);
         d = texture(uDetailMap, vUV).xyz;
       }
+      ${head ? `
+      float ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .92 + .08), wet = uMapped > .5 ? d.y : 0., fur = 1. - wet, face = 1.;
+      vec3 albedo = texture(uColourMap, vUV).rgb; albedo = uMapped > .5 ? albedo * albedo * .2 * (.7 + .6 * d.z) : vec3(.02);
+      float rough = mix(.62, .30, wet), f0 = mix(.018, .045, wet), gloss = mix(.12, .9, wet * wet);` : `
       int m = int(vM.x + .5);
       float tone = d.z, ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .85 + .15);
       // hairs drawn out along each axis and mixed by the lie: drawing out along the lie itself swirls where it turns
@@ -370,12 +376,9 @@
       // the bare hide: dark wet leather, near black in the folds, a little ashen on the ridges, one even colour
       vec3 albedo = mix(vec3(.010, .0074, .0070), vec3(.048, .036, .032), smoothstep(.15, .95, tone)) * (.92 + .16 * vnoise(vRest * 38.));
       albedo = mix(albedo, furColour(.22 + .55 * hairs * hairs, .6), fur);
-      vec3 fromHead = vRest - vec3(${rig.J.head.map((v) => v.toFixed(3)).join(', ')});
-      float face = 1. - smoothstep(.17, .30, length(fromHead + vec3(0., .02, .08)));
-      albedo *= 1. - .15 * face;
-      float rough = mix(.44 + .18 * smoothstep(.3, .75, vnoise(vRest * 140.)), .60, fur), f0 = mix(.036, .020, fur), gloss = 1. - .85 * fur;
+      float face = 0., rough = mix(.44 + .18 * smoothstep(.3, .75, vnoise(vRest * 140.)), .60, fur), f0 = mix(.036, .020, fur), gloss = 1. - .85 * fur;
       if (m == 2) { albedo = vec3(.008, .006, .006); rough = .17; f0 = .05; gloss = 2.; }
-      else if (m == 3) { albedo = vec3(.070, .014, .013); rough = .2; f0 = .03; ao *= .5; }
+      else if (m == 3) { albedo = vec3(.070, .014, .013); rough = .2; f0 = .03; ao *= .5; }`}
       vec3 V = normalize(uCam.xyz - vP);
       float open = capOpen(vP, Ng), edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.), drop = smoothstep(.74, .9, vnoise(vRest * 260.));
       // the faintest light from where one stands, so that the side toward the viewer is never a hole
@@ -398,9 +401,9 @@
     }`;
 
   /* What wet fur is by itself: nearly black at the root, slate on the mane and grey-brown on the limbs toward the
-   * tips. tint: 0 mane, 1 limb. */
+   * tips. tint: 0 mane, 1 limb, 2 the pale of muzzle and cheeks. */
   const FUR = `
-    vec3 furColour(float t, float tint) { return mix(vec3(.0052, .0044, .0040), mix(vec3(.0085, .0090, .0112), vec3(.042, .032, .0255), tint), t); }
+    vec3 furColour(float t, float tint) { return mix(vec3(.0052, .0044, .0040), mix(mix(vec3(.0085, .0090, .0112), vec3(.042, .032, .0255), min(tint, 1.)), vec3(.098, .080, .066), max(tint - 1., 0.)), t); }
   `;
   /* The two coats (plant, below): strips of hair rooted on him, always turned to the viewer about their own length.
    * The short one lies on him; the long one leaves his skin a little and then hangs by its weight, trails behind
@@ -414,7 +417,7 @@
     void main() {
       bones();
       float t = aK.x, l = aCoat.x, lift = aCoat.y, r = aCoat.w, long_ = aLook.w;
-      vec3 n = turn(aNor), fl = turn(aFlow.xyz), root = place(restPos()) - n * .004;
+      vec3 n = turn(aNor), fl = turn(aFlow.xyz), root = place(restPos()) - n * min(.004, l * .15);
       vec3 d = normalize(fl * (1. - lift * .5) + n * (.05 + lift));
       float tw = uCam.w * 2.1 + r * 40.;
       vec3 b = mix(vec3(0., -.12, 0.) + uLag[int(aBone.x + .5)].xyz * .25,
@@ -422,7 +425,7 @@
       // bent by weight and wind, but no longer than it is; lying on him where it would go into him
       vec3 end = d + b; float stretch = max(1., length(end) * .92);
       vec3 off = (d * t + b * t * t) / mix(1., stretch, t);
-      float low = dot(off, n) * l, over = mix(.007 + .004 * r, .010 + .014 * r, long_) * t; if (low < over) off += n * (over - low) / l;
+      float low = dot(off, n) * l, over = mix(min(l * .26, .007) + min(l * .15, .004) * r, .010 + .014 * r, long_) * t; if (low < over) off += n * (over - low) / l;
       vec3 p = root + off * l, along = normalize(d + b * (2. * t) + n * .001);
       vec3 V = normalize(uCam.xyz - p), side = normalize(cross(along, V) + 1e-5);
       p += side * aK.y * aCoat.z * uWide * (1. - .30 * t);
@@ -454,10 +457,10 @@
     void main() {
       clipMirror(vP);
       vec4 h = texture(uHair, vUV);
-      float t = vM.x, a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.);
+      float t = vM.x, tint = min(vM.y, 1.), a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.);
       if (a < (uSoft > .5 ? .1 : .5)) discard;
-      float ao = vM.w * mix(mix(.55, .75, vM.y), 1., smoothstep(0., .45, t)), wet = h.g * h.g, low = step(.5, vUV.y); // low: the short coat, duller, a ground for the locks
-      vec3 c = furColour(smoothstep(mix(-.35, -.8, vM.y), .9, t) * (1. - .06 * low), vM.y) * (1. + .30 * low * vM.y) * (.30 + 1.4 * h.g) * mix(.50 + .95 * vM.z, .72 + .55 * vM.z, vM.y) * vDiff * ao;
+      float ao = vM.w * mix(mix(.55, .75, tint), 1., smoothstep(0., .45, t)), wet = h.g * h.g, low = step(.5, vUV.y); // low: the short coat, duller, a ground for the locks
+      vec3 c = furColour(smoothstep(mix(-.35, -.8, tint), .9, t) * (1. - .06 * low), vM.y) * (1. + .30 * low * tint) * (.30 + 1.4 * h.g) * mix(.50 + .95 * vM.z, .72 + .55 * vM.z, tint) * vDiff * ao;
       c += vGloss * (1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.45, 1., t) * (.01 + .30 * wet) * ao; // the edge of light is on the tips, so that the mane stays dark under it
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, a);
@@ -526,29 +529,33 @@
   /* Teeth, claws, tongue, eyes. */
   const BIT_VS = () => `${L.FRAME} ${SKIN}
     uniform float uClaw; // how much of a finger claw is drawn in; aFlow.xyz reaches from the point back to its root
-    out vec3 vP, vN, vRest; out float vKind; out float vT;
+    out vec3 vP, vN, vRest; out float vKind; out vec3 vT;
     void main() {
       bones();
-      vec3 p = place(aPos + aFlow.xyz * uClaw); vP = p; vN = turn(aNor); vRest = aPos; vKind = aBone.w; vT = aCoat.x;
+      vec3 p = place(aPos + aFlow.xyz * uClaw); vP = p; vN = turn(aNor); vRest = aPos; vKind = aBone.w; vT = aCoat.xyz;
       gl_Position = uViewProj * vec4(p, 1.);
     }`;
   const BIT_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${LIT}
-    in vec3 vP, vN, vRest; in float vKind; in float vT; out vec4 o;
+    in vec3 vP, vN, vRest, vT; in float vKind; out vec4 o;
     void main() {
       clipMirror(vP);
-      vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); int k = int(vKind + .5);
-      if (k == 6) { // the eye: a small ember, a dark upright slit and a wet glint
-        float iris = smoothstep(.2, .7, vT);
-        vec3 c = mix(vec3(3.4, .8, .04), vec3(11., 5., .7), smoothstep(.75, .96, vT)) * iris * (.75 + .4 * vnoise(vRest * 700.));
-        c *= 1. - .9 * smoothstep(.988, .998, vT);
-        c += vec3(1.3, 1.15, .95) * pow(max(dot(reflect(-V, N), normalize(uMoonDir.xyz + vec3(0., .6, 0.))), 0.), 90.);
+      vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); int k = int(vKind + .5); float t = vT.x;
+      if (k == 6) { // the eye: an amber iris that glows a little, streaked, dark at its rim, in the shade of the lid above; a pupil; a wet glint
+        vec2 q = vT.yz * 2. - 1.; float a = t * 3.14159, soft = fwidth(a) + .01, spin = atan(q.y, q.x);
+        float streak = vnoise(vec3(cos(spin), sin(spin), 0.) * 7. + vec3(0., 0., a * 2.)) * .6 + vnoise(vec3(cos(spin), sin(spin), 0.) * 17. + vec3(0., 0., a * 3.)) * .4;
+        vec3 c = mix(vec3(1., .46, .06), vec3(.80, .20, .012), smoothstep(.20, .58, a)) * (.45 + 1.1 * streak) * (1. - .85 * smoothstep(.52, .66, a));
+        c *= mix(.30, 1., smoothstep(.42, -.10, q.y)) * 1.5 * (1. - smoothstep(.66 - soft, .66 + soft, a));
+        c = mix(c, vec3(.004), 1. - smoothstep(.19 - soft, .19 + soft, length(q * vec2(1.22, .92))));
+        c += vec3(.030, .014, .010) * smoothstep(.64, .70, a);
+        for (int i = 0; i < 2; i++) c += uKeyCol[i] * pow(max(dot(reflect(-V, N), normalize(uKeyDir[i] + V * .4)), 0.), 220.) * 1.6;
+        c += vec3(1.3, 1.3, 1.3) * pow(max(dot(reflect(-V, N), normalize(uMoonDir.xyz + vec3(0., .6, 0.))), 0.), 160.);
         o = vec4(c, 1.); return;
       }
       vec3 albedo; float rough, f0, ao = 1.;
-      if (k == 4) { albedo = mix(vec3(.15, .08, .045), vec3(.52, .42, .27), vT) * (.7 + .5 * vnoise(vRest * 400.)); rough = .16; f0 = .045; ao = .5 + .5 * vT; }
-      else if (k == 5) { albedo = mix(vec3(.040, .028, .020), vec3(.010, .008, .008), vT) * (.7 + .6 * vnoise(vRest * vec3(500., 60., 500.))); rough = .2; f0 = .045; }
-      else { albedo = vec3(.11, .020, .020); rough = .16; f0 = .035; ao = .6; }
-      vec3 c = albedo * ambient(N) * ao + uMoonCol.rgb * moonShadow(vP, N) * (albedo * max(dot(N, uMoonDir.xyz), 0.) + min(ggx(N, V, uMoonDir.xyz, rough, f0), 1.));
+      if (k == 4) { albedo = mix(vec3(.16, .085, .042), vec3(.50, .41, .27), smoothstep(.05, .75, t)) * (.7 + .5 * vnoise(vRest * 400.)); rough = .20; f0 = .045; ao = .45 + .55 * t; }
+      else if (k == 5) { albedo = mix(vec3(.040, .028, .020), vec3(.010, .008, .008), t) * (.7 + .6 * vnoise(vRest * vec3(500., 60., 500.))); rough = .2; f0 = .045; }
+      else { float rough_ = vnoise(vRest * 900.); albedo = vec3(.175, .048, .044) * (.7 + .5 * rough_) * (1. - .45 * exp(-pow((vT.y - .5) * 9., 2.))); rough = .30; f0 = .035; ao = .10 + .90 * smoothstep(.15, .75, t); N = normalize(N + (rough_ - .5) * .35); }
+      vec3 c = albedo * (ambient(N) + vec3(.11, .085, .075) * max(dot(N, V), 0.)) * ao + uMoonCol.rgb * moonShadow(vP, N) * (albedo * max(dot(N, uMoonDir.xyz), 0.) + min(ggx(N, V, uMoonDir.xyz, rough, f0), 1.));
       float edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.);
       for (int i = 0; i < 3; i++) {
         vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld), lit = capShade(vP, Ld);
@@ -563,8 +570,13 @@
   const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
   function unpack(m) {
     return { pos: Float32Array.from(new Int16Array(bytes(m.pos).buffer), (v) => v / 10000), nor: Float32Array.from(new Int8Array(bytes(m.nor).buffer), (v) => v / 127),
-      bone: bytes(m.bone), wt: bytes(m.wt), coat: bytes(m.coat), flow: Float32Array.from(new Int8Array(bytes(m.flow).buffer), (v) => v / 127),
+      bone: bytes(m.bone), wt: bytes(m.wt), coat: bytes(m.coat), flow: Float32Array.from(new Int8Array(bytes(m.flow).buffer), (v) => v / 127), tone: m.tone ? bytes(m.tone) : null,
       uv: m.uv ? new Uint16Array(bytes(m.uv).buffer) : null, idx: new (m.big ? Uint32Array : Uint16Array)(bytes(m.idx).buffer) };
+  }
+  /* Two meshes as one. */
+  function joined(a, b) {
+    const o = {}, both = (x, y) => { const z = new x.constructor(x.length + y.length); z.set(x); z.set(y, x.length); return z; }; for (const k of ['pos', 'nor', 'bone', 'wt', 'coat', 'flow']) o[k] = both(a[k], b[k]);
+    const from = a.pos.length / 3; o.uv = null; o.idx = new (from + b.pos.length / 3 > 65535 ? Uint32Array : Uint16Array)(a.idx.length + b.idx.length); o.idx.set(a.idx); o.idx.set(b.idx.map((i) => i + from), a.idx.length); return o;
   }
   let data = null; // unpacked once: it outlives a lost context
   const attribs = (gl, m) => [
@@ -576,19 +588,20 @@
   const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
 
   /* Two coats, planted on the body where tools/wolf_coat.js says: a dense short one that lies along him and hides
-   * the hide, and long wet locks over it. One row of numbers a lock; the card draws the same strip for each. */
+   * the hide, and long wet locks over it; and the same two for the head, of finer hair, as light as its place says.
+   * One row of numbers a lock; the card draws the same strip for each. */
   const LOCK = 0.20; // the longest lock, m, as in tools/wolf_coat.js
-  const COATS = { short: { count: 27000, seg: 2 }, long: { count: 12000, seg: 5 } };
+  const COATS = { short: { count: 26000, seg: 2, seed: 5501 }, long: { count: 11500, seg: 5, seed: 911 }, face: { count: 26000, seg: 2, seed: 71, head: true }, ruff: { count: 5000, seg: 5, seed: 3313, head: true } };
   function plant(m, which) {
-    const long = which === 'long', { count, seg } = COATS[which]; seed = long ? 911 : 5501;
+    const long = which === 'long' || which === 'ruff', { count, seg, head } = COATS[which]; seed = COATS[which].seed;
     const names = rig.bones.map((b) => b.name), tris = m.idx.length / 3, weight = new Float32Array(tris), V = (arr, i) => [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]];
     let total = 0;
     for (let t = 0; t < tris; t++) {
       const a = m.idx[t * 3], b = m.idx[t * 3 + 1], c = m.idx[t * 3 + 2], mean = (k) => (m.coat[a * 4 + k] + m.coat[b * 4 + k] + m.coat[c * 4 + k]) / 765;
-      const thick = long ? mean(1) * (0.45 + 0.55 * mean(2) * LOCK / 0.1) : Math.min(1, (mean(0) * 0.064) / 0.016) ** 2;
+      const thick = long ? mean(1) * (0.45 + 0.55 * mean(2) * LOCK / 0.1) : head ? smooth(0.001, 0.006, mean(0) * 0.064) * Math.min(1.6, 0.010 / Math.max(0.004, mean(0) * 0.064)) : Math.min(1, (mean(0) * 0.064) / 0.016) ** 2; // the shorter the hair of the face, the denser
       if (thick < 0.02) continue;
       const p = V(m.pos, a), q = V(m.pos, b), r = V(m.pos, c);
-      total += weight[t] = len(cross(sub(q, p), sub(r, p))) * 0.5 * thick * (long || names[m.bone[a * 4]] !== 'head' ? 1 : 2.4); // finer on the face
+      total += weight[t] = len(cross(sub(q, p), sub(r, p))) * 0.5 * thick;
     }
     const roots = []; let acc = 0, next = 0.5 * total / count;
     for (let t = 0; t < tris; t++) for (acc += weight[t]; next < acc; next += total / count) { let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } roots.push([t, u, v]); }
@@ -599,13 +612,14 @@
       const on = (arr, size, k) => w * arr[a * size + k] + u * arr[b * size + k] + v * arr[c * size + k], kind = names[m.bone[near * 4]].replace(/[LR]$/, '');
       const root = [on(m.pos, 3, 0), on(m.pos, 3, 1), on(m.pos, 3, 2)], nor = norm([on(m.nor, 3, 0), on(m.nor, 3, 1), on(m.nor, 3, 2)]);
       // the locks of one patch lean to its middle and share a turn: wet fur gathers in points
-      const size = long ? 0.050 : 0.022, cell = root.map((x) => Math.floor(x / size)), odd = (k) => frac(Math.sin(cell[0] * 127.1 + cell[1] * 311.7 + cell[2] * 74.7 + k * 19.19) * 43758.5453);
-      const full = on(m.coat, 4, 2) / 255 * LOCK, face = kind === 'head' || kind === 'jaw' || kind === 'ear';
-      const length = long ? full * (0.60 + 0.40 * rnd()) * (0.70 + 0.6 * odd(5)) : (face ? 0.015 : 0.027) * (0.7 + 0.6 * rnd());
-      const lie = norm([0, 1, 2].map((k) => on(m.flow, 4, k) + (rnd() - 0.5) * 0.16 + (odd(k) - 0.5) * (long ? 0.45 : 0.35) + ((cell[k] + 0.5) * size - root[k]) * Math.min(16, 0.9 / length)));
-      const half = long ? (0.0032 + 0.0036 * rnd()) * (0.55 + 4.5 * length) : (face ? 0.0034 : 0.0056) * (0.75 + 0.5 * rnd());
-      // the mane is nearly black, the limbs browner, in patches
-      const dark = { neck: 0.05, chest: 0.10, head: 0.45, clav: 0.35, spine: 0.15 }[kind], tint = clamp((dark === undefined ? 0.80 : dark + 0.45 * smooth(0.10, 0.26, Math.abs(root[0]))) + (odd(7) - 0.5) * 0.35 + (rnd() - 0.5) * 0.25, 0, 1);
+      const size = (long ? 0.050 : 0.022) * (head ? 0.55 : 1), cell = root.map((x) => Math.floor(x / size)), odd = (k) => frac(Math.sin(cell[0] * 127.1 + cell[1] * 311.7 + cell[2] * 74.7 + k * 19.19) * 43758.5453);
+      const full = on(m.coat, 4, 2) / 255 * LOCK, close = on(m.coat, 4, 0) / 255 * 0.064;
+      const length = long ? full * (0.60 + 0.40 * rnd()) * (0.70 + 0.6 * odd(5)) : (head ? close * 1.5 : 0.027) * (0.7 + 0.6 * rnd());
+      const astray = head && !long ? 0.4 : 1; // on the face it lies close and even
+      const lie = norm([0, 1, 2].map((k) => on(m.flow, 4, k) + (rnd() - 0.5) * 0.16 + ((odd(k) - 0.5) * (long ? 0.45 : 0.35) + ((cell[k] + 0.5) * size - root[k]) * Math.min(16, 0.9 / length)) * astray));
+      const half = long ? (0.0032 + 0.0036 * rnd()) * (0.55 + 4.5 * length) * (head ? 0.70 : 1) : (head ? 0.0008 + 0.060 * length : 0.0056) * (0.75 + 0.5 * rnd());
+      // the mane is nearly black, the limbs browner, in patches; the head as its place says
+      const dark = { neck: 0.05, chest: 0.10, clav: 0.35, spine: 0.15 }[kind], tint = head ? clamp(on(m.tone, 1, 0) / 255 * 2 + (odd(7) - 0.5) * 0.30 + (rnd() - 0.5) * 0.35, 0, 2) : clamp((dark === undefined ? 0.80 : dark + 0.45 * smooth(0.10, 0.26, Math.abs(root[0]))) + (odd(7) - 0.5) * 0.35 + (rnd() - 0.5) * 0.25, 0, 1);
       o.pos.set(root, r * 3); o.nor.set(nor, r * 3);
       for (let k = 0; k < 4; k++) { o.bone[r * 4 + k] = m.bone[near * 4 + k]; o.wt[r * 4 + k] = m.wt[near * 4 + k]; }
       o.shape.set([length, on(m.coat, 4, 3) / 255, half, 0.65 * odd(6) + 0.35 * rnd()], r * 4); o.flow.set([lie[0], lie[1], lie[2], m.flow[near * 4 + 3]], r * 4);
@@ -1033,13 +1047,13 @@
     if (!LOOK.wolfMesh) throw new Error('js/wolf_mesh.js is missing: run node look/tools/wolf_bake.js');
     if (!data) {
       rig = makeRig(LOOK.wolfMesh);
-      const near = unpack(LOOK.wolfMesh.near), coarse = unpack(LOOK.wolfMesh.coarse);
-      capR = measureCaps(near);
+      const near = unpack(LOOK.wolfMesh.near), head = unpack(LOOK.wolfMesh.head), coarse = joined(unpack(LOOK.wolfMesh.coarse), unpack(LOOK.wolfMesh.headFar));
+      capR = measureCaps([near, head]);
       press(near); press(coarse);
-      data = { near, coarse, coats: { short: plant(near, 'short'), long: plant(near, 'long') }, hair: hairPicture(), bits: unpack(LOOK.wolfMesh.bits), bitsFar: unpack(LOOK.wolfMesh.bitsFar) };
-      // the two baked pictures, decoded once; they are inside the script, so that the page opens from disk
-      const maps = LOOK.wolfMesh.maps;
-      if (maps && typeof Image !== 'undefined') data.pictures = [maps.normal, maps.detail].map((src) => { const i = new Image(); i.src = src; return i; });
+      data = { near, head, coarse, coats: { short: plant(near, 'short'), long: plant(near, 'long'), face: plant(head, 'face'), ruff: plant(head, 'ruff') }, hair: hairPicture(), bits: unpack(LOOK.wolfMesh.bits), bitsFar: unpack(LOOK.wolfMesh.bitsFar) };
+      // the baked pictures, decoded once; they are inside the script, so that the page opens from disk
+      const maps = LOOK.wolfMesh.maps, face = LOOK.wolfMesh.headMaps;
+      if (maps && face && typeof Image !== 'undefined') data.pictures = [maps.normal, maps.detail, face.normal, face.detail, face.colour].map((src, k) => { const i = new Image(); i.src = src; return { i, size: k < 2 ? maps.size : face.size }; });
       const hips = hipsOf(near); data.worn = garment(near, hips); data.wornFar = garment(coarse, hips); cloth = makeCloth(near, hips);
     }
     const d = data, mesh = (m, more) => G.mesh({ attribs: attribs(gl, m).concat(more || []), index: m.idx });
@@ -1054,10 +1068,11 @@
     const hair = G.texture(d.hair.size, d.hair.size, gl.RGBA8, { mips: true });
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, d.hair.size, d.hair.size, gl.RGBA, gl.UNSIGNED_BYTE, d.hair.px); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4); // smaller, and neighbouring clumps run together
-    card = { hair, coats: { short: coat(d.coats.short), long: coat(d.coats.long) },
-      near: mesh(d.near, d.near.uv ? [{ loc: 6, size: 2, data: d.near.uv, type: gl.UNSIGNED_SHORT, normalized: true }] : []), coarse: mesh(d.coarse), bits: mesh(d.bits), bitsFar: mesh(d.bitsFar), maps: null,
+    const mapped = (m) => mesh(m, m.uv ? [{ loc: 6, size: 2, data: m.uv, type: gl.UNSIGNED_SHORT, normalized: true }] : []);
+    card = { hair, coats: Object.fromEntries(Object.entries(d.coats).map(([k, c]) => [k, coat(c)])),
+      near: mapped(d.near), head: mapped(d.head), coarse: mesh(d.coarse), bits: mesh(d.bits), bitsFar: mesh(d.bitsFar), maps: null,
       strips: G.mesh({ attribs: [{ loc: 0, size: 3, data: cloth.pos, dynamic: true }, { loc: 1, size: 3, data: cloth.nor, dynamic: true }, { loc: 2, size: 4, data: cloth.u }], index: cloth.idx }), worn: worn(d.worn), wornFar: worn(d.wornFar),
-      body: prog('wolf body', BODY_VS(), BODY_FS()), bodyDepth: prog('wolf body depth', BODY_VS(), L.DEPTH_FS),
+      body: prog('wolf body', BODY_VS(), BODY_FS(false)), face: prog('wolf head', BODY_VS(), BODY_FS(true)), bodyDepth: prog('wolf body depth', BODY_VS(), L.DEPTH_FS),
       strand: prog('wolf locks', LOCK_VS(), LOCK_FS()),
       strip: prog('wolf strips', STRIP_VS(), CLOTH_FS()), stripDepth: prog('wolf strips depth', STRIP_VS(), CLOTH_DEPTH_FS()), dress: prog('wolf cloth', WORN_VS(), CLOTH_FS()), dressDepth: prog('wolf cloth depth', WORN_VS(), CLOTH_DEPTH_FS()),
       bit: prog('wolf bits', BIT_VS(), BIT_FS()), bitDepth: prog('wolf bits depth', BIT_VS(), L.DEPTH_FS), G,
@@ -1078,10 +1093,9 @@
   }
   /* The baked pictures go to the card as soon as the browser has decoded them; until then the mesh's own normals serve. */
   function mapsReady() {
-    if (card.maps || !data.pictures || !data.pictures.every((i) => i.complete && i.naturalWidth)) return !!card.maps;
-    const size = LOOK.wolfMesh.maps.size;
+    if (card.maps || !data.pictures || !data.pictures.every(({ i }) => i.complete && i.naturalWidth)) return !!card.maps;
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    card.maps = data.pictures.map((img) => {
+    card.maps = data.pictures.map(({ i: img, size }) => {
       const t = card.G.texture(size, size, gl.RGBA8, { mips: true });
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
       return t;
@@ -1097,15 +1111,16 @@
       keyLights(frame.camera, LOOK.street.lamps, frame.dt);
       card.strips.update(0, cloth.pos); card.strips.update(1, cloth.nor);
     }
-    const body = use(shadow ? card.bodyDepth : card.body);
-    // away from the eye the fur is only a thicker hide
-    gl.uniform1f(body.u.uInflate, scene ? 0 : 0.6); gl.uniform1f(body.u.uOffset, 0);
-    if (!shadow) {
-      const mapped = scene && mapsReady();
-      if (mapped) { card.G.bind(3, card.maps[0]); card.G.bind(4, card.maps[1]); }
-      gl.uniform1i(body.u.uNormalMap, 3); gl.uniform1i(body.u.uDetailMap, 4); gl.uniform1f(body.u.uMapped, mapped ? 1 : 0);
+    const mapped = scene && mapsReady();
+    // the near body and the near head, each with its pictures; away from the eye one coarse mesh, where the fur is only a thicker hide
+    for (const [p, m, first] of scene ? [[card.body, card.near, 0], [card.face, card.head, 2]] : [[shadow ? card.bodyDepth : card.body, card.coarse, 0]]) {
+      const b = use(p); gl.uniform1f(b.u.uInflate, scene ? 0 : 0.6); gl.uniform1f(b.u.uOffset, 0);
+      if (!shadow) {
+        if (mapped) for (let k = 0; k < (first ? 3 : 2); k++) card.G.bind(3 + k, card.maps[first + k]);
+        gl.uniform1i(b.u.uNormalMap, 3); gl.uniform1i(b.u.uDetailMap, 4); if (b.u.uColourMap) gl.uniform1i(b.u.uColourMap, 5); gl.uniform1f(b.u.uMapped, mapped ? 1 : 0);
+      }
+      m.draw();
     }
-    (scene ? card.near : card.coarse).draw();
     gl.disable(gl.CULL_FACE);
     const b = use(shadow ? card.bitDepth : card.bit); gl.uniform1f(b.u.uClaw, 0.3 * smooth(0, 1, state.upright)); (scene ? card.bits : card.bitsFar).draw();
     // frayed cloth and hair have soft edges where the picture is drawn with several samples
@@ -1115,7 +1130,7 @@
     if (shadow) { gl.enable(gl.CULL_FACE); return; }
     const h = use(card.strand); card.G.bind(3, card.hair); gl.uniform1i(h.u.uHair, 3); gl.uniform1f(h.u.uSoft, soft ? 1 : 0);
     // the locks are shuffled, so the first of them are an even share; fewer are drawn wider. In the mirror the long ones do
-    for (const [name, part] of scene ? [['short', share], ['long', Math.sqrt(share)]] : [['long', 0.35]]) {
+    for (const [name, part] of scene ? [['short', share], ['face', share], ['long', Math.sqrt(share)], ['ruff', Math.sqrt(share)]] : [['long', 0.35], ['ruff', 0.35]]) {
       gl.uniform1f(h.u.uWide, 1 / Math.sqrt(part)); card.coats[name].draw(Math.floor(data.coats[name].n * part), gl.TRIANGLE_STRIP);
     }
     gl.enable(gl.CULL_FACE);
@@ -1203,7 +1218,7 @@
   const focus = () => foc.slice();
 
   /* For tools/wolf_clay.js, which draws him without a card: the meshes and where the bones are now. */
-  const inside = () => ({ near: data.near, coarse: data.coarse, bits: data.bits, rig, boneData, breath: state.breath || 0, claw: 0.3 * smooth(0, 1, state.upright),
+  const inside = () => ({ near: data.near, head: data.head, coarse: data.coarse, bits: data.bits, rig, boneData, breath: state.breath || 0, claw: 0.3 * smooth(0, 1, state.upright),
     square() { state.head = 0; headPitch = 0; pose(); placeCaps(); } }); // looking straight ahead, for measuring
   LOOK.wolf = { state, init, place, update, draw, drawAir, focus, inside };
 })(window);

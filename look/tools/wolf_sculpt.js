@@ -25,11 +25,13 @@ const pelvis = F(0, 0.925, -0.25);
 const T = (side, s, out) => add(add(pelvis, [side, 0, 0]), add(mul(spine, s), mul(frontT, out)));
 const J = { pelvis, waist: T(0, 0.20, 0), chest: T(0, 0.40, 0), neck: T(0, SPINE, 0) };
 J.head = add(J.neck, mul(norm(F(0, 0.15, 0.99)), NECK));
-/* The head is sculpted in its own measures and grown about its joint by GROW (across, up, along: broader and
- * higher, no longer); h(right, up, forward) is a place on it. HEAD is for what is as thick one way as the other. */
-const HEAD = 1.12, GROW = [1.12, 1.12, 1.0], h = (r, u, f) => add(J.head, F(r * GROW[0], u * GROW[1], f * GROW[2]));
-Object.assign(J, { headTip: h(0, -0.008, 0.20), jaw: h(0, -0.046, 0.012), jawTip: h(0, -0.085, 0.165) });
-const EAR = [[0.064, 0.058, -0.046], [0.124, 0.118, -0.118]]; // root and tip, short and half laid back
+/* A place on the head (tools/wolf_head.js), metres right, up and forward of its joint; and one on the lower jaw as it
+ * lies when the mouth is shut, from the jaw's own joint. The mouth is bound open by GAPE. */
+const GAPE = 0.34, h = (r, u, f) => add(J.head, F(r, u, f));
+J.jaw = h(0, -0.012, 0.005);
+const j = (r, u, f) => add(J.jaw, F(r, u * Math.cos(GAPE) - f * Math.sin(GAPE), f * Math.cos(GAPE) + u * Math.sin(GAPE)));
+Object.assign(J, { headTip: h(0, 0.004, 0.236), jawTip: j(0, -0.044, 0.200) });
+const EAR = [[0.0590, 0.0660, -0.0320], [0.0980, 0.1780, -0.0800]]; // root and tip: tall, up and a little back and out
 for (const [s, e] of [['L', -1], ['R', 1]]) {
   const shoulder = T(e * 0.240, SHOULDER, -0.005), elbow = add(shoulder, mul(norm(F(e * 0.24, -1, -0.08)), UPPER)), wrist = add(elbow, mul(norm(F(e * 0.10, -1, 0.30)), FORE));
   const knuckle = add(wrist, mul(norm(F(e * 0.08, -0.45, 0.89)), HAND));
@@ -61,7 +63,8 @@ function Sculpt() {
   const S = {
     groups,
     group(name, join) { g = { name, join, prims: [] }; groups.push(g); return g; },
-    push(p) { p.lo = p.lo.map((v) => v - p.k); p.hi = p.hi.map((v) => v + p.k); g.prims.push(p); return p; },
+    tag: 0, // what the forms that follow are made of (tools/wolf_head.js)
+    push(p) { p.tag = S.tag; p.lo = p.lo.map((v) => v - p.k); p.hi = p.hi.map((v) => v + p.k); g.prims.push(p); return p; },
   };
   /* The exact distance to a round cone (a ball of radius r1 at a swept to one of r2 at b). */
   function roundCone(ax, ay, az, bx, by, bz, r1, r2) {
@@ -219,12 +222,6 @@ function Sculpt() {
       return (Math.sqrt(ex * ex + ey * ey + ez * ez) - r) * ms;
     } }));
   }
-  /* The forms of the current group, grown about a point by [x, y, z]. */
-  S.grow = (o, by) => {
-    const [ox, oy, oz] = o, [bx, by_, bz] = by, m = Math.min(...by), a = Math.cbrt(bx * by_ * bz);
-    g.join *= a;
-    for (const p of g.prims) { const d = p.d; p.d = (x, y, z) => m * d(ox + (x - ox) / bx, oy + (y - oy) / by_, oz + (z - oz) / bz); p.k *= m; p.lo = p.lo.map((v, i) => o[i] + (v - o[i]) * by[i]); p.hi = p.hi.map((v, i) => o[i] + (v - o[i]) * by[i]); }
-  };
   /* The forms of the current group that hang on one of `names` belong to several bones instead: which(x, y, z)
    * gives [[bone, how far off its stretch], ...]. */
   S.carry = (names, which) => { for (const p of g.prims) if (names.includes(BONES[p.bone][0])) p.bones = which; };
@@ -236,6 +233,13 @@ function Sculpt() {
 // ---- The animal -------------------------------------------------------------------------------------
 /* The two axes square to a limb's line: out from the body, and to the front. */
 function square(d, e) { const o = norm(sub([e, 0, 0], mul(d, d[0] * e))); let f = norm(cross(d, o)); if (f[2] > 0) f = mul(f, -1); return [o, f]; }
+
+/* The neck from t = from to t = to (0 its joint, 1 the head's), `more` metres thicker. */
+function neckForm(S, from, to, more, k) {
+  const v = sub(J.head, J.neck), n = norm(cross([1, 0, 0], v)), y = n[1] > 0 ? n : mul(n, -1), rows = [[-0.50, 0.118, 0.104, 0.108], [0.0, 0.103, 0.104, 0.118], [0.45, 0.094, 0.099, 0.112], [0.85, 0.088, 0.094, 0.098], [1.10, 0.080, 0.080, 0.074]];
+  const at = (t) => { let i = 0; while (i < rows.length - 2 && t > rows[i + 1][0]) i++; const u = (t - rows[i][0]) / (rows[i + 1][0] - rows[i][0]); return [t, ...[1, 2, 3].map((c) => rows[i][c] + (rows[i + 1][c] - rows[i][c]) * u + more)]; };
+  return S.loft('neck', { o: J.neck, v, x: [1, 0, 0], y }, [at(from), ...rows.filter((r) => r[0] > from + 0.05 && r[0] < to - 0.05).map((r) => at(r[0])), at(to)], k, { bones: [['chest', -2, -0.15], ['neck', -0.15, 0.85], ['head', 0.85, 2]] });
+}
 
 function trunk(S) {
   S.group('trunk', 0);
@@ -284,18 +288,16 @@ function trunk(S) {
   S.carry(['pelvis', 'spine', 'chest'], at.bones); // a long muscle bends with the back it lies on
   for (const s of ['L', 'R']) { const hip = J['hip' + s], d = norm(sub(J['knee' + s], hip)); rumps[s].bones = (x, y, z) => { const t = dot(sub([x, y, z], hip), d) + 0.03; return [[B.pelvis, Math.max(0, t) * 0.25], [B['thigh' + s], Math.max(0, -t) * 0.25]]; }; }
 
-  // neck: short and thick, running into skull and shoulders
+  // neck: short and thick, running into skull and shoulders; it ends inside the head, which is a mesh of its own
   S.group('neck', 0.045);
-  const nv = sub(J.head, J.neck), ny = norm(cross([1, 0, 0], mul(nv, 1))), up = ny[1] > 0 ? ny : mul(ny, -1);
-  const neck = S.loft('neck', { o: J.neck, v: nv, x: [1, 0, 0], y: up }, [[-0.50, 0.118, 0.104, 0.108], [0.0, 0.103, 0.104, 0.118], [0.45, 0.091, 0.096, 0.114], [0.85, 0.086, 0.090, 0.102], [1.10, 0.080, 0.078, 0.082]], 0.03,
-    { bones: [['chest', -2, -0.15], ['neck', -0.15, 0.85], ['head', 0.85, 2]] });
-  S.band('neck', neck, [[1.05, 90], [0.4, 90], [-0.45, 90]], 0.060, 0.010, 0.030, { ends: 0.6 }); // the crest of the nape
+  const neck = neckForm(S, -0.50, 0.66, 0, 0.03);
+  S.band('neck', neck, [[0.62, 90], [0.2, 90], [-0.45, 90]], 0.060, 0.010, 0.030, { ends: 0.6 }); // the crest of the nape
   for (const e of [-1, 1]) {
     const on = (t, deg, lift) => neck(t, e > 0 ? deg : 180 - deg, lift);
-    S.band('neck', on, [[1.0, -4], [0.35, -38], [-0.45, -74]], 0.026, 0.010, 0.014, { sq: 0.7, ends: 0.55 }); // the cord from behind the ear to the breastbone
-    S.band('neck', on, [[0.95, 34], [0.3, 22], [-0.35, 14]], 0.036, 0.006, 0.020, { ends: 0.5 });
+    S.band('neck', on, [[0.64, -22], [0.25, -44], [-0.45, -74]], 0.026, 0.010, 0.014, { sq: 0.7, ends: 0.55 }); // the cord from behind the ear to the breastbone
+    S.band('neck', on, [[0.62, 28], [0.2, 20], [-0.35, 14]], 0.036, 0.006, 0.020, { ends: 0.5 });
   }
-  S.band('neck', neck, [[0.95, -90], [0.35, -90], [-0.2, -90]], 0.030, 0.006, 0.018, { ends: 0.6 }); // windpipe
+  S.band('neck', neck, [[0.62, -90], [0.25, -90], [-0.2, -90]], 0.030, 0.006, 0.018, { ends: 0.6 }); // windpipe
 }
 
 /* e -1 left, 1 right. */
@@ -443,71 +445,8 @@ function foot(S, e) {
   digit(S, [fb, fb], Ba, e, DEW, 0.70);
 }
 
-/* The head in its own measures: r right, u up, f forward from the head joint, before it is grown by HEAD. */
-const NOSE = 0.186; // where the nose leather begins; tools/wolf_coat.js colours by these places
-function head(S) {
-  const h = (r, u, f) => add(J.head, F(r, u, f));
-  S.group('head', 0.034);
-  // skull and upper jaw in one line: a wedge, a low stop under the brow, a short square muzzle
-  const skull = S.loft('head', { o: J.head, v: F(0, 0, 1), x: [1, 0, 0], y: [0, 1, 0] }, [
-    [-0.100, 0.052, 0.048, 0.054, 0, 0.012], [-0.066, 0.074, 0.068, 0.066, 0, 0.012], [-0.015, 0.083, 0.078, 0.066, 0, 0.012], [0.030, 0.079, 0.070, 0.060, 0, 0.012], [0.062, 0.070, 0.053, 0.053, 0, 0.007],
-    [0.095, 0.055, 0.041, 0.043, 0, 0.000], [0.130, 0.047, 0.034, 0.037, 0, -0.004], [0.162, 0.042, 0.029, 0.033, 0, -0.006], [0.184, 0.035, 0.024, 0.027, 0, -0.005]], 0.02, { e: 2.4, caps: [0.026, 0.014] });
-  S.blob('head', h(0, 0.013, 0.190), [0.0235, 0.017, 0.0185], [0, 1, 0.25], 0.008);                       // nose leather
-  S.cord('head', [h(0, 0.052, 0.050), h(0, 0.062, -0.012), h(0, 0.050, -0.085)], [0.016, 0.021, 0.018], 0.034); // the crest of the skull, for the muscles of the bite
-  S.cord('head', [h(0, 0.052, 0.070), h(0, 0.040, 0.110), h(0, 0.028, 0.165)], [0.018, 0.017, 0.015], 0.020); // the ridge of the nose
-  for (const e of [-1, 1]) {
-    const s = e < 0 ? 'L' : 'R', on = (t, deg, lift) => skull(t, e > 0 ? deg : 180 - deg, lift);
-    // the brow: a heavy shelf low over the eye, drawn down toward the middle
-    S.cord('head', [h(e * 0.012, 0.043, 0.096), h(e * 0.044, 0.0535, 0.083), h(e * 0.070, 0.047, 0.048), h(e * 0.074, 0.034, 0.006)], [0.014, 0.0175, 0.0145, 0.010], 0.020);
-    // cheekbone: a bar from under the eye back to the ear, a hollow under it, then the muscle of the bite
-    S.cord('head', [h(e * 0.046, -0.002, 0.092), h(e * 0.074, 0.002, 0.044), h(e * 0.084, 0.018, -0.020)], [0.011, 0.015, 0.012], 0.018);
-    S.muscle('head', h(e * 0.073, 0.004, 0.002), h(e * 0.066, -0.036, 0.004), h(e * 0.044, -0.074, 0.030), 0.027, 0.026, { ends: 0.5 });
-    S.cord('head', [h(e * 0.064, -0.024, 0.084), h(e * 0.084, -0.022, 0.052), h(e * 0.098, -0.018, 0.026)], [0.006, 0.008, 0.005], 0.022, { sub: true });
-    S.band('head', on, [[0.045, 52], [-0.015, 50], [-0.080, 30]], 0.036, 0.005, 0.016, { ends: 0.5 });     // temple
-    // jowl: cheek and jaw run back into the neck
-    S.muscle('head', h(e * 0.060, -0.022, -0.010), h(e * 0.060, -0.034, -0.055), h(e * 0.052, -0.030, -0.115), 0.040, 0.044, { ends: 0.6 });
-    // lips drawn up and back; the gum under them; the corner of the mouth
-    S.cord('head', [h(e * 0.008, -0.022, 0.198), h(e * 0.036, -0.022, 0.166), h(e * 0.045, -0.032, 0.116), h(e * 0.056, -0.050, 0.062)], [0.007, 0.0095, 0.0095, 0.008], 0.007);
-    S.cord('head', [h(e * 0.005, -0.036, 0.186), h(e * 0.027, -0.036, 0.166), h(e * 0.034, -0.044, 0.112), h(e * 0.046, -0.055, 0.066)], [0.008, 0.009, 0.009, 0.008], 0.004);
-    S.cord('head', [h(e * 0.058, -0.048, 0.058), h(e * 0.060, -0.068, 0.034), h(e * 0.048, -0.082, 0.016)], [0.010, 0.011, 0.010], 0.012);
-    // the snarl: low folds over the muzzle, drawn up toward the eye
-    for (const [f, u, w, r] of [[0.112, 0.036, 0.047, 0.0068], [0.138, 0.030, 0.044, 0.0062], [0.162, 0.024, 0.039, 0.0052]])
-      S.cord('head', [h(e * 0.010, u + 0.001, f + 0.010), h(e * w * 0.72, u - 0.012, f - 0.002), h(e * w * 0.98, u - 0.036, f - 0.020)], [r * 0.6, r, r * 0.6], 0.007);
-    S.cord('head', [h(e * 0.034, 0.018, 0.100), h(e * 0.050, -0.008, 0.118), h(e * 0.047, -0.018, 0.155)], [0.005, 0.006, 0.004], 0.008, { sub: true });
-    // nostril wings and nostrils
-    S.cord('head', [h(e * 0.008, 0.024, 0.194), h(e * 0.022, 0.015, 0.192), h(e * 0.020, 0.000, 0.186)], [0.005, 0.006, 0.005], 0.007);
-    S.cone('head', h(e * 0.012, 0.010, 0.214), 0.0052, h(e * 0.018, 0.004, 0.198), 0.0042, 0.003, { sub: true });
-    // eye socket and lids
-    S.blob('head', h(e * 0.047, 0.026, 0.083), [0.0150, 0.0100, 0.018], [e * 0.35, 1, 0], 0.007, { sub: true });
-    S.cord('head', [h(e * 0.030, 0.022, 0.091), h(e * 0.045, 0.0335, 0.087), h(e * 0.063, 0.0330, 0.067)], [0.0050, 0.0068, 0.0050], 0.006);
-    S.cord('head', [h(e * 0.031, 0.0175, 0.090), h(e * 0.046, 0.0140, 0.084), h(e * 0.062, 0.0265, 0.066)], [0.0040, 0.0052, 0.0040], 0.005);
-    // ears: short, broad, lying half back, thick at the rim, open to the side and front
-    const a = h(e * EAR[0][0], EAR[0][1], EAR[0][2]), t = h(e * EAR[1][0], EAR[1][1], EAR[1][2]), m = mix(a, t, 0.5), ax = norm(sub(t, a)), want = F(e * 0.75, 0.10, 0.62), face = norm(sub(want, mul(ax, dot(want, ax)))), across = cross(ax, face);
-    S.cone('ear' + s, sub(a, mul(ax, 0.012)), 0.046, m, 0.034, 0.014, { q: face, sq: 0.42 });
-    S.cone('ear' + s, m, 0.034, t, 0.005, 0.008, { q: face, sq: 0.42 });
-    for (const side of [-1, 1]) S.cord('ear' + s, [add(a, add(mul(across, side * 0.034), mul(face, 0.006))), add(m, add(mul(across, side * 0.025), mul(face, 0.007))), t], [0.0085, 0.0065, 0.0032], 0.006);
-    S.muscle('ear' + s, add(mix(a, t, 0.06), mul(face, 0.024)), add(mix(a, t, 0.42), mul(face, 0.021)), add(mix(a, t, 0.82), mul(face, 0.009)), 0.018, 0.008, { sub: true, ends: 0.25 });
-  }
-  S.cord('head', [h(0, -0.062, 0.040), h(0, -0.056, 0.110), h(0, -0.046, 0.172)], [0.024, 0.021, 0.014], 0.006, { sub: true }); // the roof of the mouth
-  S.grow(J.head, GROW);
-}
-
-/* The lower jaw is a sculpture of its own, so that it can open. */
-const j = (r, u, f) => add(J.jaw, F(r * GROW[0], u * GROW[1], f * GROW[2]));
-function jawPart(S) {
-  const j = (r, u, f) => add(J.jaw, F(r, u, f));
-  S.group('jaw', 0);
-  S.loft('jaw', { o: J.jaw, v: F(0, 0, 1), x: [1, 0, 0], y: [0, 1, 0] }, [[-0.020, 0.054, 0.016, 0.040, 0, -0.010], [0.030, 0.050, 0.013, 0.038, 0, -0.012], [0.080, 0.039, 0.011, 0.033, 0, -0.014], [0.125, 0.031, 0.010, 0.029, 0, -0.012], [0.150, 0.025, 0.010, 0.025, 0, -0.012]], 0.010, { e: 2.4, caps: [0.02, 0.012] });
-  for (const e of [-1, 1]) {
-    S.cord('jaw', [j(e * 0.054, -0.004, -0.024), j(e * 0.049, -0.030, 0.022), j(e * 0.024, -0.036, 0.120)], [0.015, 0.015, 0.009], 0.010);
-    S.cord('jaw', [j(e * 0.046, -0.010, 0.022), j(e * 0.034, -0.012, 0.080), j(e * 0.024, -0.010, 0.132), j(e * 0.004, -0.008, 0.156)], [0.0075, 0.0075, 0.0068, 0.0065], 0.005); // lip
-  }
-  S.cord('jaw', [j(0, 0.008, -0.004), j(0, 0.000, 0.065), j(0, -0.002, 0.140)], [0.026, 0.021, 0.013], 0.006, { sub: true }); // the floor of the mouth
-  S.grow(J.jaw, GROW);
-}
-
-/* Claws and teeth are meshes of their own (hard and sharp), grown from the flesh sculpted above. Each is a
- * horn: a curve root -> mid -> point, `r` thick at the root, `flat` sideways; bone and material. */
+/* Claws are meshes of their own (hard and sharp), grown from the flesh sculpted above. Each is a horn: a curve
+ * root -> mid -> point, `r` thick at the root, `flat` sideways; bone and material. The teeth are in tools/wolf_head.js. */
 function horns() {
   const out = [];
   const horn = (bone, root, mid, tip, r, mat, o) => out.push(Object.assign({ bone: B[bone], root, mid, tip, r, mat, flat: 0.7, draws: false }, o || {}));
@@ -525,19 +464,11 @@ function horns() {
     claw('hand' + s, W, THUMB, 0.080, THUMB.r * 0.68, W[1] - 0.19, { draws: true });
     TOES.forEach((d) => claw('toe' + s, Ba, d, 0.094, d.r * 0.72, 0.002));
     claw('foot' + s, Ba, DEW, 0.062, DEW.r * 0.74, 0.02);
-    // upper teeth: a row along the gum with the long fang near the front
-    const up = (f, x, y, long, r) => horn('head', h(e * x, y + 0.006, f), h(e * (x + 0.002), y - long * 0.55, f + long * 0.06), h(e * (x - 0.001), y - long, f - long * 0.12), r * HEAD, 4, { flat: 0.75 });
-    up(0.066, 0.045, -0.057, 0.014, 0.0050); up(0.082, 0.041, -0.054, 0.016, 0.0056); up(0.098, 0.037, -0.050, 0.019, 0.0060); up(0.114, 0.033, -0.047, 0.016, 0.0052);
-    up(0.129, 0.031, -0.044, 0.012, 0.0044); up(0.150, 0.029, -0.041, 0.042, 0.0088); up(0.168, 0.021, -0.040, 0.014, 0.0042); up(0.179, 0.012, -0.041, 0.013, 0.0040); up(0.185, 0.004, -0.042, 0.012, 0.0038);
-    const dn = (f, x, y, long, r) => horn('jaw', j(e * x, y - 0.006, f), j(e * (x + 0.002), y + long * 0.55, f + long * 0.05), j(e * x, y + long, f - long * 0.14), r * HEAD, 4, { flat: 0.75 });
-    dn(0.050, 0.039, -0.008, 0.011, 0.0044); dn(0.067, 0.035, -0.009, 0.013, 0.0048); dn(0.084, 0.031, -0.010, 0.014, 0.0050); dn(0.101, 0.028, -0.010, 0.012, 0.0044);
-    dn(0.128, 0.024, -0.010, 0.036, 0.0080); dn(0.143, 0.014, -0.010, 0.012, 0.0038); dn(0.151, 0.005, -0.010, 0.011, 0.0036);
   }
   return out;
 }
 
-function sculptBody() { const S = Sculpt(); trunk(S); for (const e of [-1, 1]) { arm(S, e); hand(S, e); leg(S, e); foot(S, e); } head(S); return S.groups; }
-function sculptJaw() { const S = Sculpt(); jawPart(S); return S.groups; }
+function sculptBody() { const S = Sculpt(); trunk(S); for (const e of [-1, 1]) { arm(S, e); hand(S, e); leg(S, e); foot(S, e); } return S.groups; }
 
 // ---- Sampling ---------------------------------------------------------------------------------------
 const smin = (a, b, k) => { let t = k - Math.abs(a - b); t = t > 0 ? t / k : 0; return (a < b ? a : b) - t * t * k * 0.25; };
@@ -577,4 +508,4 @@ function field(groups, cell, margin) {
   return d;
 }
 
-module.exports = { J, BONES, B, F, add, sub, mul, dot, len, norm, cross, mix, clamp, smooth, spine, frontT, backT, sculptBody, sculptJaw, horns, field, evalList, smin, FINGERS, THUMB, TOES, DEW, NOSE, HEAD, GROW, P, h, j };
+module.exports = { J, BONES, B, F, add, sub, mul, dot, len, norm, cross, mix, clamp, smooth, spine, frontT, backT, Sculpt, neckForm, sculptBody, horns, field, evalList, smin, FINGERS, THUMB, TOES, DEW, P, h, j, GAPE, EAR };

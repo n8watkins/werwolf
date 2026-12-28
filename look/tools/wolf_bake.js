@@ -1,28 +1,46 @@
 /* Makes the wolf's body and writes look/js/wolf_mesh.js. Run again after any change to the sculpture:
  *   devguard slot -- node look/tools/wolf_bake.js
- * Two levels. The detailed form is the distance field of tools/wolf_sculpt.js (muscles, bones, sinews) with
- * the fine relief of tools/wolf_detail.js on it. The drawn form is that field turned into triangles and thinned
- * (near for the eye, coarse for fur shells, shadows and the mirror), with skin weights, the coat of
- * tools/wolf_coat.js, claws and teeth, and two pictures baked from the detailed form: the difference of its
- * normals from the mesh's (in the bind pose's axes) and occlusion, fur cover and tone. Takes a few minutes and
- * at most four processor threads; needs ffmpeg to pack the pictures as WebP.
+ * Two levels. The detailed form is the distance field of tools/wolf_sculpt.js (muscles, bones, sinews) and
+ * tools/wolf_head.js, with the fine relief of tools/wolf_detail.js on it. The drawn form is that field turned into
+ * triangles and thinned (near for the eye, coarse for shadows and the mirror), with skin weights, the coat of
+ * tools/wolf_coat.js, claws and teeth, and pictures baked from the detailed form: the difference of its normals from
+ * the mesh's (in the bind pose's axes); occlusion, fur cover (for the head how wet) and tone; for the head its
+ * colours too. Body and head are two meshes with pictures of their own. Takes a few minutes and at most four
+ * processor threads; needs ffmpeg to pack the pictures as WebP.
+ *   --head              only the head, teeth and eyes; the body stays as it is: under a minute
  *   --draft <file.js>   a quick look at the sculpture: coarse grid, not thinned, no pictures, written to <file.js>
- *   --coat              only the fur of tools/wolf_coat.js on the body as it is: seconds; the pictures keep the old one */
+ *   --coat              only the fur of tools/wolf_coat.js on body and head as they are: seconds; the pictures keep the old one */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
-const S = require('./wolf_sculpt.js');
-const { J, BONES, add, sub, mul, dot, len, norm, cross, mix, clamp, smooth } = S;
+const S = require('./wolf_sculpt.js'), H = require('./wolf_head.js');
+const { J, B, BONES, sub, dot, len, norm, clamp, smooth } = S;
 
-const MAP = 2048, THREADS = 4;
+const THREADS = 4;
+const formOf = (name) => (name === 'head' ? H.sculptHead() : S.sculptBody());
+
+/* What the head is coloured like, linear: the skin under the hair, and nose, lips, gums, rims of the eyes and the
+ * hollow of the ears, which are bare. Returns [r, g, b, how wet]. */
+function headColour(q, tag, tone, fine, noise, vein) {
+  const [x, y, z] = q, mottle = noise(x * 70, y * 70, z * 70), small = noise(x * 230, y * 230, z * 230), by = (c, k) => c.map((v) => v * k);
+  if (tag === H.NOSE) return [...by([0.0085, 0.0068, 0.0064], 0.75 + 0.5 * mottle), 1];
+  if (tag === H.LIP) return [...by([0.0150, 0.0100, 0.0092], 0.55 + 0.9 * mottle), 0.72];
+  if (tag === H.LID) return [...by([0.0090, 0.0068, 0.0062], 0.6 + 0.8 * mottle), 0.62];
+  if (tag === H.GUM) { const dark = smooth(0.50, 0.68, mottle); return [...[0, 1, 2].map((i) => [0.120, 0.034, 0.030][i] * (1 - dark) + [0.030, 0.014, 0.013][i] * dark), 0.95]; }
+  if (tag === H.MOUTH) { const f = J.head[2] - z, deep = smooth(0.12, 0.04, f); return [...by([0.095, 0.026, 0.023], (0.65 + 0.7 * mottle) * (1 - 0.85 * deep)), 0.95]; }
+  if (tag === H.EARIN) { const v = vein(x * 34 + 3, y * 24, z * 34, 0.10); return [...by([0.072, 0.040, 0.033], (0.55 + 0.6 * mottle) * (1 - 0.30 * v) * (0.75 + 0.5 * small)), 0.30]; }
+  // hair that lies too close for tufts to show: dark between, as light as the coat there along the hairs
+  const k = 0.35 + 0.65 * smooth(0.20, 0.75, fine), light = tone < 0.5 ? [0.0085 + 0.067 * tone, 0.0090 + 0.046 * tone, 0.0112 + 0.0286 * tone] : [0.042 + 0.100 * (tone - 0.5), 0.032 + 0.084 * (tone - 0.5), 0.0255 + 0.076 * (tone - 0.5)];
+  return [...light.map((v, i) => [0.0052, 0.0044, 0.0040][i] * (1 - k) + v * k), 0.05];
+}
 
 // ---- One texel of the pictures (runs in the workers) ------------------------------------------------
 /* Rows [y0, y1) of the two pictures for one part (body or jaw). */
 function bakeRows(part, rows) {
-  const { height, noise, streaks } = require('./wolf_detail.js');
-  const { pos, nor, uv, faces, flow, fur, veins, normal, detail, cover } = part;
-  const groups = part.name === 'jaw' ? S.sculptJaw() : S.sculptBody();
-  const F = S.field(groups, 0.06, 0.11), Wide = S.field(groups, 0.08, 0.14);
+  const { height, headHeight, noise, vein, streaks } = require('./wolf_detail.js');
+  const { pos, nor, uv, faces, flow, fur, veins, tone, normal, detail, colour, cover, map: MAP } = part, face = part.name === 'head';
+  const groups = formOf(part.name), F = face ? S.field(groups, 0.03, 0.05) : S.field(groups, 0.06, 0.11), Wide = S.field(groups, 0.08, 0.14);
+  const step = face ? 0.0008 : 0.0016, reach = face ? [0.004, 0.010, 0.022, 0.045, 0.08] : [0.007, 0.018, 0.038, 0.07, 0.12];
   const nf = faces.length / 3;
   for (let t = 0; t < nf; t++) {
     const a = faces[t * 3], b = faces[t * 3 + 1], c = faces[t * 3 + 2];
@@ -50,17 +68,18 @@ function bakeRows(part, rows) {
         const at = (s) => F(p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s);
         const f0 = at(0), dir = f0 > 0 ? -1 : 1;
         for (let k = 1, prev = f0; k <= 8; k++) {
-          const next = at(dir * k * 0.0016);
-          if ((next > 0) !== (f0 > 0)) { s = dir * (k - 1 + prev / (prev - next)) * 0.0016; break; }
+          const next = at(dir * k * step);
+          if ((next > 0) !== (f0 > 0)) { s = dir * (k - 1 + prev / (prev - next)) * step; break; }
           prev = next;
         }
         const q = [p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s];
         const fl = norm([mixv(flow, 0, 3), mixv(flow, 1, 3), mixv(flow, 2, 3)]), fr = wa * fur[a] + wb * fur[b] + wc * fur[c], ve = wa * veins[a] + wb * veins[b] + wc * veins[c];
+        const tag = face ? H.matter(F.near(q[0], q[1], q[2]), q) : 0, relief = face ? (X, Y, Z) => headHeight(X, Y, Z, tag, fl) : (X, Y, Z) => height(X, Y, Z, fl, fr, ve);
         // the normal of the detailed surface: the field less the fine relief, felt at four points round q
-        const E = 0.0011, K = [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]];
+        const E = face ? 0.0006 : 0.0011, K = [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]];
         let gx = 0, gy = 0, gz = 0;
         for (const k of K) {
-          const X = q[0] + k[0] * E, Y = q[1] + k[1] * E, Z = q[2] + k[2] * E, v = F(X, Y, Z) - height(X, Y, Z, fl, fr, ve);
+          const X = q[0] + k[0] * E, Y = q[1] + k[1] * E, Z = q[2] + k[2] * E, v = F(X, Y, Z) - relief(X, Y, Z);
           gx += k[0] * v; gy += k[1] * v; gz += k[2] * v;
         }
         let g = norm([gx, gy, gz]);
@@ -70,9 +89,15 @@ function bakeRows(part, rows) {
         normal[i * 3 + 2] = Math.round(clamp(0.5 + (g[2] - n[2]) * 0.5, 0, 1) * 255);
         // shade: how closed in the point is, near and far
         let o = 0, sum = 0, w = 1;
-        for (const d of [0.007, 0.018, 0.038, 0.07, 0.12]) { o += w * clamp((d - Wide(q[0] + g[0] * 0.35 * d + n[0] * 0.65 * d, q[1] + g[1] * 0.35 * d + n[1] * 0.65 * d, q[2] + g[2] * 0.35 * d + n[2] * 0.65 * d)) / d, 0, 1); sum += w; w *= 0.8; }
-        const h = height(q[0], q[1], q[2], fl, fr, ve);
+        for (const d of reach) { o += w * clamp((d - Wide(q[0] + g[0] * 0.35 * d + n[0] * 0.65 * d, q[1] + g[1] * 0.35 * d + n[1] * 0.65 * d, q[2] + g[2] * 0.35 * d + n[2] * 0.65 * d)) / d, 0, 1); sum += w; w *= 0.8; }
+        const h = relief(q[0], q[1], q[2]);
         detail[i * 3] = Math.round(clamp(1 - (o / sum) * 1.45, 0, 1) * 255);
+        if (face) {
+          const paint = headColour(q, tag, wa * tone[a] + wb * tone[b] + wc * tone[c], streaks(q[0], q[1], q[2], fl, 300, 0.12), noise, vein);
+          for (let k = 0; k < 3; k++) colour[i * 3 + k] = Math.round(Math.sqrt(clamp(paint[k] * 5, 0, 1)) * 255); // finer steps for the dark: js/wolf.js squares it
+          detail[i * 3 + 1] = Math.round(paint[3] * 255); detail[i * 3 + 2] = Math.round(clamp(0.5 + h * 300, 0, 1) * 255);
+          continue;
+        }
         // cover of fur, broken into locks along the lie
         const cov = clamp((fr - 0.5 + (streaks(q[0], q[1], q[2], fl, 70, 0.15) - 0.5) * 1.1 + (streaks(q[0], q[1], q[2], fl, 190, 0.15) - 0.5) * 0.7) * 2.2 + 0.5, 0, 1);
         detail[i * 3 + 1] = Math.round(cov * smooth(0.02, 0.2, fr) * 255);
@@ -92,49 +117,50 @@ if (!isMainThread) {
 // ---- The mesh ---------------------------------------------------------------------------------------
 async function main() {
   const { nets, thinner, unwrap } = require('./wolf_mesher.js');
-  const { coat, MAT, LOCK } = require('./wolf_coat.js');
+  const { coat, coatHead, MAT, LOCK } = require('./wolf_coat.js');
+  const meshFile = path.join(__dirname, '..', 'js', 'wolf_mesh.js'), before = () => { const text = fs.readFileSync(meshFile, 'utf8'), from = text.indexOf('= {', text.indexOf('wolfMesh')) + 2; return JSON.parse(text.slice(from, text.lastIndexOf(';'))); };
+  const write = (file, data) => fs.writeFileSync(file, '/* AUTO-GENERATED by look/tools/wolf_bake.js: do not edit by hand. */\n(window.LOOK = window.LOOK || {}).wolfMesh = ' + JSON.stringify(data) + ';\n');
+  const onHead = (groups) => { const near = S.field(groups, 0.03, 0.05).near; return (p, n) => coatHead(p, n, H.matter(near(p[0], p[1], p[2]), p), H.carried(p)); };
   /* The fur of a vertex in bytes: length of the short coat, how many long locks, how long, how they stand; and its lie, and how it breathes. */
   const furBytes = (c) => [Math.round((c.fur / 0.064) * 255), Math.round(c.tuft * 255), Math.round((c.tl / LOCK) * 255), Math.round(c.lift * 255)];
   const lieBytes = (c) => [...c.flow.map((x) => Math.round(x * 127)), Math.round(c.breath * 127)];
   if (process.argv.includes('--coat')) {
-    const file = path.join(__dirname, '..', 'js', 'wolf_mesh.js'), text = fs.readFileSync(file, 'utf8'), from = text.indexOf('= {', text.indexOf('wolfMesh')) + 2, data = JSON.parse(text.slice(from, text.lastIndexOf(';')));
+    const data = before(), face = onHead(formOf('head'));
     const bytes = (s) => { const b = Buffer.from(s, 'base64'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }, b64 = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
-    for (const m of [data.near, data.coarse]) {
-      const pos = new Int16Array(bytes(m.pos)), nor = new Int8Array(bytes(m.nor)), bone = new Uint8Array(bytes(m.bone)), fur = new Uint8Array(m.verts * 4), lie = new Int8Array(m.verts * 4);
+    for (const m of [data.near, data.coarse, data.head, data.headFar]) {
+      const pos = new Int16Array(bytes(m.pos)), nor = new Int8Array(bytes(m.nor)), bone = new Uint8Array(bytes(m.bone)), fur = new Uint8Array(m.verts * 4), lie = new Int8Array(m.verts * 4), tone = new Uint8Array(m.verts);
       for (let i = 0; i < m.verts; i++) {
-        const at = (a, s) => [a[i * 3] / s, a[i * 3 + 1] / s, a[i * 3 + 2] / s], c = coat(at(pos, 10000), norm(at(nor, 127)), BONES[bone[i * 4]][0]);
-        fur.set(furBytes(c), i * 4); lie.set(lieBytes(c), i * 4); bone[i * 4 + 3] = c.mat;
+        const at = (a, s) => [a[i * 3] / s, a[i * 3 + 1] / s, a[i * 3 + 2] / s], p = at(pos, 10000), n = norm(at(nor, 127)), c = m.tone ? face(p, n) : coat(p, n, BONES[bone[i * 4]][0]);
+        fur.set(furBytes(c), i * 4); lie.set(lieBytes(c), i * 4); bone[i * 4 + 3] = c.mat; tone[i] = Math.round((c.tone || 0) * 255);
       }
-      Object.assign(m, { bone: b64(bone), coat: b64(fur), flow: b64(lie) });
+      Object.assign(m, { bone: b64(bone), coat: b64(fur), flow: b64(lie) }, m.tone ? { tone: b64(tone) } : {});
     }
-    fs.writeFileSync(file, text.slice(0, from) + JSON.stringify(data) + ';\n');
-    console.log('coat laid anew on', data.near.verts, 'and', data.coarse.verts, 'vertices; run the whole bake before it is committed');
+    write(meshFile, data);
+    console.log('coat laid anew; run the whole bake before it is committed');
     return;
   }
   const di = process.argv.indexOf('--draft'), draft = di >= 0 ? path.resolve(process.argv[di + 1]) : null;
   const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), 's ', ...a);
 
+  const near = (a, b, r) => len(sub(a, b)) < r;
+  /* cell: of the grid the form is sampled on. near, far: triangles drawn. map: texels across its pictures. weight: how
+   * dear a vertex is where it is thinned. texels: how fine the pictures are there. */
+  const PARTS = [
+    { name: 'body', cell: draft ? 0.0075 : 0.0038, near: 42000, far: 8600, map: 2048,
+      weight: (p) => (['L', 'R'].some((s) => near(p, J['tip' + s], 0.14) || near(p, J['knuckle' + s], 0.12) || near(p, J['toe' + s], 0.14) || near(p, J['ball' + s], 0.11)) ? 3 : 1),
+      texels: (p) => ([J.tipL, J.tipR, J.ballL, J.ballR, J.knuckleL, J.knuckleR].some((c) => len(sub(p, c)) < 0.2) ? 1.45 : 1) },
+    { name: 'head', cell: draft ? 0.0035 : 0.0018, near: 17000, far: 1500, map: 1536,
+      weight: (p) => { const f = J.head[2] - p[2]; return [H.eyeOf(-1), H.eyeOf(1)].some((e) => near(p, e.at, 0.026)) ? 14 : near(p, S.h(0, 0.01, 0.236), 0.036) ? 8 : f > 0.06 ? 4 : f < -0.03 && p[1] < J.head[1] + 0.09 ? 0.5 : p[1] > J.head[1] + 0.10 ? 4 : 1; },
+      texels: (p) => { const f = J.head[2] - p[2]; return [H.eyeOf(-1), H.eyeOf(1)].some((e) => near(p, e.at, 0.030)) ? 1.8 : f > 0.05 ? 1.25 : f < -0.04 && p[1] < J.head[1] + 0.09 ? 0.45 : 0.9; } },
+  ];
   const parts = [];
-  for (const [name, groups, cell] of [['body', S.sculptBody(), draft ? 0.0075 : 0.0038], ['jaw', S.sculptJaw(), draft ? 0.004 : 0.0025]]) {
-    const F = S.field(groups, 0.06, 0.11);
-    const dense = nets(F, groups, cell);
-    log(name, 'detailed form', dense.faces.length, 'triangles');
-    if (draft) { parts.push({ name, groups, F, near: dense, far: dense }); continue; }
-    const near = (a, b, r) => len(sub(a, b)) < r;
-    const weight = (p) => {
-      if (near(p, S.h(0, -0.02, 0.10), 0.15)) return 9;
-      for (const s of ['L', 'R']) {
-        if (near(p, J['earTip' + s], 0.14)) return 5;
-        if (near(p, J['tip' + s], 0.14) || near(p, J['knuckle' + s], 0.12) || near(p, J['toe' + s], 0.14) || near(p, J['ball' + s], 0.11)) return 3;
-      }
-      if (near(p, J.head, 0.16)) return 3;
-      return 1;
-    };
-    const thin = thinner(dense, weight);
-    const nearMesh = thin(name === 'body' ? 48000 : 1900);
-    const farMesh = thin(name === 'body' ? 9200 : 300);
-    log(name, 'thinned to', nearMesh.faces.length, 'and', farMesh.faces.length);
-    parts.push({ name, groups, F, near: nearMesh, far: farMesh });
+  for (const spec of PARTS.filter((s) => s.name === 'head' || !process.argv.includes('--head'))) {
+    const groups = formOf(spec.name), F = spec.name === 'head' ? S.field(groups, 0.03, 0.05) : S.field(groups, 0.06, 0.11), part = Object.assign({}, spec, { groups, F });
+    const dense = nets(F, groups, spec.cell);
+    log(spec.name, 'detailed form', dense.faces.length, 'triangles');
+    if (draft) part.near = part.far = dense;
+    else { const thin = thinner(dense, spec.weight); part.near = thin(spec.near); part.far = thin(spec.far); log(spec.name, 'thinned to', part.near.faces.length, 'and', part.far.faces.length); }
+    parts.push(part);
   }
 
   // ---- what each vertex is ----
@@ -182,61 +208,44 @@ async function main() {
     return clamp(1 - (o / s) * 1.35, 0, 1);
   }
   function describe(part, mesh) {
-    const W = weightsOf(mesh, part.groups), Wide = S.field(part.groups, 0.08, 0.16);
+    const face = part.name === 'head' ? onHead(part.groups) : null, Wide = S.field(part.groups, 0.08, 0.16);
+    const W = face ? mesh.verts.map((p) => { const w = new Array(BONES.length).fill(0); for (const [b, v] of Object.entries(H.carried(p))) w[B[b]] = v; return w; }) : weightsOf(mesh, part.groups);
     return mesh.verts.map((p, i) => {
       const top = W[i].map((v, b) => [v, b]).sort((a, b) => b[0] - a[0]).slice(0, 3), t = top.reduce((a, b) => a + b[0], 0);
-      const n = normalAt(part.F, p), c = coat(p, n, BONES[top[0][1]][0]);
+      const n = normalAt(part.F, p), c = face ? face(p, n) : coat(p, n, BONES[top[0][1]][0]);
       const w = top.map((x) => Math.round((x[0] / t) * 255)); w[0] = 255 - w[1] - w[2];
       return { p, n, c, bone: top.map((x) => x[1]), wt: w, ao: occlusion(Wide, p, n) };
     });
   }
   const pack = (out, v) => {
     out.pos.push(...v.p); out.nor.push(...v.n); out.bone.push(...v.bone, v.c.mat); out.wt.push(...v.wt, Math.round(v.ao * 255));
-    out.coat.push(...furBytes(v.c)); out.flow.push(...lieBytes(v.c));
+    out.coat.push(...furBytes(v.c)); out.flow.push(...lieBytes(v.c)); out.tone.push(Math.round((v.c.tone || 0) * 255));
   };
-  const empty = () => ({ pos: [], nor: [], bone: [], wt: [], coat: [], flow: [], uv: [], idx: [] });
+  const empty = () => ({ pos: [], nor: [], bone: [], wt: [], coat: [], flow: [], tone: [], uv: [], idx: [] });
 
-  const near = empty(), coarse = empty();
   for (const part of parts) {
-    part.nearV = describe(part, part.near);
-    const farV = draft ? part.nearV : describe(part, part.far), base = coarse.pos.length / 3;
-    for (const v of farV) pack(coarse, v);
-    for (const f of part.far.faces) coarse.idx.push(f[0] + base, f[1] + base, f[2] + base);
-  }
-  log('weights and coat');
+    const MAP = part.map, nearV = describe(part, part.near), farV = draft ? nearV : describe(part, part.far);
+    part.drawn = empty(); part.coarse = empty();
+    for (const v of farV) pack(part.coarse, v);
+    for (const f of part.far.faces) part.coarse.idx.push(...f);
+    log(part.name, 'weights and coat');
 
-  // ---- unwrap both parts onto one square ----
-  const all = { verts: [], faces: [] }, nors = [], owner = [];
-  for (const part of parts) {
-    const base = all.verts.length;
-    part.near.verts.forEach((p, i) => { all.verts.push(p); nors.push(part.nearV[i].n); owner.push([part, i]); });
-    for (const f of part.near.faces) all.faces.push([f[0] + base, f[1] + base, f[2] + base]);
-  }
-  const texels = (p) => (len(sub(p, S.h(0, -0.01, 0.07))) < 0.16 ? 2.3 : [J.tipL, J.tipR, J.ballL, J.ballR, J.knuckleL, J.knuckleR].some((c) => len(sub(p, c)) < 0.2) ? 1.45 : 1);
-  const U = draft ? { from: all.verts.map((_, i) => i), uv: all.verts.map(() => [0, 0]), faces: all.faces, charts: 0, scale: 0 } : unwrap(all, nors, texels, MAP);
-  U.from.forEach((v, i) => {
-    const [part, k] = owner[v];
-    pack(near, part.nearV[k]); near.uv.push(U.uv[i][0] / MAP, U.uv[i][1] / MAP);
-  });
-  for (const f of U.faces) near.idx.push(...f);
-  log('unwrapped:', U.charts, 'charts,', (1000 / U.scale).toFixed(2), 'mm a texel,', U.from.length, 'vertices');
+    // ---- unwrapped onto its square ----
+    const U = draft ? { from: part.near.verts.map((_, i) => i), uv: part.near.verts.map(() => [0, 0]), faces: part.near.faces, charts: 0, scale: 0 } : unwrap(part.near, nearV.map((v) => v.n), part.texels, MAP), of = (i) => nearV[U.from[i]];
+    U.from.forEach((_, i) => { pack(part.drawn, of(i)); part.drawn.uv.push(U.uv[i][0] / MAP, U.uv[i][1] / MAP); });
+    for (const f of U.faces) part.drawn.idx.push(...f);
+    log(part.name, 'unwrapped:', U.charts, 'charts,', (1000 / U.scale).toFixed(2), 'mm a texel,', U.from.length, 'vertices');
+    if (draft) continue;
 
-  // ---- the pictures ----
-  let maps = null;
-  if (!draft) {
-    const shared = (n) => new Uint8Array(new SharedArrayBuffer(n));
-    const normal = shared(MAP * MAP * 3), detail = shared(MAP * MAP * 3), cover = shared(MAP * MAP);
+    // ---- the pictures ----
+    const shared = (n) => new Uint8Array(new SharedArrayBuffer(n)), pictures = part.name === 'head' ? ['normal', 'detail', 'colour'] : ['normal', 'detail'], ids = U.from.map((_, i) => i);
+    const normal = shared(MAP * MAP * 3), detail = shared(MAP * MAP * 3), colour = shared(MAP * MAP * 3), cover = shared(MAP * MAP);
     for (let i = 0; i < MAP * MAP; i++) { normal[i * 3] = normal[i * 3 + 1] = normal[i * 3 + 2] = 128; detail[i * 3] = 255; detail[i * 3 + 2] = 128; }
-    for (const part of parts) {
-      const ids = [], map = new Map(), faces = [];
-      U.faces.forEach((f) => { if (owner[U.from[f[0]]][0] !== part) return; for (const v of f) { if (!map.has(v)) { map.set(v, ids.length); ids.push(v); } faces.push(map.get(v)); } });
-      const of = (i) => part.nearV[owner[U.from[i]][1]];
-      const data = { name: part.name, faces: Int32Array.from(faces), pos: Float64Array.from(ids.flatMap((i) => of(i).p)), nor: Float64Array.from(ids.flatMap((i) => of(i).n)),
-        uv: Float64Array.from(ids.flatMap((i) => U.uv[i])), flow: Float64Array.from(ids.flatMap((i) => of(i).c.flow)),
-        fur: Float64Array.from(ids, (i) => { const c = of(i).c; return c.mat === MAT.FUR ? smooth(0.001, 0.014, c.fur) : 0; }), veins: Float64Array.from(ids, (i) => of(i).c.veins), normal, detail, cover };
-      await Promise.all(Array.from({ length: THREADS }, (_, index) => new Promise((ok, bad) => { const w = new Worker(__filename, { workerData: { part: data, index } }); w.on('message', ok); w.on('error', bad); })));
-      log(part.name, 'pictures baked');
-    }
+    const data = { name: part.name, map: MAP, faces: Int32Array.from(U.faces.flat()), pos: Float64Array.from(ids.flatMap((i) => of(i).p)), nor: Float64Array.from(ids.flatMap((i) => of(i).n)),
+      uv: Float64Array.from(U.uv.flat()), flow: Float64Array.from(ids.flatMap((i) => of(i).c.flow)), tone: Float64Array.from(ids, (i) => of(i).c.tone || 0),
+      fur: Float64Array.from(ids, (i) => { const c = of(i).c; return c.mat === MAT.FUR ? smooth(0.001, 0.014, c.fur) : 0; }), veins: Float64Array.from(ids, (i) => of(i).c.veins), normal, detail, colour, cover };
+    await Promise.all(Array.from({ length: THREADS }, (_, index) => new Promise((ok, bad) => { const w = new Worker(__filename, { workerData: { part: data, index } }); w.on('message', ok); w.on('error', bad); })));
+    log(part.name, 'pictures baked');
     // spread every chart's edge outward, so that the smaller copies of the pictures do not take in empty texels
     let front = [];
     for (let i = 0; i < MAP * MAP; i++) if (cover[i]) front.push(i);
@@ -245,18 +254,20 @@ async function main() {
       for (const i of front) for (const j of [i - 1, i + 1, i - MAP, i + MAP]) {
         if (j < 0 || j >= MAP * MAP || cover[j] || Math.abs((j % MAP) - (i % MAP)) > 1) continue;
         cover[j] = 1; next.push(j);
-        for (let k = 0; k < 3; k++) { normal[j * 3 + k] = normal[i * 3 + k]; detail[j * 3 + k] = detail[i * 3 + k]; }
+        for (let k = 0; k < 3; k++) { normal[j * 3 + k] = normal[i * 3 + k]; detail[j * 3 + k] = detail[i * 3 + k]; colour[j * 3 + k] = colour[i * 3 + k]; }
       }
       front = next;
     }
     const tmp = path.join(os.tmpdir(), 'werwolf-wolf-bake');
     fs.mkdirSync(tmp, { recursive: true });
-    fs.writeFileSync(path.join(tmp, 'normal.rgb'), Buffer.from(normal.buffer));
-    fs.writeFileSync(path.join(tmp, 'detail.rgb'), Buffer.from(detail.buffer));
-    for (const [n, quality] of [['normal', 92], ['detail', 86]]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', MAP + 'x' + MAP, '-i', path.join(tmp, n + '.rgb'), '-frames:v', '1', '-c:v', 'libwebp', '-quality', String(quality), '-compression_level', '6', path.join(tmp, n + '.webp')], { stdio: 'inherit' });
-    maps = { size: MAP };
-    for (const n of ['normal', 'detail']) maps[n] = 'data:image/webp;base64,' + fs.readFileSync(path.join(tmp, n + '.webp')).toString('base64');
-    log('pictures packed:', (maps.normal.length / 1024).toFixed(0), '+', (maps.detail.length / 1024).toFixed(0), 'KB as text');
+    part.maps = { size: MAP };
+    for (const n of pictures) {
+      const raw = path.join(tmp, (part.name === 'head' ? 'head-' : '') + n + '.rgb'), packed = raw.replace(/rgb$/, 'webp');
+      fs.writeFileSync(raw, Buffer.from({ normal, detail, colour }[n].buffer));
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', MAP + 'x' + MAP, '-i', raw, '-frames:v', '1', '-c:v', 'libwebp', '-quality', n === 'detail' ? '86' : '92', '-compression_level', '6', packed], { stdio: 'inherit' });
+      part.maps[n] = 'data:image/webp;base64,' + fs.readFileSync(packed).toString('base64');
+    }
+    log('pictures packed:', pictures.map((n) => (part.maps[n].length / 1024).toFixed(0)).join(' + '), 'KB as text');
   }
 
   // ---- claws, teeth, eyes and tongue ----
@@ -271,10 +282,13 @@ async function main() {
       bone: b64(Uint8Array.from(o.bone)), wt: b64(Uint8Array.from(o.wt)), coat: b64(Uint8Array.from(o.coat)), flow: b64(Int8Array.from(o.flow)), idx: b64(big ? Uint32Array.from(o.idx) : Uint16Array.from(o.idx)) };
     if (big) e.big = true;
     if (o.uv && o.uv.length) e.uv = b64(Uint16Array.from(o.uv, (v) => Math.round(v * 65535)));
+    if (o.tone && o.tone.some((v) => v)) e.tone = b64(Uint8Array.from(o.tone)); // only the head's coat is coloured by the place
     return e;
   };
-  const data = { joints: Object.fromEntries(Object.entries(J).map(([k, v]) => [k, v.map((x) => +x.toFixed(4))])), bones: BONES.map((b) => [b[0], b[1], b[2], b[3]]), near: encode(near), coarse: encode(coarse), bits: encode(hard[0]), bitsFar: encode(hard[1]), maps };
-  const file = draft || path.join(__dirname, '..', 'js', 'wolf_mesh.js');
-  fs.writeFileSync(file, '/* AUTO-GENERATED by look/tools/wolf_bake.js: do not edit by hand. */\n(window.LOOK = window.LOOK || {}).wolfMesh = ' + JSON.stringify(data) + ';\n');
-  log('near', data.near.tris + data.bits.tris, 'triangles (', data.near.verts, 'body vertices ); far', data.coarse.tris + data.bitsFar.tris, ';', (fs.statSync(file).size / 1024).toFixed(0), 'KB', file);
+  const [head, body] = [parts.find((p) => p.name === 'head'), parts.find((p) => p.name === 'body')];
+  const data = Object.assign(body ? { near: encode(body.drawn), coarse: encode(body.coarse), maps: body.maps || null } : before(), {
+    joints: Object.fromEntries(Object.entries(J).map(([k, v]) => [k, v.map((x) => +x.toFixed(4))])), bones: BONES.map((b) => [b[0], b[1], b[2], b[3]]),
+    head: encode(head.drawn), headFar: encode(head.coarse), bits: encode(hard[0]), bitsFar: encode(hard[1]), headMaps: head.maps || null });
+  const file = draft || meshFile; write(file, data);
+  log('near', data.near.tris + data.head.tris + data.bits.tris, 'triangles (', data.near.verts, '+', data.head.verts, 'vertices ); far', data.coarse.tris + data.headFar.tris + data.bitsFar.tris, ';', (fs.statSync(file).size / 1024).toFixed(0), 'KB', file);
 }

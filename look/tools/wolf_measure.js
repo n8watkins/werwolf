@@ -9,8 +9,9 @@ const args = process.argv.slice(2), mi = args.indexOf('--mesh');
 const { wolf, play } = load(mi >= 0 ? args[mi + 1] : null);
 wolf.place(0, 0, 0); play(2.5, { upright: true });
 const inside = wolf.inside(); inside.square();
-const names = inside.rig.bones.map((b) => b.name), body = skin(inside.near, inside), P = body.P, idx = inside.near.idx;
-const limbOf = Array.from({ length: P.length / 3 }, (_, i) => { const n = names[inside.near.bone[i * 4]]; return /^(upper|fore|hand|finger)/.test(n) ? 'arm' : /^(shin|foot|toe)/.test(n) ? 'shin' : /^thigh/.test(n) ? 'thigh' : /^(head|jaw|ear)/.test(n) ? 'head' : 'trunk'; });
+const names = inside.rig.bones.map((b) => b.name), parts = [inside.near, inside.head], from = inside.near.pos.length / 3; // body and head are two meshes
+const P = Float32Array.from(parts.flatMap((m) => [...skin(m, inside).P])), bone = Uint8Array.from(parts.flatMap((m) => [...m.bone])), idx = [...inside.near.idx, ...[...inside.head.idx].map((i) => i + from)];
+const limbOf = Array.from({ length: P.length / 3 }, (_, i) => { const n = names[bone[i * 4]]; return /^(upper|fore|hand|finger)/.test(n) ? 'arm' : /^(shin|foot|toe)/.test(n) ? 'shin' : /^thigh/.test(n) ? 'thigh' : /^(head|jaw|ear)/.test(n) ? 'head' : 'trunk'; });
 
 // ---- Outlines ---------------------------------------------------------------------------------------
 const MM = 2, W = 1600, H = 1150; // a grid of 2 mm: across -1.6 .. 1.6 m, up 0 .. 2.3 m
@@ -39,7 +40,7 @@ const top = rows(1.5, 2.25).filter((u) => span(front(u)) > 0).pop(), crown = row
 const T = 2.0; // his height: to the crest of the mane, which stands on the crown
 const hipU = at('thighR')[1], kneeU = at('shinR')[1], hockU = at('footR')[1], shU = at('upperR')[1], neckU = at('neck')[1], elbowU = at('foreR')[1], wristU = at('handR')[1];
 const crotch = rows(0.5, 1.3).find((u) => middle(frontBody(u)) > 0);
-const chin = (() => { const j = inside.rig.index.jaw; let lo = 9; for (let i = 0; i < limbOf.length; i++) if (inside.near.bone[i * 4] === j) lo = Math.min(lo, P[i * 3 + 1]); return lo; })();
+const chin = (() => { const j = inside.rig.index.jaw; let lo = 9; for (let i = 0; i < limbOf.length; i++) if (bone[i * 4] === j) lo = Math.min(lo, P[i * 3 + 1]); return lo; })();
 const waist = least((u) => middle(frontBody(u)), hipU + 0.06, shU - 0.15), hips = most((u) => span(frontBody(u)), crotch + 0.01, waist[1] - 0.02);
 const thighU = (hipU + kneeU) / 2, calf = most((u) => right(frontBody(u)), hockU + 0.08, kneeU - 0.02), ankle = least((u) => right(frontBody(u)), hockU - 0.02, calf[1]);
 /* how far the rump stands out behind the back line of the thigh: a plumb line down from it to under the seat */
@@ -52,7 +53,7 @@ const thick = (name, t, to) => {
   for (let i = 0; i < limbOf.length; i++) { if (limbOf[i] !== to) continue; const x = P[i * 3] - a[0], y = P[i * 3 + 1] - a[1]; if (Math.abs((x * u[0] + y * u[1]) / l - t) > 0.03 || x * a[0] < -9) continue; const q = -x * u[1] + y * u[0]; if (Math.abs(q) > 0.2) continue; lo = Math.min(lo, q); hi = Math.max(hi, q); }
   return hi - lo;
 };
-const neckWide = (() => { const a = at('neck'), b = at('neck', 'tail'), d = [0, 1, 2].map((k) => b[k] - a[k]), l2 = d.reduce((s, v) => s + v * v, 0); let lo = 9, hi = -9; for (let i = 0; i < limbOf.length; i++) { if (limbOf[i] === 'arm' || names[inside.near.bone[i * 4]].startsWith('clav')) continue; const t = [0, 1, 2].reduce((s, k) => s + (P[i * 3 + k] - a[k]) * d[k], 0) / l2; if (Math.abs(t - 0.6) < 0.04) { lo = Math.min(lo, P[i * 3]); hi = Math.max(hi, P[i * 3]); } } return hi - lo; })(); // from side to side, wherever he sways
+const neckWide = (() => { const a = at('neck'), b = at('neck', 'tail'), d = [0, 1, 2].map((k) => b[k] - a[k]), l2 = d.reduce((s, v) => s + v * v, 0); let lo = 9, hi = -9; for (let i = 0; i < limbOf.length; i++) { if (limbOf[i] === 'arm' || names[bone[i * 4]].startsWith('clav')) continue; const t = [0, 1, 2].reduce((s, k) => s + (P[i * 3 + k] - a[k]) * d[k], 0) / l2; if (Math.abs(t - 0.6) < 0.04) { lo = Math.min(lo, P[i * 3]); hi = Math.max(hi, P[i * 3]); } } return hi - lo; })(); // from side to side, wherever he sways
 
 /* name, his, the sheet's: the right figure of the two large ones (half turned, so its widths are a little small)
  * and the small front and side views (hunched, so the head hangs before the chest). Both are read with fur and
