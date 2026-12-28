@@ -109,13 +109,19 @@ def shadows(): return [folk.Play(p, f, PALM) for p, f in zip(people(), (runs, st
 def plays(): a, b = people(); return folk.Play(a, lambda t: father(t + PALM), SECONDS - PALM), Rider(b, (0, 0, 0), 180, SECONDS - PALM, name='gervase horse', pose=lambda f, t: bends(f, t + PALM))
 
 
+@lru_cache(None)
+def cloak():
+    """While he cuts he sits still, and so does his cloak; followed through the quick cut it would slide off his shoulder."""
+    return [{**f, 'p': f['p'].copy()} for f in plays()[1].forms(0.9) if 'cloak' in f['name']]
+
+
 def palm(t):
-    lord = plays()[1]; forms = lord.forms(t - PALM); f = lord.play.person.now; at, R = f.hold('R', 0.022); m = f.spot('finger3-1.L')
+    still = cloak(); lord = plays()[1]; forms = [f for f in lord.forms(t - PALM) if 'cloak' not in f['name']] + still; f = lord.play.person.now; at, R = f.hold('R', 0.022); m = f.spot('finger3-1.L')
     return dict(forms=forms + [{**g, 'edge': False} for g in put(named('knife', things.steward_knife()), R, at)], eye=Eye(m + v(-1.05, -0.85, -0.24), m + v(0.08, 0.0, 0.155), 36), lamps=[dict(at=m + v(-0.62, -0.50, -0.12), power=0.62, size=0.03)], look=Look(white=0.72, even=0.7, fill=0.08, thick=(1.0, 4.0)))
 
 
 def scene(t):
     if t < PALM - 1e-6: return blow(t)
     if t < BROW - 1e-6: return palm(t)
-    tom, lord = plays(); him = [f for f in lord.forms(t - PALM) if f['kind'] != 'fur']                # only the hand comes out of the dark, no scrap of his cloak beside it
+    tom, lord = plays(); him = [{**f, 'shade': f['shade'] * 0.2, 'edge': False} if 'coat' in f['name'] else f for f in lord.forms(t - PALM) if f['kind'] != 'fur']                # only the hand comes out of the dark, nothing of his clothes beside it
     return dict(forms=tom(t - PALM) + run(t) + him, eye=Eye((0.36, -1.99, 1.24), (0.10, -0.64, 1.385), 29), lamps=[dict(at=v(0.96, -1.52, 1.14), power=0.85, size=0.03)], look=Look(white=0.72, even=0.8, fill=0.05, thick=(1.0, 4.0)))
