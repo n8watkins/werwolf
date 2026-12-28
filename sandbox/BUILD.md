@@ -24,7 +24,7 @@ They meet by pull request at the end of a round.
 
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
-- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, rage, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him). `evening.js` is the first part of the story. Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt.
+- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, rage, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt. `evening.js` is the first part of the story and not in that order: `crowd.js` calls it.
 - `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `figures.js` people, guards, bosses, animals and carts. `wolf.js` the player. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 
 ## The world (`geo.world`, also `WW.world`)

@@ -3,10 +3,11 @@
  * the town goes on living meanwhile, only the village belongs to these few. Everything it remembers is in s.evening, plain data:
  * `t` seconds, `step` the one that began last, `seen` those that are over, `without` those that are left out, `still` for how long he has touched no key, `idle` for how long nothing new has happened, `nudge` from when on somebody may remind him, `calm` until when nobody begins to speak, because a talk is just over, `came` how far Wat is who looks for him, `later` what somebody will say in a moment,
  * `goat` out, with him, comes by herself, home; `sum` 0 to come, 1 begun, 2 over, and `k` the line it goes on with; `stick` table, hand, hers, nail; `horse` and `hk` like sum and k; `seat` where he sits; `meal` how far the supper is; `bowls` how full the three are;
- * `rang` when the bell rang; and for whoever draws and sounds it, all from 0 to 1: `dusk`, `glare` the hard light through the door, `hooves`. */
+ * `use` whether E was down a step ago, `aim` where he looked, `side` what he says to himself while he sits on the step, `hush` when the next sound comes there, `turn` whose turn it is to greet, `led` for how long the goat has been with him, `hang` how long the stick still waits for him, `said` which lines are used up, `soon` who has just been spoken to, `ready` for how long supper could begin;
+ * `rang` when the bell rang, `lit` when the light came, `over` 1 when it has ended, and that is what done(s) tells; and for whoever draws and sounds it, all from 0 to 1: `dusk`, `glare` the hard light through the door, `hooves`. */
 (function (root) {
   const WW = (root.WW = root.WW || {}), geo = WW.geo, { clamp, lerp, wrap } = WW.m, DT = WW.DT, { hypot, atan2, cos, sin, abs, min, max, sign, PI } = Math, { emit } = WW.sim, crowd = WW.mod.crowd, kit = crowd.kit, { K, go, slip, face, tell, jam, yields } = kit;
-  const STEPS = ['home', 'goat', 'sum', 'horse', 'bowls', 'bell', 'light'], A = WW.names.STORY.agnes.id, W = WW.names.STORY.wat.id;
+  const STEPS = ['home', 'goat', 'sum', 'horse', 'bowls', 'bell', 'light'], A = WW.names.STORY.agnes.id, W = WW.names.STORY.wat.id, DUSK = [0, 0.1, 0.25, 0.35, 0.65, 0.85, 0.95]; // how late it is at least when it begins at that step
   /* way: how far up the street he starts. greet: how near he passes for a word, fence: from where the woman at the fence calls him, trail: so near the goat has to be to be with him, gap: seconds between two who greet. idle: after so many seconds without a key it goes on by itself, lost: so long without anything new and Wat comes to look for him; about: so long at home, and it goes on; nudge: so long, and somebody says what is still to do, and again after `again`.
    * reach: how near he has to be to do something, leave: so far away a talk breaks off, and after `wall` seconds with a wall between them. sit: seconds to sit down. hush, whistle: seconds between two things he hears on the step, or from it. hang: how long the stick waits for him. call: how long after the last thing she calls.
    * fill: seconds for a bowl, eat: between two things they say at the table, wait: until they call him once more, alone: how long the two eat without him. dark: seconds until it is dusk. light: how long the light stands in the door. */
@@ -66,11 +67,11 @@
     },
     /* Has nothing new happened for a while and he is at home, one of the two says what is missing. */
     miss: {
-      stick: ['Hang that up, and then we’ll eat.', 'There’s a nail free, next to the old ones.'], goat: ['Bring the goat in first. Then we’ll eat.', 'The pen’s still empty. I looked.'], horse: ['Wat’s got something to show you.', 'He’s out on the step, with his horse.'],
-      burr: ['Burr’s still up there. She won’t come for me.', 'I can see her from the corner. Only her ears.'], sum: ['Mother wants you to look at the stick.', 'She’s still at the table. She’s got the stick.'],
+      stick: ['Hang that up, and then we’ll eat.', 'There’s a nail free, next to the old ones.'], goat: ['Bring the goat in first. Then we’ll eat.', 'The goat’s not in yet. She’ll come for you.'], horse: ['Wat’s got something to show you.', 'He’s out on the step, with his horse.'],
+      burr: ['The goat’s still out. She won’t come for me.', 'I can see her from the corner. Only her ears.'], sum: ['Mother wants you to look at the stick.', 'She’s still at the table. She’s got the stick.'],
     },
     bowls: {
-      call: ['The turnip’s soft. Come and sit down.', 'Wat, put the knife down. It’s ready.'], soft: ['The turnip’s soft.'], wait: ['Father. It’s on the table.', 'We haven’t started.'], fill: ['Three bits of turnip. Hold it straight, Wat.', 'Three for you. It’s thicker from the bottom.'], his: ['That’s your father’s. Leave it there, Wat.', 'It’ll keep. I filled it from the bottom.'], back: ['It’s still warm, if you come now.', 'Wat’s left you the big spoon.'], again: ['There’s a ladle left for each. Wat, yours.'],
+      call: ['The turnip’s soft. Come and sit down.', 'Wat, put the knife down. It’s ready.'], soft: ['The turnip’s soft.'], wait: ['Father. It’s on the table.', 'We haven’t started.'], fill: ['Three bits of turnip. Hold it straight, Wat.', 'Three for you. It’s thicker from the bottom.'], his: ['That’s your father’s. Leave it there, Wat.', 'It’ll keep. I filled it from the bottom.'], back: ['Yours is still warm.', 'Your bowl’s where you left it.'], again: ['There’s a ladle left for each. Wat, yours.'],
       goat: ['The goat’s in. She walked down by herself.'],
       eat: [
         ['Wat: Why is it hotter in the middle?', 'Agnes: Start at the edge.'],
@@ -94,8 +95,9 @@
     const room = (x, y, r) => geo.free(x, y) && geo.clear(x, y, r, w.ground(x, y), 40), shown = (x, y) => { let n = 0, d = 1e9; for (let m = 0; m < T.way; m += 40) { const q = before(m); if (geo.sees(q[0], q[1], 60, x, y, 20)) { n++; d = min(d, hypot(q[0] - x, q[1] - y)); } } return n > 4 ? d : 1e9; };
     let pen = null, fence = null, fd = 420; for (const y of [100, 60, 20]) for (const u of [1, -1]) if (!pen) { const q = to(u * k * (R.hw + 65), y * v, 0); if (room(q[0], q[1], 24) && geo.sees(sx, sy, 40, q[0], q[1], 20)) pen = q; } // beside the house, where Wat can see her from the step
     for (const d of w.dress || []) if (d.k === 'mire' && hypot(d.x - H.x, d.y - H.y) > 600) for (const [u, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = d.a + atan2(y, u), m = (u ? d.hw : d.hd) + 24, x = d.x + cos(a) * m, z = d.y + sin(a) * m, e = room(x, z, 14) ? shown(x, z) : 1e9; if (e < fd) { fd = e; fence = [x, z, wrap(a + PI)]; } }
+    let near = 0; if (fence) for (let m = 0, b = 1e9; m < T.way; m += 20) { const q = before(m), e = hypot(q[0] - fence[0], q[1] - fence[1]); if (e < b) { b = e; near = m; } } // how far before his door he passes the fence
     return (places = {
-      home: R, front: H.front, before, away: L, draw: H.draw, pen, fence: pen && fence, table: H.table, hearth: H.hearth, step: H.step, beside: [sx + sin(sa) * 27, sy - cos(sa) * 27, sa], // Agnes at the end of the table, Wat before the door, Tom beside him
+      home: R, front: H.front, before, away: L, draw: H.draw, pen, fence: pen && fence, near, table: H.table, hearth: H.hearth, step: H.step, beside: [sx + sin(sa) * 27, sy - cos(sa) * 27, sa], // Agnes at the end of the table, Wat before the door, Tom beside him
       nail: to(k * (R.hw - 27), mid, k > 0 ? 0 : PI), peg: at(k * (R.hw - 1.5), mid), stick: at(B[0] - k * (B[2] - 7), B[1] + v * 7), pot: at(B[0] - k * 2, B[1] + v * 6), top: 30,
       seats: { wat: to(S[0] + k * 12, S[1], (v * PI) / 2), tom: to(S[0] - k * 12, S[1], (v * PI) / 2) }, over: { wat: to(S[0] + k * 12, S[1] - v * 25, (v * PI) / 2), tom: to(S[0] - k * 12, S[1] - v * 25, (v * PI) / 2) }, round: to(S[0] - k * (S[2] + 15), S[1] - v * 32, 0), // over the bench from behind, each to his own place, and round its end
       bowls: [at(S[0] + k * 12, B[1] - v * 8), at(S[0] - k * 12, B[1] - v * 8), at(B[0] - k * (B[2] - 6), B[1] - v * 2)],
@@ -120,11 +122,11 @@
       put(f, [i % 2 ? [...by(d, 13, 26), out + PI / 2, 'sweep', 0, 'broom'] : [...by(d, 13, 26), out, f.sex === 'm' ? 'carve' : 'work']]);
     });
   }
-  /* from: the step to begin at. seen: what he has done before, {goat: 1}; without it everything before `from`. without: the steps that are left out. */
+  /* from: the step to begin at. seen: what he has done before, {goat: 1}; empty or without it everything before `from`. without: the steps that are left out. */
   function start(s, { from, seen, without = [] } = {}) {
     const H = where(), p = s.player; if (!H) return; const cut = max(0, STEPS.indexOf(from)), done1 = STEPS.filter((k, i) => (seen && Object.keys(seen).length ? seen[k] : i < cut)), over = (k) => without.includes(k) || done1.includes(k), out = !over('goat') && !!H.fence;
-    const E = (s.evening = { t: 0, step: STEPS[cut], seen: done1, without: over('bell') ? without.concat('bell') : without.slice(), still: 0, idle: 0, nudge: 0, calm: 0, use: 1, hush: 0, said: {}, later: [], goat: out ? 'out' : 'home', led: 0, sum: over('sum') ? 2 : 0, k: 0, turn: 0, stick: over('sum') ? 'nail' : 'table', hang: T.hang, horse: over('horse') ? 2 : 0, hk: 0, seat: null, side: null, meal: null, bowls: [0, 0, 0], ready: 0, came: 0, rang: 0, soon: 0, lit: 0, dusk: done1.length / 8, glare: 0, hooves: 0, over: 0 }), late = cut > STEPS.indexOf('bowls');
-    const [x, y, a] = late ? H.seats.tom : H.before(over('home') ? 110 : min(T.way, H.away)); Object.assign(p, { x, y, z: geo.world.ground(x, y), px: x, py: y, heading: a, speed: 0 }); p.pz = p.z; crowd.init(s); if (s.town.round) { s.town.round.over = 2; for (const h of s.town.round.homes) if (h) h.done = 1; } // Osbert has been at every door
+    const E = (s.evening = { t: 0, step: STEPS[cut], seen: done1, without: over('bell') ? without.concat('bell') : without.slice(), still: 0, idle: 0, nudge: 0, calm: 0, use: 1, hush: 0, said: {}, later: [], goat: out ? 'out' : 'home', led: 0, sum: over('sum') ? 2 : 0, k: 0, turn: 0, stick: over('sum') ? 'nail' : 'table', hang: T.hang, horse: over('horse') ? 2 : 0, hk: 0, seat: null, side: null, meal: null, bowls: [0, 0, 0], ready: 0, came: 0, rang: 0, soon: 0, lit: 0, dusk: max(done1.length / 8, DUSK[cut]), glare: 0, hooves: 0, over: 0 }), late = cut > STEPS.indexOf('bowls'), first = over('home') ? 110 : from === 'goat' && out ? H.near + 160 : T.way;
+    const [x, y, a] = late ? H.seats.tom : H.before(min(first, H.away)); Object.assign(p, { x, y, z: geo.world.ground(x, y), px: x, py: y, heading: a, speed: 0 }); p.pz = p.z; crowd.init(s); if (s.town.round) { s.town.round.over = 2; for (const h of s.town.round.homes) if (h) h.done = 1; } // Osbert has been at every door
     s.animals = []; WW.mod.animals.init(s); if (out) WW.wild.goat(s, ...H.fence); else if (H.pen) WW.wild.goat(s, ...H.pen); neighbours(s, H);
     const his = (job, q, more) => { const o = kit.figure(s, WW.names.STORY[job], job); kit.set(o, q[0], q[1]); Object.assign(o, { eve: job, plan: 'eve', heading: q[2], there: 1, next: 3 }, more); s.people.push(o); }; his('agnes', late || E.sum < 2 ? H.table : H.hearth, { act: 'work', carry: E.sum < 2 ? 'stick' : null }); his('wat', late ? H.seats.wat : H.step, { r: 7, tall: 46, act: late ? 'sit' : 'squat', carry: late ? null : 'horse', next: 9, away: 1, sits: late ? 1 : 0 });
     if (late) { E.meal = { at: 'again', t: 0, n: 2, next: 0, alone: 0, got: 1, laid: 1, wat: 1 }; E.bowls = [0.9, 0.9, 0.3]; E.seat = { at: 'bench', k: 1, x: H.over.tom[0], y: H.over.tom[1], up: 0, free: 1, held: 0 }; } // they sit at the table
@@ -317,7 +319,7 @@
   const done = (s) => !!s.evening && !!s.evening.over;
   WW.evening = { STEPS, T, WORDS, start, play, person, show, where, waits, done };
   if (WW.story) {
-    const part = WW.story.part('evening', { title: 'The last quiet evening', steps: STEPS.slice(), start: (s) => start(s, { from: s.story.step, seen: s.story.seen, without: STEPS.filter((k) => !part.steps.includes(k)) }), done,
+    const part = WW.story.part('evening', { title: 'The last quiet evening', steps: STEPS.slice(), start(s) { start(s, { from: s.story.step, seen: s.story.seen, without: STEPS.filter((k) => !part.steps.includes(k)) }); WW.story.saw(s, 'begun'); }, done, // so that what is kept can be told from a beginning in the middle
       step(s) { const E = s.evening; if (!E) return; for (const k of E.seen) WW.story.saw(s, k); if (E.step !== s.story.step && part.steps.includes(E.step)) WW.story.go(s, E.step); } });
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);
