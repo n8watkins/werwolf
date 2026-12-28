@@ -221,9 +221,9 @@
       // its light: the form of the body under it, so that the coat reads as one
       vec3 N = normalize(n + V * .06 + along * .06 + s * ((aMore.x - .5) * mix(.55, 1.15, far)) + side * aK.y * mix(.25, .55, far)); float o = among(p, n), e = pow(1. - clamp(dot(n, V), 0., 1.), 2.6); findRoom(vP);
       vec3 H = normalize(uSun.xyz + V); float h = dot(along, H), nl = dot(N, uSun.xyz); h = max(1. - h * h, 0.); h *= h; h *= h; h *= h; h *= h; // the shine of a hair runs across it: the 32nd power of the sine
-      vSun = uSunC.rgb * clamp((nl + .10) / 1.10, 0., 1.); vGloss = uSunC.rgb * (h * clamp(nl + .35, 0., 1.)); vec3 L = lamps(vP, N) * mix(.4, 1., o);
+      vSun = uSunC.rgb * clamp((nl + .10) / 1.10, 0., 1.); vGloss = uSunC.rgb * (h * clamp(nl + .35, 0., 1.) + 2.4 * e * pow(clamp(-dot(V, uSun.xyz), 0., 1.), 2.)) /* and against the light its edge lets the sun through */; vec3 L = lamps(vP, N) * mix(.4, 1., o);
       if (gRoom > 0.) { vDiff = within(vP, N) * .80 * o + L * .85; vSheen = L * .16 + within(vP, n) * .07 * o; vRim = uRim.rgb * uLook.x * e * .05; }
-      else { vec2 q = open(vP, vec2(0.)); vec3 A = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-D / 420.)) * o; vDiff = A + L + spill(vP, N); vSheen = L * .20 + uSky.rgb * (max(N.y, 0.) * .16 + e * .10) * q.x * o; vSun *= mix(.3, 1., q.y); vRim = uRim.rgb * uLook.x * e * (.10 + .90 * max(n.y, 0.)) * mix(.4, 1., o); }
+      else { vec2 q = open(vP, vec2(0.)); vec3 A = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-D / 420.)) * o; vDiff = A + L + spill(vP, N); vSheen = L * .20 + uSky.rgb * (.05 + max(N.y, 0.) * .30 + e * .14) * q.x * o; vSun *= mix(.3, 1., q.y); vRim = uRim.rgb * uLook.x * e * (.10 + .90 * max(n.y, 0.)) * mix(.4, 1., o); }
       vM = vec4(t, aLook.y + aMore.w * .9 * smoothstep(.35, .80, t), mix(.38 + .25 * r, r, far), smoothstep(.12, .88, aWt.w) * .82 + .18);
       vT = vec2(aLook.x + (aK.y * .5 + .5) * .125, .004 + t * .490 + (1. - far) * .5); // clear of the other coat's half, or its roots show as specks past the tips
     }`;
