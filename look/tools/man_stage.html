@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The man alone</title>
+<style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } canvas { display: block; width: 100%; height: 100%; }</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="error" hidden></div>
+<div id="ref" hidden><img alt=""></div>
+<div id="space" hidden></div>
+<button id="compare" hidden></button>
+<script src="../js/gl.js"></script>
+<script src="../js/light.js"></script>
+<script>
+/* A bare floor to look at the man by himself (tools/man_shot.js). ?light=sheet: before a dark backdrop with a large
+ * soft light from the front and one side, as on a character sheet; clay: the same, a little more even, for pictures
+ * without colour; night: among three lamps and the moon. ?marks=1: a line every metre on the floor. */
+(function () {
+  const LOOK = window.LOOK, L = LOOK.light, light = (/light=(\w+)/.exec(location.search) || [])[1] || 'night', marks = /marks=1/.test(location.search), lamps = [];
+  const lamp = (x, y, z, s, c) => lamps.push({ x, y, z, r: c[0] * s, g: c[1] * s, b: c[2] * s, radius: 12, flicker: 0, halo: 0 });
+  if (light === 'night') { const w = L.PAL.lamp; lamp(-2.3, 2.1, -1.6, 14, w); lamp(2.6, 1.7, -0.6, 10, w); lamp(1.8, 2.4, 3.0, 3, w); }
+  else {
+    const even = light === 'clay';
+    lamp(-2.2, 2.9, -1.9, even ? 9 : 7.5, [1, 0.93, 0.84]); lamp(2.6, 1.9, -2.2, even ? 4.5 : 1.0, [0.90, 0.94, 1]); lamp(1.6, 2.7, 2.6, 7, [1, 0.88, 0.74]); lamp(-2.4, 2.2, 2.4, 4, [0.85, 0.92, 1]);
+    L.PAL.skyAmb = even ? [0.30, 0.31, 0.33] : [0.10, 0.10, 0.11]; L.PAL.gndAmb = even ? [0.16, 0.15, 0.14] : [0.035, 0.033, 0.03]; L.PAL.horizon = [0.020, 0.020, 0.021]; L.PAL.zenith = [0.011, 0.011, 0.012]; L.PAL.fog = [0.02, 0.02, 0.021]; L.PAL.mist = [0.02, 0.02, 0.021]; L.PAL.moon = L.PAL.moon.map((v) => v * 0.15);
+    const upload = L.upload; L.upload = (g, o) => upload(g, Object.assign({}, o, { rain: 0 }));
+  }
+  let gl, G, mesh, lit, sky;
+  const VS = () => `${L.FRAME} layout(location=0) in vec3 aP; out vec3 vP; void main() { vP = aP; gl_Position = uViewProj * vec4(aP, 1.); }`;
+  const FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} in vec3 vP; out vec4 o;
+    void main() { clipMirror(vP); Surf s; s.P = vP; s.N = vec3(0., 1., 0.); s.albedo = vec3(.05, .048, .05) * (.8 + .4 * vnoise(vP * 7.)); s.rough = ${light === 'night' ? '.4' : '.9'}; s.f0 = .03; s.ao = 1.; s.rim = 0.;
+      s.albedo *= 1. + ${marks ? '4.' : '0.'} * (1. - smoothstep(.01, .02, min(abs(fract(vP.z + .5) - .5), abs(fract(vP.x + .5) - .5)))); // a line every metre, to see feet slide
+      o = vec4(shade(s), 1.); }`;
+  const SKY_VS = 'void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., .999999, 1.); }';
+  const SKY_FS = () => `${L.FRAME} out vec4 o; void main() { o = vec4(mix(uHorizon.rgb, uZenith.rgb, clamp(gl_FragCoord.y * uRes.w, 0., 1.)), 1.); }`;
+  LOOK.street = {
+    lamps, center: () => 0, halfWidth: () => 30, ground: () => 0, collide: (x, z) => [x, z], wall: (x, z) => [x, z], eye: (x) => x, around: (x, z, move) => move, farEnd: -400, nearEnd: 400, start: { x: 0, z: 0, heading: 0 },
+    init(ctx) { G = ctx.G; gl = ctx.gl; mesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: new Float32Array([-60, 0, 60, 60, 0, 60, 60, 0, -120, -60, 0, 60, 60, 0, -120, -60, 0, -120]) }] }); lit = G.program('floor', VS(), FS()); sky = G.program('sky', SKY_VS, SKY_FS()); },
+    update() {}, draw(pass) { if (pass !== 'scene') return; lit.use(); mesh.draw(); }, drawSky() { sky.use(); G.full(); }, drawRain() {},
+  };
+  window.LAMPS = lamps;
+})();
+</script>
+<script src="../js/man_mesh.js"></script>
+<script src="../js/man.js"></script>
+<script src="../js/main.js"></script>
+<script>LOOK.start(document.getElementById('view'));</script>
+</body>
+</html>

@@ -15,13 +15,16 @@
   #modes, #acts { position: fixed; display: flex; gap: 6px; right: max(10px, env(safe-area-inset-right)); }
   #modes { bottom: max(10px, env(safe-area-inset-bottom)); }
   #acts { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 46px); }
-  body:not([data-mode="walk"]) .drive { display: none; }
+  body:not([data-mode="walk"]) .drive, body[data-who="man"] .wolfs { display: none; }
   button { white-space: nowrap; font: inherit; font-size: 12px; color: rgba(207, 200, 188, .72); background: rgba(8, 10, 15, .66); border: 1px solid rgba(207, 200, 188, .16); border-radius: 20px; min-height: 40px; min-width: 52px; padding: 0 13px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { button:hover { color: #e6dfd2; } }
   button[aria-pressed="true"] { color: #e6dfd2; border-color: rgba(207, 200, 188, .55); }
   .short { display: none; }
   #help { position: fixed; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); margin: 0; font-size: 12px; text-shadow: 0 1px 2px #000; opacity: .7; pointer-events: none; transition: opacity 1.2s; }
   #help.gone { opacity: 0; }
+  /* between the man and the wolf the picture dips to dark (main.js waits for it: DIP) */
+  #dip { position: fixed; inset: 0; background: #020305; opacity: 0; pointer-events: none; transition: opacity .28s ease-in; }
+  #dip.dark { opacity: 1; }
   body[data-mode="walk"] .lookhelp, body:not([data-mode="walk"]) .walkhelp { display: none; }
   .note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; white-space: pre-wrap; background: #07090d; }
   .note[hidden] { display: none; }
@@ -38,17 +41,19 @@
   #ref img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
   #ref figcaption { position: absolute; left: 4px; top: 4px; padding: 1px 8px; font-size: 11px; color: #e6dfd2; background: rgba(8, 10, 15, .7); border-radius: 10px; }
   body.compare canvas { position: fixed; cursor: default; }
-  body.compare #help { display: none; }
+  body.compare #help, body.compare #acts { display: none; }
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="A lane in the rain at night, with a wolf"></canvas>
+<div id="dip"></div>
 <div id="space"></div>
 <figure id="ref" hidden><img src="your-picture.jpg" width="1600" height="900" alt="Your picture" draggable="false"><figcaption>Your picture</figcaption></figure>
-<p id="help"><span class="walkhelp"><span class="keys">WASD or arrows go, Shift runs, S turns him back, Space rises or drops. Drag to look, wheel to come closer</span><span class="touch">Left thumb goes where you push: far to run, down to turn back. Right thumb looks</span></span><span class="lookhelp"><span class="keys">Drag to look round him, wheel to come closer</span><span class="touch">Drag to look round him, pinch to come closer</span></span></p>
+<p id="help"><span class="walkhelp"><span class="keys">WASD or arrows go, Shift runs, S turns him back<span class="wolfs">, Space rises or drops</span>. Drag to look, wheel to come closer</span><span class="touch">Left thumb goes where you push: far to run, down to turn back. Right thumb looks</span></span><span class="lookhelp"><span class="keys">Drag to look round him, wheel to come closer</span><span class="touch">Drag to look round him, pinch to come closer</span></span></p>
 <div id="acts">
   <button id="run" type="button" class="drive touch" aria-pressed="false">Run</button>
-  <button id="rise" type="button" class="drive" aria-pressed="false">Rise</button>
+  <button id="rise" type="button" class="drive wolfs" aria-pressed="false">Rise</button>
+  <button id="who" type="button" aria-label="Show him as a man">Man</button>
 </div>
 <div id="modes">
   <button id="look" type="button" aria-pressed="false">Look</button>
@@ -67,6 +72,8 @@
 <script src="js/street.js"></script>
 <script src="js/wolf_mesh.js"></script>
 <script src="js/wolf.js"></script>
+<script src="js/man_mesh.js"></script>
+<script src="js/man.js"></script>
 <script src="js/main.js"></script>
 <script>
   // two pictures' grace, so that the words are on screen before the building takes the page

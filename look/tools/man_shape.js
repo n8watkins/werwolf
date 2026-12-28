@@ -155,7 +155,7 @@ function drawn(rough, pts, give) {
     const [x, y, z, d] = foot(px, py, pz); if (d > 0.5) return d - 0.15; if (d < -0.5) return d + 0.15;
     let s = w[n] + w[n + 1] * x + w[n + 2] * y + w[n + 3] * z;
     for (let i = 0, j = 0; i < n; i++, j += 3) { const a = x - X[j], b = y - X[j + 1], c = z - X[j + 2], r2 = a * a + b * b + c * c; s += w[i] * r2 * Math.sqrt(r2); }
-    return d - s;
+    return d - (d > 0.25 ? Math.min(s, d * 0.6) : s); // far off, where no point holds it, it may not come up out of nothing
   } };
 }
 

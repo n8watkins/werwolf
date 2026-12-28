@@ -39,7 +39,7 @@ function boot() {
   B.add(sole, 0.0012);
   // two straps with a small iron buckle, and the pull of the leather between them
   for (const [y, tilt] of [[0.176, 0.05], [0.262, -0.03]]) B.swell({ lo: [-0.09, y - 0.03, -0.11], hi: [0.09, y + 0.03, 0.11] }, (x, h, z) => { const q = Math.abs(h - y - z * tilt - x * 0.04) - 0.0095; return 0.0030 * smooth(0.0010, -0.0008, q) - 0.0016 * bump(0.0, 0.002, 0.004, 0.014, q); });
-  for (const [y, z] of [[0.176, -0.026], [0.262, -0.034]]) { const o = [0.045 + (y > 0.2 ? 0.003 : -0.006), y, z], t = norm([0.35, 0, -1]), q = [0, 1, 0], c = (u, v) => [...add(o, add(mul(t, u), mul(q, v))), 0.0021]; B.add(cord([c(-0.011, -0.013), c(0.011, -0.013), c(0.011, 0.013), c(-0.011, 0.013), c(-0.011, -0.013)], { n: 1 }), 0.0006); }
+  for (const [y, z] of [[0.176, -0.026], [0.262, -0.034]]) { const n = norm([1, 0, -0.30]), o = reach(B, [0, y, z + 0.03], n, 0.0012, 0.02), t = norm([-0.30, 0, -1]), q = [0, 1, 0], c = (u, v) => [...add(o, add(mul(t, u), mul(q, v))), 0.0021]; B.add(cord([c(-0.011, -0.013), c(0.011, -0.013), c(0.011, 0.013), c(-0.011, 0.013), c(-0.011, -0.013)], { n: 1 }), 0.0006); }
   // the edge at the top
   B.add({ lo: [-0.08, 0.38, -0.1], hi: [0.08, 0.41, 0.1], d: (x, y, z) => 1 }, 0.001);
   bootForm = B; return B;
@@ -53,7 +53,7 @@ function boots() {
 const HEM = 0.372, BELT = 1.000;
 function legsForm() {
   const F = clay(0.05); F.add(loft({ o: [0, 0, 0], v: [0, 1, 0], x: [1, 0, 0], y: [0, 0, -1] }, [[0.86, 0.150, 0.092, 0.112], [0.91, 0.174, 0.104, 0.128], [0.96, 0.178, 0.108, 0.126, 0, 0.002], [1.02, 0.170, 0.110, 0.108, 0, 0.004], [1.06, 0.163, 0.110, 0.098, 0, 0.004]], 2.35, [0.03, 0.03]), 0.001);
-  for (const e of [-1, 1]) F.add(loft({ o: [e * 0.088, 0.96, 0.002], v: [e * 0.026, -0.62, 0.010], x: [e, 0, 0], y: [0, 0, -1] }, [[0, 0.084, 0.098, 0.118], [0.15, 0.086, 0.099, 0.110], [0.35, 0.080, 0.092, 0.094], [0.58, 0.069, 0.076, 0.079], [0.72, 0.065, 0.073, 0.071], [0.84, 0.066, 0.062, 0.079], [1.02, 0.069, 0.065, 0.079]], 2.15, [0.04, 0.02]), 0.016);
+  for (const e of [-1, 1]) F.add(loft({ o: [e * 0.088, 0.96, 0.002], v: [e * 0.026, -0.62, 0.010], x: [e, 0, 0], y: [0, 0, -1] }, [[0, 0.084, 0.098, 0.118], [0.15, 0.086, 0.099, 0.110], [0.35, 0.077, 0.089, 0.091], [0.58, 0.064, 0.072, 0.075], [0.72, 0.060, 0.069, 0.067], [0.84, 0.062, 0.060, 0.076], [1.02, 0.067, 0.063, 0.077]], 2.15, [0.04, 0.02]), 0.016);
   return F;
 }
 function trousers() {
@@ -61,12 +61,12 @@ function trousers() {
   m = C.cut(C.cut(m, (x, y) => y - HEM), (x, y) => 1.022 - y);
   const grow = (x, y, z, dx, dy, dz) => {
     const e = x > 0 ? 1 : -1, lean = 0.75 * bump(0.72, 0.80, 0.90, 0.96, y) * (z < 0 ? 1 : 0.6) + 1.3 * (noise(x * 14 + 9, y * 11, z * 14) - 0.5), q = (dy + dx * e * lean) / Math.sqrt(1 + lean * lean), some = clamp(2.4 * noise(x * 11 + 3, y * 12 + 5, z * 11) - 0.45, 0.1, 1.6);
-    return 1 + q * q * some * (0.030 + 0.110 * bump(0.46, 0.51, 0.58, 0.70, y) * (z > 0 ? 1.4 : 0.9) + 0.150 * (1 - smooth(0.42, 0.52, y)) + 0.070 * bump(0.76, 0.82, 0.90, 0.95, y)) + 0.006;
+    return 1 + q * q * some * (0.012 + 0.110 * bump(0.44, 0.49, 0.55, 0.64, y) * (z > 0 ? 1.4 : 0.9) + 0.150 * (1 - smooth(0.42, 0.52, y)) + 0.055 * bump(0.80, 0.85, 0.91, 0.95, y)) + 0.004;
   };
   const hold = (x, y) => (y > 0.984 || y < HEM + 0.012 ? 1 : 0.035), push = (x, y, z, t) => [Math.sin(y * 31 + (x > 0 ? 2 : 0)) * 4 * (1 - t), 0, Math.cos(y * 23 + (x > 0 ? 0.7 : 0)) * 4 * (1 - t)];
   m = C.settle(m, { grow, hold, push, body: him(), off: 0.004, bend: 4e-5, weight: 1.5, steps: 800, dt: 1 / 300 });
   m = C.settle(C.finer(m), { grow, hold, body: him(), off: 0.004, bend: 6e-6, weight: 1.5, steps: 700, dt: 1 / 420 });
-  return Object.assign(C.iron(C.finer(m), 3), { name: 'trousers' });
+  return Object.assign(C.iron(C.finer(m), 8), { name: 'trousers' });
 }
 
 /* The first place outwards from c along r where the form lies `off` below. */
@@ -85,9 +85,9 @@ const ARM = {}; for (const [s, e] of [['L', -1], ['R', 1]]) { const o = J['shoul
 /* Where on the arm: t metres from the shoulder (past the elbow it goes on), r how far from its middle line. */
 function onArm(x, y, z) { const a = x > 0 ? ARM.R : ARM.L, p = [x - a.o[0], y - a.o[1], z - a.o[2]], q = [x - a.elbow[0], y - a.elbow[1], z - a.elbow[2]], tu = dot(p, a.u), tf = dot(q, a.f); return tf > 0 ? { t: 0.296 + tf, r: len(sub(q, mul(a.f, tf))), a } : { t: tu, r: len(sub(p, mul(a.u, tu))), a }; }
 const CUFF = 0.296 + 0.030;
-const slit = (y) => 0.006 + 0.046 * Math.pow(smooth(1.285, 1.53, y), 0.8);
+const OPENS = 1.352, slit = (y) => 0.004 + 0.040 * smooth(OPENS, 1.54, y); // buttoned to the breast, open above
 const neckline = (x, y, z) => 1.500 + 0.24 * z + 0.044 * smooth(0.025, 0.080, Math.abs(x)) - y;
-const shirtSide = (x, y, z) => { const k = onArm(x, y, z); let s = Math.min(y - 1.008, k.t > 0.2 && k.r < 0.12 ? CUFF - k.t : 1); if (Math.abs(x) < 0.10 && y > 1.40) s = Math.min(s, neckline(x, y, z)); if (z < 0 && y > 1.27) s = Math.min(s, Math.abs(x + 0.004) - (y < 1.285 ? (y - 1.27) * 0.4 : slit(y))); return s; };
+const shirtSide = (x, y, z) => { const k = onArm(x, y, z); let s = Math.min(y - 1.008, k.t > 0.2 && k.r < 0.12 ? CUFF - k.t : 1); if (Math.abs(x) < 0.10 && y > 1.40) s = Math.min(s, neckline(x, y, z)); if (z < 0 && y > OPENS - 0.012) s = Math.min(s, Math.abs(x + 0.004) - Math.min(slit(y), (y - OPENS + 0.012) * 0.4)); return s; };
 function shirt() {
   const ease = (x, y, z) => { const k = onArm(x, y, z), on = (1 - smooth(0.085, 0.12, k.r)) * smooth(-0.01, 0.10, k.t); return 0.0055 + on * (0.0075 + 0.005 * smooth(0.10, 0.28, k.t)); };
   const form = { lo: upper.lo, hi: upper.hi, d: (x, y, z) => upper.d(x, y, z) - ease(x, y, z) };
@@ -127,9 +127,9 @@ function facing(m, c, d) { let s = 0; const N = S.normals(m.P, m.F), v = m.P.len
 
 /* The collar: it stands round the neck and falls over the vest, longer to its two points. */
 function collar() {
-  const c = [0, 0, 0.016], a1 = 2.46, foot = (a) => { let y = 1.50; const r = [Math.sin(a), 0, Math.cos(a)]; let p; for (let i = 0; i < 6; i++) { p = reach(upper, [c[0], y, c[2]], r, 0.0065, 0.03); y = p[1] + neckline(p[0], p[1], p[2]) - 0.003; } return [p, r]; };
+  const c = [0, 0, 0.016], a1 = 2.80, foot = (a) => { let y = 1.50; const r = [Math.sin(a), 0, Math.cos(a)]; let p; for (let i = 0; i < 6; i++) { p = reach(upper, [c[0], y, c[2]], r, 0.0065, 0.03); y = p[1] + neckline(p[0], p[1], p[2]) - 0.003; } return [p, r]; };
   const at = (u, v) => {
-    const a = (u * 2 - 1) * a1, [p, r] = foot(a), front = smooth(0.55, 1, Math.abs(u * 2 - 1)), up = norm(add([0, 1, 0], mul(r, 0.05 - 0.25 * front))), h = 0.031 - 0.009 * front, L = 0.040 + 0.026 * front, S0 = 0.40;
+    const a = (u * 2 - 1) * a1, [p, r] = foot(a), front = smooth(0.55, 1, Math.abs(u * 2 - 1)), up = norm(add([0, 1, 0], mul(r, 0.05 - 0.25 * front))), h = 0.028 - 0.008 * front, L = 0.034 + 0.024 * front, S0 = 0.40;
     if (v < S0) return add(p, mul(up, (h * v) / S0));
     const s = ((v - S0) / (1 - S0)) * L, w = norm(add([0, -1, 0], mul(r, 0.62 + 0.25 * front))), side = [Math.cos(a), 0, -Math.sin(a)], top = add(p, mul(up, h)), over = Math.min(s, 0.006);
     return add(add(add(top, mul(r, over * 0.9)), mul(up, over * (1 - over / 0.006) * 0.6)), add(mul(w, Math.max(0, s - 0.004)), mul(side, -Math.sign(a) * front * s * 0.30)));
@@ -146,11 +146,11 @@ function collar() {
 }
 
 // ---- The vest --------------------------------------------------------------------------------------
-const PEGS = [1.306, 1.262, 1.218, 1.174, 1.130, 1.088];
+const PEGS = [1.292, 1.251, 1.210, 1.169, 1.128, 1.088];
 /* Above 0 on the vest: how far from its edge, in metres: armholes, neck, hem. */
 function vestParts(x, y, z) {
-  const a = Math.abs(x), n = norm([0.90, 0.10, 0]), hole = smax(0.180 - 0.050 * smooth(1.49, 1.36, y) - (a * n[0] + (y - 1.48) * n[1]), Math.min((1.318 + 0.9 * Math.pow(Math.abs(z - 0.012), 1.5) - y) * 0.9, 0.207 - a), 0.030);
-  const v = z < 0.02 ? (y > 1.322 ? (a - (y - 1.322) * 0.43) * 0.92 : Math.hypot(a * 0.92, 1.322 - y) + 0.0006) : 1, neck = y > 1.42 && a < 0.16 ? Math.min(v, neckline(x, y, z) - 0.002) : v;
+  const a = Math.abs(x), n = norm([0.90, 0.10, 0]), hole = smax(0.168 - 0.040 * smooth(1.49, 1.36, y) - (a * n[0] + (y - 1.48) * n[1]), Math.min((1.318 + 0.9 * Math.pow(Math.abs(z - 0.012), 1.5) - y) * 0.9, 0.207 - a), 0.030);
+  const v = z < 0.02 ? (y > 1.312 ? (a - (y - 1.312) * 0.52) * 0.89 : Math.hypot(a * 0.89, 1.312 - y) + 0.0006) : 1, neck = y > 1.42 && a < 0.16 ? Math.min(v, neckline(x, y, z) - 0.002) : v;
   const front = smooth(0.02, -0.03, z), low = lerp(1.040, 1.052 - 0.034 * bump(0.0, 0.045, 0.05, 0.12, a) , front), hem = y - Math.max(low, front > 0.5 ? 1.012 + (0.047 - a) * 1.5 : 0);
   return { hole, neck, hem };
 }
@@ -159,11 +159,11 @@ const lap = (x, y, z) => (z < 0 ? x + 0.013 - 0.004 * noise(y * 20, 1, 1) : 1); 
 function vest() {
   const form = { lo: upper.lo, hi: upper.hi, d: (x, y, z) => upper.d(x, y, z) - 0.0165 };
   let m = C.cut(net(form, 0.0085, { lo: [-0.30, 0.98, -0.20], hi: [0.30, 1.58, 0.20] }), vestSide);
-  const grow = (x, y, z, dx, dy, dz) => { const some = clamp(2.4 * noise(x * 10 + 2, y * 13, z * 10 + 8) - 0.5, 0, 1.6), lean = 0.9 * (z > 0 ? -1 : 1) * Math.sign(x) * bump(1.30, 1.36, 1.42, 1.48, y), q = (dy + dx * lean) / Math.sqrt(1 + lean * lean); return 1.001 + q * q * some * (0.006 + 0.050 * bump(1.05, 1.10, 1.17, 1.25, y) + 0.022 * bump(1.28, 1.33, 1.38, 1.44, y)) + (1 - q * q) * some * 0.008; };
+  const grow = (x, y, z, dx, dy, dz) => { const some = clamp(2.4 * noise(x * 10 + 2, y * 13, z * 10 + 8) - 0.5, 0, 1.6), lean = 0.9 * (z > 0 ? -1 : 1) * Math.sign(x) * bump(1.30, 1.36, 1.42, 1.48, y), q = (dy + dx * lean) / Math.sqrt(1 + lean * lean); return 1.001 + q * q * some * (0.002 + 0.036 * bump(1.06, 1.10, 1.15, 1.21, y) + 0.016 * bump(1.28, 1.33, 1.38, 1.44, y)) + (1 - q * q) * some * 0.003; };
   const hold = (x, y, z) => (y > 1.485 && Math.abs(x) < 0.11 ? 1 : 0.03), push = (x, y, z, t) => [0, 0, Math.sin(y * 45 + x * 9) * 3 * (1 - t)];
   m = C.settle(m, { grow, hold, push, body: him(), off: 0.0125, bend: 5e-6, weight: 3, steps: 600, dt: 1 / 300 });
   m = C.settle(C.finer(m), { grow, hold, body: him(), off: 0.0125, bend: 5e-7, weight: 3, steps: 500, dt: 1 / 420 });
-  m = C.raise(C.iron(C.finer(m), 3), (x, y, z) => {
+  m = C.raise(C.iron(C.finer(m), 14), (x, y, z) => {
     const p = vestParts(x, y, z), e = Math.min(p.hole, p.neck, p.hem), l = lap(x, y, z);
     let h = 0.0011 * smooth(0.0105, 0.0090, e) - 0.0006 * bump(0.0085, 0.0095, 0.0105, 0.012, e); // the edge is turned in and sewn
     if (l < 0.6) h += 0.0036 * smooth(-0.0007, 0.0007, l) * smooth(0.075, 0.012, l) + 0.0009 * bump(0, 0.001, 0.008, 0.0095, l) - 0.0008 * bump(-0.004, -0.001, 0, 0.001, l);
