@@ -489,6 +489,10 @@ test('he stands on the lowest steps or pushes past them on the open side: they f
     assert.ok(onHisBench(O) && !s.people.includes(D), name + ': not home after 90 s'); assert.ok(drop < 24, name + ': ' + drop.toFixed(0) + ' down in one step'); assert.equal(wrong, 0, name + ': beside the stair');
   }
 });
+test('who lands on a market stall and is on his feet again steps off it and runs, and does not run on the spot at its edge', () => {
+  let n = 0; for (const q of P.stalls.filter((v) => v.x !== undefined)) { if (n > 5) break; const z = geo.world.ground(q.x, q.y), top = geo.floorAt(q.x, q.y, z + 60); if (top - z < 30 || top - z > 60) continue; const s = game('day', 'man', q.x + 700, q.y); s.people = []; run(s, 0.1); const o = stand(79, q.x, q.y, top); s.people = [o]; Object.assign(o, { mode: 'flee', from: [q.x + 120, q.y + 40], t: 0, nerve: 0.5, plan: 'street' }); crowd.fright(s, o, 0, q.x + 120, q.y + 40); let up = 0; for (let t = 0; t < 60 * 8; t++) { sim.step(s, {}); s.people = [o]; if (o.z > z + 24) up++; } n++; assert.ok(up < 60 * 2, 'still up there after ' + (up / 60).toFixed(1) + ' s, ' + [q.x | 0, q.y | 0]); }
+  assert.ok(n > 3, 'stalls to stand on: ' + n);
+});
 test('the wolf waits at the foot of his stair or on its lowest steps: he does not run down to him', () => {
   for (const u of [154, 125, 110, 60]) { const s = over(atHome(), 0); put(s.player, UP.x + 900, UP.y + 400); run(s, 1); alone1(s); const o = up(s), q = upAt(u, -117), z = geo.floorAt(...q, u < 112 ? UP.z : 10); o.nerve = 0.5; WW.become(s, 'wolf'); let near1 = 1e9; for (let t = 0; t < 60 * 20; t++) { placeAt(s.player, ...q, z); s.player.vx = s.player.vy = 0; if (!t) crowd.fright(s, o, 0, ...q); sim.step(s, {}); alone1(s); near1 = Math.min(near1, hypot(o.x - q[0], o.y - q[1])); } assert.ok(near1 > 150, u + ': ' + near1.toFixed(0) + ' from him'); assert.equal(o.fear, 'cower'); assert.ok(o.z > 80); }
 });
