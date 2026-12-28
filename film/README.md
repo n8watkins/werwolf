@@ -17,6 +17,7 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the wh
 | [out/ink-09.mp4](out/ink-09.mp4) | Shot 9: the three bowls, the lantern on the floor, and the shadow on the wall |
 | [out/ink-10.mp4](out/ink-10.mp4) | Shot 10: he pushes himself out into the moonlight and pulls the door shut |
 | [out/ink-11.mp4](out/ink-11.mp4) | Shot 11: the strip of moonlight under the door |
+| [out/ink-12.mp4](out/ink-12.mp4) | Shot 12: over the city wall, and three lanterns go out |
 | [out/ink-1.png](out/ink-1.png), [out/ink-page.png](out/ink-page.png), [out/ink.mp4](out/ink.mp4) | "The shadow": a picture, a comic page, the six seconds |
 
 | Realistic | |
