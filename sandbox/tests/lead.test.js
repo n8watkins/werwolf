@@ -47,3 +47,23 @@ test('what the browser has kept from before there was a lead is still good, and 
 });
 test('in a part of the story there is no lead at work', () => { const s = WW.story.begin('evening', Object.assign({ seed: 7 }, keep.opt(known()))); for (let i = 0; i < 120; i++) sim.step(s, {}); assert.equal(s.lead.t, 0); assert.ok(!s.people.some((o) => o.mark)); });
 test('with the arms of today: whoever he carries unbitten is held, and in his jaws not', () => { const s = out(), o = pin(s); s.player.pin = null; s.player.hold = { id: o.id, t: 0 }; WW.mod.lead.step(s); assert.equal(s.lead.state, 'held'); s.player.hold.bit = 1; WW.mod.lead.step(s); assert.equal(s.lead.state, 'out'); });
+
+// ---- Held, and not bitten ------------------------------------------------------
+const words = (s, o) => { const q = s.said.find((v) => v.id === o.id); return q ? q.text : ''; }, L3 = lead.marks().clerk.talks;
+test('held for three seconds he begins to talk by himself, and each line stands long enough to be read', () => {
+  const s = out(), o = pin(s), l = []; let screams = 0; run(s, 16, (i) => { s.guards = []; for (const e of s.fx) if (e.k === 'scream' && e.id === o.id) screams++; const w = words(s, o); if (w && (!l.length || l[l.length - 1][0] !== w)) l.push([w, i / 60, 0]); if (w) l[l.length - 1][2] += 1 / 60; });
+  assert.deepEqual(l.slice(1).map((q) => q[0]), L3); assert.ok(l[0][1] > 0.9 && l[0][1] < 1.2, 'he cries for help first'); assert.equal(screams, 1, 'and once is enough where nobody is'); assert.ok(l[1][1] >= 3 && l[1][1] < 3.6, 'from ' + l[1][1]); for (const [w, , t] of l.slice(1)) assert.ok(t > w.length * 0.05, w + ' ' + t); assert.ok(l[3][1] + l[3][2] < 14);
+});
+test('bitten in the middle he is dead, and the rest stays unsaid', () => { const s = out(), o = pin(s); run(s, 4, () => { s.guards = []; }); assert.equal(words(s, o), L3[0]); s.player.pin = null; WW.fight.die(s, o, 'bite'); run(s, 6, () => { assert.ok(!L3.slice(1).includes(words(s, o))); }); assert.equal(words(s, o), ''); assert.deepEqual([s.lead.end, s.lead.told, s.lead.said], ['killed', 0, 1]); assert.equal(dawn(s).lead.knows, 'place'); });
+test('let go too early he runs into a house and lives, and has told nothing. Caught again he goes on where he was', () => {
+  const s = out(), o = pin(s); run(s, 4, () => { s.guards = []; }); assert.equal(s.lead.said, 1); free(s); assert.deepEqual(run(s, 0.2), [['clerk', 'out', null]]); pin(s); const l = []; run(s, 10, () => { s.guards = []; const w = words(s, o); if (w && l[l.length - 1] !== w) l.push(w); }); assert.deepEqual(l.slice(-2), L3.slice(1)); assert.equal(s.lead.told, 1);
+  const q = out(); pin(q); run(q, 7, () => { q.guards = []; }); assert.equal(q.lead.said, 2); const v = free(q); assert.deepEqual(run(q, 40, () => off(q)).slice(-1), [['clerk', 'over', 'away']]); assert.ok(!q.dead.some((w) => w.id === v.id)); const L = dawn(q).lead; assert.deepEqual([L.mark, L.warned, L.last.end], ['clerk', 1, 'away']);
+});
+/* One man of the watch at a post, d away from the one who is held; both wherever it is, and the wolf does not move. */
+const watched = (d, at) => { const s = night(known()); off(s); s.night.t = 91; const all = sim.newGame(5, { form: 'wolf' }).guards; run(s, 0.1); const o = mark(s); if (at) { put(o, at[0], at[1], at[2]); o.path = null; } pin(s); s.people = [o]; const g = all.find((q) => q.kind === 'bill'), f = WW.geo.push(o.x + d[0], o.y + d[1], 12, 0, 70); put(g, f.x, f.y); Object.assign(g, { mode: 'post', post: [f.x, f.y, 0], heading: 0, aware: 0 }); s.guards = [g]; return [s, o, g]; };
+test('who cries for the watch is heard, and while they are close he hopes and says nothing', () => {
+  const [s, o, g] = watched([-380, 0]); let screams = 0, answer = 0; run(s, 12, () => { for (const e of s.fx) { if (e.k === 'scream' && e.id === o.id) screams++; if (e.k === 'answer') answer++; } if (g.mode !== 'post') { const f = WW.geo.push(o.x - 380, o.y, 12, 0, 70); put(g, f.x, f.y); } }); assert.ok(answer > 0, 'he comes'); assert.ok(screams >= 3, screams + ' cries'); assert.equal(s.lead.said, 0); s.guards = []; run(s, 12); assert.equal(s.lead.told, 1, 'and when they are gone he does');
+});
+test('behind walls nobody in the street hears him', () => {
+  const R = WW.geo.world.rooms.find((r) => r.id === 'kitchen'), spot = [R.x, R.y, R.floor]; assert.ok(WW.geo.room(...spot), 'in the room'); for (const [at, want] of [[null, 1], [spot, 0]]) { const [s, o] = watched([700, 0], at); let answer = 0; run(s, 8, () => { if (at) { put(o, ...at); s.player.pin = { id: o.id, t: 0 }; put(s.player, at[0], at[1], at[2]); } for (const e of s.fx) if (e.k === 'answer') answer++; }); assert.equal(Math.min(1, answer), want, at ? 'in the room' : 'in the street'); }
+});

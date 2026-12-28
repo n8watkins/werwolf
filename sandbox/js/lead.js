@@ -1,17 +1,17 @@
 /* The lead: the one person he follows tonight. By day somebody tells him of them, at night they go their way, and how it ends decides what the next one is like.
  * s.lead is null (he has heard of nobody yet) or, as plain data, what ROUND.md names: { mark, state, t, end, warned }. Only this file writes it, and WW.keep carries it from night to day to night (keep below). Besides that it holds
  * `knows` 'all' (who, where and when) or 'place' (only what the last one carried), `last` how it ended with the one before: { mark, end, told, found, night }, or null.
- * And for this night alone: `id` of the person, once out; `said` how many of their lines are said, `told` 1 once the last one has begun, `wait` seconds until the next; `near` for how many seconds the wolf has been close behind, or 99 once they know of him.
+ * And for this night alone: `id` of the person, once out; `said` how many of their lines are said, `told` 1 once the last one has begun, `wait` seconds until the next; `fear` for how long nobody has been near enough to help, and `cries` when the next cry for help is due, both since they were taken hold of; `near` for how many seconds the wolf has been close behind, or 99 once they know of him.
  * An end can still change in the same night: whoever has talked and is let go can be killed after all.
  * Nothing in the game points at this person: no mark, no arrow, no count. In a part of the story and in Perkin's lane there is no lead, and nothing here is drawn.
  *
  * Who they are and which way they go is WW.MARKS and WW.marks (marks.js). Until that file is there, three plain people at the end of this one stand in for it. */
 (function (root) {
   const WW = root.WW, S = WW.sim, geo = WW.geo, DT = WW.DT, { hypot, max, min } = Math, { emit, say } = S, FIRST = 'clerk';
-  /* out: between these seconds of the night they set out. hold: held for so long they begin to talk, and caught again after `again`. near: so close, for `after` seconds, is following somebody. half: eaten so far counts as eaten. */
-  const T = { out: [50, 90], hold: 3, again: 1, near: 700, after: 8, half: 0.5 };
+  /* out: between these seconds of the night they set out. hold: held for so long they begin to talk, and caught again after `again`. cry: the first cry for help after so long, and one more every `cries` as long as somebody of the watch is close enough to hear it: then they hope, and say nothing. heard: how far a cry carries, in the open and through the walls of a room. near: so close, for `after` seconds, is following somebody. half: eaten so far counts as eaten. */
+  const T = { out: [50, 90], hold: 3, again: 1, cry: 1, cries: 4, heard: [480, 220], near: 700, after: 8, half: 0.5 };
   const MARKS = () => WW.MARKS || STAND, marks = () => WW.marks || stand, of = (L) => MARKS()[L.mark];
-  const night0 = { id: null, said: 0, told: 0, wait: 0, near: 0 }, fresh = (mark, warned, knows, last) => ({ mark, state: 'known', t: 0, end: null, warned, knows, last: last || null });
+  const night0 = { id: null, said: 0, told: 0, wait: 0, fear: 0, cries: 0, near: 0 }, fresh = (mark, warned, knows, last) => ({ mark, state: 'known', t: 0, end: null, warned, knows, last: last || null });
   /* How long a line stands: as long as it takes to read it. */
   const long = (l) => max(1.8, 0.9 + l.length * 0.055);
   function turn(s, state, end) { const L = s.lead; L.state = state; L.t = 0; if (end) L.end = end; emit(s, 'lead', { mark: L.mark, state, end: L.end }); }
@@ -32,8 +32,15 @@
   /* Has he got them, without having bitten? p.pin is that; as long as it is not there, whoever he only carries in his arms. */
   const holds = (p, id) => (p.pin ? p.pin.id === id : !!p.hold && p.hold.id === id && !p.hold.bit);
   const dead = (s) => { const L = s.lead, l = L.id === null ? null : s.dead.find((q) => q.id === L.id); return l ? (l.eaten >= T.half ? 'eaten' : 'killed') : null; };
+  /* Held and not bitten. First they cry for help, and who hears it comes: guards.js and crowd.js listen for that. As long as somebody of the watch is close they hope, and only cry again. Where nobody comes fear is
+   * stronger, and they begin to talk by themselves. Let go too early they still owe the rest, and go on with it when they are caught again. */
+  const CRY = ['Help! The watch! Here!', 'Here! It’s got me!', 'Somebody! Help me!'];
+  function begs(s, o, r) {
+    const L = s.lead; say(s, o, CRY[(s.seed + (L.t | 0)) % CRY.length], 1.8); S.noise(s, o.x, o.y, r, 'scream', o.id); emit(s, 'scream', { x: o.x, y: o.y, z: (o.z || 0) + 60, id: o.id }); L.cries = L.t + T.cries; L.wait = max(L.wait, 1.8);
+  }
   function talk(s, o) {
-    const L = s.lead, l = of(L).talks; if (L.t < (L.said ? T.again : T.hold) || (L.wait -= DT) > 0 || L.said >= l.length) return;
+    const L = s.lead, l = of(L).talks, far = T.heard[geo.room(o.x, o.y, o.z || 0) ? 1 : 0], hope = s.guards.some((g) => g.hp > 0 && g.mode !== 'gone' && !g.held && hypot(g.x - o.x, g.y - o.y) < far);
+    L.wait -= DT; if (L.said < l.length && L.t >= L.cries && (hope || L.cries === T.cry)) begs(s, o, far); if (hope) return; L.fear += DT; if (L.fear < (L.said ? T.again : T.hold) || L.wait > 0 || L.said >= l.length) return;
     const line = l[L.said++]; L.wait = long(line); say(s, o, line, L.wait); if (L.said === l.length) L.told = 1;
   }
   WW.mod.lead = {
@@ -44,7 +51,7 @@
       const end = dead(s); if (end) { if (end !== L.end) { s.said = s.said.filter((q) => q.id !== L.id); turn(s, 'over', end); } return; } if (L.state === 'over') return;
       const o = marks().where(s); if (!o || o.mode === 'in' || o.mode === 'gone') { turn(s, 'over', L.told ? 'talked' : 'away'); return; }
       if (p.form === 'wolf' && L.near < 99) { if ((o.mode === 'startle' || o.mode === 'flee') && !o.gen || o.held) L.near = 99; else if (hypot(o.x - p.x, o.y - p.y) < T.near) L.near = min(98, L.near + DT); }
-      const has = holds(p, L.id); if (has !== (L.state === 'held')) turn(s, has ? 'held' : 'out'); if (has) talk(s, o);
+      const has = holds(p, L.id); if (has !== (L.state === 'held')) { turn(s, has ? 'held' : 'out'); L.fear = 0; L.cries = T.cry; } if (has) talk(s, o);
     },
   };
 
