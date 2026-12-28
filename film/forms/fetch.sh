@@ -10,8 +10,8 @@ git sparse-checkout set --no-cone '/LICENSE*' '/makehuman/data/3dobjs/base.obj' 
   '/makehuman/data/targets/head/*.target' '/makehuman/data/targets/nose/*.target' '/makehuman/data/targets/chin/*.target' '/makehuman/data/targets/cheek/*.target' '/makehuman/data/targets/forehead/*.target' \
   '/makehuman/data/targets/eyes/*.target' '/makehuman/data/targets/mouth/*.target' '/makehuman/data/targets/neck/*.target' '/makehuman/data/targets/eyebrows/*.target' '/makehuman/data/targets/ears/*.target'
 git checkout --quiet a8bc2d54ff0ac92e78ff71431b1023eda42bf482
-cd .. && [ -f 'skins/woman.png' ] && exit 0
+cd .. && [ -f 'skins/old woman.png' ] && exit 0
 mkdir -p skins && curl -sfo skins/all.deb http://archive.ubuntu.com/ubuntu/pool/universe/m/makehuman/makehuman-data_1.1.1-1_all.deb
 echo '881a79c3a6640e2ecc579093f6895d161fd902856504b123ef750e843f4304a7  skins/all.deb' | sha256sum -c --quiet
 take() { ar p skins/all.deb data.tar.xz | tar xJO "./usr/share/makehuman/data/skins/textures/$1_lightskinned_$2_diffuse.png" > "skins/$3.png"; }
-take young male 'young man'; take middleage male man; take old male 'old man'; take middleage female woman; rm skins/all.deb
+take young male 'young man'; take middleage male man; take old male 'old man'; take middleage female woman; take old female 'old woman'; rm skins/all.deb

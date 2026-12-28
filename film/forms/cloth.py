@@ -42,6 +42,8 @@ class Around:
             m, c = np.zeros_like(p), np.bincount(E[:, 0], minlength=len(p)) + np.bincount(E[:, 1], minlength=len(p))
             for k in range(3): m[:, k] = np.bincount(E[:, 0], p[E[:, 1], k], len(p)) + np.bincount(E[:, 1], p[E[:, 0], k], len(p))
             p = 0.5 * p + 0.5 * m / np.maximum(c, 1)[:, None]
+        B = border(t); c = np.bincount(B.ravel(), minlength=len(p)); i = c > 0                                   # a cut runs along the little triangles in steps: its edge is drawn smooth
+        for _ in range(14): m = np.stack([np.bincount(B[:, 0], p[B[:, 1], k], len(p)) + np.bincount(B[:, 1], p[B[:, 0], k], len(p)) for k in range(3)], 1); p[i] = 0.5 * p[i] + 0.5 * m[i] / c[i, None]
         return p, t
 
 

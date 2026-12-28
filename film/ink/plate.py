@@ -43,7 +43,7 @@ class Plate:
         for q in lamps:
             q = dict(q); warm = q.pop('rim', 1.0); a = (Sun if 'to' in q else Lamp)(scene, **q); L, past = a.on(view.pos, view.nor); lit += L * past
             if warm: B, near = a.on(view.pos, unit(view.nor - view.look * 0.55 + 1e-6)); rim += warm * B * near * (1 - facing) ** 2.2
-        lit = lit ** k.even; nook = nooks(view, k.reach); tone = 1 - np.exp(-1.35 * k.gain * lit * view.shade * (1 - k.nook * nook)); tone = np.where(some, tone, 0); tone = np.where(K('leather'), np.minimum(tone, 0.50), tone); glow = K('flame', 'sky'); tone[glow] = 1
+        lit = lit ** k.even; nook = nooks(view, k.reach); tone = 1 - np.exp(-1.35 * k.gain * lit * view.shade * (1 - k.nook * nook)); tone = np.where(some, tone, 0); tone = np.where(K('leather'), np.minimum(tone, 0.36), tone); glow = K('flame', 'sky'); tone[glow] = 1
         if k.fog: tone = np.maximum(tone, k.fog(view)); some = some | (tone > 0.02)
         rough = gaussian_filter(np.random.default_rng(12).normal(size=(h, w)), 2.2 * S) * 0.9; rough = np.where(some, rough, 0); T = tone + rough * (tone * (1 - tone)).clip(0, 0.2) * 1.2; dark = np.where(glow, 0, 1 - smooth(k.black * 0.75, k.white, T)); up = lambda a: cv2.resize(a.astype(np.float32), (w * UP, h * UP), interpolation=cv2.INTER_CUBIC)
         solid = smooth(-0.02, 0.02, k.black - up(gaussian_filter(np.where(some, T, 0), 0.6))); sheet = np.empty((h * UP, w * UP, 3), np.uint8); sheet[...] = np.round((PAPER * (1 - solid[..., None]) + INK * solid[..., None]) * 255); big = Eye.__new__(Eye); big.w, big.h, big.at, big.axes, big.k = w, h, eye.at, eye.axes, eye.k
@@ -54,8 +54,9 @@ class Plate:
             a, b = scene.first_p[i], scene.first_p[i + 1]; at[i] = [[s.places(scene.p[a:b], scene.n[a:b]) for s in z] for z in zones]
         soft_dark = gaussian_filter(dark, 0.8 * S); soft_dark = np.where(K('skin'), smooth(0.30, 1.0, soft_dark), soft_dark); pen = _Up(sheet, UP)            # on skin the pen keeps out of the light: loose dashes there would be fur
         for i, g, zones in S1:
+            least = dict(skin=9.0, leather=7.0).get(g['kind'], 0) * S
             for z, P in zip(zones, at[i]):
-                lay(pen, big, view.z, some, view.id, i, z[0], *P[0], soft_dark, INK, k.thick, k.near, k.far, r, scale=S * g.get('coarser', 1.0)); lay(pen, big, view.z, some, view.id, i, z[1], *P[1], smooth(0.50, 1.05, soft_dark) * 0.8 * (g['kind'] not in ('hair', 'fur', 'feather')), INK, (k.thick[0], k.thick[1] * 0.7), k.near * 1.25, 9.0, r, scale=S * g.get('coarser', 1.0))
+                lay(pen, big, view.z, some, view.id, i, z[0], *P[0], soft_dark, INK, k.thick, k.near, k.far, r, scale=S * g.get('coarser', 1.0), least=least); lay(pen, big, view.z, some, view.id, i, z[1], *P[1], smooth(0.50, 1.05, soft_dark) * 0.8 * (g['kind'] not in ('hair', 'fur', 'feather', 'leather')), INK, (k.thick[0], k.thick[1] * 0.7), k.near * 1.25, 9.0, r, scale=S * g.get('coarser', 1.0), least=least)
         self.lines(pen, scene, view, eye, dark, rim, k, S, False)
         for i, g, zones in S1:
             for z, P in zip(zones, at[i]): lay(pen, big, view.z, some, view.id, i, z[2], *P[2], light, PAPER, k.scratch, k.near, 26.0, r, scale=S * g.get('coarser', 1.0))

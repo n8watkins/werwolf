@@ -134,9 +134,9 @@ class Strokes:
         T = self.t[self.tri]; w = np.stack([self.u, self.v, 1 - self.u - self.v], -1); return np.einsum('skc,skcd->skd', w, p[T]), np.einsum('skc,skcd->skd', w, n[T])
 
 
-def lay(sheet, eye, z, some, idmap, me, st, P, N, want, colour, thick, near, far, r, wobble=0.5, scale=1.0, slack=0.02):
+def lay(sheet, eye, z, some, idmap, me, st, P, N, want, colour, thick, near, far, r, wobble=0.5, scale=1.0, slack=0.02, least=0.0):
     """Draw those strokes of one form which are needed. `want` (h, w): how much of the colour each point should get, 0 to 1.
-    `near` and `far`: how close strokes stand where everything and where hardly anything is wanted, in points of the picture."""
+    `near` and `far`: how close strokes stand where everything and where hardly anything is wanted, in points of the picture. `least`: shorter ones are left out."""
     if not st.n: return 0
     q = eye.see(P); x, y, d = q[..., 0], q[..., 1], q[..., 2]; h, w = z.shape; ok = st.on & (d > 0.05) & (x > -20) & (y > -20) & (x < w + 20) & (y < h + 20); alive = ok.sum(1) >= 3; i = np.nonzero(alive)[0]
     if not len(i): return 0
@@ -153,7 +153,7 @@ def lay(sheet, eye, z, some, idmap, me, st, P, N, want, colour, thick, near, far
             if not o[j]: j += 1; continue
             k = j
             while k < J and o[k]: k += 1
-            if k - j >= 3:
+            if k - j >= 3 and np.hypot(x[m, k - 1] - x[m, j], y[m, k - 1] - y[m, j]) >= least:
                 f = np.linspace(0, 1, k - j); full = np.arange(j, k) / (J - 1.0); c = np.clip(f / (0.10 + 0.25 * luck[m, 0]), 0, 1) ** 0.8 * np.clip((1 - f) / (0.15 + 0.35 * luck[m, 1]), 0, 1) ** 0.9; g = W[m, j:k]
                 wd = scale * (thick[0] + (thick[1] - thick[0]) * g ** 1.2) * (0.72 + 0.6 * luck[m, 2]) * fat[m] * c * (1 + 0.2 * np.sin(full * beat[m] + luck[m, 3] * 6.3)); q = np.stack([x[m, j:k], y[m, j:k]], 1) + move[m, 0] * (1 - f)[:, None] + move[m, 1] * f[:, None]; _one(sheet.a, q * sheet.up, np.maximum(wd, 0.3 * scale) * sheet.up, col); count += 1
             j = k
