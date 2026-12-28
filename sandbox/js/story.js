@@ -47,22 +47,22 @@
 
   // ---- One night follows from the last ---------------------------------------------
   /* What goes with him, as plain JSON: n the number of the night that comes, day 1 if he has gone into the day before it, before[] everybody he has killed, each with the `night`, and what he has lost of his son, his
-   * strength, his hunger, and what the wolf has said. story is where he is in the story, or null. A night counts however it ends: whoever he killed stays dead, also when they killed him for it. */
+   * strength, his hunger, what the wolf has said, and the one he follows (lead.js). story is where he is in the story, or null. A night counts however it ends: whoever he killed stays dead, also when they killed him for it. */
   const VERSION = 1, HUNGRY = 55, WHO = ['person', 'guard', 'boss']; // HUNGRY: no hungrier than this he goes into a night, so that he has a minute before it takes him over
-  const blank = () => ({ v: VERSION, n: 1, day: 0, before: [], lost: 0, might: 0, growth: 0, hunger: WW.CONFIG.hunger.start, voice: null, story: null });
+  const blank = () => ({ v: VERSION, n: 1, day: 0, before: [], lost: 0, might: 0, growth: 0, hunger: WW.CONFIG.hunger.start, voice: null, lead: null, story: null });
   function follow(s) {
     const p = s.player, day = s.mode === 'day', n = s.night.n, won = s.over && s.over.why === 'dead' ? Math.min(p.growth, s.had || 0) : p.growth; // what he wins is his when he sees the morning: a night that kills him takes back what it gave
-    return { v: VERSION, n: day ? n : n + 1, day: 0, before: s.before.concat(s.dead.map((o) => Object.assign({}, o, { night: day ? n - 1 : n }))), lost: s.lost, might: won < p.growth ? WW.mightOf(won) : p.might, growth: won, hunger: Math.min(p.hunger, HUNGRY), voice: WW.tempt ? WW.tempt.keep(s) : null, story: null };
+    return { v: VERSION, n: day ? n : n + 1, day: 0, before: s.before.concat(s.dead.map((o) => Object.assign({}, o, { night: day ? n - 1 : n }))), lost: s.lost, might: won < p.growth ? WW.mightOf(won) : p.might, growth: won, hunger: Math.min(p.hunger, HUNGRY), voice: WW.tempt ? WW.tempt.keep(s) : null, lead: WW.lead ? WW.lead.keep(s) : null, story: null };
   }
   /* For sim.newGame. */
-  const opt = (q) => ({ night: q.n, before: q.before, lost: q.lost, might: q.might, growth: q.growth, hunger: q.hunger, voice: q.voice });
+  const opt = (q) => ({ night: q.n, before: q.before, lost: q.lost, might: q.might, growth: q.growth, hunger: q.hunger, voice: q.voice, lead: q.lead });
   /* What the browser has kept, as text. bad: there was something, but it is damaged or older: then he begins anew. */
   function read(text) {
     if (text === null || text === undefined) return { run: blank(), bad: false };
     try {
-      const q = JSON.parse(text), num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, whole = (v, a, b) => num(v, a, b) && v % 1 === 0, T = q.story, V = q.voice;
+      const q = JSON.parse(text), num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, whole = (v, a, b) => num(v, a, b) && v % 1 === 0, T = q.story, V = q.voice, L = q.lead === undefined ? null : q.lead; // kept before there was a lead: then he has heard of nobody
       if (q.v === VERSION && whole(q.n, 1, 1e6) && Array.isArray(q.before) && q.before.every((o) => o && whole(o.id, 1, 1e9) && typeof o.name === 'string' && whole(o.night, 0, 1e6) && WHO.includes(o.who)) && whole(q.lost, 0, 1e6) && whole(q.might, 0, WW.CONFIG.wolf.grow.length - 1) && num(q.growth, 0, 1e9) && num(q.hunger, 0, 100)
-        && (V === null || V && Number.isFinite(V.wait) && typeof V.last === 'string' && V.n && typeof V.n === 'object') && (T === null || T && typeof T.part === 'string' && typeof T.step === 'string' && T.seen && typeof T.seen === 'object')) return { run: Object.assign(blank(), q, { story: T && PARTS[T.part] && (PARTS[T.part].step || PARTS[T.part].done) ? T : null }), bad: false };
+        && (V === null || V && Number.isFinite(V.wait) && typeof V.last === 'string' && V.n && typeof V.n === 'object') && (L === null || !!L && WW.lead.good(L)) && (T === null || T && typeof T.part === 'string' && typeof T.step === 'string' && T.seen && typeof T.seen === 'object')) return { run: Object.assign(blank(), q, { story: T && PARTS[T.part] && (PARTS[T.part].step || PARTS[T.part].done) ? T : null }), bad: false };
     } catch (e) { /* not even JSON */ }
     return { run: blank(), bad: true };
   }
