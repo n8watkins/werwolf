@@ -50,35 +50,6 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 ### js/city.js
 - Streets 151, 152 and 154 (Needle Lane) meet at a corner from which a way ends 58 m short of the west gate road, and one from the court at (8900, 1940) ends 75 m short. The watch copes with both. A gap in the wall would be better.
 
-## Thread c
-
-### js/crowd.js
-- **`s.before` is filled now**, and holds the dead of all nights before, each with its `night` and with `found` as it was in the morning. A kill by day carries the number of the night before it. Three places read it as if it were only last night (all three tried, with these changes they are right):
-  - In `mind`, `was`: whoever died in the first night is still said to have died "last night" in the fifth, and the widower buries his wife again every day. Add `&& v.night === s.night.n - 1` to the filter, or lines of their own for those who died longer ago.
-  - In `mind`, `gone` and `was`: whoever nobody found is mourned as buried the next day. `gone = mine.find(...) || (s.before || []).find((v) => v.found === null && f.kin.includes(v.id))`, and in the filter for `was` also `&& v.found !== null`. Then his people ask for him, as in the night itself.
-  - In `woodman`: a man in the wood takes the name of one who is dead since the night before. `!s.dead.concat(s.before || []).some((v) => v.name === q.name)`.
-- **What a part lets Agnes say is cut off in one line out of three**, because her own counting speaks over it (15 to 21 of 49 lines of four seconds). That hits "It was never that many." Three places, tried together:
-  - `hisDay`: `if (s.time - G.met > T.his.turn && d < 90 && !s.said.some((v) => v.id === o.id)) {`
-  - `hisDay`: `if (!wat && near && s.time > o.next && !c && !s.said.some((v) => v.id === o.id)) {`
-  - `his`: `s.said.length > 2 || A.lines || W.come` becomes `s.said.length > 2 || s.said.some((v) => v.id === A.id || v.id === W.id) || A.lines || W.come`
-- **On the last quiet evening the street already speaks of bad nights**, barred shutters and more guards: six to ten such lines in seven minutes. Tried, with this none is left:
-  - above `fresh`: `const UNEASY = /roof last night|whole sheep|It’s the nights|dogs wouldn’t stop|Twice the guards|before dark|bar the shutters|hour’s sleep|walk when it’s light|if you’re afraid/;`
-  - at the start of `fresh(s, l)`: `if (s.story && s.story.part === 'evening') { const c = l.filter((q) => !UNEASY.test(typeof q === 'string' ? q : q.join(' '))); if (c.length) l = c; }`
-  - in `mind`, before the last `return [t, q]`: `if (s.story && s.story.part === 'evening') t.push('quiet');`
-  - `js/talks.js`: `quiet` into `TAGS`, and `!quiet` to the tags of `dogs-cart`, `keeper-ale` and `day-sleep`.
-- **The night watchman passes the tavern.** The watch turns round before it by night now, out of earshot. The watchman among the people (`job: 'watch'`) does not: with seed 8 he comes to 283 units from its door and is within 480 for 21 of 200 seconds. If he counts as the watch, he should turn round as well.
-- **A friend between two carts.** With seed 5 by day somebody hurt on the bridge is pulled towards door 163. A cart stops at (10801, 10591) and a closed carriage at (11035, 10590), almost nose to tail. He goes to and fro before the gap until his 40 seconds are over, and lets go. `round` in `crowd.js` should go round the end of the two, or wait for longer.
-- **Trotting openly down a street still ends in a scream after about 12 seconds** in 17 of 20 games. The first seconds are quiet now. A lead has to be followed from the roofs, or in the dark: see whether that is enough for somebody who follows one person.
-- **The stalls of the market are full of goods at midnight**, and the shutters of the houses stand open after the bell (`js/draw.js`, whoever has the look of the town).
-- **Bearers at the well.** With seed 6 a body at (10942, 7363) is lifted three times, set down each time at (10942, 7378), and stays there. Fifteen other tries (seeds 1 to 8, there and at the market) end well or find no bearers in time. It looks as if one of the two is stopped by what stands beside him.
-- People do not go up stairs into rooms yet. The watch does: `way(..., z)` in `guards.js` and `settle` in `sim.js` are free for use.
-
-### js/animals.js
-- **An animal that a part of the story puts somewhere.** `kind: 'goat'` stops the rules at once, and any animal is gone after a walk to the town, so an evening that waits for her could never go on. Not `own: 1`: those are the hounds, and they pant and growl. Tried with a flag of its own, `part: 1`: in `people()` `< KEEP || o.rare)` becomes `< KEEP || o.rare || o.part)`, and in the loop of `step` `if (o.own) continue;` becomes `if (o.own || o.part) continue;`. It does not move by itself then, and it is still there when he comes back. Her shape is the PC's (`js/figures.js`).
-- Dead animals vanish after 60 seconds (`if (o.t > 60) { o.mode = 'gone'`). The body should stay, as it does with people.
-- `hunt`, `huntend` and `rare` are sent, but neither the screen nor the sound listens to them since the points are gone.
-- `tests/wood.score.js` measures the streak of leaps (`s.hunt.best`), which is shown nowhere since then. Both can probably go together.
-
 # Hand-in from thread c
 
 ## Thread a
@@ -96,6 +67,14 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 - By day a porter or a carter tells of him, one of them a day. In that step `s.talk` begins with `s.talk.lead = 'clerk'`: that is the moment for `known`. `WW.marks.hint(s)` says whom Tom could be told about now: the clerk if `s.lead` is null, after `over` the next one, or the same one after `away`.
 - `carries.what` lies beside him as `s.litter {kind: 'book'}` for as long as a night lasts, and `carries.line` is what it tells.
 
+## Thread b
+
+### js/draw.js
+- **The stalls of the market are full of goods at midnight**, and the shutters of the houses stand open after the bell. Handed on from thread a: it is about the look of the town, not its people.
+
+### tests/wood.score.js
+- It measures the streak of leaps (`s.hunt.best`), which is shown nowhere since the points are gone, and it is no test. It can go. `s.hunt.best` stays as long as `tests/wood.test.js` counts with it. The event `huntend` is gone, `rare` is still sent for that test.
+
 ## The PC
 
 ### js/figures.js
@@ -104,4 +83,5 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 
 ## Questions
 - **"All tests pass" and "only my own files" cannot both hold for a new file in `js/`**, because the page has to name it. I have kept to my own files and pushed with that one test failing, as said above. No other test fails.
+- **Trotting openly down a street behind somebody ends in a scream after about 12 seconds**, and I have left it so. Whoever is followed looks round every 9 to 15 seconds, the watch is about, and the roofs and the dark sides of the streets are there for it. A wolf who simply trots 400 behind him in the middle of the street was dead within a minute in eight games out of eight. If that is too hard once the pin is there, the numbers are `T.look` and `T.see` in `marks.js`.
 - The clerk's way ends at the door beside the steward's stair, not up in the room: he goes in there and is gone. If the player should see him hand the book over, say so.
