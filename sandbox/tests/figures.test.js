@@ -10,6 +10,9 @@ function stage(group, q) {
 }
 const NAMES = WW.parts.NAMES, drawn = NAMES.filter((n) => !/^(tail|c[123])/.test(n)), at = (n) => drawn.indexOf(n), RIBS = at('ribs'), NECK = at('neck'), SKULL = at('skull'), PELV = at('pelvis'), HAND = [at('handL'), at('handR')], META = [at('metaL'), at('metaR')];
 
+test('whoever drives, a closed carriage too, is a plain carter: no tall hat and no beard', () => { // docs/WORLD.md, Care
+  const F = WW.makeFigures(G); for (let look = 0; look < 3000; look++) { const L = F.outfit({ look, kind: 'carter' }); assert.ok(!L.tallhat && !L.beard && L.brim, 'look ' + look); }
+});
 test('the names used here are the shapes that are drawn', () => { const W = stage('person', { kind: 'monk' }).run(0.2), b = W.body; assert.ok(RIBS >= 0 && NECK >= 0 && HAND[1] > 0 && META[1] > 0); assert.ok(b[SKULL][1] > b[NECK][1] && b[NECK][1] > b[RIBS][1] - 1 && b[RIBS][1] > b[PELV][1] && b[META[0]][1] < 12); });
 
 test('every kind of guard in every move, and kinds, moves and fields nobody knows', () => {

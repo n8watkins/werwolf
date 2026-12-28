@@ -170,14 +170,14 @@
   const straw = hex('#c9a94a'), wicker = hex('#a07c46'), sacking = hex('#b9a883'), wood = hex('#5b4630'), steel = hex('#8e959e'), bread = hex('#c48a45'), iron = hex('#4d5058'), glint = hex('#ffb070'), flame = hex('#ffc665');
   const LOOKS = { // what the trades wear and carry
     porter: { carry: 'sack', broad: 1.12, hem: 22, bare: true }, wife: { carry: 'basket', hem: 5, veil: true, broad: 0.94, k: 0.94 }, smith: { carry: 'hammer', broad: 1.24, hem: 17, bare: true, apron: '#4a3a2c', beard: true }, monk: { hem: 4, hood: true, top: '#5c4a38', folded: true, broad: 1.08 }, merchant: { hem: 9, tallhat: true, broad: 1.16, beard: true, talk: true },
-    beggar: { carry: 'staff', hem: 14, hood: true, top: '#6b6252', lean: 0.34, limp: true, k: 0.94 }, fishwife: { carry: 'creel', hem: 6, veil: true, broad: 1.06, k: 0.95 }, carter: { carry: 'whip', brim: true, hem: 21 }, drunk: { carry: 'mug', hem: 22, reel: true, beard: true }, baker: { carry: 'tray', hem: 19, apron: '#ddd3c0', veil: true, broad: 1.18 },
+    beggar: { carry: 'staff', hem: 14, hood: true, top: '#6b6252', lean: 0.34, limp: true, k: 0.94 }, fishwife: { carry: 'creel', hem: 6, veil: true, broad: 1.06, k: 0.95 }, carter: { carry: 'whip', brim: true, hem: 21, beard: false /* he also drives the closed carriages: docs/WORLD.md, Care */ }, drunk: { carry: 'mug', hem: 22, reel: true, beard: true }, baker: { carry: 'tray', hem: 19, apron: '#ddd3c0', veil: true, broad: 1.18 },
   };
   /* Everybody gets their own clothes and build out of one number and their trade. */
   function outfit(o) {
-    const n = o.look, q = LOOKS[o.kind] || {}, p = (l, k) => hex(l[((n / k) | 0) % l.length]), face = p(SKIN, 13), hair = p(HAIR, 17), top = q.top ? hex(q.top) : p(TOPS, 1), hood = q.hood || (!q.veil && !q.brim && !q.tallhat && (n >> 3) % 3 === 0), head = q.veil ? hex(['#e6dfcf', '#ddd3c0', '#c9c2b0'][n % 3]) : q.tallhat || q.brim || hood ? p(HATS, 11) : hair, more = { cowl: q.veil || hood ? head : hair };
-    if (q.bare || (n >> 7) % 4 === 0) more.farm = face; if (q.apron) more.cloth = hex(q.apron); else if ((n >> 9) % 3 === 0) more.cloth = p(TOPS, 19); if (q.beard || (n >> 5) % 3 === 0) more.jaw = hair;
+    const n = o.look, q = LOOKS[o.kind] || {}, p = (l, k) => hex(l[((n / k) | 0) % l.length]), face = p(SKIN, 13), hair = p(HAIR, 17), top = q.top ? hex(q.top) : p(TOPS, 1), hood = q.hood || (!q.veil && !q.brim && !q.tallhat && (n >> 3) % 3 === 0), head = q.veil ? hex(['#e6dfcf', '#ddd3c0', '#c9c2b0'][n % 3]) : q.tallhat || q.brim || hood ? p(HATS, 11) : hair, more = { cowl: q.veil || hood ? head : hair }, beard = q.beard === undefined ? (n >> 5) % 3 === 0 : q.beard;
+    if (q.bare || (n >> 7) % 4 === 0) more.farm = face; if (q.apron) more.cloth = hex(q.apron); else if ((n >> 9) % 3 === 0) more.cloth = p(TOPS, 19); if (beard) more.jaw = hair;
     const hem = q.hem === undefined ? [23, 21, 12, 5, 6][(n >> 5) % 5] : q.hem; if (hem < 15) { more.thigh = more.shin = more.cloth || top; } if (q.apron) more.belly = more.cloth;
-    return { c: dress(top, p(LEGS, 7), head, face, null, more), hood, veil: q.veil, brim: q.brim ? p(HATS, 23) : null, tallhat: q.tallhat, hem, broad: (q.broad || 1) * (0.95 + ((n >> 2) % 7) * 0.022), k: (q.k || 1) * (0.95 + ((n >> 4) % 6) * 0.02), lean: q.lean || (n % 13 === 0 ? 0.2 : 0.03), limp: q.limp, beard: q.beard || (n >> 5) % 3 === 0, carry: q.carry, folded: q.folded, talk: q.talk, reel: q.reel, style: (n >> 6) % 4, load: hex(['#b9a883', '#8a6b48', '#c9b98f'][n % 3]) };
+    return { c: dress(top, p(LEGS, 7), head, face, null, more), hood, veil: q.veil, brim: q.brim ? p(HATS, 23) : null, tallhat: q.tallhat, hem, broad: (q.broad || 1) * (0.95 + ((n >> 2) % 7) * 0.022), k: (q.k || 1) * (0.95 + ((n >> 4) % 6) * 0.02), lean: q.lean || (n % 13 === 0 ? 0.2 : 0.03), limp: q.limp, beard, carry: q.carry, folded: q.folded, talk: q.talk, reel: q.reel, style: (n >> 6) % 4, load: hex(['#b9a883', '#8a6b48', '#c9b98f'][n % 3]) };
   }
   const WATCH = { c: dress(hex('#7c3329'), hex('#3d3a38'), hex('#7d838c'), null, null, { farm: hex('#6a6e76'), cowl: hex('#5a5e66'), delt: hex('#7d838c') }), broad: 1.16, hem: 19 }, BOW = { c: dress(hex('#31506b'), hex('#3d3a38'), hex('#7d838c'), null, null, { cowl: hex('#5a5e66') }), broad: 1.06, hem: 20 };
   const KNIGHT = dress(hex('#23252b'), hex('#1b1c20'), hex('#2f323a'), hex('#2f323a'), hex('#1b1c20'), { eye: hex('#ff5a2c'), cloth: hex('#191a1f'), yoke: hex('#34373f'), delt: hex('#3b3f48') }), HUNTER = dress(hex('#3f4a30'), hex('#4a3a28'), hex('#5a4630'), hex('#b98a64'), null, { cowl: hex('#6b5a44'), jaw: hex('#4a3a2c'), yoke: hex('#6b5a44') });
@@ -915,6 +915,6 @@
     }
 
     const wolf = WW.makeWolf(G, emit); // the player: see wolf.js
-    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
+    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, outfit, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
   };
 })(window);

@@ -147,6 +147,7 @@ test('nobody is ever put into the world where you could see it: the second watch
 });
 
 // ---- What they call out
+test('nobody in the watch has a name of the story', () => { const met = new Set(); for (let i = 1; i <= 40; i++) for (const g of WW.sim.newGame(i, { mode: 'night' }).guards) for (const w of (g.name || '').split(' ')) met.add(w); assert.ok(met.size > 40, 'names ' + met.size); for (const w of ['Tom', 'Thomas', 'Attwood', 'Agnes', 'Wat', 'Osbert', 'Gervase', 'Warin', 'Hawise', 'Perkin', 'Joan']) assert.ok(!met.has(w), w); });
 test('the watch has plenty to say and every list is used', () => { const src = require('fs').readFileSync(__dirname + '/../js/guards.js', 'utf8'), W = WW.WATCH; for (const k of ['got', 'up', 'wall', 'round', 'now']) assert.ok(W[k].length >= 6 && W[k].length <= 10, k); const all = Object.values(W).flat(); for (const l of all) assert.ok(l.length < 46, l); for (const k in W) assert.ok(new RegExp('W\\.' + k + '\\b|\'' + k + '\'').test(src.slice(src.indexOf('function talk'))), k + ' is never said'); });
 test('no line comes twice within 20 seconds, and there is a breath between two shouts', () => {
   let n = 0; for (const seed of [2, 3, 4, 5, 6, 7]) { const s = B.arena(seed, ['captain', 'bill', 'bill', 'bow', 'lantern', 'bill'], { r: 300 }), p = s.player, said = []; for (let i = 0; i < 60 * 40; i++) { p.hp = WW.maxHp(p); p.hunger = 0; p.stun = 0; const a = s.time * 0.8; sim.step(s, { x: cos(a), y: sin(a), run: s.time % 9 < 4 }); for (const q of s.watch.said) if (!said.includes(q)) said.push(q); }
