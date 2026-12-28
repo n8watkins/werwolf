@@ -19,6 +19,7 @@
     owl: { r: 9, tall: 22, hp: 1, fly: 185, see: 230, tones: ['#a58a63', '#8a7354', '#b9a584', '#75614a'] },
     duck: { r: 8, tall: 14, hp: 1, fly: 240, walk: 34, see: 290, eat: 14, tones: ['#6d5c46', '#7f7768', '#5b5148'] },
     cow: { r: 20, tall: 56, hp: 60, run: 150, walk: 30, see: 150, tones: ['#7a5238', '#8f6a4a', '#4a3a30', '#a08a72'] },
+    goat: { r: 10, tall: 34, hp: 30, run: 240, walk: 50, see: 0, eat: 40, tones: ['#b9ad98'] },
     rat: { r: 4, tall: 6, hp: 1, run: 215, walk: 85, see: 190, eat: 6, tones: ['#57493e', '#463c35', '#6a5a4c'] },
     cat: { r: 6, tall: 16, hp: 1, run: 330, walk: 48, see: 260, eat: 12, tones: ['#3a3532', '#8f7a5c', '#9a968c', '#a5602f', '#1f1d1d'] },
   };
@@ -77,7 +78,7 @@
   }
   /* Five times a second: drop what is far away, and if something is missing round you, put it where you cannot see it. */
   function people(s, tries) {
-    const p = s.player, L = s.animals; if (L.length > MOST * 0.6) { const n = L.length; s.animals = L.filter((o) => !(o.mode === 'gone' && !(o.hole > 0) && o.t > 1) && (hypot(o.x - p.x, o.y - p.y) < KEEP || o.rare)); if (s.animals.length < n) s.flocks = s.flocks.filter((f) => s.animals.some((o) => o.grp === f.id)); } else if (L.some((o) => o.mode === 'gone' && !(o.hole > 0) && o.t > 1)) s.animals = L.filter((o) => !(o.mode === 'gone' && !(o.hole > 0) && o.t > 1));
+    const p = s.player, L = s.animals; if (L.length > MOST * 0.6) { const n = L.length; s.animals = L.filter((o) => !(o.mode === 'gone' && !(o.hole > 0) && o.t > 1) && (hypot(o.x - p.x, o.y - p.y) < KEEP || o.rare || o.led)); if (s.animals.length < n) s.flocks = s.flocks.filter((f) => s.animals.some((o) => o.grp === f.id)); } else if (L.some((o) => o.mode === 'gone' && !(o.hole > 0) && o.t > 1)) s.animals = L.filter((o) => !(o.mode === 'gone' && !(o.hole > 0) && o.t > 1));
     if (pens.length) penned(s, tries > 9); if (yards.length && p.x > 5900) yard(s); if (s.animals.length >= MOST) return; const have = {}; for (const o of s.animals) if (o.hp > 0 && !o.yard && !o.pen && abs(o.x - p.x) < NEAR + 300 && hypot(o.x - p.x, o.y - p.y) < (o.way === 'land' ? 2100 : NEAR)) have[o.kind] = (have[o.kind] || 0) + 1;
     if (s.wild.rare <= 0 && p.x < 5300 && !s.animals.some((o) => o.rare && o.hp > 0)) { const kind = pick(s, ['deer', 'deer', 'owl', 'fox']), a = R(s, 0, TAU), d = R(s, 700, 1300), q = spot(s, kind, p.x + cos(a) * d, p.y + sin(a) * d); if (q && unseen(s, q[0], q[1], q[2])) some(s, kind, q); }
     for (let n = 0; n < tries; n++) { const a = R(s, 0, TAU), lead = min(500, p.speed), d = R(s, 560, 1380), x = p.x + cos(a) * d + p.vx * lead / 900, y = p.y + sin(a) * d + p.vy * lead / 900; if (x < 150 || y < 150 || x > geo.world.W - 150 || y > geo.world.H - 150) continue; const c = land(x, y), want = WANT[c]; if (!want) continue; const l = Object.keys(want).filter((k) => (have[k] || 0) < want[k] * (k === 'rat' || k === 'mouse' ? (s.mode === 'night' ? 1 : 0.5) : 1) && ((have[k] || 0) === 0 || !GROUP[k] || GROUP[k][0] < 3 || (have[k] || 0) <= want[k] - GROUP[k][0])); if (!l.length) continue; const kind = pick(s, l), at = spot(s, kind, x, y); if (!at) continue; const hid = unseen(s, at[0], at[1], at[2]); if (!hid && !(FLYER[kind] && kind !== 'owl' && kind !== 'duck' && tries < 9)) continue; have[kind] = (have[kind] || 0) + some(s, kind, at, !hid); if (tries < 9) return; }
@@ -106,10 +107,10 @@
 
   // ---- One step -------------------------------------------------------------------------
   function step(s, inp) {
-    learn(); const p = s.player, H = s.hunt, night = s.mode === 'night'; s.wild.rare -= p.x < 5600 ? DT : 0; if (s.frame % (p.speed > 300 ? 6 : 12) === 0 && (treeGrid.size || roofs.length)) people(s, 8); /* twice as often while you run, or you leave them all behind */ if (WW.woodFolkStep) WW.woodFolkStep(s);
+    learn(); const p = s.player, H = s.hunt, night = s.mode === 'night'; s.wild.rare -= p.x < 5600 ? DT : 0; if (s.frame % (p.speed > 300 ? 6 : 12) === 0 && (treeGrid.size || roofs.length)) people(s, 8); /* twice as often while you run, or you leave them all behind */ if (WW.woodFolkStep) WW.woodFolkStep(s); if (s.evening) s.said = s.said.filter((q) => !s.people.some((o) => o.wild && o.id === q.id)); /* nobody hears them out there on the last quiet evening */
     if (H.t > 0 && (H.t -= DT) <= 0) { if (H.n > 1) emit(s, 'huntend', { n: H.n, best: H.best, x: p.x, y: p.y, z: p.z }); H.n = 0; H.t = 0; } if (!p.ground) { if (s.ring && s.ring.air) H.up = 1; } else { if (H.up) { H.miss = H.leap ? 0 : min(4, (H.miss || 0) + 1); H.up = 0; } H.leap = 0; }
     for (const f of s.flocks) if ((s.frame + f.id) % 3 === 0) group(s, f, DT * 3);
-    for (const o of s.animals) { if (o.own) continue; // boss.js moves the hounds
+    for (const o of s.animals) { if (o.own || o.led) continue; // boss.js moves the hounds, and evening.js the goat
       const ad = max(abs(o.x - p.x), abs(o.y - p.y)), n = ad < 900 ? 1 : ad < 1700 ? 2 : 10; if ((s.frame + o.id) % n) continue; const dt = n * DT; o.t += dt; if (o.mode === 'gone') { if (o.hole > 0 && (o.hole -= dt) <= 0) come(s, o); else paid(s, o); continue; }
       if (o.mode === 'dead') { o.speed = 0; o.up = 0; if (o.fell && !p.ground && p.form === 'wolf' && o.t < 0.3) { snatch(s, o); continue; } const f = geo.floorAt(o.x, o.y, o.z); if (o.z > f) { o.vz -= 900 * dt; o.z = max(f, o.z + o.vz * dt); } if (o.eaten > 0) paid(s, o); if (o.t > 60 && !WW.fight.pulls(o)) { o.mode = 'gone'; o.t = 0; o.paid = true; } /* what he swallows whole is lost in the grass, the others lie where they fell, as people do */ continue; }
       const K = KIND[o.kind], d = hypot(p.x - o.x, p.y - o.y, (p.z - o.z) * 0.6); o.fell = o.mode === 'fly' || !!o.hop; if (o.stagger > 0) { o.stagger -= dt; o.speed = 0; if (o.stagger <= 0 && o.mode === 'down') o.mode = 'idle'; o.alert = 1; continue; } if (o.mode === 'down') o.mode = 'idle';
@@ -268,6 +269,9 @@
   /* Out of the hole again, by another door, when you are not standing over it. */
   function come(s, o) { const p = s.player, l = o.kind === 'hare' ? wells.filter((b) => hypot(b[0] - o.x, b[1] - o.y) < 620) : [], b = l.length ? pick(s, l) : [o.x, o.y]; if (hypot(b[0] - p.x, b[1] - p.y) < 380) { o.hole = 4; return; } const q = geo.push(b[0], b[1], o.r + 2, geo.world.ground(b[0], b[1]), o.tall); o.x = o.px = q.x; o.y = o.py = q.y; o.z = o.pz = geo.world.ground(q.x, q.y); o.home = [o.x, o.y, o.z]; o.hole = 0; o.mode = 'idle'; o.alert = 0; o.t = 0; o.goal = null; }
 
-  WW.mod.animals = { init, step }; WW.ANIMAL = KIND; WW.wild = { land, ahead, aim, some, spot, yards: () => (learn(), yards) };
+  /* The goat of his own yard, with dice of her own. evening.js leads her. */
+  function goat(s, x, y, a) { const dice = s.rng; s.rng = (s.seed * 7919 + 77) >>> 0; const o = make(s, 'goat', x, y, geo.world.ground(x, y), 0); s.rng = dice; Object.assign(o, { led: 1, heading: a, breed: 'deer', look: 2, k: 0.56, r: KIND.goat.r, tall: KIND.goat.tall, mode: 'graze' }); return o; }
+
+  WW.mod.animals = { init, step }; WW.ANIMAL = KIND; WW.wild = { goat, land, ahead, aim, some, spot, yards: () => (learn(), yards) };
   void settle;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
