@@ -323,6 +323,7 @@
       layout(location=3) in vec2 aU;  // where on the pictures of the head, on the eyeball, or on the folds
       uniform vec4 uBone[${BONES * 3}]; uniform vec4 uAt; uniform float uScale; uniform vec3 uDye[17];
       uniform vec4 uHead[3];
+      invariant gl_Position; // drawn twice to the same depth when he fades
       out vec3 vP; out vec3 vN; out vec3 vR; out vec3 vH; out vec3 vC; out vec3 vT; out vec2 vUV; out float vAo; flat out int vMat;
       void take(int b, float k, inout vec4 x, inout vec4 y, inout vec4 z) { x += uBone[b * 3] * k; y += uBone[b * 3 + 1] * k; z += uBone[b * 3 + 2] * k; }
       void bone(int b, float k, float left, inout vec4 x, inout vec4 y, inout vec4 z) { if (b == 15) { take(13, k * left, x, y, z); take(14, k * (1. - left), x, y, z); } else take(b, k, x, y, z); }
@@ -341,12 +342,14 @@
       in vec3 vP; in vec3 vN; in vec3 vR; in vec3 vH; in vec3 vC; in vec3 vT; in vec2 vUV; in float vAo; flat in int vMat; out vec4 o;
       uniform sampler2D uForm, uSkin, uFolds; uniform float uMapped;
       uniform vec4 uFace;  // man, age, stubble, own number
-      uniform vec4 uEyes;  // where he looks: right, up; how far the lids are open
+      uniform vec4 uEyes;  // where he looks: right, up; how far the lids are open; 1: his hair goes back from the brow
       uniform vec3 uHair;
       /* c colour, N the way it faces, Ns the same without what is fine, open: how much of the sky it sees, soak: how far light creeps
        * round its edge, by colour, S: which way hair runs (nothing: not hair). */
       struct Stuff { vec3 c, N, Ns, own, soak, S; float rough, f0, fuzz, ao, open, a; };
       vec3 unit(vec3 a, vec3 b) { float l = dot(a, a); return l > 1e-8 ? a * inversesqrt(l) : b; } // between two points that look opposite ways nothing is left of a direction
+      /* How much of his hair a man still has here whose hair goes back: as in tools/folk_body.js. */
+      float left(vec3 h) { return uEyes.w < .5 ? 1. : min(1. - smoothstep(-.020, .035, h.z + .35 * max(0., abs(h.x) - .02) + .9 * min(0., h.y - .060)), mix(1., 1. - smoothstep(.018, .036, h.z), smoothstep(-.006, .012, h.y))); }
       /* The head. Its pictures hold what the net cannot: the fine form, the lines of age, blood, shade, beard, brow and lips. */
       void face(inout Stuff s) {
         float man = uFace.x, age = uFace.y; vec4 f = vec4(.5), k = vec4(.4, .9, 0., .5); if (uMapped > .5) { f = texture(uForm, vUV); k = texture(uSkin, vUV); }
@@ -356,6 +359,7 @@
         float hairs = fine ? textureLod(uNoise, vec2(vH.x * 34. - abs(vH.x) / max(vH.x, 1e-4) * vH.y * 40., vH.y * 8. + abs(vH.x) * 4.), bit).g : .5, stub = smoothstep(.06, .75, k.b) * uFace.z; s.c = mix(s.c, s.c * .34 + uHair * .22, clamp(stub * (.50 + .75 * (pore.g - .25)), 0., .92));
         float lip = smoothstep(.42, .16, k.a), brow = smoothstep(mix(.74, .56, man), mix(1.02, .94, man), k.a + (hairs - .5) * .75 * step(.53, k.a)); s.c = mix(s.c, base * mix(vec3(.96, .44, .40), vec3(.86, .52, .46), man) * (.9 + .4 * (n.b - .5)), lip * mix(.62, .50, man) * (1. - .35 * age)); s.c = mix(s.c, uHair * .62 + base * .04, brow * mix(.72, .88, man));
         s.rough = mix(.42, .56, pore.b); s.rough = mix(s.rough, .36, max(lip * .8, smoothstep(.50, .66, k.r) * .45) * (1. - stub)); s.f0 = .028; s.fuzz = .06; s.open = k.g; s.soak = vec3(.28, .20, .165);
+        if (uEyes.w > .5) { float few = left(vH + vec3(0., 0., (hairs - .5) * .014 - .008)) * smoothstep(-.012, .010, vH.y) * smoothstep(.054, .064, abs(vH.x) + max(0., vH.y - .04)); s.c = mix(s.c, s.c * .22 + uHair * .55, clamp(few * 2.6 * (.35 + 1.3 * hairs) - .12, 0., .95)); } // the last short hairs before the bald skin
         s.N = normalize(s.N + (pore.rgb - .5) * .10);
       }
       /* The ball between the lids, seen from its middle: the pupil, a ring round the iris, shade under the upper lid. Sometimes the lid comes down. */
@@ -368,13 +372,14 @@
       /* Wool and linen: kind 0 on the trunk, 1 round a limb, 2 hanging. It lies in folds, worn pale on their backs, and is wet from the shoulders and the hem. */
       void cloth(inout Stuff s, int kind, bool fur) {
         vec2 t = vUV * ${TILE}. , du = dFdx(t), dv = dFdy(t); vec3 px = dFdx(vP), py = dFdy(vP), T = px * dv.y - py * du.y, B = py * du.x - px * dv.x; float turn_ = du.x * dv.y - du.y * dv.x < 0. ? -1. : 1.; T *= turn_ * inversesqrt(max(dot(T, T), 1e-20)); B *= turn_ * inversesqrt(max(dot(B, B), 1e-20));
-        vec4 big = texture(uNoise, vec2(vR.x + vR.z * .8, vR.y) * .9 + uFace.w); float wide = max(length(du), length(dv)); vec2 lean = vec2(0.); if (uMapped > .5) { vec2 at = uFace.w * vec2(3.7, 5.3); if (kind == 1) { float k = smoothstep(.40, .60, big.g); lean = (texture(uFolds, t * .5 + at).xy * 2. - 1.) * mix(1., .35, k); if (wide < .012) lean += (textureLod(uFolds, t + at * 1.7, max(log2(wide * 256.), 0.)).xy * 2. - 1.) * mix(.10, .70, k) * smoothstep(.012, .008, wide); lean *= mix(.50, 1., smoothstep(.80, 1., vR.y)); } else lean = (texture(uFolds, t * vec2(1., kind == 0 ? .55 : .5) + at + vec2((big.b - .5) * .22, 0.)).zw * 2. - 1.) * (kind == 0 ? 1. : .66) * smoothstep(.30, .56, big.g); }
+        vec4 big = texture(uNoise, vec2(vR.x + vR.z * .8, vR.y) * .9 + uFace.w); float wide = max(length(du), length(dv)); vec2 lean = vec2(0.); if (uMapped > .5) { vec2 at = uFace.w * vec2(3.7, 5.3); if (kind == 1) { float k = smoothstep(.40, .60, big.g); lean = (texture(uFolds, t * .5 + at).xy * 2. - 1.) * mix(.85, .32, k); if (wide < .012) lean += (textureLod(uFolds, t + at * 1.7, max(log2(wide * 256.), 0.)).xy * 2. - 1.) * mix(.08, .50, k) * smoothstep(.012, .008, wide); lean *= mix(.50, 1., smoothstep(.80, 1., vR.y)); } else lean = (texture(uFolds, t * vec2(1., kind == 0 ? .55 : .5) + at + vec2((big.b - .5) * .22, 0.)).zw * 2. - 1.) * (kind == 0 ? .74 : .64) * smoothstep(.30, .56, big.g); }
         float steep = dot(lean, lean); s.Ns = normalize(s.N + (T * lean.x + B * lean.y) * .9);
         // threads: long uneven ones that cross; every single one only from near by
-        vec2 m = kind == 1 ? t : t * vec2(1.75, kind == 0 ? 1.3 : 2.1); float weft = 0., warp = 0.; if (wide < .0125) { float l = max(log2(wide * 2300.), 0.); weft = textureLod(uNoise, m * vec2(2., 9.), l).r - .5; warp = textureLod(uNoise, m.yx * vec2(2., 7.) + .37, l).g - .5; } float fine = smoothstep(.0055, .0024, wide); vec2 a = sin(m * vec2(452.4, 603.2)); float knot = a.x * a.y * fine;
-        s.c *= 1. + (weft + warp) * mix(.05, .36, smoothstep(.0125, .0045, wide)) + knot * .12 + (big.r - .5) * .14; s.c *= mix(1.06, .84, smoothstep(.02, .70, steep)); s.N = normalize(s.Ns + (T * (warp * .50 + a.x * fine * .10) + B * (weft * .50 + a.y * fine * .10)) * (fur ? 2. : .75));
+        vec2 m = kind == 1 ? t : t * vec2(1.75, kind == 0 ? 1.3 : 2.1); float weft = 0., warp = 0.; if (wide < .0125) { float l = max(log2(wide * 2300.), 0.); weft = textureLod(uNoise, m * vec2(4., 11.), l).r - .5; warp = textureLod(uNoise, m.yx * vec2(4., 9.) + .37, l).g - .5; } float fine = smoothstep(.0055, .0024, wide); vec2 a = sin(m * vec2(452.4, 603.2)); float knot = a.x * a.y * fine;
+        vec3 soil = texture(uNoise, vec2(vR.x + vR.z * .8, vR.y * .8) * 3.1 + uFace.w * 1.7).rgb, nap = texture(uNoise, vec2(vR.x + vR.z * .8, vR.y) * 9.3 + .21).rgb - .5; float stain = smoothstep(.50, .74, soil.r + nap.g * .30) * .75, worn = smoothstep(.54, .78, soil.g + nap.r * .35);
+        s.c *= 1. + (weft + warp) * mix(.05, .30, smoothstep(.0125, .0045, wide)) + knot * .16 + (big.r - .5) * .16 + nap.b * .34; s.c *= mix(vec3(1.), vec3(.66, .57, .47), stain) * (1. + .30 * worn); s.c *= mix(1.03, .93, smoothstep(.02, .70, steep)); // rain, grease and years: spots darker and browner, threadbare ones paler s.N = normalize(s.Ns + (T * (warp * .50 + a.x * fine * .10) + B * (weft * .50 + a.y * fine * .10)) * (fur ? 2. : .75));
         if (fur) { float tuft = texture(uNoise, vec2(vR.x + vR.z * .8, vR.y) * vec2(11., 5.)).g; s.c *= .45 + 1.25 * tuft; s.fuzz = .8; }
-        float hem = smoothstep(.50, .02, vP.y - .16 * (big.b - .3)), wet = clamp(hem + smoothstep(.45, .95, s.Ns.y) * .75, 0., 1.); s.c *= mix(1., .50, wet) * mix(vec3(1.), vec3(.86, .78, .68), hem * .7); s.rough = mix(.86, .68, wet); s.f0 = mix(.012, .020, wet); s.open = s.ao * (1. - .35 * steep); s.ao *= 1. - .30 * smoothstep(.05, .6, steep); s.soak = vec3(.14);
+        float hem = smoothstep(.50, .02, vP.y - .16 * (big.b - .3)), wet = clamp(hem + smoothstep(.45, .95, s.Ns.y) * .75, 0., 1.); s.c *= mix(1., .50, wet) * mix(vec3(1.), vec3(.86, .78, .68), hem * .7); s.rough = clamp(mix(.86, .66, wet) + nap.r * .24 - stain * .08, .52, .95); s.f0 = mix(.012, .022, wet); s.open = s.ao * (1. - .22 * steep); s.ao *= 1. - .18 * smoothstep(.05, .6, steep); s.soak = vec3(.14);
       }
       Stuff stuff() {
         Stuff s; vec3 N = unit(vN, vec3(0., 1., 0.)); s.ao = vAo; s.own = vec3(0.); s.S = vec3(0.); s.a = 1.; if (!gl_FrontFacing) { N = -N; s.ao *= .42; } // the inner side of cloth lies in its own shade
@@ -388,12 +393,12 @@
           vec3 fine = texture(uNoise, uv * 30.).rgb - .5; s.c *= vec3(1.) + (weave.g * .9 + .14) * vec3(.12, -.34, -.42) + fine.r * .22; s.c *= mix(vec3(.70, .50, .44), vec3(1.), smoothstep(.10, .85, vAo)); s.N = normalize(N + fine * .16); s.rough = .50; s.f0 = .028; s.fuzz = .06; s.soak = vec3(.28, .20, .165); return s;
         }
         if (mat == ${LOCK}) { // a lock: a strip with hairs drawn on it, fewer toward its end
-          float id = floor(vUV.x * 64.), side = fract(vUV.x * 64.), along = vUV.y, hair = texture(uNoise, vec2(side * .42 + id * .137, along * .07 + id * .371)).r; s.a = smoothstep(-.04, .07, hair - mix(.34, .60, along * along)) * smoothstep(.0, .10, side) * smoothstep(1., .90, side);
+          float id = floor(vUV.x * 64.), side = fract(vUV.x * 64.), along = vUV.y, hair = texture(uNoise, vec2(side * .42 + id * .137, along * .07 + id * .371)).r; s.a = smoothstep(-.04, .07, hair - mix(.34, .60, along * along)) * smoothstep(.0, .10, side) * smoothstep(1., .90, side) * smoothstep(.45, .80, left(vH));
           vec3 S = unit(vT, vec3(0., -1., 0.)); s.c *= (.35 + 1.45 * hair) * mix(.70, 1.08, along) * (.86 + .28 * fract(id * .618)); s.N = normalize(N + cross(S, N) * (side - .5) * 1.1 + cross(S, N) * (hair - .5) * 1.2); s.S = S; s.ao *= mix(.55, 1., along); s.rough = .5; s.f0 = .035; s.fuzz = .12; return s;
         }
         if (mat == 7) { // hair: strands that fall from the parting, darker where it parts and between the locks
           float top = smoothstep(.02, .09, vH.y), across = mix(atan(vH.x, vH.z + .012) * .085, vH.z, top * .85), lock = texture(uNoise, vec2(across * 9., vH.y * .8 + vH.x * .5)).r - .5, hair = texture(uNoise, vec2(across * 62., vH.y * 1.6 + abs(vH.x) * 1.5)).g + texture(uNoise, vec2(across * 23., vH.y * 1.1 + abs(vH.x))).b - 1., part = exp(-vH.x * vH.x / .000010) * smoothstep(.06, .09, vH.y) * (1. - uFace.x);
-          s.c *= (1. + lock * 1.5 + hair * 1.7) * (1. - .55 * part); s.N = normalize(N + vec3(hair * .7 + lock * .7, 0., hair * .8 + lock * .6)); s.S = normalize(vec3(0., -1., 0.) + N * N.y + vec3(0., 1e-3, 0.)); s.open *= .75 + .8 * lock; s.rough = .50; s.f0 = .035; s.fuzz = .25; return s;
+          s.c *= (1. + lock * 1.5 + hair * 1.7) * (1. - .55 * part); s.N = normalize(N + vec3(hair * .7 + lock * .7, 0., hair * .8 + lock * .6)); if (uEyes.w > .5) s.a = smoothstep(.30, .62, left(vH) + hair * .55 + lock * .35); s.S = normalize(vec3(0., -1., 0.) + N * N.y + vec3(0., 1e-3, 0.)); s.open *= .75 + .8 * lock; s.rough = .50; s.f0 = .035; s.fuzz = .25; return s;
         }
         if (mat == 6) { s.c *= 1. + big.r * .8 + weave.r * .4; s.N = normalize(N + (big - N * dot(big, N)) * .22 + (weave - N * dot(weave, N)) * .16); s.rough = .40 + big.g * .2; s.f0 = .040; s.fuzz = .05; return s; }
         if (mat == 9) { float a = sin(vR.y * 330.), b = sin((vR.x - vR.z) * 210.), k = a * b; s.c *= .72 + .38 * k + big.r * .7; s.N = normalize(N + (vec3(b, a, -b) * k) * .16); s.rough = .6; s.fuzz = .1; return s; } // withies and straw
@@ -433,7 +438,7 @@
         float e = pow(1. - nv, 4.); c += .045 * e * (uMoonCol.rgb * max(dot(-V, uMoonDir.xyz), 0.) + uSkyAmb.rgb * .5) * s.ao; // the sky along his edge
         if (uMoonDir.w > .5) c = haze(c, vP);
         if (!(dot(c, c) < 1e6)) c = vec3(0.); // one false number would grow to a white star in the passes after this
-        o = vec4(c, uSoft > .5 ? s.a : 1.);
+        o = vec4(c, (uSoft > .5 ? s.a : 1.) * (uGone < 0. ? -uGone : 1.)); // less than nothing gone: laid over the picture that thin
       }`;
     /* The drinkers: by candle, lamp and hearth, the same lights that are painted on the room. */
     const ROOM_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${STUFF}
@@ -477,7 +482,7 @@
         const k = 1 / d.face.k, h = d.face.at.map((v) => v / 1000), blink = Math.sin(w.now * 0.9 + w.seed * 5) * Math.sin(w.now * 0.37 + w.seed * 3) > 0.93 ? 0 : 1;
         w.head = w.head || new Float32Array([d.face.u, d.face.v, d.face.w].flatMap((a) => [a[0] * k, a[1] * k, a[2] * k, -dot(a, h) * k]));
         gl.uniform4fv(u.uHead, w.head); gl.uniform3fv(u.uDye, w.dye); gl.uniform3f(u.uHair, w.dye[21], w.dye[22], w.dye[23]);
-        gl.uniform4f(u.uFace, d.face.man, d.face.age, d.face.stubble, w.seed); gl.uniform4f(u.uEyes, clamp(w.look * 0.5, -0.7, 0.7) + 0.25 * Math.sin(w.now * 0.7 + w.seed), 0.0, blink, 0);
+        gl.uniform4f(u.uFace, d.face.man, d.face.age, d.face.stubble, w.seed); gl.uniform4f(u.uEyes, clamp(w.look * 0.5, -0.7, 0.7) + 0.25 * Math.sin(w.now * 0.7 + w.seed), 0.0, blink, d.face.back || 0);
       }
       mesh.draw(); if (!hair) return;
       if (soft) { gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.uniform1f(u.uSoft, 1); } hair.draw(); if (soft) { gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.uniform1f(u.uSoft, 0); }
@@ -485,7 +490,8 @@
     function paint(list, pass, sharp, soft, few) {
       const p = use(prog.folk, pass); gl.uniform1f(p.u.uSoft, 0);
       for (const w of list) { // farther off than 30 m nobody finds them in the wet stones
-        if (!w.shown || w.gone >= 1 || (pass === 'mirror' && w.off > 30)) continue; gl.uniform4fv(p.u.uBy, w.light); gl.uniform4fv(p.u.uGlow, w.glow); gl.uniform3fv(p.u.uRest, w.rest); gl.uniform1f(p.u.uGone, w.gone);
+        if (!w.shown || w.gone >= 1 || (pass === 'mirror' && w.off > 30) || (pass === 'scene' && w.gone > 0)) continue; // who fades comes later, see fade()
+        gl.uniform4fv(p.u.uBy, w.light); gl.uniform4fv(p.u.uGlow, w.glow); gl.uniform3fv(p.u.uRest, w.rest); gl.uniform1f(p.u.uGone, w.gone);
         const near = pass === 'scene' && w.off < sharp; gl.uniform1i(p.u.uCount, pass === 'mirror' ? 2 : near ? LIGHTS : few); gl.uniform1i(p.u.uNear, w.off < sharp * 0.7 && near ? 1 : 0); if (near) gl.uniform4fv(p.u.uRod, w.rods); one(p, w, near ? shapes[w.p.is].near : shapes[w.p.is].far, pass, near && w.off < sharp * 0.6 && shapes[w.p.is].locks, soft);
       }
     }
@@ -514,6 +520,16 @@
         }
         paint(walkers, pass, sharp, frame.quality.samples > 0, few);
         use(prog.room, pass); for (const w of drinkers) if (w.shown) one(prog.room, w, pass === 'scene' && w.off < sharp * 0.86 ? shapes[w.p.is].near : shapes[w.p.is].far, pass);
+      },
+      /* Whoever stands before the eye, laid over the finished picture as thin as he has become: first only how far off he is, so that nothing of his own back shows through him. */
+      fade(frame) {
+        const some = walkers.filter((w) => w.shown && w.gone > 0 && w.gone < 1); if (!some.length) return; gl.disable(gl.CULL_FACE);
+        for (const w of some) {
+          const shape = shapes[w.p.is]; gl.colorMask(false, false, false, false); prog.depth.use(); one(prog.depth, w, shape.near, 'shadow'); gl.colorMask(true, true, true, true);
+          const p = use(prog.folk, 'scene'), u = p.u; gl.uniform4fv(u.uBy, w.light); gl.uniform4fv(u.uGlow, w.glow); gl.uniform3fv(u.uRest, w.rest); gl.uniform1f(u.uGone, w.gone - 1); gl.uniform1i(u.uCount, frame.quality.name === 'low' ? 2 : LIGHTS); gl.uniform1i(u.uNear, 1); gl.uniform4fv(u.uRod, w.rods); gl.uniform1f(u.uSoft, 0);
+          gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); one(p, w, shape.near, 'scene'); if (shape.locks) { gl.depthMask(false); gl.uniform1f(u.uSoft, 1); shape.locks.draw(); gl.uniform1f(u.uSoft, 0); gl.depthMask(true); } gl.disable(gl.BLEND);
+        }
+        gl.enable(gl.CULL_FACE);
       },
       /* For tools/people_stage.html: one figure put somewhere, and a list of them drawn with whatever light they were given. */
       stand(q) {

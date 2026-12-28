@@ -27,7 +27,7 @@ const dear = (x, y, z) => { const q = [x, y, z]; return 0.35 + 16 * bell(q, [31,
 const region = (p) => (p[2] > 28 && p[1] > -120 && p[1] < 74 ? 0 : Math.abs(p[0]) > 66 && p[1] > -55 && p[1] < 26 && p[2] > -40 ? 1 : p[1] < -90 && p[2] > -30 ? 2 : 3), SHARE = [1, 0.62, 0.42, 0.24];
 
 // ---- What is too fine for a net ----------------------------------------------------------------------------
-const lipsAt = (q) => Math.hypot(q[0] / 25, (q[1] + 74.4 + 0.0045 * q[0] * q[0]) / (q[1] > -73.8 - 0.0045 * q[0] * q[0] ? 5.2 : 8.0)); // 1 at their edge
+const meet = (x) => -74.2 + 0.0016 * x * x, lipsAt = (q) => Math.hypot(q[0] / 24.5, (q[1] - meet(q[0])) / (q[1] > meet(q[0]) ? 5.6 : 8.2)); // where the lips of the man's head meet; 1 at their edge
 function line(q, l) { let best = 1e9; for (let i = 0; i + 1 < l.length; i++) { const a = l[i], d = sub(l[i + 1], a), t = clamp(dot(sub(q, a), d) / dot(d, d), 0, 1), e = len(sub(sub(q, a), mul(d, t))); if (e < best) best = e; } return best; }
 const groove = (d, w) => Math.exp(-((d / w) ** 2));
 /* Everybody's skin, in millimetres: unevenness, the grain of the lips, faint lines. */
@@ -55,7 +55,7 @@ function old(q) {
 function stain(q, paint) {
   const p = [-q[0], q[1], q[2]], a = Math.abs(q[0]), l = q[2] > 70 ? lipsAt(q) : 9, lid = bell(q, [31, 0, 84], [18, 7, 14]) > 0.2 ? Math.abs(H.opening(a, q[1])) : 9;
   const blood = 0.40 + 0.34 * bell(q, [4, -41, 112], [15, 13, 14]) + 0.26 * bell(q, [45, -30, 78], [19, 16, 24]) + 0.34 * bell(q, [80, -14, -8], [14, 30, 26]) + 0.10 * bell(q, [0, -108, 98], [16, 10, 14]) + 0.22 * bell(q, [30, -9, 88], [16, 5, 14]) + 0.10 * bell(q, [30, 7, 88], [16, 5, 12]) - 0.14 * bell(q, [20, 52, 92], [44, 26, 40]) + 0.24 * (noise(q[0] * 0.07, q[1] * 0.07, q[2] * 0.07) - 0.5) + 0.14 * (noise(q[0] * 0.25, q[1] * 0.25, q[2] * 0.25) - 0.5) + 0.30 * smooth(1.6, 0.2, lid);
-  const lip = 0.5 * smooth(1.10, 0.90, l) * (0.80 + 0.20 * smooth(0.4, 2.0, Math.abs(q[1] + 73.6 + 0.0045 * a * a)));
+  const lip = 0.5 * smooth(1.10, 0.90, l) * (0.80 + 0.20 * smooth(0.4, 2.0, Math.abs(q[1] - meet(a))));
   return [clamp(blood, 0, 1), paint.beard(p), clamp(0.5 + 0.5 * paint.brow(p) - lip, 0, 1)];
 }
 
@@ -148,7 +148,7 @@ function shape(f, base) {
     if (age > 0.05) { const j = B([42, -95, 52], [16, 15, 28]); a1 += 4.5 * age * j; y -= 6.5 * age * j; y -= 1.9 * age * B([38, 8.5, 87], [15, 5, 12]); z += 2.4 * age * B([31, -11.5, 88], [15, 4.5, 10]) - 2.0 * age * B([31, -19, 87], [14, 5, 12]); a1 -= 3.0 * age * B([63, 26, 44], [13, 22, 22]); z -= 2.4 * age * B([20, 4, 88], [10, 9, 12]); z += 4 * age * smooth(-112, -135, y0) * B([0, -132, 20], [12, 24, 20]); z -= 2.6 * Math.max(0, age - 0.6) * 2.5 * B([0, -72, 96], [24, 15, 16]); }
     if (W) z -= 7 * B([0, -143, 26], [15, 18, 18]); // no apple
     // the mouth
-    const ym = -73.8 - 0.0045 * a * a, m = y0 - ym, lw = smooth(34, 22, a) * smooth(70, 84, z0); y += m * lips * 0.9 * Math.exp(-((m / 9.5) ** 2)) * lw; z += lips * 5.5 * Math.exp(-((m / 8) ** 2)) * smooth(26, 10, a) * lw; a1 *= 1 + mouth * Math.exp(-((m / 14) ** 2)) * smooth(80, 86, z0) * smooth(44, 28, a); y += (1.3 + 2.0 * W - 1.6 * age + get('smile') * 1.5) * B([24, -76, 90], [10, 8, 13]);
+    const ym = meet(a), m = y0 - ym, lw = smooth(34, 22, a) * smooth(70, 84, z0); y += m * lips * 0.9 * Math.exp(-((m / 9.5) ** 2)) * lw; z += lips * 5.5 * Math.exp(-((m / 8) ** 2)) * smooth(26, 10, a) * lw; a1 *= 1 + mouth * Math.exp(-((m / 14) ** 2)) * smooth(80, 86, z0) * smooth(44, 28, a); y += (-2.4 + 2.0 * W - 1.6 * age + get('smile') * 1.5) * B([24, -76, 90], [10, 8, 13]);
     y += (get('tilt') - 0.35 - 0.95 * W) * 3.0 * clamp((a - 30) / 14, -1.6, 1.2) * B([26, 17, 94], [24, 12, 22]); y += 2.6 * W * B([32, 23, 98], [24, 9, 20]); y += ((0.5 + 0.9 * W) * (1 - age) - 0.2 * W) * B([31, 6.2, 88], [13, 3.6, 10]);
     // his two sides
     if (one) { x += one * 1.7 * Math.sin(y0 * 0.022 + one * 3) * smooth(40, 80, z0) * smooth(-140, -120, y0); y += one * e * (1.8 * B([28, 16, 100], [22, 11, 18]) - 1.8 * B([22, -75, 94], [11, 8, 14]) + 0.9 * B([31, 0, 82], [18, 12, 18])); a1 += one * e * 2.0 * B([50, -80, 45], [20, 26, 34]); }
@@ -194,7 +194,7 @@ function skull(net, P) {
   // which side is out: from above the crown everything is out that can be reached without coming near the skin (the throat is open below)
   const off = new Uint8Array(total), free = (o, j) => !off[o] && lo[1] + j * C > -174 && d2(near[o], o % n[0], j, Math.floor(o / (n[0] * n[1]))) > 11.5, list = [id(0, n[1] - 1, 0)]; off[list[0]] = 1;
   for (const o of list) { const i = o % n[0], j = Math.floor(o / n[0]) % n[1], k = Math.floor(o / (n[0] * n[1])); for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const x = i + a, y = j + b, z = k + c; if (x < 0 || y < 0 || z < 0 || x >= n[0] || y >= n[1] || z >= n[2]) continue; const q = id(x, y, z); if (free(q, y)) { off[q] = 1; list.push(q); } } }
-  const V = new Float32Array(total * 3); for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const o = id(i, j, k), [p, g, b] = S[near[o]], v = [lo[0] + i * C - p[0], lo[1] + j * C - p[1], lo[2] + k * C - p[2]], s = dot(v, g), l = len(v); const deep = lo[1] + j * C <= -174; V[o * 3] = (l < 3.4 || deep ? s : (off[o] ? 1 : -1) * Math.max(l - 1, Math.min(l, Math.abs(s)))) / 1000; const q = [-b[0], b[1], b[2]]; V[o * 3 + 1] = paint.beard(q); V[o * 3 + 2] = paint.scalp(q); }
+  const V = new Float32Array(total * 3); for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const o = id(i, j, k), [p, g, b] = S[near[o]], v = [lo[0] + i * C - p[0], lo[1] + j * C - p[1], lo[2] + k * C - p[2]], s = dot(v, g), l = len(v); const deep = lo[1] + j * C <= -174; V[o * 3] = (l < 3.4 || deep ? s : (off[o] ? 1 : -1) * Math.max(l - 1, Math.min(l, Math.abs(s)))) / 1000; const q = [-b[0], b[1], b[2]]; V[o * 3 + 1] = lerp(smooth(0.10, 0.80, paint.beard(q)), smooth(-51, -57, q[1] + 0.25 * Math.abs(q[0])), smooth(80, 90, q[2]) * smooth(44, 34, Math.abs(q[0]))); V[o * 3 + 2] = smooth(0.22, 0.97, paint.scalp(q)); /* a coarse net cannot thin out like single hairs: it ends sooner, leaves the nostrils free and hangs over the mouth */ }
   const top = n.map((v) => v - 1.001), out = [0, 0, 0];
   return (x, y, z) => {
     const g = [(x * 1000 - lo[0]) / C, (y * 1000 - lo[1]) / C, (z * 1000 - lo[2]) / C]; let far = 0; for (let a = 0; a < 3; a++) { const c = clamp(g[a], 0, top[a]); far += (g[a] - c) ** 2; g[a] = c; } far = Math.sqrt(far) * C / 1000;

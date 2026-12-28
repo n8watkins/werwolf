@@ -34,7 +34,7 @@ function build(o, nets) {
   // ---- Head
   const inHead = (f) => hf.local(f), hair = o.hair && o.hair !== 'none', mine = H.shape(face, base), heads = nets.map((n) => H.person(n, mine)), skull = H.skull(nets[0], heads[0]);
   face.under = -mine.move([0, -121, 90])[1] / 1000; // how far the chin is below the eyes
-  item('head', MAT.skin, wNeck, inHead((x, y, z) => skull(x, y, z)[0])); groups.head[0].given = true; // its net is there already
+  item('head', MAT.skin, wNeck, inHead((x, y, z) => skull(x, y, z)[0])); groups.head[0].given = true; groups.head[0].cover = inHead((x, y, z) => (y < -0.160 ? 9 : skull(x, y, z)[0])); // its net is there already; below the end of the neck its field means nothing and must not cut away the cloth on his back
   if (hair) item('head', MAT.hair, wNeck, inHead(B.HAIR[o.hair](face, skull)));
   if (o.beard) item('head', MAT.hair, one(BONE.head), inHead(B.BEARD[o.beard](face, skull)));
   for (const w of o.wear || []) { const [name, mat, extra] = Array.isArray(w) ? w : [w, MAT.linen, {}]; item('head', mat === undefined ? MAT.linen : mat, ['straw', 'kettle', 'fillet', 'floury', 'felt'].includes(name) ? one(BONE.head) : wNeck, inHead(B.HEADWEAR[name](face, base, extra || {}, skull))); }
@@ -79,7 +79,7 @@ function build(o, nets) {
   for (const n of ['L', 'R']) { const w = wLeg(n), bare = o.bare || (o.bareLeg === n); item('feet', bare ? MAT.skin : MAT.leather, w, B.foot(J, n, o)); const leg = L.leg(n, bare ? -0.002 : 0.005), a = J['ankle' + n], k = J['knee' + n]; item('body', bare ? MAT.skin : MAT.hose, w, (x, y, z) => { const e = leg(x, y, z); return Math.max(e + (bare ? 0 : 0.0024 * Math.sin(y * 190 + noise(x * 30, y * 30, z * 30) * 3) * Math.exp(-(((y - k[1]) / 0.06) ** 2)) + 0.0020 * Math.sin(y * 260 + noise(x * 40, 2, z * 40) * 3) * Math.exp(-(((y - a[1] - 0.07) / 0.05) ** 2))), a[1] - 0.02 - y); }); }
 
   // ---- What they carry and what is fastened to them
-  if (o.apron && o.apron.bib) { const a = o.apron, low = Ch[1] + a.bib * s - 0.018, wide = 0.100 * s, slope = (wide - 0.080) / (N[1] - low); item('props', a.mat === undefined ? MAT.linen : a.mat, wTorso, (x, y, z) => Math.max(Math.abs(trunk(x, y, z) - 0.0030) - 0.0070, Math.abs(Math.abs(x) - (wide - slope * (y - low))) - 0.0115, low - y, N[2] - 0.050 - z)); } // the band that holds the bib, round the neck
+  if (o.apron && o.apron.bib) { const a = o.apron, low = Ch[1] + a.bib * s - 0.018, wide = 0.100 * s, slope = (wide - 0.080) / (N[1] - low); item('props', a.mat === undefined ? MAT.linen : a.mat, wTorso, (x, y, z) => Math.max(Math.abs(upper(x, y, z) - 0.0040) - 0.0070, Math.abs(Math.abs(x) - (wide - slope * (y - low))) - 0.0115, low - y, N[2] - 0.050 - z)); groups.props[groups.props.length - 1].thin = true; } // the band that holds the bib, round the neck
   const solids = [], prop = (mat, bone, field, solid) => { if (mat >= 0) item('props', mat, typeof bone === 'function' ? bone : one(bone), field); if (solid) solids.push(field); }, swing = {};
   const kit = { J, L, s, belt, trunk, prop, swing, hf, base, wTorso, wNeck, wU, wHang: wHang(belt), item, face, lamp: null };
   if (o.props) o.props(kit);
@@ -113,8 +113,8 @@ function build(o, nets) {
     const layers = [...new Set(groups[g].filter((i) => !i.given).map((i) => i.mat))].map((mat) => { const list = groups[g].filter((i) => i.mat === mat && !i.given), nearest = (x, y, z) => { let d = 9, k = 0; for (let i = 0; i < list.length; i++) { const e = list[i].field(x, y, z); if (e < d) { d = e; k = i; } } return [d, k]; }; return { mat, field: (x, y, z) => nearest(x, y, z)[0], bind: (x, y, z) => list[nearest(x, y, z)[1]].bind(x, y, z) }; });
     const pts = [], F = [], tag = [];
     layers.forEach((l, t) => {
-      const [a, b] = box(l.field), m = M.nets(l.field, a, b, CELL[g], slack), n0 = pts.length / 3, buried = new Uint8Array(m.P.length / 3), rest = others[g].concat(groups[g].filter((i) => i.mat !== l.mat || i.given));
-      for (let i = 0; i < buried.length; i++) { const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2]; let d = 9; for (const q of rest) { d = Math.min(d, q.field(x, y, z)); if (d < -0.0035) break; } buried[i] = d < -0.0035 || (floor && y < floor) || (y > hem && leg(l.bind(x, y, z))) || solid.hidden(x, y, z, 0.022) && y > (o.showFrom || 0.16) && !(o.skirt === undefined) && y < belt + 0.02 ? 1 : 0; }
+      const [a, b] = box(l.field), m = M.nets(l.field, a, b, CELL[g], slack), n0 = pts.length / 3, buried = new Uint8Array(m.P.length / 3), rest = others[g].concat(groups[g].filter((i) => i.mat !== l.mat || i.given)).filter((i) => !i.thin); // cloth goes on under a band, or a hole shows beside it
+      for (let i = 0; i < buried.length; i++) { const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2]; let d = 9; for (const q of rest) { d = Math.min(d, (q.cover || q.field)(x, y, z)); if (d < -0.0035) break; } buried[i] = d < -0.0035 || (floor && y < floor) || (y > hem && leg(l.bind(x, y, z))) || solid.hidden(x, y, z, 0.022) && y > (o.showFrom || 0.16) && !(o.skirt === undefined) && y < belt + 0.02 ? 1 : 0; }
       for (const v of m.P) pts.push(v);
       for (let i = 0; i < m.F.length; i += 3) { const p = m.F[i], q = m.F[i + 1], r = m.F[i + 2]; if (buried[p] && buried[q] && buried[r]) continue; F.push(p + n0, q + n0, r + n0); tag.push(t); }
     });
@@ -153,7 +153,7 @@ function build(o, nets) {
   }
   for (const l of lods) l.count = l.P.length / 3;
   const mm = (p) => p.map((v) => Math.round(v * 1000)), under = [].concat(o.mantle || []).some((m) => m.length >= 0.5); // under a cloak no arm swings
-  const data = { id: o.id, H: Math.round(o.H * 1000), inside: o.inside ? 1 : 0, lamp: kit.lamp ? mm(kit.lamp) : null, codes, dyes: o.dyes, hem: skirts ? Math.round(Math.min(...[].concat(o.skirt).map((k) => k.hem)) * 1000) : null, free: { L: under ? 0 : o.hands.L.free || 0, R: under ? 0 : o.hands.R.free || 0 }, face: { at: mm(J.head), k: +hf.k.toFixed(3), u: hf.u.map((v) => +v.toFixed(3)), v: hf.v.map((v) => +v.toFixed(3)), w: hf.w.map((v) => +v.toFixed(3)), man: man ? 1 : 0, age: face.age, chin: face.chin, wide: face.w, nose: face.nose[0], stubble: !man ? 0 : o.beard ? 1 : o.stubble === undefined ? 0.5 : o.stubble },
+  const data = { id: o.id, H: Math.round(o.H * 1000), inside: o.inside ? 1 : 0, lamp: kit.lamp ? mm(kit.lamp) : null, codes, dyes: o.dyes, hem: skirts ? Math.round(Math.min(...[].concat(o.skirt).map((k) => k.hem)) * 1000) : null, free: { L: under ? 0 : o.hands.L.free || 0, R: under ? 0 : o.hands.R.free || 0 }, face: { at: mm(J.head), k: +hf.k.toFixed(3), u: hf.u.map((v) => +v.toFixed(3)), v: hf.v.map((v) => +v.toFixed(3)), w: hf.w.map((v) => +v.toFixed(3)), man: man ? 1 : 0, age: face.age, chin: face.chin, wide: face.w, nose: face.nose[0], back: o.hair === 'receding' ? 1 : 0, stubble: !man ? 0 : o.beard ? 1 : o.stubble === undefined ? 0.5 : o.stubble },
     joints: Object.fromEntries(['hips', 'chest', 'neck', 'shoulderL', 'elbowL', 'wristL', 'shoulderR', 'elbowR', 'wristR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR'].map((k) => [k, mm(J[k])])), swing: Object.fromEntries(Object.entries(swing).map(([k, v]) => [k, mm(v)])) };
   return { data, lods, skulls };
 }

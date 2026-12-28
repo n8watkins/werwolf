@@ -78,7 +78,7 @@ function plait(p, pts, r) {
   p.item('head', MAT.hair, (x, y) => [BONE.chest, BONE.head, smooth(pts[0][1] - 0.16, pts[0][1], y)], (x, y, z) => { let d = 9; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], v = sub(b, a), l2 = dot(v, v), t = Math.max(0, Math.min(1, dot(sub([x, y, z], a), v) / l2)), q = lerp(a, b, t), s = (i + t), w = r * (1 - 0.45 * (s / (pts.length - 1))); for (let k = 0; k < 3; k++) { const f = s * 7.5 + (k * Math.PI * 2) / 3, e = Math.hypot(x - q[0] - Math.sin(f) * w * 0.75, y - q[1], z - q[2] - Math.sin(f * 2) * w * 0.38) - w * 0.74; d = smin(d, e, 0.004); } } return d; });
 }
 const furHem = (from) => ({ trim: (u, v, m) => (v > from ? MAT.fur : m), puff: (u, v) => (v > from - 0.02 ? 0.016 * smooth(from - 0.02, from + 0.02, v) : 0) });
-const ragged = (seed, deep) => (u, v) => Math.max(v - 1 + deep * (0.45 + 0.55 * noise(u * 26, seed, 1) + 0.45 * noise(u * 61, seed, 2)), 0.25 * (noise(u * 16, v * 11, seed) - 0.80));
+const ragged = (seed, deep) => (u, v) => Math.max(v - 1 + deep * (0.45 + 0.55 * noise(u * 26, seed, 1) + 0.45 * noise(u * 61, seed, 2)), 0.25 * (noise(u * 16, v * 11, seed) - 0.80 - 0.6 * smooth(0.62, 0.45, v))); // torn from the hem up, whole on the shoulders
 
 // ---- The women ---------------------------------------------------------------------------------------------
 const PEOPLE = [];

@@ -56,7 +56,7 @@ const HAIR = {
   bob: (f, S) => { const cap = scalpOf(f.w, 0.012), low = egg([0, -0.026, -0.026], [0.088 * f.w, 0.070, 0.074]), roll = egg([0, -0.080, -0.048], [0.070 * f.w, 0.026, 0.048]), face = egg([0, -0.043, 0.098], [0.0665 * f.w, 0.094, 0.086]), own = grown(S, (x, y, z, q) => 0.009 * q[2]);
     return (x, y, z) => { let d = smin(cap(x, y, z), low(x, y, z), 0.03); d = smin(d, roll(x, y, z), 0.03); d += strands(x, y, z, 34, 0.0022); d = smax(d, -face(x, y, z) + 0.003 * Math.sin(x * 220), 0.006); return Math.min(d, own(x, y, z)); }; },
   crop: (f, S) => grown(S, (x, y, z, q) => 0.0085 * q[2] + strands(x, y, z, 40, 0.0014) * q[2]),
-  receding: (f, S) => grown(S, (x, y, z, q) => { const m = q[2] * (1 - smooth(-0.020, 0.035, z + 0.35 * Math.max(0, Math.abs(x) - 0.02)) * smooth(0.034, 0.060, y)); return 0.0090 * m + strands(x, y, z, 34, 0.0018) * m; }),
+  receding: (f, S) => grown(S, (x, y, z, q) => { const m = q[2] * (1 - smooth(-0.020, 0.035, z + 0.35 * Math.max(0, Math.abs(x) - 0.02) + 0.9 * Math.min(0, y - 0.060))); return 0.0090 * m + strands(x, y, z, 34, 0.0018) * m; }),
   ring: (f, S) => grown(S, (x, y, z, q) => { const m = Math.max(q[2], smooth(0.036, 0.046, y)) * (1 - smooth(0.066, 0.074, y)); return 0.0110 * m + strands(x, y, z, 36, 0.0018) * m; }), // the friar's crown
   bald: (f, S) => grown(S, (x, y, z, q) => { const m = q[2] * (1 - smooth(0.030, 0.056, y)) * (1 - smooth(-0.002, 0.018, z)); return 0.0150 * m + strands(x, y, z, 26, 0.0030) * m; }),
   /* parted in the middle and drawn back to a plait or a knot */

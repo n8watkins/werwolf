@@ -268,6 +268,7 @@
       const out = targets.draw || targets.scene;
       out.bind(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       street.draw('scene', frame); hero.draw('scene', frame); street.drawSky('scene', frame);
+      if (LOOK.folk && LOOK.folk.fade) LOOK.folk.fade(frame); // over all that is behind them; a stage has no people
       // 4. rain, over the solid things and behind the haze
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
       hero.drawAir(frame); // his breath, and the rain breaking on his back
