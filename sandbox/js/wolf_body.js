@@ -17,7 +17,7 @@
 
   /* A direction of length one that falls no more steeply than `least` (up is 1): fingers do not go into the ground. */
   const above = (d, least) => { if (d[1] >= least || least > 0.9) return d; const l = hypot(d[0], d[2]) || 1e-6, k = sqrt(1 - least * least) / l; return [d[0] * k, least, d[2] * k]; };
-  /* R: the rig after solve(). o: { a: which way he goes, open: how far the jaws, ears: [2], turned: [2], curl: [2] how far the fingers of a free hand are drawn in, low: no finger goes lower than this (or than the ground the rig knows of) }. */
+  /* R: the rig after solve(). o: { a: which way he goes, open: how far the jaws, ears: [2], turned: [2], curl: [2] how far the fingers of a free hand are drawn in, grip: [2] 1 where a hand holds an edge, low: no finger goes lower than this (or than the ground the rig knows of) }. */
   function pose(K, R, o) {
     const { H, C, N, D } = R, J = K.J, B = (n) => K.bone(n), ahead = [cos(o.a), 0, sin(o.a)];
     const headAt = pt(D, HEAD[0], HEAD[1], HEAD[2]), nf = ax(N, 0, 0, 1), cf = ax(C, 0, 0, 1), hf = ax(H, 0, 0, 1), cu = ax(C, 0, 1, 0), hu = ax(H, 0, 1, 0), sf = norm(add(hf, cf));
@@ -27,14 +27,14 @@
     K.turn('jaw', K.carry('head', J.jaw), qmul(qaxis(right, GAPE - o.open), qh)); // turning about his right lifts the nose, so the jaw opens the other way
     ['L', 'R'].forEach((s, i) => { const axis = qrot(qh, sub(J['earTip' + s], J['ear' + s])); K.turn('ear' + s, K.carry('head', J['ear' + s]), qmul(qaxis(right, o.ears[i]), qmul(qaxis(axis, o.turned[i] * (i ? -1 : 1)), qh))); });
     for (let i = 0; i < 2; i++) { // arms
-      const s = i ? 'R' : 'L', e = i ? 1 : -1, A = R.J[i + 2], rs = J3(A, 0), re = J3(A, 3), rw = J3(A, 6), palm = J3(A, 9), tip = J3(A, 12), up = B('upper' + s), fore = B('fore' + s), hand = B('hand' + s), hd = norm(sub(palm, rw)); let fd = norm(sub(tip, palm));
+      const s = i ? 'R' : 'L', e = i ? 1 : -1, A = R.J[i + 2], rs = J3(A, 0), re = J3(A, 3), rw = J3(A, 6), palm = J3(A, 9), tip = J3(A, 12), up = B('upper' + s), fore = B('fore' + s), hand = B('hand' + s), hd = norm(sub(palm, rw)); const hold = o.grip[i]; let fd = norm(mix(sub(tip, palm), [ahead[0] * 7, -1.6, ahead[2] * 7], hold)); // over the edge he holds, his fingers bend and lie on what is behind it
       // the back of the hand: the side to which the wrist stands off the fingers; where hand and fingers are one line, outward
-      const out = across(add(ax(C, e, 0.2, 0), mul(ahead, 0.4)), fd), back = norm(add(mul(across(sub(rw, palm), fd), 0.16), mul(out, 0.22))), knuckle = add(palm, mul(back, PALM)), slope = FLAT * 0.85 + (o.curl[i] || 0); fd = above(sub(mul(fd, cos(slope)), mul(back, sin(slope))), (max(R.feet[i + 2].gr, o.low) + 0.4 - knuckle[1]) / B('finger' + s).long);
+      const out = across(add(ax(C, e, 0.2, 0), mul(ahead, 0.4)), fd), back = norm(add(mix(add(mul(across(sub(rw, palm), fd), 0.16), mul(out, 0.22)), [0, 3, 0], hold), [0, 0, 0])), knuckle = add(palm, mul(back, PALM)), slope = FLAT * 0.85 + (o.curl[i] || 0); fd = above(sub(mul(fd, cos(slope)), mul(back, sin(slope))), (max(R.feet[i + 2].gr, o.low) + 0.4 - knuckle[1]) / B('finger' + s).long);
       const wrist = sub(knuckle, mul(hd, hand.long)); let sh = K.carry('chest', J['shoulder' + s]); const rel = sub(rs, [C[0], C[1], C[2]]); // the blade goes with the rig's: along the ribs after the hand, and in under him on all fours
       sh = add(sh, add(mul(cf, clamp(dot(rel, cf) - 15, -3, 3)), ax(C, e * (clamp(abs(dot(rel, ax(C, 1, 0, 0))), 8.5, 9.6) - 9.6), 0, 0)));
       const L = up.long + fore.long - 0.05, way = sub(wrist, sh), far = len(way); if (far > L * MOST) sh = add(sh, mul(way, min(far - L * MOST, 4) / far)); { const c = sub(sh, chestAt), l = len(c), k = B('clav' + s).long; sh = add(chestAt, mul(c, clamp(l, k * 0.92, k * MOST) / l)); } // it slides round the ribs, it is no longer or shorter for that
       const g = clamp(len(sub(wrist, sh)) / L, 1, MOST), pole = add(across(sub(re, rs), norm(sub(rw, rs))), mul(ahead, -1.2)), el = joint(sh, wrist, up.long * g, fore.long * g, pole), blade = sub(sh, chestAt);
-      K.set('clav' + s, chestAt, blade, qrot(B('chest').skin, B('clav' + s).ref), len(blade) / B('clav' + s).long); K.set('upper' + s, sh, sub(el, sh), pole, g); K.set('fore' + s, el, sub(wrist, el), pole, g); K.set('hand' + s, wrist, hd, back); K.set('finger' + s, knuckle, fd, back);
+      K.set('clav' + s, chestAt, blade, qrot(B('chest').skin, B('clav' + s).ref), len(blade) / B('clav' + s).long); K.set('upper' + s, sh, sub(el, sh), pole, g); K.set('fore' + s, el, sub(wrist, el), pole, g); K.set('hand' + s, wrist, hd, mix(back, mul(ahead, -1), hold)); K.set('finger' + s, knuckle, fd, back);
     }
     for (let i = 0; i < 2; i++) { // hind legs: the ball of the foot is where the rig has it; the heel gives first, then the bones a little
       const s = i ? 'R' : 'L', A = R.J[i], f = R.feet[i], rh = J3(A, 0), rk = J3(A, 3), hockR = J3(A, 6), b0 = J3(A, 9), foot = B('foot' + s), toe = B('toe' + s), thigh = B('thigh' + s), shin = B('shin' + s), hip = K.carry('pelvis', J['hip' + s]);
@@ -299,7 +299,7 @@
       return p + d + aNor * (aFlow.w * uBreath * .011);
     }\n`;
   /* What wet fur is by itself: nearly black at the root, slate on the mane and a cold grey-brown on the limbs toward the tips. tint: 0 mane, 1 limb, 2 the pale of muzzle and cheeks. */
-  const FUR = 'vec3 hair(float t, float tint) { return mix(vec3(.0050, .0045, .0044), mix(mix(vec3(.0125, .0125, .0145), vec3(.058, .0490, .0440), min(tint, 1.)), vec3(.128, .113, .102), max(tint - 1., 0.)), t); }\n';
+  const FUR = 'vec3 hair(float t, float tint) { return mix(vec3(.0050, .0045, .0044), mix(mix(vec3(.0205, .0200, .0222), vec3(.084, .0710, .0630), min(tint, 1.)), vec3(.150, .132, .119), max(tint - 1., 0.)), t); }\n';
   /* The hide. Pictures: how the sculpted surface leans away from the net's; how deep a place lies, how wet it is (head only) and its tone; and for the head its colours (squared, a fifth of full). Bare hide is wet dark leather: near black in the folds, a small wet shine on the ridges. */
   const HIDES = (head) => ({
     vertex: `${REST} uniform float uInflate; layout(location=6) in vec2 aUV; out vec3 vRest, vLie, vNb, vRx, vRy; out vec4 vM; out vec2 vUV;
@@ -316,7 +316,7 @@
         vec3 w = f * f * f * f, q = vRest * 190.; w /= w.x + w.y + w.z; float hairs = dot(w, vec3(vnoise(q * vec3(.10, 1., 1.)), vnoise(q * vec3(1., .10, 1.)), vnoise(q * vec3(1., 1., .10))));
         // under the coat the hide is as dark as the roots of the hair; the coat thins out in streaks, not at an edge
         float fur = smoothstep(.25, .75, max(smoothstep(.0015, .0115, vM.z), smoothstep(.15, .55, vM.w)) + (hairs - .5) * .9);
-        s.c = mix(mix(vec3(.0098, .0078, .0076), vec3(.046, .0365, .0335), smoothstep(.15, .95, d.z)) * (.92 + .16 * vnoise(vRest * 38.)), hair(.22 + .55 * hairs * hairs, .6), fur);
+        s.c = mix(mix(vec3(.0098, .0078, .0076), vec3(.056, .0445, .0405), smoothstep(.15, .95, d.z)) * (.92 + .16 * vnoise(vRest * 38.)), hair(.22 + .55 * hairs * hairs, .6), fur);
         s.rough = mix(.44 + .18 * smoothstep(.3, .75, vnoise(vRest * 140.)), .60, fur); s.f0 = mix(.036, .020, fur); s.gloss = 1. - .85 * fur;
         if (m == 2) { s.c = vec3(.008, .006, .006); s.rough = .17; s.f0 = .05; s.gloss = 2.; } else if (m == 3) { s.c = vec3(.070, .014, .013); s.rough = .2; s.f0 = .03; s.ao *= .5; }`}
       }`,
@@ -359,7 +359,7 @@
       }` };
   const KINDS = { hide: HIDES(false), head: HIDES(true), hair: { hair: FUR, rest: REST }, bits: BITS, worn: { ...CLOTH, vertex: 'vec3 rest() { return aPos + aNor * (aFlow.w * uBreath * .011); } out vec4 vU; out float vA; void more(vec3 p, vec3 n) { vU = aCoat; vA = aWt.w; }' }, strip: { ...CLOTH, loose: true, vertex: 'out vec4 vU; out float vA; void more() { vU = aU; vA = 1.; }' } };
   /* His limbs and body as rods, for the shade they throw on each other. */
-  const RODS = [['upperL', 'shoulderL', 'elbowL'], ['upperR', 'shoulderR', 'elbowR'], ['foreL', 'elbowL', 'wristL'], ['foreR', 'elbowR', 'wristR'], ['thighL', 'hipL', 'kneeL'], ['thighR', 'hipR', 'kneeR'], ['shinL', 'kneeL', 'hockL'], ['shinR', 'kneeR', 'hockR'], ['pelvis', 'pelvis', 'waist'], ['spine', 'waist', 'chest'], ['chest', 'chest', 'neck'], ['head', 'head', 'headTip']];
+  const RODS = [['upperL', 'shoulderL', 'elbowL'], ['upperR', 'shoulderR', 'elbowR'], ['foreL', 'elbowL', 'wristL'], ['foreR', 'elbowR', 'wristR'], ['thighL', 'hipL', 'kneeL'], ['thighR', 'hipR', 'kneeR'], ['shinL', 'kneeL', 'hockL'], ['shinR', 'kneeR', 'hockR'], ['pelvis', 'pelvis', 'waist'], ['spine', 'waist', 'chest'], ['chest', 'chest', 'neck'], ['neck', 'neck', 'head'], ['head', 'head', 'headTip']];
 
   // ---- All of him --------------------------------------------------------------------------------------------
   /* What his face does: lips, nose, brow and lids, and what his ears do by themselves. d: { jaw: how far the rig has it open, ear, angry: 0 to 1, fast }. */
@@ -377,7 +377,7 @@
   function* unpack(d, share) {
     const K = new Skeleton(d), near = yield* net(d.near), head = yield* net(d.head), coarse = yield* net(d.coarse), headFar = yield* net(d.headFar), bits = yield* net(d.bits), bitsFar = yield* net(d.bitsFar), rods = yield* thick(K, RODS, [near, head]); press(K, near); yield; press(K, coarse); yield;
     const coats = {}; for (const k in COATS) coats[k] = yield* plant(K, COATS[k].head ? head : near, k, share); const hair = yield* hairPicture(), hips = hipsOf(K, near); yield; const worn = yield* garment(K, near, hips), wornFar = yield* garment(K, coarse, hips), cloth = new Cloth(K, near, hips); yield;
-    return { K, near, head, coarse, far: joined(coarse, headFar), bits, bitsFar, rods, coats, hair, worn, wornFar, cloth };
+    return { K, share, near, head, coarse, far: joined(coarse, headFar), bits, bitsFar, rods, coats, hair, worn, wornFar, cloth };
   }
 
   /* G: the renderer; without a card (tests) he has bones but is not drawn. */
@@ -390,15 +390,15 @@
     /* Ready is he when the card has his programs and his pictures too; both are made while the title stands. */
     function wait() { if (gl.isContextLost()) return setTimeout(wait, 200); if (!card || card.made !== G.made) upload(); if (progs.ready() && card.maps) { progs.set; W.ready = true; } else setTimeout(wait, 30); }
     function upload() {
-      const d = W.data, uv = (m) => [{ loc: 6, size: 2, data: m.uv, unit: 1 }], made = G.made, M = WW.wolfMesh, less = low(); E.forget(); card = { made, maps: null, hair: E.texture(d.hair.w, d.hair.h, d.hair.px, 5), near: less ? null : E.skin(d.near, uv(d.near)), head: E.skin(d.head, uv(d.head)), coarse: E.skin(d.coarse), far: E.skin(d.far), bits: E.skin(d.bits), bitsFar: E.skin(d.bitsFar), worn: E.skin(d.worn), wornFar: E.skin(d.wornFar), coats: {}, strips: E.mesh([{ loc: 0, size: 3, data: d.cloth.pos, moves: 1 }, { loc: 1, size: 3, data: d.cloth.nor, moves: 1 }, { loc: 2, size: 4, data: d.cloth.u }], d.cloth.idx) };
+      const d = W.data, uv = (m) => [{ loc: 6, size: 2, data: m.uv, unit: 1 }], made = G.made, M = WW.wolfMesh, less = low(); E.forget(); card = { made, maps: null, hair: E.texture(d.hair.w, d.hair.h, d.hair.px, 5), near: E.skin(d.near, uv(d.near)), head: E.skin(d.head, uv(d.head)), coarse: E.skin(d.coarse), far: E.skin(d.far), bits: E.skin(d.bits), bitsFar: E.skin(d.bitsFar), worn: E.skin(d.worn), wornFar: E.skin(d.wornFar), coats: {}, strips: E.mesh([{ loc: 0, size: 3, data: d.cloth.pos, moves: 1 }, { loc: 1, size: 3, data: d.cloth.nor, moves: 1 }, { loc: 2, size: 4, data: d.cloth.u }], d.cloth.idx) };
       for (const k in d.coats) card.coats[k] = E.coat(d.coats[k]); const mine = card, want = less ? [null, null, M.headMaps.normal, M.headMaps.detail, M.headMaps.colour] : [M.maps.normal, M.maps.detail, M.headMaps.normal, M.headMaps.detail, M.headMaps.colour];
       pictures = Promise.all(want.map((s) => s && E.picture(s, less ? 512 : 0))).then((all) => { if (gl.isContextLost() || mine.made !== G.made) return; const on = []; const next = () => { if (gl.isContextLost() || mine.made !== G.made) return; const b = all[on.length]; on.push(b ? E.texture(b.width, b.height, b) : null); if (b) b.close(); if (on.length < all.length) setTimeout(next, 0); else mine.maps = on; }; next(); }).catch((e) => { console.error(e); mine.maps = []; });
     }
 
     /* Once a picture, after R.solve(). o: { a, fast: 0 to 1, floor: height of the ground under him, angry, red: 0 to 1, rim, fade, hurt: [r, g, b, how much], shine: how strongly his eyes do of themselves, over what the night gives }. */
     function show(R, dt, o) {
-      if (!W.data) return; const d = W.data, K = d.K, F = W.face, still = fresh; F.step(still ? 1 : dt, { jaw: R.jaw * 0.95, ear: clamp(R.ear, 0, 1), angry: o.angry, fast: o.fast }); const curl = [2, 3].map((i, k) => (R.feet[i].free && !R.tab ? 0.35 : 0)); now.curl = now.curl ? now.curl.map((v, i) => v + (curl[i] - v) * (still ? 1 : 1 - exp(-10 * dt))) : curl;
-      pose(K, R, { a: o.a, open: F.open, ears: F.ears, turned: F.turned, curl: now.curl, low: o.dead ? o.floor : -1e9 }); placeRods(K, RODS, d.rods, look.rods); trail.step(dt, still); d.cloth.fresh = d.cloth.fresh || still; d.cloth.step(dt, (o.floor - K.from[1]) / UNITS); fresh = false;
+      if (!W.data) return; const d = W.data, K = d.K, F = W.face, still = fresh; F.step(still ? 1 : dt, { jaw: R.jaw * 0.95, ear: clamp(R.ear, 0, 1), angry: o.angry, fast: o.fast }); const curl = [2, 3].map((i, k) => (R.feet[i].free && !R.tab ? 0.35 : 0)); const grip = [2, 3].map((i) => (R.feet[i].grab || (R.wasG && R.feet[i].on && !R.feet[i].free) ? 1 : 0)), late = (was, to, k) => (was && !still ? was.map((v, i) => v + (to[i] - v) * (1 - exp(-k * dt))) : to); now.curl = late(now.curl, curl, 10); now.grip = late(now.grip, grip, 18);
+      pose(K, R, { a: o.a, open: F.open, ears: F.ears, turned: F.turned, curl: now.curl, grip: now.grip, low: o.dead ? o.floor : -1e9 }); placeRods(K, RODS, d.rods, look.rods); trail.step(dt, still); d.cloth.fresh = d.cloth.fresh || still; d.cloth.step(dt, (o.floor - K.from[1]) / UNITS); fresh = false;
       look.breath = F.breath; look.rim = o.rim; look.fade = o.fade; for (let i = 0; i < 4; i++) look.hurt[i] = o.hurt[i]; now.red += ((o.red ? 1 : 0) - now.red) * (still ? 1 : 1 - exp(-12 * dt)); now.shine = o.shine; now.claw += ((R.low > 0.5 && !R.tab ? 0 : 0.3 * (R.tab ? 0 : 1)) - now.claw) * (still ? 1 : 1 - exp(-14 * dt));
       box.cx = K.from[0]; box.cy = K.from[1]; box.cz = K.from[2]; if (E) G.bodies.push(W);
     }
@@ -412,12 +412,12 @@
       go('hide', card.far); gl.disable(gl.CULL_FACE); go('bits', card.bitsFar); go('worn', card.wornFar); go('strip', card.strips); gl.enable(gl.CULL_FACE);
     };
     W.draw = (lamps) => {
-      if (!whole()) return; const d = W.data, dist = hypot(box.cx - G.eye[0], box.cy - G.eye[1], box.cz - G.eye[2]), px = (G.h * 40) / (G.tan * max(dist, 20)), part = clamp(px / 620, 0.2, 1) * (G.quality === 'mid' ? 0.6 : 1), solid = (name, m, maps, inflate) => { const p = use(name), u = p.u; lamps(p, box); if (u.uInflate) gl.uniform1f(u.uInflate, inflate || 0); if (u.uMapped) { const on = maps && maps[0]; gl.uniform1f(u.uMapped, on ? 1 : 0); E.bind(u.uNormalMap, 5, on ? maps[0] : card.hair); E.bind(u.uDetailMap, 6, on ? maps[1] : card.hair); E.bind(u.uColourMap, 7, on ? maps[2] : card.hair); } m.draw(); }; // a sampler without a picture of its own would look into the shadows, and the card refuses that
-      if (card.near) solid('hide', card.near, card.maps.slice(0, 2)); else solid('hide', card.coarse, null, 0.3); solid('head', card.head, card.maps.slice(2)); gl.disable(gl.CULL_FACE); solid('bits', px < 160 ? card.bitsFar : card.bits);
+      if (!whole()) return; const d = W.data, dist = hypot(box.cx - G.eye[0], box.cy - G.eye[1], box.cz - G.eye[2]), px = (G.h * 40) / (G.tan * max(dist, 20)), fine = !low() && card.maps[0], part = clamp(px / 420, 0.3, 1) * { low: 0.3, mid: 0.6, high: 1 }[G.quality], solid = (name, m, maps, inflate) => { const p = use(name), u = p.u; lamps(p, box); if (u.uInflate) gl.uniform1f(u.uInflate, inflate || 0); if (u.uMapped) { const on = maps && maps[0]; gl.uniform1f(u.uMapped, on ? 1 : 0); E.bind(u.uNormalMap, 5, on ? maps[0] : card.hair); E.bind(u.uDetailMap, 6, on ? maps[1] : card.hair); E.bind(u.uColourMap, 7, on ? maps[2] : card.hair); } m.draw(); }; // a sampler without a picture of its own would look into the shadows, and the card refuses that
+      if (fine) solid('hide', card.near, card.maps.slice(0, 2)); else solid('hide', card.coarse, null, 0.3); solid('head', card.head, card.maps.slice(2)); gl.disable(gl.CULL_FACE); solid('bits', px < 160 ? card.bitsFar : card.bits);
       // frayed cloth and hair have soft edges where the picture is drawn with several samples
-      const soft = E.soft(); if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); solid('worn', card.near ? card.worn : card.wornFar); solid('strip', card.strips);
+      const soft = E.soft(); if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); solid('worn', fine ? card.worn : card.wornFar); solid('strip', card.strips);
       // the locks are shuffled, so the first of them are an even share; fewer are drawn wider
-      const h = use('hair'); lamps(h, box); E.bind(h.u.uHair, 5, card.hair); for (const k in d.coats) { const s = COATS[k].seg > 2 ? sqrt(part) : part; gl.uniform1f(h.u.uWide, 1 / sqrt(s * (low() ? 0.3 : 1))); card.coats[k].draw(floor(d.coats[k].n * s)); }
+      const h = use('hair'); lamps(h, box); E.bind(h.u.uHair, 5, card.hair); for (const k in d.coats) { const s = min(1, (COATS[k].seg > 2 ? sqrt(part) : part) / d.share); gl.uniform1f(h.u.uWide, 1 / sqrt(s * d.share)); card.coats[k].draw(floor(d.coats[k].n * s)); }
       if (soft) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE);
     };
     if (gl && typeof document !== 'undefined') load(); W.take = take; return W;
