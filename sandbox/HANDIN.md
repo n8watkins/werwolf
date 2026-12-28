@@ -20,6 +20,8 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 - `target` and `prey` still choose a child (`look: 'child'`). `WW.hurt` does nothing to a child, whoever strikes, but the wolf should not even turn to him or take hold of him.
 
 ### js/body.js
+- **Out through the ceiling** (from b): in every room upstairs the wolf leaps at the wall, takes its upper edge from inside, pulls himself through the ceiling and stands on the roof (41 of 41 tries that did it are gone with this). Line 257, at the beginning of `ends(p, e, fast)`: `const lid = geo.room(p.x, p.y, p.z + 5); if (lid && e.z > lid.ceil - 4) return null;`. Tried: `body` 155, `rooms` 14, `alley` 5 and `hides` 5 all pass with it.
+- **Under water** (from b): `geo.world.bed(x, y)` and `spots.waters` are there, see "Deep water" in `BUILD.md`. Line 79 still holds him at the surface (`DEEP`). At the gate and in the shaft there are 34 to 46 between the surface and what he has to go under, and at least 58 of room below it, so he has to be on all fours. The surface is drawn from both sides; what it looks like from below (fog, colour) is `gfx.js`.
 - **Crowns to hide in** (from b): line 80, `p.hidden`, knows no height for a hide. Under a tree with a crown he would count as hidden on the ground, and up in it he does not. In the `some`, instead of `h.kind !== 'hatch' && ...`: `(h.kind === 'crown' ? p.z >= h.z && p.z < h.z + h.h && p.speed < 60 && hypot(h.x - p.x, h.y - p.y) < h.r : h.kind !== 'hatch' && ... as it stands)`.
 - `bowl` still lets the wolf run into a child: it sends `bowl` and slows him. Pass over `look: 'child'`.
 
@@ -43,6 +45,9 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 - `sizes` and `phone` need a real graphics card. They have not been run since the words of the talks, the wolf's voice and the lower word on low phones came in.
 
 ## Thread b
+
+### js/mood.js
+- **Light in the cellar** (from b): the steward's cellar is in `geo.world.cellars`, not in `rooms`. In `houses`, line 75: `all = (WW.geo && WW.geo.world && [...(WW.geo.world.rooms || []), ...(WW.geo.world.cellars || [])]) || []`. Without it the lamp down there is drawn but gives no light.
 
 ### js/guards.js, for thread a
 - **Crowns are in `hides` now.** Line 335 offers every hide as a place to search: `for (const h of w.hides) if (h.kind !== 'crown' && ...`. The same in line 345, where he puts his hand into what is near. If a guard shall look up into a tree once he has seen the wolf go up there, that is a `roof` spot under it.
