@@ -43,23 +43,25 @@ Being on the list does not mean that the work has begun.
 - Stairs for the people of the town, as the watch already has them.
 - The new look: dark, wet and lit by windows.
   The wolf and Tom as a realistic man stand in a preview on `claude/look`, and the game itself still has plain shapes.
-- The opening film, first in ink and then realistic.
+- The opening film, all of it first in ink and then realistic.
   One test shot is finished in both on `claude/film`, and it is not part of the game.
+- The last quiet evening as a scene that can be played, the first of the five parts of the demo.
+- A next day and a next night that follow from the last one, kept in the browser.
+  Seven of the 249 talks are already written for that day and cannot be heard yet.
+- The tanners' yards, the washing place, his home for the evening and the neighbour's door as places.
+- Spoken voices, once the owner has picked them.
 
 ## Planned
 
 There is no code for this in the game.
 
-- The five parts of the demo as scenes, from the last quiet evening to the Black Knight in front of the door.
+- The other four parts of the demo as scenes, up to the Black Knight in front of the door.
 - The fight with himself over every body, and not only over Perkin's.
 - Things the wolf sees and hears that are not there.
-- A next day and a next night that follow from the last one, and a saved game.
-  Seven of the 249 talks are already written for that day and cannot be heard yet.
 - Waking where the night left him, with what is left of his clothes.
 - The end of the demo that shows what the lords are.
 - The clerk, the crier and the court.
 - One power and one memory from eating a vampire.
-- Spoken voices, and the other shots of the film, which come next, in ink first.
 - After the demo: the Quarter Table in person, what Gervase says, the children's house, the roll, Lord Warin and the chair he offers.
 
 ## Rules that do not bend

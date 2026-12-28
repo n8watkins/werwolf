@@ -47,32 +47,32 @@ A score was in the game for a while and was taken out, because it felt like an a
 
 | Part | Built | Being built | Planned |
 |---|---|---|---|
-| The town, the village, the wood | yes, with the washing place | the new look, way-finding up the stairs for the people of the town | tanners' yards as a scene, children's house |
+| The town, the village, the wood | yes, with the washing place | the new look, way-finding up the stairs for the people of the town, the tanners' yards and the washing place as places, his home for the evening, the neighbour's door | children's house |
 | Moving, climbing, fighting | yes, with the watch in the village and in rooms | | |
 | Killing and eating | meals in pulls, bodies stay, what eating a person costs | the fight with himself to be seen on the screen | the fight over every body, eating a vampire |
 | Hunger | hunger, losing control, starving | | seeing and hearing things |
-| The dead and the missing | yes, for one night | | a day and a night that follow from the last one |
+| The dead and the missing | yes, for one night | a day and a night that follow from the last one | |
 | People and talks | names, homes, kin, 249 talks, Agnes, Wat, Osbert, Hawise | | the clerk, the crier |
 | The lords | the Black Knight as an opponent, lines in talks, signs of the spell | | the end that shows what they are, the letter, and after the demo the Quarter Table in person |
 | Perkin's lane | rules, words, sound | the movements of Perkin and of the wolf held back, to be seen on the screen | |
-| The story from start to end | | | the five parts of the demo as scenes |
-| The opening film | | one test shot, finished in ink and realistic, not part of the game | the other shots, in ink first |
-| Voices | the wolf's words as text | | spoken voices |
+| The story from start to end | | part 1 of the demo, the last quiet evening, as a scene | parts 2 to 5 as scenes |
+| The opening film | | all its shots, first in ink and then realistic; one test shot is finished in both, not part of the game | |
+| Voices | the wolf's words as text | spoken voices, once the owner has picked them | |
 
 ## The demo, part by part
 
 The story is in [WORLD.md](WORLD.md).
 The demo ends with part 5.
 How long it may take is open, and stands with the questions at the end of this page.
-None of the five parts can be played as a scene yet.
+None of the five parts can be played as a scene yet, and the first is being built.
 
 | Part | Already there | Being built | Still missing |
 |---|---|---|---|
-| 1. The last quiet evening | his home and the village, Agnes and Wat by day, the steward's round | a test shot of the film | the evening itself, the riders, the film |
-| 2. What you did | his home, a place by the tanneries | | waking there, the watch and the clerk, the walk home, the death of Agnes |
+| 1. The last quiet evening | his home and the village, Agnes and Wat by day, the steward's round | the evening as a scene, the film | |
+| 2. What you did | his home, a place by the tanneries | the tanners' yards as a place | waking there, the watch and the clerk, the walk home, the death of Agnes |
 | 3. Rage, and a trail | the change of shape, by a key | | the change out of rage, the burial, the notches under the table |
 | 4. Among them | market, tavern, talks, the steward's room, the cold kitchen, Osbert, Hawise, signs of the spell, the Huntsman as an opponent | | the Huntsman as a person, the scenes |
-| 5. In front of the door | the Black Knight as an opponent | | the neighbour's child, the sight of what the Black Knight is, the letter, one glimpse of Wat, the end of the demo |
+| 5. In front of the door | the Black Knight as an opponent | the neighbour's door as a place | the neighbour's child, the sight of what the Black Knight is, the letter, one glimpse of Wat, the end of the demo |
 
 Perkin's lane is a piece of its own: one man, one night, one morning.
 It is the first scene that has to hurt, and it can be started from the first page of the game.
@@ -126,7 +126,7 @@ It gives no lasting strength.
 - **Built:** Whoever he has eaten half of or more takes a piece of Wat, once for each body, and it stays with him from night to night.
   The morning page says in one plain line what he no longer knows of the boy: the tune, the colour of his eyes, his laugh, how old he is, and last his name.
 - **Built:** A meal goes in pulls, and the player can stop after any of them.
-  He cannot stop it when he has lost the fight over Perkin's body, or while the wolf is out of control.
+  He cannot stop the first three pulls when he has lost the fight over Perkin's body, and he cannot stop at all while the wolf is out of control.
 - **Built:** The body stays where it is, can be dragged and hidden, and shows afterwards as a shape under torn cloth.
 - **Built:** The wood has deer, boar, hares, squirrels, owls and other birds, and he can catch a bird in the air with a leap.
 - **Built, only in Perkin's lane:** The head that goes down by itself, and the fight to hold it back, in rules, words and sound.
@@ -157,9 +157,10 @@ He never lies about what he hears or smells, only about what it means.
 
 - **Built:** His words as text on the screen, in Perkin's lane and in the free night, by what is happening.
   Outside the lane he speaks only at night and as the wolf, at most once in five minutes, and not near Agnes or a child.
-- **Built:** The way from "you" to "we" and in the end to "I", by how much of Wat is gone.
+- **Built:** In the free night, the way from "you" to "we" and in the end to "I", by how much of Wat is gone.
 - **Not right yet:** In the fight over Perkin's body he speaks several times within a few seconds, and he already says "we".
-- **Planned:** The sound of the voice, once the owner has picked one.
+  Fewer words there are on the list of work.
+- **Being built:** The sound of the voice, once the owner has picked one.
 
 ### The dead, the missing and what a street has seen
 
@@ -171,7 +172,7 @@ Whoever he kills stays dead, lies where he fell, is found, and is missed.
 - **Built:** Whoever was hidden well is missing and not murdered, and his people ask for him by name.
 - **Built:** A street that has seen an attack stays warned until dawn, with more light, fewer people and people in pairs.
 - **Built:** The morning page names who was found dead, who is only missing, and who saw him and lives, and what he no longer knows of Wat.
-- **Planned:** A next day and a next night that follow from the last one.
+- **Being built:** A next day and a next night that follow from the last one.
   Today every night begins anew, but what he has forgotten of Wat stays forgotten.
   Seven of the 249 talks are already written for that next day, and nobody can hear them yet.
 - **Planned:** Suspicion against Tom himself, kept apart from fear of the beast.
@@ -205,7 +206,7 @@ How many they are, and that the children are eaten, is not said outright in the 
 | 1. The clerk who writes five | Planned |
 | 2. The notches under Tom's own table | Planned |
 | 3. Three mouths with one sentence, and the carter's wax | Built, in the talks |
-| 4. Two voices in a closed carriage, and not one heart | Built, in Perkin's lane |
+| 4. Two voices in a closed carriage, and not one heart | The two voices are built, in Perkin's lane; nothing there yet says that no heart is heard |
 | 5. The cold kitchen | Built as a room with barrels and belt, and in the talks |
 | 6. What the Black Knight is, seen and not said, then his letter, where the demo ends | Planned; today only the rules know that he has no heart |
 | 7. What Gervase says | Planned, after the demo |
@@ -270,8 +271,8 @@ Ours are vampires and nothing else, and the game says so without any doubt.
 | Lord Warin's keep | Built, from outside, today the Black Knight's ground |
 | The steward's house | Built, with his upper room and the cold kitchen |
 | Lantern Alley | Built |
-| The tanners' yards | Built as a part of the town, planned as a scene |
-| The washing place by the river | Built, by day, with Hawise |
+| The tanners' yards | Built as a part of the town, being built as a place, planned as a scene |
+| The washing place by the river | Built, by day, with Hawise; being built anew as a real place |
 | Lord Warin's hall with a fire in every room | Planned, after the demo |
 | The children's house | Planned, after the demo |
 
@@ -283,10 +284,9 @@ Ours are vampires and nothing else, and the game says so without any doubt.
   The wolf and Tom as a realistic man stand in a preview on `claude/look`, and the game itself still has plain shapes.
   The wolf comes first, and then the town street by street.
 - **Built:** All sound is made by the code while the game runs.
-- **Being built:** The opening film, in both styles: first in ink, then realistic.
+- **Being built:** The opening film, in both styles: first all of it in ink, then realistic.
   One test shot, "The shadow", is finished in both on `claude/film`.
   The change from man to wolf is only ever seen as a shadow in the film.
-- **Planned:** The other shots, which come next, in ink first.
 
 The story of the film and its shots are in `docs/FILM.md`.
 
@@ -322,7 +322,7 @@ The story of the film and its shots are in `docs/FILM.md`.
 - **Built:** The sharpness of the picture falls by itself when the machine is slow, and the rules never change with it.
 - **Built:** There is a plain message when WebGL 2 is missing, and the picture is built again when the browser loses it.
 - **Built:** The fixed world stays under 555,000 triangles and takes less than 40 MB of graphics memory.
-- **Planned:** A saved game.
+- **Being built:** A saved game.
   Today the browser keeps only the settings, the lessons learned, a diary of the last 30 nights and how much of Wat he has forgotten.
 
 **Targets from version 0.3 that still stand:** 60 pictures a second on a laptop with integrated graphics, and 30 on a midrange phone.
@@ -350,13 +350,13 @@ These files win over this table.
 | Pulls in a meal: person, great opponent, deer or cow, hare | 8, 10, 6, 2 |
 | One pull | 1.1 seconds |
 | Longest loss of control | 90 seconds |
-| Of that, with no great one to fight | 24 seconds, meals not counted |
-| Food that ends it sooner, with no great one to fight | 40 |
+| Longest loss of control with no great opponent to fight | 24 seconds, meals not counted |
+| Food that ends it sooner, with no great opponent to fight | 40 |
 
 ## What has to be true before the demo is released
 
 1. The five parts can be played one after another, from the last quiet evening to the end in front of the door.
-2. Outside the scenes that the story fixes, no scene forces the player to kill or to eat a person.
+2. Outside the scenes that the story fixes, the player is forced to kill or to eat a person only when he has let the wolf starve.
 3. Eating a person gives no lasting strength, and what it costs is seen and heard.
 4. A test tries to hit, seize, drag and frighten a child, and nothing of it is possible.
 5. Every line, outline and shadow has been read against the section "Care" by a person.
@@ -372,16 +372,16 @@ They are asked afterwards and never during the game: whom they did not want to e
 
 ## The order from here
 
-1. Finish what is left of the round, by `sandbox/ROUND.md`.
+1. Build the first part of the demo, the last quiet evening, and let one night follow from the last, by `sandbox/ROUND.md`.
 2. Bring the new look into one street of the game, with the wolf first, and then into the others.
-3. Make the other shots of the opening film, first in ink and then realistic.
-4. Build the five parts of the demo as scenes, and let one night follow from the last.
+3. Make all the shots of the opening film, first in ink and then realistic.
+4. Build the other four parts of the demo as scenes.
 5. Pick and make the voices.
 6. Test with new players, and measure on real machines and phones.
 
-Points 1 and 2 are being built, and point 3 comes next.
-Points 4 and 6 are planned, and nobody has been given them yet.
-Point 5 is planned too, but the scripts that make voices are already in `sandbox/tools/voices/`.
+Points 1 to 3 are being built.
+Point 5 is on the list of work too and waits for the owner to pick the voices, and the scripts that make them are already in `sandbox/tools/voices/`.
+Points 4 and 6 are planned, and nobody has been given them yet, though places for parts 2 and 5 are being built already.
 
 ## Not in the demo
 
@@ -425,7 +425,8 @@ The two Google Docs that this page and the outline were copied from are no longe
    WORLD.md speaks only of eating a vampire, which gives one power and one memory.
    What does the bear give, and what the Huntsman?
 5. The opening film tells the last quiet evening.
-   How much of that evening does the player walk through himself before the film begins?
+   As it is being built now, the player walks through that evening until the bell and the hooves, and there the film begins.
+   Should the film begin earlier or later?
 6. How long may the demo take?
    Version 0.3 wanted 10 to 15 minutes, and one free night alone takes seven.
 
@@ -436,9 +437,9 @@ Nothing was deleted.
 | Page | What is out of date | Suggestion |
 |---|---|---|
 | [README.md](../README.md) | It says "feed, grow", sends the reader to the greybox first, calls this page and the outline full texts of Google Docs that need copying again, and does not name WORLD.md or say where the game is | Rewrite soon and take the two links to the Google Docs out, because copying them again would undo this version |
-| [ART-DIRECTION.md](ART-DIRECTION.md) | Five forms up to 12 feet, a wolf who mostly stands upright, a predator vision with crimson scent, bounty hunters, and a sentence that this page still has a step of growth | Rewrite after the new look, from `look/LOOK.md` on `claude/look` |
+| [ART-DIRECTION.md](ART-DIRECTION.md) | Five forms up to 12 feet, a wolf who mostly stands upright, a predator vision with crimson scent, bounty hunters, and a sentence that says the PRD still has one step of growth and a giant form for later | Rewrite after the new look, from `look/LOOK.md` on `claude/look` |
 | [IMAGE-PROMPTS.md](IMAGE-PROMPTS.md) | Prompts for the growing forms, the first person hunt and the bounty hunters | Keep as a record, or delete |
 | [GREYBOX.md](GREYBOX.md) | A plan for a first test with three sizes, growth and 2D shapes, which the game has long passed | Keep as a record, or delete |
-| `docs/FILM.md` on `claude/feel` | It still says that the owner picks ink or realistic, and "The look", "Making it" and "First step" describe a first try that was rejected, while the story and the list of shots still count | Rewrite these parts for a film made first in ink and then realistic |
+| `docs/FILM.md` on `claude/feel` | It still says that the owner picks ink or realistic, and "The look", "Making it" and "First step" describe a first try that was rejected, while the story and the list of shots still count | Rewrite these parts for a film made first in ink and then realistic, which is on the list of work |
 
 [WORLD.md](WORLD.md) names `sandbox/LANE.md` and `sandbox/js/city.js` without saying that both are on `claude/feel`.

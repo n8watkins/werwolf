@@ -69,8 +69,7 @@ Tom goes outside and tells Agnes to bar the door.
 
 - **Built:** The village, and Tom's home with its hearth, table and bed.
 - **Built:** Agnes and Wat by day, and the steward on his round.
-- **Being built:** One test shot of the opening film.
-- **Planned:** The evening itself, and the rest of the film.
+- **Being built:** The evening itself as a scene that can be played, and the opening film.
 
 ### 2. What you did
 
@@ -86,6 +85,7 @@ Then she dies.
 This part is played, and is not a film.
 
 - **Built:** The way from the tanneries to the village, and the home.
+- **Being built:** The tanners' yards as a place.
 - **Planned:** Everything that happens in this part.
 
 ### 3. Rage, and a trail
@@ -103,6 +103,8 @@ By day he goes to the market and the tavern and listens.
 By night he gets into the steward's house.
 He meets Hawise, and he meets the Huntsman.
 He hears one sentence from three mouths: "He's in service. He's well placed."
+A carter says: "Same wax on the next manor. And the one past that."
+He hears two voices in a closed carriage, and not one heart.
 He finds a cold kitchen with barrels of salt, and on a nail the belt of a neighbour whose wife was told that he has paid.
 
 - **Built:** The market, the tavern, the steward's upper room, the cold kitchen, and the talks that go with them.
@@ -122,6 +124,7 @@ There is one glimpse of Wat, alive.
 There the demo ends.
 
 - **Built:** The Black Knight as an opponent, at the keep.
+- **Being built:** The neighbour's door as a place.
 - **Planned:** The scene, what the Black Knight is, the letter, the glimpse of Wat and the end.
 
 ## Perkin's lane
@@ -162,10 +165,11 @@ Near Agnes and near children he is silent.
 What he takes from Tom is the boy, piece by piece: the tune, the colour of his eyes, his laugh, how old he is, and last his name.
 There is no cure for being the wolf.
 
-- **Built:** The voice, as words on the screen, in Perkin's lane and in the free night, going from "you" to "we" to "I".
+- **Built:** The voice, as words on the screen, in Perkin's lane and in the free night.
+  In the free night it goes from "you" to "we" to "I".
 - **Not right yet:** Over Perkin's body he speaks too often and already says "we".
 - **Built:** The pieces of Wat that are lost, told on the morning page.
-- **Planned:** The voice as sound.
+- **Being built:** The voice as sound.
 
 ## Waking
 
@@ -187,8 +191,8 @@ It tells the last quiet evening and ends where Tom opens his eyes.
 
 The film is made in both styles: first in ink, then realistic.
 
-- **Being built:** One test shot, "The shadow", which is finished in both on `claude/film` and is not part of the game.
-- **Planned:** All the other shots, which come next, in ink first.
+- **Being built:** All the shots, in ink first.
+  One test shot, "The shadow", is finished in both on `claude/film` and is not part of the game.
 
 The shots are in `docs/FILM.md` on `claude/feel`.
 

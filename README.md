@@ -1,4 +1,4 @@
-# Werwolf — One Night in London
+# Werwolf - One Night in London
 
 Third-person supernatural action horror in 13th-century London. You live among the people you hunt.
 

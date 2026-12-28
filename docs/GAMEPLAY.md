@@ -28,7 +28,8 @@ You walk through the village, the market and the tavern, and you listen.
 
 - **Built:** The town, the village and the wood by day, and 249 short talks with people who have names, and most of them a home and a family.
 - **Built:** Agnes and Wat at home, Osbert with the debt sticks, Hawise at the river, and small signs that something is wrong.
-- **Planned:** The scenes of the story.
+- **Being built:** The first scene of the story, the last quiet evening.
+- **Planned:** The other scenes of the story.
 
 **By night you are the wolf.**
 You run on all fours, climb houses, cross the roofs, and hunt or hold back.
@@ -40,7 +41,8 @@ You run on all fours, climb houses, cross the roofs, and hunt or hold back.
 
 - **Built:** A page that names who was found dead, who is only missing, and who saw you and lives.
 - **Built:** On that page, one plain line about what you no longer know of Wat.
-- **Planned:** Waking where the night left you, and a next day that follows from it.
+- **Being built:** A next day that follows from the night.
+- **Planned:** Waking where the night left you.
 
 ## Hunger
 
@@ -49,6 +51,7 @@ Animals feed you, and so do people.
 A person fills and heals you for that night, gives no lasting strength, and takes a piece of Wat.
 
 - **Built:** Hunger, meals in pulls that you can stop as long as the wolf has not taken over, and losing control when hunger is full.
+  If you lose the fight over Perkin's body, the first three pulls cannot be stopped.
 - **Built:** What a person costs.
 - **Built:** A starving wolf who goes for the nearest beating heart and can only be leaned away.
   If that heart is one of the great opponents, you fight it and get yourself back by dodging in time.
@@ -87,16 +90,17 @@ You see it in the street.
 
 - **Built:** Bodies are found, covered and carried off, and the missing are asked for by name.
 - **Built:** A street that has seen an attack has more light, fewer people and people in pairs until dawn.
-- **Planned:** A town that still remembers it on the next night.
+- **Being built:** A town that still remembers it on the next night.
 
 ## The voice
 
 The wolf speaks to you in your own voice, seldom and briefly.
 He is never funny, and he never lies about what he hears or smells, only about what it means.
 
-- **Built:** His words on the screen, in Perkin's lane and at night when you are the wolf, going from "you" to "we" to "I" as Wat is lost.
+- **Built:** His words on the screen, in Perkin's lane and at night when you are the wolf.
+  In the free night they go from "you" to "we" to "I" as Wat is lost.
 - **Not right yet:** Over Perkin's body he speaks several times within a few seconds, and he already says "we".
-- **Planned:** His voice as sound.
+- **Being built:** His voice as sound.
 
 ## Children and care
 
