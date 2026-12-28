@@ -72,13 +72,14 @@ test('whatever keys are pressed, he stays a body: a minute of all of them at onc
 
 test('the change: down on his knees, doubled over, one body goes while the other comes, dark in the middle, and nothing glows', () => {
   for (const [from, to] of [['man', 'wolf'], ['wolf', 'man']]) {
-    let n = 0, last = null, darkest = 0, down = 0, bent = 0, back = 0, start = 0, steam = 0; const spot = G.sprite; G.sprite = (x, h, y, size, c, a) => { steam++; assert.ok(max(...c) < 0.8 && a < 0.5, 'steam and no light'); };
+    let n = 0, last = null, darkest = 0, down = 0, bent = 0, out = 0, back = 0, start = 0, steam = 0; const spot = G.sprite; G.sprite = (x, h, y, size, c, a) => { steam++; assert.ok(max(...c) < 0.8 && a < 0.5, 'steam and no light'); };
     try { play({ secs: 4, form: from, inp: (t) => ({ change: abs(t - 0.5) < 0.009 }) }, (p, t) => {
       const M = TOM.K.melt, W = BEAST.K.melt; if (p.state !== 'change' || p.change <= 0 || p.change >= 1) { assert.equal(M, null); assert.equal(W, null); if (n && !back) back = t; return; } if (!n++) start = t; assert.ok(M && W, 'both are there while he changes'); assert.equal(M.side, -1); assert.equal(W.side, 1); assert.deepEqual(M.at, W.at, 'it begins at one place'); assert.equal(M.far, W.far);
       assert.ok(finite(K.data, BEAST.K.data, M.at) && gap(M.at, K.bone('chest').at) < 20, 'between his shoulder blades'); darkest = max(darkest, M.dark); if (last !== null) { const d = to === 'wolf' ? M.far - last : last - M.far; assert.ok(d >= 0 && d < 0.06, 'step by step: ' + d); } last = M.far;
+      if (M.far > 0.55) out = max(out, ...SIDES.map((s) => gap(K.end('hand' + s), K.bone('spine').at)));
       if (M.far > 0.05 && M.far < 0.9) { down = max(down, ...SIDES.map((s) => K.bone('shin' + s).at[1] - p.z)); bent = max(bent, K.carry('head', J.headEnd)[1] - p.z); }
     }); } finally { G.sprite = spot; }
-    assert.ok(n > 60 && n < 90, to + ': pictures ' + n); assert.equal(last, to === 'wolf' ? 1 : 0); assert.ok(darkest > 0.7 && darkest < 0.9, 'dark, and no black hole: ' + darkest); assert.ok(down < 8, `both knees on the ground: ${down.toFixed(1)} units`); assert.ok(bent < 46, `bent over: his head at ${bent.toFixed(0)} units`); assert.ok(steam > 100, 'steam: ' + steam); console.log(`# to ${to}: ${(back - start).toFixed(2)} s, knees at most ${down.toFixed(1)}, head at most ${bent.toFixed(1)} units up, ${steam} spots of steam`);
+    assert.ok(n > 60 && n < 90, to + ': pictures ' + n); assert.equal(last, to === 'wolf' ? 1 : 0); assert.ok(darkest > 0.7 && darkest < 0.9, 'dark, and no black hole: ' + darkest); assert.ok(down < 8, `both knees on the ground: ${down.toFixed(1)} units`); assert.ok(bent < 46, `bent over: his head at ${bent.toFixed(0)} units`); assert.ok(steam > 100, 'steam: ' + steam); assert.ok(out < 28, `no hand is left lying out there while the rest of him is gone: ${out.toFixed(1)} units`); console.log(`# to ${to}: hands at most ${out.toFixed(1)} units from his middle,${(back - start).toFixed(2)} s, knees at most ${down.toFixed(1)}, head at most ${bent.toFixed(1)} units up, ${steam} spots of steam`);
   }
 });
 

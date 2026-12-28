@@ -96,10 +96,10 @@
       this.arms(T, o, { qp, qc, ahead, right, fold, on, lie }); return T;
     }
     arms(T, o, { qp, qc, ahead, right, fold, on, lie }) {
-      const { K } = this, J = K.J, chest = K.bone('chest').at, pel = K.bone('pelvis').at;
+      const { K } = this, J = K.J, chest = K.bone('chest').at, pel = K.bone('pelvis').at, drawn = K.melt ? smooth(0.12, 0.50, K.melt.far) : 0; // while he goes over into the wolf he draws the hand on the ground in to his breast: left out there it would be the last of him, a hand without a man
       for (let i = 0; i < 2; i++) {
         const s = SIDES[i], e = i ? 1 : -1, A = T.arms[i], up = K.bone('upper' + s), fore = K.bone('fore' + s), hand = K.bone('hand' + s), L = up.long + fore.long, goes = norm(sub(A.wrist, A.shoulder)), clav = K.carry('chest', J['clav' + s]); let h = o.hold && o.hold[i];
-        const belly = max(fold, o.belly || 0); if (i ? fold > 0 : belly > 0) h = i ? { at: on(18, 1.0, 7.5), dir: norm(add(mul(ahead, 0.9), mul(right, 0.35))), back: UP, w: fold } : { at: K.carry('spine', [0.075, 1.170, -0.195]), dir: qrot(K.bone('spine').skin, norm([1, -0.18, 0.12])), back: qrot(K.bone('spine').skin, norm([-0.1, 0.1, -1])), w: belly }; // one hand on the ground, the other arm round his belly
+        const belly = max(fold, o.belly || 0); if (i ? fold > 0 : belly > 0) h = i ? { at: mix(on(18, 1.0, 7.5), on(9, 21, 4), drawn), dir: norm(add(mul(ahead, 0.9 - 0.7 * drawn), mul(right, 0.35 - 0.9 * drawn))), back: norm(mix(UP, ahead, drawn)), w: fold } : { at: K.carry('spine', [0.075, 1.170, -0.195]), dir: qrot(K.bone('spine').skin, norm([1, -0.18, 0.12])), back: qrot(K.bone('spine').skin, norm([-0.1, 0.1, -1])), w: belly }; // one hand on the ground, the other arm round his belly
         const w = h ? h.w : 0; if (h) h = { at: h.at, dir: h.dir, back: norm(across(h.back, h.dir)) };
         // the shoulder goes up with an arm that is raised, and forward with one that reaches
         const palmAt = (S) => sub(add(h.at, mul(h.back, 0.9)), mul(h.dir, hand.long * 0.80)), to = w ? norm(mix(goes, norm(sub(palmAt(), K.carry('chest', J['upper' + s]))), w)) : goes, high = smooth(-0.35, 1, dot(to, qrot(qc, Y))), reach = max(0, -dot(to, qrot(qc, Z)));
@@ -205,10 +205,11 @@
       void main() {
         float edge = melt(vP); if (edge < 0. || uLook.y > 0. && uLook.y > ign(gl_FragCoord.xy)) discard;
         float t = vK.y; int k = int(vL.y + .5); vec2 uv = vec2((vL.z + (k > 0 ? 4. : 0.) + clamp(vK.x * .5 + .5, .02, .98)) * .125, clamp(t * .96 + .02, .02, .98)), far = fwidth(uv * vec2(1024., 256.)); vec4 q = texture(uHair, uv); float lod = log2(max(max(far.x, far.y), 1.)), tone = vL.x; // small pictures of hair are thin: made up for
-        bool one = k > 2; /* a single hair, not a lock */ float a = k > 4 ? .50 - .28 * t : one ? 1. : q.a * (1. + lod * .22) * smoothstep(0., k == 0 ? .09 : .16, t); if (uSoft > .5) { a *= vK.z; if (a < .06) discard; } else if (a < .42) discard;
-        vec3 c = mix(vec3(.0060, .0046, .0037), vec3(.0170, .0122, .0095), tone * .55 + q.r * .5) * mix(.45, 1.1, smoothstep(0., .45, t)); if (k == 1) c = mix(vec3(.0100, .0072, .0054), vec3(.0430, .0290, .0200), tone * tone * .75 + q.r * .3) * mix(.6, 1.15, t); if (k == 2) c = mix(vec3(.0070, .0052, .0042), vec3(.018, .0125, .0092), tone); if (one) c = k > 4 ? vec3(.042, .027, .018) : vec3(.0060, .0045, .0038);
+        bool one = k > 2; /* a single hair, not a lock */ float own = k == 0 ? .30 + 1.15 * tone : 1.; // each lock light or dark for itself, or his head is a smooth cap from some way off
+        float a = k > 4 ? .50 - .28 * t : one ? 1. : q.a * (1. + lod * .22) * smoothstep(0., k == 0 ? .09 : .16, t); if (uSoft > .5) { a *= vK.z; if (a < .06) discard; } else if (a < .42) discard;
+        vec3 c = mix(vec3(.0060, .0046, .0037), vec3(.0170, .0122, .0095), tone * .55 + q.r * .5) * (mix(.45, 1.1, smoothstep(0., .45, t)) * own); if (k == 1) c = mix(vec3(.0100, .0072, .0054), vec3(.0430, .0290, .0200), tone * tone * .75 + q.r * .3) * mix(.6, 1.15, t); if (k == 2) c = mix(vec3(.0070, .0052, .0042), vec3(.018, .0125, .0092), tone); if (one) c = k > 4 ? vec3(.042, .027, .018) : vec3(.0060, .0045, .0038);
         c = mix(c, uHurt.rgb, uHurt.a); vec3 z = (uSM * vec4(vP + uSun.xyz * 1.2, 1.)).xyz; vec2 g = abs(z.xy - .5); float s = max(g.x, g.y) < .49 ? soft(uShadow, z, uMap.z) : 1.;
-        c = c * (vDiff + vSun * (1.4 * s)) + (vGloss * .05 + c * vSoft * 2.) * ((.2 + q.r) * s) + vSheen * (.10 + .55 * q.r) * (k == 0 ? 1. : .4); c = c * dim(edge) + vRim * (.35 + .8 * q.r) * .5;
+        c = c * (vDiff + vSun * (1.4 * s)) + (vGloss * .05 + c * vSoft * 2.) * ((.2 + q.r) * s) + vSheen * (.10 + .55 * q.r) * (k == 0 ? 1. : .4); c = c * dim(edge) + vRim * (.35 + .8 * q.r) * (.5 * own * own);
         vec3 v = vP - uEye.xyz; float d = length(v); findRoom(vP); o = show(gRoom > 0. ? c : air(c, vP, v / d, d)); o.a = uSoft > .5 ? smoothstep(.10, .62, a) : 1.;
       }`,
   };
