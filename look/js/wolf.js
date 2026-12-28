@@ -54,7 +54,7 @@
 
   // ---- What he is doing -------------------------------------------------------------------------------
   const state = { x: 0, z: 0, heading: 0, speed: 0, upright: 0, phase: 0, t: 0, head: 0 };
-  let headPitch = 0, turnRate = 0, runK = 0, pant = 0, foc = [0, 1, 0], clothFresh = true, sway = [0, 0, 0], lastPos = [0, 0, 0];
+  let headPitch = 0, turnRate = 0, runK = 0, pant = 0, foc = [0, 1, 0], clothFresh = true;
   let thrust = 0, push = 0, pushV = 0; // how hard he speeds up (m/s2); and what his body makes of it, late and swinging: 1 driving off, -1 pulling up
   /* Hands 0 1, feet 2 3; left first. at is where the tip of the middle finger or the ball of the foot is, t how
    * far through the air it is (1 on the ground), from where it left the ground as he has it. */
@@ -349,7 +349,7 @@
   /* The hide: the detailed form from the baked pictures. normal: how the sculpted surface leans away from the
    * mesh's, detail: occlusion, cover of fur, tone. Bare hide is wet grey-brown leather: dark in the folds,
    * a small wet shine on the ridges. */
-  const BODY_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${LIT}
+  const BODY_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${LIT} ${FUR}
     uniform sampler2D uNormalMap, uDetailMap; uniform float uMapped;
     in vec3 vP, vN, vRest, vFlow, vRFlow, vNb, vRx, vRy; in vec4 vM; in vec2 vUV; out vec4 o;
     void main() {
@@ -361,18 +361,18 @@
         d = texture(uDetailMap, vUV).xyz;
       }
       int m = int(vM.x + .5);
-      float fur = d.y, tone = d.z, ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .85 + .15);
-      // wet leather: near black in the folds, grey-brown, ashen on the ridges, blotched; the fur's skin is near black
-      vec3 albedo = mix(vec3(.019, .0135, .0130), vec3(.082, .064, .060), smoothstep(.20, .86, tone));
-      albedo = mix(albedo, vec3(.075, .056, .058), smoothstep(.5, .8, vnoise(vRest * 15.)) * .1);
-      albedo *= .86 + .28 * vnoise(vRest * 61.);
+      float tone = d.z, ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .85 + .15);
       // hairs drawn out along each axis and mixed by the lie: drawing out along the lie itself swirls where it turns
-      vec3 w = f * f * f * f, q = vRest * vec3(150.); w /= w.x + w.y + w.z;
+      vec3 w = f * f * f * f, q = vRest * vec3(190.); w /= w.x + w.y + w.z;
       float hairs = dot(w, vec3(vnoise(q * vec3(.10, 1., 1.)), vnoise(q * vec3(1., .10, 1.)), vnoise(q * vec3(1., 1., .10))));
-      albedo = mix(albedo, mix(vec3(.006, .0045, .004), vec3(.034, .025, .022), smoothstep(.3, .8, hairs)), fur);
+      // under the coat the hide is as dark as the roots of the hair; the coat thins out in streaks, not at an edge
+      float fur = smoothstep(.25, .75, smoothstep(.0015, .0115, vM.z) + (hairs - .5) * .9);
+      // the bare hide: dark wet leather, near black in the folds, a little ashen on the ridges, one even colour
+      vec3 albedo = mix(vec3(.010, .0074, .0070), vec3(.048, .036, .032), smoothstep(.15, .95, tone)) * (.92 + .16 * vnoise(vRest * 38.));
+      albedo = mix(albedo, furColour(.10 + .5 * hairs * hairs, .6), fur);
       vec3 fromHead = vRest - vec3(${rig.J.head.map((v) => v.toFixed(3)).join(', ')});
-      albedo *= mix(.55, 1., smoothstep(.17, .30, length(fromHead + vec3(0., .02, .08))));
-      float rough = mix(.36 + .20 * smoothstep(.3, .75, vnoise(vRest * 140.)), .52, fur), f0 = mix(.040, .022, fur), gloss = 1.;
+      albedo *= mix(.60, 1., smoothstep(.17, .30, length(fromHead + vec3(0., .02, .08))));
+      float rough = mix(.44 + .18 * smoothstep(.3, .75, vnoise(vRest * 140.)), .60, fur), f0 = mix(.036, .020, fur), gloss = 1.;
       if (m == 2) { albedo = vec3(.008, .006, .006); rough = .17; f0 = .05; gloss = 2.; }
       else if (m == 3) { albedo = vec3(.070, .014, .013); rough = .2; f0 = .03; ao *= .5; }
       vec3 V = normalize(uCam.xyz - vP);
@@ -396,112 +396,129 @@
       o = vec4(c, 1.);
     }`;
 
-  /* Locks of wet fur: pointed clumps rooted where the coat says, lying back and hanging, dark at the root and
-   * lit toward the tips. Lit where their vertices are: many cards over the same pixels must stay cheap. */
-  const LOCK_VS = () => `${L.FRAME} ${L.NOISE} ${SKIN} ${LIT}
-    layout(location=6) in vec4 aS; // how far along, which side, random, half width
-    uniform vec3 uSway; uniform float uWide;
-    out vec3 vP, vN, vDiff, vRim, vGloss; out vec4 vM; out float vAo;
+  /* What wet fur is by itself: nearly black at the root, slate on the mane and grey-brown on the limbs toward the
+   * tips. tint: 0 mane, 1 limb. */
+  const FUR = `
+    vec3 furColour(float t, float tint) { return mix(vec3(.0060, .0050, .0050), mix(vec3(.021, .020, .024), vec3(.066, .048, .038), tint), t); }
+  `;
+  /* The two coats (plant, below): strips of hair rooted on him, always turned to the viewer about their own length.
+   * The short one lies on him; the long one leaves his skin a little and then hangs by its weight, trails behind
+   * the bone it grows on (uLag) and never sinks into him. Lit where their vertices are: many of them lie over
+   * the same pixels, so a pixel must stay cheap. */
+  const LOCK_VS = () => `${L.FRAME} ${SKIN} ${LIT}
+    layout(location=6) in vec4 aLook;  // which clump of the picture, tint, how it curls, 1 long
+    layout(location=7) in vec2 aK;     // how far along, which side
+    uniform vec4 uLag[32]; uniform float uWide;
+    out vec3 vP, vDiff, vRim, vGloss; out vec4 vM; out vec2 vUV;
     void main() {
       bones();
-      float t = aS.x, l = aCoat.z * .16, lift = aCoat.w, r = aS.z;
-      vec3 n = turn(aNor), fl = turn(aFlow.xyz), root = place(restPos()) - n * .006;
-      vec3 d = normalize(fl * (1. - lift * .35) + n * (.10 + lift * .70));
+      float t = aK.x, l = aCoat.x, lift = aCoat.y, r = aCoat.w, long_ = aLook.w;
+      vec3 n = turn(aNor), fl = turn(aFlow.xyz), root = place(restPos()) - n * .004;
+      vec3 d = normalize(fl * (1. - lift * .5) + n * (.05 + lift));
       float tw = uCam.w * 2.1 + r * 40.;
-      vec3 bend = vec3(0., -1., 0.) * (.95 - .65 * lift) + fl * (.25 * lift) + uSway + vec3(sin(tw), 0., cos(tw * .8)) * .04;
-      vec3 p = root + (d * t + bend * (t * t * .55)) * l, along = normalize(d + bend * (t * 1.1));
-      vec3 side = normalize(cross(along, uCam.xyz - p) + 1e-5);
-      // broad at the root, drawn to a point
-      p += side * aS.y * aS.w * uWide * (1. - t) * (1. + t * .6);
-      vec3 V = normalize(uCam.xyz - p), N = normalize(n + along * .25 + V * .12);
-      float open = capOpen(p, n), ao = aWt.w * .7 + .3;
-      vDiff = ambient(N) * open; vRim = vec3(0.); vGloss = uMoonCol.rgb * pow(max(dot(N, normalize(uMoonDir.xyz + V)), 0.), 18.) * .05;
-      vDiff += uMoonCol.rgb * max(dot(N, uMoonDir.xyz), 0.) * .8;
-      float edge = pow(1. - clamp(dot(n, V), 0., 1.), 2.);
+      vec3 b = mix(vec3(0., -.12, 0.) + uLag[int(aBone.x + .5)].xyz * .25,
+                   vec3(0., -1.05 + .75 * lift, 0.) + uLag[int(aBone.x + .5)].xyz + vec3(sin(tw), 0., cos(tw * .8)) * .05, long_) + cross(n, fl) * aLook.z;
+      // bent by weight and wind, but no longer than it is; lying on him where it would go into him
+      vec3 end = d + b; float stretch = max(1., length(end) * .92);
+      vec3 off = (d * t + b * t * t) / mix(1., stretch, t);
+      float low = dot(off, n) * l, over = mix(.007 + .004 * r, .010 + .014 * r, long_) * t; if (low < over) off += n * (over - low) / l;
+      vec3 p = root + off * l, along = normalize(d + b * (2. * t) + n * .001);
+      vec3 V = normalize(uCam.xyz - p), side = normalize(cross(along, V) + 1e-5);
+      p += side * aK.y * aCoat.z * uWide * (1. - .30 * t);
+      /* Its light: the form of the body under it, so that the coat reads as one; and the two shines of a hair, one
+       * the colour of the light, one deeper in the hair's own. */
+      vec3 N = normalize(n + V * .10 + along * .10);
+      float open = capOpen(p, n), ao = aWt.w * .75 + .25, edge = pow(1. - clamp(dot(n, V), 0., 1.), 2.);
+      vDiff = ambient(N) * open + uMoonCol.rgb * max(dot(N, uMoonDir.xyz), 0.) * .8;
+      vec3 Hm = normalize(uMoonDir.xyz + V); float mh = dot(along, Hm);
+      vGloss = uMoonCol.rgb * pow(max(1. - mh * mh, 0.), 40.) * clamp(dot(N, uMoonDir.xyz) + .35, 0., 1.) * .11 + uSkyAmb.rgb * max(N.y, 0.) * .10 * open;
+      vRim = vec3(0.);
       for (int i = 0; i < 3; i++) {
-        vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld), lit = capShade(p, Ld);
-        float th = dot(along, normalize(Ld + V)), sheen = pow(sqrt(max(1. - th * th, 0.)), 60.) * clamp(nl + .3, 0., 1.);
-        if (i < 2) { vDiff += uKeyCol[i] * clamp((nl + .25) / 1.25, 0., 1.) * lit; vGloss += uKeyCol[i] * sheen * .014 * lit; }
+        vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld), lit = capShade(p, Ld), th = dot(along, normalize(Ld + V));
+        if (i < 2) { vDiff += uKeyCol[i] * clamp((nl + .22) / 1.22, 0., 1.) * lit; vGloss += uKeyCol[i] * pow(max(1. - th * th, 0.), 34.) * clamp(nl + .25, 0., 1.) * .045 * lit; }
         vRim += uKeyCol[i] * clamp(dot(n, Ld) * .8 + .35, 0., 1.) * (.2 + .8 * max(dot(-V, Ld), 0.)) * lit * edge;
       }
       for (int i = 0; i < int(uWet.z); i++) {
         vec3 to = uLampPos[i].xyz - p; float r2 = dot(to, to), R = uLampPos[i].w, x = r2 / (R * R), w = clamp(1. - x * x, 0., 1.);
-        vDiff += uLampCol[i].rgb * (w * w / (r2 + 1.)) * clamp(dot(N, to * inversesqrt(r2 + 1e-4)), 0., 1.) * .35 * open;
+        vDiff += uLampCol[i].rgb * (w * w / (r2 + 1.)) * clamp(dot(N, to * inversesqrt(r2 + 1e-4)) * .9 + .1, 0., 1.) * .35 * open;
       }
-      vRim += (uSkyAmb.rgb * 1.6 + uMoonCol.rgb * .25) * max(n.y, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 1.5) * open;
-      vP = p; vN = n; vM = vec4(t, aS.y, r, l); vAo = ao;
+      vRim += (uSkyAmb.rgb * 1.7 + uMoonCol.rgb * .30) * max(n.y + .15, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 1.5) * open;
+      vP = p; vM = vec4(t, aLook.y, r, ao); vUV = vec2(aLook.x + (aK.y * .5 + .5) * .125, t * .5 + (1. - long_) * .5);
       gl_Position = uViewProj * vec4(p, 1.);
     }`;
-  const LOCK_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE}
-    uniform float uCover;
-    in vec3 vP, vN, vDiff, vRim, vGloss; in vec4 vM; in float vAo; out vec4 o;
+  const LOCK_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${FUR}
+    uniform sampler2D uHair; uniform float uSoft;
+    in vec3 vP, vDiff, vRim, vGloss; in vec4 vM; in vec2 vUV; out vec4 o;
     void main() {
       clipMirror(vP);
-      float t = vM.x, x = vM.y, r = vM.z;
-      // one clump of hairs: ribs along it, its end split into two or three points
-      float hair = vnoise(vec3(x * 3.5 + r * 57., t * 1.6, r * 13.)), fine = vnoise(vec3(x * 9. + r * 31., t * 3., r * 7.));
-      float cover = clamp((hair - mix(-.2, .52, smoothstep(.35, 1., t))) * 5. + .5, 0., 1.) * (1. - smoothstep(.75, 1., abs(x)));
-      if (cover < (uCover > .5 ? .35 : .08)) discard;
-      vec3 albedo = mix(vec3(.0045, .0035, .0032), vec3(.038, .028, .026), t * t) * (.55 + .9 * r) * (.45 + 1.1 * fine);
-      float deep = mix(.45, 1., t) * vAo;
-      vec3 c = albedo * vDiff * deep * 1.3 + vGloss * smoothstep(.3, .9, t) * (.1 + 1.6 * fine * fine) * vAo
-        + vRim * smoothstep(.4, 1., t) * (.02 + .17 * fine * r) * vAo;
+      vec4 h = texture(uHair, vUV);
+      float t = vM.x, a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.);
+      if (a < (uSoft > .5 ? .1 : .5)) discard;
+      float ao = vM.w * mix(.55, 1., smoothstep(0., .45, t)), wet = h.g * h.g;
+      vec3 c = furColour(smoothstep(-.35, .85, t), vM.y) * (.30 + 1.45 * h.g) * (.65 + .7 * vM.z) * vDiff * ao;
+      c += vGloss * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.25, 1., t) * (.02 + .16 * wet) * ao;
       if (uMoonDir.w > .5) c = haze(c, vP);
-      o = vec4(c, cover);
+      o = vec4(c, a);
     }`;
 
-  /* The wrap: one cloth, simulated on the processor, its torn hem and slits cut here. uv: round him and down. */
-  const CLOTH_VS = () => `${L.FRAME}
-    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aU; // u, v, length (m)
-    out vec3 vP, vN; out vec3 vU;
-    void main() { vP = aPos; vN = aNor; vU = aU.xyz; gl_Position = uViewProj * vec4(aPos, 1.); }`;
-  /* How far above the torn hem (metres): long tongues and notches, a few slits and holes. */
+  /* His cloth: what lies on him is carried by his bones, the strips are moved on the processor; one way of drawing
+   * for both. vU: metres across and down, what it is made of (and 8 times which strip), metres to the torn edge. */
+  const STRIP_VS = () => `${L.FRAME}
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aU;
+    out vec3 vP, vN; out vec4 vU; out float vA;
+    void main() { vP = aPos; vN = aNor; vU = aU; vA = 1.; gl_Position = uViewProj * vec4(aPos, 1.); }`;
+  const WORN_VS = () => `${L.FRAME} ${SKIN}
+    out vec3 vP, vN; out vec4 vU; out float vA;
+    void main() { bones(); vP = place(restPos()); vN = turn(aNor); vU = aCoat; vA = aWt.w; gl_Position = uViewProj * vec4(vP, 1.); }`;
+  /* How far from the torn edge, m: tongues and frays, longest at the end of a strip. */
   const TORN = `
-    float torn(vec3 U) {
-      float u = U.x, v = U.y;
-      float n1 = vnoise(vec3(u * 17., 3.1, 0.)), n2 = vnoise(vec3(u * 41., 9.7, v * 2.)), n3 = vnoise(vec3(u * 130., v * 9., 4.));
-      float hem = .62 + .55 * n1 * n1 + .34 * (n2 - .5) + .09 * (n3 - .5);
-      float left = (min(hem, 1.) - v) * U.z;
-      float slit = vnoise(vec3(u * 75., v * 3.5, 7.));
-      if (v > .55 && slit > .86 - .10 * v) left = min(left, (.86 - .10 * v - slit) * .1);
-      if (v > .4 && vnoise(vec3(u * 40., v * 14., 12.)) > .91) left = -1.;
-      return left;
+    float torn(vec4 U) {
+      float id = floor(U.z / 8.), far = id > 0. ? smoothstep(.10, .42, U.y) : 1.;
+      float tongue = vnoise(vec3(U.x * 34., U.y * 5. + id * 7., id * 3.)), fray = vnoise(vec3(U.x * 150., U.y * 60., id));
+      float amp = id > 0. ? mix(.006, .040, far) : .060; if (id > 0. && mod(U.z, 8.) > 2.5) amp = .002;
+      return U.w - amp * tongue * step(U.w, .049) - .004 * fray + (id > 0. ? .001 : .022);
     }
   `;
   const CLOTH_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${LIT} ${TORN}
-    in vec3 vP, vN; in vec3 vU; out vec4 o;
+    in vec3 vP, vN; in vec4 vU; in float vA; out vec4 o;
     void main() {
       clipMirror(vP);
       float left = torn(vU);
       if (left < 0.) discard;
       vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); float inner = 0.;
       if (dot(N, V) < 0.) { N = -N; inner = 1.; }
-      float u = vU.x, v = vU.y, down = v * vU.z;
-      float sash = 1. - smoothstep(.095, .105, down + .012 * sin(u * 37.));
-      vec3 rest = vec3(u * 2., down, 0.);
-      float weave = vnoise(rest * vec3(420., 120., 1.)) * .5 + vnoise(rest * vec3(120., 420., 1.)) * .5, dirt = vnoise(rest * vec3(9., 11., 1.)), crease = vnoise(rest * vec3(34., 9., 1.) + 2. * vnoise(rest * 8.));
-      // fine creases on top of the big folds of the sheet; the sash is wound, so it wrinkles along
-      float wr = sash > .5 ? vnoise(rest * vec3(6., 130., 1.)) - .5 : crease - .5;
+      float id = floor(vU.z / 8.); int kind = int(mod(vU.z, 8.) + .5);
+      vec3 rest = vec3(vU.x + id * 3.7, vU.y, id * 1.3);
+      float weave = vnoise(rest * vec3(520., 130., 1.)) * .5 + vnoise(rest * vec3(130., 520., 1.)) * .5, dirt = vnoise(rest * vec3(11., 9., 1.)), crease = vnoise(rest * vec3(46., 7., 1.) + 2. * vnoise(rest * 9.));
+      vec3 albedo = vec3(.030, .027, .028); float rough = .62, gloss = .35, bump = .8;
+      if (kind == 1) { albedo = vec3(.050, .0135, .0120); }
+      else if (kind == 2) { albedo = vec3(.092, .072, .054); }
+      else if (kind == 3) { albedo = vec3(.020, .0125, .0090); rough = .36; gloss = 1.; bump = .15; }
+      else if (kind == 4) { albedo = vec3(.050, .046, .040); rough = .30; gloss = 6.; bump = 0.; }
+      else if (kind == 5) { albedo = vec3(.021, .0185, .0190); bump = .5; }
+      // the sash is wound, so it wrinkles along; everything else creases down its length
       vec3 side = normalize(cross(N, vec3(0., 1., 0.)) + 1e-4);
-      N = normalize(N + (sash > .5 ? vec3(0., wr * 1.6, 0.) : side * wr * .9));
-      vec3 albedo = mix(vec3(.054, .036, .027), vec3(.033, .0062, .0056), sash) * (.55 + .9 * weave) * (.45 + 1.1 * dirt) * (1. - .45 * inner);
-      float thin = 1. - smoothstep(.0, .05, left), deep = (.55 + .9 * smoothstep(.25, .75, crease)) * capOpen(vP, N);
-      deep *= .5 + .5 * smoothstep(.09, .13, down + sash); // shade under the sash
-      vec3 c = albedo * ambient(N) * deep + uMoonCol.rgb * albedo * max(dot(N, uMoonDir.xyz), 0.) * moonShadow(vP, N) * deep;
+      if (kind == 1 && id < .5) { float along = vnoise(vec3(vU.x * 9., vU.y * 170. + 14. * vnoise(vec3(vU.x * 14., 0., 5.)), 2.)); N = normalize(N + vec3(0., (along - .5) * 1.5, 0.)); crease = along; }
+      else N = normalize(N + side * (crease - .5) * bump);
+      if (kind != 4) albedo *= (.60 + .8 * weave) * (.55 + .9 * dirt) * (1. - .4 * inner);
+      float deep = (.55 + .8 * smoothstep(.25, .75, crease)) * capOpen(vP, N) * (.4 + .6 * vA);
+      if (kind == 3 || kind == 4) deep = capOpen(vP, N);
+      if (id > 0.) deep *= mix(.35, 1., smoothstep(.015, .09, vU.y)); // shade under the sash
+      if (kind == 5) deep *= mix(.45, 1., smoothstep(.0, .16, left));
+      vec3 c = albedo * ambient(N) * deep + uMoonCol.rgb * moonShadow(vP, N) * deep * (albedo * max(dot(N, uMoonDir.xyz), 0.) + min(ggx(N, V, uMoonDir.xyz, rough, .03), 1.) * gloss * .3);
+      float thin = 1. - smoothstep(0., .02, left);
       for (int i = 0; i < 3; i++) {
-        vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld), lit = capShade(vP, Ld), edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.), back = max(dot(-V, Ld), 0.);
-        float soft = clamp((nl + .1) / 1.1, 0., 1.);
-        if (i < 2) c += uKeyCol[i] * albedo * soft * soft * deep * 1.05 * lit;
-        c += uKeyCol[i] * edge * clamp(nl + .4, 0., 1.) * (.3 + back) * lit * .028;
-        // light through the worn thin edge
-        c += uKeyCol[i] * thin * (.02 + .14 * back) * (albedo * 6.) * (.4 + 1.2 * weave) * (i == 2 ? 1. : .35);
+        vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld), lit = capShade(vP, Ld), edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.), back = max(dot(-V, Ld), 0.), soft = clamp((nl + .1) / 1.1, 0., 1.);
+        if (i < 2) c += uKeyCol[i] * lit * deep * (albedo * soft * soft * 1.05 + min(ggx(N, V, Ld, rough, .03), .5) * gloss * .22);
+        c += uKeyCol[i] * edge * clamp(nl + .4, 0., 1.) * (.3 + back) * lit * .022;
+        if (id > 0.) c += uKeyCol[i] * albedo * (.05 + .5 * thin) * back * (.4 + 1.2 * weave) * (i == 2 ? 1. : .35); // light through the worn cloth
       }
-      for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); c += E * albedo * clamp((dot(N, Lp) + .2) / 1.2, 0., 1.) * deep * .35; }
-      c *= mix(1., vnoise(vec3(u * 900., down * 90., 0.)) > .5 ? 1.8 : .45, 1. - smoothstep(.0, .012, left)); // frayed threads
+      for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); c += E * deep * (albedo * clamp((dot(N, Lp) + .1) / 1.1, 0., 1.) * .40 + min(ggx(N, V, Lp, rough, .03), 1.) * gloss * .15); }
+      if (kind < 3 || kind == 5) c *= mix(1., vnoise(vec3(rest.x * 700., vU.y * 60., id)) > .5 ? 1.7 : .45, 1. - smoothstep(0., .006, left)); // frayed threads
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, 1.);
     }`;
-  const CLOTH_DEPTH_FS = () => `${L.NOISE} ${TORN} in vec3 vP, vN; in vec3 vU; void main() { if (torn(vU) < 0.) discard; }`;
+  const CLOTH_DEPTH_FS = () => `${L.NOISE} ${TORN} in vec3 vP, vN; in vec4 vU; in float vA; void main() { if (torn(vU) < 0.) discard; }`;
 
   /* Teeth, claws, tongue, eyes. */
   const BIT_VS = () => `${L.FRAME} ${SKIN}
@@ -555,245 +572,302 @@
   let seed = 1;
   const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
 
-  /* Where the long fur grows and how long, on top of what the bake says: a mane that makes the outline from
-   * skull to mid back, tufts at the elbows, locks behind forearms, thighs and along the belly. */
-  function growCoat(m) {
-    const names = rig.bones.map((b) => b.name), J = rig.J;
-    for (let i = 0; i < m.pos.length / 3; i++) {
-      const bone = names[m.bone[i * 4]], kind = bone.replace(/[LR]$/, ''), side = /L$/.test(bone) ? 'L' : 'R';
-      const p = [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], n = [m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2]];
-      let tuft = m.coat[i * 4 + 1] / 255, tl = (m.coat[i * 4 + 2] / 255) * 0.16, lift = m.coat[i * 4 + 3] / 255;
-      const front = n[2] * -1, back = n[2]; // the bind pose faces -z
-      const more = (t, length, up) => { if (t > 0.05) { if (t >= tuft * 0.8) { tl = Math.max(tl, length); if (up !== undefined) lift = up; } tuft = Math.max(tuft, t); } };
-      if (kind === 'chest' || kind === 'neck') {
-        const ridge = smooth(0.25, 0.85, back * 0.8 + n[1] * 0.6) * smooth(1.2, 1.4, p[1]);
-        more(ridge, 0.14 + 0.02 * ridge, 0.22 + 0.25 * ridge * smooth(1.35, 1.6, p[1]));
-        if (kind === 'neck') more(0.6, 0.11);
-      }
-      if (kind === 'spine') more(smooth(0.3, 0.9, back) * 0.85, 0.11, 0.2);
-      if (kind === 'pelvis') more(smooth(0.3, 0.9, back) * 0.6, 0.09, 0.1);
-      if (/^(spine|pelvis|chest)$/.test(kind)) more(smooth(0.4, 0.9, front) * smooth(0.17, 0.05, Math.abs(p[0])) * smooth(1.35, 1.1, p[1]) * 0.7, 0.08, 0.02);
-      if (kind === 'upper' || kind === 'fore') {
-        const elbow = smooth(0.13, 0.04, len(sub(p, J['elbow' + side])));
-        more(elbow * smooth(-0.2, 0.6, back), 0.13, 0.05);
-        if (kind === 'fore') more(smooth(0.2, 0.75, back) * smooth(0.25, 0.1, len(sub(p, J['elbow' + side])) - 0.1) * 0.8, 0.10, 0.0);
-      }
-      // the coat comes down over the shoulder: the bare arm starts below it
-      if (kind === 'upper' || kind === 'clav') more(smooth(-0.1, 0.6, n[1]) * smooth(0.26, 0.08, len(sub(p, J['shoulder' + side]))), 0.13, 0.08);
-      if (kind === 'thigh') more(smooth(0.25, 0.8, back) * 0.85, 0.11, 0.02);
-      if (kind === 'head') { tl = Math.min(tl, 0.075); }
-      m.coat[i * 4 + 1] = Math.round(clamp(tuft, 0, 1) * 255); m.coat[i * 4 + 2] = Math.round(clamp(tl / 0.16, 0, 1) * 255); m.coat[i * 4 + 3] = Math.round(clamp(lift, 0, 1) * 255);
-    }
-  }
-
-  /* The locks, rooted on the coarse body where its tuft says. */
-  const SEG = 4, LOCKV = (SEG + 1) * 2, LOCKS = 7000;
-  function strands(m) {
-    seed = 911;
-    const tris = m.idx.length / 3, weight = new Float32Array(tris); let total = 0;
-    const P = (i) => [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]];
+  /* Two coats, planted on the body where tools/wolf_coat.js says: a dense short one that lies along him and hides
+   * the hide, and long wet locks over it. One row of numbers a lock; the card draws the same strip for each. */
+  const LOCK = 0.20; // the longest lock, m, as in tools/wolf_coat.js
+  const COATS = { short: { count: 27000, seg: 2 }, long: { count: 9000, seg: 5 } };
+  function plant(m, which) {
+    const long = which === 'long', { count, seg } = COATS[which]; seed = long ? 911 : 5501;
+    const names = rig.bones.map((b) => b.name), tris = m.idx.length / 3, weight = new Float32Array(tris), V = (arr, i) => [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]];
+    let total = 0;
     for (let t = 0; t < tris; t++) {
-      const [a, b, c] = [m.idx[t * 3], m.idx[t * 3 + 1], m.idx[t * 3 + 2]], tuft = (m.coat[a * 4 + 1] + m.coat[b * 4 + 1] + m.coat[c * 4 + 1]) / 765;
-      const long = (m.coat[a * 4 + 2] + m.coat[b * 4 + 2] + m.coat[c * 4 + 2]) / 765 * 0.16;
-      total += weight[t] = tuft < 0.22 ? 0 : len(cross(sub(P(b), P(a)), sub(P(c), P(a)))) * 0.5 * tuft * (0.4 + long * 8);
+      const a = m.idx[t * 3], b = m.idx[t * 3 + 1], c = m.idx[t * 3 + 2], mean = (k) => (m.coat[a * 4 + k] + m.coat[b * 4 + k] + m.coat[c * 4 + k]) / 765;
+      const thick = long ? mean(1) * (0.45 + 0.55 * mean(2) * LOCK / 0.1) : Math.min(1, (mean(0) * 0.064) / 0.016) ** 2;
+      if (thick < 0.02) continue;
+      const p = V(m.pos, a), q = V(m.pos, b), r = V(m.pos, c);
+      total += weight[t] = len(cross(sub(q, p), sub(r, p))) * 0.5 * thick * (long || names[m.bone[a * 4]] !== 'head' ? 1 : 2.4); // finer on the face
     }
-    const roots = [];
-    let acc = 0, next = 0.5 * total / LOCKS;
-    for (let t = 0; t < tris; t++) {
-      acc += weight[t];
-      while (next < acc) {
-        next += total / LOCKS;
-        let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
-        roots.push([t, 1 - u - v, u, v]);
-      }
-    }
-    for (let i = roots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [roots[i], roots[j]] = [roots[j], roots[i]]; } // any first part of the list is an even share
-    const n = Math.min(roots.length, LOCKS);
-    const o = { pos: new Float32Array(n * LOCKV * 3), nor: new Float32Array(n * LOCKV * 3), bone: new Uint8Array(n * LOCKV * 4), wt: new Uint8Array(n * LOCKV * 4), coat: new Uint8Array(n * LOCKV * 4), flow: new Float32Array(n * LOCKV * 4), s: new Float32Array(n * LOCKV * 4), idx: new Uint32Array(n * SEG * 6) };
+    const roots = []; let acc = 0, next = 0.5 * total / count;
+    for (let t = 0; t < tris; t++) for (acc += weight[t]; next < acc; next += total / count) { let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } roots.push([t, u, v]); }
+    for (let i = roots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), r = roots[i]; roots[i] = roots[j]; roots[j] = r; } // any first part of the list is an even share
+    const n = Math.min(roots.length, count), o = { n, seg, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), bone: new Uint8Array(n * 4), wt: new Uint8Array(n * 4), shape: new Float32Array(n * 4), flow: new Float32Array(n * 4), look: new Float32Array(n * 4) };
     for (let r = 0; r < n; r++) {
-      const [t, wa, wb, wc] = roots[r], ids = [m.idx[t * 3], m.idx[t * 3 + 1], m.idx[t * 3 + 2]], ws = [wa, wb, wc];
-      const near = ids[ws.indexOf(Math.max(...ws))];
-      const lerp3 = (arr, size, k) => ws[0] * arr[ids[0] * size + k] + ws[1] * arr[ids[1] * size + k] + ws[2] * arr[ids[2] * size + k];
-      const vary = 0.6 + 0.6 * rnd(), rv = rnd();
-      const flow = [lerp3(m.flow, 4, 0), lerp3(m.flow, 4, 1), lerp3(m.flow, 4, 2)], root = [lerp3(m.pos, 3, 0), lerp3(m.pos, 3, 1), lerp3(m.pos, 3, 2)];
-      const cell = root.map((v) => Math.floor(v / 0.06)), odd = (k) => frac(Math.sin(cell[0] * 127.1 + cell[1] * 311.7 + cell[2] * 74.7 + k * 19.19) * 43758.5453);
-      // the locks of one patch lean to its middle and share a turn: wet fur hangs in points
-      const jit = [0, 1, 2].map((k) => flow[k] + (rnd() - 0.5) * 0.30 + (odd(k) - 0.5) * 0.7 + ((cell[k] + 0.5) * 0.06 - root[k]) * 14);
-      const length = Math.min(1, (lerp3(m.coat, 4, 2) / 255) * vary * (0.65 + 0.8 * odd(5))), width = (0.0045 + 0.0060 * rnd()) * (0.45 + 0.8 * length);
-      for (let s = 0; s <= SEG; s++) for (let e = 0; e < 2; e++) {
-        const v = r * LOCKV + s * 2 + e;
-        for (let k = 0; k < 3; k++) { o.pos[v * 3 + k] = lerp3(m.pos, 3, k); o.nor[v * 3 + k] = lerp3(m.nor, 3, k); }
-        for (let k = 0; k < 4; k++) { o.bone[v * 4 + k] = m.bone[near * 4 + k]; o.wt[v * 4 + k] = m.wt[near * 4 + k]; o.coat[v * 4 + k] = m.coat[near * 4 + k]; }
-        o.coat[v * 4 + 2] = Math.round(length * 255);
-        o.flow.set([...norm(jit), m.flow[near * 4 + 3]], v * 4);
-        o.s.set([s / SEG, e * 2 - 1, rv, width], v * 4);
-      }
-      for (let s = 0; s < SEG; s++) { const a = r * LOCKV + s * 2; o.idx.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], (r * SEG + s) * 6); }
+      const [t, u, v] = roots[r], w = 1 - u - v, a = m.idx[t * 3], b = m.idx[t * 3 + 1], c = m.idx[t * 3 + 2], near = w > u && w > v ? a : u > v ? b : c;
+      const on = (arr, size, k) => w * arr[a * size + k] + u * arr[b * size + k] + v * arr[c * size + k], kind = names[m.bone[near * 4]].replace(/[LR]$/, '');
+      const root = [on(m.pos, 3, 0), on(m.pos, 3, 1), on(m.pos, 3, 2)], nor = norm([on(m.nor, 3, 0), on(m.nor, 3, 1), on(m.nor, 3, 2)]);
+      // the locks of one patch lean to its middle and share a turn: wet fur gathers in points
+      const size = long ? 0.045 : 0.022, cell = root.map((x) => Math.floor(x / size)), odd = (k) => frac(Math.sin(cell[0] * 127.1 + cell[1] * 311.7 + cell[2] * 74.7 + k * 19.19) * 43758.5453);
+      const lie = norm([0, 1, 2].map((k) => on(m.flow, 4, k) + (rnd() - 0.5) * 0.22 + (odd(k) - 0.5) * (long ? 0.45 : 0.35) + ((cell[k] + 0.5) * size - root[k]) * (long ? 11 : 16)));
+      const full = on(m.coat, 4, 2) / 255 * LOCK, face = kind === 'head' || kind === 'jaw' || kind === 'ear';
+      const length = long ? full * (0.55 + 0.45 * rnd()) * (0.75 + 0.5 * odd(5)) : (face ? 0.015 : 0.027) * (0.7 + 0.6 * rnd());
+      const half = long ? (0.0040 + 0.0045 * rnd()) * (0.55 + 4.5 * length) : (face ? 0.0034 : 0.0056) * (0.75 + 0.5 * rnd());
+      // the mane is nearly black, the limbs browner, in patches
+      const dark = { neck: 0.05, chest: 0.12, head: 0.15, clav: 0.2, spine: 0.3 }[kind], tint = clamp((dark === undefined ? 0.75 : dark + 0.35 * smooth(0.2, -0.5, nor[2])) + (odd(7) - 0.5) * 0.35 + (rnd() - 0.5) * 0.25, 0, 1);
+      o.pos.set(root, r * 3); o.nor.set(nor, r * 3);
+      for (let k = 0; k < 4; k++) { o.bone[r * 4 + k] = m.bone[near * 4 + k]; o.wt[r * 4 + k] = m.wt[near * 4 + k]; }
+      o.shape.set([length, on(m.coat, 4, 3) / 255, half, rnd()], r * 4); o.flow.set([lie[0], lie[1], lie[2], m.flow[near * 4 + 3]], r * 4);
+      o.look.set([Math.floor(rnd() * 8) / 8, tint, (rnd() - 0.5) * (long ? 0.5 : 0.2), long ? 1 : 0], r * 4);
     }
-    o.count = n;
     return o;
   }
-
-  // ---- The wrap ---------------------------------------------------------------------------------------
-  /* One broad torn cloth round his hips, wound with a dull red sash at its top: a ring of points tied to the
-   * body where the sash lies and columns that fall from it over rump and thighs. Moved on the processor. */
-  const NC = 36, NR = 10, FC = NC * 2, FR = NR * 2 - 1;
-  /* Where the sash lies on the bind pose: its height round him. */
-  const sashY = (x, z) => 1.075 + x * 0.10 + z * 0.60; // square to the spine, which leans in the bind pose
-  function wrapAnchors(m) {
-    const names = rig.bones.map((b) => b.name), out = [];
-    for (let c = 0; c < NC; c++) {
-      const a = (c / NC) * Math.PI * 2, sa = Math.sin(a), ca = Math.cos(a); // 0 is his back (+z in the bind pose)
-      let best = -1, far = 0;
-      for (let i = 0; i < m.pos.length / 3; i++) {
-        const bone = names[m.bone[i * 4]]; if (!/^(pelvis|spine|thigh[LR])$/.test(bone)) continue;
-        const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2] - rig.J.pelvis[2];
-        if (Math.abs(y - sashY(x, z)) > 0.05) continue;
-        const r = Math.hypot(x, z); if (r < 0.02 || (x * sa + z * ca) / r < 0.96) continue;
-        if (r > far) { far = r; best = i; }
-      }
-      out.push(best);
-    }
-    for (let c = 0; c < NC; c++) if (out[c] < 0) out[c] = out[(c + NC - 1) % NC] < 0 ? 0 : out[(c + NC - 1) % NC];
-    return out;
-  }
-  let wrapS = null;
-  function wrapMake(m) {
-    const at = wrapAnchors(m), length = [], p = new Float32Array(NC * NR * 3), q = new Float32Array(NC * NR * 3);
-    seed = 4177;
-    for (let c = 0; c < NC; c++) {
-      const a = (c / NC) * Math.PI * 2, back = 0.5 + 0.5 * Math.cos(a), left = Math.max(0, -Math.sin(a));
-      length.push(0.40 + 0.28 * back * back + 0.12 * left + 0.14 * (rnd() - 0.5) + 0.09 * Math.sin(a * 5 + 1));
-    }
-    const n = FC * FR, idx = [], wrapPos = new Float32Array((FC + 1) * FR * 3);
-    for (let r = 0; r < FR - 1; r++) for (let c = 0; c < FC; c++) { const a = r * (FC + 1) + c, b = a + FC + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-    const nor = new Float32Array((FC + 1) * FR * 3), u = new Float32Array((FC + 1) * FR * 4);
-    for (let r = 0; r < FR; r++) for (let c = 0; c <= FC; c++) {
-      const i = c / 2, i0 = Math.floor(i) % NC, i1 = (i0 + 1) % NC;
-      u.set([c / FC, r / (FR - 1), lerp(length[i0], length[i1], i - Math.floor(i)), 0], (r * (FC + 1) + c) * 4);
-    }
-    return { at, length, p, q, pos: wrapPos, nor, u, idx: Uint16Array.from(idx), count: n };
-  }
-  /* A point of a body mesh where it is now, and which way it faces. */
-  function skinnedOn(m, i) {
-    const v = [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], n = [m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2]];
-    let p = [0, 0, 0], q = [0, 0, 0];
-    for (let k = 0; k < 3; k++) {
-      const w = m.wt[i * 4 + k] / 255, b = rig.bones[m.bone[i * 4 + k]];
-      p = add(p, mul(add(qrot(b.skin, v), b.t), w)); q = add(q, mul(qrot(b.skin, n), w));
-    }
-    return { p, n: norm(q) };
-  }
-  function stepWrap(dt) {
-    const w = wrapS, P = w.p, Q = w.q;
-    const hipAt = carry('pelvis', rig.J.pelvis);
-    if (!clothFresh && w.last) { const m = sub(hipAt, w.last); for (let i = 0; i < NC * NR * 3; i++) { P[i] += m[i % 3] * 0.94; Q[i] += m[i % 3] * 0.94; } }
-    w.last = hipAt;
-    // the rods of the body, a little fatter than it: hips, thighs, shins, belly
-    const rods = [[8, 1.02], [4, 1.18], [5, 1.18], [6, 1.20], [7, 1.20], [9, 1.05]].map(([i, fat]) => {
-      const o = i * 8, p = [capData[o], capData[o + 1], capData[o + 2]], d = sub([capData[o + 4], capData[o + 5], capData[o + 6]], p);
-      return { p, d, l2: dot(d, d) || 1e-6, r: capData[o + 3] * fat + 0.012, side: i === 4 ? -1 : i === 5 ? 1 : 0 }; // a thigh's side: the cloth lies outside it
-    });
-    const top = [], outw = [];
-    for (let c = 0; c < NC; c++) { const s = skinnedOn(data.near, w.at[c]); top.push(add(s.p, mul(s.n, 0.016))); outw.push(s.n); }
-    const tail = norm(sub(carry('pelvis', rig.J.pelvis), carry('spine', rig.J.chest))); // from the chest back to the rump
-    const fall = norm(add([0, -1, 0], mul(tail, 0.6 * (1 - state.upright))));
-    if (clothFresh) for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
-      const p = add(add(top[c], mul(fall, (w.length[c] * r) / (NR - 1))), mul(outw[c], 0.05 * r)); P.set(p, (r * NC + c) * 3); Q.set(p, (r * NC + c) * 3);
-    }
-    const ringRest = [];
-    for (let c = 0; c < NC; c++) ringRest.push(len(sub(top[(c + 1) % NC], top[c])));
-    const steps = clothFresh ? 70 : Math.min(3, Math.max(1, Math.round(dt * 60))), h = 1 / 60;
-    const tie = (i, j, rest, k, fi, fj) => {
-      const a = i * 3, b = j * 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, fix = ((d - rest) / d) * k;
-      const wa = fi ? 0 : fj ? 1 : 0.5, wb = fj ? 0 : fi ? 1 : 0.5;
-      P[a] += dx * fix * wa; P[a + 1] += dy * fix * wa; P[a + 2] += dz * fix * wa; P[b] -= dx * fix * wb; P[b + 1] -= dy * fix * wb; P[b + 2] -= dz * fix * wb;
-    };
-    const across = dir(1, 0, 0); // toward his right
-    for (let s = 0; s < steps; s++) {
-      for (let i = NC; i < NC * NR; i++) {
-        const o = i * 3, wind = Math.sin(state.t * 1.9 + i * 0.7) * 0.25;
-        for (let k = 0; k < 3; k++) { const x = P[o + k], v = (x - Q[o + k]) * 0.80; Q[o + k] = x; P[o + k] = x + v + (k === 1 ? -9.0 : wind * (k === 0 ? 1 : 0.5)) * h * h; }
-      }
-      for (let c = 0; c < NC; c++) P.set(top[c], c * 3);
-      for (let it = 0; it < 3; it++) {
-        for (let r = 1; r < NR; r++) {
-          const flare = 1 + 0.28 * (r / (NR - 1));
-          for (let c = 0; c < NC; c++) {
-            const i = r * NC + c, j = r * NC + ((c + 1) % NC), seg = w.length[c] / (NR - 1);
-            tie(i - NC, i, seg, 1, r === 1, false);
-            tie(i, j, ringRest[c] * flare, 0.6, false, false);
-            tie(i, r * NC + ((c + 2) % NC), (ringRest[c] + ringRest[(c + 1) % NC]) * flare, 0.2, false, false);
-            tie(i - NC, j, Math.hypot(seg, ringRest[c] * flare), 0.12, r === 1, false);
-            if (r > 1) tie(i - 2 * NC, i, seg * 2, 0.12, r === 2, false);
+  /* A picture of hair, made once: eight long wet clumps above, eight short tufts below, 64 dots wide each, root at
+   * the top. Red is where hair is, green how light each hair is, blue a number of its own for its shine. */
+  function hairPicture() {
+    const W = 512, H = 512, CELL = 64, ROW = 256, px = new Uint8Array(W * H * 4), cover = new Float32Array(W * H), tone = new Float32Array(W * H).fill(0.3), own = new Float32Array(W * H).fill(0.5);
+    seed = 77;
+    for (let row = 0; row < 2; row++) for (let cell = 0; cell < 8; cell++) {
+      const long = row === 0, ends = long ? 1 + (cell % 2) : 3, many = long ? 40 : 34, points = []; // where its hairs gather at the end, and how far down
+      for (let i = 0; i < ends; i++) points.push([((i + 0.5) / ends) * 0.62 + 0.19 + (rnd() - 0.5) * 0.12, i === 0 && long ? 1 : 0.68 + 0.32 * rnd()]);
+      for (let h = 0; h < many; h++) {
+        const from = 0.10 + 0.80 * rnd(), to = points[Math.min(points.length - 1, Math.floor(from * points.length))], stray = rnd() < 0.12;
+        const end = stray ? clamp(from + (rnd() - 0.5) * 0.4, 0.08, 0.92) : to[0] + (rnd() - 0.5) * 0.09, reach = to[1] * (stray ? 0.45 + 0.35 * rnd() : 0.66 + 0.34 * Math.sqrt(rnd()));
+        const light = 0.18 + 0.82 * Math.pow(rnd(), 1.3), wide = (long ? 1.7 : 2.0) * (0.7 + 0.7 * rnd()), wave = rnd() * 6.3, id = rnd();
+        for (let y = 0; y < reach * ROW; y++) {
+          const u = y / (reach * ROW), x = (lerp(from, end, smooth(0, 1.05, u)) + Math.sin(u * 4 + wave) * 0.012) * CELL, half = wide * Math.pow(1 - u, 0.5) + 0.25;
+          for (let i = Math.max(1, Math.floor(x - half - 1)); i <= Math.min(CELL - 2, Math.ceil(x + half + 1)); i++) {
+            const d = Math.abs(i + 0.5 - x), c = clamp(half + 0.5 - d, 0, 1); if (c <= 0) continue;
+            const at = (row * ROW + y) * W + cell * CELL + i;
+            cover[at] = Math.max(cover[at], c * (long && u > 0.9 ? 0.9 : 1)); tone[at] = lerp(tone[at], light * (1 - 0.4 * (d / half) ** 2), c); own[at] = lerp(own[at], id, c);
           }
         }
-        for (let i = NC; i < NC * NR; i++) {
-          const o = i * 3;
-          for (const rod of rods) {
-            const t = clamp(((P[o] - rod.p[0]) * rod.d[0] + (P[o + 1] - rod.p[1]) * rod.d[1] + (P[o + 2] - rod.p[2]) * rod.d[2]) / rod.l2, 0, 1);
-            const dx = P[o] - rod.p[0] - rod.d[0] * t, dy = P[o + 1] - rod.p[1] - rod.d[1] * t, dz = P[o + 2] - rod.p[2] - rod.d[2] * t, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            // on a thigh's own side of him, what is caught between it and the body comes out over it
-            if (rod.side && rod.side * Math.sin(((i % NC) / NC) * Math.PI * 2) > 0.25 && d < rod.r * 2.2) {
-              const ax = across[0] * rod.side, az = across[2] * rod.side, out = dx * ax + dz * az, off = d * d - out * out;
-              if (off < rod.r * rod.r && out > -rod.r * 1.6) { const need = Math.sqrt(rod.r * rod.r - off) - out; if (need > 0) { P[o] += ax * need; P[o + 2] += az * need; continue; } }
-            }
-            if (d < rod.r && d > 1e-5) { const k = (rod.r - d) / d; P[o] += dx * k; P[o + 1] += dy * k; P[o + 2] += dz * k; }
+      }
+    }
+    for (let i = 0; i < W * H; i++) { px[i * 4] = cover[i] * 255; px[i * 4 + 1] = clamp(tone[i], 0, 1) * 255; px[i * 4 + 2] = own[i] * 255; px[i * 4 + 3] = 255; }
+    return { size: W, px };
+  }
+
+  // ---- What is left of his clothes --------------------------------------------------------------------
+  /* Three things. The rest of a pair of breeches, skin-tight, torn off above the knee: the body's own surface a few
+   * millimetres out, so it can neither puff nor gape, and he is decent whatever he does. A belt with a dull red
+   * sash wound under it, made on his hips and carried by the same bones. And long narrow torn strips that hang from
+   * it by their weight: two rails of points each, moved on the processor, lying on the body where it is in their way.
+   * Angles go round him: 0 his back, a quarter turn his right, half a turn his front. */
+  const GREY = 0, RED = 1, PALE = 2, HIDE = 3, METAL = 4, BREECH = 5;
+  /* angle, width, length, what of, layer (the upper ones lie over the lower) */
+  const STRIPS = [
+    [0.00, 0.13, 0.52, GREY, 0], [0.55, 0.12, 0.45, GREY, 0], [-0.55, 0.12, 0.50, GREY, 0], [1.10, 0.11, 0.46, GREY, 0], [-1.10, 0.11, 0.41, GREY, 0], [1.65, 0.10, 0.48, GREY, 0], [-1.65, 0.11, 0.44, GREY, 0],
+    [2.20, 0.10, 0.42, GREY, 0], [-2.20, 0.10, 0.46, GREY, 0], [3.14, 0.17, 0.56, GREY, 0], [2.68, 0.09, 0.40, GREY, 0], [-2.68, 0.09, 0.37, GREY, 0],
+    [0.28, 0.06, 0.60, GREY, 1], [-0.30, 0.07, 0.38, PALE, 1], [-0.86, 0.06, 0.57, GREY, 1], [0.84, 0.075, 0.38, RED, 1], [1.90, 0.10, 0.50, RED, 1], [2.32, 0.12, 0.54, RED, 1], [2.92, 0.055, 0.31, PALE, 1],
+    [-2.46, 0.055, 0.58, RED, 1], [-2.60, 0.042, 0.42, RED, 1], [-1.90, 0.065, 0.60, GREY, 1], [-2.98, 0.034, 0.25, HIDE, 1],
+  ];
+  const SN = 8, SR = SN * 2 - 1, SC = 5; // points down a rail; rows and columns of a strip as it is drawn
+  const HEM = 0.56; // how far down the thigh the breeches reach before they are torn
+  /* Where the belt lies on the bind pose: its height round him, square to the spine, which leans there. */
+  const beltY = (x, z) => 1.070 + x * 0.06 + (z - rig.J.pelvis[2]) * 0.60;
+  /* How far a point of the bind pose is inside the breeches, in metres from their torn hem and from the belt. */
+  function inBreech(p, kind, side) {
+    const top = beltY(p[0], p[2]) + 0.01 - p[1];
+    if (kind === 'pelvis' || kind === 'spine') return Math.min(top, 0.2);
+    if (kind !== 'thigh') return -1;
+    const h = rig.J['hip' + side], k = sub(rig.J['knee' + side], h), l2 = dot(k, k);
+    return Math.min(top, (HEM - dot(sub(p, h), k) / l2) * Math.sqrt(l2));
+  }
+  /* Under the cloth no locks grow, and the hide lies a little deeper. */
+  function press(m) {
+    const names = rig.bones.map((b) => b.name);
+    for (let i = 0; i < m.pos.length / 3; i++) {
+      const bone = names[m.bone[i * 4]], e = inBreech([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], bone.replace(/[LR]$/, ''), bone.slice(-1));
+      if (e <= -0.01) continue;
+      m.coat[i * 4] = m.coat[i * 4 + 1] = 0;
+      for (let k = 0; k < 3; k++) m.pos[i * 3 + k] -= m.nor[i * 3 + k] * 0.004 * smooth(0.01, 0.04, e);
+    }
+  }
+  /* The surface of his hips at an angle round him and a height d above the belt's middle, out by `off`; and which bones carry it. */
+  const HIP = [0, 0.14];
+  function hipsOf(m) {
+    const names = rig.bones.map((b) => b.name), near = [];
+    for (let i = 0; i < m.pos.length / 3; i++) {
+      if (!/^(pelvis|spine|thigh[LR])$/.test(names[m.bone[i * 4]])) continue;
+      const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], d = y - beltY(x, z); if (d < -0.24 || d > 0.07) continue;
+      near.push([Math.atan2(x - HIP[0], z - HIP[1]), d, Math.hypot(x - HIP[0], z - HIP[1]), i]);
+    }
+    return (a, d, off) => {
+      let sum = 0, r = 0, n = [0, 0, 0]; const share = {};
+      for (const [va, vd, vr, i] of near) {
+        const dd = vd - d; if (dd > 0.035 || dd < -0.035) continue;
+        const da = wrap(va - a); if (da > 0.2 || da < -0.2) continue;
+        const w = Math.exp(-da * da / 0.0045 - dd * dd / 0.00018); sum += w; r += vr * w;
+        for (let k = 0; k < 3; k++) { n[k] += m.nor[i * 3 + k] * w; const b = m.bone[i * 4 + k]; share[b] = (share[b] || 0) + w * m.wt[i * 4 + k]; }
+      }
+      r = r / sum; n = norm(n);
+      const x = HIP[0] + Math.sin(a) * r, z = HIP[1] + Math.cos(a) * r, best = Object.entries(share).sort((p, q) => q[1] - p[1]).slice(0, 3), all = best.reduce((s, b) => s + b[1], 0);
+      while (best.length < 3) best.push([best[0][0], 0]);
+      return { p: add([x, beltY(x, z) + d, z], mul(n, off || 0)), n, r, bone: best.map((b) => +b[0]), wt: best.map((b) => b[1] / all) };
+    };
+  }
+  const heldAt = (h) => { let p = [0, 0, 0]; for (let k = 0; k < 3; k++) { const b = rig.bones[h.bone[k]]; p = add(p, mul(add(qrot(b.skin, h.p), b.t), h.wt[k])); } return p; };
+
+  /* Breeches, sash, belt, buckle and knot as one skinned mesh. coat holds: metres across and down, what it is made of, metres to the torn edge. */
+  function garment(m, hips) {
+    const o = { pos: [], nor: [], bone: [], wt: [], coat: [], flow: [], idx: [] }, names = rig.bones.map((b) => b.name);
+    const put = (p, n, bone, wt, u) => { o.pos.push(...p); o.nor.push(...n); o.bone.push(...bone, 0); o.wt.push(...wt.map((w) => Math.round(w * 255)), 255); o.coat.push(...u); o.flow.push(0, -1, 0, 0); return o.pos.length / 3 - 1; };
+    // the breeches: the triangles of the body that they cover
+    const at = new Int32Array(m.pos.length / 3).fill(-1), edge = new Float32Array(at.length);
+    for (let i = 0; i < at.length; i++) { const b = names[m.bone[i * 4]]; edge[i] = inBreech([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], b.replace(/[LR]$/, ''), b.slice(-1)); }
+    for (let t = 0; t < m.idx.length; t += 3) {
+      const tri = [m.idx[t], m.idx[t + 1], m.idx[t + 2]]; if (Math.max(...tri.map((i) => edge[i])) < -0.05 || Math.min(...tri.map((i) => edge[i])) < -0.4) continue;
+      for (const i of tri) {
+        if (at[i] < 0) {
+          const p = [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], n = [m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2]], side = p[0] < 0 ? -1 : 1;
+          at[i] = put(add(p, mul(n, 0.010 - 0.006 * smooth(0.10, 0.0, Math.max(edge[i], 0)))), n, [m.bone[i * 4], m.bone[i * 4 + 1], m.bone[i * 4 + 2]], [m.wt[i * 4] / 255, m.wt[i * 4 + 1] / 255, m.wt[i * 4 + 2] / 255],
+            [Math.atan2(p[0] - side * 0.12, p[2] - 0.2) * 0.1 + side, -p[1], BREECH, edge[i]]);
+          o.wt[at[i] * 4 + 3] = m.wt[i * 4 + 3];
+        }
+        o.idx.push(at[i]);
+      }
+    }
+    /* A band round him: rows of [height, how far out], given for each angle. */
+    const band = (cols, rows, kind, row, torn) => {
+      const first = o.pos.length / 3, grid = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c <= cols; c++) {
+        const a = (c / cols) * Math.PI * 2, [d, off] = row(r / (rows - 1), a), h = hips(a, d, off); grid.push(h.p);
+        put(h.p, h.n, h.bone, h.wt, [a * 0.19, -d, kind, torn ? Math.min(0.03, (1 - r / (rows - 1)) * 0.10) : 0.05]);
+      }
+      const g = (r, c) => grid[clamp(r, 0, rows - 1) * (cols + 1) + ((c + cols) % cols)];
+      for (let r = 0; r < rows; r++) for (let c = 0; c <= cols; c++) {
+        const i = first + r * (cols + 1) + c, was = [o.nor[i * 3], o.nor[i * 3 + 1], o.nor[i * 3 + 2]]; let n = norm(cross(sub(g(r, c + 1), g(r, c - 1)), sub(g(r + 1, c), g(r - 1, c)))); if (dot(n, was) < 0) n = mul(n, -1);
+        for (let k = 0; k < 3; k++) o.nor[i * 3 + k] = n[k];
+        if (r < rows - 1 && c < cols) o.idx.push(i, i + cols + 1, i + 1, i + 1, i + cols + 1, i + cols + 2);
+      }
+    };
+    // the sash: wound three times, a little askew, deeper over his right hip; each turn lies over the next
+    band(72, 13, RED, (v, a) => {
+      const low = 0.082 + 0.045 * Math.exp(-((wrap(a - 2.1) / 0.75) ** 2)) + 0.010 * Math.sin(a * 2 + 1), turn = v * 3 + 0.35 * Math.sin(a + 0.6), roll = Math.pow(Math.abs(Math.sin(turn * Math.PI)), 0.7);
+      return [0.012 - v * low, 0.008 + 0.012 * roll * (1 - 0.5 * v) + 0.003 * Math.sin(a * 11 + v * 9)];
+    }, true);
+    band(72, 6, HIDE, (v, a) => [0.021 * (1 - 2 * v) + 0.004 * Math.sin(a + 2), [0.012, 0.022, 0.0235, 0.0235, 0.022, 0.012][Math.round(v * 5)] + 0.001 * Math.sin(a * 5)], false);
+    /* Something small put on the belt: a ball or a ring of points in the belt's own directions. */
+    const blob = (a, d, off, kind, nu, nv, shape) => {
+      const h = hips(a, d, off), e = hips(a + 0.08, d, off), across = norm(sub(e.p, h.p)), up = norm(cross(h.n, across)), first = o.pos.length / 3, sign = up[1] < 0 ? -1 : 1, pts = [];
+      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const s = shape((i / nu) * Math.PI * 2, j / nv); pts.push(add(add(add(h.p, mul(across, s[0])), mul(up, s[1] * sign)), mul(h.n, s[2]))); }
+      const g = (i, j) => pts[((i + nu) % nu) * (nv + 1) + clamp(j, 0, nv)];
+      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+        const s = shape((i / nu) * Math.PI * 2, j / nv), out = norm(add(add(mul(across, s[3]), mul(up, s[4] * sign)), mul(h.n, s[5])));
+        const v = put(g(i, j), out, h.bone, h.wt, [i * 0.004, j * 0.004, kind, 0.05]); if (i < nu && j < nv) o.idx.push(v, v + nv + 1, v + 1, v + 1, v + nv + 1, v + nv + 2);
+      }
+      return first;
+    };
+    blob(3.02, 0, 0.026, METAL, 28, 8, (u, v) => { const q = v * Math.PI * 2, cu = Math.cos(u), su = Math.sin(u), k = Math.pow(cu ** 4 + su ** 4, -0.25), t = 0.0036; return [cu * k * 0.027 + cu * Math.cos(q) * t, su * k * 0.026 + su * Math.cos(q) * t, Math.sin(q) * t, cu * Math.cos(q), su * Math.cos(q), Math.sin(q)]; });
+    blob(3.05, 0, 0.026, METAL, 8, 6, (u, v) => [(v - 0.45) * 0.050, Math.cos(u) * 0.0026, Math.sin(u) * 0.0026 + 0.002, 0, Math.cos(u), Math.sin(u)]);
+    blob(-2.53, -0.040, 0.020, RED, 14, 9, (u, v) => { const q = v * Math.PI, b = 1 + 0.16 * Math.sin(u * 3 + q * 4), x = Math.sin(q) * Math.cos(u), y = Math.cos(q), z = Math.sin(q) * Math.sin(u); return [x * 0.026 * b, y * 0.031 * b, z * 0.020 * b, x, y, z]; });
+    return { pos: Float32Array.from(o.pos), nor: Float32Array.from(o.nor), bone: Uint8Array.from(o.bone), wt: Uint8Array.from(o.wt), coat: Float32Array.from(o.coat), flow: Float32Array.from(o.flow), idx: Uint32Array.from(o.idx) };
+  }
+
+  /* How far the body reaches out from each bone the cloth can lie on: by angle round the bone and by length along it. */
+  const HA = 20, HL = 12;
+  function measureHulls(m) {
+    return ['pelvis', 'spine', 'thighL', 'thighR', 'shinL', 'shinR'].map((name) => {
+      const id = rig.index[name], b = rig.bones[id], back = [-b.q[0], -b.q[1], -b.q[2], b.q[3]], pts = []; let lo = 9, hi = -9;
+      for (let i = 0; i < m.pos.length / 3; i++) {
+        let w = 0; for (let k = 0; k < 3; k++) if (m.bone[i * 4 + k] === id) w += m.wt[i * 4 + k] / 255;
+        if (w < 0.4) continue;
+        const v = qrot(back, sub([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], b.head)); pts.push(v); lo = Math.min(lo, v[1]); hi = Math.max(hi, v[1]);
+      }
+      const R = new Float32Array(HA * HL);
+      for (const v of pts) {
+        const a = ((Math.atan2(v[0], v[2]) / (Math.PI * 2) + 1) % 1) * HA, y = ((v[1] - lo) / (hi - lo)) * (HL - 1), r = Math.hypot(v[0], v[2]);
+        for (const i of [Math.floor(a), Math.floor(a) + 1]) for (const j of [Math.floor(y), Math.floor(y) + 1]) if (j < HL) { const c = j * HA + (i % HA); R[c] = Math.max(R[c], r); }
+      }
+      for (let pass = 0; pass < HA; pass++) for (let c = 0; c < HA * HL; c++) if (!R[c]) { const j = Math.floor(c / HA), i = c % HA, l = R[j * HA + ((i + HA - 1) % HA)], r = R[j * HA + ((i + 1) % HA)]; R[c] = l && r ? (l + r) / 2 : Math.max(l, r); }
+      return { bone: b, R, lo, hi, m: new Float32Array(9), o: [0, 0, 0] };
+    });
+  }
+
+  let cloth = null;
+  function makeCloth(m, hips) {
+    const n = STRIPS.length, u = new Float32Array(n * SR * SC * 4), idx = [];
+    const strips = STRIPS.map(([a, width, length, kind, layer], s) => {
+      const d = -0.040 - 0.008 * layer, off = 0.007 + 0.005 * layer, r = hips(a, d, 0).r, half = Math.min(width / 2 / r, 0.6), hold = [hips(a - half, d, off), hips(a + half, d, off)], under = [hips(a - half, d - 0.04, off), hips(a + half, d - 0.04, off)];
+      const lie = under.map((q, i) => norm(sub(q.p, hold[i].p)));
+      for (let row = 0; row < SR; row++) for (let c = 0; c < SC; c++) {
+        const v = row / (SR - 1), x = c / (SC - 1), taper = 1 - smooth(0.62, 1.02, v) * 0.92; // drawn to a point
+        u.set([(x - 0.5) * width, v * length, kind + 8 * (s + 1), Math.min(x, 1 - x) * width - (width / 2) * (1 - taper)], ((s * SR + row) * SC + c) * 4);
+        if (row < SR - 1 && c < SC - 1) { const i = (s * SR + row) * SC + c; idx.push(i, i + SC, i + 1, i + 1, i + SC, i + SC + 1); }
+      }
+      return { hold, lie, width, seg: length / (SN - 1), thick: off + 0.002, bend: ((s * 7) % 5) / 4 - 0.5 };
+    });
+    return { strips, p: new Float32Array(n * 2 * SN * 3), q: new Float32Array(n * 2 * SN * 3), pos: new Float32Array(n * SR * SC * 3), nor: new Float32Array(n * SR * SC * 3), u, idx: Uint16Array.from(idx), hulls: measureHulls(m), at: null, v: [0, 0, 0], h: 1 / 60 };
+  }
+  function stepCloth(dt) {
+    const C = cloth, P = C.p, Q = C.q, at = carry('pelvis', rig.J.pelvis), n = C.strips.length;
+    for (const h of C.hulls) {
+      const b = h.bone, turn = qmul(b.skin, b.q), x = qrot(turn, [1, 0, 0]), y = qrot(turn, [0, 1, 0]), z = qrot(turn, [0, 0, 1]); h.o = b.at; h.m.set([...x, ...y, ...z]);
+    }
+    // they go with his hips; the wind of his way and his starts and stops pull at them
+    let wind = [0, 0, 0];
+    if (C.at && !clothFresh) {
+      const go = sub(at, C.at), t = Math.max(dt, 1e-3), v = mul(go, 1 / t), far = len(go) > 0.9;
+      for (let i = 0; i < P.length; i++) { P[i] += go[i % 3]; Q[i] += go[i % 3]; }
+      if (!far && dt > 0) { const fast = len(v), force = sub(mul(v, -(0.30 + 0.055 * fast)), mul(sub(v, C.v), 0.30 / t)), l = len(force); wind = mul(force, Math.min(1, 24 / (l || 1))); }
+      C.v = far ? [0, 0, 0] : v;
+    }
+    C.at = at;
+    const pelvis = rig.bones[rig.index.pelvis], tops = [], lies = [];
+    for (const s of C.strips) for (let e = 0; e < 2; e++) { tops.push(heldAt(s.hold[e])); lies.push(qrot(pelvis.skin, s.lie[e])); }
+    if (clothFresh) C.strips.forEach((s, k) => { for (let e = 0; e < 2; e++) for (let i = 0; i < SN; i++) { const o = ((k * 2 + e) * SN + i) * 3, p = add(add(tops[k * 2 + e], mul(lies[k * 2 + e], s.seg * Math.min(i, 2))), [0, -s.seg * Math.max(0, i - 2), 0]); P.set(p, o); Q.set(p, o); } });
+    const steps = clothFresh ? 90 : dt > 0 ? clamp(Math.ceil(dt * 60 - 0.05), 1, 3) : 0, h = clothFresh ? 1 / 60 : dt / (steps || 1);
+    /* Draws two points to their distance; wa and wb say how much each gives. */
+    const tie = (a, b, rest, k, wa, wb) => {
+      const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, f = ((d - rest) / d) * k;
+      P[a] += dx * f * wa; P[a + 1] += dy * f * wa; P[a + 2] += dz * f * wa; P[b] -= dx * f * wb; P[b + 1] -= dy * f * wb; P[b + 2] -= dz * f * wb;
+    };
+    for (let step = 0; step < steps; step++) {
+      const keep = Math.pow(0.93, h * 60) * (h / C.h), hh = h * h; C.h = h;
+      for (let k = 0; k < n * 2; k++) for (let i = 0; i < SN; i++) {
+        const o = (k * SN + i) * 3;
+        if (!i) { for (let c = 0; c < 3; c++) Q[o + c] = P[o + c] = tops[k][c]; continue; }
+        const flap = Math.sin(state.t * 2.3 + k * 1.7 + i * 0.4) * (0.35 + 0.10 * len(wind)), a0 = wind[0] + flap * 0.6, a1 = wind[1] * 0.6 - 9.8, a2 = wind[2] + flap * 0.4;
+        let x = P[o]; P[o] += (x - Q[o]) * keep + a0 * hh; Q[o] = x;
+        x = P[o + 1]; P[o + 1] += (x - Q[o + 1]) * keep + a1 * hh; Q[o + 1] = x;
+        x = P[o + 2]; P[o + 2] += (x - Q[o + 2]) * keep + a2 * hh; Q[o + 2] = x;
+      }
+      for (let round = 0; round < 3; round++) for (let k = 0; k < n; k++) {
+        const s = C.strips[k], L = k * 2 * SN * 3, R = L + SN * 3;
+        for (let e = 0; e < 2; e++) { // tucked in: it leaves the belt the way the belt lies
+          const o = (e ? R : L) + 3, t = tops[k * 2 + e], w = lies[k * 2 + e]; for (let c = 0; c < 3; c++) P[o + c] += (t[c] + w[c] * s.seg - P[o + c]) * 0.30;
+        }
+        for (let i = 1; i < SN; i++) {
+          const a = L + i * 3, b = R + i * 3, first = i === 1 ? 0 : 0.5, wide = s.width * (1 - 0.18 * (i / (SN - 1)));
+          tie(a - 3, a, s.seg, 1, first, 1 - first); tie(b - 3, b, s.seg, 1, first, 1 - first); tie(a, b, wide, 0.6, 0.5, 0.5);
+          const slant = Math.sqrt(s.seg * s.seg + wide * wide); tie(a - 3, b, slant, 0.12, first, 1 - first); tie(b - 3, a, slant, 0.12, first, 1 - first);
+          if (i > 1) { const f = i === 2 ? 0 : 0.5; tie(a - 6, a, s.seg * 2, 0.06, f, 1 - f); tie(b - 6, b, s.seg * 2, 0.06, f, 1 - f); }
+        }
+        for (let i = 1; i < SN; i++) for (let e = 0; e < 2; e++) {
+          const o = (e ? R : L) + i * 3;
+          for (const u of C.hulls) {
+            const M = u.m, x = P[o] - u.o[0], y = P[o + 1] - u.o[1], z = P[o + 2] - u.o[2], ly = M[3] * x + M[4] * y + M[5] * z; if (ly < u.lo || ly > u.hi) continue;
+            const lx = M[0] * x + M[1] * y + M[2] * z, lz = M[6] * x + M[7] * y + M[8] * z, r = Math.sqrt(lx * lx + lz * lz); if (r > 0.34 || r < 1e-4) continue;
+            const fa = (Math.atan2(lx, lz) / (Math.PI * 2) + 1) * HA, fy = ((ly - u.lo) / (u.hi - u.lo)) * (HL - 1), a0 = Math.floor(fa), y0 = Math.min(HL - 2, Math.floor(fy)), ta = fa - a0, ty = fy - y0, c0 = a0 % HA, c1 = (a0 + 1) % HA, T = u.R;
+            const need = (T[y0 * HA + c0] * (1 - ta) + T[y0 * HA + c1] * ta) * (1 - ty) + (T[(y0 + 1) * HA + c0] * (1 - ta) + T[(y0 + 1) * HA + c1] * ta) * ty + s.thick;
+            if (r >= need) continue;
+            const g = (need - r) / r, nx = lx * g, nz = lz * g, px = M[0] * nx + M[6] * nz, py = M[1] * nx + M[7] * nz, pz = M[2] * nx + M[8] * nz;
+            P[o] += px; P[o + 1] += py; P[o + 2] += pz; Q[o] += px; Q[o + 1] += py; Q[o + 2] += pz; // it is laid there, not thrown off
+            for (let c = 0; c < 3; c++) Q[o + c] += (P[o + c] - Q[o + c]) * 0.10; // and wet cloth sticks
           }
-          const high = top[i % NC][1] + 0.07; // heavy with rain: it never flies
-          if (P[o + 1] > high) P[o + 1] = high;
           if (P[o + 1] < 0.02) P[o + 1] = 0.02;
         }
       }
     }
-    // drawn finer than it is moved: a smooth sheet with deep folds pressed into it, then its normals
-    const at = (r, c) => { const o = (clamp(r, 0, NR - 1) * NC + ((c + NC) % NC)) * 3; return [P[o], P[o + 1], P[o + 2]]; };
-    const spline = (a, b, c, d) => [0, 1, 2].map((k) => (-a[k] + 9 * b[k] + 9 * c[k] - d[k]) / 16);
-    const fine = w.fine || (w.fine = new Float32Array(FC * FR * 3));
-    for (let r = 0; r < FR; r++) for (let c = 0; c < FC; c++) {
-      const rr = r >> 1, cc = c >> 1;
-      const col = (x) => (r & 1 ? spline(at(rr - 1, x), at(rr, x), at(rr + 1, x), at(rr + 2, x)) : at(rr, x));
-      fine.set(c & 1 ? spline(col(cc - 1), col(cc), col(cc + 1), col(cc + 2)) : col(cc), (r * FC + c) * 3);
-    }
-    const get = (r, c) => { const o = (r * FC + ((c + FC) % FC)) * 3; return [fine[o], fine[o + 1], fine[o + 2]]; };
-    const hips = carry('pelvis', rig.J.pelvis);
-    const nrm = (r, c, g) => {
-      const n = norm(cross(sub(g(Math.min(r + 2, FR - 1), c), g(Math.max(r - 2, 0), c)), sub(g(r, c + 2), g(r, c - 2))));
-      return n;
-    };
-    // which way is out, judged once at the sash for the whole sheet
-    let turnOut = 0;
-    for (let c = 0; c < FC; c += 4) turnOut += dot(nrm(2, c, get), sub(get(2, c), hips));
-    const flip = turnOut < 0 ? -1 : 1;
-    const out = w.out || (w.out = new Float32Array(FC * FR * 3));
-    for (let r = 0; r < FR; r++) {
-      const v = r / (FR - 1);
-      for (let c = 0; c < FC; c++) {
-        const a = (c / FC) * Math.PI * 2;
-        const fold = Math.sin(a * 9 + 1.6 * Math.sin(a * 3 + 1) + v * 1.5) * 0.75 + Math.sin(a * 14 + v * 3 + 2) * 0.25;
-        // the sash bulges where it is wound, with a twist in it
-        const band = r < 3 ? 0.018 + 0.008 * Math.sin(a * 23 + r * 2.1) : 0;
-        const amp = 0.038 * smooth(0.08, 0.5, v) + 0.005;
-        out.set(add(get(r, c), mul(nrm(r, c, get), flip * (fold * amp + amp * 0.7 + band))), (r * FC + c) * 3);
-      }
-    }
-    const bent = (r, c) => { const o = (r * FC + ((c + FC) % FC)) * 3; return [out[o], out[o + 1], out[o + 2]]; };
-    for (let r = 0; r < FR; r++) for (let c = 0; c <= FC; c++) {
-      const v = r * (FC + 1) + c;
-      w.pos.set(bent(r, c), v * 3); w.nor.set(mul(nrm(r, c, bent), flip), v * 3);
-    }
+    if (steps || clothFresh) drawnStrips(at);
     clothFresh = false;
   }
-
-  /* Under the cloth no locks grow. */
-  function press(m) {
-    const names = rig.bones.map((b) => b.name);
-    for (let i = 0; i < m.pos.length / 3; i++) {
-      const bone = names[m.bone[i * 4]].replace(/[LR]$/, '');
-      if (!/^(pelvis|thigh|spine)$/.test(bone)) continue;
-      const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2] - rig.J.pelvis[2], below = sashY(x, z) - y;
-      if (below > -0.04 && below < 0.34) { m.coat[i * 4] = 0; m.coat[i * 4 + 1] = 0; }
-    }
+  /* The strips as they are drawn: finer than they are moved, a soft fold down each. */
+  const rowL = new Float32Array(SR * 3), rowR = new Float32Array(SR * 3);
+  function drawnStrips(hip) {
+    const C = cloth, P = C.p, X = C.pos, N = C.nor;
+    const fine = (from, out) => { for (let r = 0; r < SR; r++) { const i = r >> 1; for (let c = 0; c < 3; c++) { const at = (j) => P[from + clamp(j, 0, SN - 1) * 3 + c]; out[r * 3 + c] = r & 1 ? (-at(i - 1) + 9 * at(i) + 9 * at(i + 1) - at(i + 2)) / 16 : at(i); } } };
+    C.strips.forEach((s, k) => {
+      const base = k * SR * SC; fine(k * 2 * SN * 3, rowL); fine((k * 2 + 1) * SN * 3, rowR);
+      const row = (a, r) => [a[r * 3], a[r * 3 + 1], a[r * 3 + 2]], ns = []; let out = 0;
+      for (let r = 0; r < SR; r++) { const u = Math.max(0, r - 1), d = Math.min(SR - 1, r + 1), a = norm(cross(sub(row(rowR, r), row(rowL, r)), sub(add(row(rowL, d), row(rowR, d)), add(row(rowL, u), row(rowR, u))))); ns.push(a); out += dot(a, sub(row(rowL, r), hip)); }
+      const flip = out < 0 ? -1 : 1;
+      for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) {
+        const x = c / (SC - 1), v = r / (SR - 1), fold = Math.sin(x * Math.PI) * (0.004 + s.width * 0.11 * smooth(0.05, 0.6, v)) * (1 + 0.5 * Math.sin(v * 5 + k)) + Math.sin(x * Math.PI * 2 + k) * s.width * 0.05 * s.bend * v, o = (base + r * SC + c) * 3;
+        for (let i = 0; i < 3; i++) X[o + i] = lerp(rowL[r * 3 + i], rowR[r * 3 + i], x) + ns[r][i] * flip * fold;
+      }
+      const pt = (r, c) => { const o = (base + clamp(r, 0, SR - 1) * SC + clamp(c, 0, SC - 1)) * 3; return [X[o], X[o + 1], X[o + 2]]; };
+      for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) N.set(mul(norm(cross(sub(pt(r, c + 1), pt(r, c - 1)), sub(pt(r + 1, c), pt(r - 1, c)))), flip), (base + r * SC + c) * 3);
+    });
   }
 
   // ---- On the stones and in the air -------------------------------------------------------------------
@@ -833,7 +907,11 @@
     }`;
   const AIR_MAX = 96, puffs = [], airP = new Float32Array(AIR_MAX * 4), airQ = new Float32Array(AIR_MAX * 4);
   let breathDue = 0, dropDue = 0, lastBreath = 0;
-  const skinned = (i) => skinnedOn(data.coarse, i), furAt = (i) => (data.coarse.coat[i * 4] / 255) * 0.064;
+  /* A point of the coarse body where it is now, and which way it faces. */
+  function skinned(i) {
+    const m = data.coarse, v = [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], n = [m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2]], b = rig.bones[m.bone[i * 4]];
+    return { p: add(qrot(b.skin, v), b.t), n: qrot(b.skin, n) };
+  }
   function stepAir(dt) {
     for (let i = puffs.length - 1; i >= 0; i--) {
       const a = puffs[i]; a.age += dt;
@@ -854,7 +932,7 @@
     for (; dropDue >= 1; dropDue--) {
       const pick = Math.floor(rnd() * count), s = skinned(pick);
       if (s.n[1] < 0.62 || puffs.length >= AIR_MAX) continue;
-      puffs.push({ kind: 1, p: add(s.p, mul(s.n, furAt(pick) * 0.9 + 0.006)), v: [0, 0.12, 0], age: 0, life: 0.07 + 0.08 * rnd(), seed: rnd() });
+      puffs.push({ kind: 1, p: add(s.p, mul(s.n, 0.02)), v: [0, 0.12, 0], age: 0, life: 0.07 + 0.08 * rnd(), seed: rnd() });
     }
   }
   function drawContact() {
@@ -890,22 +968,31 @@
       rig = makeRig(LOOK.wolfMesh);
       const near = unpack(LOOK.wolfMesh.near), coarse = unpack(LOOK.wolfMesh.coarse);
       capR = measureCaps(near);
-      growCoat(coarse); press(coarse);
-      data = { near, coarse, strands: strands(coarse), bits: unpack(LOOK.wolfMesh.bits), bitsFar: unpack(LOOK.wolfMesh.bitsFar) };
+      press(near); press(coarse);
+      data = { near, coarse, coats: { short: plant(near, 'short'), long: plant(near, 'long') }, hair: hairPicture(), bits: unpack(LOOK.wolfMesh.bits), bitsFar: unpack(LOOK.wolfMesh.bitsFar) };
       // the two baked pictures, decoded once; they are inside the script, so that the page opens from disk
       const maps = LOOK.wolfMesh.maps;
       if (maps && typeof Image !== 'undefined') data.pictures = [maps.normal, maps.detail].map((src) => { const i = new Image(); i.src = src; return i; });
-      wrapS = wrapMake(near);
+      const hips = hipsOf(near); data.worn = garment(near, hips); data.wornFar = garment(coarse, hips); cloth = makeCloth(near, hips);
     }
     const d = data, mesh = (m, more) => G.mesh({ attribs: attribs(gl, m).concat(more || []), index: m.idx });
     const prog = (name, vs, fs) => G.program(name, vs, fs);
-    card = {
+    /* A coat: one strip of a few steps, drawn once for each lock. */
+    const coat = (c) => {
+      const strip = new Float32Array((c.seg + 1) * 4); for (let i = 0; i <= c.seg; i++) strip.set([i / c.seg, -1, i / c.seg, 1], i * 4);
+      const each = (loc, size, data, bytes, unit) => ({ loc, size, data, divisor: 1, type: bytes ? gl.UNSIGNED_BYTE : gl.FLOAT, normalized: !!unit });
+      return G.mesh({ attribs: [{ loc: 7, size: 2, data: strip }, each(0, 3, c.pos), each(1, 3, c.nor), each(2, 4, c.bone, true), each(3, 4, c.wt, true, true), each(4, 4, c.shape), each(5, 4, c.flow), each(6, 4, c.look)] });
+    };
+    const worn = (m) => G.mesh({ attribs: attribs(gl, m).map((a) => (a.loc === 4 ? { loc: 4, size: 4, data: m.coat } : a)), index: m.idx });
+    const hair = G.texture(d.hair.size, d.hair.size, gl.RGBA8, { mips: true });
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, d.hair.size, d.hair.size, gl.RGBA, gl.UNSIGNED_BYTE, d.hair.px); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4); // smaller, and neighbouring clumps run together
+    card = { hair, coats: { short: coat(d.coats.short), long: coat(d.coats.long) },
       near: mesh(d.near, d.near.uv ? [{ loc: 6, size: 2, data: d.near.uv, type: gl.UNSIGNED_SHORT, normalized: true }] : []), coarse: mesh(d.coarse), bits: mesh(d.bits), bitsFar: mesh(d.bitsFar), maps: null,
-      strands: mesh(d.strands, [{ loc: 6, size: 4, data: d.strands.s }]),
-      wrap: G.mesh({ attribs: [{ loc: 0, size: 3, data: wrapS.pos, dynamic: true }, { loc: 1, size: 3, data: wrapS.nor, dynamic: true }, { loc: 2, size: 4, data: wrapS.u }], index: wrapS.idx }),
+      strips: G.mesh({ attribs: [{ loc: 0, size: 3, data: cloth.pos, dynamic: true }, { loc: 1, size: 3, data: cloth.nor, dynamic: true }, { loc: 2, size: 4, data: cloth.u }], index: cloth.idx }), worn: worn(d.worn), wornFar: worn(d.wornFar),
       body: prog('wolf body', BODY_VS(), BODY_FS()), bodyDepth: prog('wolf body depth', BODY_VS(), L.DEPTH_FS),
       strand: prog('wolf locks', LOCK_VS(), LOCK_FS()),
-      cloth: prog('wolf cloth', CLOTH_VS(), CLOTH_FS()), clothDepth: prog('wolf cloth depth', CLOTH_VS(), CLOTH_DEPTH_FS()),
+      strip: prog('wolf strips', STRIP_VS(), CLOTH_FS()), stripDepth: prog('wolf strips depth', STRIP_VS(), CLOTH_DEPTH_FS()), dress: prog('wolf cloth', WORN_VS(), CLOTH_FS()), dressDepth: prog('wolf cloth depth', WORN_VS(), CLOTH_DEPTH_FS()),
       bit: prog('wolf bits', BIT_VS(), BIT_FS()), bitDepth: prog('wolf bits depth', BIT_VS(), L.DEPTH_FS), G,
       blob: prog('wolf contact', BLOB_VS(), BLOB_FS), airProg: prog('wolf air', AIR_VS(), AIR_FS),
       air: G.mesh({ attribs: [{ loc: 0, size: 1, data: new Float32Array(4) }, { loc: 1, size: 4, data: airP, divisor: 1, dynamic: true }, { loc: 2, size: 4, data: airQ, divisor: 1, dynamic: true }] }),
@@ -917,7 +1004,7 @@
     p.use();
     if (p.u.uBone) gl.uniform4fv(p.u.uBone, boneData.subarray(0, rig.bones.length * 8));
     if (p.u.uBreath) gl.uniform1f(p.u.uBreath, state.breath || 0);
-    if (p.u.uSway) gl.uniform3f(p.u.uSway, sway[0], sway[1], sway[2]);
+    if (p.u.uLag) gl.uniform4fv(p.u.uLag, lagData);
     if (p.u.uCap) gl.uniform4fv(p.u.uCap, capData);
     if (p.u.uKeyDir) { gl.uniform3fv(p.u.uKeyDir, keyData.dir); gl.uniform3fv(p.u.uKeyCol, keyData.col); }
     return p;
@@ -937,11 +1024,11 @@
   }
   function draw(pass, frame) {
     const scene = pass === 'scene', shadow = pass === 'shadow', q = frame.quality;
-    const share = q.name === 'low' ? 0.45 : q.name === 'mid' ? 0.75 : 1;
+    const share = q.name === 'low' ? 0.35 : q.name === 'mid' ? 0.7 : 1;
     if (scene) drawContact();
     if (pass === 'shadow') { // once a picture, before anything is drawn with them
       keyLights(frame.camera, LOOK.street.lamps, frame.dt);
-      card.wrap.update(0, wrapS.pos); card.wrap.update(1, wrapS.nor);
+      card.strips.update(0, cloth.pos); card.strips.update(1, cloth.nor);
     }
     const body = use(shadow ? card.bodyDepth : card.body);
     // away from the eye the fur is only a thicker hide
@@ -952,17 +1039,19 @@
       gl.uniform1i(body.u.uNormalMap, 3); gl.uniform1i(body.u.uDetailMap, 4); gl.uniform1f(body.u.uMapped, mapped ? 1 : 0);
     }
     (scene ? card.near : card.coarse).draw();
-    gl.disable(gl.CULL_FACE); use(shadow ? card.clothDepth : card.cloth); card.wrap.draw(); gl.enable(gl.CULL_FACE);
-    gl.disable(gl.CULL_FACE); const b = use(shadow ? card.bitDepth : card.bit); gl.uniform1f(b.u.uClaw, 0.3 * smooth(0, 1, state.upright)); (scene ? card.bits : card.bitsFar).draw(); gl.enable(gl.CULL_FACE);
+    gl.disable(gl.CULL_FACE);
+    use(shadow ? card.stripDepth : card.strip); card.strips.draw(); use(shadow ? card.dressDepth : card.dress); (scene ? card.worn : card.wornFar).draw();
+    const b = use(shadow ? card.bitDepth : card.bit); gl.uniform1f(b.u.uClaw, 0.3 * smooth(0, 1, state.upright)); (scene ? card.bits : card.bitsFar).draw(); gl.enable(gl.CULL_FACE);
     if (shadow) return;
     const soft = scene && q.samples > 0;
     if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-    const h = use(card.strand);
-    gl.uniform1f(h.u.uWide, scene ? (soft ? 1 : 1.1) / Math.sqrt(share) : 1.8); gl.uniform1f(h.u.uCover, soft ? 0 : 1);
+    const h = use(card.strand); card.G.bind(3, card.hair); gl.uniform1i(h.u.uHair, 3); gl.uniform1f(h.u.uSoft, soft ? 1 : 0);
     gl.disable(gl.CULL_FACE);
-    const whole = card.strands.count;
-    card.strands.count = Math.floor(data.strands.count * (scene ? share : 0.3)) * SEG * 6; // the strands are shuffled: a part is an even share
-    card.strands.draw(); card.strands.count = whole; gl.enable(gl.CULL_FACE);
+    // the locks are shuffled, so the first of them are an even share; fewer are drawn wider. In the mirror the long ones do
+    for (const [name, part] of scene ? [['short', share], ['long', Math.sqrt(share)]] : [['long', 0.35]]) {
+      gl.uniform1f(h.u.uWide, 1 / Math.sqrt(part)); card.coats[name].draw(Math.floor(data.coats[name].n * part), gl.TRIANGLE_STRIP);
+    }
+    gl.enable(gl.CULL_FACE);
     if (soft) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   }
 
@@ -974,7 +1063,7 @@
   /* composed: the stance of the opening view, one hand set forward and the head low, held until he is driven. */
   function place(x, z, heading, composed) {
     Object.assign(state, { x, z, heading, speed: 0, upright: 0, phase: 0, t: 0, head: 0.3, breath: 0 });
-    headPitch = 0; turnRate = 0; runK = 0; pant = 0; thrust = push = pushV = 0; sway = [0, 0, 0]; lastPos = [x, 0, z]; foc = [x, 0.73, z]; clothFresh = true;
+    headPitch = 0; turnRate = 0; runK = 0; pant = 0; thrust = push = pushV = 0; lagData.fill(0); lagV.fill(0); foc = [x, 0.73, z]; clothFresh = true;
     for (const l of limbs) { l.at = home(l); l.t = 1; l.miss = 0; }
     // stood a little unevenly, as something alive does
     limbs[0].at = world(-0.42, 0, 0.69); limbs[1].at = world(0.37, 0, 0.56); limbs[2].at = world(-0.27, 0, -0.45); limbs[3].at = world(0.23, 0, -0.29);
@@ -983,7 +1072,7 @@
       state.head = STANCE.head; headPitch = STANCE.pitch; pant = 0.55; state.t = 1.1;
       limbs[0].at = world(-0.43, 0, 0.82); limbs[1].at = world(0.40, 0, 0.81); limbs[2].at = world(-0.30, 0, -0.62); limbs[3].at = world(0.12, 0, -0.38);
     }
-    if (rig) { pose(); placeCaps(); if (wrapS) stepWrap(0); }
+    if (rig) { pose(); placeCaps(); stepCloth(0); }
     keyData.col.fill(0); keyData.dir.fill(0);
   }
   /* input: { move: [x, z], run, upright, camYaw }. world: LOOK.street. */
@@ -1028,10 +1117,21 @@
     state.comp += ((state.hold ? 1 : 0) - state.comp) * (1 - Math.exp(-4 * dt));
     state.head += (clamp(state.hold ? STANCE.head + 0.07 * Math.sin(state.t * 0.5) : look, -0.95, 0.95) - state.head) * (1 - Math.exp(-3 * dt));
     headPitch += ((state.hold ? STANCE.pitch : idle ? -0.06 + 0.12 * Math.sin(state.t * 0.29 + 2) : 0.03) - headPitch) * (1 - Math.exp(-2.5 * dt));
-    // hair and cloth trail behind him
-    for (const k of [0, 2]) sway[k] += (clamp(-vel[k] * 0.09, -0.55, 0.55) - sway[k]) * (1 - Math.exp(-5 * dt));
     foc = [state.x, lerp(0.73, 0.90, smooth(0, 1, up)), state.z];
-    if (rig) { pose(); placeCaps(); stepWrap(dt); stepAir(dt); }
+    if (rig) { pose(); placeCaps(); trail(dt); stepCloth(dt); stepAir(dt); }
+  }
+  /* The fur of each bone is held back by the wind of its own way and swings after it, late: a spring to each. */
+  const lagData = new Float32Array(32 * 4), lagV = new Float32Array(32 * 3), lagAt = new Float32Array(32 * 3);
+  function trail(dt) {
+    const h = Math.min(dt, 1 / 30); if (h <= 0) return;
+    rig.bones.forEach((b, i) => {
+      const at = carry(b.name, b.tail); let v = [0, 1, 2].map((k) => (at[k] - lagAt[i * 3 + k]) / dt); const fast = len(v);
+      if (fast > 40) v = [0, 0, 0]; // he has just been put somewhere
+      for (let k = 0; k < 3; k++) {
+        const s = i * 3 + k, want = (-v[k] * 1.15) / Math.max(12, fast);
+        lagV[s] += ((want - lagData[i * 4 + k]) * 190 - lagV[s] * 9) * h; lagData[i * 4 + k] += lagV[s] * h; lagAt[s] = at[k];
+      }
+    });
   }
   const focus = () => foc.slice();
 

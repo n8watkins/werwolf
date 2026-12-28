@@ -13,7 +13,8 @@ function load(meshFile) {
   vm.createContext(box);
   for (const f of [path.resolve(meshFile || path.join(__dirname, '..', 'js', 'wolf_mesh.js')), path.join(__dirname, '..', 'js', 'wolf.js')]) vm.runInContext(fs.readFileSync(f, 'utf8'), box, { filename: f });
   const wolf = win.LOOK.wolf, street = { collide: (x, z) => [x, z] };
-  wolf.init({ gl: { UNSIGNED_BYTE: 0 }, G: { mesh: () => ({ update() {}, draw() {} }), program: () => ({ use() {}, u: {} }) } });
+  const noCard = new Proxy(() => {}, { get: () => noCard, apply: () => noCard }); // whatever is asked of it, it does nothing
+  wolf.init({ gl: noCard, G: noCard });
   const play = (seconds, input) => { for (let i = 0; i < seconds * 60; i++) wolf.update(1 / 60, Object.assign({ move: [0, 0], run: false, upright: false, camYaw: 0 }, input), street); };
   return { wolf, play, meta: win.LOOK.wolfMesh.maps };
 }

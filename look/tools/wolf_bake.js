@@ -6,7 +6,8 @@
  * tools/wolf_coat.js, claws and teeth, and two pictures baked from the detailed form: the difference of its
  * normals from the mesh's (in the bind pose's axes) and occlusion, fur cover and tone. Takes a few minutes and
  * at most four processor threads; needs ffmpeg to pack the pictures as WebP.
- *   --draft <file.js>   a quick look at the sculpture: coarse grid, not thinned, no pictures, written to <file.js>  */
+ *   --draft <file.js>   a quick look at the sculpture: coarse grid, not thinned, no pictures, written to <file.js>
+ *   --coat              only the fur of tools/wolf_coat.js on the body as it is: seconds; the pictures keep the old one */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
@@ -91,7 +92,25 @@ if (!isMainThread) {
 // ---- The mesh ---------------------------------------------------------------------------------------
 async function main() {
   const { nets, thinner, unwrap } = require('./wolf_mesher.js');
-  const { coat, MAT } = require('./wolf_coat.js');
+  const { coat, MAT, LOCK } = require('./wolf_coat.js');
+  /* The fur of a vertex in bytes: length of the short coat, how many long locks, how long, how they stand; and its lie, and how it breathes. */
+  const furBytes = (c) => [Math.round((c.fur / 0.064) * 255), Math.round(c.tuft * 255), Math.round((c.tl / LOCK) * 255), Math.round(c.lift * 255)];
+  const lieBytes = (c) => [...c.flow.map((x) => Math.round(x * 127)), Math.round(c.breath * 127)];
+  if (process.argv.includes('--coat')) {
+    const file = path.join(__dirname, '..', 'js', 'wolf_mesh.js'), text = fs.readFileSync(file, 'utf8'), from = text.indexOf('= {', text.indexOf('wolfMesh')) + 2, data = JSON.parse(text.slice(from, text.lastIndexOf(';')));
+    const bytes = (s) => { const b = Buffer.from(s, 'base64'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }, b64 = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
+    for (const m of [data.near, data.coarse]) {
+      const pos = new Int16Array(bytes(m.pos)), nor = new Int8Array(bytes(m.nor)), bone = new Uint8Array(bytes(m.bone)), fur = new Uint8Array(m.verts * 4), lie = new Int8Array(m.verts * 4);
+      for (let i = 0; i < m.verts; i++) {
+        const at = (a, s) => [a[i * 3] / s, a[i * 3 + 1] / s, a[i * 3 + 2] / s], c = coat(at(pos, 10000), norm(at(nor, 127)), BONES[bone[i * 4]][0]);
+        fur.set(furBytes(c), i * 4); lie.set(lieBytes(c), i * 4); bone[i * 4 + 3] = c.mat;
+      }
+      Object.assign(m, { bone: b64(bone), coat: b64(fur), flow: b64(lie) });
+    }
+    fs.writeFileSync(file, text.slice(0, from) + JSON.stringify(data) + ';\n');
+    console.log('coat laid anew on', data.near.verts, 'and', data.coarse.verts, 'vertices; run the whole bake before it is committed');
+    return;
+  }
   const di = process.argv.indexOf('--draft'), draft = di >= 0 ? path.resolve(process.argv[di + 1]) : null;
   const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), 's ', ...a);
 
@@ -173,8 +192,7 @@ async function main() {
   }
   const pack = (out, v) => {
     out.pos.push(...v.p); out.nor.push(...v.n); out.bone.push(...v.bone, v.c.mat); out.wt.push(...v.wt, Math.round(v.ao * 255));
-    out.coat.push(Math.round((v.c.fur / 0.064) * 255), Math.round(v.c.tuft * 255), Math.round((v.c.tl / 0.16) * 255), Math.round(v.c.lift * 255));
-    out.flow.push(...v.c.flow.map((x) => Math.round(x * 127)), Math.round(v.c.breath * 127));
+    out.coat.push(...furBytes(v.c)); out.flow.push(...lieBytes(v.c));
   };
   const empty = () => ({ pos: [], nor: [], bone: [], wt: [], coat: [], flow: [], uv: [], idx: [] });
 
