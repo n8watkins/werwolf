@@ -67,3 +67,32 @@ test('the wolf comes in: they jump up and run out by the other door, or cower, a
     for (const o of l) if (by.has(o)) { ran++; if (by.get(o) !== d) far++; } else stayed++;
   } console.log(`# ${all} guests: ${ran} got out, ${far} of them by the other door, ${stayed} still in there after 14 s`); assert.deepEqual(bad.slice(0, 4), []); assert.ok(ran > all * 0.6 && far > ran * 0.85);
 });
+
+/* Somebody on foot, moved the way the rules move him: near the player in short strides, pushed out of walls; far away in long ones, on the floor that geo.level names. */
+function walks(o, l, speed, far) {
+  const dt = far ? 0.2 : 1 / 60; let i = 0, drop = 0; for (let t = 0; t < 120; t += dt) {
+    const q = l[i], d = hypot(q[0] - o.x, q[1] - o.y), z = o.z; if (i === l.length - 1 ? d < 24 : d < 26) { if (++i === l.length) return { t, drop }; continue; }
+    const k = min(speed * dt, d) / d; o.x += (q[0] - o.x) * k; o.y += (q[1] - o.y) * k; if (far) o.z = geo.level(o.x, o.y, max(o.z, q[2] || 0)); else { const p = geo.push(o.x, o.y, 11, o.z, 70); o.x = p.x; o.y = p.y; o.z = geo.floorAt(o.x, o.y, o.z); } drop = max(drop, abs(o.z - z));
+  } return null;
+}
+const up = w.rooms.filter((r) => r.floor > geo.STEP), stairs = up.flatMap((r) => r.doors.filter((d) => d.way).map((d) => ({ r, d })));
+test('a guard or a guest walks up to a room and down again, near you and far away, slowly and at a run', () => {
+  assert.ok(up.length && stairs.length); const from = [[w.spots.start.x, w.spots.start.y], [w.spots.kitchen.x, w.spots.kitchen.y], at(w.rooms.find((r) => r.kind === 'tavern'), ...ROUND.tavern[0])];
+  for (const r of up) for (const [u, v] of ROUND[r.kind]) for (const [sx, sy] of from) for (const far of [0, 1]) for (const speed of [46, 130, 250]) {
+    const [x, y] = at(r, u, v), o = { x: sx, y: sy, z: 0 }, say = `${r.id} ${far ? 'far' : 'near'} ${speed}`, a = geo.route(sx, sy, x, y, 90000, 0, r.floor); assert.ok(a.slice(-2).every((q) => q[2] === r.floor), 'the points upstairs carry their height');
+    if (hypot(sx - x, sy - y) > 2000) { const q = a.findIndex((k) => k[2] !== undefined); assert.ok(q > 0); [o.x, o.y] = a[q - 1]; a.splice(0, q); } // the long way through the town is not what is tried here
+    const go = walks(o, a, speed, far); assert.ok(go, 'gets there: ' + say); assert.equal(o.z, r.floor, say); assert.ok(geo.room(o.x, o.y, o.z) === r, say); assert.ok(go.drop <= (far ? 40 : geo.STEP), 'by the stair, no leap: ' + go.drop);
+    const b = geo.route(o.x, o.y, w.spots.kitchen.x, w.spots.kitchen.y, 90000, o.z, 0), back = walks(o, b, speed, far); assert.ok(back, 'and back: ' + say); assert.ok(abs(o.z) < 1 && hypot(o.x - w.spots.kitchen.x, o.y - w.spots.kitchen.y) < 30, say); assert.ok(back.drop <= (far ? 40 : 20), 'down by the stair, no fall: ' + back.drop); } // at a run he may leave its last step sideways
+});
+test('whoever turns round halfway up a stair keeps to it, and nobody takes the short way off its edge', () => {
+  for (const { r, d } of stairs) { const line = [...d.way, [d.x, d.y]], inside = at(r, ...ROUND[r.kind][0]), foot = d.way[0], out = [foot[0] + (foot[0] - d.way[1][0]) * 0.5, foot[1] + (foot[1] - d.way[1][1]) * 0.5]; let n = 0;
+    for (let k = 0; k < line.length - 1; k++) for (const t of [0.2, 0.5, 0.8]) { const x = line[k][0] + (line[k + 1][0] - line[k][0]) * t, y = line[k][1] + (line[k + 1][1] - line[k][1]) * t, z = geo.floorAt(x, y, r.floor), p = geo.indoors(x, y, z); if (z < 20) continue; n++; assert.ok(p && p.r === r, 'known to be on his way to the room');
+      for (const [ex, ey, ez] of [[...inside, r.floor], [...out, 0]]) for (const back of [0, 1]) { const l = back ? geo.route(ex, ey, x, y, 90000, ez, z) : geo.route(x, y, ex, ey, 90000, z, ez), o = back ? { x: ex, y: ey, z: ez } : { x, y, z }, go = walks(o, l, 130, 0); assert.ok(go && go.drop <= geo.STEP, `${k} ${t} ${back}`); assert.ok(abs(o.z - (back ? z : ez)) < 20, `${o.z}`); } }
+    assert.ok(n > 2); const board = w.parts.find((p) => p.kind === 'landing' && hypot(p.x - d.way[1][0], p.y - d.way[1][1]) < 10); for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const [x, y] = geo.at(board, u * (board.hw + 3), v * (board.hd + 3)); if (!geo.clear(x, y, 11, r.floor, 60)) continue; const p = geo.indoors(x, y, r.floor); assert.ok(p && p.r === r, 'also in a corner of the landing');
+      const o = { x, y, z: r.floor }, go = walks(o, geo.route(x, y, ...out, 90000, r.floor, 0), 130, 0); assert.ok(go && go.drop <= 20 && o.z < 1, 'down from its corner: ' + (go && go.drop)); }
+    const [lx, ly] = d.way[d.way.length - 1]; for (let i = 0; i < 16; i++) { const x = lx + cos(i * PI / 8) * 130, y = ly + sin(i * PI / 8) * 130; if (geo.free(x, y)) { assert.ok(!geo.walkable(lx, ly, x, y, r.floor, 0), 'down from the landing'); assert.ok(!geo.walkable(x, y, lx, ly, 0, r.floor), 'and up to it'); } }
+    assert.ok(!geo.walkable(...inside, ...out, r.floor, 0)); const q = at(r, ...ROUND[r.kind][1]); assert.equal(geo.walkable(...inside, ...q, r.floor, r.floor), geo.route(...inside, ...q, 0, r.floor, r.floor).length === 2, 'in the room itself as anywhere'); }
+});
+test('far away nobody is lifted who walks by at the foot of a stair or under a room', () => {
+  for (const { r, d } of stairs) { for (let i = 0; i < 400; i++) { const x = r.x + ((i * 37) % 400) - 200, y = r.y + ((i * 91) % 400) - 200; assert.equal(geo.level(x, y, 0), w.ground(x, y)); } assert.equal(geo.level(r.x, r.y, r.floor), r.floor); assert.equal(geo.level(d.way[1][0], d.way[1][1], r.floor), geo.floorAt(d.way[1][0], d.way[1][1], r.floor)); assert.equal(geo.level(r.x + 600, r.y + 600, r.floor), w.ground(r.x + 600, r.y + 600)); }
+});
