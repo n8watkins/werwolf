@@ -1,7 +1,7 @@
 # The world and the story
 
 This page is the one that counts for story, people and tone.
-Where the PRD, the outline or an older page says something else, this page wins until they are rewritten.
+Where the PRD, the outline or an older page says something else, this page wins.
 Decided with the owner on December 27 2026.
 
 ## In one sentence
@@ -67,11 +67,14 @@ It steals the children of the poor and eats them.
 3. Three mouths, one sentence. A carter: "Same wax on the next manor. And the one past that."
 4. Two voices in a closed carriage, and not one heart.
 5. A cold kitchen behind the steward's house, barrels of salt, dogs that are never given a bone, and on a nail the belt of a neighbour. His wife was told that he has paid.
-6. The Black Knight's letter: "Bring him. Keep the boy until then." The demo ends here.
+6. In front of the door, what the Black Knight is, seen and not said. Then his letter: "Bring him. Keep the boy until then." The demo ends here.
 7. Later, Gervase: "You think he keeps them for service? We eat them, Tom. He is saving yours."
 8. Later, the children's house and the roll.
 
-Nothing in the demo says outright that the lords are vampires, how many they are, or that the children are eaten.
+The end of the demo shows for certain that the lords are vampires, and nobody says the word.
+It is shown with what is already true of them: the wolf hears no heart in the Black Knight, and when the last blood is used up the years come over him in front of Tom.
+How exactly is decided with that scene.
+How many they are, and that the children are eaten, is not said outright in the demo.
 
 ## Care
 A hidden group that lends money, drinks blood and takes children is also an old lie told against Jews, in England and in these very years.
