@@ -56,7 +56,7 @@
       P.wolf = w0 > 0; P.man = w0 < 1; if (w0 === 1) { claws(dt, p, me, fade); scratch(dt, p.ground && P.speed > 60 && (RIG.gli ? RIG.gd > 0.6 : RIG.sit >= 0.3)); } else scratch(dt, false); return P;
     }
     function showWolf(p, me, dt, fade, flash, dead, w0) {
-      const red = !!(p.rage || p.rush > 0), snap = RIG.snap, S = SHOW; S.a = P.a; S.fast = clamp((P.speed - 90) / 150, 0, 1); S.floor = me.z; S.dead = !!dead; S.angry = dead ? 0 : p.attack || p.hold || red || w0 < 1 ? 1 : p.charge > 0.05 ? 0.8 : p.hunted > 0 ? 0.4 : 0; S.red = red; S.fade = fade || 0; S.hurt[3] = flash;
+      const red = !!(p.rage || p.rush > 0), snap = RIG.snap, S = SHOW; S.a = P.a; S.fast = clamp((P.speed - 90) / 150, 0, 1); S.floor = p.ground ? me.z : min(me.z, floorAt(me.x, me.y)); /* on a wall and in the air his rags hang past his feet */ S.dead = !!dead; S.angry = dead ? 0 : p.attack || p.hold || red || w0 < 1 ? 1 : p.charge > 0.05 ? 0.8 : p.hunted > 0 ? 0.4 : 0; S.red = red; S.fade = fade || 0; S.hurt[3] = flash;
       S.rim = 0.9 + 1.3 * snap * snap; S.shine = 3 * RIG.full + 5 * snap; /* the sign of a full charge: a glint runs over his back and his eyes light up */ BODY.show(RIG, dt, S);
     }
     /* Tom's own body on the cones that man() has just filled. */
