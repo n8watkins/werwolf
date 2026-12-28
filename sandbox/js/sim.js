@@ -48,8 +48,8 @@
     if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low ? 30 : 58))) return 0; return clamp(1.15 - d / range, 0.12, 1) * (off > half * 0.6 ? 0.6 : 1);
   }
 
-  /* Is he running? Whoever asks, asks here. The wolf's trot and the pace at which he fights do not count, nor does a man's hurry; a sprint does at every step of strength, also when he is out of breath, and so does a leap. */
-  WW.running = (p) => p.speed > 230;
+  /* Is he running? Whoever asks, asks here. The wolf's trot and the pace at which he fights do not count, nor does a man's hurry; a sprint does at every step of strength, also when he is out of breath, and so does a leap. What is a run for a weak wolf is less than one for a strong wolf or in a rage. */
+  WW.running = (p) => p.speed > (p.form === 'wolf' ? WW.strength(p).tired - 10 : 230);
 
   // ---- Walking for everybody who is not you ------------------------------------
   /* Moves o toward a point. Far from the player it takes the short way out and ignores small obstacles. Returns the distance left. */
