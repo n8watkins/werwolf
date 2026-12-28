@@ -1,185 +1,445 @@
-> Full text of the [Google Doc](https://docs.google.com/document/d/1C2KEZ-jPS-i_F3_bipDl8e_fBAtYnQuWDMj1Gp5oeok/edit), copied word for word on December 26 2026.
->
-> Short version: [PRD-SUMMARY.md](PRD-SUMMARY.md). Proposed first step: [GREYBOX.md](GREYBOX.md), which overrides hunger, feeding and growth values for the greybox only.
+# Werewolf: product requirements
 
-# Werewolf / Technical PRD
+Version 0.4, 28 December 2026.
 
-BROWSER DEMO • Product requirements • v0.3 • 26 December 2026
+This page says what the game is, what stands today and what is still to come.
+For story, people and tone [WORLD.md](WORLD.md) counts, and it wins wherever this page says something else.
+The short version is [PRD-SUMMARY.md](PRD-SUMMARY.md).
+The story and the rules of play are told in [CREATIVE-OUTLINE.md](CREATIVE-OUTLINE.md) and [GAMEPLAY.md](GAMEPLAY.md).
 
-**Confirmed** Raw WebGL 2 and custom GLSL shaders, with no game engine or third-party renderer. Asset generation remains open. The proposed client uses plain JavaScript modules, Web Audio and HTML/CSS controls. Serve a single-player experience over HTTPS with no account or installation.
+**The game is not on `main` yet.**
+It is on the branch `claude/feel`, in the folder `sandbox/`.
+Every path on this page that begins with `sandbox/`, and the page `docs/FILM.md`, is meant on that branch.
+There `sandbox/BUILD.md` says how the game is built, and `sandbox/ROUND.md` says who builds what right now.
 
-[Open the creative and gameplay outline](CREATIVE-OUTLINE.md)
+## How to read the status
+
+- **Built** means that it is in the game on `claude/feel` and can be tried there.
+- **Being built** means that it is on the list of work in `sandbox/ROUND.md`, or finished on another branch and not joined yet.
+  Being on that list does not mean that the work on it has begun.
+- **Planned** means that it is decided or wanted, and that there is no code for it in the game.
+- **Not right yet** means that it is in the game and does not agree with [WORLD.md](WORLD.md).
+
+The status was read on 28 December 2026, from `claude/feel` at commit `8ba5810`, and from `claude/film` and `claude/look` as they stood that day.
+All 934 tests of the game passed there on that day.
+
+## The game in short
+
+A poor man is made into a wolf by lords who drink blood, and goes into London to find his stolen son before he forgets the boy's name.
+
+- It is a dark, grounded game in the third person, for one player.
+- It is set in the 1200s, in a walled quarter of London, a poor village on the west road and a wood.
+- The player is Tom Attwood, a poor farmer, as a man and as a wolf.
+- It runs in the browser, with no account and nothing to install.
 
 ## What the demo must prove
 
-**Kernel** / Hunger threatens control. Witnesses shape what the city believes. Fear changes who ventures out next night. Dawn returns you to human form at the exact place you stopped, with persistent clothing damage. Target a 10–15 minute first run, then preview the next evening on the same street.
-
-## Scope and priorities
-
-**P0 • First playable build.** One street, five building fronts, one climbable tree, two connected roof jumps and a collision-safe return to the street. Start as a man. Change under player control, follow one trail and feed once. Run the same route with mouse and keyboard and with touch.
-
-**P0 • Complete demo.** Add a farm lane, villagers, a watchman, injury and retry, one growth step, dawn reversal and a contextual morning. Support a full run without a human kill. If a human was consumed, preserve the brief finger reveal after vomiting. The merchant cutscene is an optional illustration only. Show one street responding at the next dusk without a page reload.
-
-**P1 • After playtesting.** Add alternative paths, more villagers and richer incidental dialogue. A 20-foot form, destructible buildings, a full farming simulation and an open city are outside this release.
-
-## How to use this PRD
-
-Sections 1–3 explain the renderer and asset options. Sections 4–7 define the player experience, device targets and build order. Sections 8–11 specify game rules, engineering responsibilities and release tests. Numeric gameplay values are starting points for tuning. The renderer decision is final for this demo.
-
-## 01 Cold Smoke’s actual graphics stack
-
-The page loads js/main.js as a native module. js/gl.js obtains a webgl2 context and wraps shader programs, textures, meshes, framebuffers and per-frame uniform data. JavaScript coordinates the work. GLSL runs the vertex and fragment shader programs on the GPU. The client has no framework dependency or bundling step.
-
-[Entry page and module boot](https://github.com/n8watkins/coldsmoke/blob/main/index.html)
-
-[WebGL 2 utilities and capability checks](https://github.com/n8watkins/coldsmoke/blob/main/js/gl.js)
-
-**Geometry** region.js generates mountain height data on the GPU. terrain.js displaces a hierarchy of grids with finer detail near the camera. forest.js builds several tree detail levels from the same branches. sdf.js turns mathematical distance fields into triangles for rider.js. pose.js drives the skeleton procedurally.
-
-[Terrain renderer](https://github.com/n8watkins/coldsmoke/blob/main/js/terrain.js)
-
-[Character mesh generation](https://github.com/n8watkins/coldsmoke/blob/main/js/sdf.js)
-
-**Lighting** atmosphere.js calculates sky scattering on the GPU and matching ambient and sun lighting on the CPU. shading.js shares shadow sampling and surface lighting across opaque objects. particles.js renders airborne snow. post.js handles antialiasing resolve, atmospheric effects, bloom, motion blur and the final color curve.
-
-[Shared lighting shaders](https://github.com/n8watkins/coldsmoke/blob/main/js/shading.js)
-
-[Post-processing passes](https://github.com/n8watkins/coldsmoke/blob/main/js/post.js)
-
-**Scaling** game.js adjusts internal resolution using GPU timing when available and frame timing otherwise. input.js unifies keyboard, touch and gamepad. Web Audio synthesis and Cloudflare multiplayer rooms are separate from the graphics pipeline.
-
-[Frame loop and resolution control](https://github.com/n8watkins/coldsmoke/blob/main/js/game.js)
-
-[Cold Smoke architecture](https://github.com/n8watkins/coldsmoke/blob/main/ARCHITECTURE.md)
-
-## 02 Compare the implementation options
-
-**A Original proposal** Generate all character and environment assets offline. Export validated meshes, textures, skin weights and animation clips. Bake two lighting states for static scenery. This gives precise control over the transformation but adds file transfer, decoding and GPU memory costs.
-
-**B Cold Smoke approach** Generate meshes, textures and poses at page load or during play. This reduces asset downloads and allows extensive variation. It also puts generation work on the player’s device and requires custom modeling code for every anatomical detail.
-
-**C Recommended hybrid** Keep the direct WebGL stack. Generate the farmer, wolf, villagers, modular houses and principal animation clips offline. Generate scent ribbons, pulse effects, fog, prop placement and contact corrections at runtime. This retains precise control over close-ups while keeping effects responsive to the player.
-
-The hybrid introduces an offline asset preparation step. The browser still runs plain modules. If zero external art files becomes a requirement, prototype B on one face and one hand before committing to a complete procedural character.
-
-## 03 Proposed hybrid asset contract and rendering
-
-Package each character as a generated, rigged 3D model. Use a constrained glTF 2.0 export with indexed triangles, position, normal, UV, joint indices, weights, morph deltas and animation tracks. An offline converter writes versioned binary buffers and a small JSON manifest. Reject missing joints, inconsistent vertex order, invalid weights and broken texture references before publishing.
-
-Use a shared skeleton with animated bone lengths and matching morph targets for face, hands and torso. Generate intermediate shapes from a common base mesh. Independent human and wolf meshes cannot be assumed to correspond vertex by vertex. Layer torn cloth and fur as separately controlled geometry. Test shoulder and jaw extremes before generating the full cast.
-
-Render static buildings with blended day and night lightmaps, repeat props with instanced draws, and add one moving shadow for the hero. Draw opaque surfaces first, then depth-tested scent ribbons and mist, then tone mapping and the HTML interface. Make bloom optional. Preserve roof edges, prey direction and claw contacts at every quality level.
-
-Reuse candidates include context setup, buffer management, timing and input patterns. First isolate references to snow uniforms, course data and rider state. Replace mountain terrain with simple building collision volumes and authored climb anchors. No multiplayer server is required.
-
-## 04 Playable requirements and acceptance
-
-**R1 Day to night** Use one world and persistent entity IDs. Walk from the pen to the stall. Trigger a heartbeat and a hand change, then advance time without reloading. The awning and bell tower remain in the same positions.
-
-**R2 Transformation** Let the player steer and hold to resist or release to yield. Advance anatomy, collider height, locomotion and follow-camera distance together. Run the transition against a wall and in open space. Pass if the player can change direction without seeing through the body or getting trapped.
-
-**R3 Hunt** Store timestamped trail samples along the prey path. Fade older samples, increase detection radius with hunger and grant acceleration only while following the trail forward. Turn across the trail to test that the bonus falls away. Mask faces and speech while preserving eyes, pulse and route visibility.
-
-**R4 Traversal** Use a fixed simulation step, swept capsule movement and tagged handholds. Support a tree climb, wall scramble, two roof jumps and a ground recovery path. Apply damage above a tunable landing speed. A watchman can kill the wolf. Restart at the hunt checkpoint with a clean victim record.
-
-**R5 Feeding and aftermath** A feed restores capped health, changes size once and records the target and site. Only the night clock starts dawn. Store the final resting position separately from every incident. Never relocate the player to a victim, home or clothing pickup.
-
-**R6 Clothing** Growth stretches, tears and can destroy clothing. Retain surviving garments at dawn. If none survive, imply nudity through framing and place a stealable outfit on a reachable nearby prop before the camera settles. A village washing line, a cart or neatly folded clothes beside a chimney all work. The outfit is guaranteed. Taking it is optional. Use the ordinary interact action and keep the joke deadpan.
-
-**R7 Hidden fear** In the first district, compare a quiet night, a disappearance and a witnessed attack. Record witnesses with line of sight who can report. Without a report, use missing-person dialogue. A reported sighting unlocks monster dialogue, fewer solitary walkers and extra patrols. Keep local fear hidden and track identification of the farmer separately. Preview the changed population using the same street and time of day.
-
-**R8 Presentation trials** Test rain with spreading puddles, lantern reflections and paw splashes. Trial wet braking separately. Hold F or the touch scent button for first-person sniffing and short pursuits. Release or begin climbing to return to third person. Retain a third-person-only setting.
-
-## 05 Controls and access
-
-**Desktop** WASD moves, mouse turns, Space jumps or climbs, E interacts or feeds, primary click attacks and Shift resists during transformation. Escape pauses. Offer drag-to-look if pointer lock is unavailable.
-
-**Phone** Landscape layout with a left stick, right drag for view, jump, attack and a contextual action button. Use separate pointer IDs so the player can steer, look and jump together. Clear held actions on interruption. Start audio after Play. Include subtitles, reduced pulse and shake, mute and an explicit horror content notice.
-
-## 06 Performance gates to test
-
-These are proposed targets. No device benchmarks have been run. Start with a cold-cache transfer budget of 10 MB through first control. At 20 Mbps and 80 ms round-trip latency, aim for control within 8 seconds. Prefetch the wolf during daytime and the aftermath during the hunt. Show retry if an asset fails.
-
-Target 60 fps on an integrated-graphics laptop and 30 fps on physical midrange phones. Record median and 95th-percentile frame time, initial bytes, peak estimated texture memory and performance drift during a 15-minute run. Aim for 95th-percentile frame times below 20 ms desktop and 40 ms mobile.
-
-Test current Chrome and Firefox on desktop, Safari on macOS and iPhone, and Chrome on Android. Record device, OS, browser version and quality tier. Lower internal resolution first, then shadow size, particle count and optional effects. Retain the transformation and navigation cues.
-
-Pause on backgrounding. Restore resources and checkpoint after context loss. If WebGL 2 is unavailable, show a clear compatibility message and offer a recorded preview when available. Track preview views separately from playable completions.
-
-## 07 Build order and release decision
-
-**1** Prove the graphics pipeline on a single street with five facades, one tree and a controllable camera. Measure startup and frame time before adding effects.
-
-**2** Test one steerable transformation and a roof jump on desktop and two phones. Capture the same camera angle at five transformation stages. Reject visible mesh openings, detached hands or foot sliding during planted poses.
-
-**3** Connect pursuit, feeding, witness reports and the morning scene. Verify that incident history and the separate wake position survive checkpoint restore and clear on replay.
-
-**4** Run five first-time playtests. Aim for four players to complete the hunt unaided and recognize the alley at dawn. If they get lost, revise landmarks and scent visibility before adding buildings.
-
-Defer the 20-foot form, destructible streets, multiplayer and persistent campaign. Revisit scope after the route passes on touch and keyboard.
-
-## 08 Playthrough and state transitions
-
-**Day** / 0–3 minutes. Walk past the pen and oak to the market. A cut triggers a heartbeat, a nail change and a glimpse of scent. Ring the bell at dusk even if the player skips every conversation. The bread stall is optional.
-
-**Dusk** / 3–5 minutes. Give the player time to seek cover. Start a 12-second body change after the second bell. Resisting can add up to eight seconds. Keep steering available throughout. Blend the camera from shoulder height to a wider chase view. Unlock sprint only when the wolf can plant all four limbs. Save the hunt checkpoint here.
-
-**Hunt** / 5–12 minutes. Expose the cow trail near the pen and a human trail toward the alley. Make the first climb reachable from either. Let the player pursue at street level after a missed jump. The watchman investigates noisy landings, gives chase on sight and returns to patrol after losing sight for six seconds.
-
-At high hunger, telegraph loss of control through heartbeats and involuntary head turns. At maximum hunger, test a short autonomous frenzy with fragmented views. Resolve contact with nearby actors in the simulation. A frenzy cannot invent a victim or witness. Restore control when it ends. Warn of dawn during the final 30 seconds of a proposed seven-minute night. Feeding never resets that clock.
-
-**Morning** / 12–15 minutes. Fade scent, slow the stride and animate collapse and reversal in place. If airborne at dawn, finish the landing first. Keep the exact surface, elevation and position even on a roof. Allow a crouched recovery under low cover. Every resting area needs a human route out. Return control locally with clothing damage intact.
-
-Show only consequences supported by recorded events. A human feeding triggers the brief retching and finger reveal once. A discovered body can draw the watch to its actual location. Livestock-only and uneventful nights skip the human reveal. After recovery, offer a next-evening preview and Replay.
-
-## 09 Initial tuning values
-
-Movement. Start at 1.6 m/s walking, 5 m/s wolf trot and 9 m/s sprint. Gain up to 25% extra speed over 1.5 seconds when following a fresh trail within 30 degrees of its forward direction. Fade the boost over half a second when leaving the trail. Reverse travel gives no bonus.
-
-Scent. Sample a moving target every 0.25 seconds. Fade samples over 12 seconds. Keep a pulse on the stationary target. If the trail expires, use a directional heartbeat and a visual pulse to help reacquire it. Never show a trail through an opaque wall. Use shape and movement as well as color.
-
-Hunger. Start at 60 out of 100 and add one point every four seconds of active pursuit. Detection radius grows from 10 to 30 metres across the range. A feed removes 40 hunger and restores 35 health, capped at 100. Each target can be consumed once. Apply a single 15% height increase on the first feed and check clearance before expanding the collider.
-
-Damage. Begin with 100 health. A watchman strike costs 20 with a one-second hit cooldown. A fall of up to four metres is safe. Charge ten health per additional metre, capped at 100. Measure from the last supported surface to the landing surface. Cancel accumulated drop distance on a successful ledge catch.
-
-Traversal. Start with two- and three-metre roof gaps and a clear landing area at least two metres deep. Allow jump input up to 120 ms before contact and 100 ms after leaving an edge. Snap only to a reachable tagged handhold with a clear path. A failed grab must release control back to falling immediately.
-
-## 10 Engineering responsibilities
-
-Simulation owns the world. Advance at a fixed 60 Hz, interpolate for rendering and reset elapsed time after backgrounding. Input maps touch and desktop actions into the same movement, look, jump, interact, attack and resist commands. A quality change must never alter speed, hunger or damage.
-
-Character code owns posture, health, growth and collision. Test the destination capsule before changing shape. Where space is limited, use a crouched pose until clear. Retract the camera against geometry and ease back out when clear. At low quality keep contact poses and facial changes intact.
-
-Scene data owns stable IDs, walkable surfaces, climb anchors, escape routes, outfit props, patrol routes and scent sources. Validate a reachable outfit and human exit for every resting area. Suppress duplicate NPCs and prevent deceased villagers from returning for the next dusk.
-
-Snapshot phase, clock, position and supporting surface, health, hunger, growth, garment damage, outfit location and pickup state, incidents, consumed IDs, witness reports, local fear, civilian schedules and reveal status. Save at hunt start and after settling at dawn. Restore the full snapshot on retry. Replay and full refresh reset the demo.
-
-Asset trial. Make one identical hand-to-claw close-up with runtime geometry and with an offline-generated mesh. Use the same camera and lighting. Compare time to first control, bytes transferred, estimated GPU memory, visible seams and frame times on one laptop and two phones. Select the lowest-cost approach that passes visual and steering checks. Apply the offline asset contract in section 3 only if using that pipeline.
-
-## 11 Release checklist
-
-**T01 • First load.** Start from an empty cache on each test device. Record time to first control, bytes and first shader stall. Interrupt the hunt download and verify Retry resumes without repeating completed interactions.
-
-**T02 • Body and camera.** Transform in the street, beside a wall and under the awning. Hold resist for the entire change. Pass if the wolf emerges within 20 seconds, steering remains responsive and the camera never crosses a wall.
-
-**T03 • Pursuit.** Follow, reverse, lose and reacquire a trail. Repeat muted. Pass if the speed bonus only applies forward and the target can be found without sound.
-
-**T04 • Traversal.** Chain tree, roof, roof and alley using touch alone. Intentionally miss the second leap. Confirm damage matches the drop and the player can regain the route without a reset.
-
-**T05 • Feeding and death.** Feed on the cow, try a second time and die to the watch. Verify one growth step, no human aftermath and a complete rollback on retry. Finish another run without meeting a merchant or consuming a human. Verify dawn still arrives.
-
-**T06 • Consequences.** Test a witnessed attack, an unexplained absence and a quiet night. Check dialogue and civilian availability at the next dusk. Confirm one finger reveal only when human feeding occurred. Verify a witness to the beast alone cannot identify the farmer.
-
-**T07 • Resilience.** Rotate the phone, background the tab, resume and simulate a lost graphics context. Confirm no stuck inputs, duplicated actors or skipped story phases. Verify the compatibility message when WebGL 2 fails.
-
-**T08 • Wake location and clothing.** End in the farm village, alley, rooftop and mid-jump. Compare the settled position with the human wake position, including elevation. Test torn and destroyed clothes. With no clothes left, verify the nearby outfit can be stolen once or ignored. Reach the street on foot either way.
-
-**T09 • Frenzy.** Let hunger peak both alone and near villagers. Verify the warning, temporary control loss and recovery. Check that only observed incidents produce eyewitness dialogue.
-
-Release decision. Log build ID, device, browser, quality, timings, result and reproduction steps for each test. Block release on a broken story transition, unrecoverable fall, missing touch action or repeatable crash. If frame targets fail, reduce visual cost and repeat the same route before widening scope.
-
-## Technical references
-
-[Browser graphics reference / MDN WebGL best practices](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices)
-
-[Touch implementation reference / MDN Pointer Events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events)
+1. A player who can eat anybody holds back from somebody.
+2. Hunger pulls one way, and what the player wants pulls the other way.
+3. What he does stays done: whoever he kills stays dead, is found, and is missed by name.
+4. The player begins to suspect who is behind it, from what people say and what is left behind, and before anybody explains it.
+   At the end he sees for certain that the lords are vampires, and nobody says the word.
+
+There is no score and no meter for fear.
+A score was in the game for a while and was taken out, because it felt like an arcade game.
+
+## Where it stands
+
+| Part | Built | Being built | Planned |
+|---|---|---|---|
+| The town, the village, the wood | yes, with the washing place | the new look, way-finding up the stairs for the people of the town, the tanners' yards and the washing place as places, his home for the evening, the neighbour's door | children's house |
+| Moving, climbing, fighting | yes, with the watch in the village and in rooms | | |
+| Killing and eating | meals in pulls, bodies stay, what eating a person costs | the fight with himself to be seen on the screen | the fight over every body, eating a vampire |
+| Hunger | hunger, losing control, starving | | seeing and hearing things |
+| The dead and the missing | yes, for one night | a day and a night that follow from the last one | |
+| People and talks | names, homes, kin, 249 talks, Agnes, Wat, Osbert, Hawise | | the clerk, the crier |
+| The lords | the Black Knight as an opponent, lines in talks, signs of the spell | | the end that shows what they are, the letter, and after the demo the Quarter Table in person |
+| Perkin's lane | rules, words, sound | the movements of Perkin and of the wolf held back, to be seen on the screen | |
+| The story from start to end | | part 1 of the demo, the last quiet evening, as a scene | parts 2 to 5 as scenes |
+| The opening film | | all its shots, first in ink and then realistic; one test shot is finished in both, not part of the game | |
+| Voices | the wolf's words as text | spoken voices, once the owner has picked them | |
+
+## The demo, part by part
+
+The story is in [WORLD.md](WORLD.md).
+The demo ends with part 5.
+How long it may take is open, and stands with the questions at the end of this page.
+None of the five parts can be played as a scene yet, and the first is being built.
+
+| Part | Already there | Being built | Still missing |
+|---|---|---|---|
+| 1. The last quiet evening | his home and the village, Agnes and Wat by day, the steward's round | the evening as a scene, the film | |
+| 2. What you did | his home, a place by the tanneries | the tanners' yards as a place | waking there, the watch and the clerk, the walk home, the death of Agnes |
+| 3. Rage, and a trail | the change of shape, by a key | | the change out of rage, the burial, the notches under the table |
+| 4. Among them | market, tavern, talks, the steward's room, the cold kitchen, Osbert, Hawise, signs of the spell, the Huntsman as an opponent | | the Huntsman as a person, the scenes |
+| 5. In front of the door | the Black Knight as an opponent | the neighbour's door as a place | the neighbour's child, the sight of what the Black Knight is, the letter, one glimpse of Wat, the end of the demo |
+
+Perkin's lane is a piece of its own: one man, one night, one morning.
+It is the first scene that has to hurt, and it can be started from the first page of the game.
+Everything about it is in `sandbox/LANE.md`.
+
+## Rules and requirements
+
+### One man, one size
+
+He keeps one size and fits through every door.
+Strength shows in his shoulders, fur, scars and eyes, never in his height.
+
+- **Built:** The wolf is 2 m tall upright and 1.15 m on all fours, at any strength.
+- **Built:** There are four steps of strength, with more health and harder blows.
+- **Being built:** Strength that can be seen on his body.
+  Today the four steps are only in the rules, and he looks the same at each of them.
+
+### Moving
+
+- **Built:** He goes on all fours, and gets up on his hind legs to fight or by choice.
+- **Built:** He has weight: he needs time to get going, to stop and to turn, and flat out round a corner he slides until his paws grip.
+- **Built:** He climbs houses from hold to hold and trees with his claws, pulls himself over edges, leaps from roof to roof and hides.
+- **Built:** A held jump becomes a high leap and costs breath.
+- **Built:** A deep fall hurts, the wolf from about 13 m and the man from about 4 m, but a fall alone never kills him.
+
+### Fighting
+
+Killing is hard, and it costs.
+He can be killed like any strong animal.
+There is no cure.
+
+- **Built:** For the weakest wolf one man of the watch who sees him coming is a real fight, two are dangerous and three are a reason to run.
+  Unseen, from behind or from above, one man still goes down in one move.
+- **Built:** The watch looks for him, loses him, calls for help and rings the bell.
+  Nobody appears out of nowhere, and a man who dies is not replaced.
+- **Built:** There are three great opponents: the Black Knight at the keep, a bear in the pit and the Huntsman in the wood.
+- **Built:** The watch walks the village as well, where two men have the night.
+  Those who search look into rooms, and they come up the stair to a room upstairs.
+- **Being built:** The same stairs for the people of the town, who do not use them yet.
+- **Planned:** The Black Knight and the Huntsman as people of the story.
+
+### Killing and eating
+
+Killing and eating are two acts.
+After a kill the wolf's head goes down by itself, and Tom can hold him back.
+Eating a person fills and heals him for a night, and takes a piece of Wat, his son, out of his memory.
+It gives no lasting strength.
+
+- **Built:** Eating a person fills and heals him for that night and gives no lasting strength.
+  Animals and the great opponents still make him stronger.
+- **Built:** Whoever he has eaten half of or more takes a piece of Wat, once for each body, and it stays with him from night to night.
+  The morning page says in one plain line what he no longer knows of the boy: the tune, the colour of his eyes, his laugh, how old he is, and last his name.
+- **Built:** A meal goes in pulls, and the player can stop after any of them.
+  He cannot stop the first three pulls when he has lost the fight over Perkin's body, and he cannot stop at all while the wolf is out of control.
+- **Built:** The body stays where it is, can be dragged and hidden, and shows afterwards as a shape under torn cloth.
+- **Built:** The wood has deer, boar, hares, squirrels, owls and other birds, and he can catch a bird in the air with a leap.
+- **Built, only in Perkin's lane:** The head that goes down by itself, and the fight to hold it back, in rules, words and sound.
+- **Being built:** The same fight to be seen on the screen.
+  Today one does not see his head go down.
+- **Planned:** The fight with himself over every body, not only over Perkin's.
+- **Planned:** Eating a vampire gives one power and one memory.
+
+### Hunger and madness
+
+Starving, he goes for the nearest beating heart and can only be leaned away.
+The madness is both: he forgets his son, and now and then he sees or hears something that is not there.
+
+- **Built:** Hunger rises all night, and faster the stronger he is.
+- **Built:** When it is full he loses control and goes for the nearest beating heart.
+  If that is one of the great opponents, he fights it, and the player gets him back by dodging in time.
+  Anybody else he runs down, kills and eats, and the player can only lean him away.
+- **Built:** Children are never a target, nor is anybody near one.
+  The Black Knight has no beating heart, and the starving wolf does not go for him.
+- **Planned:** Things he sees and hears that are not there.
+
+### The wolf's voice
+
+The wolf is Tom's own voice, lower and closer, and no second name ever stands beside his words.
+He speaks at most once in about five minutes, at most ten words, and is never funny.
+He is silent near Agnes and near children.
+He never lies about what he hears or smells, only about what it means.
+
+- **Built:** His words as text on the screen, in Perkin's lane and in the free night, by what is happening.
+  Outside the lane he speaks only at night and as the wolf, at most once in five minutes, and not near Agnes or a child.
+- **Built:** In the free night, the way from "you" to "we" and in the end to "I", by how much of Wat is gone.
+- **Not right yet:** In the fight over Perkin's body he speaks several times within a few seconds, and he already says "we".
+  Fewer words there are on the list of work.
+- **Being built:** The sound of the voice, once the owner has picked one.
+
+### The dead, the missing and what a street has seen
+
+Whoever he kills stays dead, lies where he fell, is found, and is missed.
+
+- **Built:** Everybody in the town has a name, and no name comes twice in one night.
+  Most people also have a home and a family.
+- **Built:** Somebody finds a body, people gather, a sheet is laid over it, and two men carry it off.
+- **Built:** Whoever was hidden well is missing and not murdered, and his people ask for him by name.
+- **Built:** A street that has seen an attack stays warned until dawn, with more light, fewer people and people in pairs.
+- **Built:** The morning page names who was found dead, who is only missing, and who saw him and lives, and what he no longer knows of Wat.
+- **Being built:** A next day and a next night that follow from the last one.
+  Today every night begins anew, but what he has forgotten of Wat stays forgotten.
+  Seven of the 249 talks are already written for that next day, and nobody can hear them yet.
+- **Planned:** Suspicion against Tom himself, kept apart from fear of the beast.
+  Today whoever saw him change runs from the man until morning.
+
+### People and talks
+
+People speak plainly and briefly, and nobody is funny.
+
+- **Built:** As a man he can talk to people by day and by night, in the street and in the tavern.
+  There are 249 short talks, chosen by trade, place, hour and what has happened.
+- **Built:** Whoever is afraid does not want to talk.
+- **Built:** No man of the watch carries a name of the story.
+- **Built:** Agnes and Wat, by day, in his home and before its door, with 48 talks.
+  She is half deaf and counts, and he carries water, sits with his horse and whistles.
+- **Built:** Osbert on his round through the village by day, with the man who carries the sticks, last of all to Tom's door.
+- **Built:** Hawise washing by the river, by day.
+  She comes to tell him that the clothes on her line are for him, and he can take them.
+  He does not wake there yet, and taking them changes nothing on him.
+
+### The lords and their spell
+
+Who they are, what they can do and in what order the player finds out is in [WORLD.md](WORLD.md).
+The end of the demo shows for certain that the lords are vampires, and nobody says the word.
+It is shown with what is already true of them: the wolf hears no heart in the Black Knight, and when the last blood is used up the years come over him in front of Tom.
+How exactly is decided with that scene.
+How many they are, and that the children are eaten, is not said outright in the demo.
+
+| Step of finding out | Status |
+|---|---|
+| 1. The clerk who writes five | Planned |
+| 2. The notches under Tom's own table | Planned |
+| 3. Three mouths with one sentence, and the carter's wax | Built, in the talks |
+| 4. Two voices in a closed carriage, and not one heart | The two voices are built, in Perkin's lane; nothing there yet says that no heart is heard |
+| 5. The cold kitchen | Built as a room with barrels and belt, and in the talks |
+| 6. What the Black Knight is, seen and not said, then his letter, where the demo ends | Planned; today only the rules know that he has no heart |
+| 7. What Gervase says | Planned, after the demo |
+| 8. The children's house and the roll | Planned, after the demo |
+
+- **Built:** The street that stops for one breath at the curfew bell, the four bowls for three people, and the dogs that crawl under carts when a closed carriage passes.
+  The bell and the bowls are there by day only, and the dogs only while Tom is a man.
+- **Built, only in Perkin's lane:** A man who is himself for a moment when he is called by his name.
+- **Built:** Whoever drives a closed carriage is a plain carter, with no tall hat and no beard.
+- **Planned:** The look that hypnotises, and the wolf who hears every heart in a street and none in them.
+- **Planned, after the demo:** The Quarter Table in person.
+
+### The debt
+
+Debt is cut into a stick that is split in two, and the steward cuts one notch more than is owed.
+
+- **Built:** The lord's halves of the sticks hang in the steward's room, and people speak of the stick, the extra notch and the blue hoods that the crier tells honest houses to wear.
+- **Built:** Osbert goes from door to door by day, cuts one notch more, and what the crier says has to be bought is in his store, on the stick.
+- **Planned:** The crier himself, the court, and fines on the whole village or the whole street.
+
+### Children
+
+No child is ever shown hurt or dead.
+No child is in the street at night, and no child can be hit, seized, dragged or frightened by the wolf.
+
+- **Built:** Wat is the one child to be seen, by day, with a child's body of real proportions.
+  Perkin's girl is only heard, knocking from indoors.
+- **Built:** A test tries everything that must not happen.
+- **Built, in the talks:** People speak of small shoes, of small beds and of height marks that stop.
+- **Planned:** The same things to be seen and found.
+
+### Night, day and waking
+
+- **Built:** A night takes seven minutes, from ten in the evening to five in the morning, with a bell for the last hour.
+- **Built:** Most nights are wet, with an hour of storm, and the others have an hour of fog.
+- **Built:** The day has no clock.
+- **Built:** The player can change shape, and switch between day and night, at any time, except in Perkin's lane and while the wolf is out of control.
+  That is for trying things out, and the story will need a rule of its own.
+- **Built:** Dawn ends the night with a few seconds of morning and the page with the names.
+- **Planned:** He wakes as a man in the place where the night left him.
+  Only the first morning is fixed: behind the rubbish at the tanners' yards.
+- **Planned:** Clothes that stay torn, and a human way home from every place where he can wake.
+  Only the clothes that Hawise leaves out are there.
+  The unclothed man is never shown, and nobody makes a joke of it.
+
+## Care
+A hidden group that lends money, drinks blood and takes children is also an old lie told against Jews, in England and in these very years.
+Ours are vampires and nothing else, and the game says so without any doubt.
+- Everybody at the Quarter Table is a landowning lord or lady with a title, fields, a mill and a court.
+- Debt is owed to the manor only: rent, fines, the mill, goods from the steward's store. Never to a moneylender. No chest of bonds.
+- No altar, no chant, no magic sign, no feast on a holy day.
+- No faith, people or foreign land is ever named or hinted at as the culprit, by anybody we are meant to believe.
+- No caricature: watch noses, beards, hats and purses in shadows and outlines.
+
+## Places
+
+| Place | Status |
+|---|---|
+| The village on the west road, with his home and the tavern | Built, both can be entered |
+| The lord's mill, the west gate, the wood, the market, the bear pit | Built |
+| The church with its bell, the city hall | Built, from outside |
+| Lord Warin's keep | Built, from outside, today the Black Knight's ground |
+| The steward's house | Built, with his upper room and the cold kitchen |
+| Lantern Alley | Built |
+| The tanners' yards | Built as a part of the town, being built as a place, planned as a scene |
+| The washing place by the river | Built, by day, with Hawise; being built anew as a real place |
+| Lord Warin's hall with a fire in every room | Planned, after the demo |
+| The children's house | Planned, after the demo |
+
+## Look, sound and film
+
+- **Built:** Plain shapes with good light, rain, wet ground and fog, by day, by night and in rooms.
+- **Being built:** The new look: dark, wet and lit by windows.
+  The owner approved the direction on 27 December 2026.
+  The wolf and Tom as a realistic man stand in a preview on `claude/look`, and the game itself still has plain shapes.
+  The wolf comes first, and then the town street by street.
+- **Built:** All sound is made by the code while the game runs.
+- **Being built:** The opening film, in both styles: first all of it in ink, then realistic.
+  One test shot, "The shadow", is finished in both on `claude/film`.
+  The change from man to wolf is only ever seen as a shadow in the film.
+
+The story of the film and its shots are in `docs/FILM.md`.
+
+## Controls and access
+
+- **Built:** Keyboard and mouse, gamepad, and fingers on a phone.
+- **Built:** The game shows what to press when it is needed, and the keys for playing are on one page.
+- **Built:** Look speed, field of view, map, sound off, less motion, and two ways of climbing.
+- **Built:** Every word that is spoken is on the screen.
+- **Planned:** A game that can be played and understood with the sound off, as version 0.3 asked.
+  Today Perkin's heart and the knocks from indoors can only be heard.
+- **Built:** The first page says that the player kills people and that there is a little blood.
+- **Built:** The game stops when its window is left.
+- **Built:** The game is always seen from behind him, never through his eyes and never from above.
+- **Planned:** A howl and a blood rush.
+  Their keys F and R are read already, but nothing happens yet.
+
+| Doing | Key |
+|---|---|
+| Walk, look | W A S D, mouse |
+| Sprint, jump or high leap | Shift, Space tapped or held |
+| Claw or charge, bite | left button clicked or held, right button |
+| Eat, drag, talk, use | E |
+| Hop aside, creep, stand up | Q, C, X |
+| Change shape, day or night | T, N |
+| Pause, all the keys | Esc, H |
+
+## Technical requirements
+
+- **Built:** Plain JavaScript and WebGL 2, with no engine, no library, no build step and no downloaded files.
+- **Built:** The rules run at a fixed 60 steps a second, apart from the drawing, and can be tested without a browser.
+- **Built:** The whole page is about 1.7 MB, or about 0.55 MB packed.
+- **Built:** The sharpness of the picture falls by itself when the machine is slow, and the rules never change with it.
+- **Built:** There is a plain message when WebGL 2 is missing, and the picture is built again when the browser loses it.
+- **Built:** The fixed world stays under 555,000 triangles and takes less than 40 MB of graphics memory.
+- **Being built:** A saved game.
+  Today the browser keeps only the settings, the lessons learned, a diary of the last 30 nights and how much of Wat he has forgotten.
+
+**Targets from version 0.3 that still stand:** 60 pictures a second on a laptop with integrated graphics, and 30 on a midrange phone.
+95 of 100 pictures should take less than 20 ms on the laptop and less than 40 ms on the phone, also after 15 minutes of play.
+The player should be able to walk within 8 seconds of opening the page.
+The game should run in current Chrome and Firefox on a computer, in Safari on a Mac and an iPhone, and in Chrome on Android.
+`sandbox/BUILD.md` and `sandbox/ROUND.md` hold no measurement against these targets, so they are open.
+
+### Numbers as they stand
+
+These are the values in the game on 28 December 2026, and all of them may still move.
+Most of them are kept in `sandbox/js/config.js`.
+The pulls of a meal are in `sandbox/js/fight.js`, and how long a loss of control lasts is in `sandbox/js/night.js`.
+These files win over this table.
+
+| What | Value |
+|---|---|
+| Man: walk, run | 1.75 and 5.4 m a second |
+| Wolf: trot, sprint | 4.1 and 11.5 m a second |
+| Wolf: health at the four steps of strength | 100, 130, 165, 215 |
+| Man: health | 60 |
+| Hunger at nightfall, loss of control | 30 and 100 |
+| A meal: person, guard, great opponent | 45, 55, 100 less hunger |
+| A meal: cow or deer, boar | 40, 45 less hunger |
+| Pulls in a meal: person, great opponent, deer or cow, hare | 8, 10, 6, 2 |
+| One pull | 1.1 seconds |
+| Longest loss of control | 90 seconds |
+| Longest loss of control with no great opponent to fight | 24 seconds, meals not counted |
+| Food that ends it sooner, with no great opponent to fight | 40 |
+
+## What has to be true before the demo is released
+
+1. The five parts can be played one after another, from the last quiet evening to the end in front of the door.
+2. Outside the scenes that the story fixes, the player is forced to kill or to eat a person only when he has let the wolf starve.
+3. Eating a person gives no lasting strength, and what it costs is seen and heard.
+4. A test tries to hit, seize, drag and frighten a child, and nothing of it is possible.
+5. Every line, outline and shadow has been read against the section "Care" by a person.
+6. The end of the demo shows for certain that the lords are vampires, and nobody says the word.
+   How many they are, and that the children are eaten, is not said outright.
+7. The wolf and the man get in and out of every room, and no place holds them fast.
+8. Steps, talks and fights work with keys, gamepad and fingers alike, and the game can be understood with the sound off.
+9. The game goes on after a loss of the picture, a change of window and a turned phone.
+10. The targets for speed have been measured on real machines and phones.
+11. Five people who have never seen it play it without help, and at least four of them reach the end.
+
+They are asked afterwards and never during the game: whom they did not want to eat, whom they missed, and whom they think is behind it.
+
+## The order from here
+
+1. Build the first part of the demo, the last quiet evening, and let one night follow from the last, by `sandbox/ROUND.md`.
+2. Bring the new look into one street of the game, with the wolf first, and then into the others.
+3. Make all the shots of the opening film, first in ink and then realistic.
+4. Build the other four parts of the demo as scenes.
+5. Pick and make the voices.
+6. Test with new players, and measure on real machines and phones.
+
+Points 1 to 3 are being built.
+Point 5 is on the list of work too and waits for the owner to pick the voices, and the scripts that make them are already in `sandbox/tools/voices/`.
+Points 4 and 6 are planned, and nobody has been given them yet, though places for parts 2 and 5 are being built already.
+
+## Not in the demo
+
+- The Quarter Table in person, what Gervase says, the children's house, the roll, and Lord Warin and the chair he offers.
+- Several players at once.
+- Trails of scent in the air, which the owner has put off.
+- Looking through the wolf's eyes.
+- A giant form and houses that break.
+- Farming as a game of its own.
+
+## What changed since version 0.3
+
+The old texts of this page, PRD-SUMMARY.md, GAMEPLAY.md and CREATIVE-OUTLINE.md are in the Git history of these four files.
+The two Google Docs that this page and the outline were copied from are no longer the source.
+
+| Version 0.3 | Now |
+|---|---|
+| A farmer who has hidden his condition from his family for years | Tom is made a wolf on the last quiet evening, and his son is taken |
+| Feeding makes the wolf bigger | One size, and eating a person costs him a piece of Wat |
+| A change at dusk that takes 12 seconds, can be steered, and can be held back for up to 8 more | A change in about a second, at the press of a key, and still open for the story |
+| A finger in the vomit after a human meal | Dropped, because the eating itself is never shown in detail |
+| Clothes within reach as a running joke | Hawise leaves clothes out for him, and it is no joke |
+| A bread seller as the known victim | Perkin, who mends lanterns |
+| Bounty hunters hired at taverns by the poor | The Huntsman, a cursed man who hunts his own kind for the lords |
+| One street with five fronts | A walled quarter, a village and a wood, all built |
+| Trails of scent and short hunts in the first person | Put off, and always the third person |
+| At night people are only eyes, breath and a beating shape, and their speech is muffled | Not in the game, where he sees and hears people as they are |
+| Models made in another program and loaded as files | Everything is made by the code |
+| A comparison of ways to draw it | Settled, the game has its own drawing code |
+
+## Questions for the owner
+
+1. When may Tom change shape in the story, apart from the full moon and his rage?
+   In the game he can do it whenever the player likes, and it takes about a second.
+   Version 0.3 wanted a slow change that the player can steer and hold back for a while.
+2. What happens when Tom dies in the story, and from where does the player try again?
+3. In the game the Black Knight and the Huntsman can be met and killed on any night.
+   In the story they have their places.
+   Does the free night stay as a way to play of its own?
+4. Eating one of the great opponents gives lasting strength today.
+   WORLD.md speaks only of eating a vampire, which gives one power and one memory.
+   What does the bear give, and what the Huntsman?
+5. The opening film tells the last quiet evening.
+   As it is being built now, the player walks through that evening until the bell and the hooves, and there the film begins.
+   Should the film begin earlier or later?
+6. How long may the demo take?
+   Version 0.3 wanted 10 to 15 minutes, and one free night alone takes seven.
+
+## Pages that are out of date
+
+Nothing was deleted.
+
+| Page | What is out of date | Suggestion |
+|---|---|---|
+| [README.md](../README.md) | It says "feed, grow", sends the reader to the greybox first, calls this page and the outline full texts of Google Docs that need copying again, and does not name WORLD.md or say where the game is | Rewrite soon and take the two links to the Google Docs out, because copying them again would undo this version |
+| [ART-DIRECTION.md](ART-DIRECTION.md) | Five forms up to 12 feet, a wolf who mostly stands upright, a predator vision with crimson scent, bounty hunters, and a sentence that says the PRD still has one step of growth and a giant form for later | Rewrite after the new look, from `look/LOOK.md` on `claude/look` |
+| [IMAGE-PROMPTS.md](IMAGE-PROMPTS.md) | Prompts for the growing forms, the first person hunt and the bounty hunters | Keep as a record, or delete |
+| [GREYBOX.md](GREYBOX.md) | A plan for a first test with three sizes, growth and 2D shapes, which the game has long passed | Keep as a record, or delete |
+| `docs/FILM.md` on `claude/feel` | It still says that the owner picks ink or realistic, and "The look", "Making it" and "First step" describe a first try that was rejected, while the story and the list of shots still count | Rewrite these parts for a film made first in ink and then realistic, which is on the list of work |
+
+[WORLD.md](WORLD.md) names `sandbox/LANE.md` and `sandbox/js/city.js` without saying that both are on `claude/feel`.
