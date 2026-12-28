@@ -1,0 +1,84 @@
+{
+  "kinds": [
+    { "id": "tom", "tab": "Tom", "name": "Tom", "pick": 1, "tip": "Pick Tom first. The wolf is always made from the Tom you star." },
+    { "id": "wolf", "tab": "Wolf", "name": "The wolf in his head", "pick": 1, "tip": "Pick how far the voice has gone.", "follows": "tom" },
+    { "id": "agnes", "tab": "Agnes", "name": "Agnes", "pick": 1, "tip": "Pick one." }
+  ],
+  "round": "2",
+  "wolf": {
+    "of": "tom",
+    "lines": {
+      "you": "There is a heart behind that door. Listen.",
+      "we": "We are still hungry. That is your doing.",
+      "harsh": "I am starving. Get out of my way.",
+      "end": "I am full. What was the boy called?"
+    },
+    "ways": [
+      { "id": "near", "label": "Only closer: Tom himself, right at your ear", "down": -1.5, "throat": "preserved", "even": 0.55, "chest": 5, "air": 4 },
+      { "id": "deep", "label": "Lower: Tom, with something bigger under him", "down": -3.5, "throat": "preserved", "even": 0.5, "chest": 4, "air": 2, "octave": -9 },
+      { "id": "beast", "label": "Harsh: Tom's words out of an animal's throat", "down": -4.5, "throat": "shifted", "even": 0.45, "chest": 3, "air": 3, "octave": -5, "rough": 0.45, "breath": -16, "drive": 1.6 }
+    ]
+  },
+  "voices": [
+    {
+      "id": "tom_1", "kind": "tom", "sex": "man", "pitch": 110, "label": "Quiet, 34, low and worn",
+      "described": "An English man of about 34, a poor farmer from a small village. British English, soft southern English country accent. Low, quiet, slightly rough voice, tired from work, says little and means it. Intimate, documentary realism, not acting, no theatre.",
+      "says": "I'll have it paid by Michaelmas. I know what I said last year. Ask me again when the barley's in. And leave the boy out of it.",
+      "lines": {
+        "passing": "No, the goat's not for sale. Ask me for something else.",
+        "alarm": "Wat! Let go of him! That's my boy in there!",
+        "low": "Bar the door, Agnes. Whatever you hear, don't open it."
+      }
+    },
+    {
+      "id": "tom_2", "kind": "tom", "sex": "man", "pitch": 95, "label": "Heavy, 38, deep and slow",
+      "described": "An English man of about 38, a big farm labourer who has dug fields all his life. British English, plain West Country working accent. Deep, chesty, slow voice, gentle for his size, rough at the edges. Real everyday speech, not acting, no theatre.",
+      "says": "She's a good goat. She gave two cups on Sunday. You can write down what you like on that stick, I can't read it, but I can count to eight.",
+      "lines": {
+        "passing": "It'll rain by dark. Best get the straw in.",
+        "alarm": "Get away from the door! Get away from her!",
+        "low": "I don't know whose blood it is. I don't know."
+      }
+    },
+    {
+      "id": "tom_3", "kind": "tom", "sex": "man", "pitch": 130, "label": "Younger, 29, warm, breaks when pushed",
+      "described": "An English man of about 29, a young father with a small farm. British English, ordinary northern English country accent. Warm, open, slightly husky voice, friendly with people, thin and strained when he is frightened. Real, like somebody recorded at home, not acting.",
+      "says": "He carved it himself, that horse. It's got three legs, but he says the fourth one's only lifted. Go on, you tell him it isn't!",
+      "lines": {
+        "passing": "Morning. Mind the hole there, I've not filled it yet.",
+        "alarm": "Wat! Look at me! Climb down, come here to me!",
+        "low": "I had his name a moment ago. Say it for me. Please."
+      }
+    },
+    {
+      "id": "agnes_1", "kind": "agnes", "sex": "woman", "pitch": 190, "label": "Dry, 32, low and level",
+      "described": "An English woman of about 32, a poor farmer's wife who is hard of hearing. British English, soft southern English country accent. Low, level, dry voice, plain and exact, speaks a little too evenly because she does not hear herself well. Warm underneath. Documentary realism, not acting.",
+      "says": "Rent, that's four. The oven, two. The mill, one. So why are there eight cuts on the stick? Look at me when you talk, Tom.",
+      "lines": {
+        "passing": "Shoes off, before you sit. That isn't our mud.",
+        "alarm": "Tom! Where is he? Where's Wat? Where is he?",
+        "low": "You monster. You monster. Count them."
+      }
+    },
+    {
+      "id": "agnes_2", "kind": "agnes", "sex": "woman", "pitch": 215, "label": "Warm, 29, tired and close",
+      "described": "An English woman of about 29, a young mother in a poor village. British English, ordinary northern English country accent. Warm, soft, slightly hoarse voice, tired at the end of the day, quietly amused. Intimate and natural, like talking across a kitchen table, not acting.",
+      "says": "I kept a bowl for you. It's gone thick, I warmed it twice. Sit down, the pair of you, before he eats the spoon as well.",
+      "lines": {
+        "passing": "Your shirt's on inside out. Arms up.",
+        "alarm": "Give him back! He's seven! He's only seven!",
+        "low": "You came home. You came home, and you did this."
+      }
+    },
+    {
+      "id": "agnes_3", "kind": "agnes", "sex": "woman", "pitch": 175, "label": "Strong, 36, rough, nobody's fool",
+      "described": "An English woman of about 36 who has worked in fields and carried water all her life. British English, plain West Country working accent. Strong, low, rough voice, blunt and quick, does not waste a word. Real everyday speech, not acting, no theatre.",
+      "says": "He stood in my door and he looked at her teeth. My goat! So I asked him how many teeth he'd got, and would he like to keep them.",
+      "lines": {
+        "passing": "There's barley for seven days. The rent is in five.",
+        "alarm": "Don't you touch that child! Tom! Tom!",
+        "low": "Your side was cold again. That's three nights now."
+      }
+    }
+  ]
+}
