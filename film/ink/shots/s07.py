@@ -56,7 +56,7 @@ def father(t):
     way = unit(v(0.22, -1, 0)); side = v(-way[1], way[0], 0); beat = sum(np.exp(-((t - b) / 0.09) ** 2) for b in (6.40, 7.40)); f = Figure(people()[0].b, KNEE, way[:2], hips=0.675, lean=-4); f.bend('spine', (0, 1, 0), 8 - 1.5 * beat + 0.8 * np.sin(t * 2.6))
     f.leg('L', KNEE + way * 0.34 + side * 0.13 + v(0, 0, 0.09), foot=way); f.leg('R', KNEE - way * 0.40 - side * 0.10 + v(0, 0, 0.10), knee=way - v(0, 0, 1), foot=-v(0, 0, 1) + way * 0.2, sole=-way)
     f.arm('L', KNEE + way * 0.42 + side * 0.20 + v(0, 0, 0.62), elbow=side - v(0, 0, 0.5), hand=way - v(0, 0, 0.3), palm=-v(0, 0, 1)).grip('L', 0.35); f.arm('R', KNEE + way * 0.18 - side * 0.34 + v(0, 0, 0.42), elbow=-side, hand=way * 0.5 - v(0, 0, 1), palm=side).grip('R', 0.4)
-    return f.look(KNEE + way * 1.2 + v(-0.55, 0, 1.85), 0.8).eyes(KNEE + way * 1.0 + v(-0.75, 0, 2.1))
+    return f.look(KNEE + way * 1.2 + v(-0.55, 0, 1.85), 0.8).eyes(KNEE + way * 1.6 + v(0.35, 0, 1.45))
 
 
 def brow(t):

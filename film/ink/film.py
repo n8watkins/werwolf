@@ -85,15 +85,15 @@ def heard(shots, file):
 def encode(pictures, seconds, sound, file, crf, a_second=A_SECOND, tune='animation'): subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(a_second), '-i', pictures, '-i', sound, '-t', str(seconds), '-c:v', 'libx264', '-preset', 'slow', '-tune', tune, '-crf', str(crf), '-pix_fmt', 'yuv420p', '-r', '24', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', file], check=True)
 
 
-def join(way, file, drawn, words, crf):
+def join(way, file, drawn, words, crf, a_second=A_SECOND, tune='animation'):
     """All the shots one after the other, with their sounds. `drawn(shot, number)` names the file of a drawing; with `words` the subtitles are put into the picture."""
     shutil.rmtree(way, ignore_errors=True); os.makedirs(way); n, made = 0, {}
     for s in LIST:
-        for k in range(round(s['seconds'] * A_SECOND)):
-            f = drawn(s['shot'], k); text = ([w['say'] for w in s['words'] if w['at'] <= k / A_SECOND < w['at'] + w['long'] + 0.4] or [None])[-1] if words else None
+        for k in range(round(s['seconds'] * a_second)):
+            f = drawn(s['shot'], k); text = ([w['say'] for w in s['words'] if w['at'] <= k / a_second < w['at'] + w['long'] + 0.4] or [None])[-1] if words else None
             if text and (f, text) not in made: made[f, text] = os.path.join(way, f'said-{len(made)}.png'); said(Image.open(f).convert('RGB'), text).save(made[f, text])
             os.symlink(made.get((f, text), os.path.abspath(f)), os.path.join(way, f'{n:04d}.png')); n += 1
-    wav = os.path.join(way, 'sound.wav'); heard(LIST, wav); encode(os.path.join(way, '%04d.png'), sum(s['seconds'] for s in LIST), wav, file, crf)
+    wav = os.path.join(way, 'sound.wav'); heard(LIST, wav); encode(os.path.join(way, '%04d.png'), sum(s['seconds'] for s in LIST), wav, file, crf, a_second, tune)
 
 
 def reel(file): join(os.path.join(OUT, 'reel'), file, lambda i, k: os.path.join(OUT, 'board', name(i) + '.png'), True, 25)
