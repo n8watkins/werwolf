@@ -62,11 +62,11 @@ def people(): return folk.tom(), folk.gervase(), folk.friend()
 
 
 def father(t):
-    """He lies in the mud beside the way, outside the picture. Only his left arm reaches into it, until his fingers are on the rump of the horse."""
-    come, shut = smooth(1.5, 2.7, t), smooth(3.1, 3.6, t); f = Figure(people()[0].b, (-0.93, 0.72, 0), (0.8, -0.6), hips=0.17, lean=80); f.bend('neck', (0, 0, 1), -40)
-    f.grip('L', 0.14 + 0.46 * shut, 0.5, thumb=(0.4 * shut, 0.05), index=0.07 + 0.50 * shut); goal = LIES @ v(-0.030 + 0.02 * shut, -0.012, 0.046) + bed() + v(0, 0, 0.006) - (1 - come) * v(0.28, -0.08, -0.02); w = goal - v(0.18, 0, 0)
-    for _ in range(6): f.arm('L', w, elbow=(-0.3, 0.8, 0.0), hand=(0.95, -0.22, -0.06), palm=(-0.05, -0.25, -1)); w = w + goal - f.spot('finger2-3.L', True)
-    return f
+    """He lies in the mud beside the way, outside the picture. Only his left arm reaches into it, until his fingers are on the rump of the horse. They feel what it is, and then they lie over its back and stay there."""
+    come, over, shut = smooth(1.5, 2.7, t), 0.42 * smooth(3.1, 3.9, t), smooth(3.5, 4.4, t); f = Figure(people()[0].b, (-0.93, 0.72, 0), (0.8, -0.6), hips=0.17, lean=80); f.bend('neck', (0, 0, 1), -40); n = turn(X, SLOPE) @ Z
+    f.grip('L', 0.14, 0.5, thumb=(0, 0.05), index=0.07); goal = LIES @ v(-0.030, -0.012, 0.046) + bed() + v(0, 0, 0.006) - (1 - come) * v(0.28, -0.08, -0.02); w = goal - v(0.18, 0, 0); arm = lambda w, k: f.arm('L', w, elbow=(-0.3, 0.8, 0.0), hand=v(0.95, -0.22, -0.06) * (1 - k) + v(0.97, 0.05, -0.22) * k, palm=v(-0.05, -0.25, -1) * (1 - k) - n * k)
+    for _ in range(6): arm(w, 0); w = w + goal - f.spot('finger2-3.L', True)
+    arm(w + (bed() + n * 0.046 - v(0.088, 0, 0) - w) * over + n * 0.018 * np.sin(np.pi * over), over); return f.grip('L', 0.14 + 0.10 * shut, 0.5, thumb=(0.22 * shut, 0.05), index=0.07 + 0.10 * shut)
 
 
 @lru_cache(None)

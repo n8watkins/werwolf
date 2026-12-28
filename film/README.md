@@ -10,6 +10,7 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the wh
 | [out/ink-04.mp4](out/ink-04.mp4) | Shot 4: the light in the cracks, the door, the riders |
 | [out/ink-05.mp4](out/ink-05.mp4) | Shot 5: Tom on his knees, and the lantern that stops on Wat |
 | [out/ink-06.mp4](out/ink-06.mp4) | Shot 6: Wat lets go and walks to the carriage |
+| [out/ink-08.mp4](out/ink-08.mp4) | Shot 8: the light rides away, and a hand finds the horse in the mud |
 | [out/ink-09.mp4](out/ink-09.mp4) | Shot 9: the three bowls, the lantern on the floor, and the shadow on the wall |
 | [out/ink-1.png](out/ink-1.png), [out/ink-page.png](out/ink-page.png), [out/ink.mp4](out/ink.mp4) | "The shadow": a picture, a comic page, the six seconds |
 
