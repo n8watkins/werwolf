@@ -85,6 +85,25 @@
     if (end === 'away') { if (L.near < T.after) return fresh(L.mark, L.warned, L.knows, L.last, L.answer); const n = min(2, L.warned + 1); return fresh(L.mark, n, L.knows, last, n > 1 ? ['company', 'shutter'] : ['company']); }
     return onward(last) || Object.assign(bare(L), { state: 'over', end, last, answer: [] });
   }
+  // ---- In words --------------------------------------------------------------------
+  const the = (M) => M.trade.replace(/^an? /, 'the '), whole1 = (M) => M.name + ', ' + the(M) + ',', cap = (t) => t[0].toUpperCase() + t.slice(1), before = (L) => Object.values(MARKS()).find((M) => M.next === L.mark);
+  /* What he has out of this one: the end of what was said, or what the dead one carried. */
+  const out1 = (M, told) => (told ? cap(the(M)) + ' said: “' + M.talks.slice(-2).join(' ') + '”' : 'You looked through what ' + the(M) + ' carried. ' + M.carries.line);
+  /* The morning after, a line each. town: what is known of it. got: what he has got out of it. Both are empty when there was nobody, or he let them be. */
+  function morning(s) {
+    const L = s.lead, none = { town: '', got: '' }; if (!L || s.mode === 'day' || s.story || L.state === 'known' || L.id === null) return none; const M = of(L), body = s.dead.find((q) => q.id === L.id), N = whole1(M);
+    if (body) return { town: body.found === null ? N + ' did not come home. Nobody knows why.' : (body.eaten >= T.half ? 'They have found what is left of ' : 'They have found ') + N.slice(0, -1) + ', ' + geo.placeName(body.x, body.y) + '. The watch will look harder now.', got: out1(M, L.told) };
+    if (L.told) return { town: N + ' lives, and has told everybody what it was.', got: out1(M, 1) }; if (L.near < T.after) return none;
+    return { town: N + (L.near === 99 ? ' got away, and has told them what was there.' : ' got home, and says that something walked behind.'), got: 'You have learnt nothing from ' + the(M) + '.' };
+  }
+  /* What he knows now, for the pause page: two lines at most, and never what to do. */
+  function says(s) {
+    const L = s.lead; if (s.story || s.lane) return []; if (!L) return ['You have heard of nobody yet. People talk by day.']; const M = of(L), B = before(L);
+    if (L.state === 'over') { const told = L.id === null ? L.last && L.last.told : L.told, end = L.end; return end === 'away' ? ['You have learnt nothing from ' + the(M) + '.'] : [out1(M, told)]; }
+    if (L.told) return [out1(M, 1)]; if (L.knows === 'place' && B) return [out1(B, 0), 'Who it is, and when, you do not know.'];
+    return L.last && L.last.told && B && L.last.mark === B.key ? [out1(B, 1)] : [M.hint.lines[0], ...M.hint.lines.slice(1).slice(-1)] /* who, and where and when */.map((l) => '“' + l + '”');
+  }
+
   /* Is what the browser has kept a lead? */
   const ENDS = ['talked', 'killed', 'eaten', 'away'], whole = (v, a, b) => typeof v === 'number' && v % 1 === 0 && v >= a && v <= b;
   const good = (L) => typeof L.mark === 'string' && (L.state === 'known' && L.end === null || L.state === 'over' && ENDS.includes(L.end)) && Number.isFinite(L.t) && whole(L.warned, 0, 2) && ['all', 'place'].includes(L.knows) && [L.answer || []].every((l) => Array.isArray(l) && l.length <= 2 && l.every((k) => ANSWER.includes(k)))
@@ -93,18 +112,18 @@
   // ---- Until marks.js is there -----------------------------------------------------
   /* Three plain people, in the shape ROUND.md gives them. `at` is the name of a place in geo.world.spots, `s` the seconds they stay there and `act` what they do meanwhile. */
   const STAND = {
-    clerk: { key: 'clerk', name: 'Edric Somer', trade: 'clerk', hint: { who: 'any', lines: ['The clerk wrote five for the tanners’ yards. I helped to carry them. Three.', 'He takes that book from the market to the church, soon after the bell. Every night.'] },
+    clerk: { key: 'clerk', name: 'Edric Somer', trade: 'a clerk', hint: { who: 'any', lines: ['The clerk wrote five for the tanners’ yards. I helped to carry them. Three.', 'He takes that book from the market to the church, soon after the bell. Every night.'] },
       walk: [{ at: 'market', act: 'look', s: 30 }, { at: 'steward', act: 'wait', s: 30 }, { at: 'church', act: 'pray', s: 18 }], company: { name: 'Hamo Trigg', kind: 'porter' },
-      talks: ['It says five. I write five.', 'I never saw who sends it. Plain wax. It comes with the carter.', 'He stands behind the steward’s house. After the bell.'], carries: { what: 'the book', line: 'The steward’s yard, on every page. No name and no hour.' }, next: 'carter' },
-    carter: { key: 'carter', name: 'Colin Rudge', trade: 'carter', hint: { who: 'any', lines: ['Rudge drives when nobody else may. He sees to his horses first, by the guildhall.', 'Then he goes round to the steward’s. Soon after the bell.'] },
+      talks: ['It says five. I write five.', 'I never saw who sends it. Plain wax. It comes with the carter.', 'He stands behind the steward’s house. After the bell.'], carries: { what: 'book', line: 'A book. The steward’s yard, on every page. No name and no hour.' }, next: 'carter' },
+    carter: { key: 'carter', name: 'Colin Rudge', trade: 'a carter', hint: { who: 'any', lines: ['Rudge drives when nobody else may. He sees to his horses first, by the guildhall.', 'Then he goes round to the steward’s. Soon after the bell.'] },
       walk: [{ at: 'hall', act: 'work', s: 30 }, { at: 'market', act: 'look', s: 25 }, { at: 'kitchen', act: 'work', s: 15 }, { at: 'steward', act: 'wait', s: 35 }], company: { name: 'Jordan Beck', kind: 'carter' },
-      talks: ['Same wax on the next manor. And the one past that.', 'I drive what is loaded. I don’t look.', 'He salts it. The man from the cold kitchen. He’s there after the bell.'], carries: { what: 'a key', line: 'A key with a tag on it. The cold kitchen.' }, next: 'kitchen' },
-    kitchen: { key: 'kitchen', name: 'Wystan Tabor', trade: 'cook', hint: { who: 'any', lines: ['There’s a man in that kitchen behind the steward’s. There’s never a fire.', 'He goes out soon after the bell. With salt on his sleeves.'] },
+      talks: ['Same wax on the next manor. And the one past that.', 'I drive what is loaded. I don’t look.', 'He salts it. The man from the cold kitchen. He’s there after the bell.'], carries: { what: 'key', line: 'A key with a tag on it. The cold kitchen.' }, next: 'kitchen' },
+    kitchen: { key: 'kitchen', name: 'Wystan Tabor', trade: 'a cook', hint: { who: 'any', lines: ['There’s a man in that kitchen behind the steward’s. There’s never a fire.', 'He goes out soon after the bell. With salt on his sleeves.'] },
       walk: [{ at: 'kitchen', act: 'work', s: 30 }, { at: 'market', act: 'wait', s: 35 }, { at: 'church', act: 'pray', s: 25 }], company: { name: 'Piers Sallow', kind: 'porter' },
-      talks: ['I salt what I’m told to salt.', 'They’ve told me to make a place ready. A small one.', 'It’s for the child. The one next door to you.'], carries: { what: 'a list', line: 'One line on it is not ticked yet. The house next to his own.' }, next: null },
+      talks: ['I salt what I’m told to salt.', 'They’ve told me to make a place ready. A small one.', 'It’s for the child. The one next door to you.'], carries: { what: 'list', line: 'A list. One line on it is not ticked yet. The house next to yours.' }, next: null },
   };
   /* They are moved with the plans of crowd.js, and `owes` keeps its crowd from giving them anything else to do. `errand` is what is theirs alone: { leg, stop, wait } the stop they are on the way to, whether they stand there, and until when they stay in a house; and for whoever goes along { of, trail }, with whom and in which steps. */
-  const ID = { clerk: 99979, carter: 99978, kitchen: 99977 }, KIND = { clerk: 'merchant', carter: 'carter', kitchen: 'porter' }, spot = place, along = (c) => !!c.errand && c.errand.of !== undefined, stand = {
+  const ID = { clerk: 99979, carter: 99978, kitchen: 99977 }, KIND = { clerk: 'clerk', carter: 'carter', kitchen: 'porter' }, spot = place, along = (c) => !!c.errand && c.errand.of !== undefined, stand = {
     put(s, key, warned) {
       const M = STAND[key], C = WW.mod.crowd, a = spot(M.walk[0]), d = doorOf(a.x, a.y);
       const o = C.kit.figure(s, { id: ID[key], kind: KIND[key], look: 31 + ID[key] % 7, name: M.name, home: null, kin: [] }, 'mark'); C.kit.set(o, d.x, d.y); Object.assign(o, { mark: key, owes: 1, errand: { leg: 0, stop: 0, wait: 0 }, heading: d.out }); s.people.push(o); emit(s, 'door', { x: d.dx, y: d.dy, z: 40, h: d.h, open: true }); this.way(s, o);
@@ -128,5 +147,5 @@
     },
   };
 
-  WW.lead = { TUNE: T, ANSWER, STAND, FIRST, marks: MARKS, goal, keep, good, long };
+  WW.lead = { TUNE: T, ANSWER, STAND, FIRST, marks: MARKS, goal, morning, says, keep, good, long };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

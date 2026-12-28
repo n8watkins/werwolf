@@ -20,3 +20,9 @@ test('the chain ends after the clerk while nobody comes after him, and goes on t
     const seen = night(Object.assign({}, L, { end: 'eaten', last: last('clerk', 'eaten', { found: true }) })).lead; assert.deepEqual([seen.warned, seen.answer], [1, ['company', 'men']]);
   } finally { if (had) WW.MARKS.carter = had; else delete WW.MARKS.carter; }
 });
+test('the morning page and the pause page speak of the real clerk, of what he said or what he carried', () => {
+  const C = WW.MARKS.clerk, out = () => { const s = night(known()); run(s, 95, () => far(s)); assert.ok(WW.marks.where(s)); return s; }, ends = (s) => { WW.finish(s, 'dawn'); return WW.morning(s); };
+  assert.deepEqual(lead.says(night(known())), ['“' + C.hint.lines[0] + '”', '“' + C.hint.lines[2] + '”'], 'who, and where and when'); const a = out(); a.lead.told = 1; assert.ok(lead.says(a)[0].endsWith(C.talks[2] + '”')); const m = ends(a); assert.match(m.town, /^Ingram, the clerk, lives/); assert.ok(m.got.startsWith('The clerk said: “') && m.got.includes(C.talks[2]));
+  const b = out(); WW.hurt(b, WW.marks.where(b), 9999, { heavy: true }); run(b, 1, () => far(b)); const l = ends(b); assert.match(l.town, /^Ingram, the clerk, did not come home/); assert.equal(l.got, 'You looked through what the clerk carried. ' + C.carries.line); assert.ok(b.dead.some((q) => q.id === ID)); assert.equal(sim.who(b.people.find((q) => q.id === ID)).what, 'a clerk');
+  const c = out(); WW.marks.where(c).mark.saw = 1; run(c, 0.1, () => alone(c)); assert.equal(ends(c).got, 'You have learnt nothing from the clerk.');
+});
