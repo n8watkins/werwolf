@@ -1,6 +1,6 @@
 # The film
 
-What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the whole film is made in ink, then the same film realistic. Here is what there is so far.
+What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the whole film is made in ink, then the same film realistic. Here is what there is so far. Many shots still have faults: [REPAIRS.md](REPAIRS.md) lists them and says how to go on.
 
 | In ink | |
 |---|---|
