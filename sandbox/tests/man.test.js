@@ -102,6 +102,14 @@ test('no hair grows through his face: nothing of his locks lies under the skin b
   console.log(`# ${n} places of locks near his face, ${deep} under the skin, the deepest ${(worst * 1000).toFixed(1)} mm`); assert.ok(deep <= n * 0.02, deep + ' of ' + n + ' under the skin');
 });
 
+test('his fringe is thin locks, and his beard thins out on the cheek instead of ending like a carpet', () => {
+  const wide = (h, l) => { let w = 0; for (let q = 0; q < 7; q++) w = max(w, h.at[q][l * 4 + 3]); return w; }, middle = (l) => l.sort((a, b) => a - b)[l.length >> 1], [head, beard] = TOM.data.hair, fringe = [], rest = [], cheek = [], under = [], tufts = [];
+  for (let l = 0; l < head.n; l++) if (head.look[l * 4 + 1] === 0) (head.at[6][l * 4 + 2] < -0.085 && head.at[6][l * 4 + 1] < 1.765 ? fringe : rest).push(wide(head, l)); assert.ok(fringe.length > 300, fringe.length + ' locks over his forehead'); assert.ok(middle(fringe) < middle(rest) * 0.55, `over his forehead ${middle(fringe)}, elsewhere ${middle(rest)}`);
+  for (let l = 0; l < beard.n; l++) if (beard.look[l * 4 + 1] === 1 && abs(beard.at[0][l * 4]) > 0.045) tufts.push([beard.at[0][l * 4], beard.at[0][l * 4 + 1], beard.at[0][l * 4 + 2], wide(beard, l)]);
+  for (const p of tufts) { let above = 0, below = 0; for (const q of tufts) if (hypot(p[0] - q[0], p[2] - q[2]) < 0.005) { if (q[1] > p[1] && q[1] < p[1] + 0.010) above++; if (q[1] < p[1] && q[1] > p[1] - 0.010) below++; } if (above < 2 && below > 2) cheek.push(p[3]); else if (above > 6 && below > 6) under.push(p[3]); }
+  assert.ok(cheek.length > 15, cheek.length + ' tufts at the edge'); assert.ok(middle(cheek) < middle(under) * 0.45, `at the edge ${middle(cheek)}, within ${middle(under)}`);
+});
+
 test('on a card: no first half of a program reads a shadow map, no corner carries three bytes or shorts, no call is too large, a change of quality leaves nobody out, and a lost picture is made anew', async () => {
   globalThis.createImageBitmap = async () => ({ width: 8, height: 8, close() {} }); const until = async (f, what) => { for (let i = 0; i < 400 && !f(); i++) await new Promise((ok) => setTimeout(ok, 10)); assert.ok(f(), what); }, fake = require('./bodies_card.js'); play({ secs: 0.1 }, () => {}); const o = { ...told, pose: undefined }; let counts = {};
   for (const q of ['low', 'high']) {

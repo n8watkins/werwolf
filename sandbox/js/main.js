@@ -76,7 +76,7 @@
     if (k === 'KeyF') taps.howl = true; if (k === 'KeyR') taps.rush = true; if (k === 'KeyX') taps.stance = true; if (k === 'KeyQ') taps.dodge = true; if (k === 'KeyT') taps.change = true; if (k === 'KeyN') swap();
   });
   addEventListener('keyup', (e) => { held.delete(e.code); down.delete(e.code); });
-  const away = () => { letGo(); down.clear(); if (started && playing() && !paused) setPaused(true); };
+  const away = () => { letGo(); down.clear(); if (wanted === 'on') wanted = ''; /* it does not go on behind his back */ if (started && playing() && !paused) setPaused(true); };
   addEventListener('pagehide', () => diary('left')); addEventListener('blur', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
   /* A panel comes up: nothing stays pressed but the run button on touch, which stays on until it is tapped. When the panel is gone, goOn() takes up the ways still held, so nobody has to press them anew. */
   const goOn = () => { for (const k of down) if (k in MOVE || k in LOOK || k === 'ShiftLeft' || k === 'ShiftRight') held.add(k); };

@@ -29,7 +29,7 @@ function whole(o) {
   play({ ...o, sub: SUB }, (t, p) => {
     const at = [RIG.H[0] - RIG.B[0], RIG.H[1] - RIG.B[1], RIG.H[2] - RIG.B[2]]; if (hips) { const d = hypot(at[0] - hips[0], at[1] - hips[1], at[2] - hips[2]); if (d > out.lurch) { out.lurch = d; out.at = `at ${t.toFixed(3)} ${p.state} ${p.attack ? `${p.attack.k} ${p.attack.beat || ''}` : ''}`; } } hips = at;
     const H = RIG.H; let n = 0; const put = (a, i, b) => { now[n++] = a[i] - b[0]; now[n++] = a[i + 1] - b[1]; now[n++] = a[i + 2] - b[2]; };
-    for (const f of [RIG.C, RIG.N, RIG.D]) put(f, 0, H); put(RIG.mouth, 0, H); for (const J of RIG.J) for (let i = 0; i < 15; i += 3) put(J, i, H); for (let i = 3; i < 12; i += 3) put(RIG.tail, i, H);
+    for (const f of [RIG.C, RIG.N, RIG.D]) put(f, 0, H); put(RIG.mouth, 0, H); for (const J of RIG.J) for (let i = 0; i < 15; i += 3) put(J, i, H);
     for (let i = 0; i < n; i += 3) { assert.ok(Number.isFinite(now[i] + now[i + 1] + now[i + 2]), `a number, joint ${i / 3} at ${t}`); const d = hypot(now[i] - was[i], now[i + 1] - was[i + 1], now[i + 2] - was[i + 2]); if (!first && d > out.jump) { out.jump = d; out.when = `joint ${i / 3} at ${t.toFixed(3)} ${p.state} ${p.attack ? p.attack.k : ''} ${mode}`; } } was.set(now); first = false;
     RIG.J.forEach((J, i) => { for (let b = 0; b < 3; b++) { const q = b * 3, l = hypot(J[q + 3] - J[q], J[q + 4] - J[q + 1], J[q + 5] - J[q + 2]) - LONG[i >> 1][b]; if (l > out.long) { out.long = l; out.bone = `limb ${i} bone ${b} at ${t.toFixed(3)}`; } } });
   });

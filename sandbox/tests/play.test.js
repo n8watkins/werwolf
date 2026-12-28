@@ -25,6 +25,16 @@ for (const how of Object.keys(HANDS)) test('a direction held into a meal ends it
 test('a night chosen before the wolf has a body begins by itself once he has one, and not before', () => {
   const P = require('./page.js')(); P.view.F.body = { ready: false }; P.frames(20); P.press('Enter'); P.release('Enter'); P.frames(60); assert.ok(!WW.game.started, 'the title stays'); assert.equal(P.all['#title .go'].textContent, 'One moment.'); const s = P.s; P.view.F.body.ready = true; P.frames(2); assert.ok(WW.game.started); assert.ok(P.s !== s && P.s.mode === 'night', 'a new night'); P.frames(60); assert.ok(P.s.night.t > 0.8 && P.s.night.t < 1.2, 'from its first moment');
 });
+test('nor before Tom has one too', () => {
+  const P = require('./page.js')(); P.view.F.body = { ready: true }; P.view.F.man = { ready: false }; P.frames(20); P.press('Enter'); P.release('Enter'); P.frames(60); assert.ok(!WW.game.started, 'the title stays'); P.view.F.man.ready = true; P.frames(2); assert.ok(WW.game.started && P.s.mode === 'night');
+});
+test('after a lost picture the night goes on by itself once both bodies are there again, but not if he has thought better of it', () => {
+  for (const back of [false, true]) {
+    const P = page(), s = quiet(P); P.view.F.body = { ready: true }; P.view.F.man = { ready: true }; P.press('Escape'); P.release('Escape'); P.frames(20); assert.ok(WW.game.paused); P.view.F.man.ready = P.view.F.body.ready = false;
+    P.press('Enter'); P.release('Enter'); const t = s.night ? s.night.t : s.time; P.frames(60); assert.ok(WW.game.paused, 'nobody is drawn: it waits'); assert.equal(s.night ? s.night.t : s.time, t, 'and no time goes by'); P.view.F.body.ready = true; P.frames(30); assert.ok(WW.game.paused, 'one of them is not enough');
+    if (back) P.blur(); P.view.F.man.ready = true; P.frames(3); assert.equal(WW.game.paused, back, back ? 'he looked away: it stays' : 'it goes on'); assert.equal(P.s, s, 'the same night');
+  }
+});
 test('a dodge or Space ends a meal, and the key still held does nothing more', () => { for (const k of ['KeyQ', 'Space']) { const P = page(), s = quiet(P); body(s); P.frames(2); HANDS.keys.eat(P); P.frames(30); assert.ok(s.player.eat); P.press(k); const n = P.frames(20, () => !s.player.eat); assert.ok(n <= 2, k + ' ' + n); P.frames(20); assert.ok(!(s.player.charge > 0) && !s.player.eat); P.release(k); } });
 test('a way still held goes on when a panel closes, a key let go meanwhile does not, and no press gets through the panel', () => {
   const P = page(); let s = quiet(P); P.press('KeyW'); P.press('ShiftLeft'); P.frames(60); assert.ok(speed(s) > 330); for (const [open, close] of [['Escape', 'Escape'], ['Escape', 'Space'], ['KeyH', 'KeyH'], ['Escape', 'Enter']]) { P.press(open); P.release(open); P.frames(30); assert.ok(WW.game.paused); P.press(close); assert.equal(P.frames(60, () => !WW.game.paused && speed(s) > 330) < 55, true, 'runs again after ' + close); assert.ok(!(s.player.charge > 0) && s.player.ground, close + ' is not a jump'); P.release(close); P.frames(10); }

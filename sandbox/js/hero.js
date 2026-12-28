@@ -13,7 +13,7 @@
 
   // ---- Turns, as four numbers: x, y, z, w ------------------------------------------------------------
   const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
-  const qrot = (q, v) => { const t = mul(cross(q, v), 2); return add(add(v, mul(t, q[3])), cross(q, t)); };
+  const qrot = (q, v) => { const x = 2 * (q[1] * v[2] - q[2] * v[1]), y = 2 * (q[2] * v[0] - q[0] * v[2]), z = 2 * (q[0] * v[1] - q[1] * v[0]); return [v[0] + q[3] * x + q[1] * z - q[2] * y, v[1] + q[3] * y + q[2] * x - q[0] * z, v[2] + q[3] * z + q[0] * y - q[1] * x]; };
   const qaxis = (axis, a) => { const n = norm(axis), s = Math.sin(a / 2); return [n[0] * s, n[1] * s, n[2] * s, Math.cos(a / 2)]; };
   /* The turn that takes y to `dir` and leans z toward `ref`. */
   function basis(dir, ref) {
@@ -49,7 +49,10 @@
       return add(mul(z, Math.cos(by)), mul(x, Math.sin(by)));
     }
     /* Where a point of the sculpted body (metres) is now if this bone alone carries it, in units on the map. */
-    carry(name, p) { const b = typeof name === 'string' ? this.bone(name) : this.bones[name], v = sub(p, b.head), g = (b.grow - 1) * clamp(dot(p, b.way) - b.start, 0, b.length); return add(b.at, mul(qrot(b.skin, add(v, mul(b.way, g))), UNITS)); }
+    carry(name, p) { // asked for hundreds of times a picture: it leaves no more behind than its answer
+      const b = typeof name === 'string' ? this.bone(name) : this.bones[name], h = b.head, w = b.way, q = b.skin, g = (b.grow - 1) * clamp(dot(p, w) - b.start, 0, b.length), x = p[0] - h[0] + w[0] * g, y = p[1] - h[1] + w[1] * g, z = p[2] - h[2] + w[2] * g;
+      const u = 2 * (q[1] * z - q[2] * y), v = 2 * (q[2] * x - q[0] * z), t = 2 * (q[0] * y - q[1] * x); return [b.at[0] + (x + q[3] * u + q[1] * t - q[2] * v) * UNITS, b.at[1] + (y + q[3] * v + q[2] * u - q[0] * t) * UNITS, b.at[2] + (z + q[3] * t + q[0] * v - q[1] * u) * UNITS];
+    }
     end(name) { return this.carry(name, this.bone(name).tail); }
   }
 
@@ -104,7 +107,7 @@
     const out = []; for (const [bone, a, b] of rods) { const A = K.J[a], d = sub(K.J[b], A), l2 = dot(d, d), i0 = K.index[bone], far = []; for (const m of nets) for (let i = 0; i < m.n; i += 2) { if (m.bone[i * 4] !== i0) continue; const w = sub([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], A), t = clamp(dot(w, d) / l2, 0, 1); if (t > 0.1 && t < 0.9) far.push(len(sub(w, mul(d, t)))); } far.sort((x, y) => x - y); out.push((far.length ? far[far.length >> 1] : 0.08) * UNITS); yield; } return out;
   }
   /* No more corners than a card can take: a count handed over as copies once hung one. */
-  const within = (n, copies) => { if (!(n * copies <= MOST)) throw new Error('A mesh was to be drawn with ' + n + ' corners x ' + copies + ' copies'); };
+  const within = (n, copies) => { if (!(n * copies >= 0 && n * copies <= MOST)) throw new Error('A mesh was to be drawn with ' + n + ' corners x ' + copies + ' copies'); };
 
   // ---- Shaders ------------------------------------------------------------------------------------------
   /* The first half: bones carry the skin. Three to a point, each with a share; `place` and `turn` take a point and a direction from the sculpted body to where it is now, seen from the body's middle. */
