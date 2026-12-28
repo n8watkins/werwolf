@@ -35,10 +35,12 @@ function hair(mesh, arms) {
     }
     return { p, path, tone: 0.3 + 0.7 * rnd(), fall, i, deep: fall ? 0 : clamp(1 - (layer - 2) / 19, 0, 1) };
   };
+  const onEar = (q) => Math.abs(q[0]) > 62 && ((q[2] + 7) / 20) ** 2 + ((q[1] + 14) / 27) ** 2 < 1, inFace = (q) => q[2] > 42 && Math.abs(q[0]) < 63 && q[1] < 4 && q[1] > -90;
   const guides = pick(paint.scalp, 420, 7.0).map(guide), roots = pick(paint.scalp, 3600, 1.2);
   for (const p of roots) {
     const near = guides.map((g) => [len(sub(g.p, p)) * (g.fall ? 1.25 : 1), g]).sort((a, b) => a[0] - b[0]).slice(0, 3), g = rnd() < 0.72 ? near[0][1] : near[1][1], off = sub(p, g.p), wild = rnd() < 0.06, cut = lerp(0.80, 1.05, rnd()), spread = lerp(0.25, 0.75, rnd()), w = (wild ? 0.7 : lerp(1.7, 3.3, rnd())) * lerp(0.32, 1, smooth(0.2, 0.95, paint.scalp(p))), r1 = rnd() * 6.28, amp = wild ? 9 : 2.4;
-    const row = g.path.map((_, s) => { const u = (s / (ROWS - 1)) * cut, t = Math.min(u * (ROWS - 1), ROWS - 1.001), k = Math.floor(t), c = mix(g.path[k], g.path[k + 1], t - k); let q = add(c, mul(off, lerp(1, spread, smooth(0, 0.8, u)))); q = add(q, [amp * u * Math.sin(r1 + u * 5), amp * u * Math.cos(r1 * 1.7 + u * 4), amp * u * Math.sin(r1 * 2.3 + u * 4.5)]); const d = gap(q); if (s && d < 0.6) q = add(q, mul(slope(q), 0.6 - d)); return [...q, w * (0.55 + 0.45 * smooth(0, 0.25, u)) * (1 - 0.82 * smooth(0.55, 1.0, u))]; });
+    const grow = (cut) => g.path.map((_, s) => { const u = (s / (ROWS - 1)) * cut, t = Math.min(u * (ROWS - 1), ROWS - 1.001), k = Math.floor(t), c = mix(g.path[k], g.path[k + 1], t - k); let q = add(c, mul(off, lerp(1, spread, smooth(0, 0.8, u)))); q = add(q, [amp * u * Math.sin(r1 + u * 5), amp * u * Math.cos(r1 * 1.7 + u * 4), amp * u * Math.sin(r1 * 2.3 + u * 4.5)]); const d = gap(q); if (s && d < 0.6) q = add(q, mul(slope(q), 0.6 - d)); return [...q, w * (0.55 + 0.45 * smooth(0, 0.25, u)) * (1 - 0.82 * smooth(0.55, 1.0, u))]; });
+    const bare = rnd() < 0.86, bad = (q) => inFace(q) || (bare && onEar(q)); let row = grow(cut), k = cut; for (let i = 0; i < 6; i++) { const at = row.findIndex(bad); if (at < 0) break; k *= Math.max(0.2, (at - 1.2) / (ROWS - 1)); row = grow(k); } if (k < 0.30 * cut || row.some(bad)) continue; // no lock lies over his eyes or his cheek, few over his ears
     long.push({ row, tone: clamp(g.tone * 0.6 + rnd() * 0.4, 0, 1), kind: 0, deep: wild ? 0 : g.deep });
   }
 
@@ -49,7 +51,7 @@ function hair(mesh, arms) {
     const flow = norm(add(lipTop ? [e * lerp(0.45, 0.9, smooth(2, 20, a)), -0.75, 0.15] : [x * 0.004, -0.92 + 0.35 * under, 0.10 + 0.30 * chin + 0.12 * smooth(30, 70, z) - 0.75 * under], [jit(), jit() * 0.6, jit()])), L = (lipTop ? lerp(5.5, 9, rnd()) : lerp(4.5, 9, rnd()) + 3.5 * chin * (1 - under) + 1.5 * jaw) * lerp(0.35, 1, few);
     strip(p, flow, L, lerp(0.8, 1.45, rnd()) * lerp(0.6, 1, few), (lipTop ? 0.22 : lerp(0.12, 0.34, rnd()) + 0.10 * chin) * (1 - 0.6 * under), 1, rnd(), 1 - few);
   }
-  for (const p of pick(paint.brow, 380, 0.55)) { const a = Math.abs(p[0]), e = Math.sign(p[0]), in_ = smooth(20, 9, a); strip(p, norm([e * (1 - 0.6 * in_), lerp(-0.10, 0.70, in_) + (12.5 - p[1]) * 0.07, -0.25 * smooth(30, 55, a) + (rnd() - 0.5) * 0.3]), lerp(5.5, 9.5, rnd()), lerp(0.7, 1.3, rnd()), 0.10, 2, rnd()); }
+  for (const p of pick(paint.brow, 380, 0.55)) { const a = Math.abs(p[0]), e = Math.sign(p[0]), in_ = smooth(20, 9, a); strip(p, norm([e * (1 - 0.6 * in_), (paint.browLine(a + 2) - paint.browLine(a - 2)) / 4 + 0.62 * in_ + (paint.browLine(a) - p[1]) * 0.06, -0.25 * smooth(30, 55, a) + (rnd() - 0.5) * 0.3]), lerp(5.5, 9.5, rnd()), lerp(0.7, 1.3, rnd()), 0.10, 2, rnd()); }
   for (const e of [1, -1]) for (const [n, up] of [[34, 1], [20, 0]]) for (let i = 0; i < n; i++) {
     const a = lerp(18.5, 45, (i + rnd() * 0.6) / n), [hi, lo] = H.lidLines(a), y = up ? hi + 0.1 : lo - 0.1, dx = a - H.EYE[0], z = H.EYE[2] + Math.sqrt(Math.max(1, 13.6 ** 2 - dx * dx - y * y)) + 0.1, out = (a - 31) / 14, L = up ? lerp(6, 8.5, rnd()) : lerp(3, 4.6, rnd()); let d = norm([e * out * 0.5, up ? -0.18 : -0.35, 1]), q = [e * a, y, z]; const row = [[...q, up ? 0.20 : 0.12]]; for (let s = 1; s < SHORT; s++) { q = add(q, mul(d, L / (SHORT - 1))); d = norm(add(d, [0, up ? 0.42 : -0.1, 0])); row.push([...q, (up ? 0.17 : 0.10) * (1 - 0.8 * s / (SHORT - 1))]); } short.push({ row, tone: 0.1, kind: e > 0 ? 3 : 4, deep: 0 });
   }

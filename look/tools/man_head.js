@@ -19,7 +19,7 @@ const POINTS = [
   // the forehead, broad and upright, and the hollow of the temple
   [0, 80, 84], [0, 62, 92], [0, 46, 96.5], [24, 78, 78], [22, 60, 90], [20, 44, 95.5], [42, 66, 70], [40, 48, 84], [54, 48, 60], [57, 30, 60], [64, 34, 38], [69, 16, 26],
   // the brow, strong and straight, and the root of the nose between the eyes
-  [0, 31, 98.5], [0, 16, 103], [0, 7, 100], [0, 0, 96], [13, 15.5, 104], [26, 14, 103], [38, 13, 97.5], [48, 10, 86.5], [54.5, 4, 73], [10, 5, 96], [9.5, -1, 91],
+  [0, 31, 98.5], [0, 16, 103], [0, 7, 100], [0, 0, 96], [13, 13.5, 104.6], [26, 12.6, 103.6], [38, 12, 98], [48, 9.4, 86.8], [54.5, 4, 73], [10, 5, 96], [9.5, -1, 91],
   // round the eye: the hollow above the lid, the inner corner, the bone at its outer side, the hollow below
   [24, 6, 90], [34, 6.5, 88.5], [44, 4, 80.5], [16, 1, 84], [50.5, -2, 71], [18, -8, 84.5], [27, -14, 85.5], [38, -14, 82.5], [47, -10, 76], [57, -5, 60.5],
   // the cheekbone, high and clear, and the hollow under it
@@ -38,7 +38,7 @@ const NOSE = [[0, 9, 91, 8.4], [0, 0, 90.5, 8.8], [0, -10, 96.5, 9.0], [0, -19, 
 const IN = [16.2, -1.6], OUT = [46.3, 0.9];
 function lidLines(x) { // the upper and the lower edge at x
   const u = clamp((x - IN[0]) / (OUT[0] - IN[0]), 0, 1), base = lerp(IN[1], OUT[1], u);
-  return [base + 2.9 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.82)), 0.72), base - 3.5 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.16)), 0.86)];
+  return [base + 2.55 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.82)), 0.72), base - 3.5 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.16)), 0.86)];
 }
 function opening(x, y) {
   if (x < IN[0] || x > OUT[0]) return -Math.hypot(x < IN[0] ? IN[0] - x : x - OUT[0], y) ;

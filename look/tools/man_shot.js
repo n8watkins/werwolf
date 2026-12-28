@@ -19,7 +19,7 @@ const VIEWS = {
 /* The lane: the page's own camera. */
 const C = (o, run, more) => Object.assign({ cam: Object.assign({ side: 0, pitch: 0.04, lift: 0 }, o), run: run || [[2, {}]] }, more), GO = { move: [0, -1] }, RUN = { move: [0, -1], run: true };
 const LANE = {
-  open: { run: [[1.5, {}]] }, lane: C({ yaw: 2.4, dist: 2.6, side: 0.4 }), laneb: C({ yaw: -0.35, dist: 3.0, side: 0.6 }), near: C({ yaw: -0.3, dist: 1.25, side: 0.18 }), hero: C({ yaw: -0.62, dist: 2.4, side: 0.6, pitch: 0 }, [[1, {}]]),
+  open: { run: [[1.5, {}]] }, lane: C({ yaw: 2.4, dist: 2.6, side: 0.4 }), laneb: C({ yaw: -0.35, dist: 3.0, side: 0.6 }), near: C({ yaw: -0.3, dist: 1.25, side: 0.18 }, [[2.6, {}]]), nearl: C({ yaw: 0.55, dist: 1.2, side: 0.15 }, [[2.6, {}]]), hero: C({ yaw: -0.62, dist: 2.4, side: 0.6, pitch: 0 }, [[1, {}]]),
   walk: C({ yaw: 0, dist: 2.9, side: 0.6, lift: 0.12 }, [[2.2, GO]], { walk: true }), walkf: C({ yaw: 2.6, dist: 2.8 }, [[2.2, GO]], { walk: true }), walks: C({ yaw: 1.5, dist: 2.6 }, [[2.2, GO]], { walk: true }), run: C({ yaw: 0.5, dist: 3.2, side: 0.4 }, [[2.0, RUN]], { walk: true }),
 };
 /* Film strips: eight pictures, `step` seconds apart, over a floor with a line every metre. */

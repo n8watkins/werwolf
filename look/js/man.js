@@ -133,19 +133,19 @@
       for (int i = 0; i < 3; i++) {
         vec4 A = uFace[i * 2]; vec3 a = A.xyz, ab = uFace[i * 2 + 1].xyz - a, w = P - a; float r = A.w, own = length(w - ab * clamp(dot(w, ab) / dot(ab, ab), 0., 1.)), free = smoothstep(r * .95, r * 1.35, own);
         float b = dot(ab, l), c = dot(ab, ab), d = dot(w, l), e = dot(w, ab), den = c - b * b, s = clamp((e - b * d) / max(den, 1e-7), 0., 1.), t = max(b * s - d, 0.), gap = length(w + l * t - ab * s);
-        lit *= 1. - free * (1. - clamp((gap - r * .55) / (r * .45 + t * .20), 0., 1.)) * smoothstep(0., .004, t);
+        lit *= 1. - free * (1. - clamp((gap - r * .50 + t * .16) / (r * .45 + t * .42), 0., 1.)) * smoothstep(0., .004, t);
       }
       return lit;
     }
-    vec3 ambient(vec3 N) { float up = N.y * .5 + .5; return uSkyAmb.rgb * (up * up * .85 + .10) + uGndAmb.rgb * (max(-N.y, 0.) * 1.4 + .4); }
+    vec3 ambient(vec3 N) { float up = N.y * .5 + .5; return uSkyAmb.rgb * (up * up * .70 + .04) + uGndAmb.rgb * (max(-N.y, 0.) * 1.4 + .3); }
   `;
   const keyData = { dir: new Float32Array(9), col: new Float32Array(9) }, capData = new Float32Array(12 * 8);
   function keyLights(cam, lamps, dt) {
     const c = [state.x, 1.35, state.z], eye = cam.eye, V = norm([eye[0] - c[0], 0, eye[2] - c[2]]), R = [V[2], 0, -V[0]], side = [[0, 0, 0, 0], [0, 0, 0, 0]], want = [], sum = [1e-4, 1e-4, 1e-4];
     for (const l of lamps) { const d = sub([l.x, l.y, l.z], c), r2 = dot(d, d), w = clamp(1 - (r2 / (l.radius * l.radius)) ** 2, 0, 1), e = (l.r * w * w) / (r2 + 1), u = norm(d), s = side[dot(u, R) > 0 ? 1 : 0]; for (let k = 0; k < 3; k++) s[k] += u[k] * e; s[3] += e; const g = e / (l.r || 1); sum[0] += l.r * g; sum[1] += l.g * g; sum[2] += l.b * g; }
     const top = Math.max(...sum), warm = sum.map((v) => Math.pow(v / top, 0.62)), by = (e) => warm.map((v) => v * e); // the colour of the lamps that stand there, a little paler, as an eye sees it that has got used to them
-    for (let i = 0; i < 2; i++) { const s = side[i], base = norm(add(add(mul(R, i ? 0.86 : -0.84), [0, i ? 0.45 : 0.62, 0]), mul(V, i ? 0.05 : 0.24))), real = s[3] > 0.01 ? norm(s) : base, d = norm(mix(base, [real[0], Math.max(real[1], 0.2), real[2]], 0.35)), e = (i ? 0.08 : 0.56) + clamp(s[3], 0, 1.2) * 0.15; want.push([d, by(e)]); }
-    want.push([norm(add(add(mul(V, -0.85), [0, 0.6, 0]), mul(R, -0.45))), by(0.80)]); const k = dt > 0 ? 1 - Math.exp(-3 * dt) : 1;
+    for (let i = 0; i < 2; i++) { const s = side[i], base = norm(add(add(mul(R, i ? 0.86 : -0.84), [0, i ? 0.45 : 0.62, 0]), mul(V, i ? 0.05 : 0.24))), real = s[3] > 0.01 ? norm(s) : base, d = norm(mix(base, [real[0], Math.max(real[1], 0.2), real[2]], 0.35)), e = (i ? 0.06 : 0.80) + clamp(s[3], 0, 1.2) * 0.18; want.push([d, by(e)]); }
+    want.push([norm(add(add(mul(V, -0.85), [0, 0.6, 0]), mul(R, 0.62))), by(1.15)]); const k = dt > 0 ? 1 - Math.exp(-3 * dt) : 1;
     want.forEach(([d, col], i) => { for (let j = 0; j < 3; j++) { keyData.dir[i * 3 + j] += (d[j] - keyData.dir[i * 3 + j]) * k; keyData.col[i * 3 + j] += (col[j] - keyData.col[i * 3 + j]) * k; } });
   }
   const FACE = [[[0, 4, 96], [0, -40, 107], 8.5], [[11, 15, 99], [48, 10, 83], 7.5], [[-11, 15, 99], [-48, 10, 83], 7.5]], faceData = new Float32Array(24); // in the head's own millimetres (tools/man_head.js)
@@ -196,16 +196,16 @@
       vec2 m = vUV / uTexels; float wide = length(fwidth(m)), fine = smoothstep(.0011, .00035, wide), grain = 0.;
       if (k == 1) { float near = smoothstep(.00046, .00020, wide); vec2 t = sin(m * 5712.) * .5 + .5; grain = (t.x * t.y - .25) * near + .35 * (vnoise(vec3(m * 420., 1.)) - .5) * fine; albedo *= 1. + grain * .55; }
       else if (k == 2) { grain = (vnoise(vec3(m * vec2(1900., 1100.), 2.)) + sin((m.x + m.y) * 3700.) * .25 - .5) * fine; albedo *= 1. + grain * .8; }
-      else if (k == 0) { float a = vnoise(vec3(m * 1050., 3.)), b = vnoise(vec3(m * 2100., 5.)); grain = ((a - .5) * 1.2 + (b - .5) * .8) * fine; albedo *= 1. + vec3(.10, .16, .18) * grain - .22 * smoothstep(.70, .92, a) * fine; }
+      else if (k == 0) { float a = vnoise(vec3(m * 1050., 3.)), b = vnoise(vec3(m * 2100., 5.)); grain = ((a - .5) * 1.5 + (b - .5) * 1.0) * fine; float rough_ = vnoise(vec3(m * 260., 8.)) * .6 + vnoise(vec3(m * 560., 6.)) * .4; albedo *= 1. + vec3(.12, .20, .23) * grain - .30 * smoothstep(.66, .90, a) * fine; albedo *= 1. + vec3(.24, .33, .36) * (rough_ - .5); /* skin that has seen weather */ grain += (rough_ - .5) * .9 * fine; }
       else { grain = (vnoise(vec3(m * 1300., 3.)) - .5) * fine; albedo *= 1. + grain * .35; }
-      N = normalize(N + (vRx * grain + vRy * (vnoise(vec3(m * (k == 0 ? 1050. : 1500.), 7.)) - .5) * fine) * (k == 0 ? .30 : .22));
+      N = normalize(N + (vRx * grain + vRy * (vnoise(vec3(m * (k == 0 ? 1050. : 1500.), 7.)) - .5) * fine) * (k == 0 ? .42 : .22));
       float ao = d.x * d.x * .55 + d.x * .45, gl = d.y, rough, f0, fuzz = 0.; vec3 soak = vec3(0.); // soak: light that comes round the edge through skin
       vec3 Nr = N, Ng_ = N; float thin = 0.;
       if (k == 0) { // light goes into skin, red farthest: red sees the broad form, blue every pore
-        rough = mix(.60, .33, gl); f0 = .028; soak = vec3(.21, .08, .050); thin = d.z; Nr = normalize(mix(N, Ng, .72)); Ng_ = normalize(mix(N, Ng, .35));
+        rough = mix(.60, .33, gl); f0 = .028; soak = vec3(.230, .165, .140); thin = d.z; Nr = normalize(mix(N, Ng, .72)); Ng_ = normalize(mix(N, Ng, .35));
         float beads = smoothstep(.62, .80, vnoise(vRest * vec3(210., 120., 210.))) * smoothstep(-.3, .5, N.y) * fine; gl *= .55 + .9 * vnoise(vec3(m * 420., 9.)); rough = mix(rough, .17, beads * .8); gl = clamp(max(gl, beads), 0., 1.); // rain on it
       } else if (k == 1) { // rain has soaked the shoulders: darker, smoother, and the skin shows through a little
-        float damp = smoothstep(.10, .75, Ng.y + (vnoise(vRest * 21.) - .5) * .9) * smoothstep(1.22, 1.42, vRest.y); albedo *= mix(vec3(1.), vec3(.60, .52, .46), damp); rough = mix(.85, .42, damp); f0 = .02 + .015 * damp; gl = max(gl, damp * .7); fuzz = .07 * (1. - damp); soak = vec3(.10, .09, .07); } else if (k == 2) { rough = .9; f0 = .02; fuzz = .05; } else if (k == 3) { rough = mix(.72, .36, gl); f0 = .04; } else if (k == 4) { rough = mix(.6, .28, gl); f0 = .45; albedo *= .35; } else { rough = .55; f0 = .04; }
+        float damp = smoothstep(-.10, .62, Ng.y + (vnoise(vRest * 21.) - .5) * 1.0) * smoothstep(1.18, 1.40, vRest.y); albedo *= mix(vec3(.92), vec3(.52, .45, .40), damp); rough = mix(.85, .42, damp); f0 = .02 + .015 * damp; gl = max(gl, damp * .7); fuzz = .07 * (1. - damp); soak = vec3(.10, .09, .07); } else if (k == 2) { rough = .9; f0 = .02; fuzz = .05; } else if (k == 3) { rough = mix(.72, .36, gl); f0 = .04; } else if (k == 4) { rough = mix(.6, .28, gl); f0 = .45; albedo *= .35; } else { rough = .55; f0 = .04; }
       float open = capOpen(vP, Ng), edge = pow(1. - clamp(dot(N, V), 0., 1.), 3.), wet = smoothstep(.45, .95, N.y) * (k == 0 ? .25 : .5); rough = mix(rough, .30, wet * .6);
       vec3 c = albedo * (ambient(N) * open + vec3(.034, .029, .027) * max(dot(N, V), 0.)) * ao, rim = vec3(0.);
       float ml = dot(N, uMoonDir.xyz), sh = moonShadow(vP, N); c += uMoonCol.rgb * sh * (albedo * max(ml, 0.) * .55 + min(ggx(N, V, uMoonDir.xyz, rough, f0), 1.) * (.25 + .5 * wet));
@@ -258,7 +258,7 @@
   const BLOB_FS = 'in vec2 vK; in float vA; out vec4 o; void main() { float d = dot(vK, vK); o = vec4(0., 0., 0., vA * pow(max(1. - d, 0.), 1.6)); }';
   const AIR_VS = () => `${L.FRAME}
     layout(location=0) in float aC; layout(location=1) in vec4 aP; layout(location=2) in vec4 aQ; out vec2 vK; out vec4 vQ; out vec3 vC;
-    void main() { vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vec3 to = normalize(uCam.xyz - aP.xyz), rt = normalize(cross(vec3(0., 1., 0.), to)), up = cross(to, rt); vK = k; vQ = aQ; vC = uSkyAmb.rgb * 1.3 + uMoonCol.rgb * .16; gl_Position = uViewProj * vec4(aP.xyz + (rt * k.x + up * k.y) * aP.w, 1.); }`;
+    void main() { vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vec3 to = normalize(uCam.xyz - aP.xyz), rt = normalize(cross(vec3(0., 1., 0.), to)), up = cross(to, rt); vK = k; vQ = aQ; vec3 sky = uSkyAmb.rgb * 1.2 + uMoonCol.rgb * .14; vC = mix(vec3(dot(sky, vec3(.3, .5, .2))), sky, .30) * vec3(1.10, 1.02, .94); gl_Position = uViewProj * vec4(aP.xyz + (rt * k.x + up * k.y) * aP.w, 1.); }`;
   const AIR_FS = `${L.FRAME} ${L.NOISE}
     in vec2 vK; in vec4 vQ; in vec3 vC; out vec4 o;
     void main() { float n = vnoise(vec3(vK * 2.2 + vQ.z * 31., uCam.w * .9 + vQ.z * 7.)), a = vQ.x * smoothstep(1., .1, length(vK)) * smoothstep(.2, .85, n); o = vec4(vC * a, a * .7); }`;
@@ -349,16 +349,16 @@
   function stepAir(dt) {
     for (let i = puffs.length - 1; i >= 0; i--) { const a = puffs[i]; a.age += dt; if (a.age >= a.life) { puffs.splice(i, 1); continue; } a.p = add(a.p, mul(a.v, dt)); a.v = mul(a.v, Math.exp(-1.6 * dt)); a.v[1] += 0.09 * dt; }
     const out = state.breath < lastBreath; lastBreath = state.breath; breathDue = out ? breathDue + dt * (9 + 14 * pant) : 0; const m = data.m.hair.at;
-    while (breathDue >= 1 && puffs.length < AIR_MAX) { breathDue--; const p = carry('head', [m[0], m[1] - 0.070, m[2] - 0.118]), d = qrot(rig.head.skin, [0, -0.25, -1]); puffs.push({ p, v: add(mul(d, 0.30 + 0.3 * rnd() + 0.3 * pant), [(rnd() - 0.5) * 0.08, 0, (rnd() - 0.5) * 0.08]), age: 0, life: 0.8 + 0.6 * rnd(), seed: rnd() }); }
+    while (breathDue >= 1 && puffs.length < AIR_MAX) { breathDue--; const p = carry('head', [m[0], m[1] - 0.074, m[2] - 0.150]), d = qrot(rig.head.skin, [0, -0.25, -1]); puffs.push({ p, v: add(mul(d, 0.30 + 0.3 * rnd() + 0.3 * pant), [(rnd() - 0.5) * 0.08, 0, (rnd() - 0.5) * 0.08]), age: 0, life: 0.8 + 0.6 * rnd(), seed: rnd() }); }
   }
   function drawAir() {
-    let n = 0; for (const a of puffs) { const u = a.age / a.life; airP.set([a.p[0], a.p[1], a.p[2], 0.015 + 0.085 * u], n * 4); airQ.set([0.10 * (1 - u) * Math.min(1, u * 6), 0, a.seed, 0], n * 4); n++; } if (!n) return;
+    let n = 0; for (const a of puffs) { const u = a.age / a.life; airP.set([a.p[0], a.p[1], a.p[2], 0.015 + 0.085 * u], n * 4); airQ.set([0.075 * (1 - u) * Math.min(1, u * 3.2), 0, a.seed, 0], n * 4); n++; } if (!n) return;
     card.air.update(1, airP); card.air.update(2, airQ); card.airProg.use(); card.air.draw(n, gl.TRIANGLE_STRIP);
   }
 
   // ---- Moving ---------------------------------------------------------------------------------------------
   function place(x, z, heading) {
-    Object.assign(state, { x, z, heading, speed: 0, phase: 0, t: 0.6, head: 0, breath: 0 }); turnRate = pitch = runK = walkK = pant = lean = blink = look = tilt = rub = rubFor = 0; rubDue = 7; aim = [0.10, -0.10]; aimDue = 1.4; aimAge = 1; jitter = [0, 0]; puffs.length = 0; gaze = [0, 0]; foc = [x, 1.22, z]; sway = [0, 0, 0]; swayV = [0, 0, 0]; headAt = null; look = 0.10; tilt = -0.10;
+    Object.assign(state, { x, z, heading, speed: 0, phase: 0, t: 0.6, head: 0, breath: 0 }); turnRate = pitch = runK = walkK = pant = lean = blink = look = tilt = rub = rubFor = 0; rubDue = 7; aim = [0.10, -0.15]; aimDue = 1.4; aimAge = 1; jitter = [0, 0]; puffs.length = 0; gaze = [0, 0]; foc = [x, 1.22, z]; sway = [0, 0, 0]; swayV = [0, 0, 0]; headAt = null; look = 0.10; tilt = -0.10;
     for (const l of feet) { l.at = stand(l); l.yaw = heading; l.on = true; l.u = 1; l.pitch = 0; l.landed = 0; l.ankle = [l.at[0], ANKLE, l.at[1]]; } keyData.col.fill(0); keyData.dir.fill(0); if (rig) { pose(); placeCaps(); }
   }
   /* input: { move: [x, z], run, camYaw }. street: LOOK.street. */
@@ -368,7 +368,7 @@
     state.speed = want > before ? Math.min(want, before + PACE.force * dt) : Math.max(want, before - PACE.stop * dt); const nx = state.x + Math.sin(state.heading) * state.speed * dt, nz = state.z - Math.cos(state.heading) * state.speed * dt, [cx, cz] = street.collide(nx, nz, 0.30), made = Math.hypot(cx - state.x, cz - state.z) / Math.max(dt, 1e-3); state.x = cx; state.z = cz; if (made < state.speed * 0.6) state.speed = made + 0.02;
     lean += (clamp((state.speed - before) / Math.max(dt, 1e-3) / 5, -1, 1) - lean) * (1 - Math.exp(-7 * dt)); runK += (smooth(2.1, 3.7, state.speed) - runK) * (1 - Math.exp(-7 * dt)); walkK += (smooth(0.05, 0.9, state.speed) - walkK) * (1 - Math.exp(-9 * dt)); pant += ((runK > 0.5 ? 1 : 0.05) - pant) * (1 - Math.exp(-(runK > 0.5 ? 0.5 : 0.14) * dt));
     // he looks about him when he stands, to where he goes when he goes
-    const idle = state.speed < 0.2, to = clamp(wrap(input.camYaw - state.heading), -0.7, 0.7) * 0.5 + turnRate * 0.12; aimDue -= dt; aimAge += dt; if (idle && aimDue < 0) { const far = rnd() < 0.3; aim = [clamp((rnd() - 0.5) * (far ? 1.9 : 0.9), -0.85, 0.85), -0.13 + 0.18 * (rnd() - 0.5) - (rnd() < 0.2 ? 0.22 : 0)]; aimDue = 1.8 + 4.5 * rnd(); aimAge = 0; if (rnd() < 0.7) blinkDue = Math.min(blinkDue, 0.04); } if (!idle) { aim = [clamp(to, -0.9, 0.9), -0.06 + 0.05 * runK]; aimAge = 1; if (aimDue > 1) aimDue = 1; }
+    const idle = state.speed < 0.2, to = clamp(wrap(input.camYaw - state.heading), -0.7, 0.7) * 0.5 + turnRate * 0.12; aimDue -= dt; aimAge += dt; if (idle && aimDue < 0) { const far = rnd() < 0.3; aim = [clamp((rnd() - 0.5) * (far ? 1.9 : 0.9), -0.85, 0.85), -0.12 + 0.16 * (rnd() - 0.5) - (rnd() < 0.15 ? 0.18 : 0)]; aimDue = 1.8 + 4.5 * rnd(); aimAge = 0; if (rnd() < 0.7) blinkDue = Math.min(blinkDue, 0.04); } if (!idle) { aim = [clamp(to, -0.9, 0.9), -0.06 + 0.05 * runK]; aimAge = 1; if (aimDue > 1) aimDue = 1; }
     const come = smooth(0.08, 0.35, aimAge), turnTo = aim[0] * (Math.abs(aim[0] - look) < 0.12 ? 0.9 : 0.86); look += (turnTo - look) * (1 - Math.exp(-3.4 * come * dt)); tilt += (aim[1] - tilt) * (1 - Math.exp(-3.0 * come * dt)); state.head = look;
     gazeDue -= dt; if (gazeDue < 0) { jitter = [(rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.05]; gazeDue = 0.25 + 1.3 * rnd(); } const see = [clamp(aim[0] - look + jitter[0], -0.55, 0.55), clamp(aim[1] - tilt + jitter[1], -0.28, 0.22)], quick = 1 - Math.exp(-55 * dt); gaze = [gaze[0] + (see[0] - gaze[0]) * quick, gaze[1] + (see[1] - gaze[1]) * quick]; // in a twentieth of a second they are there
     rubDue -= dt; if (rubFor > 0) rubFor -= dt; else if (idle && rubDue < 0) { rubFor = 2.6 + 2.2 * rnd(); rubDue = 12 + 14 * rnd(); } rub = clamp(rub + (rubFor > 0 && idle ? dt / 0.9 : -dt / (idle ? 0.9 : 0.35)), 0, 1); blinkDue -= dt; blink = blinkDue < 0 ? Math.sin(Math.PI * clamp(-blinkDue / 0.17, 0, 1)) : 0; if (blinkDue < -0.17) blinkDue = 1.6 + 3.4 * rnd();
