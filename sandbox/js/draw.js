@@ -11,13 +11,15 @@
   WW.buildMeshes = function (w) {
     // First every square gets its list of things to draw, then the squares are made one after the other in the same room
     const grid = new Map(), nx = Math.ceil(w.W / SIZE), at = (x, y) => { const i = clamp((x / SIZE) | 0, 0, nx - 1), j = max(0, (y / SIZE) | 0), k = j * nx + i; let c = grid.get(k); if (!c) grid.set(k, (c = { jobs: [], x: (i + 0.5) * SIZE, y: (j + 0.5) * SIZE, top: 0, low: 0 })); return c; };
-    const put = (x, y, a, top, low, make, o) => { const c = at(x, y); if (top > c.top) c.top = top; if (low < c.low) c.low = low; c.jobs.push({ x, y, a, make, o }); };
+    /* What may be taken away while one plays (`piece`) lies in a square of its own and carries its name. */
+    const own = (n, x, y) => { let c = grid.get(n); if (!c) { grid.set(n, (c = { ...at(x, y), jobs: [], top: 0, low: 0, piece: n })); } return c; };
+    const put = (x, y, a, top, low, make, o) => { const c = o.piece ? own(o.piece, x, y) : at(x, y); if (top > c.top) c.top = top; if (low < c.low) c.low = low; c.jobs.push({ x, y, a, make, o }); };
     ground(w, at); roads(w, at); const home = (m, f, h) => { if (h.upper) { storeHouse(m, h); farHouse(f, h); } else if (h.room) { roomHouse(m, h); farRoom(f, h); } else if (h.village) { cottage(m, h); farCottage(f, h); } else { house(m, h); farHouse(f, h); } }, wood = (m, f, t) => { tree(m, t); farTree(f, t); };
     for (const h of w.houses) put(h.x, h.y, h.a, h.eave + h.rise + 20, 0, home, h); for (const h of w.wings) put(h.x, h.y, h.a, h.eave + h.rise, 0, home, h);
     const solid = (m, f, p) => { if (p.room && p.base > 0) { m.frame(p.x, p.y, p.base, p.a); p = { ...p, base: 0, top: p.top - p.base, peak: p.peak - p.base, low: true }; } /* what stands upstairs */ (SHAPE[p.kind] || block)(m, p); if (!p.low && !p.thin && p.peak - max(0, p.base) > 60 && max(p.hw, p.hd) > 20) farPart(f, p); }; for (const p of w.parts) if (p.kind !== 'house' && p.kind !== 'tree' && !HOUSED[p.kind]) put(p.x, p.y, p.a, p.peak + 20, p.base, solid, p);
     for (const t of w.trees) put(t.x, t.y, t.x, t.z + t.h + t.crown, t.z - 20, wood, t);
     for (const d of w.dress) { if (d.k === 'paving') cut(d, at, COB, 4, 1.4); else if (d.k === 'green') cut(d, at, GRASS, 1, 0.4); else if (DRESS[d.k]) put(d.x, d.y, d.a || 0, (d.z || 0) + (d.h || 0), 0, (m, f, o) => DRESS[o.k](m, o, w), d); }
-    const m = WW.mesh(24000), f = WW.mesh(6000), list = [...grid.values()].map((c) => { m.clear(); f.clear(); for (const j of c.jobs) { m.frame(j.x, j.y, 0, j.a); f.frame(j.x, j.y, 0, j.a); j.make(m, f, j.o); } const d = m.done(), h = (c.top + c.low) / 2; return { data: d.data, n: d.n, far: f.done(), x: c.x, y: h, z: c.y, r: hypot(SIZE * 0.72 + 120, (c.top - c.low) / 2) }; });
+    const m = WW.mesh(24000), f = WW.mesh(6000), list = [...grid.values()].map((c) => { m.clear(); f.clear(); for (const j of c.jobs) { m.frame(j.x, j.y, 0, j.a); f.frame(j.x, j.y, 0, j.a); j.make(m, f, j.o); } const d = m.done(), h = (c.top + c.low) / 2; return { data: d.data, n: d.n, far: f.done(), piece: c.piece, x: c.x, y: h, z: c.y, r: hypot(SIZE * 0.72 + 120, (c.top - c.low) / 2) }; });
     return list.concat(beyond(w));
   };
 
@@ -161,7 +163,7 @@
       m.pane(q, V, -U, l, 0, up, c, 2); m.pane(q, V, r, U, 0, up, c, 2); m.pane(q, V, l, r, D, up, c, 2); m.pane(1 - q, -B, -A, l, 0, E, dull, 2); m.pane(1 - q, -B, r, A, 0, E, dull, 2); m.pane(1 - q, -B, l, r, D, E, dull, 2); // outside, then inside
       m.pane(2, l, b0, b1, 0, D, wood, 10); m.pane(3, -r, b0, b1, 0, D, wood, 10); m.quad([l, D, b0], [r, D, b0], [r, D, b1], [l, D, b1], dim(wood, 0.8), 10, [0, -1, 0]); m.quad([l, 1.6, b0], [r, 1.6, b0], [r, 1.6, b1], [l, 1.6, b1], dim(EARTH, 0.9), 1, [0, 1, 0]);
       for (const [f, at] of [[q, V], [1 - q, -B]]) { m.pane(f, at + 1.4, l - 7, l, 0, D, wood, 10); m.pane(f, at + 1.4, r, r + 7, 0, D, wood, 10); } m.beam(q, V, V + 3, l - 10, r + 10, D, D + 8, wood, 10, true); m.beam(1 - q, -B, -B + 3, l - 10, r + 10, D, D + 7, wood, 10, true);
-      const v0 = k > 0 ? V + 2.5 : -V - 6, x = r + 4; m.box(x, 2, v0, x + w - 5, D - 3, v0 + 3.5, dim(PLANK, 0.62), 10, 0, k > 0 ? 'n' : 's'); for (let i = 1; i < 5; i++) m.pane(q, V + 6.3, x + (i * (w - 5)) / 5 - 0.6, x + (i * (w - 5)) / 5 + 0.6, 2, D - 3, dim(OAK, 0.6), 10); for (const z of [14, D - 22]) m.pane(q, V + 6.6, x, x + w - 9, z, z + 6, dim(OAK, 0.78), 10); // the door stands open against the wall
+      if (h.leaf && k > 0) continue; /* this door is a piece of its own */ const v0 = k > 0 ? V + 2.5 : -V - 6, x = r + 4; m.box(x, 2, v0, x + w - 5, D - 3, v0 + 3.5, dim(PLANK, 0.62), 10, 0, k > 0 ? 'n' : 's'); for (let i = 1; i < 5; i++) m.pane(q, V + 6.3, x + (i * (w - 5)) / 5 - 0.6, x + (i * (w - 5)) / 5 + 0.6, 2, D - 3, dim(OAK, 0.6), 10); for (const z of [14, D - 22]) m.pane(q, V + 6.6, x, x + w - 9, z, z + 6, dim(OAK, 0.78), 10); // the door stands open against the wall
     }
     for (const k of [1, -1]) if (I.doors.every((q) => q[1] !== k)) { m.pane(side(k), V, -U, U, 0, up, c, 2); m.pane(1 - side(k), -B, -A, A, 0, E, dull, 2); }
     for (const k of [2, 3]) { const s = k === 2 ? 1 : -1; m.pane(k, U, -V, V, 0, up, c, 2); m.tri([s * U, up, -V], [s * U, up, V], [s * U, e + I.rise, 0], tav ? dim(PLANK, 0.66) : dim(c, 0.88), tav ? 10 : 2, [s, 0, 0]); m.pane(5 - k, -A, -B, B, 0, E, dull, 2); }
@@ -295,6 +297,7 @@
     /* A plank to kneel at and scrub on, on two posts in the river. The middle is rubbed pale. */
     washplank(m, p) { const U = p.hw, V = p.hd, T = p.top + 0.3, c = dim(OAK, 1.25); for (const u of [-22, 22]) m.trunk(u, 0, -70, 3, T - 2.6, 2.7, dim(OAK, 0.8), 10, 5); m.box(-U, T - 3, -V, U, T, V, c, 10, 0, 't'); for (const [a, b, k] of [[-U, -13, c], [-13, 13, mixc(c, WORN, 0.75)], [13, U, c]]) m.quad([a, T, -V], [b, T, -V], [b, T, V], [a, T, V], k, 10); },
     trestle(m, p) { const U = p.hw, V = p.hd, h = p.top, c = dim(PLANK, 0.8); for (const s of [-1, 1]) { m.box(-U, h - 3, s > 0 ? 0.3 : -V, U, h, s > 0 ? V : -0.3, dim(c, s > 0 ? 1 : 0.92), 10); for (const t of [-1, 1]) m.limb([s * (U - 8), h - 3, t * 3], [s * (U - 8) + s * 2, 0, t * (V - 2)], 1.8, 1.8, OAK, 10, 4); m.limb([s * (U - 8), 9, -V + 4], [s * (U - 8), 9, V - 4], 1.4, 1.4, OAK, 10, 4); } },
+    trough(m, p) { const U = p.hw, V = p.hd, h = p.top, c = dim(WORN, 0.6); m.box(-U, 0, -V, U, h, V, c, 10, 0, 'tb'); m.quad([-U, h, -V], [U, h, -V], [U, h, -V + 1.6], [-U, h, -V + 1.6], dim(c, 1.2), 10, [0, 1, 0]); m.quad([-U, h, V - 1.6], [U, h, V - 1.6], [U, h, V], [-U, h, V], dim(c, 1.2), 10, [0, 1, 0]); patch(m, -U, -V + 1.6, U, V - 1.6, h - 0.3, dim(OLDHAY, 0.8), 3); },
     stool(m, p) { m.trunk(0, 0, p.top - 3.5, p.hw, p.top, p.hw * 0.96, dim(WORN, 0.75), 10, 8, true); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; m.limb([cos(a) * p.hw * 0.5, p.top - 3, sin(a) * p.hw * 0.5], [cos(a) * p.hw * 0.95, 0, sin(a) * p.hw * 0.95], 1.4, 1.2, OAK, 10, 4); } },
     /* What stands in the rooms. The hearth is open toward `face`, the fire burns by day as well. */
     hearth(m, p) {
@@ -362,6 +365,22 @@
       lamp(U + 5, 68.5, 28, 0.9); lamp(U + 5, 68.5, 43, 1.1); for (const [y, z] of [[33, 47], [41, 44]]) { m.box(U + 6.6, z + 11, y - 0.3, U + 7.2, 66, y + 0.3, IRON, 0, 0, 'tb'); lamp(U + 6.9, z, y, 1); }
     },
     field(m, d, w) { const n = d.n || 16, e = d.m || 6, C = d.poor ? H(['#4e4630', '#5c5637', '#463c2b', '#565a35', '#4a4030']) : H(['#5d5230', '#7a7040']); for (let i = 0; i < n; i++) { const v = lerp(-d.hd, d.hd, i / n), v1 = lerp(-d.hd, d.hd, (i + (d.poor ? 0.86 : 1)) / n), c = C[(i * (d.poor ? 3 : 1)) % C.length], P = (u, q) => { const x = d.x + u * cos(d.a) - q * sin(d.a), y = d.y + u * sin(d.a) + q * cos(d.a); return [u, w.ground(x, y) + 2, q]; }; for (let j = 0; j < e; j++) { const a = lerp(-d.hw, d.hw, j / e), b = lerp(-d.hw, d.hw, (j + 1) / e); m.quad(P(a, v), P(b, v), P(b, v1), P(a, v1), c, 1); } } },
+    /* The goat's pen: trodden earth over the edge of the field, with old straw. */
+    pen(m, d, w) {
+      const r = WW.dice(41), P = (u, v, z) => [u, w.ground(d.x + u * cos(d.a) - v * sin(d.a), d.y + u * sin(d.a) + v * cos(d.a)) + z, v], n = 8, k = 6; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = lerp(-d.hw, d.hw, i / n), b = lerp(-d.hw, d.hw, (i + 1) / n), e = lerp(-d.hd, d.hd, j / k), f = lerp(-d.hd, d.hd, (j + 1) / k); m.quad(P(a, e, 3), P(b, e, 3), P(b, f, 3), P(a, f, 3), dim(MIRE, 1.05), 1); }
+      for (let i = 0; i < 26; i++) { const u = (r() * 2 - 1) * (d.hw - 14), v = (r() * 2 - 1) * (d.hd - 12), a = r() * 3, l = 5 + r() * 8, b = 1 + r() * 2.5, x = cos(a), y = sin(a), S = (p, q) => P(u + x * l * p - y * b * q, v + y * l * p + x * b * q, 3.6); m.quad(S(-1, 1), S(1, 1), S(1, -1), S(-1, -1), dim(OLDHAY, 0.7 + r() * 0.35), 3, [0, 1, 0]); }
+    },
+    /* A nail in the wall and two old sticks on it, his father's and his own, notched and split. It looks along -u. */
+    sticks(m, d) {
+      const z = d.z; m.limb([1, z, 0], [-7.4, z + 1.2, 0], 0.8, 0.7, IRON, 0, 4);
+      for (const [v, l, t, k, n, at] of [[-2.6, 25, 0.1, 0.72, 7, 0], [2.2, 21, -0.08, 0.95, 5, 2.7]]) { // the second hangs before the first
+        const c = dim(STICK, k), P = (q, w, e) => [-at - e, z + 2 - q * l, v + q * l * t + w]; m.limb([-at - 3.4, z + 1.4, 0], P(0.06, 0, 2.2), 0.35, 0.35, SOOT, 0, 3); m.quad(P(0, -1.5, 2.4), P(0, 1.5, 2.4), P(1, 1.5, 2.4), P(1, -1.5, 2.4), c, 10, [-1, 0, 0]);
+        for (const s of [-1, 1]) m.quad(P(0, s * 1.5, 0), P(0, s * 1.5, 2.4), P(1, s * 1.5, 2.4), P(1, s * 1.5, 0), dim(c, 0.75), 10, [0, 0, s]); for (const q of [0, 1]) m.quad(P(q, -1.5, 0), P(q, 1.5, 0), P(q, 1.5, 2.4), P(q, -1.5, 2.4), q ? dim(c, 0.7) : c, 10, [0, q ? -1 : 1, 0]);
+        for (let i = 0; i < n; i++) { const q = 0.22 + i * 0.1; m.quad(P(q, -1.5, 2.5), P(q, 0.6, 2.5), P(q + 0.035, 0.6, 2.5), P(q + 0.035, -1.5, 2.5), SOOT, 10, [-1, 0, 0]); } // the notches: the same wood, or the stick would be drawn over them
+      }
+    },
+    /* His front door as it stands by day, open against the wall: five boards that do not meet. Whoever draws it shut takes the same boards, from the hinge on. */
+    leaf(m, d) { const x = 34, z = 89, v = 9.5; for (const [i, [a, b]] of d.boards.entries()) m.box(x + a, 2, v, x + b, z, v + 3.2, dim(PLANK, 0.58 + ((i * 7) % 5) * 0.03), 10); for (const h of [14, z - 19]) m.box(x + 1, h, v + 3.2, x + 57, h + 6, v + 5.2, dim(OAK, 0.78), 10, 0, 'n'); m.limb([x + 6, 20, v + 4.2], [x + 52, z - 20, v + 4.2], 2, 2, dim(OAK, 0.74), 10, 4); },
     mire(m, d) { patch(m, -d.hw, -d.hd, d.hw, d.hd, 0.9, dim(MIRE, 0.8), 1); },
     /* The line at the washing place, on two forked posts. It hangs as crowd.js hangs the washing on it: 58 high at the posts, 51 in the middle. */
     line(m, d) { const L = d.hw, at = (q) => [lerp(-L, L, q), 58 - 28 * q * (1 - q), 0]; for (const k of [-1, 1]) { m.trunk(k * L, 0, -6, 3.2, 58, 2.7, dim(OAK, 1.05), 10, 6, true); for (const v of [-1, 1]) m.limb([k * L, 55, 0], [k * L, 65, v * 5], 1.7, 1.2, OAK, 10, 4); } for (let i = 0; i < 6; i++) m.limb(at(i / 6), at((i + 1) / 6), 0.75, 0.75, dim(HAY, 0.6), 0, 3); },

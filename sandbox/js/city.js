@@ -279,7 +279,7 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return washing(yards(alley(steward(hiding(w)))));
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return evening(washing(yards(alley(steward(hiding(w))))));
   };
 
   // ---- Rooms
@@ -372,6 +372,23 @@
     w.dress.push({ k: 'line', x: (ax + bx) / 2, y: (ay + by) / 2, a: atan2(by - ay, bx - ax), hw: hypot(bx - ax, by - ay) / 2 }, { k: 'bush', x: S.bush[0], y: S.bush[1], a: 0 }); w.places.push({ name: 'at the washing place', x, y: y + 60, r: 260 }); if (w.wood) for (const [name, l] of Q.paths) w.wood.trails.push({ name, w: 44, l }); geo.use(w); return w;
   }
 
+  // ---- His home in the evening
+  /* What the last quiet evening needs round his house: a pen for the goat, the fence where she stands when she has got out, a stool so that three can sit, a nail for the sticks, and room for whoever comes.
+   * Everything is in the measures of the house: u runs along its front to the north, v out to the street. The places are tried out, and a few units matter: a rail between two squares of the way-finding would be walked through, and nearer to the back door the pen gets into the picture.
+   * boards: the door from its hinge on, with the cracks between them. way: where the horse of the closed carriage goes, past the door, round on the open ground by the chapel, because before the house there is no room to turn, and back. */
+  const EVENING = { seed: 7, rails: [[-170, -130, 47, 1], [-103.5, -174, 69.5, 0], [-48, -97, 8, 1], [-48, -168.5, 8.5, 1], [-144.5, -86, 25.5, 0]], pen: [-109, -131, 61, 43], gate: [-48, -132.5], trough: [-112, -163, 17, 5], fence: [-114, 235, 22], goat: [-114, 207], beside: [-92, 204], stool: [54, 64, 7], nail: [104.5, -8, 54], under: [88, -8], seats: [[94, 36], [72, 36], [49, 64]], hearth: [64, -49],
+    door: [-25, 82], boards: [[0, 10.6], [11.8, 22.2], [23.9, 34.4], [35.5, 46], [47.3, 58]], torch: [-71.2, 121, 72], riders: [[-110, 120], [110, 120]], coach: [-60, 186], step: [-60, 148], way: [[5478, 8380], [5489, 8507], [5431, 8905], [5436, 9115], [5225, 9257], [5257, 9412], [5401, 9446], [5490, 9347], [5467, 9156], [5455, 9054], [5446, 8951], [5443, 8907], [5445, 8846], [5457, 8744], [5477, 8602]] };
+  /* A bent line through some points, eight pieces from one to the next. */
+  const bent = (l) => l.flatMap((b, i) => { const c = l[i + 1]; if (!c) return [b]; const a = l[i - 1] || b, d = l[i + 2] || c; return Array.from({ length: 8 }, (_, k) => [0, 1].map((j) => { const t = k / 8; return 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); })); });
+  function evening(w) {
+    const E = EVENING; if (w.seed !== E.seed) return w; const h = w.houses[w.village.home], add = (o) => { const p = geo.part(o); w.parts.push(p); return p; }, at = (u, v) => geo.at(h, u, v), spot = ([u, v], a, o) => { const [x, y] = at(u, v); return { x, y, a: WW.m.wrap(h.a + a), ...o }; }, rail = ([u, v, hw, across]) => add({ kind: 'fence', ...spot([u, v], across ? PI / 2 : 0), hw, hd: 3, top: 38, low: true }), N = 0, S = PI, OUT = PI / 2;
+    E.rails.forEach(rail); rail(E.fence); add({ kind: 'trough', ...spot(E.trough, 0), hw: E.trough[2], hd: E.trough[3], top: 9, low: true, climb: false }); add({ kind: 'stool', ...spot(E.stool, 0), hw: E.stool[2], round: true, top: 17, low: true, room: 'home' });
+    const table = w.parts.find((p) => p.room === 'home' && p.kind === 'table'), [x, y, z] = [...at(E.torch[0], E.torch[1]), E.torch[2]]; table.piece = 'table'; h.leaf = true; w.dress.push({ k: 'pen', ...spot(E.pen, 0), hw: E.pen[2], hd: E.pen[3] }, { k: 'sticks', ...spot(E.nail, 0), z: E.nail[2] }, { k: 'leaf', ...spot(E.door, 0), room: 'home', piece: 'door', boards: E.boards });
+    Object.assign(w.spots.home, { pen: spot(E.pen, N, { hw: E.pen[2], hd: E.pen[3], gate: spot(E.gate, S) }), fence: spot(E.goat, OUT, { beside: spot(E.beside, S) }), nail: spot(E.nail, N, { z: E.nail[2], under: spot(E.under, N) }), table: { x: table.x, y: table.y, a: table.a, key: 'table', part: w.parts.indexOf(table) }, seats: E.seats.map((q, i) => spot(q, i < 2 ? OUT : N, { z: i < 2 ? 18 : 17 })), hearth: spot(E.hearth, N),
+      crack: spot(E.door, OUT, { w: 60, h: HEAD, boards: E.boards, torch: [x, y, z] }), riders: E.riders.map((q, i) => spot(q, i ? S : N)), carriage: spot(E.coach, N, { step: spot(E.step, OUT + PI), way: bent(E.way) }) });
+    geo.use(w); return w;
+  }
+
   // ---- The village outside the walls
   /* A place `t` along a line of points, `side` to the left of it: [x, y, the way it runs]. */
   const along = (l, t, side) => { for (let i = 1; ; i++) { const [a, b] = l[i - 1], [c, d] = l[i], L = hypot(c - a, d - b); if (t > L && i < l.length - 1) { t -= L; continue; } const u = (c - a) / L, v = (d - b) / L; return [a + u * t + v * side, b + v * t - u * side, atan2(v, u)]; } };
@@ -411,7 +428,7 @@
     const [wx, wy] = along(V.ways[0], 1700, 118); add({ kind: 'well', x: wx, y: wy, hw: 26, round: true, top: 32, low: true });
     { const x = 5662, y = 9172; add({ kind: 'chapel', x, y, hw: 112, hd: 58, a: 0.02, top: 118, roof: 'gable', rise: 78, climb: true }); add({ kind: 'bellcote', x: x - 88, y: y - 2, hw: 10, hd: 17, a: 0.02, base: 168, top: 236, roof: 'gable', rise: 14, climb: true }); for (let i = 0; i < 9; i++) add({ kind: 'grave', x: x - 96 + i * 26 + R(-7, 7), y: y + (i % 2 ? 104 : -100) + R(-12, 12), hw: 9, hd: 3, a: PI / 2 + R(-0.25, 0.25), top: R(16, 26), low: true }); }
     const rail = (x, y, hw, a) => add({ kind: 'fence', x, y, a, hw, hd: 3, top: 38, low: true });
-    for (const [i, u, o, hw, hd] of [[2, 6, 74, 78, 56], [9, -4, 72, 74, 54]]) { const h = C[i], [x, y] = back(h, u, o), c = h.c, s = h.s; for (const k of [-1, 1]) rail(x + c * hw * k, y + s * hw * k, hd, h.a + PI / 2); rail(x + s * hd, y - c * hd, hw, h.a); rail(x - s * hd - c * 30, y + c * hd - s * 30, hw - 30, h.a); dress('mire', { x, y, a: h.a, hw: hw - 4, hd: hd - 4 }); add({ kind: 'shed', x: x + s * (hd - 24) + c * (hw - 42), y: y - c * (hd - 24) + s * (hw - 42), a: h.a + PI, hw: 32, hd: 18, top: 34, roof: 'lean', rise: 14, climb: true }); } // two pens, open at one corner
+    for (const [i, u, o, hw, hd] of [[2, 6, 74, 78, 56], [9, -3, 72, 68, 52]]) { const h = C[i], [x, y] = back(h, u, o), c = h.c, s = h.s; for (const k of [-1, 1]) rail(x + c * hw * k, y + s * hw * k, hd, h.a + PI / 2); rail(x + s * hd, y - c * hd, hw, h.a); rail(x - s * hd - c * 30, y + c * hd - s * 30, hw - 30, h.a); dress('mire', { x, y, a: h.a, hw: hw - 4, hd: hd - 4 }); add({ kind: 'shed', x: x + s * (hd - 24) + c * (hw - 42), y: y - c * (hd - 24) + s * (hw - 42), a: h.a + PI, hw: 32, hd: 18, top: 34, roof: 'lean', rise: 14, climb: true }); } // two pens, open at one corner
     for (const i of [4, 5, 8]) { const h = C[i], [x, y] = back(h, (i % 2 ? 1 : -1) * h.wide * 0.18, 17); add({ kind: 'logs', x, y, a: h.a, hw: 34, hd: 14, top: 28, low: true }); }
     for (const [i, u] of [[10, -20], [6, -30], [0, 36]]) { const h = C[i], [x, y] = back(h, u, 44), p = add({ kind: 'hay', x, y, a: h.a, hw: 40, hd: 32, top: R(44, 52), soft: true, low: true, old: true }); hides.push([p, { x, y, r: 54, kind: 'hay' }]); }
     for (const [x, y, h, crown] of [[5212, 8036, 128, 66], [5752, 8330, 140, 70], [5298, 9138, 120, 62]]) { add({ kind: 'tree', x, y, hw: 9, round: true, base: -20, top: h, climb: true }); w.trees.push({ x, y, r: 9, h, crown, kind: 'fruit', z: 0 }); }
