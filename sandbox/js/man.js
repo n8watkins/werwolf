@@ -224,8 +224,9 @@
   const POINTS = 7;
   /* The locks of one part of him, one row of numbers each, shuffled: any first part of them is an even share. They are packed as places from `at`, forward positive, each less than the two before it lead one to expect. */
   function* locks(h, at) {
-    const n = h.strips, r = h.rows, unit = h.unit, P = yield* numbers(Int16Array, h.data, n * r, 4), look = yield* numbers(Uint8Array, h.look, n, 4), first = P.slice(0, 4), order = Array.from({ length: n }, (_, i) => i), at7 = Array.from({ length: POINTS }, () => new Float32Array(n * 4)), L = new Float32Array(n * 4); at = h.at || at;
-    for (let v = 1, i = 4; v < n * r; v++) for (let c = 0; c < 4; c++, i++) P[i] = P[i - 4] + P[i] - first[c]; yield; seed = 11; for (let i = n - 1; i > 0; i--) { const j = floor(rnd() * (i + 1)), o = order[i]; order[i] = order[j]; order[j] = o; }
+    const r = h.rows, unit = h.unit, P = yield* numbers(Int16Array, h.data, h.strips * r, 4), look = yield* numbers(Uint8Array, h.look, h.strips, 4), first = P.slice(0, 4); at = h.at || at;
+    for (let v = 1, i = 4; v < h.strips * r; v++) for (let c = 0; c < 4; c++, i++) P[i] = P[i - 4] + P[i] - first[c]; yield; seed = 11;
+    const order = Array.from({ length: h.strips }, (_, i) => i).filter((i) => look[i * 4 + 1] !== 2 || abs(at[0] + P[i * r * 4] * unit) < 0.045 + 0.006 * rnd()) /* his brows end where the bone does, not at the temples */, n = order.length, at7 = Array.from({ length: POINTS }, () => new Float32Array(n * 4)), L = new Float32Array(n * 4); for (let i = n - 1; i > 0; i--) { const j = floor(rnd() * (i + 1)), o = order[i]; order[i] = order[j]; order[j] = o; }
     for (let i = 0; i < n; i++) {
       if (!(i & 255)) yield; const s = order[i] * r, g = (j, c) => P[(s + clamp(j, 0, r - 1)) * 4 + c];
       for (let q = 0; q < POINTS; q++) { const x = (q / (POINTS - 1)) * (r - 1), j = min(r - 2, floor(x)), f = x - j, p = [0, 1, 2, 3].map((c) => { const a = g(j - 1, c), b = g(j, c), d = g(j + 1, c), e = g(j + 2, c); return 0.5 * (2 * b + (d - a + (2 * a - 5 * b + 4 * d - e + (3 * b - a - 3 * d + e) * f) * f) * f) * unit; }); at7[q].set([at[0] + p[0], at[1] + p[1], at[2] - p[2], max(0, p[3])], i * 4); }
