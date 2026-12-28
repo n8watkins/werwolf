@@ -6,7 +6,7 @@ const PARTS = { // [what the player does, how it begins: s, q (the player), S (p
   night: [RUN, () => {}], still: [STILL, () => {}],
   market: [(s, i) => ({ x: Math.cos(i * 0.01) * 0.5, y: Math.sin(i * 0.01) * 0.5, run: false }), (s, q, S) => { q.x = S.market.x - 300; q.y = S.market.y - 100; }, 'day'],
   wood: [(s, i) => ({ x: Math.cos(i * 0.003), y: 0.4 * Math.sin(i * 0.01), run: i % 900 > 400 }), (s, q) => { q.x = 3700; q.y = 6700; }],
-  starving: [(s, i) => ({ x: 1, y: 0, run: i % 300 < 100 }), (s, q) => { q.hunger = 85; }],
+  starving: [(s, i) => ({ x: 1, y: 0, run: i % 300 < 100 }), (s, q) => { q.hunger = 100; }],
   storm: [STILL, (s, q, S, W) => { const h = W.houses.find((o) => o.floors >= 3); q.x = h.x; q.y = h.y; s.night.t = 200; s.guards.length = 0; s.people.length = 0; s.strays && (s.strays.length = 0); s.night.weather = { kind: 'storm', k: 1, from: 0, to: 900, flash: 0, next: 2 }; s.night.part = 'dark'; }],
   river: [STILL, (s, q) => { q.x = 8600; q.y = 10700; s.guards.length = 0; }], alley: [STILL, (s, q) => { s.guards.length = 0; s.strays && (s.strays.length = 0); void q; }],
   dawn: [STILL, (s, q) => { s.night.t = s.night.length - 30; s.guards.length = 0; s.night.part = 'dark'; void q; }],
@@ -35,7 +35,7 @@ const PARTS = { // [what the player does, how it begins: s, q (the player), S (p
     if (r.pcm) { save(name, r.pcm); delete r.pcm; } console.log(JSON.stringify(r));
   }
   if (!only.length || only.includes('pile')) console.log('pile', JSON.stringify(await p.evaluate(async () => { // everything at once, four seconds long
-    const rate = 22050, oc = new OfflineAudioContext(2, 5 * rate, rate); let t = 0; WW.audio.start(oc, () => t); const s = fx([]), names = WW.audio.knows().filter((k) => k !== 'dead' && k !== 'dawn'); s.bosses.push({ id: 7, kind: 'bear', hp: 400, max: 1000, mode: 'fight', x: 8700, y: 6000, speed: 250 }); s.player.rage = { t: 1 }; s.watch = { alarm: 20 }; for (let i = 0; i < 6; i++) s.guards.push({ id: 20 + i, kind: 'bill', hp: 50, aware: 100, mode: 'chase', speed: 262, x: 8500 + i * 40, y: 6100, z: 0 }); let most = 0;
+    const rate = 22050, oc = new OfflineAudioContext(2, 5 * rate, rate); let t = 0; WW.audio.start(oc, () => t); const s = fx([]), names = WW.audio.knows().filter((k) => k !== 'dead' && k !== 'dawn'); s.bosses.push({ id: 7, kind: 'bear', hp: 400, max: 1000, mode: 'fight', x: 8700, y: 6000, speed: 250 }); s.player.hunger = 100; s.player.starve = 60; s.watch = { alarm: 20 }; for (let i = 0; i < 6; i++) s.guards.push({ id: 20 + i, kind: 'bill', hp: 50, aware: 100, mode: 'chase', speed: 262, x: 8500 + i * 40, y: 6100, z: 0 }); let most = 0;
     for (let i = 0; i < 240; i++) { t = i / 60; s.time += 1 / 60; s.fx = []; for (let k = 0; k < 6; k++) { const n = names[(i * 6 + k) % names.length]; s.fx.push({ k: n, x: 8600 + ((i * 37 + k * 91) % 300) - 150, y: 6000 + ((i * 53 + k * 17) % 300) - 150, z: 0, id: (i + k) % 9, n: 3, heavy: true, who: 'guard', kind: 'bill', beat: ['clamp', 'shake', 'rip'][i % 3], boss: k % 2 === 0, v: 900, high: 1 }); } WW.audio.hear(s, 0); most = Math.max(most, WW.audio.voices); }
     const x = await oc.startRendering(), m = look(x, 5); return { peak: m.peak, over: m.over, sec: m.sec.map((v) => +v.toFixed(3)), most }; })));
   if (!only.length || only.includes('each')) { const r = await p.evaluate(async (wav) => { // every event, a hundred units to the right, then to the left, then far off

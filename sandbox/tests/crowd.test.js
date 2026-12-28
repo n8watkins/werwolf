@@ -337,7 +337,7 @@ test('at least twenty talks with the two of them, nobody else has them, and each
 });
 test('no child is ever in the street at night, in whatever form he is and wherever he goes', () => {
   for (const seed of [1, 5, 9]) for (const form of ['man', 'wolf']) for (const at of ['home', undefined]) { const s = sim.newGame(seed, { mode: 'night', form, at }); let n = 0; run(s, 25, (i) => { n += kidOf(s).length + s.people.filter((o) => o.his).length; if (i % 300 === 299) put(s.player, ...[[H.x, H.y], H.well, H.step, [P.his.out[0], P.his.out[1]]][((i / 300) | 0) % 4]); }); assert.equal(n, 0); }
-  const s = sim.newGame(3, { mode: 'night', form: 'man', at: 'home' }); s.player.hunger = 100; let n = 0; run(s, 40, () => { n += kidOf(s).length; }); assert.ok(s.player.form === 'wolf'); assert.equal(n, 0, 'nor when he starves');
+  const s = sim.newGame(3, { mode: 'night', form: 'man', at: 'home' }); s.player.hunger = 100; let n = 0; const see = () => { n += kidOf(s).length; }; run(s, 30, see); assert.equal(s.player.form, 'man', 'starving he is still what he wants to be'); run(s, 10, see, (t) => ({ change: t === 0 })); assert.equal(s.player.form, 'wolf'); assert.equal(n, 0, 'nor when he starves');
 });
 const HARM = ['attack', 'claw', 'heavy', 'bite', 'use', 'rush', 'dodge', 'jump', 'howl', 'run', 'stance', 'drop'], mash = (s, i, w) => { const p = s.player, inp = { x: 0, y: 0 }; inp[HARM[((i / 7) | 0) % HARM.length]] = true; if ((i / 50 | 0) % 2) { inp.claw = inp.bite = i % 50 < 40; } if (w) { const a = Math.atan2(w.y - p.y, w.x - p.x); inp.aim = a; inp.x = Math.cos(a); inp.y = Math.sin(a); inp.run = i % 90 < 45; } return inp; };
 test('no child can be hit, seized, dragged or frightened by the man, with every key there is, right beside him', () => {

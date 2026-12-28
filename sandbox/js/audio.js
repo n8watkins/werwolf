@@ -379,7 +379,7 @@
   }
   const starves = (s, p) => (s.mode !== 'night' || s.lane ? 0 : WW.starving(p));
   /* Starving, his own heart: with every beat of it the rim of the picture goes dark (view.js), so both take it from the rules. */
-  function own(s, p) { const b = WW.beat(p), was = mood.own, r = starves(s, p); mood.own = b; if (r && b < was && !held() && !p.against) one('beat', (0.4 + 0.2 * r) * worn('heart', true, 12, 0.6), { p: 3, rate: 0.92 }); }
+  function own(s, p) { const b = WW.beat(p), was = mood.own, r = starves(s, p); mood.own = b; if (r && b < was && !held() && !p.against) one('beat', (0.4 + 0.2 * r) * worn('heart', true, 12, 0.6) * (s.sense ? 1 - 0.5 * s.sense.k : 1), { p: 3, rate: 0.92 }); }
   /* The man of the lane, and starving the nearest heart: the wolf hears it from where he stands, faster when it is afraid (o.afraid 0..1, and all of it when he runs, cowers or is held). While he hunts, hunt.js says when it beats. */
   function heart(s, p) {
     const id = s.lane ? !mood.still && s.lane.man : !(s.sense && s.sense.k > 0.3) && p.heart, o = id && wolf(s) && !s.over ? find(s.people, id) || find(s.guards, id) || find(s.bosses, id) || find(s.animals, id) || find(s.strays || none, id) : null; if (!o || o.hp <= 0 || o.mode === 'gone' || now < mood.his) return; const k = o.held || o.mode === 'flee' || o.mode === 'startle' ? 1 : clamp(o.afraid || 0, 0, 1), d = hypot(o.x - p.x, o.y - p.y);
