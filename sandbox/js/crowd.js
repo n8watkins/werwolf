@@ -858,7 +858,7 @@
   }
   /* His father has come home: he goes to him, stays a moment, and then goes along with him as far as the yard. */
   function toHim(s, o, dt, d) {
-    const p = s.player, N = T.his, H = plan().his; if (o.come === 1 && d < 48 && !s.talk) { o.come = 2; o.t = 0; tell(s, o, fresh(s, HIS.comes)); } if (o.t > (o.come === 1 ? 25 : N.with) || hypot(o.x - H.x, o.y - H.y) > N.off) { o.come = 0; o.path = null; o.t = 0; return; }
+    const p = s.player, N = T.his, H = plan().his; if (o.come === 2 && s.town.his.away) { s.town.his.away = 0; o.come = 1; o.t = 0; } /* he was away again in the meantime */ if (o.come === 1 && d < 48 && !s.talk) { o.come = 2; o.t = 0; tell(s, o, fresh(s, HIS.comes)); } if (o.t > (o.come === 1 ? 25 : N.with) || hypot(o.x - H.x, o.y - H.y) > N.off) { o.come = 0; o.path = null; o.t = 0; return; }
     if (d < (o.come === 1 ? 48 : 70)) { o.speed = 0; o.act = 'wait'; o.path = null; face(o, atan2(p.y - o.y, p.x - o.x), dt, 6); return; } if (!o.goal || hypot(o.goal[0] - p.x, o.goal[1] - p.y) > 40) o.goal = [p.x, p.y]; o.act = 'walk'; const r = go(s, o, o.goal[0], o.goal[1], o.come === 1 && d > 120 ? K.walk * 2 : K.walk * 1.3, dt, 44); if (r < 0) o.come = 0; else if (r > 0) o.goal = null; else jam(s, o, dt);
   }
   /* Nobody stays caught, and nobody is pushed over: whoever stands where he wants to go gives way a little. */
@@ -901,7 +901,7 @@
   function steward(s) {
     const P = plan(), L = P.round, G = s.town, p = s.player, N = T.round; stew = null; if (s.mode !== 'day' || !L) return; const R = G.round || (G.round = newRound(s)); if (R.over > 1) return;
     let O = null, D = null, shut1 = false; for (const o of s.people) if (o.id === OSBERT) O = o; else if (o.id === STICKS) D = o; else if (o.owes && o.mode === 'in') shut1 = true; if (shut1) s.people = s.people.filter((o) => !(o.owes && o.mode === 'in')); /* back in the house */ const h = R.homes[R.i], q = L[R.i], V = L[L.length >> 1], d = hypot(p.x - V.x, p.y - V.y), next = () => { R.i++; R.at = 'walk'; R.t = R.k = R.calls = 0; if (R.i >= L.length) R.over = 1; }, drop = (ok) => { s.people = s.people.filter((o) => !o.tour || o.hp <= 0 || o.maim > 0 || !ok(o)); }, to = (at) => { R.at = at; R.t = 0; };
-    if ((O && (O.hp <= 0 || O.maim > 0)) || (D && (D.hp <= 0 || D.maim > 0))) R.over = 1; // that was the round for today
+    if ([OSBERT, STICKS].some((id) => lostTo(s, id)) || [O, D].some((o) => o && (o.hp <= 0 || o.maim > 0))) R.over = max(R.over, 1); // one of them dead or hurt, today or before: that was the round
     if (R.over) { if (O && O.mode === 'walk' && O.hp > 0 && plan().edges[streetAt(P, O.x, O.y).i].village) stew = O; drop((o) => o.mode === 'in' || unseen(s, o.x, o.y)); if (!s.people.some((o) => o.tour && o.hp > 0)) R.over = 2; return; }
     if (d > N.near + 300) { if (O || D) drop(() => true); R.here = 0; R.at = 'walk'; R.back = 0; return; }
     if (!O || !D || O.mode === 'in' || D.mode === 'in') {
