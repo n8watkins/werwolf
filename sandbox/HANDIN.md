@@ -78,3 +78,30 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 - Dead animals vanish after 60 seconds (`if (o.t > 60) { o.mode = 'gone'`). The body should stay, as it does with people.
 - `hunt`, `huntend` and `rare` are sent, but neither the screen nor the sound listens to them since the points are gone.
 - `tests/wood.score.js` measures the streak of leaps (`s.hunt.best`), which is shown nowhere since then. Both can probably go together.
+
+# Hand-in from thread c
+
+## Thread a
+
+### index.html
+- **`js/marks.js` has to be on the page.** After line 215, `<script src="js/crowd.js"></script>`, add `<script src="js/marks.js"></script>`. Until then nobody is followed in the browser, and one test fails on `claude/people`: "the page loads every file of the game, each once, and only files that exist" in `tests/play.test.js`, because the file is there and the page does not name it. Tried in a copy: with this one line every test passes.
+
+### js/sim.js
+- Line 42, `TRADE`: add `clerk: 'a clerk'`. Without it the page of the morning calls him "one of the townspeople".
+
+### js/lead.js: what the people followed offer
+- `WW.marks.at(s)` is the second of the night in which he sets out, 50 to 90, always the same for one seed. `WW.marks.put(s, key, warned)` sets him on his way at once and gives his id, or 0: he is about already, or he has died in this night or an earlier one.
+- `WW.marks.where(s)` is the person while he is alive and outside, also while he is held. When it is null, `WW.marks.end(s)` says why: `there` he went in at the last door (`away`), `home` he was let go and got home, `hurt` he was clawed and somebody brought him in (I would count that as `away`), `''` he is dead: then his line is in `s.dead`.
+- Let go he runs home by himself, in the first step in which `p.pin` is null. While he is held whoever was with him runs away. What he says from `talks` is yours, by `say(s, o, line)`.
+- By day a porter or a carter tells of him, one of them a day. In that step `s.talk` begins with `s.talk.lead = 'clerk'`: that is the moment for `known`. `WW.marks.hint(s)` says whom Tom could be told about now: the clerk if `s.lead` is null, after `over` the next one, or the same one after `away`.
+- `carries.what` lies beside him as `s.litter {kind: 'book'}` for as long as a night lasts, and `carries.line` is what it tells.
+
+## The PC
+
+### js/figures.js
+- The act `read`: both hands before him at about 42, an open book lies in them (`goods` in `crowd.js` draws it), head bent. The act `stand`, before the church: still, head down. Until then he stands there with his arms hanging.
+- `LOOKS` has no `clerk`: a long dark coat (`hem: 6`), a hood, no beard would do. Until then he is dressed like anybody without a trade.
+
+## Questions
+- **"All tests pass" and "only my own files" cannot both hold for a new file in `js/`**, because the page has to name it. I have kept to my own files and pushed with that one test failing, as said above. No other test fails.
+- The clerk's way ends at the door beside the steward's stair, not up in the room: he goes in there and is gone. If the player should see him hand the book over, say so.
