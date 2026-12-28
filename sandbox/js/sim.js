@@ -22,7 +22,7 @@
 
   /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
   function step(s, inp) {
-    s.fx.length = 0; s.routes = 2; s.frame++; s.time += DT; if (s.over) { s.over.t += DT; return; }
+    s.fx.length = 0; s.routes = 2; s.frame++; s.time += DT; if (s.over) { s.over.t += DT; if (WW.hunt && s.sense && s.sense.k > 0) WW.hunt.step(s); /* it goes out, and the morning is seen as it is */ return; }
     for (const l of [[s.player], s.people, s.guards, s.bosses, s.animals]) for (const o of l) { o.px = o.x; o.py = o.y; o.pz = o.z; }
     for (const c of s.carts) { c.px = c.x; c.py = c.y; c.pa = c.a; }
     const i = Object.assign({ x: 0, y: 0 }, inp), m = hypot(i.x, i.y); if (m > 1) { i.x /= m; i.y /= m; }

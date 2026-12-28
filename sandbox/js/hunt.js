@@ -8,11 +8,12 @@
     reach: [600, 1700], starving: 100,  // how far he hears a heart: with a full belly, hungry, and what the last hunger adds
     blood: 2.2,                         // whoever bleeds is noticed this many times as far
     on: 0.45, off: 0.8,                 // how long it takes to come and to go
-    most: 44, beds: 18,                 // so many hearts at once, and so many of them asleep behind walls
-    every: 12, step: 74, drop: 36,      // each of them is looked at every so many steps, and leaves something after this way: scent, blood
+    most: 44, behind: 18,               // so many hearts at once, and so many of them behind walls
+    beds: 8, near: 0.5, dull: 0.45,     // of those so many asleep, only within this share of his reach, and this much weaker: a sleeper hardly stirs the air
+    every: 12, step: 100, drop: 36, same: 20, // each of them is looked at every so many steps, and leaves something after this way: scent, blood; not twice where a drop of his own lies this near and is still fresh
     scent: 30, stain: 240,              // how long it hangs in the air, how long blood lasts
-    air: 320, red: 220,                 // the most of each that is kept
-    follow: 120, quick: 0.2, gain: 3.4, lose: 2.4, // this near a red trail he is on it; so much faster he gets, after so long, and how soon that is gone
+    air: 420, red: 220,                 // the most of each that is kept
+    follow: 120, quick: 0.2, gain: 2.5, lose: 2.4, ease: 0.5, // this near a red trail he is on it; so much faster he gets, after so long, and how soon that is gone; and so much less breath the running costs him then
     kin: [330, 620], home: [420, 760],  // near his own, and near their door, it goes out: gone, and not yet touched
   };
   const small = (n) => { const v = (n * 0.6180339887) % 1; return v < 0 ? v + 1 : v; }, ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -55,7 +56,7 @@
     if (beds.s === s && s.frame - beds.at < 30 && s.frame >= beds.at) return beds.l; const l = [], p = s.player; beds = { s, at: s.frame, l }; if (s.mode !== 'night' || !P.folk) return l;
     const out = new Set(s.town.hurt || []); for (const q of s.dead) out.add(q.id); for (const q of s.before || []) out.add(q.id); for (const c of s.carts) if (c.man) out.add(c.man); for (const o of s.people) if (o.mode !== 'in' || ranIn(s, P, o)) out.add(o.id);
     for (const d of P.doors) { if (abs(d.x - p.x) > r + 480 || abs(d.y - p.y) > r + 480) continue; const h = geo.world.houses[d.h]; if (!h || !h.hw) continue; P.folk.of(d.i).forEach((id, i) => { const f = P.folk.at(id); if (!f || f.trade === 'gone' || f.trade === 'story' || out.has(id) || kin(f)) return; const b = bedOf(h, id, i); if (!geo.room(b.x, b.y, b.z)) l.push({ id, x: b.x, y: b.y, z: b.z, a: h.a, lies: 1, rate: 0.82 * (0.9 + 0.2 * small(id)), d: hypot(b.x - p.x, b.y - p.y) }); }); }
-    l.sort((a, b) => a.d - b.d); if (l.length > 2 * N.beds) l.length = 2 * N.beds; return l; // he may run on for half a second: some more than he hears
+    l.sort((a, b) => a.d - b.d); if (l.length > 3 * N.beds) l.length = 3 * N.beds; return l; // he may run on for half a second: some more than he hears
   }
   function indoors(s, r) {
     const P = s.town && WW.mod.crowd ? WW.mod.crowd.plan() : null; if (!P || !P.doors) return []; const l = asleep(s, P, r).slice();
@@ -72,8 +73,8 @@
       if (c.hx === undefined || abs(c.hx - p.x) > r || abs(c.hy - p.y) > r) continue; const q = c.loose, x = q ? q.x : c.hx, y = q ? q.y : c.hy, wild = q || c.fright > 0, a = q ? q.a || 0 : c.ha; add({ id: -2 * c.key, o: null, cart: c, x: x + cos(a) * 14, y: y + sin(a) * 14, z: geo.world.ground(x, y) + 45, a, horse: 1, lies: 0, rate: wild ? BEAST.horse[1] : lerp(BEAST.horse[0], 1.2, clamp((c.v || 0) / 120, 0, 1)) }, away(x, y, 0), r);
       if (!q && c.driver !== false) { const f = c.kind === 'carriage' ? 50 : 42, u = c.x + cos(c.a) * f, v = c.y + sin(c.a) * f; add({ id: -2 * c.key - 1, o: null, cart: c, x: u, y: v, z: 68, a: c.a, lies: 0, rate: wild ? 2.7 : 1.2 }, away(u, v, 40), r); }
     }
-    l.sort((a, b) => a.d - b.d); if (l.length > N.most) l.length = N.most; const m = []; for (const e of indoors(s, r)) { const d = away(e.x, e.y, e.z); if (d < r) m.push({ id: e.id, o: null, wall: 1, x: e.x, y: e.y, z: e.z, a: e.a, lies: e.lies, rate: e.rate, k: ease((r - d) / (r * 0.5)) * (e.lies ? 0.8 : 1), d }); }
-    m.sort((a, b) => a.d - b.d); for (let i = 0; i < m.length && i < N.beds; i++) l.push(m[i]); l.sort((a, b) => a.d - b.d); for (const e of l) { const b = S && S.beat[e.id]; e.beat = e.lies ? (small(e.id * 7 + 1) + e.rate * s.time) % 1 : b === undefined ? small(e.id * 7 + 1) : b; } return l; // a sleeper's goes by the clock
+    l.sort((a, b) => a.d - b.d); if (l.length > N.most) l.length = N.most; const m = []; for (const e of indoors(s, r * N.near)) { const d = away(e.x, e.y, e.z), R = e.lies ? r * N.near : r; if (d < R) m.push({ id: e.id, o: null, wall: 1, x: e.x, y: e.y, z: e.z, a: e.a, lies: e.lies, rate: e.rate, k: ease((R - d) / (R * 0.5)) * (e.lies ? N.dull : 1), d }); }
+    m.sort((a, b) => a.d - b.d); let n = 0, beds = 0; for (const e of m) if (n < N.behind && (!e.lies || beds++ < N.beds)) { l.push(e); n++; } l.sort((a, b) => a.d - b.d); for (const e of l) { const b = S && S.beat[e.id]; e.beat = e.lies ? (small(e.id * 7 + 1) + e.rate * s.time) % 1 : b === undefined ? small(e.id * 7 + 1) : b; } return l; // a sleeper's goes by the clock
   }
 
   /* What the last step heard, for the picture: it need not listen again. */
@@ -81,9 +82,12 @@
 
   // ---- What they leave behind --------------------------------------------------------
   const last = (l, id) => { for (let i = l.length - 1; i >= 0; i--) if (l[i][0] === id) return l[i]; return null; };
+  /* When there is too much of it, what is both far off and old goes first: near him it hangs there for its whole time however many people are about, and of the far ones the fresh is left. */
+  function thin(l, most, p, r, old, now) { while (l.length > most) { let b = 0, bv = -1; for (let i = 0; i < l.length; i++) { const q = l[i], x = q[1] - p.x, y = q[2] - p.y, v = Math.sqrt(x * x + y * y) / r + (now - q[4]) / old; if (v > bv) { bv = v; b = i; } } l.splice(b, 1); } }
   function leave(s, S) {
-    const p = s.player, n = s.frame, far = max(1700, reach(p)) + 500, t = round(s.time * 10) / 10, put = (l, o, gap, most) => { const q = last(l, o.id); if (q && hypot(o.x - q[1], o.y - q[2]) < gap && abs((o.z || 0) - q[3]) < 60) return false; l.push([o.id, round(o.x), round(o.y), round(o.z || 0), t]); if (l.length > most) l.splice(0, l.length - most); return true; };
-    for (const g of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (g) for (const o of g) { if ((n + (o.id || 0)) % N.every || !about(o) || o.held || abs(o.x - p.x) > far || abs(o.y - p.y) > far || !warm(o)) continue; if (o.group === 'animal' && (o.mode === 'fly' || (o.r || 0) < 6)) continue; if (bleeds(o)) put(S.blood, o, N.drop, N.red); else put(S.scent, o, N.step, N.air); }
+    const p = s.player, n = s.frame, r = reach(p), R = r * N.blood, near = r + 400, far = max(1700, R) + 400, t = round(s.time * 10) / 10, put = (l, o, gap) => { const q = last(l, o.id); if (q && hypot(o.x - q[1], o.y - q[2]) < gap && abs((o.z || 0) - q[3]) < 60) return; l.push([o.id, round(o.x), round(o.y), round(o.z || 0), t]); }, been = (o) => S.blood.some((q) => q[0] === o.id && t - q[4] < 20 && hypot(o.x - q[1], o.y - q[2]) < N.same && abs((o.z || 0) - q[3]) < 60);
+    for (const g of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (g) for (const o of g) { if ((n + (o.id || 0)) % N.every || !about(o) || o.held) continue; const d = max(abs(o.x - p.x), abs(o.y - p.y)); if (d > far || !warm(o) || (o.group === 'animal' && (o.mode === 'fly' || (o.r || 0) < 6))) continue; if (bleeds(o)) { if (!been(o)) put(S.blood, o, N.drop); } else if (d < near) put(S.scent, o, N.step); }
+    thin(S.scent, N.air, p, r, N.scent, s.time); thin(S.blood, N.red, p, R, N.stain, s.time);
     if (n % 30 === 0) { S.scent = S.scent.filter((q) => s.time - q[4] < N.scent); S.blood = S.blood.filter((q) => s.time - q[4] < N.stain); }
   }
 
@@ -96,6 +100,9 @@
   }
   /* How much faster he runs. Only while he hunts. */
   const speed = (s) => { const S = s.sense; return S && S.chase > 0 && S.k > 0 ? 1 + N.quick * ease(S.chase) : 1; };
+
+  /* How much of his breath the running costs him: on a trail he forgets that he is tired. */
+  const effort = (s) => { const S = s.sense; return S && S.chase > 0 && S.k > 0 ? 1 - N.ease * ease(S.chase) : 1; };
 
   // ---- On and off --------------------------------------------------------------------
   /* Only the wolf, only in the open game: not in the lane, not while he changes, not when it is over. */
@@ -118,5 +125,5 @@
     for (const e of l) { const b = e.beat + e.rate * DT; if (b >= 1 && e === first && S.k > 0.3) emit(s, 'pulse', { x: e.x, y: e.y, z: e.z + (e.o ? 40 : 0), id: e.id, rate: e.rate, v: e.k * S.k }); if (!e.lies) S.beat[e.id] = round((b % 1) * 1e4) / 1e4; }
   }
 
-  WW.hunt = { N, init, step, hearts, heard, rate, reach, speed, can, peace, kin, cold, bleeds, trailing };
+  WW.hunt = { N, init, step, hearts, heard, rate, reach, speed, effort, can, peace, kin, cold, bleeds, trailing };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

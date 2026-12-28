@@ -23,7 +23,8 @@
   WW.chestOf = chestOf;
 
   /* How far a heart is moved towards the eye before it is asked what stands before it: over the ribs and a hand held to the breast, and with a beast seen from before or behind over the length of its trunk. */
-  const pull = (c, E, beast) => { const x = E[0] - c.x, h = E[1] - c.h, y = E[2] - c.y; return c.r * 1.5 + (beast ? 5 + c.r * 2.6 * abs(x * c.u[0] + h * c.u[1] + y * c.u[2]) / (hypot(x, h, y) || 1) : 11); };
+  const pull = (c, E, beast) => { const x = E[0] - c.x, h = E[1] - c.h, y = E[2] - c.y, u = (x * c.u[0] + h * c.u[1] + y * c.u[2]) / (hypot(x, h, y) || 1); return c.r * 1.5 + (beast ? 5 + c.r * (u > 0 ? 5.5 : -2.6) * u : 11); }; // from before, his neck and his head stand in the way as well
+  WW.heartPull = pull;
   /* 1, or less where one of the cold stands before that heart: nothing shines through him, so his own chest stays dark whoever is behind him. */
   function shade(cold, c, E) {
     let v = 1; const x = c.x - E[0], h = c.h - E[1], y = c.y - E[2], l = x * x + y * y;
@@ -38,17 +39,19 @@
 
   // ---- The key, and the one time it is taught ------------------------------------------
   if (WW.KEYS) { WW.KEYS.key.hunt = 'G'; WW.KEYS.pad.hunt = 'LB'; WW.KEYS.touch.hunt = 'Hunt'; }
-  /* The teacher of js/view.js with one more line: said when he is the wolf by night, nobody is after him, nothing else is being taught, and somebody is near enough to be heard. */
+  /* The teacher of js/view.js with one more line, for the wolf by night as soon as he can walk and somebody is near enough to be heard. It comes before the gold mark and the lessons that can wait.
+   * Many are hunted from the first minute to the last: whoever has waited LONG for a quiet moment is told in between, and it stays long enough to be read. Only what helps this very moment comes before it: a blow on its way, a meal, somebody in his jaws. */
+  const WAITS = ['', 'hunt', 'run', 'jump', 'leap', 'climb', 'change', 'claw'], URGENT = ['walk', 'dodge', 'bite', 'eat', 'hunger'], FIRST = 0.6, LONG = 30, READ = 6;
   const make = WW.makeTeach; if (make) WW.makeTeach = (V) => {
-    const T = make(V), DT = WW.DT; let on = false, wait = 4, since = 0, good = 0; const quiet = (s) => { const p = s.player; return p.form === 'wolf' && s.mode === 'night' && !s.lane && !s.over && !p.hunted && !T.now && T.known.walk && !(s.tip && s.tip.text); };
+    const T = make(V), DT = WW.DT; let on = false, wait = FIRST, since = 0, good = 0, owed = 0; const may = (s) => { const p = s.player; return p.form === 'wolf' && s.mode === 'night' && !s.lane && !s.over && T.known.walk && !URGENT.includes(T.now) && !V.threat && !p.eat && !p.hold && !p.drag && !(s.tip && s.tip.text && s.tip.key === 'E'); }, quiet = (s) => !s.player.hunted && WAITS.includes(T.now);
     return Object.create(T, {
       step: { value(s, fx) {
         T.step(s, fx); const S = s.sense; if (!S || T.known.scent) { good -= DT; if (good <= 0) on = false; return; }
         if (S.on) { T.known.scent = 1; try { localStorage.setItem('werwolf-learnt', JSON.stringify(T.known)); } catch (e) { /* remembered while the page is open */ } if (on) good = 1.4; return; }
-        if (on) { since += DT; if (!quiet(s) || since > 25) { on = false; wait = since > 25 ? 90 : 6; } } else if (quiet(s)) { wait -= DT; if (wait <= 0) { on = WW.hunt.hearts(s).length > 0; since = 0; wait = 3; } }
+        const ok = may(s); if (T.known.walk) owed += DT; if (on) { since += DT; if (!ok || since > 20 || (since > READ && !quiet(s))) { on = false; wait = since > READ ? 45 : 1; } } else if (ok && (quiet(s) || owed > LONG)) { wait -= DT; if (wait <= 0) { on = WW.hunt.hearts(s).length > 0; since = 0; wait = 1; } }
       } },
-      card: { value(s) { const c = T.card(s); return on && (!c || c.id === 'hello') ? { id: 'scent', parts: V.device === 'touch' ? ['Tap ', { do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'] : [{ do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'], good: good > 0, k: good > 0 ? 1 : 0 } : c; } },
-      reset: { value() { on = false; wait = 4; good = 0; T.reset(); } },
+      card: { value(s) { const c = T.card(s); return on ? { id: 'scent', parts: V.device === 'touch' ? ['Tap ', { do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'] : [{ do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'], good: good > 0, k: good > 0 ? 1 : 0 } : c; } },
+      reset: { value() { on = false; wait = FIRST; good = owed = 0; T.reset(); } },
     });
   };
 
@@ -109,9 +112,11 @@
     }
     const from = (q, first) => { gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, q.b); for (let i = 0; i < q.n; i++) gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, q.size, first * q.size + i * 16); }, send = (q, d, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, q.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, n * q.n * 4); }, some = (n) => { if (n > 0) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); };
 
-    /* The world through his eyes: lamps small, no colour, and far off nothing. L is filled in anew for every picture. */
-    function dim(L, k, night) {
-      const f = (a, v) => { for (let i = 0; i < a.length; i++) a[i] *= lerp(1, v, k); }; L.exposure *= lerp(1, night ? 0.80 : 0.34, k); L.dull[0] = lerp(L.dull[0], 1, k * 0.92); f(L.glow, 0.34); f(L.fog, 0.32); f(L.halo, 0.45); f(L.disc, 0.5); f(L.stars, 0.3); f(L.fogD, 2.2); f(L.mist, 0.25); if (!night) { f(L.sunC, 0.45); f(L.zen, 0.35); f(L.cloud, 0.4); }
+    /* The world through his eyes: lamps small, no colour, and far off nothing. L is filled in anew for every picture.
+     * Fog and storm have taken most of the light already, and a small screen shows less of it: there he keeps more, or he would not see his own paws. */
+    function dim(L, k, night, W) {
+      const thick = night && W && W.kind === 'fog' ? W.k : 0, murk = max(thick, night && W && W.kind === 'storm' ? W.k : 0, G.quality === 'low' ? 1 : 0);
+      const f = (a, v) => { for (let i = 0; i < a.length; i++) a[i] *= lerp(1, v, k); }; L.exposure *= lerp(1, night ? lerp(0.80, 0.98, murk) : 0.34, k); L.dull[0] = lerp(L.dull[0], 1, k * 0.92); f(L.glow, 0.34); f(L.fog, 0.32); f(L.halo, 0.45); f(L.disc, 0.5); f(L.stars, 0.3); f(L.fogD, lerp(2.2, 1.2, thick)); f(L.mist, 0.25); if (!night) { f(L.sunC, 0.45); f(L.zen, 0.35); f(L.cloud, 0.4); }
       L.near[0] = lerp(L.near[0], 0.95, k); if (L.lamps) for (const q of L.lamps) q.r *= lerp(1, 0.62, k);
     }
 
@@ -162,7 +167,7 @@
       for (const n of ['person', 'guard', 'boss', 'animal']) { own[n] = F[n]; F[n] = note(own[n], n === 'animal'); } if (stray) parts.animal = note(stray, true);
       G.sprite = (x, y, z, size, c, a, kind, flat, through, width) => G0.sprite.call(G, x, y, z, size, c, !kind && c[0] > 0.9 && c[2] < 0.6 ? a * lerp(1, 0.34, k) : a, kind, flat, through, width); // the glow round a lamp
       if (show) body.show = (R, d, o) => { if (k > 0.3) o.red = true; o.rim *= 1 + 0.5 * k; return show.call(body, R, d, o); };
-      G.draw = (L, c) => { dim(L, k, night); G0.draw.call(G, L, c); paint(s, alpha, dt, k); };
+      G.draw = (L, c) => { dim(L, k, night, s.night.weather); G0.draw.call(G, L, c); paint(s, alpha, dt, k); };
       try { return draw0.call(V, s, alpha, dt, raw, quiet); } finally { Object.assign(F, own); Object.assign(G, G0); if (stray) parts.animal = stray; if (show) body.show = show; }
     };
     return V;

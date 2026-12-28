@@ -46,12 +46,12 @@
       const dc = [0, 1, 2].map((i) => Math.sqrt(L.sky[i] + L.sunC[i] * 0.4) * [0.62, 0.56, 0.48][i]); puffs = puffs.filter((q) => (q.t -= dt) > 0); for (const q of puffs) { q.x += q.vx * dt; q.z += q.vz * dt; q.y = max(1, q.y + (q.vy -= (q.c ? 240 : 0) * dt) * dt); G.sprite(q.x, q.y, q.z, q.c ? 3.5 : q.r + (0.5 - q.t) * 26, q.c || dc, q.c ? q.t * 1.8 : q.t * 0.6, q.c ? 2 : 0); } for (const st of s.stains) if (see(st, 1500)) G.sprite(st.x, st.z + 0.9, st.y, st.r * 1.3, [0.1, 0.016, 0.012], 0.8 * min(1, st.t / 8) * (st.a || 1), 2, true);
       if (!p.ground && p.form === 'wolf') { const f = geo.floorAt(me.x, me.y, me.z); G.sprite(me.x, f + 1.2, me.y, 15, [0, 0, 0], 0.35, 2, true); }
       WW.aim.draw(G, s, me, dt, alpha); // where a leap comes down
-      G.cut = [me.x, me.z + 34, me.y, 1]; G.camera(cam.eye, cam.at, cam.fov * PI / 180, V.w, V.h); G.draw(L, [me.x, me.z, me.y]); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); const wet = night && s.night.weather; if (wet && wet.kind !== 'fog' && wet.k > 0.05 && !p.hidden && !p.room) rain(wet.k, dt); if (!quiet) words(s, me, alpha, dt); hud.update(s, dt, quiet);
+      G.cut = [me.x, me.z + 34, me.y, 1]; G.camera(cam.eye, cam.at, cam.fov * PI / 180, V.w, V.h); G.draw(L, [me.x, me.z, me.y]); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); const wet = night && s.night.weather; if (wet && wet.kind !== 'fog' && wet.k > 0.05 && !p.hidden && !p.room) rain(wet.k, dt, s.sense ? 1 - 0.6 * s.sense.k : 1); if (!quiet) words(s, me, alpha, dt); hud.update(s, dt, quiet);
     }
     /* Rain: three sheets of streaks, the near ones longer and faster. They slide sideways as you turn. */
-    let rainT = 0; function rain(k, dt) {
+    let rainT = 0; function rain(k, dt, lit) { // lit: in the hunt it is as dark as everything else
       rainT += dt; const D = V.dpr, W = V.w, H = V.h, u = V.u, few = WW.still ? 0.4 : 1, seen = min(1, k * 2.3); g.setTransform(D, 0, 0, D, 0, 0); g.lineCap = 'round';
-      for (let l = 0; l < 3; l++) { const n = 20 * (seen + k * 1.6) * few * (1 + l * 0.35) | 0, len = (13 + l * 11) * u, v = 1.5 + l * 0.7, slide = -cam.yaw * W * (0.35 + l * 0.2); g.beginPath(); for (let i = 0; i < n; i++) { const a = (i * 0.618034 + l * 0.31) % 1, b = (i * 0.754878 + rainT * v * (0.9 + a * 0.2)) % 1, lap = Math.floor(i * 0.754878 + rainT * v * (0.9 + a * 0.2)), x = (((a + lap * 0.37) * W * 1.1 + slide) % (W * 1.1) + W * 1.1) % (W * 1.1) - W * 0.05, y = b * (H + len * 2) - len; g.moveTo(x, y); g.lineTo(x - len * 0.16, y + len); } g.lineWidth = (0.8 + l * 0.35) * u; g.strokeStyle = `rgba(190,205,225,${(0.42 - l * 0.08) * seen})`; g.stroke(); }
+      for (let l = 0; l < 3; l++) { const n = 20 * (seen + k * 1.6) * few * (1 + l * 0.35) | 0, len = (13 + l * 11) * u, v = 1.5 + l * 0.7, slide = -cam.yaw * W * (0.35 + l * 0.2); g.beginPath(); for (let i = 0; i < n; i++) { const a = (i * 0.618034 + l * 0.31) % 1, b = (i * 0.754878 + rainT * v * (0.9 + a * 0.2)) % 1, lap = Math.floor(i * 0.754878 + rainT * v * (0.9 + a * 0.2)), x = (((a + lap * 0.37) * W * 1.1 + slide) % (W * 1.1) + W * 1.1) % (W * 1.1) - W * 0.05, y = b * (H + len * 2) - len; g.moveTo(x, y); g.lineTo(x - len * 0.16, y + len); } g.lineWidth = (0.8 + l * 0.35) * u; g.strokeStyle = `rgba(190,205,225,${(0.42 - l * 0.08) * seen * lit})`; g.stroke(); }
     }
     // ---- Marks in the world -------------------------------------------------------
     function text(str, x, y, px, color, align, halo) { g.font = `${px}px ${SERIF}`; g.textAlign = align || 'center'; g.textBaseline = 'middle'; if (halo !== false) { g.lineWidth = max(3, px * 0.2); g.lineJoin = 'round'; g.strokeStyle = 'rgba(12,11,14,.72)'; g.strokeText(str, x, y); } g.fillStyle = color; g.fillText(str, x, y); return g; }
@@ -81,9 +81,10 @@
     function dodge(o, x, y, k) { y = max(y, V.device === 'touch' ? 130 : V.h * 0.17); const t = clamp(o.wind / k, 0, 1), u = V.u, px = 17 * u, way = (o.tell && o.tell.key) || 'dodge', word = { dodge: 'Dodge', jump: 'Jump', go: 'Get clear' }[way] || 'Dodge'; for (let i = 0; i < 6 && hits2(x, y, 84 * u, 52 * u); i++) y += 34 * u; if (V.device !== 'touch' && way !== 'go') chip(KEY[V.device][way] || KEY[V.device].dodge, word, x, y, px, '#ffb9a0'); else text(word, x, y, px * 1.1, '#ffb9a0'); g.beginPath(); g.ellipse(x, y, (46 + 40 * t) * u, (20 + 34 * t) * u, 0, 0, 7); g.lineWidth = 3 * u; g.strokeStyle = RED; g.stroke(); }
 
     /* The guards. Three looks that differ in shape as well as colour: an eye that opens while one is noticing you,
-     * an amber bar in pieces with a question mark while one is searching, a solid red bar and a mark of alarm in a chase. */
+     * an amber bar in pieces with a question mark while one is searching, a solid red bar and a mark of alarm in a chase.
+     * The first two pale while he hunts: he hears hearts then, and does not see so well whether somebody looks his way. That is what the hunt costs. */
     function watch(s, me, alpha, dt) {
-      const W = V.w, H = V.h, u = V.u, hidden = s.player.form !== 'wolf', off = [];
+      const pale = s.sense ? 1 - 0.65 * s.sense.k : 1, W = V.w, H = V.h, u = V.u, hidden = s.player.form !== 'wolf', off = [];
       for (const o of s.guards) {
         const d = hypot(o.x - me.x, o.y - me.y); if (d > 1700 || o.mode === 'gone') { mind.delete(o.id); continue; }
         const hot = o.hp > 0 && (o.mode === 'chase' || o.mode === 'attack' || o.mode === 'down'), hunt = o.hp > 0 && o.mode === 'search', aware = o.aware || 0, was = mind.get(o.id), kind = hot ? 3 : hunt ? 2 : aware > 3 ? 1 : 0;
@@ -91,10 +92,10 @@
         const q = at(o, alpha), P = G.project(q.x, q.z + 90, q.y), z = clamp(560 / max(80, d), 0.62, 1.15) * u, x = P.x, y = P.y;
         if (!P.on) { if (kind && (kind > 1 || o.see > 0 || aware > 14) && d < 1300) off.push({ o, kind, d, aware: m.a }); continue; }
         if (m.lost > 0) { m.lost -= dt; if (kind < 2) { g.globalAlpha = min(1, m.lost * 1.5); text('lost you', x, y - 12 * z - (2 - m.lost) * 6, 17 * z, GREEN); g.globalAlpha = 1; } if (kind < 2 && aware < 14) continue; }
-        if (kind === 1) { const w = 46 * z; eye(x, y - 13 * z, 10 * z, clamp(m.a / 70, 0.18, 1), INK); bar(x - w / 2, y + 1, w, 3.5 * z, 1, 'rgba(244,238,221,.18)'); g.fillStyle = INK; g.fillRect(x - (w / 2) * m.a / 100, y + 1, (w * m.a) / 100, 3.5 * z); }
+        g.globalAlpha = kind < 3 ? pale : 1; if (kind === 1) { const w = 46 * z; eye(x, y - 13 * z, 10 * z, clamp(m.a / 70, 0.18, 1), INK); bar(x - w / 2, y + 1, w, 3.5 * z, 1, 'rgba(244,238,221,.18)'); g.fillStyle = INK; g.fillRect(x - (w / 2) * m.a / 100, y + 1, (w * m.a) / 100, 3.5 * z); }
         else if (kind === 2) { const n = 5, w = 12 * z, x0 = x - (n * (w + 2 * z)) / 2; for (let i = 0; i < n; i++) bar(x0 + i * (w + 2 * z), y - 2, w, 6 * z, m.a / 20 - i, AMBER); text('?', x, y - 17 * z, 25 * z, AMBER); }
         else { const w = 56 * z, h = 7 * z, e = 7 * z; g.beginPath(); g.moveTo(x - w / 2 - e, y + h / 2); g.lineTo(x - w / 2, y - 1); g.lineTo(x + w / 2, y - 1); g.lineTo(x + w / 2 + e, y + h / 2); g.lineTo(x + w / 2, y + h + 1); g.lineTo(x - w / 2, y + h + 1); g.closePath(); g.fillStyle = RED; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(12,11,14,.8)'; g.stroke(); if (o.hp < (o.max || C.guard.hp)) bar(x - w / 2, y + h + 5 * z, w, 3.5 * z, o.hp / (o.max || C.guard.hp), INK); if (o.wear > 0) bar(x - w / 2, y + h + 11 * z, w, 2.5 * z, 1 - o.wear / 100, '#8fb4d8'); if (!(o.mode === 'attack')) text('!', x, y - 17 * z, 28 * z, RED); }
-        if (o.mode === 'attack' && !hidden) dodge(o, x, y - 34 * z, o.full || C.guard.wind);
+        g.globalAlpha = 1; if (o.mode === 'attack' && !hidden) dodge(o, x, y - 34 * z, o.full || C.guard.wind);
       }
       if (mind.size > 200) mind.clear();
       // From outside the picture: an arrow that fills as they make up their mind
@@ -102,9 +103,9 @@
       for (const q of off) {
         const a = wrap(atan2(q.o.y - me.y, q.o.x - me.x) - cam.yaw); if (used.some((b) => abs(wrap(a - b)) < 0.16) || ++n > 6) continue; used.push(a);
         const x = W / 2 + sin(a) * W * 0.31, y = H * 0.5 - cos(a) * H * (cos(a) < 0 ? 0.24 : 0.33), c = q.kind === 3 ? RED : q.kind === 2 ? AMBER : INK, r = (q.kind === 3 ? 15 : 13) * u;
-        g.save(); g.translate(x, y); g.rotate(a); const tip = () => { g.beginPath(); g.moveTo(0, -r * 1.25); g.lineTo(r, r * 0.75); g.lineTo(0, r * 0.3); g.lineTo(-r, r * 0.75); g.closePath(); };
+        g.globalAlpha = q.kind < 3 ? pale : 1; g.save(); g.translate(x, y); g.rotate(a); const tip = () => { g.beginPath(); g.moveTo(0, -r * 1.25); g.lineTo(r, r * 0.75); g.lineTo(0, r * 0.3); g.lineTo(-r, r * 0.75); g.closePath(); };
         tip(); g.fillStyle = 'rgba(12,11,14,.6)'; g.fill(); g.lineWidth = 2; g.strokeStyle = c; g.stroke(); g.clip(); const k = q.kind === 1 ? q.aware / 100 : q.kind === 2 ? 0.5 : 1; g.fillStyle = c; g.fillRect(-r, r * 0.75 - r * 2 * k, r * 2, r * 2 * k); g.restore();
-        if (q.kind === 1) eye(x - sin(a) * 26 * u, y + cos(a) * 24 * u, 8 * u, clamp(q.aware / 70, 0.18, 1), c);
+        if (q.kind === 1) eye(x - sin(a) * 26 * u, y + cos(a) * 24 * u, 8 * u, clamp(q.aware / 70, 0.18, 1), c); g.globalAlpha = 1;
       }
     }
 
