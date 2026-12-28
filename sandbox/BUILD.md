@@ -10,7 +10,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 | Owner | Files |
 |---|---|
 | PC, movement | `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
-| PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hero.look.js`, `tests/bodies_film.js` |
+| PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hero.look.js`, `tests/bodies_film.js`, `tests/air.test.js`, `tests/air.look.js` |
 | PC, attacks | `js/moves.js`, `tests/moves.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
 | Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js`, `js/figures.js`, their tests |
@@ -109,6 +109,14 @@ Hanging still is `p.state` `hang`, with the same `grab` point.
 A leap that will reach an edge sets `p.reach` `{x, y, z, t}`, so the arms go out before the paws arrive.
 
 **Charged jump.** `p.charge` 0..1 as before. `p.arc` is null or `{pts: [[x, y, z]...], end, from, kind, n, edge, v, a, vx, vy, vz, launch}` from the first step of the press: the way of the leap, where it ends, where it ended a step ago, what he comes to (`floor`, `edge` or `wall`), which way that faces, how fast over the ground and which way it goes. Letting go makes this very leap. In the air `p.leap` is null or `{z, a, off, end, kind, n, pts}`. `p.gather` is how he aims and `p.jumpT` a remembered jump press; a key still held stays remembered until the leap. Both belong to `body.js`. `aim.js` draws the mark: `WW.aim.draw(G, s, me, dt, alpha)`. Event `spent {x, y, z}`: a dodge he had no stamina for.
+
+**In the air.** `WW.mod.body.falls(p)` follows the way he is really going, from where he is now, and says where it ends: `{kind, end, n, t, at, pts}`, `t` in seconds.
+`wolf.js` asks it every third step and hands it to the skeleton as `A.land` (the fields are named over `LAND`): how long he still has, the place he comes down on, whether that is a floor, an edge, a wall or somebody he leaps at, how steep it is there and how closely he goes over something on the way.
+`flight()` in `beast.js` runs one clock from take-off to that landing; when the landing changes, the clock runs faster or slower and never jumps.
+`sail()` moves the legs on it, `place()` says where each front paw is going, and out of the landing the gallop goes on with that same paw.
+In a hop (`mode` `dodge`) `A.t` is how far it is, 0..1, and `A.go` how far he still has to go.
+None of this decides anything: how far, how high and how fast he jumps is `body.js` alone.
+`tests/air.test.js` holds a hundred jumps to it without a card, and `tests/air.look.js` films every kind of jump from the side and from behind (`BONES=1` needs no browser).
 
 **Charged attack.** `p.power` 0..1 while it builds and `p.level` 0..3.
 Letting go starts `lunge` (1), `spin` (2) or `slam` (3).
