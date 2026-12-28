@@ -19,7 +19,7 @@
     up: 0.5,                         // the last of the time on the ground: he gets up
     stone: 470, shot: 680, low: 240, mid: 400, top: 560, // how far they throw and shoot; up to how high a stone is sure, where it mostly misses, and where they stop
     trouble: 60, alarm: 38, wave: 15, waves: 3, // when the bell is rung, for how long, and how often it calls three more
-    come: [2, 3], far: [1800, 2600], same: 8, bell: 4000, // a scream: how many come, and from how far, the second number for a street that is warned already; how long one answer holds for a place (s); and from how far the bell calls
+    come: [2, 3], far: [900, 2600], same: 8, bell: 4000, // a scream: how many come, and from how far, the second number for a street that is warned already; how long one answer holds for a place (s); and from how far the bell calls
     most: 4, quiet: 60, end: 8, own: 160, // so many are after him at once, the fallen counted in, in the first minute; then as many more as he has killed, up to the last number. Whoever is one too many holds his place, unless the wolf comes this near
     near: 260, pairs: 3, hang: 170, glow: 320, first: 4, then: 3, // how far from a street something still belongs to it, how many of the warned streets are walked in pairs, how far apart lights are hung out there and how far they shine, and when the first of them burns and each one after it (s)
     calm: 1.6,                       // how fast the town forgets
