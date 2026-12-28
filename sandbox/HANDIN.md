@@ -52,7 +52,7 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 - Line 21, `PULLS`: add `horse: 8`. Until then a horse counts as something he swallows whole: she feeds him everything at the first pull, and only `crowd.js` and `animals.js` see to it that her body stays. With it she has eight pulls, and a stable horse counts as prey when he is starving (`WW.heart` in `night.js` takes nobody with fewer than three).
 
 ### js/story.js and js/sim.js
-- **A horse that died in the night has to lie there the next day.** `WW.mod.crowd.kit.nags(s)` gives the list in plain numbers, and `crowd.js` puts horse, cart and carter into the day that has it as `s.nags`. Tried from the test, by setting `s.nags`. Four small places:
+- **A horse that died in the night has to lie there the next day.** `WW.mod.crowd.kit.nags(s)` gives the list in plain numbers, and `crowd.js` puts horse, cart and carter into the day that has it as `s.nags`. Tried from the test, by setting `s.nags`. What people say of her the next day (`nag` in `talks.js`) hangs on it too. Four small places:
   - `story.js`, `follow`: beside `voice:` add `nags: !day && WW.mod.crowd ? WW.mod.crowd.kit.nags(s) : []`. Only what died at night: by the evening of a day she has been taken away.
   - `story.js`, `blank`: `nags: []`. `VERSION` can stay: `read` fills in what is missing.
   - `story.js`, `opt`: `nags: q.nags`.

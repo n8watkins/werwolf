@@ -838,6 +838,13 @@
     if (was.length) { const v = some(was, mine, by, (w) => gang(f, folkOf(w.id))), k = folkOf(v.id); t.push('before'); if (mine(v)) t.push('beforekin'); else { if (by(v)) t.push('pastdoor'); if (gang(f, k)) t.push('pastwork'); } Object.assign(q, { past: k.first, pastfull: k.name, pastsex: k.sex, pastas: as(v) }); }
     if (gone.length) { const v = some(gone, mine), k = folkOf(v.id); t.push('astray'); if (mine(v)) t.push('astraykin'); Object.assign(q, { gone: k.first, gonefull: k.name, gonesex: k.sex, goneas: as(v) }); }
   }
+  /* The day after: how it ended with the one he followed (s.lead.last, lead.js), and whose horse lies in the lane. Of one who is dead the town knows only what has been found. */
+  const ENDED = { clerk: 'clerk', carter: 'carter', kitchen: 'cook' };
+  function morning(s, o, t, q) {
+    const L = s.lead && s.lead.last, M = L && L.night === s.night.n - 1 && WW.MARKS && WW.MARKS[L.mark], n = (s.nags || []).filter((v) => v && v.man && v.man !== o.id && folkOf(v.man) && !lostTo(s, v.man) && [].concat(v.lies).every(Number.isFinite)).pop();
+    if (M && M.id !== o.id) { q.led = M.name; if (L.end === 'talked') t.push('letgo'); else if (L.end === 'away') t.push('ranhome'); else if (ENDED[L.mark]) t.push(ENDED[L.mark] + (L.found ? 'dead' : 'lost')); }
+    if (n) { t.push('nag'); q.nagat = geo.placeName(n.lies[0], n.lies[1]); q.nagman = folkOf(n.man).first; }
+  }
   /* What he is, where he stands and what he knows, in the words of talks.js. */
   function mind(s, o) {
     const G = s.town, F = plan().folk, f = folkOf(o.id), S = geo.world.spots, day = s.mode === 'day', t = [s.mode], q = {}, by = (n, r) => S[n] && hypot(S[n].x - o.x, S[n].y - o.y) < r, W = !day && s.night.weather, inn = geo.room(o.x, o.y, o.z); if (o.wild || !f) return [['wood', 'man', s.mode], q];
@@ -846,7 +853,7 @@
     const as = (id) => f.as[f.kin.indexOf(id)], D = s.dead.filter((v) => v.who === 'person' && v.name), mine = D.filter((v) => f.kin.includes(v.id)), dead = mine.find((v) => v.found !== null && s.time - v.found > 15), gone = mine.find((v) => v.found === null && s.time - v.t > 45), own = dead || gone, live = f.kin.filter((id) => !lostTo(s, id)), abed = f.kin.find((id) => G.hurt.includes(id));
     if (own) { const k = F.at(own.id); t.push(dead ? 'kindead' : 'kingone'); if (dead && dead.eaten > 0.3) t.push('eaten'); Object.assign(q, { lost: k.first, lostfull: k.name, lostas: as(own.id), lostsex: k.sex, place: geo.placeName(own.x, own.y) }); }
     if (abed) { const k = F.at(abed); t.push('abed'); Object.assign(q, { hurt: k.first, hurtas: as(abed), hurtsex: k.sex }); } if (live.length) { const id = live[(luck(s) * live.length) | 0], k = F.at(id); t.push('kin'); Object.assign(q, { kin: k.first, kinas: as(id), kinsex: k.sex }); }
-    if (s.before && s.before.length) yester(s, o, f, t, q);
+    if (s.before && s.before.length) yester(s, o, f, t, q); if (day && !s.story) morning(s, o, t, q);
     const c = D.filter((v) => v.found !== null && s.time - v.found > 25 && !f.kin.includes(v.id)).pop(); if (c) { const k = F.at(c.id); t.push('dead'); if (c.eaten > 0.3) t.push('deadeaten'); Object.assign(q, { deadfull: c.name, deadsex: k ? k.sex : 'm', deadat: geo.placeName(c.x, c.y) }); }
     if (G.saw[o.id]) { t.push('wolf'); q.wolfat = G.saw[o.id]; } if (G.lay[o.id]) { t.push('body'); q.deadat = G.lay[o.id]; }
     const h = F.houses[f.house]; if (h && h.placed && (h.folk.length === 1 || /^stall/.test(f.trade) || h.folk.indexOf(f.id) < 2 && f.as.some((v) => v === 'wife' || v === 'husband'))) { t.push('boy'); q.boy = h.placed; } if (h && h.paid && f.sex === 'f') { t.push('paid'); q.man = h.paid; }
