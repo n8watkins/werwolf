@@ -17,7 +17,7 @@ CUTS = ((0, 0.35),)
 @lru_cache(None)
 def set_up():
     import draw, ink, room
-    house = draw.House(extra=[('rag', room.rag())]); return ink, house, ink.shoulder(house)
+    house = draw.House(extra=[('rag', room.rag())], laid=False); return ink, house, ink.shoulder(house)
 
 
 def picture(t, number, size):

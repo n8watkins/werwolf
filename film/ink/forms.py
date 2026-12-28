@@ -81,8 +81,8 @@ KINDS = ('nothing', 'wall', 'floor', 'timber', 'bowl', 'rim', 'hollow', 'rag')
 BOWL = (('bowl', room.OUTSIDE), ('rim', room.RIM), ('hollow', room.HOLLOW))   # drawn apart: hatched outside, a bright rim, a black hollow
 
 
-def house(extra=(), table=True):
-    """All forms with their normals: a list of (kind, form number, points, triangles, normals, run)."""
+def house(extra=(), table=True, laid=True):
+    """All forms with their normals: a list of (kind, form number, points, triangles, normals, run). `laid`: with the bowl and the spoon on the table."""
     f = os.path.join(CACHE, 'wall.npz')
     if not os.path.exists(f):
         os.makedirs(CACHE, exist_ok=True); m = room.wall_maps(); np.savez(f, height=m['height'], colour=m['colour'], crack=m['crack'], off=m['off'], marks=m['marks'])
@@ -92,7 +92,7 @@ def house(extra=(), table=True):
     add('wall', room.wall(maps, 0.010)); add('floor', room.floor(step=0.016))
     for k, m in room.furniture().items():
         if table or k.split()[0] not in ('table', 'apron', 'leg'): add('timber', m)
-    if table: add('timber', room.spoon()); [add(k, room.bowl(part)) for k, part in BOWL]
+    if table and laid: add('timber', room.spoon()); [add(k, room.bowl(part)) for k, part in BOWL]
     for kind, m in extra: add(kind, m)
     return maps, out
 

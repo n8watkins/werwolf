@@ -27,8 +27,8 @@ def round_the_lumps(h, metres, lean, pull=0.35):
 
 class House:
     """What stays the same from drawing to drawing."""
-    def __init__(self, size=(1920, 1080), camera=None, extra=(), table=True, pen=None):
-        c = camera or shot.CAMERA; self.eye = forms.Eye(size, c['at'], c['to'], c['wide']); self.maps, self.forms = forms.house(extra, table); b = self.b = forms.lay(self.eye, self.forms)
+    def __init__(self, size=(1920, 1080), camera=None, extra=(), table=True, pen=None, laid=True):
+        c = camera or shot.CAMERA; self.eye = forms.Eye(size, c['at'], c['to'], c['wide']); self.maps, self.forms = forms.house(extra, table, laid); b = self.b = forms.lay(self.eye, self.forms)
         x, z = b['pos'][..., 0], b['pos'][..., 2]; wall, ground = b['kind'] == K['wall'], b['kind'] == K['floor']; self.wall, self.ground = wall, ground
         way = on_screen(self.eye, b, b['run'])
         lumps = round_the_lumps(self.maps['height'], 0.030, -0.62)
