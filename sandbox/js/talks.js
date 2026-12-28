@@ -25,10 +25,24 @@
     ['past-mine', 'beforekin', 'We buried my {pastas} this morning.', '{past}. You may have known {him}.', 'The ground was hard. It took them until noon.'],
     ['past-mine2', 'beforekin', 'Last night there were more of us.', 'I cut the bread for {past} as well.', 'I didn’t know what to do with it.'],
     ['past-name', 'before day', 'You heard about {pastfull}?', 'Dead. Last night.', 'I spoke to {him} on Sunday. About nothing. About the rain.'],
-    ['past-door', 'before day', 'That’s {past}’s door over there. It’s shut now.', 'People walk on the other side of the street.', 'I do it too.'],
-    ['past-work', 'before day', 'We are one short today. {pastfull}.', 'They want the same work done all the same.', 'Nobody has said {his} name since morning.'],
+    ['past-door', 'before pastdoor day', 'That’s {past}’s door over there. It’s shut now.', 'People walk on the other side of the street.', 'I do it too.'],
+    ['past-work', 'before pastwork day', 'We are one short today. {pastfull}.', 'They want the same work done all the same.', 'Nobody has said {his} name since morning.'],
     ['past-count', 'before night !monk !beggar', 'It took {pastfull} last night.', 'I bar the door now and I count us. Then I count again.'],
     ['past-jury', 'before man !monk !beggar', 'They made twelve of us look at the body. {pastfull}.', 'A beast did it, we said. All twelve. The same words.', 'I don’t know who said them first.'],
+    ['long-stool', 'longkin', '{long}’s stool is still by the fire. {He} was my {longas}.', 'I put the wood on it now.', 'It had to be good for something.'],
+    ['long-shirt', 'longkin', 'I have {his} other shirt. {longfull}, my {longas}.', 'It would fit you.', 'No. I’ll keep it a while yet.'],
+    // ---- Gone since a night before, and nobody has found them ----------------------------
+    ['astray-key', 'astraykin', '{gone} has our key on {his} belt. My {goneas}.', 'We’ve put the chest against the door instead.', 'If somebody knocks tonight, how do I know it’s {him}?'],
+    ['astray-hood', 'astraykin day', 'I’ve walked the whole way my {goneas} goes. Twice.', '{gone}’s hood was on a wall. Somebody had picked it up.', 'I left it there. That’s where {he}’ll look for it.'],
+    ['astray-river', 'astray day', 'Have you seen {gonefull}? Nobody has.', 'They’re going along the river with poles.', 'The man next door is with them. He took his good boots off first.'],
+    ['astray-spade', 'astray day !monk !beggar', '{gonefull} has my spade. I went round to ask for it.', 'They thought {he} was with me.', 'I didn’t say any more about the spade.'],
+    // ---- The day after: the watch, and what a lantern costs ------------------------------
+    ['after-corner', 'morrow day !village !watch', 'The watch stood at our corner until it was light.', 'Four of them, close together.', 'They asked if they could come in.'],
+    ['after-gone', 'morrow !village !watch !monk', 'They’ve taken the watch out of our street.', 'It stands before the big houses now.', 'We have one man, and he has a horn.'],
+    ['after-asked', 'morrow day !kin !monk !watch', 'The watch wants to know where everybody was.', 'In bed, I said. They asked who had seen me there.', 'I live alone.'],
+    ['after-price', 'morrow day !monk !village', 'A lantern was a penny on Monday. Today it’s four.', 'They had them laid out in rows before it was light.', 'Nobody makes forty lanterns in one night.'],
+    ['after-three', 'morrow !monk !beggar !watch', 'We’ve bought one lantern, three houses together.', 'It goes round. A night here, a night there.', 'Tonight it isn’t ours.'],
+    ['after-stick', 'morrow day village', 'The steward’s store has lanterns in. It goes on the stick.', 'I said we go to bed when it gets dark.', '“And last night?” he said.'],
     // ---- Hurt, and what they have seen -----------------------------------------------
     ['abed', 'abed', 'My {hurtas} is in bed. It got {hurt} by the side.', 'I held the cloth on it. It’s still coming through.', 'Do you know anybody who can sew?'],
     ['abed-fire', 'abed', '{hurt} is alive. My {hurtas}.', 'I keep the fire high. I keep talking.', 'If I stop, I hear how {he2} breathes.'],
@@ -338,7 +352,7 @@
   /* The words a talk can ask for. Whoever calls pick() uses these and no others. */
   const TAGS = ['porter', 'carter', 'smith', 'monk', 'beggar', 'drunk', 'baker', 'fishwife', 'merchant', 'wife', 'man', 'woman', 'old', 'seller', 'keeper', 'watch', 'docker', // who he is
     'day', 'night', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
-    'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid', // what he knows: one of his is dead, or only gone; somebody else found dead
+    'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'pastdoor', 'pastwork', 'longkin', 'astray', 'astraykin', 'morrow', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid', // what he knows: one of his is dead, or only gone; somebody else found dead; `before` last night's dead, whose door is close by, or who did the same work; `longkin` one of his own, longer ago; `astray` gone since a night before and never found; `morrow` there was such a night
     'agnes', 'wat', 'both', 'back', 'indoors', 'well', 'outside', 'hearth', 'table', 'draw', 'horse', 'pail', 'notched', // his own people: which of them, the other one stands near as well, he has only just come home, where they are and what is in their hands
     'opened', 'onlysum', 'hefirst', 'isaid', 'heldit', // whoever stood in the door for the steward; nothing was left there; which of the two said the sum first, or that they said it at all; they held the stick for him
     'osbert', 'sticks', 'homeward', 'duebefore', 'dueafter', 'gothood', 'gotspoon', 'gotlock', // the steward, his man, both on their way home, somebody whose door he has yet to knock on, or has been to, and what he left there
@@ -347,13 +361,13 @@
   /* Whoever has a part in the story says what is written for him, and nothing that anybody could say. */
   const PARTS = ['agnes', 'wat', 'osbert', 'sticks', 'hawise'];
   /* {mark} in a line: the fact it stands for. {he} {him} {his} are whoever the talk is about. */
-  const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3', 'owed', 'cut', 'things', 'one', 'two'];
+  const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'long', 'longfull', 'longas', 'gone', 'gonefull', 'goneas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3', 'owed', 'cut', 'things', 'one', 'two'];
   /* What weighs most on him comes first. */
-  const FIRST = ['back', 'first', 'shirt', 'kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood', 'bowlwife', 'afterbell', 'dogs', 'duebefore', 'dueafter'];
+  const FIRST = ['back', 'first', 'shirt', 'kindead', 'kingone', 'beforekin', 'astraykin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood', 'bowlwife', 'afterbell', 'dogs', 'duebefore', 'dueafter'];
   const need = TALKS.map((t) => t[1].split(' ').filter(Boolean)), fits = (n, tags) => n.every((w) => (w[0] === '!' ? !tags.includes(w.slice(1)) : w.split('|').some((v) => tags.includes(v))));
   const PRONOUN = { m: ['he', 'him', 'his'], f: ['she', 'her', 'her'] };
-  /* Whom {he} means in this talk: one of theirs, last night's dead, or tonight's. */
-  const about = (n, f) => (n.includes('kindead') || n.includes('kingone') ? f.lostsex : n.includes('before') || n.includes('beforekin') ? f.pastsex : f.deadsex);
+  /* Whom {he} means in this talk: one of theirs, last night's dead, one from longer ago, one who has not come back since, or tonight's. */
+  const about = (n, f) => (n.includes('kindead') || n.includes('kingone') ? f.lostsex : n.includes('before') || n.includes('beforekin') ? f.pastsex : n.includes('longkin') ? f.longsex : n.includes('astray') || n.includes('astraykin') ? f.gonesex : f.deadsex);
   function fill(i, f) {
     const P = PRONOUN[about(need[i], f)] || PRONOUN.m, more = { he: P[0], him: P[1], his: P[2], he2: (PRONOUN[f.hurtsex] || P)[0], him3: (PRONOUN[f.kinsex] || P)[1] }; let ok = true;
     const by = [], lines = TALKS[i].slice(2).map((l0) => { const [, who, l] = l0.match(/^(?:(Agnes|Wat|Tom|Osbert|Diggory|Hawise): )?(.*)$/); by.push(who || ''); const q = l.replace(/\{(\w)(\w*)\}/g, (m, a, b) => { const k = a.toLowerCase() + b, v = more[k] || f[k]; if (!v) { ok = false; return ''; } return a !== a.toLowerCase() ? v[0].toUpperCase() + v.slice(1) : v; }); return q.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); });
