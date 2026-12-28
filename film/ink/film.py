@@ -60,8 +60,14 @@ def sheet(file, wide=800, gap=16, foot=36):
     high, rows = wide * 9 // 16, -(-len(LIST) // 3); a = Image.new('RGB', (3 * wide + 4 * gap, rows * (high + foot + gap) + gap), (18, 17, 16)); d = ImageDraw.Draw(a); f = ImageFont.truetype(FONT % 'Regular', 21)
     for k, s in enumerate(LIST):
         x, y = gap + k % 3 * (wide + gap), gap + k // 3 * (high + foot + gap); a.paste(board(s['shot']).resize((wide, high), Image.LANCZOS), (x, y)); d.text((x + 2, y + high + 5), f"{s['shot']}", (236, 226, 205), f); d.text((x + wide - 2, y + high + 5), f"{s['seconds']} s", (150, 143, 130), f, anchor='ra')
-    few = a.quantize(56, dither=Image.Dither.NONE).getpalette()[:168]; red = [int(255 * c) for to in (INK, PAPER) for k in (0, 0.25, 0.5, 0.75) for c in RED + (to - RED) * k]                # the red is so small that it would be left out
-    p = Image.new('P', (1, 1)); p.putpalette(few + red); a.quantize(palette=p, dither=Image.Dither.NONE).save(file, optimize=True)
+    def fitted(b, colours): p = Image.new('P', (1, 1)); p.putpalette(colours); return b.quantize(palette=p, dither=Image.Dither.NONE)
+    red = [int(255 * c) for to in (INK, PAPER) for k in (0, 0.25, 0.5, 0.75) for c in RED + (to - RED) * k]; plain, some = a.copy(), []             # the red is so small that it would be left out; and where nothing is red, nothing may turn red, or a brown shadow would look like blood
+    for k, s in enumerate(LIST):
+        x, y = gap + k % 3 * (wide + gap), gap + k // 3 * (high + foot + gap); box = (x, y, x + wide, y + high)
+        if (np.abs(np.asarray(a.crop(box)) / 255 - RED).max(-1) < 0.1).sum() > 9: plain.paste((9, 9, 9), box); some.append(box)
+    few = plain.quantize(200, dither=Image.Dither.NONE).getpalette()[:600]; out = fitted(a, few); out.putpalette(few + red)
+    for box in some: out.paste(fitted(a.crop(box), few + red), box)
+    out.save(file, optimize=True)
 
 
 def said(a, text):
@@ -76,7 +82,7 @@ def heard(shots, file):
     json.dump(dict(seconds=total, sounds=out), open(file + '.json', 'w')); subprocess.run(['node', os.path.join(HERE, '..', 'sound', 'play.js'), file + '.json', file], check=True)
 
 
-def encode(pictures, seconds, sound, file, crf): subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(A_SECOND), '-i', pictures, '-i', sound, '-t', str(seconds), '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', str(crf), '-pix_fmt', 'yuv420p', '-r', '24', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', file], check=True)
+def encode(pictures, seconds, sound, file, crf, a_second=A_SECOND, tune='animation'): subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(a_second), '-i', pictures, '-i', sound, '-t', str(seconds), '-c:v', 'libx264', '-preset', 'slow', '-tune', tune, '-crf', str(crf), '-pix_fmt', 'yuv420p', '-r', '24', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', file], check=True)
 
 
 def join(way, file, drawn, words, crf):

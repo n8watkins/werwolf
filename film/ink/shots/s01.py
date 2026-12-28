@@ -11,14 +11,14 @@ SECONDS, BOARD = 8, 4.7
 Z, TOP, LAMP = (0, 0, 1), 0.74, v(-0.215, 0.085, 0.74)
 FLAME = LAMP + things.LANTERN['flame']
 FIST, ALONG = v(0.215, 0.13, TOP + 0.052), v(-1, 0.03, -0.06)       # where his left hand holds the stick, and which way it goes on
-CUTS, SPLIT = ((3.50, 3.95), (5.25, 5.62)), 6.55                    # the fourth notch, the one for the counting, and the crack
+NOTCHES, SPLIT = ((3.50, 3.95), (5.25, 5.62)), 6.55                    # the fourth notch, the one for the counting, and the crack
 HALF = v(0.01, 0.375, TOP + 0.013)                                  # where Tom's half of the stick lies in the end
 
 
 def notch(i, up=0.0): return FIST + ALONG * (0.020 + 0.0135 * i) + v(0, 0, 0.011 + up)
 
 
-def deep(k, t): return float(smooth(*CUTS[k], t))
+def deep(k, t): return float(smooth(*NOTCHES[k], t))
 
 
 def mirrored(f): return {**f, 'p': f['p'] * (-1, 1, 1), 'run': f['run'] * (-1, 1, 1), 't': f['t'][:, ::-1]}         # its whole end lies in his left hand
@@ -30,7 +30,7 @@ def people(): return folk.osbert(), folk.tom()
 
 def blade(t):
     """Where the edge of the knife is. It waits, cuts, cuts again, goes into the end of the stick and pushes the smaller half over to Tom."""
-    end = FIST + ALONG * 0.205 + v(0, 0, 0.012); wait = notch(4, 0.045) + v(0.03, 0.02, 0); saw = sum(np.sin((t - a) * 21) * 0.004 * (a < t < b) for a, b in CUTS)
+    end = FIST + ALONG * 0.205 + v(0, 0, 0.012); wait = notch(4, 0.045) + v(0.03, 0.02, 0); saw = sum(np.sin((t - a) * 21) * 0.004 * (a < t < b) for a, b in NOTCHES)
     return keys(t, (0, wait), (2.9, wait), (3.42, notch(4, 0.003)), (3.50, notch(4, 0.003)), (3.95, notch(4, -0.006)), (4.2, notch(4, 0.022)), (4.62, notch(5, 0.004)), (5.25, notch(5, 0.004)), (5.62, notch(5, -0.006)), (5.82, notch(5, 0.03)), (6.12, end), (6.50, end - v(0, 0, 0.010)), (6.62, end - v(0, 0, 0.016)), (6.95, end + v(0.01, 0.014, -0.012)), (7.55, HALF + v(0.03, -0.022, -0.002)), (8, HALF + v(0.05, -0.050, 0.004))) + ALONG * saw
 
 
@@ -77,7 +77,7 @@ def chip(): p = np.array([[-0.0045, -0.009, 0], [0.0045, -0.009, 0.001], [0, -0.
 def chips(t):
     """What the knife takes out jumps once and lies on the table."""
     out = []
-    for k, (_, b) in enumerate(CUTS):
+    for k, (_, b) in enumerate(NOTCHES):
         u = t - b
         if u >= 0: go = v(-0.17 - 0.05 * k, -0.20 + 0.03 * k, 0); land = 0.28; at = notch(4 + k) + go * min(u, land + 0.08 * (1 - np.exp(-(max(u - land, 0)) * 9))) + v(0, 0, max(0.62 * u - 4.9 * u * u, -(notch(4 + k)[2] - TOP - 0.005))); out += put([{**chip(), 'name': f'chip {k}'}], turn((1, 0.4, 0.2), 900 * min(u, land)) @ turn(Z, 40 + 50 * k) if u < land else turn(Z, 40 + 50 * k), at)
     return out
