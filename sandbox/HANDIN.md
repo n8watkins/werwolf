@@ -19,6 +19,9 @@ What is still open in files that belong to somebody else, checked against the co
 ### js/body.js
 - `bowl` still lets the wolf run into a child: it sends `bowl` and slows him. Pass over `look: 'child'`.
 
+### js/camera.js
+- **Line 61: a comment swallows the code behind it.** Since the slide came in, `if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8);` stands behind `//` in the same line and never runs. After a look up or down the camera no longer comes back to its usual height while he walks on. Put the comment between `/* */`, or the code on a line of its own.
+
 ### js/config.js
 - The comment on `grow` still says "a person or a guard eaten is two". It should say: a deer, a cow or a boar eaten is two, people and the watch give none.
 
@@ -46,6 +49,7 @@ What is still open in files that belong to somebody else, checked against the co
   - In `mind`, `was`: whoever died in the first night is still said to have died "last night" in the fifth, and the widower buries his wife again every day. Add `&& v.night === s.night.n - 1` to the filter, or lines of their own for those who died longer ago.
   - In `mind`, `gone` and `was`: whoever nobody found is mourned as buried the next day. `gone = mine.find(...) || (s.before || []).find((v) => v.found === null && f.kin.includes(v.id))`, and in the filter for `was` also `&& v.found !== null`. Then his people ask for him, as in the night itself.
   - In `woodman`: a man in the wood takes the name of one who is dead since the night before. `!s.dead.concat(s.before || []).some((v) => v.name === q.name)`.
+- **The night watchman passes the tavern.** The watch turns round before it by night now, out of earshot. The watchman among the people (`job: 'watch'`) does not: with seed 8 he comes to 283 units from its door and is within 480 for 21 of 200 seconds. If he counts as the watch, he should turn round as well.
 - **Bearers at the well.** With seed 6 a body at (10942, 7363) is lifted three times, set down each time at (10942, 7378), and stays there. Fifteen other tries (seeds 1 to 8, there and at the market) end well or find no bearers in time. It looks as if one of the two is stopped by what stands beside him.
 - People do not go up stairs into rooms yet. The watch does: `way(..., z)` in `guards.js` and `settle` in `sim.js` are free for use.
 

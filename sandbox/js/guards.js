@@ -49,7 +49,10 @@
     fetch: ['I’ll get a crossbow!', 'Keep it there! I’m getting a crossbow!'], bow: ['Out of the way! Crossbow!', 'Here! I’ve got one!'], cover: ['Get up! Come on, get up!', 'Leave him alone!', 'I’ve got you. Get up!'],
   });
   /* Where the watch goes: the town down to the quay, the west road and the village. Not into the wood. */
-  const town = (n) => n.x > 5000 && n.y < 10800, corner = (o) => { const g = geo.world.streets; let b = 0, bd = 1e9; g.nodes.forEach((n, i) => { const d = hypot(n.x - o.x, n.y - o.y); if (d < bd && town(n) && (!o.ward || g.edges.some((e) => e.village && (e.a === i || e.b === i)))) { bd = d; b = i; } }); return b; };
+  const town = (n) => n.x > 5000 && n.y < 10800;
+  /* The tavern lives from no watch coming there: on their rounds by night they turn round before it, out of earshot of both its doors, whether they come from the town or from the village. By day they may pass, and whoever is called or hunts goes by it at any hour. */
+  const EARSHOT = 480, inn = () => (geo.world.rooms || []).find((q) => q.kind === 'tavern'), rounds = (s, n) => town(n) && (s.mode === 'day' || !((inn() || {}).doors || []).some((q) => hypot(q.x - n.x, q.y - n.y) < EARSHOT));
+  const corner = (s, o) => { const g = geo.world.streets; let b = 0, bd = 1e9; g.nodes.forEach((n, i) => { const d = hypot(n.x - o.x, n.y - o.y); if (d < bd && rounds(s, n) && (!o.ward || g.edges.some((e) => e.village && (e.a === i || e.b === i)))) { bd = d; b = i; } }); return b; };
   const hot = (o) => o.mode === 'chase' || o.mode === 'attack', pack = [], seek = [], fallen = [];
   let crowd = 0, stairs = null, stairsOf = null, lain = [];
   const watch = (s) => s.watch || (s.watch = { trouble: 0, alarm: 0, wave: 0, waves: 0, talk: 0, blows: 0, gap: 0, order: 0, fear: 0, gave: 0, on: '', x: 0, y: 0, z: 0, next: 0, cut: 0, foot: null, idle: 0, stone: null, answer: null, keen: 0, said: [], warned: {}, calls: [], hid: -9 });
@@ -82,7 +85,7 @@
   }
   /* Two more have the village, a bill and a lantern, one at each end of it and neither where the player starts. newGame sets them out last of all, and they give the dice and the numbers back: so everybody else has the night he would have had without them. */
   WW.village = function (s) {
-    const g = geo.world.streets, l = g.edges.filter((e) => e.village && town(g.nodes[e.a]) && town(g.nodes[e.b])); if (!l.length) return; const p = s.player, dice = s.rng, count = s.next, off = (i, q) => hypot(g.nodes[i].x - q.x, g.nodes[i].y - q.y), all = [...new Set(l.flatMap((e) => [e.a, e.b]))], free = all.filter((i) => off(i, p) > 900), far = (q) => (free.length ? free : all).reduce((a, b) => (off(b, q) > off(a, q) ? b : a)); let at = p; s.next = 1e6;
+    const g = geo.world.streets, l = g.edges.filter((e) => e.village && rounds(s, g.nodes[e.a]) && rounds(s, g.nodes[e.b])); if (!l.length) return; const p = s.player, dice = s.rng, count = s.next, off = (i, q) => hypot(g.nodes[i].x - q.x, g.nodes[i].y - q.y), all = [...new Set(l.flatMap((e) => [e.a, e.b]))], free = all.filter((i) => off(i, p) > 900), far = (q) => (free.length ? free : all).reduce((a, b) => (off(b, q) > off(a, q) ? b : a)); let at = p; s.next = 1e6;
     for (const k of ['bill', 'lantern']) { const i = far(at), n = (at = g.nodes[i]), o = recruit(s, k, n.x, n.y, 0); o.ward = 1; o.to = i; o.went = {}; s.guards.push(o); } s.rng = dice; s.next = count;
   };
   function spread(s, g, posts, i) {
@@ -144,21 +147,15 @@
       const l = send(s, n.x, n.y, cry(s, n), N.come[had], N.far[had]); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
     }
   }
-  /* Two and two: the streets warned last each get two men, one of them with a lantern if one is free. When one of the two is gone, another takes his place. */
+  /* Two and two: the streets warned last each get two men, one of them with a lantern if one is free. When one of the two is gone, another takes his place. Not the streets of the village, whose two men go on with their rounds, nor those by the tavern. */
   function pairs(s, w) {
-    const g = geo.world.streets, l = Object.keys(w.warned).map(Number).filter((i) => town(g.nodes[g.edges[i].a]) && town(g.nodes[g.edges[i].b])).sort((a, b) => w.warned[b] - w.warned[a] || a - b).slice(0, N.pairs);
+    const g = geo.world.streets, l = Object.keys(w.warned).map(Number).filter((i) => !g.edges[i].village && rounds(s, g.nodes[g.edges[i].a]) && rounds(s, g.nodes[g.edges[i].b])).sort((a, b) => w.warned[b] - w.warned[a] || a - b).slice(0, N.pairs);
     for (const o of s.guards) if (o.beat >= 0 && (o.hp <= 0 || !l.includes(o.beat))) { o.beat = -1; o.mate = 0; if (o.mode === 'patrol') home(s, o); }
     for (const i of l) {
       const e = g.edges[i], x = (g.nodes[e.a].x + g.nodes[e.b].x) / 2, y = (g.nodes[e.a].y + g.nodes[e.b].y) / 2, on = s.guards.filter((o) => o.hp > 0 && o.beat === i);
-      while (on.length < 2) { let b = null, bd = 3600; for (const o of s.guards) { if (!idle(o) || o.post || o.beat >= 0 || o.called > s.time || (o.ward && !e.village)) continue; const d = hypot(o.x - x, o.y - y) + (on.some((q) => q.kind === 'lantern') === (o.kind === 'lantern') ? 500 : 0); if (d < bd) { bd = d; b = o; } } if (!b) break; b.beat = i; b.ends = ends(i); b.leg = 0; b.mode = 'patrol'; b.t = 0; b.path = null; on.push(b); }
+      while (on.length < 2) { let b = null, bd = 3600; for (const o of s.guards) { if (!idle(o) || o.post || o.beat >= 0 || o.called > s.time || o.ward) continue; const d = hypot(o.x - x, o.y - y) + (on.some((q) => q.kind === 'lantern') === (o.kind === 'lantern') ? 500 : 0); if (d < bd) { bd = d; b = o; } } if (!b) break; b.beat = i; b.ends = [e.a, e.b]; b.leg = 0; b.mode = 'patrol'; b.t = 0; b.path = null; on.push(b); }
       if (on.length > 1) { on[0].mate = on[1].id; on[1].mate = on[0].id; } else if (on.length) on[0].mate = 0;
     }
-  }
-  /* From where to where a pair walks: the street, and when that is only a few steps long the next one with it. */
-  function ends(i) {
-    const g = geo.world.streets, e = g.edges[i], long = (q) => hypot(g.nodes[q.a].x - g.nodes[q.b].x, g.nodes[q.a].y - g.nodes[q.b].y), l = long(e); if (l > 230) return [e.a, e.b];
-    let m = null; for (const q of g.edges) if (q !== e && [q.a, q.b].some((n) => n === e.a || n === e.b) && town(g.nodes[q.a]) && town(g.nodes[q.b]) && (!m || (long(m) + l > 230 ? long(q) + l > 230 && long(q) < long(m) : long(q) > long(m)))) m = q;
-    return m ? [m.a === e.a || m.a === e.b ? m.b : m.a, m.a === e.a || m.b === e.a ? e.b : e.a] : [e.a, e.b];
   }
   /* Up and down the street. One leads, the other keeps beside him. */
   function beat(s, o, dt) {
@@ -290,7 +287,7 @@
   function astray(s, o, n) { const p = s.player; o.lost = 0; if ([o, n].every((q) => hypot(q.x - p.x, q.y - p.y) > 900 && !geo.sees(p.x, p.y, p.z + 60, q.x, q.y, 60))) { o.x = n.x; o.y = n.y; } else home(s, o); }
   /* From corner to corner, by a way that can be walked. When he gets nowhere he takes another street. */
   function patrol(s, o, dt) {
-    const g = geo.world.streets, n = g.nodes[o.to % g.nodes.length]; if (!town(n)) { o.to = corner(o); o.goal = null; return; } const next = () => { const l = g.edges.filter((e) => (e.a === o.to || e.b === o.to) && town(g.nodes[e.a]) && town(g.nodes[e.b])), v = o.ward ? l.filter((e) => e.village) : l, other = (e) => (e.a === o.to ? e.b : e.a), old = (e) => (other(e) === o.from ? 1e6 : 0) + (o.went[other(e)] || 0); if (o.ward) o.went[o.to] = s.time; const e = o.ward && v.length ? v.reduce((a, b) => (old(b) < old(a) ? b : a)) : l[(WW.rnd(s) * l.length) | 0]; o.from = o.to; o.to = other(e); o.goal = null; }; // who has the village goes on to the end of it before he turns, and at a fork to where he has not been for longest
+    const g = geo.world.streets, n = g.nodes[o.to % g.nodes.length]; if (!rounds(s, n)) { o.to = corner(s, o); o.goal = null; return; } const next = () => { const l = g.edges.filter((e) => (e.a === o.to || e.b === o.to) && rounds(s, g.nodes[e.a]) && rounds(s, g.nodes[e.b])), v = o.ward ? l.filter((e) => e.village) : l, other = (e) => (e.a === o.to ? e.b : e.a), two = o.ward && s.guards.find((q) => q.ward && q !== o && q.hp > 0 && q.mode === 'patrol'), old = (e) => (other(e) === o.from ? 2e6 : two && two.to === other(e) ? 1e6 : 0) + (o.went[other(e)] || 0); if (o.ward) o.went[o.to] = s.time; const e = o.ward && v.length ? v.reduce((a, b) => (old(b) < old(a) ? b : a)) : l[(WW.rnd(s) * l.length) | 0]; o.from = o.to; o.to = other(e); o.goal = null; }; // who has the village goes on to the end of it before he turns, at a fork to where he has not been for longest, and not after the other of the two
     if (!o.goal || o.goal[2] !== o.to) { let k = 40, x, y; for (; k >= 0; k -= 10) { x = n.x + cos(o.id) * k; y = n.y + sin(o.id) * k; if (geo.free(x, y) && geo.walkable(n.x, n.y, x, y)) break; } o.goal = [k < 0 ? n.x : x, k < 0 ? n.y : y, o.to]; o.path = null; }
     if (o.d > 2400) { if (walk(s, o, o.goal[0], o.goal[1], K.walk, dt, 4) < 30) next(); return; }
     const r = way(s, o, o.goal[0], o.goal[1], K.walk, dt, 30); if (r) next(); else if (r === null) { next(); o.lost = (o.lost || 0) + 1; if (o.lost > 3) astray(s, o, n); } else if (o.t > 9) { o.t = 0; o.lost = 0; }
@@ -303,7 +300,7 @@
   }
   const wary = (s, o) => { o.mode = 'wary'; o.t = 0; o.path = null; o.speed = 0; };
   function shout(s, o, p) { talk(s, o, s.watch.cut ? W.cut : p.z > 60 && !loft ? (watch(s).on === 'wall' ? W.wall : W.up) : W.got, 1); noise(s, o.x, o.y, 620, 'shout', o.id); }
-  function home(s, o) { o.mode = 'back'; o.path = o.spot = null; o.t = 0; o.gaze = 0; if (!o.post) o.to = corner(o); }
+  function home(s, o) { o.mode = 'back'; o.path = o.spot = null; o.t = 0; o.gaze = 0; if (!o.post) o.to = corner(s, o); }
   function back(s, o, dt) {
     if (o.aware > 30 && o.last) { wary(s, o); return; } const n = geo.world.streets.nodes[o.to], t = o.post || (n ? [n.x + cos(o.id) * 40, n.y + sin(o.id) * 40] : [o.x, o.y]);
     if (way(s, o, t[0], t[1], K.walk, dt, 34) === false && (o.t < 90 || o.ward)) return; o.mode = o.post ? 'post' : 'patrol'; if (o.post && hypot(o.post[0] - o.x, o.post[1] - o.y) > 80) o.t = 0, (o.mode = 'back');
