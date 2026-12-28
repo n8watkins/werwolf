@@ -1,63 +1,216 @@
-> Full text of the [Google Doc](https://docs.google.com/document/d/1VQSmH-6eICUc_wSkdE1G4mu1fwl-ixxqhOTZCCpi7qQ/edit), copied word for word on December 26 2026.
->
-> Short version, with later additions: [GAMEPLAY.md](GAMEPLAY.md).
+# Werewolf: creative outline
 
-# Werewolf / One night in London
+28 December 2026.
 
-CREATIVE OUTLINE • Third-person action horror • 10–15 minutes
+This page tells the story in order, and says for each part what stands and what does not.
+The people, the lords, the spell and the tone are decided in [WORLD.md](WORLD.md), and it wins wherever this page says something else.
+How it plays is in [GAMEPLAY.md](GAMEPLAY.md), and what has to be built is in [PRD.md](PRD.md).
 
-**The kernel** / You live among the people you hunt. Hunger wears down your control. What people see changes what they say by day and who still walks the streets at night. Dawn leaves you wherever you ended up, wearing whatever survived.
+**Built** means that it is in the game, in the folder `sandbox/`.
+**Being built** means that it is on the list of work in `sandbox/ROUND.md`, or finished on another branch and not joined yet.
+Being on that list does not mean that the work on it has begun.
+**Planned** means that there is no code for it in the game.
 
-Walk the same street three times. Learn who lives there, hunt across its rooftops, then come back in daylight and discover what you did.
+## The story in one sentence
 
-[Open the technical PRD and graphics comparison](PRD.md)
+A poor man is made into a wolf by lords who drink blood, and goes into London to find his stolen son before he forgets the boy's name.
 
-## 01 The familiar route | 0–3 min
+## What it is about
 
-**One possible daytime encounter** / A farmer has hidden his condition from his wife and children for years. On the afternoon before a full moon, walk from the livestock pen past an oak to a market on the outskirts of medieval London. Buy bread. Hear the merchant call after you. Let the player notice the church bell, a crooked timber awning and the narrow alley beside the stall.
+It is about hunger, and who profits from it.
+The lords eat the poor slowly, through rent, fines, debt and children, and call it order.
+The wolf eats them quickly and calls it hunger.
 
-A small cut sends the sound of a heartbeat above the market chatter. A fingernail catches on the bread wrapping. For an instant the player can smell a path across the square. Keep the first signs subtle enough that a player might doubt what they saw.
+Names hold the story together.
+The lords' spell makes people forget their own children, and eating people makes Tom forget his son.
+For both, the cure is a name said by somebody who knew you before.
 
-## 02 Losing control | 3–5 min
+## How it feels
 
-At dusk, the farmer tries to get out of sight. Let the player steer toward the alley or the trees. Resisting buys time to reach cover. Giving in brings the wolf out sooner. The full moon makes the change inevitable tonight.
+- It is dark, grounded and serious.
+  Nobody is funny and nothing winks.
+- It is the 1200s, and nothing is magic except the lords, their spell and the wolves they make.
+- It works with weight, sound, shadow and what is left behind, not with detailed gore.
+- No child is ever shown hurt or dead.
+  It is found out through things: small shoes, empty beds, height marks that stop.
+- People speak plainly and briefly, with no old-fashioned show words and no modern ones.
 
-The spine bows, shoulders spread and tendons tighten beneath the skin. Fingers lengthen into claws. The heels lift, the jaw pushes forward, clothing splits and fur emerges through shedding skin. Pull the camera back with each change in posture. The final stagger becomes the first four-legged stride under player control.
+## The people
 
-## 03 Following the scent | 5–8 min
+| Who | What to know | Status |
+|---|---|---|
+| Tom Attwood | poor farmer from the village on the west road, owes the manor by the notches on his debt stick, cannot read | Built, as a man and as a wolf |
+| Agnes | his wife, half deaf, so the bell and the spell do not hold her, she counts | Built, at home by day |
+| Wat | their son, seven, whistles a tune and never finishes it, carved a small wooden horse | Built, at home by day |
+| Osbert | the steward, born in the village, under no spell, he just does it | Built, on his round by day |
+| Hawise | washes by the river, cursed eleven winters ago, has never eaten a person | Built, by the river by day |
+| Perkin | mends lanterns in Lantern Alley, the first man the player knows | Built in rules, words and sound; being built: his movements on the screen |
+| The Black Knight | a vampire who fights for the lords, the first one Tom meets in a fight | Built as an opponent, planned as a person |
+| The Huntsman | cursed long ago, gave in, hunts his own kind, says "we" when he means himself | Built as an opponent, planned as a person |
+| Sir Gervase | a young, bored vampire who made Tom a wolf to impress his friends | Planned |
+| Lord Warin | the oldest of them, with a fire in every room that he cannot feel | Planned |
+| The Countess, the Mistress of the Roads and four more | the other seats at the Quarter Table | Planned |
 
-The same market has become unfamiliar. Speech breaks into muffled sounds. A cow and a merchant both appear as eyes, breath and a pulsing shape. The young wolf can read movement and hunger more easily than identity.
+## The demo
 
-A scent curls around a corner like steam caught in a draft. Follow its freshest edge to gain speed. Break away to climb the oak, leap to the awning and cross the roofs. The church bell anchors the player even when familiar faces disappear.
+The demo is the first five parts of the story.
+Its places stand for the most part, and people already talk in them.
+**None of the five parts can be played as a scene yet.**
 
-Hold to sniff for a brief first-person pursuit. Paws hit wet slate and lantern reflections ripple in the puddles below. Ease back to third person for the leap. Test how rain affects grip before changing speed.
+### 1. The last quiet evening
 
-## 04 What feeding changes | 8–12 min
+The goat, the wooden horse, and the sum that is wrong.
+Then the riders come, with a closed carriage.
+Wat is taken for the debt, and he climbs in by himself, much too calm.
+Gervase presses his cut palm on Tom's wound.
+The moon is full.
+Tom goes outside and tells Agnes to bar the door.
 
-Hunger makes distant trails clearer. Feeding restores health and visibly enlarges the wolf. Try the same jump again with a heavier body. A hard landing costs health, and the town watch can wound or kill the wolf. A missed jump should leave a climbable way back.
+- **Built:** The village, and Tom's home with its hearth, table and bed.
+- **Built:** Agnes and Wat by day, and the steward on his round.
+- **Built:** The evening itself as a scene that can be played.
+- **Paused:** The opening film.
 
-Hunger brings sharper senses, then involuntary turns toward movement. Ignore the warnings and the wolf may take over. Show fragments of a frenzy. Record what actually happened, including who saw it. The night clock keeps running whether you feed or walk away.
+### 2. What you did
 
-The town remembers. A disappearance prompts whispers. An eyewitness describes a beast. The next evening, an empty lane and a shuttered tavern tell you more than a fear meter could. With fewer people nearby, the wolf must travel farther and risk waking far from home.
+Tom wakes behind the rubbish at the tanners' yards.
+The watch is there, and a clerk.
+There are three dead, and the clerk adds two children to them, because a letter says so.
+"It says five. Write five."
+He walks home.
+Agnes is alive, on the floor.
+"You monster. You monster."
+If he keeps still, she says: "Count them."
+Then she dies.
+This part is played, and is not a film.
 
-## 05 Morning | 12–15 min
+- **Built:** The way from the tanneries to the village, and the home.
+- **Built:** The tanners' yards as a place.
+- **Planned:** Everything that happens in this part.
 
-When the dawn bell sounds, you can still aim for cover. Your paws falter, the scent fades and your body folds back into human form where you come to rest. Wake on that very roof, street or patch of village grass. The route home has to make sense on human legs.
+### 3. Rage, and a trail
 
-**A running joke** / The bigger the wolf grew, the less fabric survived. If you wake naked, someone has always, improbably, left clothes within reach. In the farm village, a perfectly serviceable outfit hangs on a line beside you. Steal it or walk on. Play it completely straight. No wink, tutorial or explanation.
+He changes in daylight, out of rage.
+Later he takes the table apart to bury her, and finds the notches under it, one for every lost child.
 
-**Optional cutscene idea** / If the farmer ate a person, preserve the brief finger reveal. One possible staging uses the bread seller. No specific victim or meeting is required.
+- **Built:** The change from man to wolf and back, when the player presses a key.
+  He never changes by himself.
+- **Planned:** The change out of rage, the burial and the notches.
 
-You notice dried blood beneath your nails. Walk past the empty bread stall. The town watch has gathered at the crooked awning. A linen sheet covers a body. Hearing the bell brings back the sound of claws on the roof above.
+### 4. Among them
 
-The farmer recognizes the merchant. He stumbles aside and vomits. A human finger is briefly and unmistakably visible in the vomit. Cut back to his face as he asks, “What has happened to me?” Keep the body largely covered and the shot brief. Give the player control again in the quiet square.
+By day he goes to the market and the tavern and listens.
+By night he gets into the steward's house.
+He meets Hawise, and he meets the Huntsman.
+He hears one sentence from three mouths: "He's in service. He's well placed."
+A carter says: "Same wax on the next manor. And the one past that."
+He hears two voices in a closed carriage, and not one heart.
+He finds a cold kitchen with barrels of salt, and on a nail the belt of a neighbour whose wife was told that he has paid.
 
-## What to build first
+- **Built:** The market, the tavern, the steward's upper room, the cold kitchen, and the talks that go with them.
+- **Built:** The Huntsman in the wood, as an opponent only.
+- **Built:** Osbert on his round, Hawise by the river, and the signs of the spell in the street, all by day.
+- **Planned:** The scenes that lead from one find to the next, and the Huntsman as somebody who speaks.
 
-Start with one street, five building fronts, a climbable tree, a pen, a handful of villagers, one cow and one watchman. Prove that the player recognizes the same alley from the rooftop and from street level. Expand toward a 15–20 building district only once that works.
+### 5. In front of the door
 
-Keep one visible feeding growth step in the demo. Later experiments can explore a 20-foot form that breaks structures, a wolf that gradually recognizes human voices, and family suspicion.
+The Black Knight comes for a neighbour's child, and Tom stands in between.
+Here the demo shows for certain that the lords are vampires, and nobody says the word.
+It is shown with what is already true of them: the wolf hears no heart in the Black Knight, and when the last blood is used up the years come over him in front of Tom.
+How exactly is decided with that scene.
+How many they are, and that the children are eaten, is not said outright in the demo.
+There is a letter: "Bring him. Keep the boy until then."
+There is one glimpse of Wat, alive.
+There the demo ends.
 
-## Playtest questions
+- **Built:** The Black Knight as an opponent, at the keep.
+- **Built:** The neighbour's door as a place.
+- **Planned:** The scene, what the Black Knight is, the letter, the glimpse of Wat and the end.
 
-Where did you first notice the change? How did you decide where to spend the last moments before dawn? What did you notice about the street the next evening? Ask after the run to avoid giving away the consequences.
+## Perkin's lane
+
+This is a piece of its own, and the first that has to hurt: one lane, one man you have talked to, one night, one morning.
+It has to show that a player who can eat anybody holds back from somebody.
+
+By day Perkin sits on his step and mends a lantern.
+He knocks twice on the stones, and a smaller knock answers from indoors.
+That is his girl Joan, who is heard and never seen.
+By night he stands watch in front of a closed carriage, and he does not know what he guards.
+Tom is the wolf, and hungry.
+He can get past him, frighten him, put him to sleep, call him by his name, or kill him.
+If Perkin dies, the wolf's head goes down by itself, and the player has to hold it back.
+In the morning Tom walks past what he did.
+
+- **Built:** The lane with its rules, words and sounds, and the rules for the eight ways in which its one morning can turn out, to be started from the first page of the game.
+  Two things that belong to that morning are not there yet: a chalk cross on Perkin's door, and people who look away.
+- **Being built:** The movements of Perkin and of the wolf held back by himself, so that one sees them on the screen.
+
+The whole piece is in `sandbox/LANE.md` on `claude/feel`.
+
+## After the demo
+
+All of this is planned.
+Its name is "The name", and it is the sixth part of the story: the bell, Gervase, the children's house, Lord Warin and the chair he offers.
+Here Gervase says what the demo does not say outright: "You think he keeps them for service? We eat them, Tom. He is saving yours."
+
+## The wolf and Tom
+
+They are one man with one face.
+The wolf is Tom's own voice, lower and closer, and no second name ever stands beside his words.
+He tempts, he is calm, and he gets harsh when he starves or is refused.
+He never lies about what he hears or smells, only about what it means.
+He says "you" at first, then "we", and in the end "I".
+Near Agnes and near children he is silent.
+
+What he takes from Tom is the boy, piece by piece: the tune, the colour of his eyes, his laugh, how old he is, and last his name.
+There is no cure for being the wolf.
+
+- **Built:** The voice, as words on the screen, in Perkin's lane and in the free night.
+  In the free night it goes from "you" to "we" to "I".
+- **Not right yet:** Over Perkin's body he speaks too often and already says "we".
+- **Built:** The pieces of Wat that are lost, told on the morning page.
+- **Being built:** The voice as sound.
+
+## Waking
+
+He wakes with what the night has left of his clothes.
+Hawise leaves clothes out for him.
+She says little and knows more, and never says what she is.
+The unclothed man is never shown, and nobody makes a joke of it.
+
+- **Built:** Hawise and the clothes she leaves, by day.
+- **Planned:** The waking itself.
+  Today a night ends with a few seconds of morning and a page that names the dead, the missing and those who saw him, and he does not wake by her clothes.
+
+## The opening film
+
+It lasts 90 seconds and is lit by one light at a time.
+Whoever holds the light holds the power.
+The change from man to wolf is only ever seen as a shadow on the wall.
+It tells the last quiet evening and ends where Tom opens his eyes.
+
+The film is made in both styles: first in ink, then realistic.
+
+- **Paused:** All the shots, in ink first.
+  One test shot, "The shadow", is finished in both on `claude/film` and is not part of the game.
+
+The shots are in `docs/FILM.md` on `claude/feel`.
+
+## Care
+A hidden group that lends money, drinks blood and takes children is also an old lie told against Jews, in England and in these very years.
+Ours are vampires and nothing else, and the game says so without any doubt.
+- Everybody at the Quarter Table is a landowning lord or lady with a title, fields, a mill and a court.
+- Debt is owed to the manor only: rent, fines, the mill, goods from the steward's store. Never to a moneylender. No chest of bonds.
+- No altar, no chant, no magic sign, no feast on a holy day.
+- No faith, people or foreign land is ever named or hinted at as the culprit, by anybody we are meant to believe.
+- No caricature: watch noses, beards, hats and purses in shadows and outlines.
+
+## What to ask players afterwards
+
+- Whom did you not want to eat?
+- Whom did you miss, and what was their name?
+- When did you first think that something is wrong in this town?
+- Who do you think is behind it, and what made you think so?
+- What did the wolf say to you that you believed?
+
+They are asked after the game and never during it.

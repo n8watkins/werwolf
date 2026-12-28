@@ -1,4 +1,6 @@
 # Reproduction prompts
+> **Old, kept as a record (28 December 2026).** It describes a wolf that grows and a hunt in the first person, and the game has neither. Nothing here is a plan any more. [PRD.md](PRD.md) and [WORLD.md](WORLD.md) say what counts.
+
 These are reconstructed prompts, not exact original generation inputs.
 ## City
 Cinematic stylized 3D 13th-century London market, timber buildings, Gothic church tower, oak, crooked awning, wet cobbles, lantern reflections, visible tavern patrons, atmospheric rain, wide rooftop and street views.

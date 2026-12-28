@@ -1,24 +1,36 @@
-# Werwolf — One Night in London
+# Werwolf
 
-Third-person supernatural action horror in 13th-century London. You live among the people you hunt.
+A dark, grounded third-person game in 13th-century London, in the browser.
+A poor man is made into a wolf by lords who drink blood, and goes into the town to find his stolen son before he forgets the boy's name.
 
-## Core loop
-Day: explore and socialize. Dusk: seamless transformation. Night: hunt, feed, grow, traverse rooftops and evade hunters. Dawn: revert at the exact resting location with persistent clothing damage. Next day: discover consequences.
+## One night
+By day, as Tom, you find a lead: a name, a door or a cart.
+At night, as the wolf, you follow that one person through a town that is too dangerous to fight.
+You scare them into talking, kill them, or eat them, and get away before dawn.
+In the morning the town answers.
 
-## Start here
-Build the [greybox](docs/GREYBOX.md) first: plain shapes, no art, to prove the loop is fun.
+The town, the wolf, the watch, hunger and nights that follow from each other can be played today.
+The lead and the people to follow are being built.
 
-## Documents
+## Play it
+Download the repository and open `sandbox/index.html` in a browser.
+There is nothing to install and nothing to build: it is plain JavaScript and WebGL 2.
+The player kills people in this game, and there is a little blood.
+
+## Pages
 | Page | What it is |
 |---|---|
-| [Creative outline](docs/CREATIVE-OUTLINE.md) | Full text of the [Google Doc](https://docs.google.com/document/d/1VQSmH-6eICUc_wSkdE1G4mu1fwl-ixxqhOTZCCpi7qQ/edit) |
-| [Technical PRD v0.3](docs/PRD.md) | Full text of the [Google Doc](https://docs.google.com/document/d/1C2KEZ-jPS-i_F3_bipDl8e_fBAtYnQuWDMj1Gp5oeok/edit) |
-| [Greybox addendum](docs/GREYBOX.md) | Proposed first build |
-| [Gameplay summary](docs/GAMEPLAY.md) | Short version of the outline, plus district hunters |
-| [PRD summary](docs/PRD-SUMMARY.md) | Short version of the PRD |
-| [Art direction](docs/ART-DIRECTION.md) | Look, wolf forms, predator vision |
-| [Image prompts](docs/IMAGE-PROMPTS.md) | Reconstructed concept art prompts |
+| [World](docs/WORLD.md) | Story, people, tone and the care rules. It wins over every other page |
+| [Creative outline](docs/CREATIVE-OUTLINE.md) | The story in order |
+| [How it plays](docs/GAMEPLAY.md) | What the player does, on one page |
+| [Product requirements](docs/PRD.md) | Every requirement with its status |
+| [Requirements in short](docs/PRD-SUMMARY.md) | The same on one page |
+| [How it is built](sandbox/BUILD.md) | For whoever works on the code |
+| [This round](sandbox/ROUND.md) | Who builds what right now |
+| [Film](docs/FILM.md) | The opening film, paused |
 
-The two full-text pages were copied on December 26 2026. Later edits to the Google Docs need copying again.
+These are old and kept only as a record: [Greybox](docs/GREYBOX.md), [Image prompts](docs/IMAGE-PROMPTS.md) and [Art direction](docs/ART-DIRECTION.md).
 
-Design and art references are being organized. The hidden fear system is mandatory; no visible fear meter. Concept art is not a final asset specification.
+## Working on it
+New work is joined and tested on `claude/feel` and comes to `main` through a pull request.
+Tests: `node --test tests/*.test.js` in the folder `sandbox/`.

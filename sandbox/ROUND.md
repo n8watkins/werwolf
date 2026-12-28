@@ -33,7 +33,7 @@ The first scene that has to hurt is in `sandbox/LANE.md`.
 | Thread a, rules (`claude/third-person`) | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, `js/view.js`, `js/main.js`, `index.html`, `js/audio.js`, `js/tempt.js`, `js/story.js`, `js/lead.js` (new) and their tests (`guards`, `boss`, `fight`, `night`, `morning`, `play`, `senses`, `screen`, `talk`, `tempt`, `story`, `lead`) |
 | Thread b, places (`claude/world`) | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/wood.js`, `js/draw_wood.js` and their tests (`city`, `geo`, `rooms`, `indoors`, `alley`, `wood`, `wood.draw`, `home`, `neighbour`, `tanners`, `wash`) |
 | Thread c, people (`claude/people`) | `js/names.js`, `js/talks.js`, `js/crowd.js`, `js/animals.js`, `js/evening.js`, `js/marks.js` (new) and their tests (`names`, `talks`, `crowd`, `animals`, `evening`, `marks`) |
-| Thread d, film (`claude/film`) | `film/` and `docs/FILM.md`, nothing in `sandbox/` |
+| Thread d, film (`claude/film`), **paused** | `film/` and `docs/FILM.md`, nothing in `sandbox/` |
 
 Numbers in `config.js` that only your files read: say which value you want, or keep them in your own file.
 
@@ -180,7 +180,10 @@ Owner of the files in the table above, and of the new `js/marks.js` with `tests/
 5. **What people say the day after** about the ends: a clerk who did not come to write, somebody who came home and will not say what he saw, a dead horse in the lane. Ten to fifteen talks, by name.
 After 5 stop and say so.
 
-## Thread d: the film
+## Thread d: the film (paused)
+**The owner has paused the film on 28 December 2026. Nobody works on it in this round.**
+Everything is on `claude/film`, and `film/REPAIRS.md` there says what comes next. What follows is the list for later.
+
 Owner of `film/` and of `docs/FILM.md`.
 **The owner wants both: the whole film in ink first, and then the same film realistic.** Both test shots were good enough to go on with.
 The ink film and its storyboard are on `claude/film` since 28 December. Go on with 4.
