@@ -13,7 +13,7 @@
   /* What eating people has cost him (s.lost) goes with him from night to night. Perkin's lane is a scene of its own, to be played more than once: nothing of it is kept. */
   let lost = 0; const kept = () => (lost = Math.max(lost, +store.get('werwolf-lost', 0) || 0));
   let s = null; s = fresh();
-  let wanted = ''; const there = () => !view.F.body || view.F.body.ready; // what was chosen on the title before the wolf's body had come: it begins by itself once he is there
+  let wanted = ''; const bodies = () => [view.F.body, view.F.man].filter(Boolean), there = () => bodies().every((b) => b.ready); // what was chosen on the title before the wolf and the man had their bodies: it begins by itself once they are there
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
   // held: keys that count now. down: keys a finger is on, also while a panel is up. taps: pressed since the last step, so that a press shorter than a picture is not lost
   const held = new Set(), down = new Set(), taps = { jump: false, use: false, drop: false, attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false, bite: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, bite: false, on: false };
@@ -205,7 +205,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000 || 0, dt = Math.min(0.1, raw); last = now; if (pad.on) readPad(dt);
-    if (wanted && there()) { started = true; begin(wanted); wanted = ''; acc = 0; capture(); } else if (!started && view.F.body && view.F.body.failed) document.querySelector('#title .go').textContent = 'The wolf did not come through. Load the page again.';
+    if (wanted && there()) { started = true; begin(wanted); wanted = ''; acc = 0; capture(); } else if (!started && bodies().some((b) => b.failed)) document.querySelector('#title .go').textContent = 'The wolf did not come through. Load the page again.';
     const run = started && !paused && !sub && !view.lost;
     if (run) {
       let lx = 0, ly = 0; for (const k of held) if (LOOK[k]) { lx += LOOK[k][0]; ly += LOOK[k][1]; }

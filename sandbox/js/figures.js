@@ -117,7 +117,7 @@
   /* A person's joints. k: his size, w: how broad he is. */
   function limbs(d, held, k, w) {
     const p = d.p; tie(p, CHEST, HIPS, 18 * k, 18 * k, held); facing(d); tie(p, CHEST, HEAD, 12.6 * k, 12.6 * k, held * 0.3); const up = (p[HEAD] - p[CHEST]) * U[0] + (p[HEAD + 1] - p[CHEST + 1]) * U[1] + (p[HEAD + 2] - p[CHEST + 2]) * U[2]; if (up < 7.5 * k) for (let j = 0; j < 3; j++) p[HEAD + j] += U[j] * (7.5 * k - up); // the neck only bends so far
-    for (let i = 0; i < 2; i++) { const z = i ? 1 : -1, a = FOOT[i], q = WRIST[i], g = 2 * k, l = 7.9 * z * w * k, e = 3.5 * z * k * w; for (let j = 0; j < 3; j++) { V0[j] = p[CHEST + j] + U[j] * g + R[j] * l; } cord(p, V0, q, 7 * k, 23.4 * k); for (let j = 0; j < 3; j++) V0[j] = p[HIPS + j] - U[j] * k + R[j] * e; const c = cord(p, V0, a, 11 * k, 32.4 * k); if (c > 0) { const x = p[a] - V0[0], y = p[a + 1] - V0[1], t = p[a + 2] - V0[2], l2 = len3(x, y, t), m = (c * 0.35) / l2; p[HIPS] += x * m; p[HIPS + 1] += y * m; p[HIPS + 2] += t * m; } } // a leg that drags holds the hips back
+    for (let i = 0; i < 2; i++) { const z = i ? 1 : -1, a = FOOT[i], q = WRIST[i], g = 2 * k, l = 7.9 * z * w * k, e = 3.5 * z * k * w; for (let j = 0; j < 3; j++) { V0[j] = p[CHEST + j] + U[j] * g + R[j] * l; } cord(p, V0, q, 7 * k, 23.4 * k); for (let j = 0; j < 3; j++) V0[j] = p[HIPS + j] - U[j] * k + R[j] * e; const c = cord(p, V0, a, 11 * k, 32.4 * k); if (c > 0) { const x = p[a] - V0[0], y = p[a + 1] - V0[1], t = p[a + 2] - V0[2], l2 = len3(x, y, t), jaws = d.pull[3 + i] > 60, m = (c * (jaws ? 1 : 0.35)) / l2; p[HIPS] += x * m; p[HIPS + 1] += y * m; p[HIPS + 2] += t * m; if (jaws) { p[a] += x * m; p[a + 1] += y * m; p[a + 2] += t * m; } } } // a leg that drags holds the hips back; the ankle in the jaws stays in them, and all of him follows
     tie(p, FOOT[0], FOOT[1], 6 * k, 60 * k, 0.5);
   }
   /* An animal's joints: shoulder, hips, head and four feet, its back where a person has his front. K: its measures, see FOUR. */
@@ -918,7 +918,7 @@
       if (L.brim) cone(FD, -3.4 * m.k, 8.4 * m.k, -0.6, 4.6, FD, 3.4 * m.k, 8.4 * m.k, -0.6, 4.6, L.brim); if (d < 500) for (let i = 0; i < 2; i++) { palm(A, i); pt(FT, i ? 3 : -3, 0, 6, X6, 3); G.cap(HX[0], HX[1], HX[2], X6[3], X6[4], X6[5], 0.55, 0.45, leather); }
     }
 
-    const wolf = WW.makeWolf(G, emit); // the player: see wolf.js
-    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, body: wolf.body, outfit, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
+    const wolf = WW.makeWolf(G); // the player: see wolf.js
+    return { person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, body: wolf.body, man: wolf.man, cones: wolf.cones, outfit, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
   };
 })(window);

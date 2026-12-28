@@ -26,10 +26,11 @@
 
   // ---- Bones -------------------------------------------------------------------------------------------
   /* d: { joints: { name: [x, y, z] in metres }, bones: [[name, joint it starts at, joint it ends at, which way it leans]] }.
-   * A bone may be a little longer or shorter than it was sculpted: `grow` stretches it along itself, and what hangs on its end goes along. `data` and `more` go to the card. */
+   * A bone may be a little longer or shorter than it was sculpted: `grow` stretches it along itself, and what hangs on its end goes along. `data` and `more` go to the card.
+   * melt: null, or how far this body is on its way into another (see MELT): { far: 0 to 1, side: 1 comes, -1 goes, dark: 0 to 1, reach: units, at: where it begins }. */
   class Skeleton {
     constructor(d) {
-      this.J = d.joints; this.index = {}; this.from = [0, 0, 0]; this.data = new Float32Array(d.bones.length * 8); this.more = new Float32Array(d.bones.length * 8);
+      if (d.bones.length > 32) throw new Error('the shaders have room for 32 bones'); this.J = d.joints; this.melt = null; this.index = {}; this.from = [0, 0, 0]; this.data = new Float32Array(d.bones.length * 8); this.more = new Float32Array(d.bones.length * 8);
       this.bones = d.bones.map(([name, a, b, ref], i) => { this.index[name] = i; const head = d.joints[a], tail = d.joints[b], way = sub(tail, head), l = len(way); return { name, i, head, tail, ref, length: l, long: l * UNITS, way: norm(way), start: dot(head, norm(way)), q: basis(way, ref), skin: [0, 0, 0, 1], at: [0, 0, 0], grow: 1 }; });
     }
     bone(name) { return this.bones[this.index[name]]; }
@@ -51,6 +52,9 @@
     carry(name, p) { const b = typeof name === 'string' ? this.bone(name) : this.bones[name], v = sub(p, b.head), g = (b.grow - 1) * clamp(dot(p, b.way) - b.start, 0, b.length); return add(b.at, mul(qrot(b.skin, add(v, mul(b.way, g))), UNITS)); }
     end(name) { return this.carry(name, this.bone(name).tail); }
   }
+
+  /* The middle joint of a limb of two bones from a to c, bending toward `pole`. */
+  function joint(a, c, l1, l2, pole) { const d = sub(c, a), D0 = len(d), D = clamp(D0, abs(l1 - l2) + 0.05, l1 + l2 - 0.01), u = mul(d, 1 / (D0 || 1)), p = norm(across(pole, u)), e = (l1 * l1 - l2 * l2 + D * D) / (2 * D); return add(add(a, mul(u, e)), mul(p, sqrt(max(0, l1 * l1 - e * e)))); }
 
   // ---- Unpacking, in small pieces -----------------------------------------------------------------------
   /* Long work is written as generators that stop at every `yield`. work() runs them one after another behind the game's back, a few thousandths of a second at a stretch. */
@@ -136,10 +140,17 @@
     float vnoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(mix(hash13(i), hash13(i + vec3(1,0,0)), f.x), mix(hash13(i + vec3(0,1,0)), hash13(i + vec3(1,1,0)), f.x), f.y),
                  mix(mix(hash13(i + vec3(0,0,1)), hash13(i + vec3(1,0,1)), f.x), mix(hash13(i + vec3(0,1,1)), hash13(i + vec3(1,1,1)), f.x), f.y), f.z); }\n`;
+  /* One body going over into another that is in the same place and the same posture. Both ask the same clumps in the room round them, so each fills the holes of the other. It begins at uSeam and spreads.
+   * uMelt: how far it is, 0 to 1; which of the two this is (1 comes, -1 goes, 0: nobody changes); how dark both are meanwhile; how far it has to go, units. melt() is how far P is from the edge: below 0 there is nothing. Needs NOISE. */
+  const MELT = `
+    uniform vec4 uMelt; uniform vec3 uSeam;
+    float melt(vec3 P) { if (uMelt.y == 0.) return 1.; vec3 q = P - uSeam; float f = min(length(q) / uMelt.w, 1.) * .62 + .38 * (vnoise(q * .17 + 40.) * .62 + vnoise(q * .55 + 90.) * .38); return uMelt.y > 0. ? uMelt.x * 1.04 - f : f + .2 - uMelt.x * 1.2; }
+    float dim(float edge) { return uMelt.y == 0. ? 1. : (1. - uMelt.z) * smoothstep(0., .13, edge); }\n`;
   /* The light of the game (F_FIG in js/gfx.js) on something that may be wet: the same sky, sun or moon, lamps, rooms, mist and tone, and in addition what each of them mirrors in it.
-   * uLook: how strong the rim of light is that whoever moves gets, how far he has faded away because the camera is too near, how far the net lies inside the body that throws the shadow, how strongly he glows. uHurt: the red of a wound and how much of it. */
+   * uLook: how strong the rim of light is that whoever moves gets, how far he has faded away because the camera is too near, how far the net lies inside the body that throws the shadow, how strongly he glows. uHurt: the red of a wound and how much of it.
+   * Skin takes light in and gives it back a little further on: gSoak says how far each colour comes round the edge, gBroad which way the form under the pores faces, gVeil how much of the sun his own nose and brow let through. made() sets them; what is not skin leaves them alone. */
   const LIGHT = `
-    uniform vec4 uLook, uHurt; uniform vec3 uFrom;
+    uniform vec4 uLook, uHurt; uniform vec3 uFrom; vec3 gSoak = vec3(0.), gBroad = vec3(0.); float gVeil = 1.;
     struct Matter { vec3 c; float rough, f0, gloss, ao; };
     float ggx(vec3 N, vec3 V, vec3 L, float rough, float f0) {
       vec3 H = normalize(V + L); float a = rough * rough, a2 = a * a, nh = max(dot(N, H), 0.), nv = max(dot(N, V), 1e-3), nl = max(dot(N, L), 0.), vh = max(dot(V, H), 0.), d = nh * nh * (a2 - 1.) + 1., k = a * .5;
@@ -154,10 +165,11 @@
     }
     vec4 seen(vec3 P, vec3 N, vec3 V, float d, Matter m, vec3 glow) {
       vec3 c = mix(m.c, uHurt.rgb, uHurt.a), Q = P + N * uLook.z; float nl = dot(N, uSun.xyz), e = 1. - max(dot(N, V), 0.), o = m.ao * among(P - uFrom, N), edge = e * e; edge *= edge; findRoom(P);
-      vec3 lamp = lamps(P, N) * mix(.4, 1., o), shine = mirrored(P, N, V, m) * mix(.4, 1., o), rim = uRim.rgb * uLook.x * pow(e, 2.6) * mix(.3, 1., min(m.gloss, 1.)); // dull stuff has less of an edge: cloth is no satin
-      if (gRoom > 0.) { vec3 S = uSunC.rgb * shade(Q, N, nl, 0.); return show(mix(c, pale(c), .2) * (within(P, N) * 1.15 * o + S * max(nl, 0.)) + S * min(ggx(N, V, uSun.xyz, m.rough, m.f0), 1.) * m.gloss + c * lamp + shine + glow + rim * .05); }
-      vec2 q = open(P, vec2(0.)); vec3 S = uSunC.rgb * shade(Q, N, nl, q.y), A = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-d / 420.)) * o;
-      vec3 l = mix(c, pale(c), .6) * (A + S * max(nl, 0.)) + (S * min(ggx(N, V, uSun.xyz, m.rough, m.f0), 1.) + uSky.rgb * q.x * o * (m.f0 + edge * .25) * max(N.y * .5 + .5, 0.)) * m.gloss + c * (lamp + spill(P, N)) + shine + glow + rim * (.10 + .90 * max(N.y, 0.)) * mix(.4, 1., o);
+      bool skin = gSoak.r > 0.; vec3 B = skin ? normalize(N + gBroad) : N, turned = skin ? clamp((vec3(dot(B, uSun.xyz), mix(dot(B, uSun.xyz), nl, .5), nl) + gSoak) / (1. + gSoak), 0., 1.) : vec3(max(nl, 0.)); if (skin) nl = max(nl, .02);
+      vec3 lamp = lamps(P, B) * mix(.4, 1., o), shine = mirrored(P, N, V, m) * mix(.4, 1., o), rim = uRim.rgb * uLook.x * pow(e, 2.6) * mix(.3, 1., min(m.gloss, 1.)); // dull stuff has less of an edge: cloth is no satin
+      if (gRoom > 0.) { vec3 S = uSunC.rgb * (shade(Q, N, nl, 0.) * gVeil); return show(mix(c, pale(c), .2) * (within(P, N) * 1.15 * o + S * turned) + S * min(ggx(N, V, uSun.xyz, m.rough, m.f0), 1.) * m.gloss + c * lamp + shine + glow + rim * .05); }
+      vec2 q = open(P, vec2(0.)); vec3 S = uSunC.rgb * (shade(Q, N, nl, q.y) * gVeil), A = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-d / 420.)) * o;
+      vec3 l = mix(c, pale(c), .6) * (A + S * turned) +(S * min(ggx(N, V, uSun.xyz, m.rough, m.f0), 1.) + uSky.rgb * q.x * o * (m.f0 + edge * .25) * max(N.y * .5 + .5, 0.)) * m.gloss + c * (lamp + spill(P, N)) + shine + glow + rim * (.10 + .90 * max(N.y, 0.)) * mix(.4, 1., o);
       return show(air(l, P, -V, d));
     }\n`;
   /* Anything solid. The body's own files give `rest`, where a point is before the bones take it, and `made`, what it is made of there (it may throw a dot away). */
@@ -178,13 +190,13 @@
     void main() { more(); vP = uFrom + aPos * 40.; vN = aNor; gl_Position = uVP * vec4(vP, 1.); }`;
   const F_SOLID = (k) => `
     #ifdef DEPTH
-      ${NOISE} ${k.cut || 'void cut() {}'} void main() { cut(); }
+      ${NOISE} ${MELT} in vec3 vP; ${k.cut || 'void cut() {}'} void main() { if (melt(vP) < 0.) discard; cut(); }
     #else
-      ${RODS} ${LIGHT} ${NOISE} uniform float uSoft; in vec3 vP, vN; out vec4 o; ${k.matter}
+      ${RODS} ${LIGHT} ${NOISE} ${MELT} uniform float uSoft; in vec3 vP, vN; out vec4 o; ${k.matter}
       void main() {
-        if (uLook.y > 0. && uLook.y > ign(gl_FragCoord.xy)) discard;
+        float edge = melt(vP); if (edge < 0. || uLook.y > 0. && uLook.y > ign(gl_FragCoord.xy)) discard;
         vec3 V = uEye.xyz - vP, N = normalize(vN), glow = vec3(0.); float d = length(V), a = 1.; V /= d; Matter m = Matter(vec3(.1), .6, .03, 1., 1.);
-        made(N, V, m, glow, a); o = seen(vP, N, V, d, m, glow); o.a = a;
+        made(N, V, m, glow, a); edge = dim(edge); m.c *= edge; m.gloss *= edge; o = seen(vP, N, V, d, m, glow * edge); o.a = a;
       }
     #endif`;
   /* Hair: strips rooted on the skin, always turned to the viewer about their own length. A short coat lies on the body; long locks leave it a little and then hang by their weight, wave, trail behind the bone they grow on (uLag) and never sink into it.
@@ -209,22 +221,22 @@
       // its light: the form of the body under it, so that the coat reads as one
       vec3 N = normalize(n + V * .06 + along * .06 + s * ((aMore.x - .5) * mix(.55, 1.15, far)) + side * aK.y * mix(.25, .55, far)); float o = among(p, n), e = pow(1. - clamp(dot(n, V), 0., 1.), 2.6); findRoom(vP);
       vec3 H = normalize(uSun.xyz + V); float h = dot(along, H), nl = dot(N, uSun.xyz); h = max(1. - h * h, 0.); h *= h; h *= h; h *= h; h *= h; // the shine of a hair runs across it: the 32nd power of the sine
-      vSun = uSunC.rgb * clamp((nl + .10) / 1.10, 0., 1.); vGloss = uSunC.rgb * (h * clamp(nl + .35, 0., 1.)); vec3 L = lamps(vP, N) * mix(.4, 1., o);
+      vSun = uSunC.rgb * clamp((nl + .10) / 1.10, 0., 1.); vGloss = uSunC.rgb * (h * clamp(nl + .35, 0., 1.) + 2.4 * e * pow(clamp(-dot(V, uSun.xyz), 0., 1.), 2.)) /* and against the light its edge lets the sun through */; vec3 L = lamps(vP, N) * mix(.4, 1., o);
       if (gRoom > 0.) { vDiff = within(vP, N) * .80 * o + L * .85; vSheen = L * .16 + within(vP, n) * .07 * o; vRim = uRim.rgb * uLook.x * e * .05; }
-      else { vec2 q = open(vP, vec2(0.)); vec3 A = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-D / 420.)) * o; vDiff = A + L + spill(vP, N); vSheen = L * .20 + uSky.rgb * (max(N.y, 0.) * .16 + e * .10) * q.x * o; vSun *= mix(.3, 1., q.y); vRim = uRim.rgb * uLook.x * e * (.10 + .90 * max(n.y, 0.)) * mix(.4, 1., o); }
+      else { vec2 q = open(vP, vec2(0.)); vec3 A = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-D / 420.)) * o; vDiff = A + L + spill(vP, N); vSheen = L * .20 + uSky.rgb * (.05 + max(N.y, 0.) * .30 + e * .14) * q.x * o; vSun *= mix(.3, 1., q.y); vRim = uRim.rgb * uLook.x * e * (.10 + .90 * max(n.y, 0.)) * mix(.4, 1., o); }
       vM = vec4(t, aLook.y + aMore.w * .9 * smoothstep(.35, .80, t), mix(.38 + .25 * r, r, far), smoothstep(.12, .88, aWt.w) * .82 + .18);
       vT = vec2(aLook.x + (aK.y * .5 + .5) * .125, .004 + t * .490 + (1. - far) * .5); // clear of the other coat's half, or its roots show as specks past the tips
     }`;
-  const F_HAIR = (k) => `${k.hair}
+  const F_HAIR = (k) => `${k.hair} ${NOISE} ${MELT}
     uniform sampler2D uHair; uniform float uSoft; uniform vec4 uLook, uHurt; in vec3 vP, vDiff, vSun, vGloss, vSheen, vRim; in vec4 vM; in vec2 vT; out vec4 o;
     void main() {
-      if (uLook.y > 0. && uLook.y > ign(gl_FragCoord.xy)) discard;
+      float edge = melt(vP); if (edge < 0. || uLook.y > 0. && uLook.y > ign(gl_FragCoord.xy)) discard;
       vec4 h = texture(uHair, vT); float t = vM.x, tint = min(vM.y, 1.), low = step(.5, vT.y), a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.); if (a < (uSoft > .5 ? .1 : .5)) discard;
       vec3 q = (uSM * vec4(vP + uSun.xyz * 2.4, 1.)).xyz; vec2 g = abs(q.xy - .5); float s = max(g.x, g.y) < .49 ? soft(uShadow, q, uMap.z) : 1.;
       // low: the short coat, duller, a ground for the locks; dark only at its very root, or it shows as flecks between the tufts
       float ao = vM.w * mix(mix(mix(.35, .50, tint), .85, low), 1., smoothstep(0., mix(.60, .30, low), t)), wet = h.g * h.g;
       vec3 c = mix(hair(smoothstep(mix(-.30, -1.2, low), .9, t), vM.y), uHurt.rgb, uHurt.a) * ((.26 + 1.5 * h.g) * mix(.35 + 1.3 * vM.z, .55 + .95 * vM.z, max(tint, low))) * (vDiff + vSun * s) * ao;
-      c += (vGloss * s * .16 + vSheen) * ((1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao) + vRim * smoothstep(.2, .9, t) * (.35 + 1.1 * h.g) * mix(ao, 1., .35);
+      c += (vGloss * s * .16 + vSheen) * ((1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao); c *= dim(edge); c += vRim * smoothstep(.2, .9, t) * (.35 + 1.1 * h.g) * mix(ao, 1., .35);
       vec3 v = vP - uEye.xyz; float d = length(v); findRoom(vP); o = show(gRoom > 0. ? c : air(c, vP, v / d, d)); o.a = a;
     }`;
 
@@ -249,11 +261,12 @@
     /* A baked picture, decoded beside the game. size: how large it is wanted. Numbers, not colours: nothing may be corrected in it. */
     const picture = async (src, size) => { const at = src.indexOf(','), o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, blob = new Blob([bytes(src.slice(at + 1))], { type: src.slice(5, src.indexOf(';')) }); return createImageBitmap(blob, size ? Object.assign(o, { resizeWidth: size, resizeHeight: size, resizeQuality: 'medium' }) : o); };
 
-    /* Programs, for one quality of shadows at a time: all are started, one with each question whether they are ready, and only then waited for. kinds: { name: { loose, vertex, matter, cut, hair, rest, plain } }; plain: throws no shadow of its own. */
+    /* Programs, for one quality of shadows at a time: all are started, one with each question whether they are ready, and only then waited for. kinds: { name: { loose, vertex, matter, cut, hair, rest, plain } }; plain: throws no shadow of its own.
+     * { corner, dot } instead: both halves of its own, with rods, noise and melt() to use. The first half may not name a shadow map: Windows refuses that. */
     function programs(kinds) {
       const sets = {}, begun = (key) => sets[key] || (sets[key] = (() => {
         const def = `#define TAPS ${G.Z.taps}\n`, on = [], todo = [], put = (name, vs, fs, d) => todo.push(() => on.push([name, G.begin(vs, fs, d)]));
-        for (const n in kinds) { const k = kinds[n]; if (k.hair) { put(n, G.GLSL.corner + V_HAIR(k), G.GLSL.solid + F_HAIR(k), def); continue; } const V = (k.loose ? V_LOOSE : V_SOLID)(k), F = F_SOLID(k); put(n, V, G.GLSL.solid + F, def); if (!k.plain) put(n + ' depth', V, F, def + '#define DEPTH\n'); } return { on, todo, done: null };
+        for (const n in kinds) { const k = kinds[n]; if (k.corner) { put(n, G.GLSL.corner + RODS + k.corner, G.GLSL.solid + NOISE + MELT + k.dot, def); continue; } if (k.hair) { put(n, G.GLSL.corner + V_HAIR(k), G.GLSL.solid + F_HAIR(k), def); continue; } const V = (k.loose ? V_LOOSE : V_SOLID)(k), F = F_SOLID(k); put(n, V, G.GLSL.solid + F, def); if (!k.plain) put(n + ' depth', V, F, def + '#define DEPTH\n'); } return { on, todo, done: null };
       })()), key = () => G.made + ' ' + G.Z.taps, ext = () => gl.getExtension('KHR_parallel_shader_compile');
       return {
         /* Are they ready? Asking starts the next one. */
@@ -265,7 +278,8 @@
     /* What every program of a body is told: its bones, its light. b: { K, rods, lag, breath, rim, fade, hurt, glow }. */
     function tell(p, b, deep) {
       const u = p.u, K = b.K; gl.useProgram(p.p); if (u.uBone) gl.uniform4fv(u.uBone, K.data); if (u.uGrow) gl.uniform4fv(u.uGrow, K.more); gl.uniform3f(u.uFrom, K.from[0], K.from[1], K.from[2]); if (u.uBreath) gl.uniform1f(u.uBreath, b.breath || 0); if (u.uRod) { gl.uniform4fv(u.uRod, b.rods); gl.uniform1i(u.uRods, b.rods.length / 8); }
-      if (u.uLook) gl.uniform4f(u.uLook, b.rim || 0, b.fade || 0, deep === undefined ? 1.6 : deep, b.glow || 0); if (u.uHurt) gl.uniform4f(u.uHurt, b.hurt[0], b.hurt[1], b.hurt[2], b.hurt[3]); if (u.uLag) gl.uniform4fv(u.uLag, b.lag); if (u.uSoft) gl.uniform1f(u.uSoft, soft() ? 1 : 0); return p;
+      if (u.uLook) gl.uniform4f(u.uLook, b.rim || 0, b.fade || 0, deep === undefined ? 1.6 : deep, b.glow || 0); if (u.uHurt) gl.uniform4f(u.uHurt, b.hurt[0], b.hurt[1], b.hurt[2], b.hurt[3]); if (u.uLag) gl.uniform4fv(u.uLag, b.lag); if (u.uSoft) gl.uniform1f(u.uSoft, soft() ? 1 : 0);
+      const t = K.melt; if (u.uMelt) { gl.uniform4f(u.uMelt, t ? t.far : 0, t ? t.side : 0, t ? t.dark : 0, t ? t.reach : 1); gl.uniform3f(u.uSeam, t ? t.at[0] : 0, t ? t.at[1] : 0, t ? t.at[2] : 0); } return p;
     }
     const bind = (u, unit, t) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, unit); };
     return { gl, mesh, skin, coat, texture, picture, programs, tell, bind, soft, forget() { samples = null; } };
@@ -282,5 +296,5 @@
     }
   }
 
-  WW.body = { UNITS, MOST, within, Skeleton, Trail, placeRods, thick, net, joined, numbers, work, atOnce, NOISE, v: { add, sub, mul, dot, len, norm, cross, mix, across, clamp, lerp, smooth }, q: { qmul, qrot, qaxis, basis } };
+  WW.body = { UNITS, MOST, within, Skeleton, Trail, joint, placeRods, thick, net, joined, numbers, work, atOnce, NOISE, v: { add, sub, mul, dot, len, norm, cross, mix, across, clamp, lerp, smooth }, q: { qmul, qrot, qaxis, basis } };
 })(typeof window !== 'undefined' ? window : globalThis);
