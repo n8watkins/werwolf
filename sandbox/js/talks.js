@@ -260,6 +260,25 @@
     ['dogs-wheel', 'dogs carter', 'Lay your hand on the wheel. Feel that?', 'That’s not the horse. That’s the dog, leaning on it.', 'Nobody can drive on with it there. I’ll eat my bread.'],
     ['dogs-heels', 'dogs man !carter !beggar !monk !watch', 'It was at my heels all the way from the well.', 'Now look at it. Flat on its belly.', 'I’ll go round by the other street. It’s no further.'],
     ['dogs-dish', 'dogs woman !beggar', 'That’s ours, under the cart. I called him twice.', 'He looked at me, and he stayed where he was.', 'I’ll leave his dish by the door, then.'],
+    // ---- Hawise at the river. She says little, and never what she is ---
+    ['hawise-feet', 'hawise first', 'Tom: Do I know you?', 'Hawise: No. Don’t step there, I’ve just rinsed it.', 'Hawise: There was mud on the stones this morning. Bare feet, a man’s.', 'Hawise: It has to be clean there, for the sheets.'],
+    ['hawise-basket', 'hawise first', 'Mind the basket. There are sixty pieces in that.', 'I can’t stop for you. Say what you want, or sit down.', 'By the bush, there. It’s out of the wind.'],
+    ['hawise-road', 'hawise first', 'If you’re looking for the road, it’s up there.', 'You needn’t tell me your name, or where you slept.', 'I’m Hawise. I’m here most days. Some mornings I come late.'],
+    ['hawise-eat', 'hawise again', 'Hawise: What have you eaten today?', 'Tom: Bread. Early.', 'Hawise: That won’t do. Eat again before dusk.', 'Hawise: There are two eggs under the cloth there. Take one.'],
+    ['hawise-count', 'hawise again', 'If it begins in your hands, put them in cold water.', 'Then count to a hundred. Not fast.', 'If you lose your place, start from one again.'],
+    ['hawise-mutton', 'hawise again', 'Meat helps. Raw, if you can keep it down.', 'The steward’s store has mutton. A leg is three notches.', 'Ask for the neck. That’s one, and he’ll think it’s for soup.'],
+    ['hawise-rider', 'hawise again', 'A man on a horse stopped here. He asked whose shirts I hang out.', 'He said, “We only want to know.” There was nobody with him.', 'My brother’s, I told him. Don’t come by the road this week.'],
+    ['hawise-name', 'hawise again', 'You look up each time a cart goes by.', 'I knew a man who did. One winter he stopped looking.', 'Say the name when you get up, whoever it is. Out loud.'],
+    ['hawise-line', 'hawise shirt', 'The shirt’s on the line. The breeches are on the bush. All dry.', 'Put them on back there. I’m looking at the river.', 'Take the coat as well. It’s a long way on that road.'],
+    ['hawise-owe', 'hawise shirt', 'Don’t stand there in the wind.', 'Take what’s hanging. It goes on nobody’s stick.', 'If they ask you, you had it from your father.'],
+    ['hawise-bucket', 'hawise shirt', 'There’s water in the bucket. Do your hands first. And your neck.', 'Then the shirt. It took me two days to get that one clean.'],
+    ['hawise-coat', 'hawise dressed', 'Tom: Whose coat was this?', 'Hawise: He used to bar my door for me, those nights. From the outside.', 'Hawise: It’s thin at the left elbow. He always leaned on that one.'],
+    ['hawise-clean', 'hawise dressed', 'Those are too clean for a man from the fields.', 'They look at that, at the gate. Rub some earth on the knees.', 'Not on the shirt. That has to last.'],
+    ['hawise-fold', 'hawise dressed', 'Where will you put those tonight?', 'Fold them. Lay them under a stone, up where it’s dry.', 'Somewhere you’ll know again when it’s light.'],
+    ['hawise-sweat', 'hawise', 'These are from the big house. Twenty shirts a week, fine cloth.', 'There’s mud on them, and horse hair. No sweat, not even in August.', 'I wash them all the same. They count what comes back.'],
+    ['hawise-cuff', 'hawise', 'The steward sends me his own shirts too.', 'There are shavings in the right cuff. From the sticks.', 'More of them this week than last.'],
+    ['hawise-stream', 'hawise', 'When the dogs look for something, they come along this bank.', 'They get as far as the stream that comes out of the wood.', 'They lose it there. The men shout at them, and then they all go.'],
+    ['hawise-board', 'hawise', 'Eleven winters I’ve washed here. This is my third board.', 'Before that I only washed for the two of us.', 'Hand me that sheet. No, the wet one.'],
   ];
   /* The steward's round, said for all to hear. `hush` is low, while he is near, `before` and `after` what people say to themselves until he has knocked and once he has gone, `opened` only whoever stood in the door; with `mate` at the end to somebody of the same house, with `in` at their own door to those inside; `walk` he to his man on the way, `crier` what his man calls out, `osbert` and `sticks` when they have been asked often enough.
    * `scenes` are what is said at a door: `fits` who can come out there (m a man, y a woman, o an old one), `item` what stays in the house out of the store, and who speaks: O the steward, D his man, H whoever lives there. {cut} is always one more than {owed}. */
@@ -305,6 +324,14 @@
     dogs: ['Out of there. Come on. Out.', 'Let it be. It’ll come out.', 'I’m looking at the wheel, that’s all.', 'This rope wants tying again.', 'Have you got your end? Then lift.', 'Stand still, girl. Stand.'],
     stopped: ['That’s two for my sister, and the rest...', 'Goes back in the sack.', 'He came about the roof, and I said...', 'Not before Friday.', 'I told her, if the hem’s still wet...', 'Hang it by the fire.', 'Have you shut the hens in, or...', 'Do I have to go back?'],
   };
+  /* Hawise to herself, by what her hands are at; when she has no more to say to him; and when he takes the clothes. */
+  const HAWISE = {
+    scrub: ['That won’t come out. Again, then.', 'There. It’s going. Cold water, and wait.', 'I can’t feel my thumbs.', 'Still folded, this one. Wash it anyway.', 'Small sheets again. Forty, and not a stain.', 'The water’s colder than yesterday.', 'More ash. This lye’s too weak.', 'Somebody mended this before me. Neat, too.', 'That stays brown. I’ll cut it up for rags.', 'Candle fat on the cuffs. That needs hot water.'],
+    wring: ['Twist. Once more. Now it can hang.'],
+    hang: ['Nineteen. There were twenty on Monday.', 'Not on the thorns. They pull the thread.', 'Seven from the steward’s. Seven go back.'],
+    later: ['I’ve said it. Let me wring this out.', 'Mind your feet. Those are clean.', 'Not now. I have all these to hang.', 'No more today. My hands are cold.', 'Take the other end. Twist it towards you.', 'Go while the road’s empty.'],
+    taken: ['Turn the sleeves back. They’re long on you.', 'The lace is new. Don’t pull it.', 'Good. Shoes I haven’t got.'],
+  };
   /* The words a talk can ask for. Whoever calls pick() uses these and no others. */
   const TAGS = ['porter', 'carter', 'smith', 'monk', 'beggar', 'drunk', 'baker', 'fishwife', 'merchant', 'wife', 'man', 'woman', 'old', 'seller', 'keeper', 'watch', 'docker', // who he is
     'day', 'night', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
@@ -312,20 +339,21 @@
     'agnes', 'wat', 'both', 'back', 'indoors', 'well', 'outside', 'hearth', 'table', 'draw', 'horse', 'pail', 'notched', // his own people: which of them, the other one stands near as well, he has only just come home, where they are and what is in their hands
     'opened', 'onlysum', 'hefirst', 'isaid', 'heldit', // whoever stood in the door for the steward; nothing was left there; which of the two said the sum first, or that they said it at all; they held the stick for him
     'osbert', 'sticks', 'homeward', 'duebefore', 'dueafter', 'gothood', 'gotspoon', 'gotlock', // the steward, his man, both on their way home, somebody whose door he has yet to knock on, or has been to, and what he left there
-    'bowlwife', 'afterbell', 'dogs']; // she who sets one bowl too many, the first minute after the curfew bell, dogs under a cart close by
+    'bowlwife', 'afterbell', 'dogs', // she who sets one bowl too many, the first minute after the curfew bell, dogs under a cart close by
+    'hawise', 'first', 'again', 'shirt', 'dressed']; // she who washes by the river, whether he has spoken to her before, whether the clothes she left out for him still hang there, or he has taken them
   /* Whoever has a part in the story says what is written for him, and nothing that anybody could say. */
-  const PARTS = ['agnes', 'wat', 'osbert', 'sticks'];
+  const PARTS = ['agnes', 'wat', 'osbert', 'sticks', 'hawise'];
   /* {mark} in a line: the fact it stands for. {he} {him} {his} are whoever the talk is about. */
   const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3', 'owed', 'cut', 'things', 'one', 'two'];
   /* What weighs most on him comes first. */
-  const FIRST = ['back', 'kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood', 'bowlwife', 'afterbell', 'dogs', 'duebefore', 'dueafter'];
+  const FIRST = ['back', 'first', 'shirt', 'kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood', 'bowlwife', 'afterbell', 'dogs', 'duebefore', 'dueafter'];
   const need = TALKS.map((t) => t[1].split(' ').filter(Boolean)), fits = (n, tags) => n.every((w) => (w[0] === '!' ? !tags.includes(w.slice(1)) : w.split('|').some((v) => tags.includes(v))));
   const PRONOUN = { m: ['he', 'him', 'his'], f: ['she', 'her', 'her'] };
   /* Whom {he} means in this talk: one of theirs, last night's dead, or tonight's. */
   const about = (n, f) => (n.includes('kindead') || n.includes('kingone') ? f.lostsex : n.includes('before') || n.includes('beforekin') ? f.pastsex : f.deadsex);
   function fill(i, f) {
     const P = PRONOUN[about(need[i], f)] || PRONOUN.m, more = { he: P[0], him: P[1], his: P[2], he2: (PRONOUN[f.hurtsex] || P)[0], him3: (PRONOUN[f.kinsex] || P)[1] }; let ok = true;
-    const by = [], lines = TALKS[i].slice(2).map((l0) => { const [, who, l] = l0.match(/^(?:(Agnes|Wat|Tom|Osbert|Diggory): )?(.*)$/); by.push(who || ''); const q = l.replace(/\{(\w)(\w*)\}/g, (m, a, b) => { const k = a.toLowerCase() + b, v = more[k] || f[k]; if (!v) { ok = false; return ''; } return a !== a.toLowerCase() ? v[0].toUpperCase() + v.slice(1) : v; }); return q.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); });
+    const by = [], lines = TALKS[i].slice(2).map((l0) => { const [, who, l] = l0.match(/^(?:(Agnes|Wat|Tom|Osbert|Diggory|Hawise): )?(.*)$/); by.push(who || ''); const q = l.replace(/\{(\w)(\w*)\}/g, (m, a, b) => { const k = a.toLowerCase() + b, v = more[k] || f[k]; if (!v) { ok = false; return ''; } return a !== a.toLowerCase() ? v[0].toUpperCase() + v.slice(1) : v; }); return q.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); });
     return ok ? { lines, by: by.some(Boolean) ? by : undefined } : null;
   }
   function pick(tags, facts, used, told, luck) {
@@ -333,5 +361,5 @@
     if (!l.length) return null; for (const w of FIRST) { let m = l.filter((q) => q.n.includes(w)); if (!m.length) continue; if (w === 'boy') { const one = m.filter((q) => /^service/.test(q.id)); if (one.length) m = one; } l = m; break; } // the sentence that three mouths say comes before the rest
     const w = l.map((q) => 1 + 2 * q.n.filter((v) => v[0] !== '!').length); let r = luck() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && (r -= w[i]) >= 0) i++; const { id, lines, by } = l[i]; return by ? { id, lines, by } : { id, lines };
   }
-  WW.talks = { pick, TALKS, TAGS, MARKS, PARTS, ROUND, SIGNS };
+  WW.talks = { pick, TALKS, TAGS, MARKS, PARTS, ROUND, SIGNS, HAWISE };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
