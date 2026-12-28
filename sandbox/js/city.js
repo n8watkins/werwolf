@@ -453,9 +453,10 @@
   }
 
   // ---- Ledges: beams, sills and string courses that stick out far enough to hold on to
-  const FIRST = 132, NEXT = 118, ROOM = 15; // the first one above the ground, from one to the next (a storey), and half the room a climber needs
+  const FIRST = 132, NEXT = 118, ROOM = 15, LOW = FIRST - 7, RUNG = NEXT - 19; // the first one above the ground at the highest, from one to the next at the most (a storey), and half the room a climber needs; a plain wall up to LOW needs none, and one row of them serves RUNG more of it
+  WW.LEDGE = { FIRST, NEXT };
   /* Heights that lead up a plain wall: the first a good jump above the ground, the others even, the last within reach of the top. */
-  const courses = (top) => { if (top <= 125) return []; const n = Math.ceil((top - 125) / 99 - 0.01), d = top / (n + 1.25); return Array.from({ length: n }, (_, i) => d * (1.25 + i)); };
+  const courses = (top) => { if (top <= LOW) return []; const n = Math.ceil((top - LOW) / RUNG - 0.01), d = top / (n + 1.25); return Array.from({ length: n }, (_, i) => d * (1.25 + i)); };
   /* Which buildings have them, besides the houses: how far they stick out, on which sides (0 +u, 1 -u, 2 +v, 3 -v), and the heights where windows or doors set them. */
   const TOWER = [111, 199, 288, 376, 465, 553, 642], COURSE = { keep: [8, null, TOWER.slice(0, 6)], turret: [5], forehouse: [6], belltower: [8], gatetower: [7], wall: [5, [2, 3], [104, 168]], parapet: [5, [2, 3], [104, 168]], hall: [7, null, [106, 204, 286]], weighhouse: [5, null, [115]], aisle: [6, [3], [42]], barn: [5, null, [96]], crane: [5, null, [124]], mill: [7, null, [112, 206]] };
   const spot = (p, f, t, o) => { const d = (f % 2 ? -1 : 1) * ((f < 2 ? p.hw : p.hd) + o); return f < 2 ? geo.at(p, d, t) : geo.at(p, t, d); }; // a place o in front of one side
@@ -478,7 +479,7 @@
       const rows = zs.map((z) => { const p = h.solid.find((q) => q.base < z - 2 && q.top >= z), tilt = h.lean && h.front >= 0 ? h.lean * z : 0, [u, v] = geo.local(h, p.x, p.y); return { p, off: f < 2 ? v : u, l: open(p, f, z, 5 + (front ? tilt : 0)) }; });
       h.held[k] = keep(rows, (r, l) => { for (let i = 0; i < 9; i++) { const t = lerp(l.a, l.b, i / 8), z = end ? geo.topAt(top, 0, clamp(t + r.off - (f < 2 ? geo.local(h, top.x, top.y)[1] : 0), -top.hd, top.hd)) : h.eave; if (z - l.z <= NEXT && geo.clear(...spot(r.p, f, t, l.out + ROOM + 1), ROOM, z - 46, 40)) return true; } return false; }) ? 1 : 0; }
       if (h.front >= 0 && h.floors > 1 && !h.held[h.front]) for (const p of geo.near(h.x + (h.out[0] * h.deep) / 2, h.y + (h.out[1] * h.deep) / 2, h.wide / 2)) if (p.kind === 'plank') bars.add(p); } // a board that bars the way up a narrow front is taken away
-    if (!some) for (const p of w.parts) { const K = COURSE[p.kind]; if (!K || (p.kind === 'barn' && p.top <= 125)) continue; const zs = p.kind === 'turret' && p.top > 700 ? TOWER : K[2] || courses(p.top); for (const f of K[1] || [0, 1, 2, 3]) if (p.kind !== 'wall' || !geo.near(...spot(p, f, 0, 0), 9).some((q) => q.kind === 'parapet' && abs(geo.local(q, ...spot(p, f, 0, 0))[1]) < 10)) /* its outer face is the parapet's */ keep(zs.map((z) => ({ p, off: 0, l: open(p, f, z, K[0]) })), (r, l) => l.z === zs[zs.length - 1]); }
+    if (!some) for (const p of w.parts) { const K = COURSE[p.kind]; if (!K || (p.kind === 'barn' && p.top <= LOW)) continue; const zs = p.kind === 'turret' && p.top > 700 ? TOWER : K[2] || courses(p.top); for (const f of K[1] || [0, 1, 2, 3]) if (p.kind !== 'wall' || !geo.near(...spot(p, f, 0, 0), 9).some((q) => q.kind === 'parapet' && abs(geo.local(q, ...spot(p, f, 0, 0))[1]) < 10)) /* its outer face is the parapet's */ keep(zs.map((z) => ({ p, off: 0, l: open(p, f, z, K[0]) })), (r, l) => l.z === zs[zs.length - 1]); }
     return bars;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

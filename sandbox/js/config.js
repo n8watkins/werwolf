@@ -48,7 +48,7 @@
     fight: { claw: [18, 18, 30], wind: 0.05, hit: 0.08, rest: [0.09, 0.09, 0.2], reach: 46, arc: 1.25, seek: 190, heavy: 60, heavyWind: 0.32, pounce: 45, dodge: 0.3, dodgeSpeed: 560, drag: 120 }, // one claw is enough for a bystander, whose life is people.hp; drag: how fast he goes with somebody by the leg
     eat: { person: 45, guard: 55, boss: 100, cow: 40, deer: 40, boar: 45, hare: 16, bird: 14, squirrel: 9, owl: 18, time: 3 },
     hunger: { start: 30, rate: 0.5, warn: 70, rage: 100, after: 35, heal: 0.55 },
-    guard: { hp: 100, walk: 62, run: 262, day: 1050, night: 720, half: 1.0, hit: 17, wind: 0.55, rest: 0.9, reach: 74, search: 14, count: 16 },
+    guard: { hp: 100, walk: 62, run: 262, day: 1050, night: 720, half: 1.0, hit: 17, wind: 0.55, rest: 0.9, reach: 74, search: 14, count: 16, asleep: 4, more: 2 }, // count: the watch of the town (two more have the village); so many of them sleep until midnight, and so many more come then
     people: { day: 230, night: 40, walk: 50, run: 205, hp: 18, see: 480 },
     carts: { day: 14, night: 4 }, // each with a man on the board; after the bell only the few who are late still drive
     camera: { man: 165, wolf: 250, run: 335, manHeight: 62, wolfHeight: 74, pitch: 0.2, up: 1.13, close: 88 /* how far up he can look, and how near the camera comes for that */, peek: 40 /* how much it rises while he gathers for a leap */, fov: 62, runFov: 14, mouse: 0.0024, follow: 2.4 },

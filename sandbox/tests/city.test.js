@@ -46,7 +46,7 @@ test('what you see of a roof is what he takes hold of: no edge is drawn past his
 });
 
 // ---- Ledges: from the ground to every roof by leaps from one hold to the next
-const FIRST = 132, NEXT = 118, SIDE = 40, R = 15, CLIMBED = ['keep', 'belltower', 'gatetower', 'wall', 'parapet', 'turret', 'forehouse', 'hall', 'weighhouse', 'barn', 'crane', 'mill', 'nave', 'transept', 'aisle', 'porch', 'tower', 'lintel', 'shed', 'yardwall', 'castle', 'plank'];
+const { FIRST, NEXT } = WW.LEDGE, SIDE = 40, R = 15, CLIMBED = ['keep', 'belltower', 'gatetower', 'wall', 'parapet', 'turret', 'forehouse', 'hall', 'weighhouse', 'barn', 'crane', 'mill', 'nave', 'transept', 'aisle', 'porch', 'tower', 'lintel', 'shed', 'yardwall', 'castle', 'plank'];
 const inFront = (p, f, t, o) => { const d = (f % 2 ? -1 : 1) * ((f < 2 ? p.hw : p.hd) + o); return f < 2 ? geo.at(p, d, t) : geo.at(p, t, d); }, spots = (l) => { const n = Math.ceil((l.b - l.a) / 8); return Array.from({ length: n + 1 }, (_, i) => l.a + (l.b - l.a) * i / n); }, edgeAt = (p, f, t) => (f < 2 ? geo.topAt(p, f ? -p.hw : p.hw, t) : geo.topAt(p, t, f === 3 ? -p.hd : p.hd));
 const lies = (p, o) => [-1, 1].some((s) => { const [x, y] = geo.at(p, 0, s * p.hd), [u, v] = geo.local(o, x, y); return abs(u) < o.hw + 14 && abs(v) < o.hd + 14 && abs(geo.topAt(o, max(-o.hw, min(o.hw, u)), max(-o.hd, min(o.hd, v))) - p.top) < 60 + p.rise; }); // one end of a board on a roof
 const foot = (o, up) => !o || up.has(o) || o.peak <= FIRST || o.kind === 'stair';
@@ -69,7 +69,7 @@ function walk(v) {
   for (const h of v.houses) if ([0, 1, 2, 3].filter((f) => side(h.solid, f, up).reach).length < 2) lost.one.push(h);
   return { ...lost, rest: rest.filter((p) => !up.has(p)).map((p) => `${p.kind} (part ${p.id})`), up };
 }
-test('every building can be climbed from the ground to its roof by ledges: 132 up to the first, 118 to the next, 118 to the edge', () => {
+test('every building can be climbed from the ground to its roof by ledges, the first and each next one no higher than city.js says, and that is within the reach of a weak wolf', () => { assert.ok(FIRST <= 132 && NEXT <= 118 && NEXT < FIRST, FIRST + ' and ' + NEXT);
   for (const seed of [1, 2, 3, 7]) { const v = seed === 7 ? geo.use(w) : WW.buildWorld(seed), l = walk(v), bare = l.one.filter((h) => { for (const k of [0, 1, 2, 3]) { if (k === h.front || h.floors < 2) continue; let free = 0, best = 0; const p = h.solid[h.solid.length - 1], f = k ^ 2, L = f < 2 ? p.hd : p.hw; for (let t = -L; t <= L; t += 8) { const ok = Array.from({ length: h.floors }, (_, i) => h.g + i * h.fh - 40).every((z) => geo.clear(...inFront(p, f, t, 24), 20, max(4, z - 50), 90)); free = ok ? free + 8 : 0; best = max(best, free); } if (best > 60) return true; } return false; });
     console.log(`# seed ${seed}: ${v.houses.length} houses, ${v.parts.reduce((n, p) => n + (p.ledges || []).length, 0)} ledges, one side only ${l.one.length}`); for (const k of ['house', 'front', 'dead', 'rest']) assert.deepEqual(l[k].slice(0, 8), [], `seed ${seed}, ${k}: ${l[k].length}`); assert.deepEqual(bare.map((h) => v.houses.indexOf(h)), [], 'another free side without a way up'); assert.ok(l.one.length < v.houses.length * 0.08); }
   geo.use(w);
