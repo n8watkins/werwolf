@@ -22,6 +22,23 @@ const VIEWS = {
   'run2': { set: C(-1.57, 4.0), run: [[1.75, { move: [0, -1], run: true }]] },
   'walk2': { set: C(-1.57, 4.0, { upright: true }), run: [[2.0, { move: [0, -1] }]] },
   'rise': { set: C(-1.57, 4.0, { upright: true }), run: [[0.22, {}]] },
+  // before a dark backdrop, large: to lay beside the character sheet and the two pictures of him on all fours
+  'sheet': { set: C(2.45, 2.95, { upright: true, pitch: -0.03 }), run: [[2.5, {}]], dark: true },
+  'sheetf': { set: C(3.14, 2.95, { upright: true, pitch: -0.03 }), run: [[2.5, {}]], dark: true },
+  'sheets': { set: C(1.57, 2.95, { upright: true, pitch: -0.03 }), run: [[2.5, {}]], dark: true },
+  'sheetb': { set: C(0, 2.95, { upright: true, pitch: -0.03 }), run: [[2.5, {}]], dark: true },
+  'roof': { set: C(-0.95, 2.5, { pitch: 0.16 }), run: [[2, {}]], dark: true },
+  'rump': { set: C(-0.25, 2.4, { pitch: 0.10 }), run: [[2, {}]], dark: true },
+  'flank': { set: C(-1.57, 2.4), run: [[2, {}]], dark: true },
+  'headon': { set: C(2.75, 2.4), run: [[2, {}]], dark: true },
+};
+/* Film strips: eight pictures, `step` seconds apart, side on, over a floor with a line every metre. */
+const GO = { move: [0, -1] }, RUN = { move: [0, -1], run: true }, UP = { upright: true }, S = (run, step, input, extra) => Object.assign({ set: C(-1.57, 3.3), run, step, input, marks: true }, extra);
+const STRIPS = {
+  'trot': S([[2, GO]], 0.0667, GO), 'gallop': S([[2, RUN]], 0.05, RUN), 'start': S([[1, {}]], 0.1167, RUN), 'stop': S([[2, RUN]], 0.15, {}),
+  'walkup': S([[2.5, UP]], 0.0833, { upright: true, move: [0, -1] }, { set: C(-1.57, 3.6, UP) }), 'runup': S([[1.5, UP], [1.5, Object.assign({}, RUN, UP)]], 0.0667, Object.assign({}, RUN, UP), { set: C(-1.57, 3.6, UP) }),
+  'risen': S([[1, {}]], 0.1, UP, { set: C(-1.57, 3.6) }), 'turn': S([[2, GO]], 0.15, { move: [1, 0] }, { set: C(-0.6, 3.6) }), 'gallopb': S([[2, RUN]], 0.05, RUN, { set: C(-0.5, 3.3, { pitch: 0.08 }) }), 'gallopf': S([[2, RUN]], 0.05, RUN, { set: C(2.5, 3.3) }),
+  'settle': S([[2, RUN], [0.9, {}]], 0.15, {}),
 };
 const args = process.argv.slice(2), lane = args.includes('--lane'); if (lane) args.splice(args.indexOf('--lane'), 1);
 const qi = args.indexOf('--q'), q = qi >= 0 ? args.splice(qi, 2)[1] : 'high';
@@ -35,8 +52,8 @@ let x = null, browser = null;
   browser = await chromium.launch({ headless: true, env, args: ['--mute-audio', '--ignore-gpu-blocklist', '--ozone-platform=x11', '--use-gl=angle', '--use-angle=gl'] });
   let page = null, at = '';
   for (const name of names) {
-    const view = VIEWS[name]; if (!view) throw new Error('no view ' + name + '; there are ' + Object.keys(VIEWS).join(' '));
-    const url = pathToFileURL(lane ? path.join(__dirname, '..', 'index.html') : path.join(__dirname, 'wolf_stage.html')).href + '?q=' + q + (!lane && view.flat ? '&flat=1' : '');
+    const view = VIEWS[name] || STRIPS[name]; if (!view) throw new Error('no view ' + name + '; there are ' + [...Object.keys(VIEWS), ...Object.keys(STRIPS)].join(' '));
+    const url = pathToFileURL(lane ? path.join(__dirname, '..', 'index.html') : path.join(__dirname, 'wolf_stage.html')).href + '?q=' + q + (lane ? '' : ['flat', 'dark', 'marks'].filter((k) => view[k]).map((k) => '&' + k + '=1').join(''));
     if (url !== at) {
       if (page) await page.close();
       page = await browser.newPage({ viewport: { width: 1672, height: 941 } }); at = url;
@@ -47,6 +64,21 @@ let x = null, browser = null;
       if (failed) throw new Error(failed);
       const card = await page.evaluate(() => { LOOK.app.pause(); return LOOK.app.info().card; });
       if (/llvmpipe|swiftshader|unknown/i.test(card)) throw new Error('not on the graphics card: ' + card);
+    }
+    if (view.step) { // eight moments in one picture, four to a row
+      const png = await page.evaluate(({ set, run, step, input }) => {
+        const a = LOOK.app, from = document.getElementById('view'), W = 640, H = 460, to = Object.assign(document.createElement('canvas'), { width: W * 4, height: H * 2 }), c = to.getContext('2d'), said = [];
+        a.reset(); a.set(set); for (const [s, inp] of run) a.advance(s, inp);
+        for (let i = 0; i < 8; i++) {
+          a.draw(); const k = from.width / 1672;
+          c.drawImage(from, 316 * k, 160 * k, 1040 * k, 747 * k, (i % 4) * W, (i >> 2) * H, W - 2, H - 2); said.push(LOOK.wolf.state.speed.toFixed(1));
+          a.advance(step, input);
+        }
+        return { url: to.toDataURL('image/png'), said, error: a.info().error };
+      }, view);
+      fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(png.url.split(',')[1], 'base64'));
+      console.log(name, 'm/s:', png.said.join(' '), png.error ? 'GL ERROR ' + png.error : 'no GL error', path.join(out, name + '.png'));
+      continue;
     }
     const r = await page.evaluate(({ set, run }) => {
       const a = LOOK.app; a.reset(); a.set(set); for (const [s, inp] of run) a.advance(s, inp);

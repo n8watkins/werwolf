@@ -55,72 +55,105 @@
   // ---- What he is doing -------------------------------------------------------------------------------
   const state = { x: 0, z: 0, heading: 0, speed: 0, upright: 0, phase: 0, t: 0, head: 0 };
   let headPitch = 0, turnRate = 0, runK = 0, pant = 0, foc = [0, 1, 0], clothFresh = true, sway = [0, 0, 0], lastPos = [0, 0, 0];
-  /* Hands 0 1, feet 2 3; left first. at is where the tip of the middle finger or the ball of the foot is. */
-  const limbs = [0, 1, 2, 3].map((i) => ({ i, side: i % 2 ? 1 : -1, hand: i < 2, at: [0, 0, 0], from: [0, 0, 0], t: 1, dur: 0.3, lift: 0, last: 0 }));
+  let thrust = 0, push = 0, pushV = 0; // how hard he speeds up (m/s2); and what his body makes of it, late and swinging: 1 driving off, -1 pulling up
+  /* Hands 0 1, feet 2 3; left first. at is where the tip of the middle finger or the ball of the foot is, t how
+   * far through the air it is (1 on the ground), from where it left the ground as he has it. */
+  const limbs = [0, 1, 2, 3].map((i) => ({ i, side: i % 2 ? 1 : -1, hand: i < 2, at: [0, 0, 0], from: [0, 0, 0], t: 1, lift: 0, miss: 0 }));
   state.limbs = limbs;
   const world = (r, u, f) => { const s = Math.sin(state.heading), c = Math.cos(state.heading); return [state.x + r * c + f * s, u, state.z + r * s - f * c]; };
   const dir = (r, u, f) => { const s = Math.sin(state.heading), c = Math.cos(state.heading); return [r * c + f * s, u, r * s - f * c]; };
-  /* Where a hand or a foot rests under him. */
-  // standing, the hands are planted wide and far forward; going, they come in to where the arms can hold the stride
-  const going = () => clamp(state.speed / 1.2, 0, 1);
-  const home = (l) => (l.hand ? world(l.side * (0.40 - 0.05 * going()), 0, 0.62 - 0.21 * going() - 0.05 * runK) : world(l.side * lerp(0.205, 0.235 - 0.035 * going(), state.upright), 0, lerp(-0.36, 0.05, state.upright)));
+  /* A place in the world as he has it: metres to his right, up, ahead. */
+  const local = (p) => { const s = Math.sin(state.heading), c = Math.cos(state.heading), x = p[0] - state.x, z = p[2] - state.z; return [x * c + z * s, p[1], x * s - z * c]; };
 
+  /* How he goes, by speed (m/s): how far a stride carries him, the share of it a limb stands, how high hands and
+   * feet are lifted, and when in the stride each comes down (hands left, right, feet left, right). On all fours: a
+   * walk, one limb after another; a springing trot, the diagonal pairs together; a lope; and from about 8 m/s the
+   * gallop: hind pair, long flight stretched out, hands, flight gathered up. Between two rows it is mixed. */
+  const FOUR = [
+    { v: 0.4, stride: 0.75, duty: 0.70, hand: 0.09, foot: 0.09, off: [0.25, 0.75, 0, 0.50] },
+    { v: 1.6, stride: 1.20, duty: 0.60, hand: 0.11, foot: 0.11, off: [0.27, 0.77, 0, 0.50] },
+    { v: 3.2, stride: 1.80, duty: 0.44, hand: 0.17, foot: 0.17, off: [0.46, 0.96, 0, 0.50] },
+    { v: 4.6, stride: 2.20, duty: 0.35, hand: 0.20, foot: 0.20, off: [0.48, 0.96, 0, 0.48] },
+    { v: 7.0, stride: 3.10, duty: 0.25, hand: 0.24, foot: 0.24, off: [0.45, 0.74, 0, 0.26] },
+    { v: 9.0, stride: 3.80, duty: 0.195, hand: 0.27, foot: 0.27, off: [0.42, 0.56, 0, 0.12] },
+    { v: 11.5, stride: 4.40, duty: 0.18, hand: 0.30, foot: 0.30, off: [0.42, 0.53, 0, 0.10] },
+  ];
+  const TWO = [
+    { v: 0.4, stride: 0.80, duty: 0.70, foot: 0.08 }, { v: 2.1, stride: 1.50, duty: 0.60, foot: 0.13 },
+    { v: 3.4, stride: 2.05, duty: 0.44, foot: 0.20 }, { v: 5.4, stride: 2.90, duty: 0.32, foot: 0.30 },
+  ];
   function gait() {
-    const up = state.upright > 0.5, run = runK;
-    if (up) return { stride: lerp(1.25, 2.2, run), duty: lerp(0.62, 0.42, run), off: [null, null, 0.0, 0.5], lift: lerp(0.10, 0.22, run) };
-    // on all fours: a walk that sets down one limb after another, opening into a bound with the hind pair together
-    return run < 0.5 ? { stride: lerp(1.0, 1.5, run * 2), duty: 0.64, off: [0.25, 0.75, 0.0, 0.5], lift: 0.11 }
-      : { stride: lerp(1.9, 2.6, (run - 0.5) * 2), duty: lerp(0.30, 0.17, (run - 0.5) * 2), off: [0.50, 0.62, 0.0, 0.10], lift: 0.24 };
+    const two = state.upright > 0.5, rows = two ? TWO : FOUR, v = clamp(state.speed, rows[0].v, rows[rows.length - 1].v);
+    let i = 0; while (i < rows.length - 2 && v > rows[i + 1].v) i++;
+    const a = rows[i], b = rows[i + 1], t = (v - a.v) / (b.v - a.v), mixed = (k) => lerp(a[k], b[k], t);
+    return { stride: mixed('stride'), duty: mixed('duty'), hand: two ? 0 : mixed('hand'), foot: mixed('foot'), off: two ? [0, 0, 0, 0.5] : a.off.map((x, j) => lerp(x, b.off[j], t)) };
   }
-  function stepLimbs(dt, vel) {
-    const g = gait(), moving = state.speed > 0.15, T = clamp(g.stride / Math.max(state.speed, 0.7), 0.26, 1.2);
-    if (moving) state.phase = frac(state.phase + dt / T);
-    const swinging = limbs.filter((l) => l.t < 1).length;
+  const going = () => clamp(state.speed / 1.2, 0, 1), gallop = () => smooth(5.0, 8.6, state.speed);
+  const brake = () => Math.max(0, -push), drive = () => Math.max(0, push);
+  /* Where a hand or a foot rests under him, as he has it. Standing, the hands are planted wide and far forward;
+   * going, they come in under the shoulder. Pulling up he sets all four out ahead of him; setting off, behind. */
+  function rest(l) {
+    const w = going(), g = gallop(), k = state.upright, set = 0.20 * brake() - 0.08 * drive();
+    if (l.hand) return [l.side * lerp(0.40, lerp(0.29, 0.20, g), w), 0, lerp(0.62, lerp(0.30, 0.37, g), w) + set];
+    return [l.side * lerp(lerp(0.205, lerp(0.16, 0.19, g), w), lerp(0.235, 0.15, w), k), 0, lerp(lerp(-0.36, lerp(-0.46, -0.52, g), w), 0.05, k) + set];
+  }
+  const home = (l) => world(...rest(l));
+  function stepLimbs(dt) {
+    const g = gait(), moving = state.speed > 0.15, swing = 1 - g.duty;
+    // the stride is measured in ground covered; from rest it begins with the hind feet driving and a hand reaching out
+    if (moving && !state.went) state.phase = 0;
+    state.went = moving;
+    const beat = moving ? (state.speed * dt) / g.stride : 0;
+    state.phase = frac(state.phase + beat);
+    const lifted = limbs.some((l) => l.t < 1);
     for (const l of limbs) {
       if (l.hand && state.upright > 0.5) { l.at = home(l); l.t = 1; continue; } // off the ground
-      const off = g.off[l.i], h = home(l);
+      const r = rest(l), now = frac(state.phase - g.off[l.i]);
       if (l.t >= 1) {
-        const err = Math.hypot(h[0] - l.at[0], h[2] - l.at[2]);
-        let go = false, dur = (1 - g.duty) * T;
-        if (moving && off !== null) { const now = frac(state.phase - off); go = now >= g.duty && l.last < g.duty; l.last = now; }
+        const h = local(l.at), err = Math.hypot(h[0] - r[0], h[2] - r[2]);
         // a limb the body has run out of reach of lifts at once rather than hang in the air or slide
-        if (!go && ((moving && l.miss > 0.04) || (!state.hold && err > (moving ? lerp(0.5, 0.95, runK) : 0.13) && (moving || !swinging)))) { go = true; dur = moving ? 0.16 : 0.24; l.miss = 0; }
-        if (go && err > 0.04) { l.from = l.at.slice(); l.t = 0; l.dur = dur; l.lift = g.lift * clamp(err / 0.3, 0.35, 1); }
+        if (moving ? (now >= g.duty && now < g.duty + swing * 0.6) || l.miss > 0.03 : !state.hold && !lifted && err > 0.12) {
+          l.t = 0; l.from = h; l.miss = 0; l.lift = (l.hand ? g.hand : g.foot) * (moving ? 1 : clamp(err / 0.3, 0.5, 1));
+        }
       }
       if (l.t < 1) {
-        l.t = Math.min(1, l.t + dt / l.dur);
-        const left = (1 - l.t) * l.dur, ahead = left + (moving ? g.duty * T * 0.5 : 0), to = [h[0] + vel[0] * ahead, 0, h[2] + vel[2] * ahead], e = l.t * l.t * (3 - 2 * l.t);
-        l.at = [lerp(l.from[0], to[0], e), Math.sin(Math.PI * l.t) * l.lift, lerp(l.from[2], to[2], e)];
-        if (l.t >= 1) l.at[1] = 0;
+        const due = now >= g.duty ? (now - g.duty) / swing : 1; // where in its swing the beat wants it
+        l.t = Math.min(1, moving ? Math.min(Math.max(due, l.t + beat * 0.5), l.t + beat / swing + 7 * dt) : l.t + dt / 0.26);
+        /* In the air it is led as the body has it: off the ground it trails, is drawn through under him and comes
+         * back a little to meet the ground at the ground's own pace. */
+        const t = l.t, ahead = moving ? g.stride * (g.duty / 2 - (now < g.duty ? now : 0)) : 0, pull = moving ? Math.min(g.stride * swing, l.hand ? 0.65 : 1.5) : 0;
+        const e = t * t * (3 - 2 * t), h1 = t * (1 - t) * (1 - t) - t * t * (1 - t);
+        l.at = world(lerp(l.from[0], r[0], e), t < 1 ? Math.sin(Math.PI * Math.pow(t, 0.85)) * l.lift : 0, lerp(l.from[2], r[2] + ahead, e) - h1 * pull);
       }
     }
   }
 
   function pose() {
-    const k = state.upright, K = smooth(0, 1, k), comp = (state.comp || 0) * (1 - K), J = rig.J, B = rig.bones, I = rig.index, t = state.t, run = runK;
-    const moving = clamp(state.speed / 1.2, 0, 1), ph = state.phase * Math.PI * 2;
-    const breath = Math.sin(t * (1.8 + 3.5 * pant)), bound = smooth(0.5, 0.9, run) * (1 - K);
-    // the back arches as the hind legs come through and stretches as they drive
-    const arch = Math.sin(ph - 0.4) * bound, bob = moving * (bound ? 0 : 1) * (0.022 * Math.cos(ph * 2)) + bound * 0.075 * Math.sin(ph + 0.9);
+    const k = state.upright, K = smooth(0, 1, k), Q = 1 - K, comp = (state.comp || 0) * Q, J = rig.J, B = rig.bones, I = rig.index, t = state.t, v = state.speed, run = runK;
+    const moving = going(), bit = (at, beats) => Math.cos(Math.PI * 2 * (beats || 1) * (state.phase - at)); // 1 at that moment of the stride
+    const breath = Math.sin(t * (1.8 + 3.5 * pant)), b = brake(), d = drive();
+    // how much of each way of going there is in him now
+    const gal = gallop() * Q, trot = smooth(1.4, 3.2, v) * (1 - gallop()) * Q, walk = moving * (1 - smooth(1.4, 3.2, v)) * Q, jog = smooth(2.4, 4.6, v) * K, step = moving * K * (1 - smooth(2.4, 4.6, v));
     const weight = Math.sin(t * 0.55) * 0.012 * (1 - moving);
-    const lean = clamp(turnRate * 0.04, -0.09, 0.09);
-    const sink = moving * (0.055 + 0.045 * run) * K; // upright he goes with bent knees, so that his legs reach the whole stride
-    const S = (four, two, r, u, f) => [lerp(four[0], two[0], K) + r, lerp(four[1], two[1], K) + u - sink, lerp(four[2], two[2], K) + f]; // [r, u, f]
-    // four: low narrow hips, the back rising to the hump over the shoulders. two: the hips under the chest, which leans a little forward
-    const pel = S([0, 0.80, -0.47], [0, 1.085, -0.045], weight, bob - arch * 0.03 - comp * 0.01, arch * 0.09);
-    const chain = [pel];
-    const want = [S([0, 0.890, -0.291], [0, 1.284, -0.050], weight * 0.7 + lean * 0.3, bob + arch * 0.07 + comp * 0.03, 0), S([0, 0.985, -0.115], [0, 1.483, -0.032], lean, bob + breath * 0.006 + arch * 0.03 + comp * 0.05, -arch * 0.04),
-      S([0, 1.035, 0.125], [0, 1.717, 0.040], lean * 1.4, bob + breath * 0.010 - arch * 0.04 + comp * 0.04, -arch * 0.05)];
-    const lens = [B[I.pelvis].length, B[I.spine].length, B[I.chest].length];
-    for (let i = 0; i < 3; i++) chain.push(add(chain[i], mul(norm(sub(want[i], chain[i])), lens[i])));
-    const names = ['pelvis', 'spine', 'chest'];
-    for (let i = 0; i < 3; i++) {
-      const d = sub(chain[i + 1], chain[i]);
-      setBone(names[i], world(...chain[i]), dir(...d), dir(0, d[2], -d[1])); // leaning to the back
-    }
-    // neck and head: thrust forward, turned where he looks
-    const neck = chain[3], yaw = state.head, pitch = headPitch + lerp(-0.34, -0.12, K) + Math.sin(ph * 2) * 0.03 * moving;
-    const nd = norm([Math.sin(yaw * 0.45) * 0.8, lerp(-0.42, 0.55, K) + run * 0.20 * (1 - K) + comp * 0.10, lerp(0.93, 0.84, K)]); // low and thrust forward, clear of the arm
+    /* The gallop: gathered up in the flight after the hands (flex 1), stretched out in the flight after the feet
+     * (-1). The hips are low as the feet land and high over the standing hands; the chest the other way round. */
+    const flex = gal * bit(0.88);
+    const hipU = lerp(0.80 - 0.010 * trot - 0.020 * gal - 0.12 * b - 0.05 * d, 1.085 - 0.055 * step - 0.10 * jog - 0.05 * b, K) - comp * 0.01
+      + walk * 0.012 * bit(0.1, 2) + trot * 0.026 * bit(0.43, 2) + gal * 0.055 * bit(0.62) + step * 0.015 * bit(0.30, 2) + jog * 0.034 * bit(0.41, 2);
+    const tilt = Q * (13 * b - 6 * d) - K * (15 * jog + 7 * d - 9 * b) + gal * (7 * bit(0.20) - 3) + trot * 2.2 * bit(0.18);
+    // the trunk, bone by bone from the hips: how steeply it rises, in degrees. Four: the back climbs to the hump; two: a stooped back
+    const rise = [lerp(26.7 + 9.3 * comp + 36 * flex - 6 * gal, 91.4, K), lerp(28.4 + 4.8 * comp + 6 * flex - 8 * gal, 84.8, K), lerp(11.8 - 2.3 * comp - 20 * flex - 8 * gal, 72.9, K) + breath * 0.6].map((a) => ((a + tilt) * Math.PI) / 180);
+    // into a turn he bends his whole length and lies over
+    const bend = clamp(turnRate * 0.055, -0.16, 0.16), roll = clamp(turnRate * v * 0.012, -0.20, 0.20), twist = trot * 0.05 * bit(0.2) + walk * 0.07 * bit(0.35) + step * 0.05 * bit(0.05);
+    const aim = [twist - bend, 0, bend - twist], over = (p) => [p[0] + p[1] * Math.sin(roll), p[1] * Math.cos(roll), p[2]];
+    const names = ['pelvis', 'spine', 'chest'], lies = names.map((n, i) => mul([Math.cos(rise[i]) * Math.sin(aim[i]), Math.sin(rise[i]), Math.cos(rise[i]) * Math.cos(aim[i])], B[I[n]].length));
+    const pel = [weight, hipU, lerp(-0.115 - lies[0][2] - lies[1][2] + 0.04 * flex - 0.05 * b, -0.045 - 0.07 * jog - 0.05 * b, K)];
+    const chain = [pel]; for (let i = 0; i < 3; i++) chain.push(add(chain[i], lies[i]));
+    for (let i = 0; i < 3; i++) setBone(names[i], world(...over(chain[i])), dir(...over(lies[i])), dir(...over([0, lies[i][2], -lies[i][1]]))); // leaning to the back
+    // neck and head: thrust forward, turned where he looks. On all fours the head keeps its height, whatever the back does
+    const neck = over(chain[3]), yaw = clamp(state.head + bend, -1.1, 1.1), pitch = headPitch + lerp(-0.34 + 0.08 * gal, -0.12 + 0.10 * jog, K) + 0.02 * bit(0.1, 2) * (walk + step);
+    const level = clamp((lerp(0.955, 0.90, gal) + trot * 0.008 * bit(0.43, 2) + gal * 0.016 * bit(0.20) + 0.05 * b - 0.04 * d + comp * 0.03 - neck[1]) / B[I.neck].length, -0.72, 0.62);
+    const nd = norm([Math.sin(yaw * 0.45) * 0.8, lerp(level, 0.55 - 0.12 * jog, K), lerp(Math.sqrt(1 - level * level), 0.84, K)]);
     const headAt = add(neck, mul(nd, B[I.neck].length));
     setBone('neck', world(...neck), dir(...nd), dir(0, nd[2], -nd[1]));
     const hd = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
@@ -136,46 +169,54 @@
     }
     // arms: long, elbows out, hands flat on the stones or hanging with the claws in
     for (const l of limbs.slice(0, 2)) {
-      const s = l.side < 0 ? 'L' : 'R', e = l.side, chest = B[I.chest];
+      const s = l.side < 0 ? 'L' : 'R', e = l.side, chest = B[I.chest], w = smooth(0.15, 0.85, k), long = B[I['upper' + s]].length + B[I['fore' + s]].length - 0.004;
       let sh = carry('chest', J['shoulder' + s]);
-      const reach = l.t < 1 ? Math.sin(Math.PI * l.t) : 0;
-      sh = add(sh, dir(-e * 0.010 * (1 - K), breath * 0.006 - reach * 0.02 - 0.015 * (1 - K), 0.02 * (1 - K)));
+      const ahead = local(l.at)[2] - local(sh)[2], fold = l.t < 1 ? Math.sin(Math.PI * Math.min(1, Math.pow(l.t, 0.8) / 0.86)) * Q : 0;
+      // the shoulder blade slides after the hand
+      sh = add(sh, dir(-e * 0.010 * Q, breath * 0.006 - 0.015 * Q, (0.02 + clamp(ahead * 0.10, -0.045, 0.05) * moving) * Q));
       setBone('clav' + s, carry('chest', J.chest), sub(sh, carry('chest', J.chest)), qrot(chest.skin, B[I['clav' + s]].ref));
-      // on the ground: fingers down to the stones, wrist up and back
-      const gHand = dir(e * 0.08, -0.45, 0.89), gFinger = dir(e * 0.10, -0.56, 0.82);
-      const contact = l.at, gk = sub(contact, mul(gFinger, B[I['finger' + s]].length)), gw = sub(gk, mul(gHand, B[I['hand' + s]].length));
-      gw[1] = Math.max(gw[1] + 0.012, 0.05 + l.at[1]);
-      // in the air: arms hang a little out from the body and swing against the legs
-      const swing = Math.sin(ph + (e > 0 ? 0 : Math.PI)) * moving * (0.20 + 0.14 * run);
-      const aw = world(e * (0.525 - 0.06 * moving), 0.875 - sink + Math.abs(swing) * 0.3 + breath * 0.008 + bob, 0.09 + swing);
-      const aHand = dir(e * 0.02, -0.96, 0.27), aFinger = dir(-e * 0.14, -0.80, 0.58);
-      const w = smooth(0.15, 0.85, k), wrist = mix(gw, aw, w), hand = norm(mix(gHand, aHand, w)), finger = norm(mix(gFinger, aFinger, w));
-      const back = norm(mix(dir(0, 1, 0.2), dir(e, 0.1, 0.45), w));
-      const pole = dir(e * lerp(0.95, 0.30, K), lerp(0.25, 0, K), -1); // upright the arm hangs outward in one line, the elbow behind it
+      /* On the ground: fingers down to the stones, wrist up and back; as the body goes over it the hand rolls up onto
+       * the fingers and off, in the air it folds under and opens again. Degrees below the level, forward. */
+      let bh = 27 + 58 * smooth(0.20, -0.45, ahead) * moving + 78 * fold, bf = 34 + 20 * smooth(0.0, -0.45, ahead) * moving + 100 * fold;
+      const at = (deg, r) => dir(e * r, -Math.sin((deg * Math.PI) / 180), Math.cos((deg * Math.PI) / 180));
+      const wristOf = (h) => { const p = sub(sub(l.at, mul(at(bf, 0.10), B[I['finger' + s]].length)), mul(at(h, 0.08), B[I['hand' + s]].length)); p[1] = Math.max(p[1] + 0.012, 0.05 + l.at[1]); return p; };
+      let gw = wristOf(bh);
+      if (k < 0.5) for (let i = 0; i < 9 && len(sub(gw, sh)) > long; i++) { const a = wristOf(bh + 8), c = wristOf(bh - 8), more = len(sub(a, sh)) < len(sub(c, sh)); bh += more ? 8 : -8; gw = more ? a : c; } // out of reach: the wrist gives first
+      const gHand = norm(at(bh, 0.08)), gFinger = norm(at(bf, 0.10));
+      // in the air: arms hang a little out from the body and swing against the legs, at a run bent and wide
+      const swing = Math.sin(Math.PI * 2 * state.phase + (e > 0 ? 0 : Math.PI)) * (step * 0.17 + jog * 0.34);
+      const aw = add(sh, dir(e * (0.17 - 0.05 * step), -0.735 + 0.16 * jog + Math.abs(swing) * 0.35 + breath * 0.004, 0.06 + swing + 0.12 * jog + 0.10 * b));
+      const lift = clamp(swing, 0, 1) * 0.9, aHand = dir(e * 0.02, -0.96 + lift, 0.27 + lift), aFinger = dir(-e * 0.14, -0.80 + lift * 0.4, 0.58);
+      const wrist = mix(gw, aw, w), hand = norm(mix(gHand, aHand, w)), finger = norm(mix(gFinger, aFinger, w));
+      const back = (deg) => norm(mix(dir(0, Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)), dir(e, 0.1, 0.45), w));
+      const pole = dir(e * lerp(lerp(0.95, 0.50, gal), 0.30, K), lerp(0.25, 0, K), -1); // upright the arm hangs outward in one line, the elbow behind it
       const [el, end] = joint(sh, wrist, B[I['upper' + s]].length, B[I['fore' + s]].length, pole);
       l.miss = len(sub(end, wrist)) * (1 - w);
       setBone('upper' + s, sh, sub(el, sh), dir(e * 0.22, 0, -1));
       setBone('fore' + s, el, sub(end, el), dir(e * 0.22, 0, -1));
-      setBone('hand' + s, end, hand, back);
-      // in a swing the fingers curl under and then spread to take the ground
-      const curl = reach * 0.9 * (1 - w);
-      setBone('finger' + s, add(end, mul(hand, B[I['hand' + s]].length)), norm(sub(finger, mul(back, curl))), back);
+      setBone('hand' + s, end, hand, back(bh));
+      setBone('finger' + s, add(end, mul(hand, B[I['hand' + s]].length)), finger, back(bf));
     }
     // hind legs: thigh forward, hock back, up on the toes
     for (const l of limbs.slice(2)) {
-      const s = l.side < 0 ? 'L' : 'R', e = l.side, hip = carry('pelvis', J['hip' + s]);
-      const lifted = l.t < 1 ? Math.sin(Math.PI * l.t) : 0;
+      const s = l.side < 0 ? 'L' : 'R', e = l.side, hip = carry('pelvis', J['hip' + s]), foot = B[I['foot' + s]].length, long = B[I['thigh' + s]].length + B[I['shin' + s]].length - 0.004;
+      const ahead = local(l.at)[2] - local(hip)[2], fold = l.t < 1 ? Math.sin(Math.PI * Math.min(1, Math.pow(l.t, 0.75) / 0.88)) : 0;
       const ball = [l.at[0], 0.052 + l.at[1], l.at[2]];
-      const shown = e > 0 ? (state.comp || 0) * (1 - K) : 0; // the opening view: the near hind foot stands high and broad
-      const up = norm(dir(e * 0.02 + shown * 0.12, lerp(0.74, 0.80, K) - lifted * 0.45 + shown * 0.28, -lerp(0.67, 0.60, K) - lifted * 0.15 + shown * 0.08));
-      const hock = add(ball, mul(up, B[I['foot' + s]].length));
+      const shown = e > 0 ? comp : 0; // the opening view: the near hind foot stands high and broad
+      /* How far the foot leans back from the ball to the hock, in degrees: low and flat as it takes the ground, over
+       * the toes as it drives off, folded up behind him in the air. */
+      let lies = lerp(42.2, 36.9, K) - 14 * shown + moving * (ahead > 0 ? 12 * Math.min(ahead / 0.45, 1) : 46 * Math.max(ahead / 0.5, -1.25)) - 64 * fold;
+      const upOf = (deg) => norm(dir(e * 0.02 + shown * 0.10, Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180))), far = (deg) => len(sub(add(ball, mul(upOf(deg), foot)), hip));
+      for (let i = 0; i < 9 && far(lies) > long; i++) lies += far(lies + 8) < far(lies - 8) ? 8 : -8; // out of reach: the foot rolls to it first
+      const up = upOf(lies), hock = add(ball, mul(up, foot));
       const [knee, end] = joint(hip, hock, B[I['thigh' + s]].length, B[I['shin' + s]].length, dir(e * 0.14, 0.1, 1));
       setBone('thigh' + s, hip, sub(knee, hip), dir(0, 0, 1));
       setBone('shin' + s, knee, sub(end, knee), dir(0, 0, 1));
-      const b = add(end, mul(up, -B[I['foot' + s]].length));
-      l.miss = len(sub(b, ball));
-      setBone('foot' + s, end, sub(b, end), dir(0, 1, 0));
-      setBone('toe' + s, b, dir(e * 0.06 + shown * 0.22, -0.19 - lifted * 0.7, 1), dir(0, 1, 0));
+      const b1 = add(end, mul(up, -foot));
+      l.miss = len(sub(b1, ball));
+      const toe = (11 + 62 * fold) * Math.PI / 180; // flat on the stones, hanging in the air
+      setBone('foot' + s, end, sub(b1, end), dir(0, Math.sin((lies * Math.PI) / 180), Math.cos((lies * Math.PI) / 180)));
+      setBone('toe' + s, b1, dir(e * 0.06 + shown * 0.22, -Math.sin(toe), Math.cos(toe)), dir(0, Math.cos(toe), Math.sin(toe)));
     }
     state.breath = breath;
   }
@@ -927,14 +968,17 @@
 
   const STANCE = { head: 0.34, pitch: -0.10 };
   // ---- Moving -----------------------------------------------------------------------------------------
+  /* The game's own pace, m/s: on all fours and upright, at ease and flat out; and m/s2: setting off, off the hind
+   * legs into a run, pulling up. */
+  const PACE = { walk: 4.1, run: 11.5, walkUp: 2.1, runUp: 5.4, force: 9.5, launch: 16, stop: 13 };
   /* composed: the stance of the opening view, one hand set forward and the head low, held until he is driven. */
   function place(x, z, heading, composed) {
     Object.assign(state, { x, z, heading, speed: 0, upright: 0, phase: 0, t: 0, head: 0.3, breath: 0 });
-    headPitch = 0; turnRate = 0; runK = 0; pant = 0; sway = [0, 0, 0]; lastPos = [x, 0, z]; foc = [x, 0.73, z]; clothFresh = true;
-    for (const l of limbs) { l.at = home(l); l.t = 1; l.last = 0; }
+    headPitch = 0; turnRate = 0; runK = 0; pant = 0; thrust = push = pushV = 0; sway = [0, 0, 0]; lastPos = [x, 0, z]; foc = [x, 0.73, z]; clothFresh = true;
+    for (const l of limbs) { l.at = home(l); l.t = 1; l.miss = 0; }
     // stood a little unevenly, as something alive does
     limbs[0].at = world(-0.42, 0, 0.69); limbs[1].at = world(0.37, 0, 0.56); limbs[2].at = world(-0.27, 0, -0.45); limbs[3].at = world(0.23, 0, -0.29);
-    state.hold = !!composed; state.comp = composed ? 1 : 0; puffs.length = 0;
+    state.hold = !!composed; state.comp = composed ? 1 : 0; state.went = false; puffs.length = 0;
     if (composed) {
       state.head = STANCE.head; headPitch = STANCE.pitch; pant = 0.55; state.t = 1.1;
       limbs[0].at = world(-0.43, 0, 0.82); limbs[1].at = world(0.40, 0, 0.81); limbs[2].at = world(-0.30, 0, -0.62); limbs[3].at = world(0.12, 0, -0.38);
@@ -947,15 +991,18 @@
     state.t += dt;
     const target = input.upright ? 1 : 0;
     state.upright += clamp((target - state.upright) * (1 - Math.exp(-6 * dt)), -2.2 * dt, 2.2 * dt);
-    const amount = Math.hypot(input.move[0], input.move[1]), up = state.upright;
-    const top = input.run ? lerp(6.2, 3.8, up) : lerp(1.45, 1.35, up), want = amount * top;
-    state.speed += clamp(want - state.speed, -8 * dt, (state.speed < 1.5 ? 3.2 : 4.5) * dt);
-    let turned = 0;
-    if (amount > 0.05) {
-      const to = Math.atan2(input.move[0], -input.move[1]), d = wrap(to - state.heading), rate = lerp(5.5, 3.6, clamp(state.speed / 6, 0, 1));
-      turned = clamp(d, -rate * dt, rate * dt); state.heading = wrap(state.heading + turned);
-    }
-    turnRate += (turned / Math.max(dt, 1e-3) - turnRate) * (1 - Math.exp(-6 * dt));
+    const amount = Math.hypot(input.move[0], input.move[1]), up = state.upright, before = state.speed;
+    const off = amount > 0.05 ? wrap(Math.atan2(input.move[0], -input.move[1]) - state.heading) : 0;
+    // turns heavy: his weight takes time to come round, and what lies far off his way he must slow down for
+    const most = lerp(5.6, 2.6, clamp(before / PACE.run, 0, 1)), force = lerp(34, 17, clamp(before / PACE.run, 0, 1)), ask = clamp(off * 7, -most, most);
+    turnRate += clamp(ask - turnRate, -force * dt, force * dt);
+    state.heading = wrap(state.heading + turnRate * dt);
+    const top = input.run ? lerp(PACE.run, PACE.runUp, up) : lerp(PACE.walk, PACE.walkUp, up), want = amount * top * clamp(1.35 - Math.abs(off) * 0.6, 0.15, 1);
+    // off the hind legs into a run he drives hardest; the force comes and goes within a tenth of a second
+    const force_ = want > before ? (input.run && up < 0.5 ? lerp(PACE.launch, PACE.force, smooth(5, 9.5, before)) : PACE.force) : -lerp(9, PACE.stop, clamp(before / 8, 0, 1));
+    thrust += (force_ - thrust) * (1 - Math.exp(-28 * dt));
+    if (want > before ? thrust > 0 : thrust < 0) state.speed = want > before ? Math.min(want, before + thrust * dt) : Math.max(want, before + thrust * dt);
+    if (state.speed === want) thrust = 0;
     const nx = state.x + Math.sin(state.heading) * state.speed * dt, nz = state.z - Math.cos(state.heading) * state.speed * dt;
     let [cx, cz] = street.collide(nx, nz, 0.45);
     // a second look at chest and rump, so that nobody stands inside him: on two legs he is short from front to back
@@ -968,9 +1015,12 @@
     state.x = cx; state.z = cz;
     // stopped by a wall or a person, he stops striding; sliding along one, he keeps the pace he really makes
     const made = Math.hypot(vel[0], vel[2]); if (made < state.speed * 0.6) state.speed = made + 0.02;
-    runK += (clamp((state.speed - lerp(1.6, 1.5, up)) / 3.2, 0, 1) - runK) * (1 - Math.exp(-5 * dt));
+    // the body gives way to the force late and swings past it once
+    const pull = clamp((state.speed - before) / Math.max(dt, 1e-3) / (state.speed > before ? PACE.launch : PACE.stop), -1, 1);
+    pushV += ((pull - push) * 150 - pushV * 13) * dt; push += pushV * dt;
+    runK += (smooth(lerp(4.6, 2.5, up), lerp(8.2, 4.8, up), state.speed) - runK) * (1 - Math.exp(-6 * dt));
     pant += ((runK > 0.5 ? 1 : 0.12) - pant) * (1 - Math.exp(-(runK > 0.5 ? 0.8 : 0.18) * dt));
-    stepLimbs(dt, vel);
+    stepLimbs(dt);
     // the head: standing he looks about him, going he looks where the viewer does
     const idle = state.speed < 0.2;
     const look = idle ? 0.34 + 0.46 * Math.sin(state.t * 0.41) * Math.sin(state.t * 0.13 + 1.4) + 0.25 * Math.sin(state.t * 0.23) : clamp(wrap(input.camYaw - state.heading), -0.7, 0.7) * 0.6 + turnRate * 0.12;
