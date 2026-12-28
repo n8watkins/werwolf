@@ -16,7 +16,7 @@ MOON = (0.84, 0.52, -0.21)
 TEARS = [((-0.02, 1.40), (0.03, 1.20), (-0.02, 0.98), 0.030), ((0.10, 1.34), (0.13, 1.16), (0.09, 1.04), 0.020), ((-0.13, 1.30), (-0.10, 1.18), (-0.14, 1.06), 0.017)]    # down his back: across and up at the top, in the middle, at the end, and how wide
 
 
-def gap(t): return 0.90 * (1 - smooth(0.2, 1.5, t)) + 0.26 * (1 - smooth(1.8, 2.4, t))
+def gap(t): return 0.62 * (1 - smooth(0.2, 1.5, t)) + 0.26 * (1 - smooth(1.8, 2.4, t))
 
 
 def strap(t):
@@ -25,9 +25,10 @@ def strap(t):
 
 
 def father(t):
-    hang = smooth(0.3, 1.6, t) + 0.5 * smooth(2.3, 3.8, t); f = Figure(people().b, (-0.72 + 0.09 * hang, -0.54 - 0.24 * hang, 0), (-0.64, 0.77), hips=0.82 - 0.08 * hang, lean=10, side=4); f.bend('spine', (0, 1, 0), 22 + 9 * hang); f.bend('neck', (0, 1, 0), -10); f.bend('neck', (0, 0, 1), -46)
-    f.leg('L', (-1.00, -0.40, 0.13), knee=(-0.5, 0.8, 0.1), foot=(-0.3, 1, 0.1)); f.leg('R', (-0.50, -0.68, 0.12), knee=(0.2, 1, 0), foot=(0.35, 1, 0))
-    f.bring('L', (0, 0, 0), strap(t)[1], thumb=(0.7, 0.5), elbow=(-0.8, -0.3, -0.6), hand=(-0.5, 0.85, 0), palm=(0.85, 0.5, 0)); return f.arm('R', (-0.38, -0.075, 1.42), elbow=(1, -0.4, -0.3), hand=(0.15, 0.12, 1), palm=(0, 1, -0.2)).grip('R', (0.10, 0.45, 0.45), 1.0, thumb=(1.0, 0.0))
+    """He comes out backwards, one step and another, and drags the door after him; then he hangs on the strap with all his weight."""
+    hang = smooth(0.3, 1.6, t) + 0.5 * smooth(2.3, 3.8, t); back = 1 - smooth(0.0, 1.15, t); r, l, grope = smooth(0.0, 0.5, t), smooth(0.5, 1.0, t), smooth(0.35, 0.95, t); f = Figure(people().b, (-0.72 + 0.09 * hang - 0.40 * back, -0.54 - 0.24 * hang + 0.10 * back, 0), (-0.64, 0.77), hips=0.82 - 0.08 * hang, lean=10, side=4); f.bend('spine', (0, 1, 0), 22 + 9 * hang); f.bend('neck', (0, 1, 0), -10); f.bend('neck', (0, 0, 1), -46)
+    f.leg('L', (-1.00 - 0.36 * (1 - l), -0.40 + 0.08 * (1 - l), 0.13 + 0.07 * np.sin(np.pi * l)), knee=(-0.5, 0.8, 0.1), foot=(-0.3, 1, 0.1)); f.leg('R', (-0.50 - 0.42 * (1 - r), -0.68 + 0.12 * (1 - r), 0.12 + 0.07 * np.sin(np.pi * r)), knee=(0.2, 1, 0), foot=(0.35, 1, 0))
+    f.bring('L', (0, 0, 0), strap(t)[1], thumb=(0.7, 0.5), elbow=(-0.8, -0.3, -0.6), hand=(-0.5, 0.85, 0), palm=(0.85, 0.5, 0)); return f.arm('R', (-0.38 - 0.52 * (1 - grope), -0.075 - 0.10 * np.sin(np.pi * grope), 1.42 - 0.04 * (1 - grope)), elbow=(1, -0.4, -0.3), hand=(0.15, 0.12, 1), palm=(0, 1, -0.2)).grip('R', (0.10, 0.45, 0.45), 1.0, thumb=(1.0, 0.0))
 
 
 @lru_cache(None)

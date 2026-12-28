@@ -29,15 +29,15 @@
       "sounds": [
         { "name": "~wind", "at": 0, "long": 7, "in": 0.3, "out": 0.3, "vol": 0.03, "dull": 0.7 },
         { "name": "tock", "at": 0.9, "vol": 0.20, "pan": -0.3, "rate": 1.25 },
-        { "name": "knock", "at": 1.25, "vol": 0.10, "pan": -0.3, "rate": 1.3 },
-        { "name": "knock", "i": 1, "at": 1.55, "vol": 0.05, "pan": -0.3, "rate": 1.35 },
+        { "name": "knock", "at": 4.60, "vol": 0.08, "pan": -0.3, "rate": 1.3 },
+        { "name": "knock", "i": 1, "at": 5.05, "vol": 0.04, "pan": -0.3, "rate": 1.35 },
         { "about": "Wat's tune, always the same one; it breaks off before its last note", "notes": [[1175, 0.42], [1397, 0.21], [1319, 0.42], [1175, 0.21], [880, 0.42], [1047, 0.21], [1175, 0.66], [1175, 0.42], [1397, 0.21], [1568, 0.42], [1760, 0.21], [1568, 0.21], [1397, 0.21], [1319, 0.6]], "at": 1.7, "vol": 0.07, "pan": 0.35, "dull": 0.2 },
         { "name": "snap", "at": 0.4, "vol": 0.05, "pan": 0.1, "rate": 1.8 },
         { "name": "snap", "i": 1, "at": 2.2, "vol": 0.04, "pan": 0.1, "rate": 1.9 },
         { "name": "snap", "at": 4.9, "vol": 0.05, "pan": 0.1, "rate": 1.7 },
-        { "name": "tock", "i": 1, "at": 3.1, "vol": 0.16, "pan": 0.15, "rate": 0.95 },
-        { "name": "tock", "at": 4.4, "vol": 0.16, "pan": 0.15, "rate": 0.90 },
-        { "name": "tock", "i": 1, "at": 5.7, "vol": 0.16, "pan": 0.15, "rate": 1.0 }
+        { "name": "tock", "i": 1, "at": 1.87, "vol": 0.16, "pan": 0.15, "rate": 0.95 },
+        { "name": "tock", "at": 3.07, "vol": 0.16, "pan": 0.15, "rate": 0.90 },
+        { "name": "tock", "i": 1, "at": 5.07, "vol": 0.16, "pan": 0.15, "rate": 1.0 }
       ] },
     { "shot": 3, "seconds": 5,
       "words": [],
@@ -155,9 +155,11 @@
       ],
       "sounds": [
         { "name": "~rain", "at": 0, "long": 4, "in": 0.1, "out": 0.1, "vol": 0.15, "dull": 0.25 },
-        { "name": "body", "at": 0.1, "vol": 0.34, "rate": 0.9 },
-        { "name": "door", "i": 1, "at": 0.45, "vol": 0.30, "rate": 0.85 },
-        { "name": "shut", "at": 1.0, "vol": 0.40, "rate": 0.85 },
+        { "name": "body", "at": 0.05, "vol": 0.30, "rate": 0.9 },
+        { "name": "door", "i": 1, "at": 0.30, "vol": 0.30, "rate": 0.85 },
+        { "name": "dirt", "at": 0.45, "vol": 0.26, "rate": 0.85 },
+        { "name": "dirt", "i": 1, "at": 0.95, "vol": 0.26, "rate": 0.8 },
+        { "name": "shut", "at": 2.30, "vol": 0.40, "rate": 0.85 },
         { "name": "pant", "at": 2.75, "vol": 0.20, "rate": 0.55 },
         { "name": "shut", "i": 2, "at": 3.3, "vol": 0.60, "rate": 0.62, "dull": 0.2 },
         { "name": "wood", "at": 3.32, "vol": 0.40, "rate": 0.6, "dull": 0.2 }
