@@ -25,8 +25,8 @@ function coat(p, n, bone) {
   /* A limb's coat: on its front `thin` of it, long locks as many and as long as said for its back, its outside and its front. */
   const limb = (b, back, out, fore, thin) => {
     const kb = smooth(0.05, 0.75, b), ko = smooth(0.0, 0.8, outer) * (1 - kb), kf = 1 - Math.min(1, kb + ko);
-    fur = 0.018 * (1 - (1 - thin) * smooth(-0.1, -0.75, b) * smooth(0.5, -0.4, outer));
-    tuft = kb * back[0] + ko * out[0] + kf * fore[0]; tl = (kb * back[1] + ko * out[1] + kf * fore[1]) / (kb + ko + kf); lift = kb * 0.16 + ko * 0.10 + kf * 0.05;
+    fur = (0.0085 + 0.0095 * smooth(0.0, 0.8, b)) * (1 - (1 - thin) * smooth(-0.1, -0.75, b) * smooth(0.5, -0.4, outer)); // close as velvet over the swell of the muscles, so that they show
+    tuft = kb * back[0] + ko * out[0] + kf * fore[0]; tl = (kb * back[1] + ko * out[1] + kf * fore[1]) / (kb + ko + kf); lift = kb * 0.07 + ko * 0.03 + kf * 0.01;
   };
   if (kind === 'chest' || kind === 'spine' || kind === 'pelvis' || kind === 'clav') {
     breath = kind === 'chest' ? 1 : kind === 'spine' ? 0.6 : 0;
@@ -34,11 +34,11 @@ function coat(p, n, bone) {
     const high = smooth(1.02, 1.32, u), ridge = smooth(0.70, 0.96, top) * smooth(0.13, 0.03, Math.abs(p[0])), back = smooth(0.0, 0.7, top), flank = smooth(-0.62, -0.15, top + ragged) * (1 - back);
     // the mane from the shoulders to the small of the back, standing in spikes along the ridge; the flanks shaggy; the lower edge of the flank hangs in points
     fur = 0.020 * smooth(-0.66, -0.24, top + ragged) + 0.0035;
-    tuft = Math.max(back * lerp(0.70, 1, high), flank * 0.55); lift = 0.10 * back + ridge * lerp(0.36, 0.50, high);
+    tuft = Math.max(back * lerp(0.70, 1, high), flank * 0.42); lift = 0.10 * back + ridge * lerp(0.36, 0.50, high);
     // short enough on the sides that the ribs and shoulder blades read through it
-    tl = lerp(0.065, 0.088, back) + (0.030 * high + 0.012) * smooth(0.18, 0.06, Math.abs(p[0])) * back + 0.055 * ridge;
+    tl = lerp(0.048, 0.088, back) + (0.030 * high + 0.012) * smooth(0.18, 0.06, Math.abs(p[0])) * back + 0.055 * ridge;
     if (kind === 'clav') {
-      const over = smooth(0.92, 0.45, front + ragged - 0.5 * n[1]); fur = 0.0035 + 0.018 * over; tuft = 0.9 * over; tl = 0.080 + 0.030 * back; lift = 0.13;
+      const over = smooth(1.30, 0.75, front + ragged - 0.5 * n[1]); fur = 0.0035 + 0.013 * over; tuft = over * (0.32 + 0.60 * back); tl = 0.052 + 0.072 * back; lift = 0.08 + 0.18 * back; // the mane ends where the shoulder begins
       flow = norm(add(mul(along('chest', 'shoulder' + side), 0.9), mul(spine, -0.55))); // out over the shoulder, so that it parts from the mane at the neck and not in a star on the shoulder
     }
     // the ruff runs out in a point down the breastbone; the rest of chest and belly has a few thin hairs
@@ -46,17 +46,17 @@ function coat(p, n, bone) {
     veins = 0.12 * smooth(0.3, 0.7, front);
   } else if (kind === 'neck') {
     const crest = smooth(0.35, 0.95, n[1]) * smooth(0.09, 0.02, Math.abs(p[0])), bare = smooth(0.62, 0.50, down('neck', 'head')); // farther up it lies inside the head's own neck
-    fur = 0.024 * bare; tuft = bare; tl = 0.120 + 0.050 * smooth(-0.2, 0.8, n[1]) + 0.030 * crest; lift = 0.18 + 0.20 * smooth(0.1, 0.9, n[1]) + 0.28 * crest; flow = norm(sub(J.chest, J.head));
+    fur = 0.024 * bare; tuft = bare; tl = 0.130 + 0.045 * smooth(-0.2, 0.8, n[1]) + 0.025 * crest; lift = 0.20 + 0.12 * smooth(0.1, 0.9, n[1]) + 0.18 * crest; flow = norm(sub(J.chest, J.head));
   } else if (kind === 'upper') {
     flow = norm(add(along('shoulder' + side, 'elbow' + side), mul(along('chest', 'shoulder' + side), 0.7 * smooth(0.35, -0.10, down('shoulder' + side, 'elbow' + side))))); // on from the shoulder's own lie
     const t = down('shoulder' + side, 'elbow' + side), b = backness('shoulder' + side, 'elbow' + side), cap = smooth(0.80, 0.0, t) * smooth(-0.7, 0.1, n[1] + outer * 0.6);
-    limb(b, [1, 0.105 + 0.045 * smooth(0.55, 1, t)], [0.75, 0.080], [0.30, 0.050], 0.45);
-    fur = Math.max(fur, 0.020 * cap); tuft = Math.max(tuft, cap * 0.95); tl = Math.max(tl, 0.050 + 0.045 * cap); lift = Math.max(lift, 0.12 * cap); // the mane runs out over the shoulder
+    limb(b, [1, 0.100 + 0.045 * smooth(0.55, 1, t)], [0.36, 0.048], [0.22, 0.038], 0.72);
+    const high = cap * smooth(0.30, 0.95, n[1]) * smooth(0.45, 0.10, t); fur = Math.max(fur, 0.011 * cap, 0.016 * high); tuft = Math.max(tuft, cap * 0.40, high * 0.95); tl = Math.max(tl, 0.040 + 0.014 * cap + 0.046 * high); lift = Math.max(lift, 0.04 * cap + 0.12 * high); // the mane runs out over the top of the shoulder
     veins = 0.4 * smooth(0.2, 0.5, t) * smooth(0.0, -0.6, b);
   } else if (kind === 'fore') {
     flow = along('elbow' + side, 'wrist' + side);
     const t = clamp(down('elbow' + side, 'wrist' + side), 0, 1), b = backness('elbow' + side, 'wrist' + side);
-    limb(b, [1, 0.150 - 0.060 * t], [0.55, 0.070 - 0.015 * t], [0.14, 0.040], 0.40); lift = Math.max(lift, 0.22 * smooth(0.25, 0, t) * smooth(0.2, 0.8, b));
+    limb(b, [1, 0.150 - 0.050 * t], [0.34, 0.046 - 0.010 * t], [0.12, 0.032], 0.60); lift = Math.max(lift, 0.22 * smooth(0.35, 0, t) * smooth(0.2, 0.8, b));
     fur *= smooth(1.12, 0.80, t); tuft *= smooth(1.10, 0.88, t);
     veins = 0.5 * smooth(-0.1, 0.25, t) * smooth(0.0, -0.6, b);
   } else if (kind === 'hand' || kind === 'finger') {
@@ -67,11 +67,11 @@ function coat(p, n, bone) {
   } else if (kind === 'thigh') {
     flow = along('hip' + side, 'knee' + side);
     const b = backness('hip' + side, 'knee' + side);
-    limb(b, [0.95, 0.105], [0.75, 0.085], [0.45, 0.060], 0.85); veins = 0;
+    limb(b, [1, 0.115], [0.46, 0.056], [0.26, 0.044], 0.85); veins = 0;
   } else if (kind === 'shin') {
     flow = along('knee' + side, 'hock' + side);
     const t = clamp(down('knee' + side, 'hock' + side), 0, 1), b = backness('knee' + side, 'hock' + side);
-    limb(b, [1, 0.120 - 0.015 * t], [0.70, 0.075], [0.40, 0.050], 0.85); lift = Math.max(lift, 0.18 * smooth(0.2, 0.8, b));
+    limb(b, [1, 0.092 + 0.040 * smooth(0.45, 1, t)], [0.42, 0.052], [0.26, 0.040], 0.85); lift *= 0.5; // long, but lying close down the calf to a fringe at the hock: standing off, from behind his leg is a feather boa
   } else if (kind === 'foot') {
     flow = along('hock' + side, 'ball' + side);
     const t = clamp(down('hock' + side, 'ball' + side), 0, 1), behind = smooth(-0.1, 0.6, n[2]);
@@ -108,7 +108,7 @@ function coatHead(p, n, tag, share) {
   if (jaw > 0.4) flow = add(flow, F(0, -0.35 * under, 0));
   // how light it is
   const bridge = smooth(0.55, 0.92, n[1]) * smooth(0.028, 0.010, r) * smooth(0.080, 0.105, f), noise = 0.10 * Math.sin(f * 95 + r * 60 + side) * Math.sin(u * 110 - f * 40);
-  let tone = lerp(lerp(0.86, 0.34, over), 0.80, muzzle) + noise;
+  let tone = lerp(lerp(0.92, 0.36, over), 0.92, muzzle) + noise;
   tone = lerp(tone, 0.34, bridge); tone = lerp(tone, 0.12, smooth(0.034, 0.018, near)); tone = lerp(tone, 0.30, back * 0.75); tone = lerp(tone, 0.55, 0.6 * under);
   tone = lerp(tone, 0.10, Math.max(over * back, nape * upward)); tone = lerp(tone, 0.28, nape * (1 - upward)); tone = lerp(tone, 0.45, smooth(0.205, 0.222, f) * (1 - jaw));
   // the ruff out of the cheek, the mane from the brow, the beard along the jaw and at the chin
@@ -116,8 +116,8 @@ function coatHead(p, n, tag, share) {
   tuft = Math.max(ruff, mane, beard * 0.55, chin * 0.9, nape);
   if (tuft > 0) {
     const all = ruff + mane + beard + chin + nape + 1e-6;
-    tl = (ruff * (0.050 + 0.100 * smooth(0.070, -0.050, f)) + mane * (0.046 + 0.089 * smooth(0.066, 0.000, f)) + beard * (0.024 + 0.030 * smooth(0.120, 0.020, f)) + chin * 0.058 + nape * (0.125 + 0.030 * upward)) / all;
-    lift = (ruff * 0.30 + mane * (0.68 - 0.22 * back) + beard * 0.14 + chin * 0.30 + nape * (0.20 + 0.34 * upward)) / all;
+    tl = (ruff * (0.046 + 0.112 * smooth(0.070, -0.050, f)) + mane * (0.036 + 0.100 * smooth(0.064, -0.010, f)) + beard * (0.024 + 0.034 * smooth(0.120, 0.020, f)) + chin * 0.062 + nape * (0.125 + 0.030 * upward)) / all;
+    lift = (ruff * 0.34 + mane * (0.40 + 0.02 * back) + beard * 0.16 + chin * 0.30 + nape * (0.26 + 0.18 * upward)) / all; // it closes the gap between the ears and the mane of the neck
     if (chin > 0.2) flow = add(mul(flow, 1 - chin), mul(F(side * 0.1, -1, -0.15), chin));
   }
   if (ear > 0.35) { // the back of the ear: short and close, a fringe at its root

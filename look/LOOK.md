@@ -114,26 +114,35 @@ Nothing on him is fat, round or puffed.
   The skull is an eighth of his height; cheek ruff and mane make the mass round it about twice as wide.
 - Ears: tall and pointed, standing up and a little back and out, torn at the edges, hollow, with skin and hair inside.
 - Mouth: long curved fangs, small front teeth, cheek teeth, gums, a grooved tongue, dark lips that are drawn up in folds.
-  At rest it stands a little open (0.12 rad) with the teeth showing; when he roars, now and then while he stands, it opens to 0.65 rad.
+  At rest it stands a little open (0.10 to 0.19 rad) with the teeth showing, in a snarl to about 0.38 rad, in a roar to about 0.75 rad.
+  Tongue and gums are a dark wet red; a few thin threads of spittle hang between the teeth while it stands wide open.
   The jaw turns on its joint; the skin at the corner of the mouth stretches with it.
   He is sculpted with the mouth half open (`GAPE`, 0.34 rad, the same in `tools/wolf_sculpt.js` and `js/wolf.js`).
 - He has no tail.
 - Eyes small, amber, set to the front, with a dark rim, a streaked iris and a pupil, the upper lid across the iris.
   They are the only thing on him that glows, and only a little: never a blank bright disc.
+- His face lives by itself (`act` in `js/wolf.js`), from his own clock, so that the same moment always looks the same.
+  Standing, he snarls for two or three seconds out of every eleven, with his head lowered and his lips drawn up, and roars once in 43 seconds.
+  In the opening view he snarls all the time, his muzzle low.
+  He blinks, each ear turns to sounds of its own and lies back when he runs or snarls, the nose works and a lip twitches.
+  His head turns to where he is going.
 - Every limb, the trunk and the neck are first a form with measured sections; muscles lie on it long and flat and flow into each other, with sinews between them.
   A muscle that crosses a joint is carried by both bones.
 - Hands and feet large, one thick curved claw to a digit.
 - He is a furred animal with some bare places.
   Bare or thin: nose, lips, rims of the eyes, inside of the ears, palms, fingers, toes, chest and belly.
   Furred: everything else, the whole face too, down to the feet.
-- Face: very short dense hair from the nose back along the muzzle and up over the brow, longer on the cheeks, from where it bursts backward into the ruff; long and upright on the forehead between the ears.
+- Face: very short dense hair from the nose back along the muzzle and up over the brow, longer on the cheeks, from where it bursts backward into the ruff; long and wild on the forehead between the ears.
   Muzzle, cheeks and jaw are a lighter grey-brown, bridge and forehead darker, darkest round the eyes, so that the face reads at night.
-- Mane and ruff: long wet locks (9 to 16 cm) from the brow over neck and hump to the small of the back, nearly black, standing up along the ridge.
+- Mane and ruff: long wet locks (9 to 18 cm) from the brow over neck and hump to the small of the back, nearly black, wavy, of uneven length, standing up along the ridge.
+  They run together in pointed clumps with partings between, and one in ten goes its own way.
   In front the ruff runs out in a point down the breastbone.
   They make the outline.
-- Limbs: a dense short coat of grey-brown, and over it locks that hang in a fringe from the backs of forearms, elbows, thighs, shins and hocks (9 to 15 cm).
+- Limbs: a dense short coat of cold grey-brown, close as velvet over the swell of the muscles so that they show, and over it locks that hang in a fringe from the backs of upper arms, forearms, elbows, thighs, shins and hocks (9 to 15 cm).
+  They hang wet and close; standing off they make a bear of him, or a feather boa of his leg from behind.
+  Arms and legs never get less fur than this.
 - Fur is dark at the root.
-  Its tips take amber from the lamps and a thin cold edge from the sky; between the locks nothing shines.
+  Its tips take amber from the lamps and a cold edge from the sky, strongest along the mane; between the locks nothing shines.
 - Bare hide is one even dark wet leather with small wet lights, never marbled or pale.
 - His clothes: a pair of skin-tight dark breeches torn off above the knee, what is left of a grey wrap over them, a leather belt with an iron buckle low on the hips, a dull dark red sash wound under it, and long narrow torn strips that hang from the sash by their weight, most of them dark grey, a few red, two pale.
   The cloth lies flat on hips and rump, never stands off, puffs or domes, and on all fours the strips fall to the sides.
@@ -227,13 +236,14 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
   They are sculpted by code as detailed forms of about a million triangles, thinned to the drawn ones (at most 70,000 near with teeth and claws, 15,000 far).
 - What the drawn meshes cannot hold is baked into pictures inside `js/wolf_mesh.js`: the turn of the normal, and occlusion and tone; for the head its colours and how wet it is, too, so that nose, lips, gums and lids have clean edges.
 - Fur is coats of strips that turn to the viewer, each showing a clump of a small picture of hair that is made when the page starts.
-  The short coat (26,000 tufts of about 3 cm) lies along him and hides the hide; the long one (12,000 locks, up to 20 cm) lies over it, bends by its weight and trails behind the bone it grows on.
-  The head has the same two for itself: 26,000 fine tufts of 1 to 3 cm and 5,000 locks for cheeks, crown, chin and nape.
-  `tools/wolf_coat.js` says for each point of him how much, how long, which way and how upright, and for the head how light; `plant` in `js/wolf.js` roots them, gathered in points.
+  The short coat (38,000 tufts of about 2 to 3 cm) lies along him and hides the hide; the long one (15,000 locks, up to 20 cm) lies over it, waves, bends by its weight and trails behind the bone it grows on.
+  The head has the same two for itself: 36,000 fine tufts of 1 to 3 cm and 6,500 locks for cheeks, crown, chin and nape.
+  `tools/wolf_coat.js` says for each point of him how much, how long, which way and how upright, and for the head how light.
+  `plant` in `js/wolf.js` roots them: some locks lead, one to a clump, and the others of the clump run to their leader's point and take its length, darkness, wave and lean to the light.
   They are lit where their vertices are, since many lie over the same pixels.
   Fewer are drawn on the lower steps, each wider.
 - His own light (`keyLights` and `LIT` in `js/wolf.js`): two warm lights from the two sides of the lane, leaning toward the lamps that are there, and a warm one behind him that edges back and haunch.
-  The cold sky lies on what faces up, and only the faintest light comes from the viewer.
+  The cold sky lies on what faces up and a little toward the viewer (`cold`), so that every muscle is light above and dark below; the face takes half as much again of it and of the edges.
 - He shades himself: twelve rounded rods for limbs and body, worked out in the shaders without a shadow map.
   The moon's shadow map is used as for everything else.
 - Breeches, wrap, sash and belt are made on his hips when the page starts and carried by his bones.
@@ -255,7 +265,7 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 | Shadow map | 1024, 1 look | 1536, 9 looks | 2048, 9 looks |
 | Mirror, share of the size | 0.33 | 0.45 | 0.5 |
 | Lamps per picture | 8 | 12 | 16 |
-| Fur drawn, short tufts / long locks | 35% / 59% | 70% / 84% | all |
+| Fur drawn, short tufts / long locks | 25% / 50% | 50% / 71% | all |
 | Rain drops | 4000 | 9000 | 16000 |
 | Bloom levels | 4 | 5 | 6 |
 | Time per picture | 33 ms | 16 ms | 16 ms |
@@ -303,7 +313,7 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `tools/wolf_clay.js` | grey clay pictures of him in any posture, without the graphics card (views `sfront`, `sside`, `sback` stand him up straight for measuring) |
 | `tools/wolf_measure.js` | reads his widths and heights off such a picture and checks them against the aims |
 | `tools/wolf_feet.js` | checks that planted hands and feet stay where they are, and measures strides, starts and stops |
-| `tools/wolf_shot.js`, `tools/wolf_stage.html` | pictures of him alone on a stage, of his head from four sides (`hs`, `hq`, `hf`, `hb`, with `o` the mouth wide open, then `f` even light, `d` dark backdrop, `b` black outline), and film strips of eight pictures (`trot`, `gallop`, `start`, `stop` and others) |
+| `tools/wolf_shot.js`, `tools/wolf_stage.html` | pictures of him alone on a stage, of his head from four sides (`hs`, `hq`, `hf`, `hb`, with `o` the mouth wide open, then `f` even light, `d` dark backdrop, `b` black outline), of his face from the side, at three quarters and from the front in one (`head` snarling, `headr` roaring, `headc` calm, with `d` before a dark backdrop), and film strips of eight pictures (`trot`, `gallop`, `start`, `stop` and others); with `--lane` in the lane instead, where `open` is the opening view and `behind`, `behind2` follow him walking; `SOFT=1` or `2` draws on the processor |
 
 Street and wolf draw only through what `gl.js` and `light.js` give them.
 Neither keeps a card handle anywhere but in what `init` makes, because after a lost context `init` is called again and every old handle is dead (do not delete the old ones).
