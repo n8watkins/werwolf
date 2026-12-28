@@ -17,7 +17,7 @@ test('the start: Tom at the west end, one man on his step, and nobody else, ever
   assert.deepEqual([p.x, p.y, p.form, s.mode, s.lane.phase, p.hunger], [...T.start, 'man', 'day', 'day', 30]);
   assert.deepEqual([s.people.length, o.name, o.lane, o.carry, o.hp], [1, 'Perkin', 1, 'lantern', 18]);
   assert.ok(geo.clear(o.x, o.y, o.r, o.z, o.tall), 'he stands free'); assert.ok(geo.route(p.x, p.y, o.x, o.y, 9000), 'and can be reached');
-  run(s, 10, {}); for (const k of ['guards', 'bosses', 'animals', 'strays']) assert.equal(s[k].length, 0, k); assert.equal(s.carts.length, 1); assert.equal(s.carts[0].kind, 'carriage'); assert.equal(geo.moving.length, 2, 'only the carriage and its horse are in the way');
+  run(s, 10, {}); for (const k of ['guards', 'bosses', 'animals', 'strays']) assert.equal(s[k].length, 0, k); assert.equal(s.carts.length, 1); assert.equal(s.carts[0].kind, 'carriage'); assert.equal(s.carts[0].who, 'carter'); assert.equal(geo.moving.length, 2, 'only the carriage and its horse are in the way');
   assert.ok(count(s, 'knock') >= 2); assert.ok(events(s, 'knock').some((f) => f.by === 'answer'), 'she knocks back'); assert.equal(s.lane.phase, 'day', 'no clock by day');
 });
 test('three talks, each after a walk off and back, by E and not by holding it', () => {

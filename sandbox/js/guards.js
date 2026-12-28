@@ -67,9 +67,9 @@
   WW.trouble = (s, n) => { const w = watch(s); w.trouble = min(100, w.trouble + n); };
 
   // ---- Who they are and where they stand ----------------------------------------
-  /* Every man of the watch has a name, and no name is there twice in one night. Which one it is comes from his number and not from the dice. */
-  const FIRST = ['John', 'William', 'Richard', 'Robert', 'Walter', 'Hugh', 'Ralph', 'Adam', 'Henry', 'Thomas', 'Roger', 'Geoffrey', 'Simon', 'Stephen', 'Gilbert', 'Nicholas', 'Peter', 'Philip', 'Edmund', 'Alan', 'Martin', 'Osbert', 'Laurence'],
-    LAST = ['Marsh', 'Hale', 'Frost', 'Reed', 'Hurst', 'Cole', 'Ashby', 'Wells', 'Thorne', 'Barrow', 'Lund', 'Kemp', 'Stroud', 'Holt', 'Ware', 'Dunn', 'Payne', 'Crane', 'Wick', 'Shore', 'Attwood', 'Blount', 'Harding', 'Osgood', 'Pell', 'Rudd', 'Tolley', 'Warin', 'Yarrow'];
+  /* Every man of the watch has a name, and no name is there twice in one night. Which one it is comes from his number and not from the dice. Nobody has a name of the story (docs/WORLD.md). */
+  const FIRST = ['John', 'William', 'Richard', 'Robert', 'Walter', 'Hugh', 'Ralph', 'Adam', 'Henry', 'Bennet', 'Roger', 'Geoffrey', 'Simon', 'Stephen', 'Gilbert', 'Nicholas', 'Peter', 'Philip', 'Edmund', 'Alan', 'Martin', 'Basil', 'Laurence'],
+    LAST = ['Marsh', 'Hale', 'Frost', 'Reed', 'Hurst', 'Cole', 'Ashby', 'Wells', 'Thorne', 'Barrow', 'Lund', 'Kemp', 'Stroud', 'Holt', 'Ware', 'Dunn', 'Payne', 'Crane', 'Wick', 'Shore', 'Fenner', 'Blount', 'Harding', 'Osgood', 'Pell', 'Rudd', 'Tolley', 'Lorimer', 'Yarrow'];
   WW.christen = function (s, id) {
     const had = new Set(); for (const l of [s.people, s.guards, s.night.off || [], s.dead, s.saw]) for (const o of l) if (o.name) had.add(o.name);
     for (let i = (id * 131 + s.seed * 17) % (FIRST.length * LAST.length); ; i = (i + 1) % (FIRST.length * LAST.length)) { const n = FIRST[i % FIRST.length] + ' ' + LAST[i % LAST.length]; if (!had.has(n)) return n; }

@@ -10,6 +10,15 @@ function stage(group, q) {
 }
 const NAMES = WW.parts.NAMES, drawn = NAMES.filter((n) => !/^(tail|c[123])/.test(n)), at = (n) => drawn.indexOf(n), RIBS = at('ribs'), NECK = at('neck'), SKULL = at('skull'), PELV = at('pelvis'), HAND = [at('handL'), at('handR')], META = [at('metaL'), at('metaR')];
 
+test('whoever drives, a closed carriage too, is a plain carter: no tall hat and no beard', () => { // docs/WORLD.md, Care
+  const F = WW.makeFigures(G); for (let look = 0; look < 3000; look++) { const L = F.outfit({ look, kind: 'carter' }); assert.ok(!L.tallhat && !L.beard && L.brim, 'look ' + look); }
+});
+test('a child is drawn as a child: as tall as he should be, his head a sixth of it, narrow, and what he holds is in his hands', () => {
+  const tops = (W) => { const b = W.body; return Math.max(...b.map((c) => Math.max(c[1], c[4]))); }, kid = (q, t) => stage('person', Object.assign({ kind: 'child', look: 'child', tall: 46, r: 7, carry: null }, q)).run(t || 1.5), man = stage('person', { kind: 'porter', look: 11 }).run(1), b = kid({}).body, m = man.body;
+  const tall = tops(kid({})); assert.ok(tall > 41 && tall < 50, 'he is ' + tall.toFixed(1) + ' tall'); const head = (q) => q[at('cap')][4] + 4 - q[at('jaw')][4]; assert.ok(head(b) / tall > 1.12 * head(m) / tops(man), 'his head is bigger for his height'); const wide = (q) => near(q[at('delt' + 'L')], q[at('delt' + 'R')], 0, 0); assert.ok(wide(b) < 0.68 * wide(m), 'narrow shoulders');
+  const holds = (act, h) => { const q = kid({ carry: 'horse', act }, 2), o = q.o, c = Math.cos(o.heading), n = Math.sin(o.heading); for (const i of HAND) { const x = q.body[i], u = (x[3] - o.x) * c + (x[5] - o.y) * n; assert.ok(Math.abs(u - 9) < 4.5 && Math.abs(x[4] - h) < 6, act + ': hand at ' + u.toFixed(1) + ', ' + x[4].toFixed(1)); } }; holds('wait', 24); holds('squat', 15); holds('sit', 25);
+  for (const act of ['walk', 'talk', 'draw', 'lift', 'squat', 'sit', 'wait', undefined]) for (const carry of ['pail', 'horse', null, undefined]) kid({ act, carry }, 0.3); const F = WW.makeFigures(G), W = kid({}, 0.2); G.clear(); F.person(W.s, W.o, { x: W.o.x, y: W.o.y, z: 0 }, 1 / 60, true, 1); assert.ok(Math.max(...G.list.map((c) => Math.max(c[1], c[4]))) < 48, 'from afar he is small too');
+});
 test('the names used here are the shapes that are drawn', () => { const W = stage('person', { kind: 'monk' }).run(0.2), b = W.body; assert.ok(RIBS >= 0 && NECK >= 0 && HAND[1] > 0 && META[1] > 0); assert.ok(b[SKULL][1] > b[NECK][1] && b[NECK][1] > b[RIBS][1] - 1 && b[RIBS][1] > b[PELV][1] && b[META[0]][1] < 12); });
 
 test('every kind of guard in every move, and kinds, moves and fields nobody knows', () => {
