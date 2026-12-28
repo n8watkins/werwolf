@@ -69,10 +69,10 @@ Six seconds, one camera that does not move.
 ## Making it
 - Everything is in `film/`, and how to run it is in [film/README.md](../film/README.md). The game stays without any dependency and gets one finished film file.
 - Both ways stand on the same forms, the same cameras and the same timing. So the ink film is also the plan for the realistic one.
-- Ink: our own pen in Python. It knows for every point of the picture which way the surface runs and how much light it gets, and lays the strokes along it. About 8 seconds for a drawing of "The shadow".
+- Ink: our own pen in Python. It knows for every point of the picture which way the surface runs and how much light it gets, and lays the strokes along it. About 10 seconds for a drawing.
 - Realistic: Bloodshot at a fixed commit, on the processor. About 40 seconds for a picture of 1280x720, so about a day for all 90 seconds on one machine.
 - 24 pictures a second in the file. One size 1920x1080 and one 1280x720.
-- Everything is drawn by code in this repository. No picture, sound or font of unknown licence.
+- Everything is drawn by code in this repository. No picture, sound or font of unknown licence. The people stand on the free human body of MakeHuman (CC0); their shapes, faces, poses, hair and clothes are ours.
 - Subtitles are data, not part of the picture. The game's page draws them, so they can be turned off and translated. Only the storyboard has them in the picture.
 - The voices are recorded on the PC later and picked by ear. Their places and lengths are in one list.
 - Sounds come from `sandbox/js/audio.js` and are played into a file.

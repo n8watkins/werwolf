@@ -1,0 +1,207 @@
+{
+  "about": "The whole film as sounds and words, shot by shot. `at` counts from the start of the shot, `long` is in seconds. Sounds: see shadow.json. A sound may run on over the cut. Words: who says them, what the subtitle shows (nothing in brackets is spoken in English), how. The voices are recorded later and go in at the same places.",
+  "shots": [
+    { "shot": 1, "seconds": 8,
+      "words": [
+        { "who": "Osbert", "say": "Paid.", "at": 2.5, "long": 0.8, "how": "bored, he does not look up" },
+        { "who": "Osbert", "say": "And one for the counting.", "at": 4.25, "long": 1.6, "how": "to himself, as one says a price" }
+      ],
+      "sounds": [
+        { "name": "~wind", "at": 0, "long": 8, "in": 1.0, "out": 0.4, "vol": 0.05, "dull": 0.6 },
+        { "name": "creak", "at": 0.1, "vol": 0.05, "pan": -0.4, "rate": 1.5, "dull": 0.2 },
+        { "name": "skid", "at": 0.35, "vol": 0.20, "pan": -0.2, "rate": 0.55, "dull": 0.35 },
+        { "name": "wings", "at": 0.95, "vol": 0.16, "pan": 0.1, "rate": 0.9, "dull": 0.3 },
+        { "name": "knock", "at": 1.45, "vol": 0.07, "pan": -0.1, "rate": 1.7, "dull": 0.3 },
+        { "name": "knock", "i": 1, "at": 1.62, "vol": 0.05, "pan": -0.1, "rate": 1.8, "dull": 0.3 },
+        { "name": "wood", "at": 3.45, "vol": 0.24, "pan": 0.2, "rate": 1.1 },
+        { "name": "claw", "at": 3.62, "vol": 0.16, "pan": 0.2, "rate": 0.7, "dull": 0.2 },
+        { "name": "crunch", "at": 3.95, "vol": 0.24, "pan": 0.2, "rate": 1.2, "dull": 0.1 },
+        { "name": "claw", "i": 1, "at": 5.25, "vol": 0.18, "pan": 0.2, "rate": 0.66, "dull": 0.2 },
+        { "name": "crunch", "i": 1, "at": 5.62, "vol": 0.28, "pan": 0.2, "rate": 1.1, "dull": 0.1 },
+        { "name": "creak", "i": 1, "at": 6.15, "vol": 0.12, "pan": 0.2, "rate": 1.4 },
+        { "name": "snap", "at": 6.55, "vol": 0.62, "pan": 0.2, "rate": 0.95 },
+        { "name": "wood", "i": 2, "at": 6.56, "vol": 0.42, "pan": 0.2, "rate": 0.9 }
+      ] },
+    { "shot": 2, "seconds": 7,
+      "words": [
+        { "who": "Agnes", "say": "It was never that many.", "at": 2.6, "long": 1.5, "how": "quiet, she has counted" }
+      ],
+      "sounds": [
+        { "name": "~wind", "at": 0, "long": 7, "in": 0.3, "out": 0.3, "vol": 0.03, "dull": 0.7 },
+        { "name": "tock", "at": 0.9, "vol": 0.20, "pan": -0.3, "rate": 1.25 },
+        { "name": "knock", "at": 1.25, "vol": 0.10, "pan": -0.3, "rate": 1.3 },
+        { "name": "knock", "i": 1, "at": 1.55, "vol": 0.05, "pan": -0.3, "rate": 1.35 },
+        { "about": "Wat's tune, always the same one; it breaks off before its last note", "notes": [[1175, 0.42], [1397, 0.21], [1319, 0.42], [1175, 0.21], [880, 0.42], [1047, 0.21], [1175, 0.66], [1175, 0.42], [1397, 0.21], [1568, 0.42], [1760, 0.21], [1568, 0.21], [1397, 0.21], [1319, 0.6]], "at": 1.7, "vol": 0.07, "pan": 0.35, "dull": 0.2 },
+        { "name": "snap", "at": 0.4, "vol": 0.05, "pan": 0.1, "rate": 1.8 },
+        { "name": "snap", "i": 1, "at": 2.2, "vol": 0.04, "pan": 0.1, "rate": 1.9 },
+        { "name": "snap", "at": 4.9, "vol": 0.05, "pan": 0.1, "rate": 1.7 },
+        { "name": "tock", "i": 1, "at": 3.1, "vol": 0.16, "pan": 0.15, "rate": 0.95 },
+        { "name": "tock", "at": 4.4, "vol": 0.16, "pan": 0.15, "rate": 0.90 },
+        { "name": "tock", "i": 1, "at": 5.7, "vol": 0.16, "pan": 0.15, "rate": 1.0 }
+      ] },
+    { "shot": 3, "seconds": 5,
+      "words": [],
+      "sounds": [
+        { "name": "~wind", "at": 0, "long": 1.25, "in": 0.2, "out": 0.05, "vol": 0.07, "dull": 0.4 },
+        { "name": "dogs", "at": 0.15, "vol": 0.08, "pan": -0.5, "rate": 0.95, "dull": 0.5 },
+        { "name": "boot", "at": 0.5, "vol": 0.08, "pan": 0.3, "dull": 0.3 },
+        { "name": "boot", "i": 1, "at": 0.95, "vol": 0.08, "pan": 0.3, "dull": 0.3 },
+        { "name": "bell", "at": 1.2, "vol": 0.42, "pan": 0.2, "rate": 0.86, "dull": 0.55 },
+        { "name": "tock", "at": 2.1, "vol": 0.17, "pan": -0.2, "rate": 1.1 },
+        { "name": "water", "at": 2.3, "vol": 0.12, "pan": -0.2, "rate": 1.2, "dull": 0.2 },
+        { "name": "tock", "i": 1, "at": 3.35, "vol": 0.17, "pan": -0.2, "rate": 1.05 },
+        { "name": "water", "i": 1, "at": 3.55, "vol": 0.12, "pan": -0.2, "rate": 1.1, "dull": 0.2 },
+        { "name": "~wind", "at": 4.0, "long": 1.0, "in": 0.6, "out": 0.05, "vol": 0.05, "dull": 0.5 }
+      ] },
+    { "shot": 4, "seconds": 6,
+      "words": [
+        { "who": "Rider", "say": "(in French)", "at": 3.4, "long": 1.3, "how": "to his friend, easy, a joke between two" }
+      ],
+      "sounds": [
+        { "name": "~wind", "at": 0, "long": 6, "in": 0.4, "out": 0.3, "vol": 0.05, "dull": 0.5 },
+        { "name": "~cart", "at": 0, "long": 1.5, "in": 0.2, "out": 0.6, "vol": 0.16, "dull": 0.4 },
+        { "name": "hoof", "at": 0.10, "vol": 0.20, "pan": 0.2, "dull": 0.4 },
+        { "name": "hoof", "i": 1, "at": 0.42, "vol": 0.20, "pan": 0.2, "dull": 0.4 },
+        { "name": "hoof", "i": 2, "at": 0.80, "vol": 0.18, "pan": 0.1, "dull": 0.4 },
+        { "name": "hoof", "at": 1.24, "vol": 0.16, "pan": 0.3, "dull": 0.4 },
+        { "name": "snort", "at": 1.55, "vol": 0.20, "pan": 0.3, "dull": 0.3 },
+        { "name": "door", "at": 2.35, "vol": 0.40, "rate": 0.8 },
+        { "name": "boot", "at": 2.95, "vol": 0.22 },
+        { "name": "creak", "at": 3.2, "vol": 0.09, "pan": -0.1, "rate": 1.6 },
+        { "name": "snort", "i": 1, "at": 5.05, "vol": 0.18, "pan": -0.3, "dull": 0.1 },
+        { "name": "hoof", "i": 2, "at": 5.5, "vol": 0.18, "pan": -0.3, "dull": 0.1 }
+      ] },
+    { "shot": 5, "seconds": 9,
+      "words": [
+        { "who": "Osbert", "say": "It's owed tonight. Something has to stand for it.", "at": 0.6, "long": 2.9, "how": "level, a man who reads out a list" },
+        { "who": "Tom", "say": "Please, sir. He's all we have.", "at": 4.5, "long": 1.9, "how": "low, on his knees, to a man he has known all his life" },
+        { "who": "Osbert", "say": "Then he'll do.", "at": 6.75, "long": 0.9, "how": "not cruel, only done" }
+      ],
+      "sounds": [
+        { "name": "~wind", "at": 0, "long": 7.7, "in": 0.3, "out": 0.1, "vol": 0.05, "dull": 0.5 },
+        { "name": "body", "at": 0.15, "vol": 0.20, "pan": -0.1, "dull": 0.3 },
+        { "name": "creak", "at": 1.2, "vol": 0.10, "pan": 0.3, "rate": 1.6 },
+        { "name": "hoof", "at": 1.9, "vol": 0.07, "pan": -0.5, "rate": 1.5, "dull": 0.2 },
+        { "name": "creak", "i": 1, "at": 2.9, "vol": 0.10, "pan": 0.3, "rate": 1.5 },
+        { "name": "creak", "at": 4.2, "vol": 0.10, "pan": 0.3, "rate": 1.55 },
+        { "name": "creak", "i": 1, "at": 5.4, "vol": 0.06, "pan": 0.3, "rate": 1.7 }
+      ] },
+    { "shot": 6, "seconds": 8,
+      "words": [
+        { "who": "Gervase", "say": "There. You're not afraid any more.", "at": 0.7, "long": 2.1, "how": "soft and friendly; it is an order" },
+        { "who": "Agnes", "say": "Wat!", "at": 4.5, "long": 0.7, "how": "not a scream; the voice one calls a child to supper with, and it breaks" }
+      ],
+      "sounds": [
+        { "name": "~wind", "at": 0, "long": 8, "in": 0.2, "out": 0.2, "vol": 0.07, "dull": 0.4 },
+        { "name": "snort", "at": 0.2, "vol": 0.16, "pan": 0.1 },
+        { "name": "dirt", "i": 0, "at": 3.19, "vol": 0.160, "pan": -0.00 },
+        { "name": "dirt", "i": 1, "at": 3.62, "vol": 0.152, "pan": -0.03 },
+        { "name": "dirt", "i": 2, "at": 4.06, "vol": 0.144, "pan": -0.06 },
+        { "name": "dirt", "i": 3, "at": 4.56, "vol": 0.136, "pan": -0.09 },
+        { "name": "flop", "at": 5.32, "vol": 0.12, "rate": 1.7, "dull": 0.2, "pan": -0.2 },
+        { "name": "dirt", "i": 0, "at": 5.90, "vol": 0.128, "pan": -0.12 },
+        { "name": "dirt", "i": 1, "at": 6.21, "vol": 0.120, "pan": -0.15 },
+        { "name": "dirt", "i": 2, "at": 6.50, "vol": 0.112, "pan": -0.18 },
+        { "name": "dirt", "i": 3, "at": 6.79, "vol": 0.104, "pan": -0.21 },
+        { "name": "dirt", "i": 0, "at": 7.10, "vol": 0.096, "pan": -0.24 },
+        { "name": "dirt", "i": 1, "at": 7.40, "vol": 0.088, "pan": -0.27 },
+        { "name": "creak", "at": 7.69, "vol": 0.13, "pan": -0.3, "rate": 0.9 }
+      ] },
+    { "shot": 7, "seconds": 8,
+      "words": [
+        { "who": "Gervase", "say": "Watch this.", "at": 3.9, "long": 0.9, "how": "over his shoulder, to his friends, amused" }
+      ],
+      "sounds": [
+        { "name": "~wind", "at": 0, "long": 6.4, "in": 0.2, "out": 0.3, "vol": 0.06, "dull": 0.4 },
+        { "name": "shut", "at": 0.1, "vol": 0.28, "pan": -0.3, "rate": 0.9, "dull": 0.2 },
+        { "name": "dirt", "at": 0.3, "vol": 0.24 }, { "name": "dirt", "i": 1, "at": 0.62, "vol": 0.26 }, { "name": "dirt", "i": 2, "at": 0.94, "vol": 0.28 },
+        { "name": "swipe", "at": 1.6, "vol": 0.22, "pan": 0.2, "rate": 0.9 },
+        { "name": "slap", "at": 1.76, "vol": 0.5, "rate": 0.8, "dull": 0.1 },
+        { "name": "body", "at": 2.05, "vol": 0.45, "pan": -0.2, "rate": 0.9 },
+        { "name": "mail", "at": 2.9, "vol": 0.09, "pan": 0.2 },
+        { "name": "rip", "at": 5.0, "vol": 0.10, "pan": 0.1, "rate": 1.6, "dull": 0.2 },
+        { "name": "beat", "at": 6.35, "vol": 0.55, "rate": 0.85, "dull": 0.1 },
+        { "name": "beat", "at": 7.35, "vol": 0.62, "rate": 0.85, "dull": 0.1 }
+      ] },
+    { "shot": 8, "seconds": 5,
+      "words": [],
+      "sounds": [
+        { "name": "~wind", "at": 0, "long": 5, "in": 0.3, "out": 0.2, "vol": 0.07, "dull": 0.45 },
+        { "name": "~cart", "at": 0, "long": 4.4, "in": 0.1, "out": 4.0, "vol": 0.26, "pan": 0.4, "dull": 0.35 },
+        { "name": "hoof", "at": 0.2, "vol": 0.16, "pan": 0.4, "dull": 0.4 }, { "name": "hoof", "i": 1, "at": 0.55, "vol": 0.14, "pan": 0.4, "dull": 0.45 }, { "name": "hoof", "i": 2, "at": 0.92, "vol": 0.12, "pan": 0.45, "dull": 0.5 }, { "name": "hoof", "at": 1.3, "vol": 0.09, "pan": 0.45, "dull": 0.55 }, { "name": "hoof", "i": 1, "at": 1.7, "vol": 0.06, "pan": 0.5, "dull": 0.6 },
+        { "name": "beat", "at": 0.5, "vol": 0.30, "rate": 0.85, "dull": 0.3 },
+        { "name": "flop", "i": 1, "at": 2.7, "vol": 0.09, "rate": 1.4, "dull": 0.3 },
+        { "name": "crunch", "at": 4.1, "vol": 0.13, "rate": 1.2, "dull": 0.1 }
+      ] },
+    { "shot": 9, "seconds": 9,
+      "words": [
+        { "who": "The shadow", "say": "Please, sir.", "at": 7.1, "long": 1.5, "how": "Tom's own voice, lower, full of contempt" }
+      ],
+      "sounds": [
+        { "name": "~rain", "at": 0, "long": 9, "in": 0.4, "out": 0.2, "vol": 0.11, "dull": 0.42 },
+        { "name": "~wind", "at": 0, "long": 9, "in": 0.4, "out": 0.3, "vol": 0.06, "dull": 0.5 },
+        { "name": "sweep", "at": 0.5, "vol": 0.26, "rate": 0.8 },
+        { "name": "clack", "at": 0.72, "vol": 0.42, "pan": -0.1, "rate": 0.6 }, { "name": "spill", "at": 0.78, "vol": 0.42, "rate": 0.8 }, { "name": "clack", "i": 1, "at": 0.98, "vol": 0.34, "pan": 0.2, "rate": 0.62 }, { "name": "clack", "i": 2, "at": 1.22, "vol": 0.28, "pan": 0.35, "rate": 0.7 },
+        { "name": "tock", "at": 1.6, "vol": 0.44, "pan": -0.5, "rate": 0.80 }, { "name": "clang", "at": 1.62, "vol": 0.09, "pan": -0.6, "rate": 0.62, "dull": 0.35 },
+        { "name": "creak", "at": 2.05, "vol": 0.10, "pan": -0.6, "rate": 1.7, "dull": 0.1 }, { "name": "pant", "at": 2.3, "vol": 0.13, "rate": 0.95 },
+        { "name": "tock", "i": 1, "at": 3.0, "vol": 0.32, "pan": -0.6, "rate": 0.85 }, { "name": "creak", "i": 1, "at": 3.4, "vol": 0.09, "pan": -0.6, "rate": 1.6, "dull": 0.1 }, { "name": "pant", "i": 1, "at": 3.6, "vol": 0.17, "rate": 0.70 },
+        { "name": "creak", "at": 4.15, "vol": 0.16, "pan": 0.05, "rate": 0.60, "dull": 0.3 }, { "name": "tock", "at": 4.5, "vol": 0.24, "pan": -0.6, "rate": 0.90 }, { "name": "pant", "at": 5.05, "vol": 0.22, "rate": 0.52 },
+        { "name": "claw", "at": 5.6, "vol": 0.16, "pan": 0.25, "rate": 0.62, "dull": 0.2 }, { "name": "creak", "i": 1, "at": 5.85, "vol": 0.20, "pan": 0.05, "rate": 0.48, "dull": 0.3 },
+        { "name": "tock", "i": 1, "at": 6.2, "vol": 0.16, "pan": -0.6, "rate": 0.95 }, { "name": "pant", "i": 1, "at": 6.6, "vol": 0.25, "rate": 0.40 }, { "name": "pant", "at": 8.55, "vol": 0.24, "rate": 0.36 }
+      ] },
+    { "shot": 10, "seconds": 4,
+      "words": [
+        { "who": "Tom", "say": "Agnes. Bar the door.", "at": 1.1, "long": 1.5, "how": "through his teeth; every word costs him" }
+      ],
+      "sounds": [
+        { "name": "~rain", "at": 0, "long": 4, "in": 0.1, "out": 0.1, "vol": 0.15, "dull": 0.25 },
+        { "name": "body", "at": 0.1, "vol": 0.34, "rate": 0.9 },
+        { "name": "door", "i": 1, "at": 0.45, "vol": 0.30, "rate": 0.85 },
+        { "name": "shut", "at": 1.0, "vol": 0.40, "rate": 0.85 },
+        { "name": "pant", "at": 2.75, "vol": 0.20, "rate": 0.55 },
+        { "name": "shut", "i": 2, "at": 3.3, "vol": 0.60, "rate": 0.62, "dull": 0.2 },
+        { "name": "wood", "at": 3.32, "vol": 0.40, "rate": 0.6, "dull": 0.2 }
+      ] },
+    { "shot": 11, "seconds": 9,
+      "words": [
+        { "who": "Agnes", "say": "Tom?", "at": 5.95, "long": 0.7, "how": "hardly a voice" }
+      ],
+      "sounds": [
+        { "name": "~rain", "at": 0, "long": 8.5, "in": 0.1, "out": 0.05, "vol": 0.09, "dull": 0.55 },
+        { "name": "pant", "at": 0.7, "vol": 0.14, "rate": 0.55, "dull": 0.3 },
+        { "name": "body", "at": 2.0, "vol": 0.24, "rate": 0.95, "dull": 0.3 },
+        { "name": "slap", "at": 2.9, "vol": 0.16, "pan": -0.2, "rate": 0.6, "dull": 0.4 }, { "name": "slap", "i": 1, "at": 3.15, "vol": 0.16, "pan": 0.2, "rate": 0.6, "dull": 0.4 },
+        { "name": "crunch", "i": 1, "at": 3.7, "vol": 0.20, "rate": 0.5, "dull": 0.3 }, { "name": "crunch", "i": 2, "at": 4.2, "vol": 0.22, "rate": 0.45, "dull": 0.3 },
+        { "name": "pant", "i": 1, "at": 4.7, "vol": 0.26, "rate": 0.36, "dull": 0.2 },
+        { "name": "claw", "i": 1, "at": 5.3, "vol": 0.18, "rate": 0.6, "dull": 0.2 },
+        { "name": "clang", "at": 6.9, "vol": 0.04, "pan": -0.4, "rate": 1.7, "dull": 0.2 },
+        { "name": "crash", "at": 8.38, "vol": 0.85, "rate": 0.8 }, { "name": "snap", "at": 8.4, "vol": 0.5, "rate": 0.7 },
+        { "about": "a bowl spins and lies still, in the black", "name": "clack", "at": 8.62, "vol": 0.2, "pan": -0.3, "rate": 0.62 }
+      ] },
+    { "shot": 12, "seconds": 6,
+      "words": [],
+      "sounds": [
+        { "name": "~rain", "at": 0, "long": 6, "in": 0.2, "out": 0.05, "vol": 0.17, "dull": 0.2 },
+        { "name": "stone", "at": 0.35, "vol": 0.26, "pan": -0.3, "rate": 0.7 }, { "name": "stone", "i": 1, "at": 0.62, "vol": 0.26, "rate": 0.7 }, { "name": "claw", "at": 0.85, "vol": 0.16, "pan": 0.1, "rate": 0.7 }, { "name": "thump", "at": 1.35, "vol": 0.34, "pan": 0.3, "rate": 0.8, "dull": 0.2 },
+        { "name": "stone", "at": 2.3, "vol": 0.14, "dull": 0.4 }, { "name": "stone", "i": 2, "at": 2.5, "vol": 0.15, "dull": 0.4 },
+        { "name": "gasp", "at": 2.75, "vol": 0.17, "pan": 0.1, "rate": 0.9, "dull": 0.4 },
+        { "name": "stone", "i": 1, "at": 3.4, "vol": 0.17, "dull": 0.3 }, { "name": "stone", "i": 3, "at": 3.6, "vol": 0.18, "dull": 0.3 },
+        { "name": "gasp", "i": 1, "at": 3.85, "vol": 0.20, "pan": -0.1, "rate": 1.05, "dull": 0.25 },
+        { "name": "stone", "at": 4.5, "vol": 0.22, "dull": 0.1 }, { "name": "stone", "i": 2, "at": 4.68, "vol": 0.24, "dull": 0.1 },
+        { "name": "gasp", "at": 5.0, "vol": 0.26, "rate": 0.95, "dull": 0.05 }
+      ] },
+    { "shot": 13, "seconds": 2,
+      "words": [],
+      "sounds": [
+        { "name": "~rain", "at": 0, "long": 2, "in": 0.05, "out": 0.9, "vol": 0.17, "dull": 0.2 }
+      ] },
+    { "shot": 14, "seconds": 4,
+      "words": [],
+      "sounds": [
+        { "about": "the high ringing in his ears", "notes": [[3150, 3.95]], "at": 0, "vol": 0.02 },
+        { "name": "beat", "at": 0.25, "vol": 0.22, "rate": 0.8, "dull": 0.5 }, { "name": "beat", "at": 1.6, "vol": 0.16, "rate": 0.8, "dull": 0.5 },
+        { "name": "~crowd", "at": 0.8, "long": 3.2, "in": 1.4, "out": 0.4, "vol": 0.26, "rate": 0.7, "dull": 0.82 },
+        { "name": "cock", "at": 2.1, "vol": 0.05, "pan": -0.4, "rate": 0.85, "dull": 0.7 }
+      ] }
+  ]
+}

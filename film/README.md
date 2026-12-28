@@ -1,40 +1,56 @@
 # The film
 
-What it is and how it should look: [docs/FILM.md](../docs/FILM.md). At the moment there is one shot, "The shadow", six seconds. Both ways of making it stand on the same room, the same bodies and the same timing.
+What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the whole film is made in ink, then the same film realistic. Here is what there is so far.
 
 | In ink | |
 |---|---|
-| [out/ink-1.png](out/ink-1.png) | One picture: the third swing |
-| [out/ink-page.png](out/ink-page.png) | The comic page |
-| [out/ink.mp4](out/ink.mp4) | The six seconds, twelve drawings a second |
+| [out/ink-01.mp4](out/ink-01.mp4) | Shot 1: the stick that is cut and split |
+| [out/ink-1.png](out/ink-1.png), [out/ink-page.png](out/ink-page.png), [out/ink.mp4](out/ink.mp4) | "The shadow": a picture, a comic page, the six seconds |
 
 | Realistic | |
 |---|---|
-| [out/shadow-1.png](out/shadow-1.png) | The man |
-| [out/shadow-2.png](out/shadow-2.png) | Halfway |
-| [out/shadow-3.png](out/shadow-3.png) | The wolf |
+| [out/shadow-1.png](out/shadow-1.png), [out/shadow-2.png](out/shadow-2.png), [out/shadow-3.png](out/shadow-3.png) | "The shadow": the man, halfway, the wolf |
 | [out/shadow.mp4](out/shadow.mp4) | The six seconds, 24 pictures a second |
 
 ## What is where
 
 | File | What is in it |
 |---|---|
-| `shadow/room.py` | The room as solid forms: wall, beam, door, table, bowl, floor |
-| `shadow/bodies.py` | The four bodies that throw the shadow. The wolf is the wolf of the game, posed anew (`shadow/wolf_mesh.js`, a copy of `look/js/wolf_mesh.js`) |
-| `shadow/shot.py` | The six seconds as numbers: where the lantern looks, who stands before it, when the flame drowns |
-| `ink/forms.py` | What the eye sees: for every point the form, the way it runs, how much light it gets, and where the shadow falls |
-| `ink/pen.py` | The pen: strokes that swell and thin out and follow the form |
-| `ink/draw.py` | One drawing, put together |
-| `ink/ink.py` | The picture, the page and the film |
-| `shadow/bake.py` | The room and the bodies for Bloodshot, with pictures of their surfaces made from numbers |
-| `shadow/shadow.blood` | The shot in Bloodshot: camera, flame, smoke, moon |
-| `shadow/develop.py` | From raw light to a finished picture: noise out, contrast, grain |
-| `shadow/render.sh` | All the steps of the realistic film |
-| `sound/shadow.json`, `sound/play.js` | Every sound of the shot, by its name in `sandbox/js/audio.js`, which is only read |
+| `ink/film.py` | The ink film: one drawing, the storyboard, a whole shot, a finished clip |
+| `ink/shots/s01.py` ... | One file for each shot: how long it is, who does what at which second, camera, light |
+| `ink/solid.py`, `ink/strokes.py`, `ink/plate.py` | The pen. It sees solid forms lit by lamps, lays strokes along them, scratches light out of the black, and puts the one red thing on top |
+| `forms/body.py`, `forms/folk.py`, `forms/cloth.py` | The people: bodies that take a pose, their hair, and clothes that fall by themselves |
+| `forms/walk.py` | How somebody walks, with feet that stay where they were set down |
+| `forms/riders.py`, `forms/beasts.py` | The lords on their horses; horse, goat, hen, hawk |
+| `forms/things.py`, `forms/places.py` | Lantern, debt stick, bowls, the carved horse, the carriage; house, yard, lane, town |
+| `sound/film.json`, `sound/play.js` | What is heard and said in every shot, and when. The sounds go by their names in `sandbox/js/audio.js`, which is only read |
+
+"The shadow" is older and has files of its own:
+
+| File | What is in it |
+|---|---|
+| `shadow/room.py`, `shadow/bodies.py`, `shadow/shot.py` | The room, the four bodies that throw the shadow, and the six seconds as numbers. The wolf is the wolf of the game, posed anew (`shadow/wolf_mesh.js`, a copy of `look/js/wolf_mesh.js`) |
+| `ink/forms.py`, `ink/pen.py`, `ink/draw.py`, `ink/ink.py` | The shot in ink |
+| `shadow/bake.py`, `shadow/shadow.blood`, `shadow/develop.py`, `shadow/render.sh` | The shot in Bloodshot: surfaces, camera and light, development, all the steps |
+| `sound/shadow.json` | Its sounds |
 
 ## Making the ink film
 
-Python 3.13 and `pip install -r requirements.txt`, Node for the sound, ffmpeg for the film.
+Python 3.13 and `pip install -r requirements.txt`, Node for the sound, ffmpeg for the film, the font Caladea (free, Apache licence) for the subtitles and the title.
+
+```
+forms/fetch.sh                           # once: the body the people stand on, from MakeHuman (CC0). It stays outside this repository
+python ink/film.py look 5 OUT.png        # one drawing; --clay shows the forms in grey, --small is quick, --at 3.2 takes another second
+python ink/film.py board                 # the drawings of the storyboard
+python ink/film.py sheet                 # out/board.png
+python ink/film.py reel                  # out/board.mp4
+python ink/film.py shot 1                # every drawing of a shot, twelve a second; --from and --to share them out
+python ink/film.py clip 1                # the finished shot with its sound
+```
+
+A drawing takes about ten seconds. Before that the clothes have to fall into place, which takes up to a minute for each person and is then kept in `forms/.cache`.
+
+"The shadow":
 
 ```
 python ink/ink.py picture out/ink-1.png
@@ -67,4 +83,4 @@ ffmpeg -framerate 24 -i $WORK/1280x720/%04d.png -i shadow.wav -c:v libx264 -pres
 
 The still pictures: the same with `1920x1080`, 24 passes and 24 samples, pictures 13, 78 and 116, two and a half minutes each.
 
-Everything is drawn and sounded by code in this repository.
+Everything is drawn and sounded by code in this repository. The only thing from outside is the shape of a human body, see `forms/fetch.sh`.
