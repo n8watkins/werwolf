@@ -47,7 +47,7 @@
         if (S.on) { T.known.scent = 1; try { localStorage.setItem('werwolf-learnt', JSON.stringify(T.known)); } catch (e) { /* remembered while the page is open */ } if (on) good = 1.4; return; }
         if (on) { since += DT; if (!quiet(s) || since > 25) { on = false; wait = since > 25 ? 90 : 6; } } else if (quiet(s)) { wait -= DT; if (wait <= 0) { on = WW.hunt.hearts(s).length > 0; since = 0; wait = 3; } }
       } },
-      card: { value(s) { const c = T.card(s); return on && (!c || c.id === 'hello') ? { id: 'scent', parts: [{ do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'], good: good > 0, k: good > 0 ? 1 : 0 } : c; } },
+      card: { value(s) { const c = T.card(s); return on && (!c || c.id === 'hello') ? { id: 'scent', parts: V.device === 'touch' ? ['Tap ', { do: 'hunt' }, ': hearts through walls, and the trail of blood.'] : [{ do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'], good: good > 0, k: good > 0 ? 1 : 0 } : c; } },
       reset: { value() { on = false; wait = 4; good = 0; T.reset(); } },
     });
   };
@@ -56,7 +56,7 @@
   /* All of it stands in the picture after everything else. uPull: so far a heart is moved towards the eye before it is asked whether something stands before it, or its own ribs would hide it. */
   const V_HEART = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; uniform vec3 uR, uU; uniform vec2 uSize; uniform float uWall; out vec2 vQ; flat out vec4 vB; flat out float vS; // uWall: 1 what stands behind something, wider and softer. iA: place, half a chest. iB: up in the body, beat. iC: strength, his left hand against the picture's right, pull, how much of it comes through a wall
     void main() { vec3 c = iA.xyz, e = uEye.xyz - c; float d = length(e), r = max(iA.w * (1. + 1.1 * uWall), uSize.x * (1. + 1.1 * uWall * iC.w) * d); vec2 u = vec2(dot(iB.xyz, uR), dot(iB.xyz, uU)); float l = length(u); u = l > .25 ? u / l : vec2(0., 1.);
-      vQ = aP * 1.7; vS = iA.w / (uSize.x * d); vB = vec4(iB.w, iC.x * smoothstep(30., 90., d) * mix(1., iC.w, uWall), iC.y, 0.); vec2 q = (vec2(u.y, -u.x) * aP.x + u * aP.y) * r * 1.7; vec3 p = c + uR * q.x + uU * q.y; gl_Position = uVP * vec4(p, 1.);
+      vQ = aP * 1.7; vS = iA.w / (uSize.x * d); vB = vec4(iB.w, iC.x * smoothstep(30., 90., d) * mix(1., iC.w * mix(.4, 1., smoothstep(120., 400., d)), uWall), iC.y, 0.); vec2 q = (vec2(u.y, -u.x) * aP.x + u * aP.y) * r * 1.7; vec3 p = c + uR * q.x + uU * q.y; gl_Position = uVP * vec4(p, 1.);
       vec4 n = uVP * vec4(c + e / d * min(iC.z, d * .5), 1.); gl_Position.z = n.z / n.w * gl_Position.w; }`;
   const F_HEART = `in vec2 vQ; flat in vec4 vB; flat in float vS; uniform float uWall; out vec4 o;
     void main() {

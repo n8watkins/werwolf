@@ -98,6 +98,7 @@
   #touch [data-k=drop] { right: calc(172px + env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; font-size: 14px; }
   #touch [data-k=run] { left: calc(110px + env(safe-area-inset-left, 0px)); top: calc(104px + env(safe-area-inset-top, 0px)); width: 60px; height: 60px; }
   #touch [data-k=hunt] { left: calc(178px + env(safe-area-inset-left, 0px)); top: calc(104px + env(safe-area-inset-top, 0px)); width: 60px; height: 60px; } #touch [data-k=hunt].lock { background: rgba(96, 14, 10, .82); color: #f6d9cd; border-color: rgba(214, 92, 72, .8); }
+  @media (max-width: 760px) and (orientation: landscape) { #touch [data-k=run], #touch [data-k=hunt] { width: 52px; height: 52px; font-size: 14px; left: calc(100px + env(safe-area-inset-left, 0px)); } #touch [data-k=hunt] { left: calc(155px + env(safe-area-inset-left, 0px)); } } /* clear of the hints in the middle */
   #touch [data-k=pause] { left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); width: 54px; height: 44px; border-radius: 0; }
   .touch #bars { left: calc(74px + env(safe-area-inset-left, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; padding: .3em .4em; gap: .22em; } .touch #bars .row span { width: 3.9em; } .touch #bars .bar { width: 6em; }
   .touch .row { padding-top: 0; padding-bottom: 0; }
