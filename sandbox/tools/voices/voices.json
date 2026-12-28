@@ -1,11 +1,11 @@
 {
   "kinds": [
-    { "id": "townswoman", "tab": "Woman", "name": "Townswoman", "pick": 1, "tip": "Pick one." },
-    { "id": "townsman", "tab": "Man", "name": "Townsman", "pick": 1, "tip": "Pick one." },
-    { "id": "drunk", "tab": "Drunk", "name": "Old drunk", "pick": 1, "tip": "Pick one." },
-    { "id": "monk", "tab": "Monk", "name": "Monk or preacher", "pick": 1, "tip": "Pick one." },
-    { "id": "guard", "tab": "Guard", "name": "Guard", "pick": 2, "tip": "Pick two. 1 and 2 are the easiest to tell apart." },
-    { "id": "captain", "tab": "Captain", "name": "Captain of the watch", "pick": 1, "tip": "Pick one." }
+    { "id": "townswoman", "tab": "Woman", "name": "Townswoman", "pick": 1, "tip": "Pick one.", "picked": ["townswoman_2"] },
+    { "id": "townsman", "tab": "Man", "name": "Townsman", "pick": 1, "tip": "Pick one.", "picked": ["townsman_1"] },
+    { "id": "drunk", "tab": "Drunk", "name": "Old drunk", "pick": 1, "tip": "Pick one.", "picked": ["drunk_1"] },
+    { "id": "monk", "tab": "Monk", "name": "Monk or preacher", "pick": 1, "tip": "Pick one.", "picked": ["monk_2"] },
+    { "id": "guard", "tab": "Guard", "name": "Guard", "pick": 2, "tip": "Pick two. 1 and 2 are the easiest to tell apart.", "picked": ["guard_2", "guard_3"] },
+    { "id": "captain", "tab": "Captain", "name": "Captain of the watch", "pick": 1, "tip": "Pick one.", "picked": ["captain_2"] }
   ],
   "voices": [
     {
@@ -45,7 +45,7 @@
       "lines": {
         "passing": "A penny, for that? You'd have to pay me to carry it home.",
         "alarm": "It's in the yard! Bar the door! Bar the door!",
-        "low": "They found Wat down by the well. I'd known him all my life."
+        "low": "They found Hob down by the well. I'd known him all my life."
       }
     },
     {

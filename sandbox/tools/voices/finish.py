@@ -24,7 +24,7 @@ def words(t):
     t = t.lower().replace("’", "'").replace("-", " ")
     for x, y in SAME.items(): t = re.sub(r"\b%s\b" % x, y, t)
     return re.findall(r"[a-z0-9']+", t)
-SAME = {"alright": "all right", "ya": "you", "20": "twenty", "30": "thirty", "12": "twelve", "bow men": "bowmen", "anymore": "any more", "till": "until"}  # spelt in another way, said the same
+SAME = {"alright": "all right", "ya": "you", "20": "twenty", "30": "thirty", "12": "twelve", "bow men": "bowmen", "anymore": "any more", "till": "until", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "7": "seven", "8": "eight"}  # spelt in another way, said the same
 def wrong(said, heard):  # how many words differ, as a share of the line
     p, q = [[x.replace("'", "") for x in words(t)] for t in (said, heard)]; d = list(range(len(q) + 1))
     for i, x in enumerate(p, 1):
@@ -92,7 +92,7 @@ for v in json.load(open(a.voices, encoding="utf-8"))["voices"]:
             if talk: m["score"] = round(m["score"] + max(0, m["seconds"] - 4.1) * 4, 2)  # a shout across a street is over in four seconds
             if talk:  # lift: how raised the voice is against its own design clip, in semitones, with the brightness as half a semitone a dB
                 m["lift"] = x = round(12 * np.log2(max(m["pitch"], 1) / max(talk["pitch"], 1)) + (m["bright"] - talk["bright"]) / 2, 1)
-                m["score"] = round(m["score"] + {"passing": max(0, abs(x) - 2), "alarm": max(0, 7 - m["range"]) - min(9, x), "low": max(0, x + 1)}[name.split("-")[1]] / 2, 2)
+                m["score"] = round(m["score"] + {"passing": max(0, abs(x) - 2), "alarm": max(0, 7 - m["range"]) - min(9, x), "low": max(0, x + 1)}.get(name.split("-")[1], max(0, x - 1)) / 2, 2)  # any other line (wolf.py) stays as low as the clip it goes on from
         best = str(force.get(name) or min(all_, key=lambda k: all_[k]["score"])); m = all_[best]
         if "-" not in name: talk = m; chosen[name] = int(best); lift = {}
         else:
