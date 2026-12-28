@@ -42,13 +42,7 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 
 ## Thread b
 
-### js/geo.js, `buildNav`
-- Seven squares beside the lowest flights of the two outdoor stairs count as free: six by the bell tower (8934, 5268) and one at (12780, 6824). Men who run past climb the stairs by mistake and stay up there (12 of 81 when it was measured). After `clear(x, y, 13, W.ground(x, y), 60)` add
-  `&& !near(x, y, 14).some((p) => { const [u, v] = local(p, x, y); return p.kind === 'ramp' && p.base < W.ground(x, y) && abs(u) < p.hw + 14 && abs(v) < p.hd + 14; })`.
-  Tried: 0 of 81 climb it and no corner is cut off. Not more than 14: with 19 an escape over the roofs is lost.
-
-### js/city.js
-- Streets 151, 152 and 154 (Needle Lane) meet at a corner from which a way ends 58 m short of the west gate road, and one from the court at (8900, 1940) ends 75 m short. The watch copes with both. A gap in the wall would be better.
+Both points are done (28 December 2026). The squares beside the outdoor stairs are no longer free. The two ways that ended short had no wall in front of them: the squares of the way-finding only touch at their corners where an alley runs aslant. They may be crossed there now if the line from middle to middle is clear, so no house needed a gap.
 
 ## Thread c
 

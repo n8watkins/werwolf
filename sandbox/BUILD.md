@@ -59,7 +59,7 @@ Holds follow the storeys: the first at most 132 up, then at most 118 from one to
 
 **Rooms.** `geo.world.rooms[]` is `{id, kind, name, x, y, a, hw, hd, floor, ceil, doors, lamps}`: the inside of a house one can walk into, `doors[]` `{x, y, a, w, open}` with `a` pointing out, `lamps[]` `{x, y, z, r}`.
 `geo.room(x, y, z, wide)` gives the room a point is in, or null, `wide` counts that much of the walls in. `geo.door(x, y, r, z)` gives the nearest door within r.
-`geo.route` finds the way in and out through the doors by itself. A room's walls, lid and furniture are ordinary parts with `room` set to its id.
+`geo.route` finds the way in and out through the doors by itself. A room's walls, lid and furniture are ordinary parts with `room` set to its id. Its squares are 40 wide; two that touch only at a corner are joined where the straight line between their middles is clear (`slip`), and a square beside the foot of an outdoor stair is never free (`flight`), so nobody climbs one by mistake.
 Benches and tables are higher than a step, so people cannot walk over them.
 There are four: `home`, `tavern`, `steward` (Osbert's upper room, floor 84 above Fish Street) and `kitchen` (the cold kitchen in the yard behind it). What stands in them is the table `INSIDE` in `city.js`.
 **A room upstairs** counts only for those who say how high they are: without `z`, `geo.room`, `geo.door` and `geo.free` mean the ground, and under the steward's room there is a shut store. Its door has `way`, the places from the foot of the stair to the landing. A window has `window: true`: the wolf climbs in there, routes never use it.
