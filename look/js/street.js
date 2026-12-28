@@ -1392,7 +1392,7 @@
   const GROUND_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE}
     uniform sampler2D uCobble, uReflect;
     in vec3 vP; out vec4 o;
-    const float TILE = ${PAVE.toFixed(1)}, DEEP = .035;
+    const float TILE = ${PAVE.toFixed(1)}, DEEP = .018;
     float centre(float z) { float k = min(z - ${BEND_AT.toFixed(1)}, 0.); return k * k * ${BEND.toFixed(4)}; }
     /* the foot of the kerb on the right, as kerb() has it */
     float kerbAt(float z) { return z > -2. ? 1.92 : z > -6. ? mix(1.92, 1.55, (-2. - z) / 4.) : z > -10. ? mix(1.55, 2.75, (-6. - z) / 4.) : 2.75; }
@@ -1433,7 +1433,7 @@
       float rut = exp(-pow((abs(rel - .1) - .95) / .26, 2.));
       float toKerb = rel - (kerbAt(vP.z) - .2), toLeft = rel + 2.95;
       float gutR = smoothstep(.17, .05, abs(toKerb)), gutL = smoothstep(.17, .05, abs(toLeft)), gut = max(gutR, gutL);
-      float level = smoothstep(.42, .62, lie + rut * .09) * .70 + .16;
+      float level = smoothstep(.42, .62, lie + rut * .09) * .70 + .30;
       level = max(level, gut * 1.2) * uWet.x;
       float water = smoothstep(-.02, .045, level - h);
       vec2 slope = (t.rg - .5) * .75;
@@ -1465,12 +1465,12 @@
       albedo = mix(vec3(.006, .005, .005), albedo, joint) * mix(1., .4, water);
       float ao = mix(mix(.3, 1., joint), 1., water) * mix(1., .5, smoothstep(2.2, 3.1, abs(rel)));
       // the middle of the lane, where the sky and the moon can be seen from the stones
-      float middle = exp(-pow((rel - .25) / 1.15, 2.));
+      float middle = exp(-pow((rel - .25) / 1.5, 2.));
       vec3 c = albedo * mix(uGndAmb.rgb, uSkyAmb.rgb, .85) * ao;
       // the moon: small cold glints, not a sheet
       float nl = dot(N, uMoonDir.xyz), sh = moonShadow(P, N);
       float spark = smoothstep(.46, .74, texture(uNoise, w * 1.9 + .7).g * .6 + fine * .4);
-      if (nl > 0.) c += uMoonCol.rgb * sh * (albedo * nl * .8 + min(ggx(N, V, uMoonDir.xyz, mix(.24, .1, water), .018), 3.) * middle * spark * joint * .7);
+      if (nl > 0.) c += uMoonCol.rgb * sh * (albedo * nl * .8 + min(ggx(N, V, uMoonDir.xyz, mix(.24, .1, water), .018), 3.) * middle * spark * joint * 1.0);
       // lamps and windows: their light on the stone, and a long streak of each running toward the viewer
       vec3 R = reflect(-V, normalize(vec3(slope.x * .42, 1., slope.y * .55)));
       vec2 Rf = normalize(R.xz + 1e-5); float Ry = R.y / max(length(R.xz), .05);
@@ -1502,7 +1502,7 @@
         c += refl * amount * polish * mix(.4, 1., smoothstep(.05, .45, h)) * uWet.x * mix(1., .55, smoothstep(2.4, 3.2, abs(rel)));
         // the cold of the sky lying on the wet crowns of the stones down the middle
         float sheen = middle * joint * (1. - .6 * water) * smoothstep(.34, .70, broad * .7 + tone * .5) * (.35 + .65 * spark);
-        c += (uHorizon.rgb * .7 + uMoonCol.rgb * .10) * (.14 + fres * 2.2) * sheen * sh * uWet.x;
+        c += (uHorizon.rgb * .85 + uMoonCol.rgb * .25) * (.18 + fres * 2.6) * sheen * sh * uWet.x;
       }
       o = vec4(c, 1.);
     }`;
@@ -1525,21 +1525,21 @@
       o = vec4(clamp(.5 - vec2(dx, dy) * ${strength}, 0., 1.), h, tone);
     }`;
   /* The paving: uneven courses across the lane of broad worn slabs and rounded stones, some of them two small
-   * ones where one was lost, pitted, tilted and here and there cracked. One tile is PAVE metres, 16 courses. */
+   * ones where one was lost, pitted, tilted and here and there cracked. One tile is PAVE metres, 10 courses. */
   const COBBLE = `${BAKE_HEAD}
-    const float ROWS = 16., SIZE = ${PAVE.toFixed(1)};
+    const float ROWS = 10., SIZE = ${PAVE.toFixed(1)};
     float course(float i, float u) { float r = mod(i, ROWS); return (i + (h2(vec2(r, 3.)).x - .5) * .6 + (vn(vec2(u * 11., r), vec2(11., ROWS)) - .5) * .36) / ROWS; }
     float side(float j, float n, float r, float v) { float c = mod(j, n); return j + (h2(vec2(c, r + 7.)).x - .5) * .62 + (vn(vec2(v * 48., c + r * 13.), vec2(48., 997.)) - .5) * .22; }
     vec2 paving(vec2 uv) {
       uv += (vec2(fbm(uv, vec2(17.)), fbm(uv + .37, vec2(17.))) - .5) * .012;
       float i = floor(uv.y * ROWS); float lo = course(i, uv.x), hi = course(i + 1., uv.x);
       if (uv.y < lo) { i -= 1.; hi = lo; lo = course(i, uv.x); } else if (uv.y >= hi) { i += 1.; lo = hi; hi = course(i + 1., uv.x); }
-      float r = mod(i, ROWS), n = 9. + floor(h2(vec2(r, 11.)).y * 7.), x = uv.x * n + h2(vec2(r, 5.)).x;
+      float r = mod(i, ROWS), n = 5. + floor(h2(vec2(r, 11.)).y * 4.), x = uv.x * n + h2(vec2(r, 5.)).x;
       float j = floor(x), a = side(j, n, r, uv.y), b = side(j + 1., n, r, uv.y);
       if (x < a) { j -= 1.; b = a; a = side(j, n, r, uv.y); } else if (x >= b) { j += 1.; a = b; b = side(j + 1., n, r, uv.y); }
       vec2 id = vec2(mod(j, n), r), k = h2(id + 3.), k2 = h2(id + 19.);
       float px = (x - a) / n, qx = (b - x) / n, py = uv.y - lo, qy = hi - uv.y;
-      if (k2.x > .74) { // two small ones
+      if (k2.x > .85) { // two small ones
         float m = (lo + hi) * .5 + (k2.y - .5) * .02 + (vn(uv * vec2(40.), vec2(40.)) - .5) * .012;
         if (uv.y < m) { qy = m - uv.y; id += 31.; } else { py = uv.y - m; id += 57.; }
         k = h2(id + 3.);
@@ -1552,7 +1552,7 @@
       float tone = clamp(h2(id + 5.).x * .85 + (fbm(uv, vec2(30.)) - .5) * .8 + .08, 0., 1.);
       if (e <= 0.) return vec2(.04 + .2 * grit, tone * .5);
       vec2 s = q / max(half_, vec2(.02));
-      float h = .34 + .40 * pow(smoothstep(0., mix(.02, .055, k.y), e), .55) + .07 * (1. - dot(s, s) * .5) + dot(s, h2(id + 9.) - .5) * .16;
+      float h = .34 + .40 * pow(smoothstep(0., mix(.02, .055, k.y), e), .55) + .02 * (1. - dot(s, s) * .5) + dot(s, h2(id + 9.) - .5) * .08;
       h += (fbm(uv, vec2(44.)) - .5) * .30 + (grit - .5) * .10;
       if (k.y > .7) h -= .22 * smoothstep(.006, 0., abs(dot(q, normalize(h2(id + 23.) - .5)) + (fbm(uv, vec2(36.)) - .5) * .07));
       return vec2(clamp(h, 0., 1.), tone);
