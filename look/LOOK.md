@@ -105,7 +105,8 @@ One size for ever, about 2.0 m upright. He fits through a door. He never grows.
 - Mane: long wet clumps (8 to 14 cm) from the skull over the hump to mid back, standing up and back. It makes the outline.
 - The limbs, hands and feet are bare wet grey-brown hide with sinew, folds and veins.
   Fur is long clumps on the backs of the limbs, at the elbows and along mane, neck and back; the face has a very short coat.
-- Torn cloth at the hips: a dark red-brown belt and ragged strips down to the knee, plus rags of a pale shirt over one shoulder.
+- One broad torn brown wrap round the hips, wound with a dull red sash at its top, with long ragged ends.
+  Nothing else is left of his clothes.
 - On all fours: hips lower than the shoulders, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
 - On two legs: stooped, head forward of the chest, arms hanging a little out from the body, knees bent. Never a man standing straight.
 
@@ -155,10 +156,13 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 - One skinned body mesh with smooth joints, not separate tubes.
   It is sculpted by code as a detailed form of about a million triangles, thinned to the drawn one (at most 60,000 near, 15,000 far).
 - What the drawn mesh cannot hold is baked into two pictures inside `js/wolf_mesh.js`: the turn of the normal, and occlusion, fur cover and tone.
-- Shell fur: the body drawn again in layers pushed out along the normal, each layer keeping only the hair that reaches it, hair combed back and hanging down. The number of layers is `quality.shells`.
-- Long mane, elbow and belly tufts as curved cards or strands on top, because shells cannot make a long outline.
-- Fur light: Kajiya-Kay along the hair direction, a strong rim where a lamp or the moon is behind him, wet tips that glint, dark roots.
-- Cloth as ragged strips with torn edges cut out in the shader, hanging by their own simple physics.
+- Fur is locks alone, with no even fuzz: about 7000 pointed clumps, dark at the root and lit toward the tips, rooted where `tools/wolf_coat.js` and `growCoat` in `js/wolf.js` say.
+  A phone on low draws under half of them, each wider.
+- His own light (`keyLights` and `LIT` in `js/wolf.js`): two warm lights from the two sides of the lane, leaning toward the lamps that are there, and a warm one behind him that edges back and haunch.
+  The cold sky lies on what faces up, and only the faintest light comes from the viewer.
+- He shades himself: twelve rounded rods for limbs and body, worked out in the shaders without a shadow map.
+  The moon's shadow map is used as for everything else.
+- The wrap is one sheet tied to him along the sash, moved by its own simple physics, with its torn hem, slits and frayed edge cut in the shader.
 
 ## The three buttons
 
@@ -175,7 +179,7 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 | Shadow map | 1024, 1 look | 1536, 9 looks | 2048, 9 looks |
 | Mirror, share of the size | 0.33 | 0.45 | 0.5 |
 | Lamps per picture | 8 | 12 | 16 |
-| Fur layers | 10 | 20 | 28 |
+| Locks of fur drawn | 45% | 75% | all |
 | Rain drops | 4000 | 9000 | 16000 |
 | Bloom levels | 4 | 5 | 6 |
 | Time per picture | 33 ms | 16 ms | 16 ms |
@@ -254,7 +258,7 @@ The lane should be closed or lost in haze at both ends, since the viewer can tur
 init({ G, gl })
 place(x, z, heading)     put him down, at rest, pose reset (may be called before anything else moves)
 update(dt, input, street)
-draw(pass, frame)        'shadow', 'mirror' or 'scene'; fur layers in the scene pass only, the contact shadow too
+draw(pass, frame)        'shadow', 'mirror' or 'scene'; locks in the scene and mirror passes (fewer in the mirror), the contact shadow too
 drawAir(frame)           scene only, after the solid things: breath, rain breaking on his back
 focus()                  -> [x, y, z] for the camera to look at, smooth
 state                    { x, z, heading, speed, upright 0..1, ... }
