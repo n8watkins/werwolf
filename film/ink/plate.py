@@ -18,14 +18,15 @@ class Look:
 
 
 class Plate:
-    """Keeps the strokes of every form from one drawing to the next. Forms are told apart by their `name`."""
+    """Keeps the strokes of every form from one drawing to the next. Forms are told apart by their `name` and the number of their points; one that is built anew with other points gets new strokes."""
     def __init__(self, size=(1280, 720)): self.size, self.stock = size, {}
 
     def strokes(self, f, name, eye):
         """All strokes of a form: in zones, those near the eye finer than those far away."""
-        if name in self.stock: return self.stock[name]
+        key = name, len(f['p']), len(f['t'])
+        if key in self.stock: return self.stock[key]
         p, t = f['p'], f['t']; long, stray = KINDS[f['kind']][1:]; long, stray = f.get('long', long), f.get('stray', stray); c = p[t].mean(1); q = eye.see(c); m = 0.25; size = np.linalg.norm(p[t].max(1) - p[t].min(1), axis=1) * eye.k / np.maximum(q[:, 2], 0.05); inside = (q[:, 2] > 0.02) & (q[:, 0] > -m * eye.w - size) & (q[:, 0] < (1 + m) * eye.w + size) & (q[:, 1] > -m * eye.h - size) & (q[:, 1] < (1 + m) * eye.h + size)
-        out = []; self.stock[name] = out
+        out = []; self.stock[key] = out
         if not inside.any(): return out
         d = np.maximum(np.linalg.norm(c - eye.at, axis=1), 0.12); lo = np.percentile(d[inside], 1); hi = d[inside].max(); S = self.size[0] / 1280 * f.get('coarser', 1.0); run = f['run']; b = lo * 0.98; seed = sum(map(ord, name))
         while b < hi + 1e-6:

@@ -9,12 +9,12 @@
 
 What is heard and said, and when, is in sound/film.json.
 """
-import argparse, importlib, json, os, subprocess, sys
+import argparse, importlib, json, os, shutil, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, 'shots'), os.path.join(HERE, '..', 'forms')]
 import folk, solid
-from plate import Plate
+from plate import INK, PAPER, RED, Plate
 
 OUT, SHOW = os.path.join(HERE, '..', '.cache'), os.path.join(HERE, '..', 'out'); A_SECOND = 12
 LIST = json.load(open(os.path.join(HERE, '..', 'sound', 'film.json')))['shots']; FONT = '/usr/share/fonts/truetype/crosextra/Caladea-%s.ttf'
@@ -28,7 +28,8 @@ def save(a, file): os.makedirs(os.path.dirname(os.path.abspath(file)), exist_ok=
 
 
 def drawing(plate, s, t, number=0):
-    if hasattr(s, 'picture'): return s.picture(t, number, plate.size)          # a shot that is no scene of forms
+    done = s.picture(t, number, plate.size) if hasattr(s, 'picture') else None          # a shot, or a part of one, that is no scene of forms
+    if done is not None: return done
     q = s.scene(t); e = q['eye']; k = plate.size[0] / e.w
     if k != 1: e.w, e.h, e.k = *plate.size, e.k * k
     return plate.draw(q['forms'], q['eye'], q['lamps'], q.get('look'), number, q.get('after'))
@@ -58,7 +59,8 @@ def sheet(file, wide=800, gap=16, foot=36):
     high, rows = wide * 9 // 16, -(-len(LIST) // 3); a = Image.new('RGB', (3 * wide + 4 * gap, rows * (high + foot + gap) + gap), (18, 17, 16)); d = ImageDraw.Draw(a); f = ImageFont.truetype(FONT % 'Regular', 21)
     for k, s in enumerate(LIST):
         x, y = gap + k % 3 * (wide + gap), gap + k // 3 * (high + foot + gap); a.paste(board(s['shot']).resize((wide, high), Image.LANCZOS), (x, y)); d.text((x + 2, y + high + 5), f"{s['shot']}", (236, 226, 205), f); d.text((x + wide - 2, y + high + 5), f"{s['seconds']} s", (150, 143, 130), f, anchor='ra')
-    a.quantize(64, dither=Image.Dither.NONE).save(file, optimize=True)
+    few = a.quantize(56, dither=Image.Dither.NONE).getpalette()[:168]; red = [int(255 * c) for to in (INK, PAPER) for k in (0, 0.25, 0.5, 0.75) for c in RED + (to - RED) * k]                # the red is so small that it would be left out
+    p = Image.new('P', (1, 1)); p.putpalette(few + red); a.quantize(palette=p, dither=Image.Dither.NONE).save(file, optimize=True)
 
 
 def said(a, text):
@@ -73,22 +75,22 @@ def heard(shots, file):
     json.dump(dict(seconds=total, sounds=out), open(file + '.json', 'w')); subprocess.run(['node', os.path.join(HERE, '..', 'sound', 'play.js'), file + '.json', file], check=True)
 
 
-def encode(pictures, rate, seconds, sound, file, crf): subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *pictures, '-i', sound, '-t', str(seconds), '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', str(crf), '-pix_fmt', 'yuv420p', '-r', str(rate), '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', file], check=True)
+def encode(pictures, seconds, sound, file, crf): subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(A_SECOND), '-i', pictures, '-i', sound, '-t', str(seconds), '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', str(crf), '-pix_fmt', 'yuv420p', '-r', '24', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', file], check=True)
 
 
 def reel(file):
     """The storyboard as a film: every drawing stands as long as its shot, with its words in the picture."""
-    way = os.path.join(OUT, 'reel'); os.makedirs(way, exist_ok=True); lines = []
+    way = os.path.join(OUT, 'reel'); shutil.rmtree(way, ignore_errors=True); os.makedirs(way); n = 0
     for s in LIST:
-        a, t, cuts = board(s['shot']), 0, []
-        for w in s['words']: cuts += [(w['at'] - t, None), (w['long'] + 0.4, w['say'])]; t = w['at'] + w['long'] + 0.4
-        for k, (long, text) in enumerate(cuts + [(s['seconds'] - t, None)]):
-            if long > 0: f = os.path.join(way, f"{name(s['shot'])}-{k}.png"); (said(a, text) if text else a).save(f); lines += [f"file '{f}'", f'duration {long:.3f}']
-    open(os.path.join(way, 'list'), 'w').write('\n'.join([*lines, lines[-2]])); heard(LIST, os.path.join(way, 'sound.wav'))
-    encode(['-f', 'concat', '-safe', '0', '-i', os.path.join(way, 'list')], 24, sum(s['seconds'] for s in LIST), os.path.join(way, 'sound.wav'), file, 25)
+        a = board(s['shot']); drawn = {}
+        for k in range(round(s['seconds'] * A_SECOND)):
+            text = ([w['say'] for w in s['words'] if w['at'] <= k / A_SECOND < w['at'] + w['long'] + 0.4] or [None])[-1]
+            if text not in drawn: drawn[text] = os.path.join(way, f"{name(s['shot'])}-{len(drawn)}.png"); (said(a, text) if text else a).save(drawn[text])
+            os.symlink(drawn[text], os.path.join(way, f'{n:04d}.png')); n += 1
+    wav = os.path.join(way, 'sound.wav'); heard(LIST, wav); encode(os.path.join(way, '%04d.png'), sum(s['seconds'] for s in LIST), wav, file, 25)
 
 
-def clip(i, file): wav, s = os.path.join(OUT, name(i) + '.wav'), LIST[i - 1]; heard([s], wav); encode(['-framerate', str(A_SECOND), '-i', os.path.join(OUT, name(i), '%04d.png')], 24, s['seconds'], wav, file, 31)
+def clip(i, file): wav, s = os.path.join(OUT, name(i) + '.wav'), LIST[i - 1]; heard([s], wav); encode(os.path.join(OUT, name(i), '%04d.png'), s['seconds'], wav, file, 31)
 
 
 if __name__ == '__main__':

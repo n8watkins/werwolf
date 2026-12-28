@@ -28,7 +28,7 @@ def people(): return folk.agnes(), folk.tom(), folk.agnes(), folk.tom(), folk.ag
 
 def mother(t):
     at, R, _ = ladle(t); f = Figure(people()[0].b, (-0.70, 1.02, 0), (1, 0)); f.bend('spine', (0, 1, 0), 18); f.bend('neck', (0, 1, 0), 24)
-    f.bring('L', (0, 0, 0), at + R @ v(-0.088, 0, 0.180), thumb=(0.7, 0.3), elbow=(-0.4, 0.5, -0.7), hand=(0.95, 0, 0.05), palm=(0, -1, 0.3))
+    f.bring('L', (0, 0, 0), at + R @ v(-0.088, 0, 0.180) + v(0.026, -0.012, 0), curl=0.75, thumb=(0.7, 0.3), slant=8, elbow=(-0.4, 0.5, -0.7), hand=(0.9, 0, 0.40), palm=(0, -1, 0.2))
     f.arm('R', BOWL + v(-0.175, -0.085, 0.085), elbow=(-0.5, -0.6, -0.2), hand=(1, 0.10, -0.12), palm=(0.1, 0.85, -0.5)).grip('R', 0.16, 0.1, thumb=(0.1, 0.3)); return f
 
 
