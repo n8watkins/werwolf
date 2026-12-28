@@ -1,0 +1,175 @@
+/* What people say when the farmer talks to them. Two to four short lines each, and none of them is heard twice in one night.
+ * WW.talks.pick(tags, facts, used, told, luck) -> {id, lines} or null when he has nothing left to say.
+ *   tags: words for who he is, where he stands and what he knows ('carter', 'man', 'market', 'night', 'wolf' ...), see TAGS
+ *   facts: what the marks in the lines stand for, see MARKS. A talk with a mark nobody can fill is left out
+ *   used: the ids of tonight, for everybody. told: those out of his own mouth. luck(): a number 0 to 1
+ * A talk is [id, what it needs, line, line ...]. It needs every word before the first line: 'a b' both, 'a|b' one of them, '!a' not that.
+ *
+ * What may be said is in docs/WORLD.md. Debt is owed to the manor and to nobody else: rent, fines, the mill, the oven, goods from the steward's store.
+ * No people, faith or foreign land is ever blamed. Nobody knows what the lords are, and nobody says so. Of the small ones it is only heard that they are gone. Nobody is funny. */
+(function (root) {
+  const WW = (root.WW = root.WW || {});
+  const TALKS = [
+    // ---- Their own dead -----------------------------------------------------------
+    ['mine-found', 'kindead !eaten', 'They found my {lostas}. {place}.', 'I closed {his} eyes. Nobody else would.', '{lost}. Say it. {lost}.'],
+    ['mine-cold', 'kindead !eaten', '{lost} is dead.', '{He} went out for so little. A minute, {he} said.', 'I still have {his} cup on the table.'],
+    ['mine-torn', 'kindead eaten', 'They wouldn’t let me see {him}.', 'They said, remember {him} as {he} was.', 'What is left, then? What did it leave me?'],
+    ['mine-sheet', 'kindead eaten', 'That was my {lostas} under the sheet.', 'I knew {him} by the shoes.', 'Leave me be now.'],
+    ['mine-tell', 'kindead', 'My {lostas} is dead.', 'I have to go and tell the others.', 'I keep walking past the door.'],
+    ['gone-ask', 'kingone', 'Have you seen {lost}? My {lostas}.', '{He} should be home by now.', 'If you see {him}, tell {him} I’m up. I have a light on.'],
+    ['gone-bed', 'kingone', '{lost} hasn’t come home.', 'I asked at every door in the street.', 'They all said, wait until morning.'],
+    ['gone-road', 'kingone', 'You walk about a good deal. Did you see my {lostas}?', '{lostfull}. People know {him}.', 'No. No, nobody has.'],
+    ['gone-watch', 'kingone', 'I told the watch that {lost} is missing.', 'They asked if {he} drank.', '{He}’s my {lostas}, I said. Write {his} name down.'],
+    // ---- The night before -------------------------------------------------------------
+    ['past-mine', 'beforekin', 'We buried my {pastas} this morning.', '{past}. You may have known {him}.', 'The ground was hard. It took them until noon.'],
+    ['past-mine2', 'beforekin', 'Last night there were more of us.', 'I cut the bread for {past} as well.', 'I didn’t know what to do with it.'],
+    ['past-name', 'before day', 'You heard about {pastfull}?', 'Dead. Last night.', 'I spoke to {him} on Sunday. About nothing. About the rain.'],
+    ['past-door', 'before day', 'That’s {past}’s door over there. It’s shut now.', 'People walk on the other side of the street.', 'I do it too.'],
+    ['past-work', 'before day', 'We are one short today. {pastfull}.', 'They want the same work done all the same.', 'Nobody has said {his} name since morning.'],
+    ['past-count', 'before night !monk !beggar', 'It took {pastfull} last night.', 'I bar the door now and I count us. Then I count again.'],
+    ['past-jury', 'before man !monk !beggar', 'They made twelve of us look at the body. {pastfull}.', 'A beast did it, we said. All twelve. The same words.', 'I don’t know who said them first.'],
+    // ---- Hurt, and what they have seen -----------------------------------------------
+    ['abed', 'abed', 'My {hurtas} is in bed. It got {hurt} by the side.', 'I held the cloth on it. It’s still coming through.', 'Do you know anybody who can sew?'],
+    ['abed-fire', 'abed', '{hurt} is alive. My {hurtas}.', 'I keep the fire high. I keep talking.', 'If I stop, I hear how {he2} breathes.'],
+    ['saw-eyes', 'wolf', 'I saw it. {wolfat}.', 'It stopped and looked at me, and I couldn’t move.', 'It knew what I was. That’s what I can’t get rid of.'],
+    ['saw-breath', 'wolf', 'It went by me as close as you are.', 'I heard it breathe.', 'My legs haven’t come back yet.'],
+    ['saw-pray', 'wolf woman', 'I saw it, and I pulled the door shut.', 'There was somebody else in the street. Knocking.', 'I didn’t open.'],
+    ['saw-run', 'wolf man', 'I ran. I had a stick in my hand and I ran.', 'There was a woman behind me.', 'I haven’t seen her since.'],
+    ['saw-walk', 'wolf', 'It stood up. On its hind legs, like you and me.', 'Don’t tell me it was a dog.', 'I have been telling myself that all night.'],
+    ['body-who', 'body', 'Somebody is lying dead {deadat}.', 'I found them. I shouted, and then I couldn’t stop.', 'Go another way. Please.'],
+    ['body-hands', 'body', 'I touched the hand. I thought, he is asleep.', 'You know at once. It’s like touching a table.'],
+    ['dead-name', 'dead', 'It’s {deadfull}. They found {him} {deadat}.', 'I have known that face for years.', 'I never asked how {he} was. You don’t, do you?'],
+    ['dead-house', 'dead night', '{deadfull} is dead. You heard them shouting.', 'Now somebody has to knock at that house.', 'I’m standing here so that it isn’t me.'],
+    ['dead-torn', 'deadeaten', 'Did you see what they put the sheet over? {deadat}.', 'No beast is that hungry. Not in one night.', 'Don’t look, if they lift it.'],
+    ['warned', 'warned night', 'Don’t stand about here.', 'It’s been in this street already tonight.', 'Take somebody with you, or go in.'],
+    ['warned2', 'warned', 'You hear how quiet it is?', 'They’re all in there, behind the shutters. Listening.', 'Nobody will open. I wouldn’t either.'],
+    // ---- One sentence, three mouths ---------------------------------------------------
+    ['service-stall', 'boy seller', 'My boy used to sit under this table. {boy}.', 'He’s in service. He’s well placed.', 'What was I saying?'],
+    ['service-home', 'boy village', 'I still have the small shoes by the door. They’re {boy}’s.', 'He’s in service. He’s well placed.', 'He will want them when he comes. They will be too small.'],
+    ['service-street', 'boy !village !seller', 'I had a boy that age. I have a boy. {boy}.', 'He’s in service. He’s well placed.', 'They told me the name of the house. I had it a moment ago.'],
+    ['bowls', 'boy woman', 'I set one bowl too many again.', 'Every evening. I look at it and I start to cry.', 'I couldn’t tell you why.'],
+    ['boy-name', 'boy man', 'Somebody in the street called {boy}, and I turned round.', 'I stood there. I didn’t know why I had turned.', 'Say that name again.'],
+    ['boy-marks', 'boy', 'There are notches on our door post. So high, and so high.', 'They stop. I run my thumb over the last one.', 'It must be something to do with the wood.'],
+    ['boy-carriage', 'boy', 'A carriage came. A warm one, with a curtain.', 'He climbed in by himself. He never looked round.', 'He was always such a loud boy.'],
+    // ---- The man who has paid -----------------------------------------------------------
+    ['paid', 'paid', '{man} went up to the steward’s about the rent.', 'They sent word that he has paid. All of it.', 'Then why does he not come home?'],
+    ['paid-belt', 'paid', 'He put on his good belt to go there. {man} did.', 'You put on your belt when you mean to come back.', 'I wash his other shirt every week.'],
+    ['paid-stick', 'paid', 'They gave me our half of the stick. It’s clean. Not one notch.', '{man} couldn’t have paid that in ten years.', 'What did he have that they wanted?'],
+    ['paid-ask', 'paid', 'I went up to ask for {man}.', 'The yard smelled of cooking, and the dogs were thin.', '“He has paid,” they said, and shut the gate.'],
+    // ---- The carters --------------------------------------------------------------------
+    ['wax', 'carter', 'I take letters too, when they fill the cart.', 'Plain wax, and no name on it.', 'Same wax on the next manor. And the one past that.'],
+    ['closed', 'carter', 'If a closed carriage comes, I pull over.', 'The horse does it by herself. She shakes until it has gone by.', 'There’s no crest on it. I looked once. I don’t look now.'],
+    ['west-gate', 'carter', 'They open the west gate at night for one carriage.', 'For a man with a sick child they don’t open it.', 'I have sat there with one.'],
+    ['dogs-cart', 'carter|porter', 'Every dog in the yard went under my cart last night.', 'Not a sound out of them.', 'Then I heard wheels. Good wheels, with grease on.'],
+    ['light-load', 'carter day', 'I took a load of salt up to the steward’s. Six barrels.', 'There isn’t a cow left in that village.', 'What does he salt?'],
+    ['north-road', 'carter|merchant', 'It’s the same in every place I stop.', 'The rent goes up, the mill shuts, somebody goes into service.', 'Different lord every time. So they say.'],
+    // ---- The village ---------------------------------------------------------------------
+    ['counting', 'village', 'The steward cut my stick on Monday. Four for the rent.', 'Then he cut a fifth. “And one for the counting.”', 'I can count to four.'],
+    ['osbert', 'village', 'Osbert was born two doors from here.', 'He knows which of us has nothing. That’s why they took him.', 'He doesn’t look at my window when he goes by.'],
+    ['mill', 'village', 'The mill is shut until the fine is paid.', 'The whole village pays it. Nobody was told what for.', 'We have grain and no bread.'],
+    ['quern', 'village woman', 'They took my hand mill. They broke it on my own step.', 'The lord’s mill, or none.', 'My mother ground with that stone.'],
+    ['hood', 'village', 'You have no blue hood either.', 'The crier says honest houses wear them this winter.', 'The steward’s store has them. It goes on the stick.'],
+    ['field', 'village day', 'Your strip is wet, Tom. Mine too.', 'Three days a week we’re on the lord’s land, and ours goes under.', 'Then he fines us for the bad harvest.'],
+    ['goat', 'village', 'They came for the pig because of the rent.', 'He wrote down half of what she was worth.', 'I raised her in the kitchen. She was warm at night.'],
+    ['wall', 'village night !tavern', 'In there they have a wall round them.', 'We have a fence, and a dog that won’t go outside.', 'Bar your door, Tom.'],
+    ['lent', 'village woman', 'I can give you half a loaf. Not more.', 'Don’t thank me. Next week it’s you who gives.', 'That’s how we’re all still here.'],
+    ['chapel', 'village|gate', 'Four new crosses behind the chapel since harvest.', 'Two of them have nobody under them.', 'We had to put up something.'],
+    // ---- The tavern -----------------------------------------------------------------------
+    ['inn-quiet', 'tavern', 'It used to be loud in here.', 'Now you hear the door every time it opens. And everybody looks.', 'You looked too.'],
+    ['inn-stay', 'tavern night', 'I’m not walking home before it’s light.', 'It’s two hundred steps. I counted them once, for sleep.', 'I’ll sit here.'],
+    ['inn-bell', 'tavern', 'When the curfew bell goes, watch them in the town.', 'They all stop. One breath, all of them together.', 'Then they walk on, and nobody has noticed.'],
+    ['inn-rider', 'tavern', 'A gentleman sat there, where you are. Young. Good gloves.', 'He paid for all of us and drank nothing.', 'He asked who has sons.'],
+    ['inn-notch', 'tavern man', 'I helped to carry a man’s bed out for the steward.', 'I had a notch taken off for it.', 'He watched me do it. He used to sit next to me here.'],
+    ['inn-chair', 'tavern', 'Nobody sits on that bench at the end.', 'He isn’t dead. He’s only late.', 'That’s what we say.'],
+    ['keeper-ale', 'keeper', 'Sit down. You needn’t buy anything.', 'I like it better when every bench is full, these nights.', 'The back door isn’t barred. In case you need to know that.'],
+    ['keeper-count', 'keeper', 'I count them when they go out of here.', 'In the morning I count who comes back.', 'I wish I had never started.'],
+    ['keeper-dues', 'keeper', 'I must buy my ale from the manor, at their price.', 'If I sell less, there is a fine. If I sell more, the rent goes up.', 'Drink slowly.'],
+    // ---- The market and the trades ----------------------------------------------------------
+    ['stall-late', 'seller', 'I used to pack up after the bell. Now I’m gone long before.', 'Look at them all. They’re watching the sun, not the goods.'],
+    ['stall-toll', 'seller', 'I pay for the place, and for the table, and for the weighing.', 'All to the same hall.', 'I sell so that I may stand here.'],
+    ['baker-oven', 'baker', 'I may bake in one oven. The lord’s.', 'Every tenth loaf stays there.', 'The steward’s house sends for none. All those people, and no bread.'],
+    ['baker-flour', 'baker', 'The flour is half chaff again.', 'Too light, and they fine me. Too dear, and they curse me.', 'Take the heel. It’s from yesterday.'],
+    ['fish-river', 'fishwife', 'The men found a shoe in the net. A small one.', 'They threw it back in.', 'I’d have kept it. Somebody will ask.'],
+    ['fish-hands', 'fishwife', 'You don’t smell it any more after a year.', 'But I smelled that thing, before I heard it. Wet, and warm.', 'Now I smell it in my own bed.'],
+    ['cloth-black', 'merchant', 'I have no black cloth left. Not a yard.', 'I should be glad of it, they tell me.', 'I know all of them. I measured them for their weddings.'],
+    ['cloth-big', 'merchant', 'I sold forty blankets to one house. Small ones.', 'Paid at once, and carried off at night.', 'I asked whose they were. I was told not to sell there again.'],
+    ['smith-bars', 'smith', 'Bars. All day it’s bars, for windows.', 'The big house wanted bars as well. For the inside.', 'I made them. I have three at home to feed.'],
+    ['smith-bolt', 'smith', 'Put your bolt low, not high.', 'I saw a door it had been at. It pushes from below.', 'High bolts only make you feel better.'],
+    ['porter-back', 'porter', 'I carry for the hall on Fridays. No pay. It comes off my rent.', 'It never does. But he writes something down.'],
+    ['porter-crate', 'porter', 'I carried beds up at a big house. Little ones. Two men to a stair.', 'Not a sound in there. Beds for forty, and not a sound.', 'They paid us double and wrote down our names.'],
+    ['dock', 'docker|quay', 'The river gives them back at the bend, two days later.', 'We go down and look before the boats do.', 'It’s better if we find them.'],
+    ['washing', 'quay woman', 'There’s a woman who washes further up. Alone.', 'She hangs a man’s shirt out, and in the morning it’s gone.', 'She never asks who has it.'],
+    // ---- Those who have nothing, and those who pray --------------------------------------------
+    ['beg-see', 'beggar', 'Down here nobody sees you. But you see them all.', 'I see which house the carriage stops at.', 'Next day there is one plate less washed.'],
+    ['beg-place', 'beggar', 'Three of us used to sit here.', 'They said that we would be fed, up at the big house.', 'I was slow. My leg. So I’m still here.'],
+    ['beg-cold', 'beggar', 'You have nothing either. I can see it.', 'Then sit a moment. It’s warmer with two.'],
+    ['beg-word', 'beggar night', 'It went past me. It stopped, and then it went on.', 'I had nowhere to run to. I just sat here.', 'You’re the first to ask.'],
+    ['monk-ground', 'monk', 'The ground is hard. We dig mornings and evenings now.', 'I ask for the names. That’s all I can still do.', 'Somebody should have them written down.'],
+    ['monk-book', 'monk', 'I went to look in the old book, who was christened here.', 'There are pages cut out. With a good knife.', 'I put it back. I have said nothing until now.'],
+    ['monk-bell', 'monk', 'I ring the bell at dusk. I didn’t choose the hour.', 'A letter came, and since then it’s a little later each week.', 'I only pull the rope.'],
+    ['monk-door', 'monk night', 'The church is open. Tell anybody who asks.', 'There’s straw on the floor, and a light.', 'Don’t walk there alone.'],
+    // ---- Drink ------------------------------------------------------------------------------------
+    ['drunk-song', 'drunk', 'There was a song. She sang it to him, to the small one.', 'I have the start of it.', 'Somebody took the rest out of my head.'],
+    ['drunk-why', 'drunk', 'They think I drink because I’m merry.', 'Do you see anybody laughing?', 'Go home. If there is somebody there, go home.'],
+    ['drunk-saw', 'drunk night', 'I saw two of them in a carriage. Talking.', '“One from this street,” she said. As if it were eggs.', 'I was lying by the wheel. They didn’t even look down.'],
+    // ---- Night in the streets -----------------------------------------------------------------------
+    ['watch-names', 'watch', 'I know every door in this street, and who is behind it.', 'There are some I don’t knock at any more.', 'Go in now. The bell has gone.'],
+    ['watch-light', 'watch', 'No light, no name, and out after the bell. That’s a fine.', 'I haven’t seen you. Walk close to the wall.'],
+    ['watch-carriage', 'watch', 'We were told to look at the wall when that carriage passes.', 'So I look at the wall.', 'I have a boy of my own. I look at the wall.'],
+    ['night-fine', 'night !tavern !village !away !watch !drunk', 'You should not be out. The bell has gone.', 'If one of us is caught, the whole street pays.', 'Quick now, before somebody opens a shutter.'],
+    ['night-water', 'night woman !tavern !beggar', 'I only came out for water. We were dry.', 'I sang on the way there. I didn’t dare to on the way back.', 'Will you stand here until I’m at my door?'],
+    ['night-step', 'night !tavern', 'Is there somebody behind you?', 'No. I thought I heard one more step than there were feet.', 'Good night, then.'],
+    ['night-work', 'night man !monk !beggar !drunk !watch !tavern', 'I start before it’s light. I have to walk in the dark.', 'If I’m late, they take the whole day off me.', 'So I walk, and I don’t look round.'],
+    ['night-kin', 'night kin !village', '{kin} is sitting up for me. My {kinas}.', 'We agreed on a knock. Three, and then one.', 'I won’t tell you more. Forgive me. I don’t know you.'],
+    ['night-rain', 'night rain', 'It’s worse when it rains. You hear nothing else.', 'I walk in the middle, where the water runs.', 'By the doors it could be standing anywhere.'],
+    // ---- By day ------------------------------------------------------------------------------------------
+    ['day-farmer', 'day !village !away', 'You’re from outside the walls. I can tell by the shoes.', 'Be out of the gate before the bell.', 'They won’t open it again for you.'],
+    ['day-boy', 'day !village', 'You look in at every door. Who is it?', 'A child?', 'No. Now you say it, I haven’t seen one for weeks.'],
+    ['day-sleep', 'day', 'Nobody sleeps. Look at their faces.', 'You lie there and you listen to the roof.', 'Then it’s light, and you go to work.'],
+    ['day-crier', 'day', 'The crier read out whom we should fear.', 'Last month it was the thieves. Now it’s whoever walks at night.', 'He reads what they hand him.'],
+    ['day-kin', 'day kin', 'I walk {kin} to work now, and fetch {him3} again. My {kinas}.', 'We used to quarrel all day long.', 'I can’t remember what about.'],
+    ['day-letter', 'day man !monk !beggar', 'They sealed the well in our yard. A letter came.', 'No name under it. The men couldn’t say who sent them.', 'So whom do I ask?'],
+    ['day-old', 'day old', 'I’m old. I have seen hunger twice, and a flood.', 'You knew what to do, then. You did it together.', 'Now they all shut their doors.'],
+    ['day-service', 'day !village !monk', 'My sister’s girl was to go into service. A good house.', 'Her mother hid her with us, and told them she had run off.', 'I should not have told you that. Forget it.'],
+    ['day-church', 'church', 'I light one for each of them. I’m at eleven.', 'It’s dear, so many candles.', 'I can’t leave one out.'],
+    ['day-gate', 'gate', 'I watch who goes out in the morning and who comes in at dusk.', 'It should be the same number.', 'It hasn’t been since Michaelmas.'],
+    // ---- In the wood -------------------------------------------------------------------------------------------
+    ['wood-clamp', 'wood', 'The clamp must not go out. Three days yet.', 'So I sit up with it. Then I’d hear it anyway.', 'It walks round us. It never comes to the fire.'],
+    ['wood-tracks', 'wood', 'Look at the ground there. By the ditch.', 'It goes on four feet up to the water. And on two from there.', 'I have swept it over. I don’t want to see it.'],
+    ['wood-dues', 'wood', 'Every sack I burn, the manor takes one in five.', 'Now they send nobody to fetch it.', 'They’re afraid of the road. They still write it down.'],
+    ['wood-hares', 'wood', 'You never saw me here.', 'I set twelve snares. Something had been at all twelve.', 'It didn’t eat them. It only looked.'],
+    // ---- Anybody, at any hour -------------------------------------------------------------------------------
+    ['any-stick', '!monk', 'My father owed, and I owe the same again.', 'I have never once seen the other half of that stick.', 'It’s safe with him, the steward says.'],
+    ['any-kin', 'kin', 'I have {kin} to think of. My {kinas}.', 'So I keep my head down and I pay.', 'You would do the same.'],
+    ['any-fine', '!village !monk', 'The whole street was fined for one broken lamp.', 'We never found out who. Now nobody greets anybody.', 'I think that’s what it was for.'],
+    ['any-dog', '!monk !beggar', 'Our dog wouldn’t come out from under the bed.', 'She lay there and shook, and out in the street a carriage went by.', 'Only a carriage.'],
+    ['any-alone', '!kin !monk', 'There’s nobody waiting for me.', 'I used to think that was the worst of it.', 'Now I think, at least there is nobody to lose.'],
+    ['any-look', 'dead|before', 'You have blood on your sleeve.', 'A goat, you say. Yes. It’ll have been a goat.', 'Wash it out with cold water.'],
+    ['any-tired', '', 'You look as I feel.', 'Sit down somewhere where people are. Don’t lie down alone.'],
+    ['any-hands', 'man', 'With these hands I could always do something about it.', 'Mend it, carry it, hit it.', 'Tell me what I’m to do about this.'],
+    ['any-hair', 'woman !beggar', 'I found a tuft of hair on our door. Grey, and coarse.', 'So high up. Higher than you.', 'I burnt it, and said nothing to them.'],
+  ];
+  /* The words a talk can ask for. Whoever calls pick() uses these and no others. */
+  const TAGS = ['porter', 'carter', 'smith', 'monk', 'beggar', 'drunk', 'baker', 'fishwife', 'merchant', 'wife', 'man', 'woman', 'old', 'seller', 'keeper', 'watch', 'docker', // who he is
+    'day', 'night', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
+    'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid']; // what he knows: one of his is dead, or only gone; somebody else found dead
+  /* {mark} in a line: the fact it stands for. {he} {him} {his} are whoever the talk is about. */
+  const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3'];
+  /* What weighs most on him comes first. */
+  const FIRST = ['kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood'];
+  const need = TALKS.map((t) => t[1].split(' ').filter(Boolean)), fits = (n, tags) => n.every((w) => (w[0] === '!' ? !tags.includes(w.slice(1)) : w.split('|').some((v) => tags.includes(v))));
+  const PRONOUN = { m: ['he', 'him', 'his'], f: ['she', 'her', 'her'] };
+  /* Whom {he} means in this talk: one of theirs, last night's dead, or tonight's. */
+  const about = (n, f) => (n.includes('kindead') || n.includes('kingone') ? f.lostsex : n.includes('before') || n.includes('beforekin') ? f.pastsex : f.deadsex);
+  function fill(i, f) {
+    const P = PRONOUN[about(need[i], f)] || PRONOUN.m, more = { he: P[0], him: P[1], his: P[2], he2: (PRONOUN[f.hurtsex] || P)[0], him3: (PRONOUN[f.kinsex] || P)[1] }; let ok = true;
+    const lines = TALKS[i].slice(2).map((l) => { const q = l.replace(/\{(\w)(\w*)\}/g, (m, a, b) => { const k = a.toLowerCase() + b, v = more[k] || f[k]; if (!v) { ok = false; return ''; } return a !== a.toLowerCase() ? v[0].toUpperCase() + v.slice(1) : v; }); return q.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); });
+    return ok ? lines : null;
+  }
+  function pick(tags, facts, used, told, luck) {
+    let l = []; for (let i = 0; i < TALKS.length; i++) { const id = TALKS[i][0]; if (used.includes(id) || !fits(need[i], tags) || (/^service/.test(id) && told.some((q) => /^service/.test(q)))) continue; const lines = fill(i, facts || {}); if (lines) l.push({ id, lines, n: need[i] }); }
+    if (!l.length) return null; for (const w of FIRST) { let m = l.filter((q) => q.n.includes(w)); if (!m.length) continue; if (w === 'boy') { const one = m.filter((q) => /^service/.test(q.id)); if (one.length) m = one; } l = m; break; } // the sentence that three mouths say comes before the rest
+    const w = l.map((q) => 1 + 2 * q.n.filter((v) => v[0] !== '!').length); let r = luck() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && (r -= w[i]) >= 0) i++; return { id: l[i].id, lines: l[i].lines };
+  }
+  WW.talks = { pick, TALKS, TAGS, MARKS };
+})(typeof globalThis !== 'undefined' ? globalThis : window);

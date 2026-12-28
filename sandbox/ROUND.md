@@ -98,6 +98,11 @@ In this order, each pushed by itself:
    - `view.js:157`: the map leaves out the low cottages.
    - Not needed: lamps in rooms by day. The PC does the light inside, it comes with its next push.
 
+8. **What eating a person costs.** By "Killing, eating, hunger" in `docs/WORLD.md`. A person or a guard fills and heals him for this night and gives no lasting strength (`p.growth` stays as it was); animals and the great ones go on as now.
+   Each one he has eaten from takes a piece of Wat. New: `s.lost`, a number that goes up by one at half of `o.eaten`, and the event `lost {n}`. It is kept from night to night with the rest of what is saved. The morning page says in one plain line what he no longer knows of the boy, from a fixed list in a fixed order: the tune, the colour of his eyes, his laugh, how old he is, and last his name. Never a joke, never a number.
+9. **Starving.** By the same section: starving, he turns by himself toward the nearest beating heart, and the player can only lean him away. Whoever is nearest counts, not whoever is worth most. What he does to a great one in that state stays as it is. Children are never a target and never near.
+10. **The wolf's voice, as words.** By "The wolf and the voice" in `docs/WORLD.md`: at most once in five minutes, at most ten words, no name beside it, silent near Agnes and near children. Shown like `s.lane.word`, in the middle of the screen. About 30 lines by what is happening: he smells blood, he hears a heart behind a door, he is refused, he starves, he has eaten. The sound comes after the owner has picked a voice.
+
 ## Thread b
 In this order, each pushed by itself:
 1. **The village outside the walls.** Eight to twelve poor cottages with a well, a small chapel, pens, strips of field and the lord's mill, and a road to the west gate. Low, crooked, thatched, dark, and clearly poorer than anything inside the walls. One cottage is his home. New: `spots.village` and `spots.home`, and by day the man starts there.
@@ -120,6 +125,23 @@ Work on the branch `claude/people`, made from `claude/feel`. In this order, each
    The rooms are on `claude/world` now, so the file is yours. Thread b reports a bug in it, reproduce it first: at `crowd.js:344` someone who trips while he flees gets up and screams as if the wolf were there, and the whole market can bolt with no wolf about. The village has no animals of its own yet either (`animals.js`).
 4. **What happens to the dead.** Somebody finds a body, screams, people gather, a sheet is laid over it, two men carry it off. A body that was eaten from is worse than one that was not, and they say so. A man who was hidden well is missing, not murdered.
 5. **What a street has seen.** After an attack fewer people are out until dawn, and those who are walk in twos and look round.
+
+Pieces 1 to 5 are joined and on the game page. What the PC changed in your files while joining, so that you do not put it back:
+- `crowd.js`: whoever finds a body that was eaten from always cries out. Before that it could pass without a word.
+- `crowd.js`: the sheet, the folded cloth and the two poles are drawn in `figures.js` now, where the sheet lies on the body as it fell and the bearers hold the poles. Your rules for it are as they were.
+- `crowd.test.js`: the drunk test began to count while somebody was still speaking. The rule was right.
+
+Go on with these, each pushed by itself. Read `docs/WORLD.md` again first, the people, the care rules and "What one is told to want":
+6. **His own people.** Agnes and Wat, by day, in his home and before its door. They are people like the others, with fixed names, `job: 'agnes'` and `job: 'wat'`, and never in the lists of `names.js` a second time.
+   Agnes works at the hearth, the table and the well. She is half deaf: she does not turn to a call, only when he stands before her. She counts things aloud, and her sums are right.
+   Wat carries water, sits with his small wooden horse, and whistles a tune that he never finishes (the event `whistle {x, y, z, id}`, thread a makes the sound). When Tom comes home he comes to him.
+   At least 20 talks with the two of them, short and warm without being sweet: the only place in the game where somebody is glad to see him.
+   **No child is ever in the street at night, and no child can be hit, seized, dragged or frightened by the wolf.** With a test that tries all of it. How a child is drawn comes from the PC: set `look: 'child'`.
+7. **The steward and the stick.** Osbert goes from door to door in the village by day, with a man who carries the sticks. He cuts one notch more than is owed: "And one for the counting." People have the sum ready, go quiet when he comes, and speak about it when he has gone. What the crier says has to be bought is in his store, on the stick. Talks before, during and after. He is under no spell, he just does it.
+8. **Signs that something is wrong**, by "How one notices the spell". The same sentence in the same words from several mouths is there already. New: at the curfew bell a whole street stops for one breath and goes on as if nothing had been. A woman sets four bowls for three people. Dogs crawl under carts when a closed carriage passes. Nobody ever says what it is.
+9. **Hawise** by the river, washing, by day. She leaves clothes out where he will wake. She says little and knows more, and never says what she is.
+
+After 9 stop, and say so in the chat.
 
 ## Thread d
 Work on the branch `claude/film`. The story and the shots are in `docs/FILM.md`.
@@ -160,5 +182,6 @@ Show both in the chat, the ink one and the realistic one, as soon as each has it
 3. Round a corner at a run his hind legs go out, he glides, his paws scrabble for a hold, and then they catch. Worse on wet stone.
 4. Head and prey: slow heavy throws of the head, each a little different, and a limp body that follows the jaws late and drags on the ground. A meal in pulls. A body that shows what was done to it, under torn cloth.
 5. The camera and the light in rooms, once the first room is there.
-6. Perkin's lane, `js/lane.js`, by `LANE.md`.
+6. Perkin's lane, `js/lane.js`, by `LANE.md`. The rules are in and tested. Still to draw: what Perkin does (his acts in `BUILD.md`), closed eyes, the lantern he puts down, and the wolf held back by himself.
 7. The new look. The direction is approved (27 December 2026). First the preview on `claude/look` comes closer to the owner's picture, the wolf before all. Then the PC brings that way of drawing into the game with one street, and thread b goes on from there.
+8. A child's body in `figures.js` for `look: 'child'`: seven years old, real proportions, no small grown man.

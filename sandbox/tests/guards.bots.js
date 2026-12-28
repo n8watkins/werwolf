@@ -7,7 +7,7 @@ function arena(seed, kinds, o) {
   if (q.at) { p.x = p.px = q.at[0]; p.y = p.py = q.at[1]; }
   kinds.forEach((k, i) => { const g = all.find((v) => v.kind === k && !s.guards.includes(v)), a = q.a === undefined ? (i / kinds.length) * 2 * PI + 0.3 : q.a + i * 0.25, f = geo.push(p.x + cos(a) * (q.r || 230), p.y + sin(a) * (q.r || 230), 11, 0, 70); g.x = g.px = f.x; g.y = g.py = f.y; g.z = g.pz = 0; g.mine = 1; g.post = null; g.mode = 'patrol'; g.to = 10; g.heading = atan2(p.y - g.y, p.x - g.x); g.path = null; if (!q.calm) { g.mode = 'chase'; g.aware = 100; g.lostT = 0; g.rest = 0.4 + i * 0.3; g.last = { x: p.x, y: p.y, z: 0, vx: 0, vy: 0, t: 0 }; } s.guards.push(g); }); return s;
 }
-const near = (s) => { let b = null, bd = 1e9; for (const g of s.guards) if (g.hp > 0 && (g.mine || g.extra)) { const d = hypot(g.x - s.player.x, g.y - s.player.y); if (d < bd) { bd = d; b = g; } } return [b, bd]; };
+const near = (s) => { let b = null, bd = 1e9; for (const g of s.guards) if (g.hp > 0 && g.mine) { const d = hypot(g.x - s.player.x, g.y - s.player.y); if (d < bd) { bd = d; b = g; } } return [b, bd]; };
 /* Walks at the nearest guard and clicks four times a second, whatever happens. */
 const clicker = (R) => { let t = 0; return (s) => { const [g, d] = near(s), p = s.player; if (!g) return {}; t -= 1 / 60; const a = atan2(g.y - p.y, g.x - p.x), o = { aim: a }; if (d > 45) { o.x = cos(a); o.y = sin(a); o.run = d > 260; } if (t <= 0 && d < 170) { o.attack = true; t = 0.2 + R() * 0.12; } return o; }; };
 /* Clicks, but sees a blow coming (most of the time, a quarter of a second late), rolls aside, and bites through a block. */

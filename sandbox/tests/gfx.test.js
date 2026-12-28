@@ -98,3 +98,38 @@ test('your own spot is as wide as you are: the man, the wolf, no wider for the s
   assert.ok(wolf.r > man.r * 1.4, [man.r, wolf.r].join(' ')); assert.deepEqual(strong, wolf); let last = man.r; for (let k = 0; k <= 1.001; k += 0.05) { const r = mine({ state: 'change', form: 'wolf', change: k }).r; assert.ok(Math.abs(r - last) < 1.5, k + ': ' + last + ' to ' + r); last = r; }
   assert.equal(mine({ form: 'wolf', x: 8300, px: 8300, z: 90, pz: 90 }), undefined, 'none in the middle of a high leap');
 });
+
+// ---- The light in the houses ----------------------------------------------------------
+/* One house with a hearth and two doors, and you stand in it or out of it. */
+const house = (x) => ({ id: 'r' + x, x, y: 6000, a: 0, hw: 100, hd: 80, floor: 0, ceil: 114, doors: [{ x, y: 6080, a: Math.PI / 2, w: 60, open: true }, { x, y: 5920, a: -Math.PI / 2, w: 56, open: true }], lamps: [{ x: x - 60, y: 6000, z: 30, r: 260 }, { x: x + 60, y: 6000, z: 50, r: 120 }] });
+const houses = (l) => WW.geo.use({ W: 12000, H: 12000, parts: [], rooms: l, ground: () => 0, water: () => null });
+const bright = (c) => c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15;
+
+test('the houses round you have their own light: the day or the moon at the doors, hearth and candles, and a light out of the door at night only', () => {
+  houses([house(8000), house(8600), house(9000), house(9300), house(11800)]);
+  const day = copy(WW.moodOf(state('day'))), night = copy(pass(state('night'), 8));
+  for (const L of [day, night]) { assert.deepEqual(L.rooms.map((r) => r.id), ['r8000', 'r8600', 'r9000'], 'the three nearest'); assert.equal(L.rooms[0].doors.length, 2); assert.equal(L.rooms[0].lamps.length, 2); }
+  assert.ok(bright(day.open) > bright(night.open) * 3 && bright(night.open) > 0, 'the day comes in, at night only the moon');
+  assert.ok(bright(night.rooms[0].lamps[0].c) > bright(day.rooms[0].lamps[0].c) * 1.5 && bright(day.rooms[0].lamps[0].c) > 0.2, 'the hearth burns by day too, and counts for more at night');
+  assert.ok(bright(night.rooms[0].spill) > 0.3 && bright(day.rooms[0].spill) === 0, 'out of the door');
+  WW.geo.use({ W: 12000, H: 12000, parts: [], ground: () => 0, water: () => null }); assert.equal(WW.moodOf(state('day')).rooms.length, 0, 'no houses, nothing to do');
+});
+
+test('hearth and candles flicker slowly and only a little', () => {
+  houses([house(8000)]); const s = state('night'); pass(s, 8); let low = 9, high = 0, last = null, step = 0;
+  for (let i = 0; i < 600; i++) { s.time += 1 / 60; const v = bright(WW.moodOf(s).rooms[0].lamps[0].c); low = Math.min(low, v); high = Math.max(high, v); if (last !== null) step = Math.max(step, Math.abs(v - last)); last = v; }
+  assert.ok(high > low * 1.02 && high < low * 1.25, low + ' to ' + high); assert.ok(step < high * 0.01, 'from one picture to the next ' + step);
+});
+
+test('the eye gets used to the dark of a house in about a second, and to the light again outside; outside the picture is as it was', () => {
+  houses([house(8000)]); const s = state('day'); assert.equal(pass(s, 3).exposure, 1); s.player.room = 'r8000';
+  const soon = pass(s, 0.3).exposure, done = pass(s, 1).exposure; assert.ok(soon > 1 && soon < done - 0.2, soon + ' then ' + done); assert.ok(done > 1.4 && done < 1.9, 'by day ' + done); assert.equal(pass(s, 2).exposure, done);
+  s.player.room = null; const back = pass(s, 0.3).exposure; assert.ok(back > 1 && back < done, String(back)); assert.equal(pass(s, 1).exposure, 1);
+});
+
+test('the drawing programs know the rooms, and what is handed to them is as long as they expect', () => {
+  const { made } = programs('mid'), all = made.map((p) => p.join('\n')); assert.ok(all.filter((t) => t.includes('findRoom(vP)')).length >= 3, 'fixed things and figures');
+  const block = all.find((t) => t.includes('uniform Frame')).match(/uniform Frame \{([^}]*)\}/)[1]; let floats = 0;
+  for (const [, type, names] of block.matchAll(/\s*(mat4|vec4) ([^;]+);/g)) for (const name of names.split(',')) floats += (type === 'mat4' ? 16 : 4) * Number((name.match(/\[(\d+)\]/) || [0, 1])[1]);
+  assert.equal(floats, 440);
+});
