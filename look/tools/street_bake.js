@@ -76,6 +76,7 @@ function build(o) {
   for (const n of ['L', 'R']) { const w = wLeg(n), bare = o.bare || (o.bareLeg === n); item('feet', bare ? MAT.skin : MAT.leather, w, B.foot(J, n, o)); const leg = L.leg(n, bare ? -0.002 : 0.005), a = J['ankle' + n], k = J['knee' + n]; item('body', bare ? MAT.skin : MAT.hose, w, (x, y, z) => { const e = leg(x, y, z); return Math.max(e + (bare ? 0 : 0.0024 * Math.sin(y * 190 + noise(x * 30, y * 30, z * 30) * 3) * Math.exp(-(((y - k[1]) / 0.06) ** 2)) + 0.0020 * Math.sin(y * 260 + noise(x * 40, 2, z * 40) * 3) * Math.exp(-(((y - a[1] - 0.07) / 0.05) ** 2))), a[1] - 0.02 - y); }); }
 
   // ---- What they carry and what is fastened to them
+  if (o.apron && o.apron.bib) { const a = o.apron, low = Ch[1] + a.bib * s - 0.018, wide = 0.100 * s, slope = (wide - 0.080) / (N[1] - low); item('props', a.mat === undefined ? MAT.linen : a.mat, wTorso, (x, y, z) => Math.max(Math.abs(trunk(x, y, z) - 0.0055) - 0.0042, Math.abs(Math.abs(x) - (wide - slope * (y - low))) - 0.0115, low - y, N[2] - 0.050 - z)); } // the band that holds the bib, round the neck
   const solids = [], prop = (mat, bone, field, solid) => { if (mat >= 0) item('props', mat, typeof bone === 'function' ? bone : one(bone), field); if (solid) solids.push(field); }, swing = {};
   const kit = { J, L, s, belt, trunk, prop, swing, hf, base, wTorso, wNeck, wU, wHang: wHang(belt), item, face, lamp: null };
   if (o.props) o.props(kit);
@@ -83,10 +84,10 @@ function build(o) {
   // ---- The cloth
   const all = [], hold = (g) => groups[g].forEach((i) => all.push(i.field)); ['head', 'handL', 'handR', 'feet', 'body'].forEach(hold); all.push(...solids);
   const whole = (x, y, z) => { let d = 9; for (const f of all) { const e = f(x, y, z); if (e < d) d = e; } return d; };
-  const lo = [-0.86, -0.04, -0.86], hi = [0.86, 2.10, 0.86], solid = new C.Solid(whole, lo, hi, 0.02), core = new C.Solid((x, y, z) => { let d = 9; for (const w of o.skirtOver || []) d = Math.min(d, w(J)(x, y, z)); return Math.min(d, trunk(x, y, z)); }, [-0.5, 0.5, -0.5], [0.5, 1.75, 0.5], 0.02);
+  const lo = [-0.86, -0.04, -0.86], hi = [0.86, 2.10, 0.86], solid = new C.Solid(whole, lo, hi, 0.02), core = new C.Solid(trunk, [-0.5, 0.5, -0.5], [0.5, 1.75, 0.5], 0.02);
   const sheets = [], cx = W[0], cz = W[2], hang = (kind, mat, bind, sheet, opt) => { const f = C.faces(sheet, opt && opt.cx !== undefined ? opt.cx : cx, opt && opt.cz !== undefined ? opt.cz : cz, opt && opt.cut); const rows = opt && opt.trim; f.tag = f.mid.map(([u, v]) => (rows ? rows(u, v, mat) : mat)); if (opt && opt.puff) { const nn = M.normals(f.P, f.F); for (let i = 0; i < f.P.length / 3; i++) { const e = opt.puff(f.uv[i * 2], f.uv[i * 2 + 1]); for (let k = 0; k < 3; k++) f.P[i * 3 + k] += nn[i * 3 + k] * e; } } sheets.push(Object.assign(f, { kind, bind, share: (opt && opt.share) || 1 })); };
   for (const k of [].concat(o.skirt || [])) {
-    const top = k.y === undefined ? belt + 0.006 : P[1] + k.y * s, L2 = top - k.hem, sh = C.tube(solid, cx, cz, Object.assign({ y: top, length: L2 * (k.slack || 1.015), ringOn: core, ease: 0.006, seed: folds }, k, { hem: k.width, y: top }), core);
+    const top = k.y === undefined ? belt + 0.006 : P[1] + k.y * s, L2 = top - k.hem, sh = C.tube(solid, cx, cz, Object.assign({ y: top, length: L2 * (k.slack || 1.015), ease: 0.006, seed: folds }, k, { hem: k.width, y: top }), core);
     hang('tube', k.mat === undefined ? T.mat : k.mat, wHang(top), sh, { cut: k.cut, trim: k.trim, puff: k.puff, share: k.share }); solid.wear(sh, cx, cz); sheets[sheets.length - 1].hem = k.hem;
   }
   if (o.apron) { const a = o.apron, top = belt + 0.004, sh = C.panel(solid, cx, cz, Object.assign({ y: top, half: 1.0, length: top - a.hemY }, a, { bib: a.bib ? { y: Ch[1] + a.bib * s, half: 0.62 } : null })); hang('panel', a.mat === undefined ? MAT.linen : a.mat, (x, y, z) => (y > top ? wTorso(x, y) : wHang(top)(x, y, z)), sh); solid.wear(sh, cx, cz); }
@@ -100,7 +101,8 @@ function build(o) {
   const parts = [];
   const box = (f) => { const a = [9, 9, 9], b = [-9, -9, -9], st = 0.045; for (let z = -1.1; z <= 1.1; z += st) for (let y = -0.03; y <= 2.5; y += st) for (let x = -1.1; x <= 1.1; x += st) if (f(x, y, z) < st) { a[0] = Math.min(a[0], x); a[1] = Math.min(a[1], y); a[2] = Math.min(a[2], z); b[0] = Math.max(b[0], x); b[1] = Math.max(b[1], y); b[2] = Math.max(b[2], z); } return [a.map((v) => v - st), b.map((v) => v + st)]; };
   const others = {}; for (const g in groups) others[g] = Object.keys(groups).filter((h) => h !== g).flatMap((h) => groups[h]);
-  const slack = 1.9, floor = o.cutLow || 0;
+  const slack = 1.9, floor = o.cutLow || 0, hem = Math.min(9, ...[].concat(o.skirt || []).map((k) => k.hem)) + (o.bareLeg ? 0.32 : 0.20); // no leg is made higher up under a skirt, where it could only come through the cloth
+  const leg = (b) => b[1] >= BONE.thighL && b[1] <= BONE.footR;
   for (const g in groups) {
     // every material is a surface of its own and runs on a little under its neighbour, so that hair, collar and cuff end in a clean line
     if (!groups[g].length) continue;
@@ -108,7 +110,7 @@ function build(o) {
     const pts = [], F = [], tag = [];
     layers.forEach((l, t) => {
       const [a, b] = box(l.field), m = M.nets(l.field, a, b, CELL[g] * (g === 'head' && l.mat === MAT.skin ? 0.84 : 1), slack), n0 = pts.length / 3, buried = new Uint8Array(m.P.length / 3), rest = others[g].concat(groups[g].filter((i) => i.mat !== l.mat));
-      for (let i = 0; i < buried.length; i++) { const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2]; let d = 9; for (const q of rest) { d = Math.min(d, q.field(x, y, z)); if (d < -0.0035) break; } buried[i] = d < -0.0035 || (floor && y < floor) || solid.hidden(x, y, z, 0.022) && y > (o.showFrom || 0.16) && !(o.skirt === undefined) && y < belt + 0.02 ? 1 : 0; }
+      for (let i = 0; i < buried.length; i++) { const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2]; let d = 9; for (const q of rest) { d = Math.min(d, q.field(x, y, z)); if (d < -0.0035) break; } buried[i] = d < -0.0035 || (floor && y < floor) || (y > hem && leg(l.bind(x, y, z))) || solid.hidden(x, y, z, 0.022) && y > (o.showFrom || 0.16) && !(o.skirt === undefined) && y < belt + 0.02 ? 1 : 0; }
       for (const v of m.P) pts.push(v);
       for (let i = 0; i < m.F.length; i += 3) { const p = m.F[i], q = m.F[i + 1], r = m.F[i + 2]; if (buried[p] && buried[q] && buried[r]) continue; F.push(p + n0, q + n0, r + n0); tag.push(t); }
     });
@@ -124,7 +126,7 @@ function build(o) {
   for (const p of parts) {
     const thin = M.thinner(p.mesh, p.kind === 'head' ? weight : null);
     [p.near, p.far].forEach((want, l) => {
-      const m = thin(Math.round(want)), out = lods[l], nv = m.P.length / 3, near = p.sheet ? finder(p.mesh.P) : null, map = new Map(), e = p.kind === 'head' ? (l ? 0.006 : 0.0022) : l ? 0.010 : 0.0045; void nv;
+      const m = thin(Math.round(want)), out = lods[l], near = p.sheet ? finder(p.mesh.P) : null, map = new Map(), e = p.kind === 'head' ? (l ? 0.006 : 0.0022) : l ? 0.010 : 0.0045;
       for (let i = 0; i < m.F.length; i += 3) for (let k = 0; k < 3; k++) {
         const v = m.F[i + k], t = m.tag[i / 3], key = v * 256 + t; let at = map.get(key);
         if (at === undefined) {

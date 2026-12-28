@@ -144,7 +144,7 @@ const HEADWEAR = {
   /* a soft baker's cap */
   floury: (f) => { const cap = scalpOf(f.w, 0.010), puff = egg([0, 0.108, -0.018], [0.100, 0.044, 0.108]), face = egg([0, -0.060, 0.075], [0.110, 0.114, 0.150]), low = egg([0, -0.075, -0.030], [0.120, 0.100, 0.100]); return (x, y, z) => { let d = smin(cap(x, y, z), puff(x, y, z) + 0.004 * Math.sin(Math.atan2(x, z + 0.018) * 11), 0.02); d = smax(d, -face(x, y, z), 0.005); return smax(d, -low(x, y, z), 0.006); }; },
   /* a small round felt cap */
-  felt: (f) => { const cap = scalpOf(f.w, 0.0125); return (x, y, z) => { const edge = 0.050 + 0.10 * (z + 0.02) * 0.6, roll = Math.hypot(cap(x, y, z), (y - edge) * 0.8) - 0.0095, stalk = rod([0, 0.130, -0.016], 0.006, [0.004, 0.152, -0.018], 0.003)(x, y, z); return Math.min(smin(Math.max(cap(x, y, z), edge - y), roll, 0.006), stalk); }; },
+  felt: (f) => { const cap = scalpOf(f.w, 0.0190); return (x, y, z) => { const edge = 0.050 + 0.10 * (z + 0.02) * 0.6, roll = Math.hypot(cap(x, y, z), (y - edge) * 0.8) - 0.0095, stalk = rod([0, 0.130, -0.016], 0.006, [0.004, 0.152, -0.018], 0.003)(x, y, z); return Math.min(smin(Math.max(cap(x, y, z), edge - y), roll, 0.006), stalk); }; },
   /* the shawl's upper part, over the head and close round the face */
   shawl: (f, base) => { const cap = scalpOf(f.w, 0.022), fall = rod([0, -0.030, -0.030], 0.094, [0, base[1] + 0.02, base[2] - 0.01], 0.108), face = egg([0, -0.034, 0.120], [0.0670 * f.w, 0.104, 0.108]); return (x, y, z) => { let d = smin(cap(x, y, z), fall(x, y, z), 0.05); d += 0.0045 * Math.sin((y * 0.9 - z * 0.4 + Math.abs(x) * 0.4) * 105 + noise(x * 12, y * 12, z * 12) * 3); return smax(d, -face(x, y, z), 0.007); }; },
 };

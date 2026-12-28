@@ -63,7 +63,8 @@ Aim for a median of 28 to 40 and a 99th percentile above 160.
 | 80 m (church) | about 90%, a flat shape one step darker than the sky |
 
 Haze is thicker below 1.6 m.
-Down the lane, from about 7 m on and up to some 5 m high, it turns into a paler mist full of light (`PAL.mist`), so that the far end is lighter than the near one and people and roofs stand as dark shapes, layer behind layer.
+Down the lane, from about 7 m on and up to some 5 m high, it turns into a paler mist full of light (`PAL.mist`), so that the far end is lighter than the near one and roofs stand as dark shapes, layer behind layer.
+People keep their colours to about 25 m and turn into shapes only beyond that.
 Each lamp has a soft ball of lit air round it about 1 m wide.
 
 ### Camera
@@ -111,6 +112,23 @@ One size for ever, about 2.0 m upright. He fits through a door. He never grows.
 - On all fours: hips lower than the shoulders, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
 - On two legs: stooped, head forward of the chest, arms hanging a little out from the body, knees bent. Never a man standing straight.
 
+### The people
+
+Ordinary, tired, dignified people of London about 1247, half of them women, twenty to seventy years old, 1.56 to 1.84 m tall if all stood straight.
+
+- Twenty-one figures for the lane.
+  Women: wife, washerwoman, fishwife, old woman with a stick, maid with yoke and buckets, merchant's wife with a lantern, alewife, nun, a cloaked woman with a basket, a market woman with a pannier.
+  Men: merchant, porter, carter, smith, watchman, old man with a staff, beggar, grey friar, baker, young man, traveller.
+- Five more figures drink or serve in the tavern.
+- Each is told from the others at 15 m by outline alone: by what he carries, how he holds himself and how long and wide his clothes are.
+  At 5 m he has a face of his own, hands, a hem, shoes.
+- A hood on a third of them at most.
+- Colours are those of the time, worn and wet: undyed wool, russet, madder, woad, weld, moss, grey, off-white linen.
+- No sign of any faith but the dress of friar and nun, no caricature, no children in the lane at night.
+- Twenty-eight are out at once, from 4 to 60 m, seven of them figures that come a second time in other colours, far down the lane.
+  Some stand and talk by turns, two walk arm in arm, one rests a hand on a barrel; the others walk, each with a step of his own.
+- Who walks goes round everybody else, the wolf and the things in the lane, and turns round at the ends.
+
 ### Left out, though the pictures show it
 
 No growing, no blood on the ground, no bars or meters, no glowing hearts or red trails.
@@ -148,7 +166,11 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 - Steep roofs with rows of wet slates whose lower edges catch the moon.
 - Windows with small leaded panes, warm and uneven, with people as dark shapes behind them that move a little.
 - The tavern is different: its windows are open into a real room with a table, a candle, mugs, shelves and drinkers, and its front is turned a little toward whoever comes down the lane.
-- People in the street are baked shapes (hooded cloaks, hands, boots), drawn once per shape for all who wear it; they walk or stand, some turn their heads to him, and whoever stands between him and the eye is faded out.
+- People are bodies, heads, hands and close clothes made as distance fields, and hanging cloth that a small simulation lets fall in folds, all baked into meshes with bones (at most about 11,000 triangles near, 1,900 far).
+  They are drawn one by one, near ones fine and far ones coarse, with a skeleton that `js/street_people.js` moves by rule: feet that do not slide, a skirt that follows the thighs, a lantern that swings.
+  Their faces are painted by the shader in the head's own measures (eyes, brows, lips, beard shadow, age).
+  Each is lit by the six lamps that matter most where he stands, wherever the wolf is.
+  Some turn their heads to him, and whoever stands between him and the eye is faded out.
 - A church tower with pinnacles and a lit rose window under a large moon with a face, clouds round it.
 - Near clutter at the sides frames the picture: barrels with hoops, a cart wheel, a hanging sign, a lantern on a bracket, a banner.
 
@@ -209,14 +231,18 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `js/gl.js` | context, programs, meshes, render targets, baking, matrices, lost context |
 | `js/light.js` | palette, moon, per-frame block, lamp picking, shadow, haze, shared noise, the shading function |
 | `js/main.js` | camera, input, time, quality step, the passes |
-| `js/street.js` | the world: geometry, materials, the paving, windows, the tavern room, the people, the list of lamps, rain, sky, moon, far skyline, what one bumps into |
-| `js/street_folk.js` | the people's shapes, written by `tools/street_bake.js`; loads before `js/street.js` |
+| `js/street.js` | the world: geometry, materials, the paving, windows, the tavern room, the list of lamps, rain, sky, moon, far skyline, what one bumps into |
+| `js/street_people.js` | the people of the lane and the drinkers: who stands where, how they go, their bones and shaders (`LOOK.people(town)`, called by `js/street.js`, loads before it) |
+| `js/street_folk.js` | the people's shapes, written by `tools/street_bake.js`; loads before `js/street_people.js` |
 | `js/wolf.js` | the wolf: body, fur, cloth, pose, movement |
 | `index.html` | canvas, buttons, script order |
 | `tools/shot.js` | pictures, time per picture, brightness |
 | `tools/street_shot.js` | pictures of single places in the street |
 | `tools/street_match.js` | the opening view alone or beside a picture, the wolf hidden or not, from any place |
-| `tools/street_bake.js` | makes `js/street_folk.js` |
+| `tools/street_bake.js` | makes `js/street_folk.js`, on up to four threads |
+| `tools/folk_list.js` | who the people are: build, age, face, clothes, colours, what they carry |
+| `tools/folk_body.js`, `tools/folk_cloth.js`, `tools/folk_mesh.js` | bodies, heads, hats and hair; falling cloth; meshing, thinning and packing |
+| `tools/people_shot.js`, `tools/people_stage.html` | pictures of the people in even light and in the lane, and a check that nobody stands in anybody |
 | `tools/wolf_bake.js` | makes `js/wolf_mesh.js` (needs ffmpeg) |
 | `tools/wolf_sculpt.js` | the wolf's form: joints, muscles, head, hands and feet |
 | `tools/wolf_mesher.js`, `tools/wolf_detail.js`, `tools/wolf_coat.js`, `tools/wolf_bits.js` | meshing and unwrapping; fine relief; fur and hide; claws, teeth, eyes, tongue |

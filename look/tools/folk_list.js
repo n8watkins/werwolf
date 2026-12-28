@@ -101,7 +101,7 @@ const woman = (o) => PEOPLE.push(Object.assign({ man: false, feet: STAND }, o)),
     dyes: dyes('grey', 'white', { 1: WOOL.dark, 2: WOOL.moss, 3: WOOL.undyed }) });
 }
 { // a young woman, a plait down her back, a yoke with two buckets
-  const H = 1.65, k = H / 1.72, yy = 1.455 * k;
+  const H = 1.65, k = H / 1.72;
   woman({ id: 'maid', H, age: 0.05, wide: 0.98, nod: 0.02, face: { w: 0.96, jaw: 0.82, fat: 0.30, nose: [0.90, 0.86, -0.5], lips: 1.25 }, hair: 'drawn', feet: { L: [0.090, 0.06, 0.12], R: [-0.090, -0.05, -0.15] },
     more: { props: 2.4 }, top: { cuff: 0.92, sleeve: [0.011, 0.010, 0.010], neck: 0.094 }, belt: { h: 0.012 }, skirt: { hem: 0.150, width: 2.35, gather: 1.2, seed: 15 }, seed: 15,
     hands: { L: { at: [0.545, 1.115 * k, 0.040], dir: [0.20, 0.35, 0.90], palm: [-0.95, 0.1, 0.2], curl: 0.95, pole: [0.2, -1, -0.4] }, R: { at: [-0.545, 1.115 * k, 0.040], dir: [-0.20, 0.35, 0.90], palm: [0.95, 0.1, 0.2], curl: 0.95, pole: [-0.2, -1, -0.4] } },
@@ -109,7 +109,6 @@ const woman = (o) => PEOPLE.push(Object.assign({ man: false, feet: STAND }, o)),
       for (const [n, sd, sw] of [['L', 1, 'swingA'], ['R', -1, 'swingB']]) { const c = [sd * 0.560, 0.365, z + 0.055]; p.swing[sw] = [sd * 0.560, y, z + 0.02]; things.bucket(p, c, 0.135, 0.245, BONE[sw], [sd * 0.565, y - 0.01, z + 0.010]); } const hd = p.J.head, nk = p.J.neck, down = (y, x) => { let z2 = 0.32; while (z2 > 0 && p.trunk(x, nk[1] + y, z2) > 0.012) z2 -= 0.004; return [x, nk[1] + y, z2]; }; // over the left shoulder and down in front
       plait(p, [[0.020, hd[1] - 0.045, hd[2] - 0.095], [0.066, nk[1] + 0.046, nk[2] - 0.030], [0.092, nk[1] + 0.012, nk[2] + 0.050], down(-0.10, 0.088), down(-0.21, 0.080), down(-0.33, 0.084)], 0.023); },
     dyes: dyes('pale', 'red', { 1: WOOL.moss, 3: WOOL.linen }) });
-  void yy;
 }
 { // a merchant's wife: linen crown and net, a blue gown with a fur edge that touches the ground, a lantern
   const H = 1.67, k = H / 1.72;
@@ -172,17 +171,16 @@ const woman = (o) => PEOPLE.push(Object.assign({ man: false, feet: STAND }, o)),
   const H = 1.77, k = H / 1.72;
   man({ id: 'carter', H, age: 0.45, wide: 1.02, look: 0.10, face: { w: 0.97, thin: 0.6, jaw: 1.02, chin: 1.05, nose: [1.08, 0.95, 0.2] }, wear: ['coif', ['straw', MAT.wicker]], stubble: 0.9, top: { sleeve: [0.015, 0.014, 0.012] }, belt: { h: 0.018 }, boot: true,
     skirt: { hem: 0.620, width: 1.70, gather: 1.15, seed: 42 }, seed: 42, feet: { L: [0.120, 0.04, 0.30], R: [-0.100, -0.02, -0.20] },
-    hands: { R: { at: [-0.155, 1.275 * k, 0.185], dir: [0.55, 0.65, 0.20], palm: [0.4, -0.2, -0.9], curl: 0.95, pole: [-0.9, -0.7, 0.1] }, L: { at: [0.125, p42(k), 0.150], dir: [-0.55, -0.75, 0.15], palm: [-0.3, 0, -1], curl: 0.6, pole: [1, -0.2, -0.5] } },
+    hands: { R: { at: [-0.155, 1.275 * k, 0.185], dir: [0.55, 0.65, 0.20], palm: [0.4, -0.2, -0.9], curl: 0.95, pole: [-0.9, -0.7, 0.1] }, L: { at: [0.125, 1.020 * k, 0.150], dir: [-0.55, -0.75, 0.15], palm: [-0.3, 0, -1], curl: 0.6, pole: [1, -0.2, -0.5] } },
     props: (p) => things.stick(p, [-0.095, 1.180 * k, 0.225], [-0.400, 1.830 * k, -0.330], 0.0125, BONE.foreR, { thin: 0.6 }),
     dyes: dyes('brown', 'fair', { 1: WOOL.russet, 5: WOOL.grey, 6: [0.070, 0.040, 0.024] }) });
 }
-function p42(k) { return 1.020 * k; }
 { // a smith: broad, bald, bearded, a leather apron, bare forearms, his hammer
   const H = 1.81, k = H / 1.72;
   man({ id: 'smith', H, age: 0.50, wide: 1.20, girth: 0.35, look: -0.05, headSize: 1.0, handSize: 1.12, face: { w: 1.05, jaw: 1.12, brow: 1.1, nose: [0.98, 1.18, 0.1] }, hair: 'receding', beard: 'full', top: { cuff: 0.50, roll: 1, sleeve: [0.018, 0.020, 0.02] }, arms: [0.066, 0.058, 0.035], belt: { h: 0.016 },
     apron: { mat: MAT.leather, hemY: 0.42, half: 1.10, bib: 0.05, stiff: 0.6, flare: 1.12 }, skirt: { hem: 0.540, width: 1.90, gather: 1.1, seed: 45 }, seed: 45, feet: { L: [0.130, 0.02, 0.28], R: [-0.130, 0.0, -0.30] },
     hands: { L: onHip(1, k), R: Object.assign(hang(-1, k, 0.075, 0.075), { dir: [-0.05, -0.75, 0.65], palm: [1, 0, 0], curl: 0.95 }) },
-    props: (p) => { const g = p.J.handR, q = [-0.312 * k, 0.790 * k, 0.075], d = norm([0.02, -0.62, 0.78]); void g; things.stick(p, add(q, mul(d, -0.10)), add(q, mul(d, 0.27)), 0.0125, BONE.foreR); const h = add(q, mul(d, 0.265)), u = [0, 0.78, 0.62]; p.prop(MAT.iron, BONE.foreR, (x, y, z) => { const v = [x - h[0], y - h[1], z - h[2]], a = Math.abs(dot(v, u)) - 0.062, b = Math.abs(v[0]) - 0.023, c = Math.abs(dot(v, d)) - 0.024; return Math.max(a, b, c); }); },
+    props: (p) => { const q = [-0.312 * k, 0.790 * k, 0.075], d = norm([0.02, -0.62, 0.78]); things.stick(p, add(q, mul(d, -0.10)), add(q, mul(d, 0.27)), 0.0125, BONE.foreR); const h = add(q, mul(d, 0.265)), u = [0, 0.78, 0.62]; p.prop(MAT.iron, BONE.foreR, (x, y, z) => { const v = [x - h[0], y - h[1], z - h[2]], a = Math.abs(dot(v, u)) - 0.062, b = Math.abs(v[0]) - 0.023, c = Math.abs(dot(v, d)) - 0.024; return Math.max(a, b, c); }); },
     dyes: dyes('ruddy', 'black', { 1: WOOL.grey, 5: WOOL.dark, 6: [0.105, 0.058, 0.032] }) });
 }
 { // a watchman: an iron hat over a coif, a quilted coat, a spear, a lantern
