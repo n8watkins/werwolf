@@ -13,7 +13,7 @@
     pull: 1.1, gives: 0.55,            // a meal goes in pulls: how long one lasts, and the moment in it (0 to 1) at which it gives way
     lie: 24,                           // so many bodies lie about at most
     tear: 50, clamp: 0.45, ripe: 4,    // a healthy man is bitten this hard and tears himself free, this long into a chomp; how long a thrown or broken man may be eaten
-    wrench: 0.6, grace: 0.25, back: 0.55, // so long a healthy man who saw you coming can be held, but never less than this from when your jaws are free to do something with him; and how hard he hits as he gets loose, as a share of his blow
+    wrench: 0.7, grace: 0.25, back: 0.55, // so long a healthy man who saw you coming can be held, but never less than this from when your jaws are free to do something with him; and how hard he hits as he gets loose, as a share of his blow
     thrown: 34, bowl: 3, land: 20, wall: 32, stout: 1.5, high: 250, // a man thrown: what he does to whoever he hits, how many, what landing and a wall do to him, how much more all of that is for a man in mail, and the fall that kills
   };
   /* How many pulls there are in somebody. Whoever is not in this list (a bird, a squirrel, a rat, a mouse) he swallows whole. */
@@ -39,7 +39,7 @@
   /* Whoever dies stays dead: one line in s.dead for each, for the whole night. how: claw, bite, fall, throw or trap. The body lies where he fell until somebody carries it off. */
   const JAWS = ['bite', 'lunge', 'shake'], LEAPS = ['pounce', 'drop', 'slam', 'spin', 'lunge'];
   function die(s, o, how, quiet) {
-    o.hp = 0; o.mode = 'dead'; o.t = 0; o.path = null; o.found = o.stash = o.eaten = o.done = 0; emit(s, 'kill', { x: o.x, y: o.y, z: o.z || 0, who: o.group, id: o.id, quiet }); s.stains.push({ x: o.x, y: o.y, z: o.z || 0, r: 20, t: s.night.length });
+    o.hp = 0; o.mode = 'dead'; o.t = 0; o.path = null; o.found = o.stash = o.eaten = o.done = 0; emit(s, 'kill', { x: o.x, y: o.y, z: o.z || 0, who: o.group, id: o.id, quiet }); s.stains.push({ x: o.x, y: o.y, z: o.z || 0, r: 12 /* a meal spreads it */, t: s.night.length });
     if (o.group !== 'animal') { s.dead.push(Object.assign(who(o), { who: o.group, x: round(o.x), y: round(o.y), z: round(o.z || 0), how, eaten: 0, t: s.time, found: null, by: null })); clear(s); if (!quiet && WW.warn) WW.warn(s, o.x, o.y); }
   }
   /* Too many lie about: the one furthest away goes, first of all one that nobody has found, and nobody near him while there is another. What s.dead says of him stays. */

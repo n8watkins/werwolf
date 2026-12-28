@@ -1,9 +1,10 @@
 /* The living town: people with something to do, fear and how it runs from mouth to mouth, carts in the streets, dogs and rats.
  * What a body should show is in o.job (who), o.act (what the hands and legs do now), o.carry (what is held), o.talk (1 speaking, 2 listening) and o.gaze
- * (which way the head is turned from the body). Things let fall are in s.litter, stones in the air in s.stones, dogs and rats in s.strays,
+ * (which way the head is turned from the body). Who he is comes from names.js: o.id, o.name, o.home (a door) and o.kin. s.talk is what somebody says to the player. Things let fall are in s.litter, stones in the air in s.stones, dogs and rats in s.strays,
  * and s.town keeps which streets are wary and which shutters are closed. */
 (function (root) {
-  const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, wrap, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, sign, sqrt, floor, PI } = Math, K = C.people, { emit, noise, say, sight, pace } = WW.sim;
+  const WW = root.WW; if (!WW.names && typeof require === 'function') { require('./names.js'); require('./talks.js'); }
+  const C = WW.CONFIG, geo = WW.geo, { clamp, wrap, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, sign, sqrt, floor, PI } = Math, K = C.people, { emit, noise, say, sight, pace } = WW.sim;
   const T = {
     ring: 2500, fresh: 900,                 // people live this near to the player, and appear no closer than this unless out of a door
     dense: { day: 4.2, night: 2.5 },       // walkers for 1000 units of an ordinary street
@@ -16,33 +17,39 @@
     stone: { v: 560, hurt: 3 }, ram: 330,   // a wolf this fast knocks people over
     talk: { hear: 430, call: 650, sill: 320, drunk: 25, self: 13, seller: 7, rest: 24, watch: 18 }, // how far words carry, a watchman's call, and a voice through a shutter; then seconds: between any two words out of a drunk, between two lines of one person and of a seller, before the same people talk again, between two calls of the hour
     hurt: { crawl: 22, haul: 42, safe: 560, voice: 15, come: 480, leave: 330, busy: 200, look: 520, next: 8, gone: 30 }, // crawling and being dragged off; further than `safe` from the wolf he lies still; so many cries; a friend comes out with the wolf this far off, lets go when it is this near, and this near when it is busy; and how far off he may be; seconds until the next one dares to come, four times that for the third; out of your sight this long he has been fetched
+    seen: { fewer: 0.4, alone: 0.05, pair: 0.5, join: 400, home: 9, pace: 1.2 }, // a street that saw an attack, until dawn: how many are still out there; how gladly one alone and two together turn into it; how near another one has to be to go on with him, and else how soon he looks for a door; how much quicker they go
+    lain: { sheet: 14, torn: 7, off: 34, sent: 18, walk: 44, half: 43, high: 24, church: 1700, again: 20, gone: 60, eaten: 0.2 }, // a body that was found: seconds until somebody brings a sheet, sooner over one that was eaten from (more than `eaten` of him); until two men come for him under it; until one of his people has been sent for; how fast they go, how far each is from his middle and how high he hangs; how near the church has to be, or they take him to a door further along the street; seconds until they try again; found, and out of your sight this long, he has been fetched
   };
   const TRADES = ['wife', 'merchant', 'smith', 'fishwife', 'baker', 'carter', 'wife', 'merchant', 'fishwife', 'carter'], KINDS = { porter: ['porter'], barrow: ['porter', 'carter'], docker: ['porter', 'smith'], monk: ['monk'], preacher: ['monk'], beggar: ['beggar'], drunk: ['drunk'], seller: ['baker', 'fishwife', 'merchant', 'wife'], door: ['wife', 'smith', 'baker'], watch: ['carter'], guest: ['carter', 'smith', 'porter', 'carter', 'merchant', 'wife'], keeper: ['baker'] };
   // ==== What they say =============================================================
-  /* $ is the place, as the map names it. No line is longer than one can read in passing. */
+  /* $ is the place, as the map names it, and & the name of whoever is dead or missing. No line is longer than one can read in passing, and nobody is funny. */
   const FEAR = ['Run! Don’t look, run!', 'Get inside! Get in!', 'Oh God. Oh God, no.', 'Help! Somebody, help!', 'The wolf! It’s the wolf!', 'Leave that! Just run!', 'Let me in! Open the door!', 'This way! Quick!', 'Move! Move, will you!', 'Wait! Wait for me!', 'Don’t just stand there!', 'Somebody get the watch!'],
     SEEN = ['That’s no dog! That’s no dog!', 'It’s looking at me!', 'Look at the size of it!', 'There! It’s right there!', 'It’s coming! It’s coming this way!', 'Behind you! Behind you!', 'It’s seen us!'], HEARD = ['What is it? What’s happening?', 'Who’s screaming?', 'Is it the wolf? Is it?', 'I’m not waiting to find out!', 'They’re all running! Come on!', 'Not again. Not in our street!', 'Where is it? Which way?'],
     BODY = ['There’s somebody lying there!', 'Oh no. No, no, no.', 'They’re dead! Somebody’s dead!', 'Over here! Somebody come here!', 'Hello? Can you hear me? Oh God.', 'Don’t come closer. Get somebody.'], PLEAD = ['Please. Please, please.', 'Go away. Go away.', 'Don’t move. Don’t breathe.', 'It hasn’t seen me.', 'Is it gone?'],
     CHANGED = ['He changed! He changed!', 'You all saw it! You saw him!', 'It was a man! A man!', 'Look at his face! His face!', 'The farmer! It’s the farmer!', 'Look at his hands!', 'I’ve talked to that man!', 'It’s him! It was him all along!'], KNOWN = ['That’s him! That’s the wolf!', 'Don’t let him near you!', 'Keep that man away from me!', 'I saw you! I saw what you are!', 'Stop him! Somebody stop him!', 'Him, there! He’s the one!'],
     STONES = ['Get off! Go on, get!', 'Here! Over here, you brute!', 'Leave them alone!', 'Throw something! Anything!', 'There’s only one of it! Come on!', 'Not in my street!', 'Have that!', 'I’m not scared of you!'], WHOA = ['Whoa there! Whoa!', 'It’s after the horse!', 'Leave the cart! Leave it!', 'She won’t hold! I can’t hold her!', 'That’s my horse! My horse!', 'Get clear of the wheels!', 'She’s seen it! Whoa!'],
-    WATCH_SEES = ['Wolf! Over here! Here!', 'To me! It’s the wolf! To me!', 'Everybody in! Bar the doors!', 'Help here! Bring lanterns!', 'Wolf! Wolf in the street!', 'I need men here! Now!'], DRUNK_SEES = ['That’s a big dog.', 'Good dog. Stay. Stay there.', 'Here, boy. Here.', 'Never again. Not one drop.', 'You’re not there. You’re not.', 'There’s two of them. Is there two?'],
-    FETCH = ['Guards! Is anybody there?', 'Out of my way! I need the watch!', 'Which way did the guards go?', 'Come quick! Somebody, come quick!', 'Never there when you need them!', 'Don’t go that way! Go back!', 'My side. Oh, my side. Keep going.', 'I’m going! Hold on, I’m going!'], TOLD = { wolf: ['The wolf! $!', 'It’s $! Hurry!', 'Come on! $!', 'The wolf’s $!', '$! I saw it!', 'Quick! It’s $!'], dead: ['They’re dead! $!', 'A body! $!', 'It killed one $!', 'We found one $.'] },
+    WATCH_SEES = ['Wolf! Over here! Here!', 'To me! It’s the wolf! To me!', 'Everybody in! Bar the doors!', 'Help here! Bring lanterns!', 'Wolf! Wolf in the street!', 'I need men here! Now!'], DRUNK_SEES = ['What are you?', 'Go away. Go on. Please.', 'No. I’ve seen you before.', 'I’m not afraid. I’m not.', 'You’re not there. You’re not.', 'Take me, then.'],
+    FETCH = ['Guards! Is anybody there?', 'Out of my way! I need the watch!', 'Which way did the guards go?', 'Come quick! Somebody, come quick!', 'Where are they? Where are the guards?', 'Don’t go that way! Go back!', 'My side. Oh, my side. Keep going.', 'I’m going! Hold on, I’m going!'], TOLD = { wolf: ['The wolf! $!', 'It’s $! Hurry!', 'Come on! $!', 'The wolf’s $!', '$! I saw it!', 'Quick! It’s $!'], dead: ['They’re dead! $!', 'A body! $!', 'It killed one $!', 'We found one $.'] },
     STARE = ['Where’s he off to?', 'Somebody’s late.', 'What’s he done, then?', 'What’s he running from?', 'He’ll fall, going like that.', 'Should we be running too?', 'Is somebody after him?', 'Slow down, you’ll hurt yourself!'], SHOVED = ['Oi! Eyes open!', 'Watch where you’re going!', 'That was my foot!', 'What’s your hurry?', 'You nearly had me over!', 'You could say sorry.', 'All right, no need to push!', 'Are you blind?'],
-    MOURN = ['Who is it? Does anyone know?', 'We spoke only yesterday.', 'Somebody fetch a blanket.', 'Don’t look. Come away.', 'I know that coat. Oh no.', 'Close the eyes, somebody.', 'Where were the guards?', 'Somebody should say a prayer.', 'No dog did that.', 'Who’s going to tell the family?', 'Has anybody gone for the watch?'];
+    MOURN = ['Who is it? Does anyone know?', 'We spoke only yesterday.', 'Somebody fetch a blanket.', 'Don’t look. Come away.', 'I know that coat. Oh no.', 'Close the eyes, somebody.', 'Where were the guards?', 'Somebody should say a prayer.', 'What was anybody doing out here?', 'Who’s going to tell the family?', 'Has anybody gone for the watch?'];
+  /* Round a body that was eaten from. And then: who brings the sheet, the two who carry him off, and one of his own people. */
+  const TORN = { find: ['Don’t look! Don’t look at it!', 'Oh God. What did that?', 'There’s not... it’s been at them!', 'Keep back! Keep them all back!'], mourn: ['Don’t let the family see this.', 'It fed. It stood here and it fed.', 'That’s no way to leave anybody.', 'I can’t. I can’t look at that.', 'No dog did that.', 'Cover it. For pity’s sake.', 'How do you wash that? How?'] },
+    SHEET = ['Let me through. I have a sheet.', 'Stand back a bit. Let me cover it.', 'It’s our good one. Take it.'], BIER = { come: ['Make room. We’re here for the body.', 'Which end do you want?', 'We’ll take it from here.'], lift: ['On three. Slowly.', 'Have you got the feet?', 'Mind the head.'], walk: ['Slower. You’re walking too fast.', 'Don’t let the sheet slip.', 'Say nothing. Just walk.', 'Set it down a moment? No. Go on.'] },
+    OWN = ['That’s my $! That’s mine!', 'Let me through! It’s my $!', 'Get up. Please get up.', 'My $ only went for bread.', 'Don’t cover the face. Not yet.'];
   /* Said by one alone, by what he does. */
   const LINES = {
     seller: ['Have a look. Looking’s free.', 'It’s dearer over there. Go and ask.', 'Hands off if you’re not buying!', 'I can’t go any lower than that.', 'Come on, who’s next?', 'Last few, then I’m off home!', 'I’ve been here since dawn.', 'There you are. Mind how you go.', 'No, that one’s sold.', 'What’ll it be?'],
-    buyer: ['How much? For that?', 'What’ll you take for both?', 'It was a penny last week.', 'Is that today’s or yesterday’s?', 'No, the one underneath.', 'Take your thumb off the scale.', 'That’s never a pound.', 'I’ll think about it.', 'Go on, then. Two.', 'I’ve only got a ha’penny.'],
+    buyer: ['How much? For that?', 'What’ll you take for both?', 'It was a penny last week.', 'Is that today’s or yesterday’s?', 'No, the one underneath.', 'I can’t pay that.', 'That’s never a pound.', 'I’ll think about it.', 'Go on, then. Two.', 'I’ve only got a ha’penny.'],
     preacher: ['It could be the man next to you!', 'By day it has a man’s face!', 'You laugh now. Wait until dark!', 'Who saw it? And who said nothing?', 'I buried two this week. Two!', 'You at the back, you heard it too!', 'Don’t tell me it was a dog!', 'Somebody here knows who it is!', 'Pray first. Then bar the door!', 'Come closer. My voice is going.'],
     beggar: ['Anything. A crust will do.', 'I used to have a shop, you know.', 'Not today? Tomorrow, then.', 'I’ve not eaten since yesterday.', 'Careful, that’s my bowl.', 'God keep you anyway.', 'It’s cold down here on the stones.', 'Bless you. That’s supper.', 'Can you spare a farthing?'],
-    porter: ['Mind your backs!', 'Coming through. It’s heavy.', 'Let me by, I can’t see my feet.', 'Don’t stop in front of me!', 'What’s in here, stones?', 'If I put it down I’ll never lift it.', 'He said that was the last one.', 'One side! One side, please!', 'My shoulder’s gone.', 'All this for a penny.'],
-    docker: ['Heave! And again!', 'Easy. Easy! Down.', 'Not on my foot!', 'The tide won’t wait for us.', 'Who tied this? It’s coming undone.', 'That one’s the wine. Slowly.', 'How many more? Don’t tell me.', 'My back. Oh, my back.', 'Got it? Sure you’ve got it?', 'Drop it in and you’re going after it.'],
-    drunk: ['I’m going. I’m going home.', 'This isn’t my door.', 'Who put a step there?', 'I can walk. Watch me walk.', 'Shh! You’ll wake the street!', 'I loved her, you know. I did.', 'I’ve only had two. Two.', 'La la... no. How does it go?', 'I’ll just sit. Just for a bit.', 'Never liked him. Never did.', 'You’re all right, you are.', 'Stand still, will you?', 'What time is it? Oh, she’ll kill me.', 'One more. Just the one.'],
-    watch: ['All barred in there? Good night, then.', 'Who’s that? Oh, it’s you. Go home.', 'That shutter’s loose, you know.', 'Stay out of the small lanes tonight.', 'Nobody about. Suits me.', 'Did something move? No.', 'It’s late. Come on, in you go.', 'I could do with some soup.', 'If you’re drunk, be drunk indoors.', 'This one’s not barred! Bar it!'],
+    porter: ['Mind your backs!', 'Coming through. It’s heavy.', 'Let me by, I can’t see my feet.', 'Don’t stop in front of me!', 'Let me set it down. One breath.', 'If I put it down I’ll never lift it.', 'He said that was the last one.', 'One side! One side, please!', 'My shoulder’s gone.', 'All this for a penny.'],
+    docker: ['Heave! And again!', 'Easy. Easy! Down.', 'Not on my foot!', 'The tide won’t wait for us.', 'Who tied this? It’s coming undone.', 'That one’s the wine. Slowly.', 'How many more?', 'My back. Oh, my back.', 'Got it? Sure you’ve got it?', 'Hold it. Hold it!'],
+    drunk: ['I’m going. I’m going home.', 'This was my door. It was.', 'There was a song. How did it go?', 'I had three of them. Three.', 'I loved her, you know. I did.', 'Don’t ask me what I saw.', 'Nobody’s waiting. Nobody.', 'I’ll just sit. Just for a bit.', 'I see it when I shut my eyes.', 'They said it was the fever.', 'Is it light yet?', 'I should have opened the door.', 'Who’s there? Who is that?', 'One more, and then I’ll sleep.'],
+    watch: ['All barred in there? Good night, then.', 'Who’s that? Oh, it’s you. Go home.', 'That shutter’s loose, you know.', 'Stay out of the small lanes tonight.', 'Nobody about. Suits me.', 'Did something move? No.', 'It’s late. Come on, in you go.', 'I could do with some soup.', 'Get indoors. I won’t say it twice.', 'This one’s not barred! Bar it!'],
     well: ['She’s filling three. Three!', 'My arms will drop off.', 'After you. No, go on.', 'Is the rope stuck again?', 'Tastes of mud, this. Always has.', 'I was behind you, wasn’t I?', 'Not on my shoes!', 'Hurry up, I’ve left the pot on.', 'It wasn’t this slow yesterday.'],
-    monk: ['Peace be with you.', 'We’re late. Walk faster, brother.', 'Bless you. Mind the puddle.', 'These sandals let the water in.', 'Is it fish again?', 'Keep your voice down, brother.', 'We buried another one this morning.', 'The church is open, if you’re afraid.', 'I’ve lost my place in the psalm.'],
+    monk: ['Peace be with you.', 'We’re late. Walk faster, brother.', 'Bless you. Mind the puddle.', 'These sandals let the water in.', 'Two more to bury before dark.', 'Keep your voice down, brother.', 'We buried another one this morning.', 'The church is open, if you’re afraid.', 'I’ve lost my place in the psalm.'],
     stroll: ['Salt, onions... what was the other thing?', 'One more stall, then home.', 'I should have come earlier.', 'That’s the money gone, then.', 'I only came out for salt.', 'Everything’s dearer. Everything.'],
-    barrow: ['Barrow! Mind your legs!', 'I only greased that wheel yesterday.', 'It only goes left, this thing.', 'Hold on. Let me get round you.', 'I can’t stop it once it’s rolling!', 'Who left that in the road?'],
+    barrow: ['Barrow! Mind your legs!', 'I only greased that wheel yesterday.', 'It pulls to the left. Stand clear.', 'Hold on. Let me get round you.', 'I can’t stop it once it’s rolling!', 'Who left that in the road?'],
     door: ['If I sit down, I won’t get up.', 'Nearly done. I said that an hour ago.', 'You see everything from this door.', 'You can smell the tanners today.', 'I can hear them arguing from here.', 'Look at the state of this street.', 'Where’s that cat got to?'],
     listener: ['What did he say?', 'He said that last week.', 'Shh. I’m listening.', 'How long has he been up there?', 'He’s right, though.', 'Is he nearly done? My back.', 'I can’t see past that hat.', 'Speak up! We can’t hear back here!'],
   }, WARES = {
@@ -53,91 +60,108 @@
   };
   /* Scraps of talk from people who stand or walk together, and what they say of a minute ago. */
   const SCRAPS = {
-    any: ['So I said, pay me first.', 'She never said that to your face.', 'It’s the damp. Gets in my knees.', 'He still owes me for the ladder.', 'Rent’s up again. Up again!', 'And in he went, boots and all.', 'And he says it’s my fault!', 'She’s still not speaking to him.', 'My sister’s lot are staying. All of them.', 'I’ve not sat down since I got up.', 'Don’t tell her I told you.', 'I’m only telling you what I heard.', 'Something was on our roof last night.', 'It took a whole sheep, they say.'],
+    any: ['So I said, pay me first.', 'She never said that to your face.', 'It’s the damp. Gets in my knees.', 'The mill’s shut again. Another fine.', 'Rent’s up again. Up again!', 'He won’t talk about it. Not to me.', 'I counted the notches. One too many.', 'She’s still not speaking to him.', 'My sister’s lot are staying. All of them.', 'I’ve not sat down since I got up.', 'Don’t tell her I told you.', 'I’m only telling you what I heard.', 'Something was on our roof last night.', 'It took a whole sheep, they say.'],
     day: ['I’ve had one hour’s sleep. One.', 'It’s all right by day. It’s the nights.', 'You look worse than I do.', 'The dogs wouldn’t stop all night.', 'Twice the guards, and for what?', 'I’ll be home well before dark.'],
+    inn: ['Whose place is that? Is he coming?', 'Don’t look round when it opens.', 'I’ll walk when it’s light.', 'He sat here every night.', 'Put some more on the fire.', 'I heard it from the roof of the mill.'],
     night: ['Walk me to my door, will you?', 'I only came out for some air.', 'We shouldn’t be standing about.', 'I hate this street after dark.', 'I said I’d be back by ten.', 'They’ll have bolted the door on me.'],
   }, NEWS = {
     hurt: ['It hurt somebody $.', 'I heard them cry, $.', 'Still alive, they say.', 'I heard them calling. I didn’t go.', 'They carried somebody in, just now.'],
     wolf: ['It ran past me $.', 'I saw it $. Me!', 'It was $. Huge.', 'It was $, I hear.', 'I was $. I ran.', '$. Not long ago.', 'On two legs, I’m telling you.', 'It looked at me. Right at me.', 'As tall as that door, I swear.', 'Don’t take the short way home.'],
-    dead: ['Somebody died $.', 'There’s a body $.', 'Somebody’s dead. Haven’t you heard?', 'Nobody knows who it was yet.', 'I walked by there an hour ago.', 'Don’t go and look. I did.', 'I heard it. I stayed indoors.', 'That’s somebody’s family, that is.', 'I won’t sleep. Not after that.'],
+    dead: ['Somebody died $.', 'There’s a body $.', 'It’s &. Haven’t you heard?', '& is dead, they say.', 'I walked by there an hour ago.', 'Don’t go and look. I did.', 'I heard it. I stayed indoors.', 'That’s somebody’s family, that is.', 'I won’t sleep. Not after that.'],
+    torn: ['It didn’t only kill &.', 'They wouldn’t lift the sheet.', 'Eaten from. $.', 'It was hungry, whatever it was.', 'I saw what was left. I wish I hadn’t.', 'They tied the sheet at both ends.'],
     horse: ['Horse went mad $.', 'Something scared that horse.', 'I nearly went under the wheels.', 'That horse smelled something.', 'Did you hear that horse scream?', 'That horse isn’t frightened of much.'],
   };
   /* Two or three who answer one another: when, about what, and the turns, each with the number of the one who speaks. */
   const TALKS = [
-    ['any', '', '0 You still owe me for the goose.', '1 It was a thin goose.', '0 It was a goose. Pay me.'],
-    ['any', '', '0 Did you mend the roof?', '1 I put a bucket under it.', '0 That’s not mending it.', '1 Bed’s dry, isn’t it?'],
-    ['any', '', '0 The old lady’s moving in with us.', '1 For how long?', '0 She’s brought her bed.'],
-    ['any', '', '0 New boots?', '1 My brother’s. They pinch.', '0 So give them back.', '1 He’s got mine.'],
-    ['any', '', '0 I’ll pay you Friday.', '1 You said that last Friday.', '2 That’s what I was told, too.'],
-    ['any', '', '0 Did he pay you?', '1 Half.', '0 Half’s better than last time.'],
+    ['any', '', '0 They put the rent up again.', '1 By how much?', '0 He didn’t say. He just cut it.'],
+    ['any', '', '0 Did you mend the roof?', '1 With what?', '0 I have two boards left. Come by.'],
+    ['any', '', '0 My mother’s moving in with us.', '1 Is she ill?', '0 She won’t sleep alone now.'],
+    ['any', '', '0 Are those your brother’s boots?', '1 They were.', '0 I’m sorry. I didn’t think.'],
+    ['any', '', '0 I can’t pay him by Friday.', '1 None of us can.', '2 He knows that. That’s why it’s Friday.'],
+    ['any', '', '0 Did they pay you at the hall?', '1 They took it off what I owe.', '0 And what do you owe now?', '1 More.'],
     ['any', '', '0 That cough’s no better.', '1 It’s only the smoke.', '0 It was only the smoke last week.'],
-    ['any', '', '0 My cousin’s joined the guard.', '1 Now? Is he mad?', '0 It’s good money.', '1 It is if he lives.'],
-    ['any', '', '0 They’ve given the guards crossbows.', '1 Can they shoot?', '0 They hit my shutter.'],
+    ['any', '', '0 My cousin’s joined the guard.', '1 Now? Why?', '0 They took a year off his rent.'],
+    ['any', '', '0 They’ve given the guards crossbows.', '1 Will it help?', '0 It helps them.'],
+    ['any', '', '0 Do you still bar the shutters?', '1 And the chest against the door.', '0 We all sleep in one room now.'],
+    ['any', '', '0 Your sister’s boy, how is he?', '1 He’s in service. He’s well placed.', '0 Yes. Yes, so is ours.'],
     ['day', '', '0 A penny! For that little loaf!', '1 They were bigger last year.', '0 And I still had to buy two.'],
-    ['day', '', '0 It’ll rain before tonight.', '1 How do you know?', '0 My knee.'],
-    ['day', '', '0 So they’re getting married after all.', '1 Not Alice and that cooper?', '2 Her father’s still shouting.', '0 He’ll come round. He’ll have to.'],
+    ['day', '', '0 It’ll rain before tonight.', '1 Then get the straw in.', '0 There’s nobody left to help me.'],
+    ['day', '', '0 Are they still getting married?', '1 They’re waiting until it’s over.', '2 Until what’s over?'],
     ['day', '', '0 That farmer’s back again.', '1 Which farmer?', '0 Never sells a thing. Just looks.', '1 Don’t turn round. He’ll see you.'],
     ['day', '', '0 Who pays for all these guards?', '1 The guildhall does.', '0 And who pays the guildhall?'],
+    ['day', '', '0 Four on the jury, all from our street.', '1 What did they say?', '0 They all said the same.'],
     ['night', '', '0 Quiet, isn’t it?', '1 Don’t say that.', '0 What? It is.', '1 You said that last time.'],
     ['night', '', '0 What are you doing out?', '1 Water. You?', '0 I heard a noise.', '1 That was me. I dropped the pail.'],
-    ['night', '', '0 You did bar the back door?', '1 I thought you did.', '0 Oh, for... Come on.'],
+    ['night', '', '0 You did bar the back door?', '1 I thought you did.', '0 Come on. Quick.'],
     ['night', '', '0 You go first.', '1 Why me?', '0 It’s your street, not mine.'],
     ['night', '', '0 The watch have been by twice already.', '1 That’s good, isn’t it?', '0 They were walking very fast.'],
     ['night', '', '0 Aren’t you going in?', '1 They’re still at it in there.', '0 What about this time?', '1 The rent. It’s always the rent.'],
+    ['inn', '', '0 Who sits there now?', '1 Nobody. Leave it.', '0 I only asked.', '1 Leave it empty.'],
+    ['inn', '', '0 Are you walking home?', '1 Not before it’s light.', '2 Nor me.'],
+    ['inn', '', '0 He had them take my bed.', '1 Osbert?', '0 He looked at the wall while they did it.'],
+    ['inn', '', '0 Did you see her, by the well?', '1 She lays a place for him every day.', '0 Has nobody told her?', '1 Told her what?'],
     ['any', 'wolf', '0 You heard it too, then?', '1 I thought it was the wind.', '0 Wind doesn’t growl.'],
     ['any', 'wolf', '0 It’s somebody from round here.', '1 Don’t start that again.', '2 Well, who’s never home at night?', '0 That’s what I’m saying.'],
     ['any', 'wolf', '0 You look terrible. What is it?', '1 I saw it. I saw the thing.', '0 Where? Near here?', '1 $. I ran.'],
     ['any', 'wolf', '0 Did it see you?', '1 I don’t know. I didn’t wait.', '0 Then why are we standing here?'],
     ['any', 'wolf', '0 It was a big dog, that’s all.', '1 What dog stands up like that?', '2 I’ve got dogs. That wasn’t one.', '0 All right. What was it, then?'],
-    ['any', 'wolf', '0 How big was it?', '1 You know the tavern door? Bigger.', '0 You’d had a drink.', '1 I’d had nothing. I swear.'],
+    ['any', 'wolf', '0 How big was it?', '1 It had to stoop at the door.', '0 Which door?', '1 Mine.'],
     ['any', 'wolf', '0 Where was it this time?', '1 $.', '0 I was just going that way.', '1 Well, go round.'],
-    ['any', 'wolf', '0 My neighbour saw it on a roof.', '1 Your neighbour sees all sorts.', '2 I’ve seen it too, though.'],
+    ['any', 'wolf', '0 My neighbour saw it on a roof.', '1 Whose roof?', '2 Does it matter? We all have one.'],
     ['day', 'wolf', '0 I’m not walking home alone.', '1 It’s broad daylight.', '0 It was daylight when it came.', '1 I’ll walk with you, then.'],
     ['day', 'wolf', '0 Did you hear it in the night?', '1 I heard a cat, maybe.', '0 That was no cat.', '1 I’m telling myself it was a cat.'],
     ['any', 'dead', '0 Did you see who it was?', '1 No. Only the shoes.', '0 And?', '1 Brown. Nearly new.'],
     ['any', 'dead', '0 The guards just stood there.', '1 What can they do? It’s done.', '2 They could go and catch it.'],
-    ['any', 'dead', '0 They found one $.', '1 Who is it?', '0 Nobody’s come for them yet.'],
-    ['any', 'dead', '0 I knew them to nod to.', '1 We all did.', '2 Did anybody know the name?', '0 No. Not one of us.'],
+    ['any', 'dead', '0 They found one $.', '1 Who is it?', '0 &.'],
+    ['any', 'dead', '0 It’s &.', '1 No. We spoke only today.', '0 I saw the face.'],
     ['day', 'dead', '0 Somebody should go and tell them.', '1 You go. You knew the family.', '0 I can’t. I wouldn’t know what to say.'],
     ['night', 'dead', '0 One more dead, $.', '1 That’s on my way home.', '0 Sleep at ours tonight.'],
     ['night', 'dead', '0 Who’s sitting with the body?', '1 Nobody. Nobody wants to.', '0 Then I will.', '1 Not on your own you won’t.'],
+    ['any', 'torn', '0 Did they let you see &?', '1 No. Only the sheet.', '0 Be glad of that.'],
+    ['any', 'torn', '0 It ate from the body.', '1 Who told you that?', '0 I carried one end.'],
+    ['any', 'torn', '0 A dog kills. It doesn’t do that.', '1 What does, then?', '2 Something that was hungry.'],
+    ['any', 'torn', '0 How will they bury &?', '1 Shut. With the lid nailed.'],
     ['any', 'horse', '0 Did you see that horse?', '1 See it? I jumped in a doorway.', '0 What set it off?', '1 I didn’t stop to look.'],
     ['any', 'horse', '0 That mare’s never shied in her life.', '1 She did just now.', '0 Then she smelled something.'],
-    ['any', 'horse', '0 That cart nearly had my pots over.', '1 It nearly had me over.', '2 Somebody should hold that horse.'],
-    ['any', 'horse', '0 What was wrong with that horse?', '1 Geese. They hate geese.', '2 I didn’t see any geese.'],
-    ['any', 'missing', '0 No word from her?', '1 Nothing. Three days now.', '0 And the guards?', '1 They said they’d look.'],
-    ['day', 'missing', '0 Have you seen Walter?', '1 Not since last night.', '0 His bed’s not slept in.', '1 He’ll be at his sister’s.'],
-    ['day', 'missing', '0 The tanner’s not opened up.', '1 Drunk somewhere, I expect.', '2 He doesn’t drink.', '0 Then somebody should knock.'],
-    ['night', 'missing', '0 She went for water. An hour ago.', '1 Maybe she met somebody.', '0 At this time of night?', '1 Get your coat. We’ll look.'],
-    ['night', 'missing', '0 Hob’s not back yet.', '1 He took the lane by the wall.', '2 Nobody goes that way now.', '0 Well, he did.'],
-    ['night', 'missing', '0 Still not home?', '1 No. I’ve kept the soup warm.', '0 He’s in the tavern, that’s all.', '1 He’s not. I asked.'],
+    ['any', 'horse', '0 That cart nearly had me over.', '1 Did you see her eyes?', '2 Somebody should hold that horse.'],
+    ['any', 'horse', '0 What was wrong with that horse?', '1 There was nothing there.', '2 There was, for her.'],
+    ['day', 'missing', '0 Have you seen &?', '1 Not since last night.', '0 The bed’s not slept in.'],
+    ['day', 'missing', '0 & hasn’t been out all day.', '1 Somebody should knock.', '0 I knocked.'],
+    ['any', 'missing', '0 No word of &?', '1 Nothing.', '0 And the watch?', '1 They said they’d look.'],
+    ['any', 'missing', '0 Where’s & today?', '1 I thought you knew.', '2 I thought so too.'],
+    ['night', 'missing', '0 & went out for water.', '1 When?', '0 Before the bell.', '1 Get your coat. We’ll look.'],
+    ['night', 'missing', '0 & isn’t back yet.', '1 Not by the lane at the wall?', '2 Nobody goes that way now.'],
+    ['night', 'missing', '0 Still not home?', '1 No. I’ve kept the soup warm.', '0 & will be in the tavern.', '1 I’ve asked there.'],
   ], HAGGLE = [
-    ['any', '', '0 Is that wool or is it dog?', '1 Wool.', '0 It smells of dog.', '1 Then it’s cheap. Do you want it?'],
-    ['any', '', '0 I haven’t got the money on me.', '1 Then I haven’t got it on me either.'],
-    ['any', '', '0 My mother always came to you.', '1 Your mother paid.'],
-    ['any', '', '0 Is this one bruised?', '1 That’s its good side.', '0 I’ll take the other one.'],
-    ['any', '', '0 If I take three?', '1 Then you pay for three.', '0 You’re no fun.'],
-    ['any', '', '0 Did you hear about last night?', '1 I’ve heard nothing else all day.', '0 So? Is it true?', '1 Are you buying something?'],
-    ['any', '', '0 What d’you want for this?', '1 Tuppence.', '0 I’ll give you a penny.', '1 Then put it back.'],
-    ['any', '', '0 It was cheaper last week.', '1 Last week it was.', '0 And today?', '1 Today it’s tuppence.'],
-    ['any', '', '0 You sold me a bad one last week.', '1 Not me. I’d remember.', '0 It was you. Same stall.'],
+    ['any', '', '0 Is that all wool?', '1 Half. I’ll not lie to you.', '0 What does half cost?'],
+    ['any', '', '0 I haven’t got the money on me.', '1 Then bring it tomorrow.', '0 If I can.'],
+    ['any', '', '0 My mother always came to you.', '1 I heard about her. I’m sorry.'],
+    ['any', '', '0 Is this one bruised?', '1 A little. Take two.', '0 I can only pay for one.'],
+    ['any', '', '0 If I take three?', '1 Then I can take a farthing off.', '0 I’ll take two.'],
+    ['any', '', '0 Did you hear about last night?', '1 I’ve heard nothing else all day.', '0 So? Is it true?', '1 Ask those who aren’t here.'],
+    ['any', '', '0 What d’you want for this?', '1 Tuppence.', '0 I’ll give you a penny.', '1 I paid more than that myself.'],
+    ['any', '', '0 It was cheaper last week.', '1 Last week there was no toll on it.', '0 Whose toll?', '1 Don’t ask me that here.'],
+    ['any', '', '0 The last one was mouldy.', '1 It’s the damp in the store.', '0 I still had to eat it.'],
     ['any', '', '0 Can you put one by for me?', '1 Till when?', '0 Till noon.', '1 Noon, then. No later.'],
   ];
   /* Between the street, 0, and somebody behind a shutter, 1. */
   const WINDOW = {
-    watch: [['night', '', '0 You up there! Put that light out!', '1 My mother’s ill. Leave it.', '0 Sorry. Good night, then.'], ['night', '', '0 All well up there?', '1 It was, until you shouted.'], ['night', '', '0 Is that door barred?', '1 It is. Is that you, Tom?', '0 It’s me. Go to sleep.']],
-    walker: [['night', '', '0 Is my brother with you?', '1 He left when it got dark.', '0 He never came home.'], ['night', '', '0 It’s only me. Open up!', '1 Only you? Say something else.', '0 You burnt the soup on Sunday.', '1 Wait. I’ll get the bar.'], ['night', '', '0 Can I wait in your doorway?', '1 Not tonight. Go home.']],
-    drunk: [['night', '', '0 Let me in! It’s me!', '1 You live next door!'], ['night', '', '0 I can see your light, you know!', '1 Then look at it from home!']],
+    watch: [['night', '', '0 You up there! Put that light out!', '1 My mother’s ill. Leave it.', '0 Sorry. Good night, then.'], ['night', '', '0 All well up there?', '1 We’re all here. I’ve counted.'], ['night', '', '0 Is that door barred?', '1 It is. Is it still out there?', '0 Go to sleep.']],
+    walker: [['night', '', '0 Is my brother with you?', '1 He left when it got dark.', '0 He never came home.'], ['night', '', '0 It’s only me. Open up!', '1 Say something else.', '0 It’s me. Please.', '1 Wait. I’ll get the bar.'], ['night', '', '0 Can I wait in your doorway?', '1 Not tonight. Go home.']],
+    drunk: [['night', '', '0 Let me in! It’s me!', '1 You don’t live here any more.'], ['night', '', '0 I can see your light!', '1 Then you know we’re awake. Go.']],
   };
   /* Out of the dark behind a shutter, by what goes on outside. */
   const SILL = {
-    quiet: ['Come to bed. It’s late.', 'Is the door barred? Go and look.', 'Move over. Your feet are ice.', 'Stop snoring.', 'You said you’d mend that shutter.', 'What are you doing up?', 'I can’t sleep.', 'It’s nobody. Go back to sleep.'],
+    quiet: ['Come to bed. It’s late.', 'Is the door barred? Go and look.', 'Is he breathing? Hold the light.', 'Did you count them?', 'That shutter won’t hold.', 'What are you doing up?', 'I can’t sleep.', 'It’s nobody. Go back to sleep.'],
     street: ['Go home! People are asleep!', 'Quiet down there!', 'Who’s there? I’ve got a stick!', 'I’m not opening. Go home.', 'Is that you? You’re late.', 'Some of us get up at four!'],
     roof: ['There’s something on the roof.', 'That’s no cat. Listen.', 'It’s stopped. Right above us.', 'There goes another tile.', 'Come away from the window.', 'It’s right over us. Don’t move.'],
     scream: ['Don’t open it! Don’t you dare!', 'Somebody’s out there. We can’t.', 'Blow out the light!', 'Push the chest against the door.', 'Are we all in? All of us?', 'I can’t let you in. I’m sorry!', 'Is it gone? No, don’t look!', 'It was right outside. Right outside.'],
     bell: ['That’s the bell. Stay in bed.', 'There they go. Hear the boots?', 'Let them run. We’re staying here.'],
-    drunk: ['Stop that singing!', 'Go and sing at your own door!', 'Every night, the same song!'],
+    drunk: ['Stop that singing!', 'Go and sing at your own door!', 'He sang that to his boy. Let him.'],
   };
+  /* To somebody by name: his people who look for him, whoever is too frightened to talk, and whoever has nothing more to say. */
+  const ASK = ['&! Where are you?', 'Has anybody seen &?', '&? Is that you?', 'I’m looking for &.', '&! Come home!', 'Please. Have you seen &?'],
+    NOT_NOW = ['Not now. Let me by.', 'Don’t stop me. Please.', 'I can’t. I have to get home.', 'Get indoors. Don’t stand here.', 'Not here. Not after that.'], NOD = ['I’ve said enough.', 'That’s all I know.', 'I must get on.', 'Mind how you go.', 'Leave me be now.'];
   /* The watchman: what he adds to the hour, and what he calls on the stroke of it. */
   const CLOCK = ['midnight', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'], STROKE = {
     0: ['Midnight! Second watch, out you come!', 'Midnight! Stay in, all of you!'],
@@ -155,6 +179,7 @@
     quiet: [', and all’s well!', ', and nothing seen!'],
     wolf: ['! Wolf seen $!'],
     dead: ['! One dead $!'],
+    torn: ['! One dead $!'],
     hurt: ['! One hurt $!'],
   };
   /* Somebody hurt: with the wolf there, alone, and dragged by it. Then those who see him, and the friend who comes. */
@@ -192,8 +217,10 @@
     }
     for (const o of P.posts) if (o.e === undefined) o.e = streetAt(P, o.x, o.y).i;
     P.market = S.market ? nodeAt(g, { x: S.market.x - 400, y: S.market.y - 700 }) : 0; P.church = S.church ? nodeAt(g, S.church) : 0; P.landing = []; g.nodes.forEach((n, i) => { if (P.of[i].some((e) => /Quay/.test(P.edges[e].name))) P.landing.push(i); });
-    rails(P); return P;
+    rails(P); if (WW.names) settleIn(P); return P;
   }
+  /* Everybody who lives here (names.js), the same people every night, and lists of those without a place of work of their own. */
+  function settleIn(P) { const F = (P.folk = WW.names.make(geo.world.seed, { homes: P.doors.map((d) => ({ door: d.i, village: P.edges[d.e].village })), stalls: P.stalls.length })), by = (P.by = { town: [], village: [] }); for (const f of F.folk) if (!f.trade && f.kind !== 'burner' && f.kind !== 'poacher') { if (f.village) by.village.push(f.id); else { if (f.home !== null) by.town.push(f.id); (by[f.kind] = by[f.kind] || []).push(f.id); } } }
   const lat = (E, x, y) => (x - E.ax) * E.nx + (y - E.ay) * E.ny, nodeAt = (g, q) => { let b = 0, bd = 1e9; g.nodes.forEach((n, i) => { const d = hypot(n.x - q.x, n.y - q.y); if (d < bd) { bd = d; b = i; } }); return b; };
   function streetAt(P, x, y) { let best = null, bd = 1e9; for (const E of P.edges) { const t = clamp((x - E.ax) * E.ux + (y - E.ay) * E.uy, 0, E.L), d = hypot(x - E.ax - E.ux * t, y - E.ay - E.uy * t) - E.w / 2; if (d < bd) { bd = d; best = E; } } return best; }
   /* From every node, the street to take toward one place. */
@@ -236,7 +263,7 @@
   function corner(s, o, flee) {
     const P = plan(), l = P.of[o.to], p = s.player, was = o.edge; let n = -1;
     if (o.dest !== undefined && o.dest !== null && !flee) { if (o.to === o.dest) { atDest(s, o); if (o.plan !== 'street') return; } if (o.dest !== null && o.dest !== undefined) n = hop(P, o.dest)[o.to]; }
-    if (n < 0) { let sum = 0; for (let pass = 0; pass < 2; pass++) { let r = pass ? rnd(s) * sum : 0; for (const i of l) { if (i === was && l.length > 1) continue; const E = P.edges[i], far = E.a === o.to ? [E.bx, E.by] : [E.ax, E.ay]; let v = E.busy * (o.job === 'watch' || o.carry === 'barrow' ? (E.w >= T.wide ? 1 : 0.02) : 1); if (flee) { const d0 = hypot(o.x - o.from[0], o.y - o.from[1]), d1 = hypot(far[0] - o.from[0], far[1] - o.from[1]); v = d1 > d0 ? 1 + (d1 - d0) / 300 : 0.04; } else { if (s.town.wary[i] > s.time) v *= 0.05; if (max(abs(far[0] - p.x), abs(far[1] - p.y)) > T.ring) v *= 0.2; } if (pass) { r -= v; if (r <= 0) { n = i; break; } } else sum += v; } } if (n < 0) n = was; }
+    if (n < 0) { let sum = 0; for (let pass = 0; pass < 2; pass++) { let r = pass ? rnd(s) * sum : 0; for (const i of l) { if (i === was && l.length > 1) continue; const E = P.edges[i], far = E.a === o.to ? [E.bx, E.by] : [E.ax, E.ay]; let v = E.busy * (o.job === 'watch' || o.carry === 'barrow' ? (E.w >= T.wide ? 1 : 0.02) : 1); if (flee) { const d0 = hypot(o.x - o.from[0], o.y - o.from[1]), d1 = hypot(far[0] - o.from[0], far[1] - o.from[1]); v = d1 > d0 ? 1 + (d1 - d0) / 300 : 0.04; } else { if (s.town.wary[i] > s.time) v *= 0.05; else if (s.town.seen[i]) v *= o.train ? T.seen.pair : T.seen.alone; if (max(abs(far[0] - p.x), abs(far[1] - p.y)) > T.ring) v *= 0.2; } if (pass) { r -= v; if (r <= 0) { n = i; break; } } else sum += v; } } if (n < 0) n = was; }
     const E = P.edges[n], q = lat(E, o.x, o.y); o.edge = n; o.to = E.a === o.to ? E.b : E.a; o.off = (abs(q) < 10 ? (rnd(s) < 0.5 ? 1 : -1) : sign(q)) * drift(s, E); if (o.carry === 'barrow') o.off = sign(o.off) * max(20, E.side - 14);
   }
   function street(s, o, speed, dt, flee) {
@@ -250,28 +277,64 @@
   /* Can the player not see this place? */
   const unseen = (s, x, y) => { const p = s.player, d = hypot(x - p.x, y - p.y); return d > 2300 || (d > T.fresh * 0.6 && !geo.sees(p.x, p.y, p.z + 62, x, y, 46)); };
   const wary = (s, e) => s.town.wary[e] > s.time;
+  /* Until dawn a street remembers. Whoever walks there alone goes on with the next one who is alone too, or looks for a door. */
+  function together(s) {
+    const G = s.town, l = s.people.filter((o) => o.mode === 'walk' && o.plan === 'street' && G.seen[o.edge] && !o.lead && !o.train && !o.wild && !o.inside && o.hp > 0 && /^(walker|porter|drunk)$/.test(o.job) && o.carry !== 'barrow').sort((a, b) => (a.job === 'walker' ? 0 : 1) - (b.job === 'walker' ? 0 : 1)); // the sober one leads
+    for (const o of l) { if (o.lead || o.train) continue; const q = l.find((v) => v !== o && !v.lead && !v.train && v.edge === o.edge && hypot(v.x - o.x, v.y - o.y) < T.seen.join); if (q) { q.lead = o.id; q.rank = o.train = 1; q.plan = 'follow'; q.path = q.back = null; q.dest = null; } else if (G.mate !== o.id) o.trip = min(o.trip, T.seen.home); }
+  }
+  /* Out of a door in such a street nobody steps alone: somebody of the house comes along. */
+  function second(s, o, d) {
+    if (!s.town.seen[d.e] || o.job !== 'walker') return; const q = s.people.find((v) => v !== o && v.mode === 'in' && !v.wild && !v.inside && !(v.maim > 0) && v.hp > 0); if (!q) return; clean(q); become(s, q, '', { door: d.i, village: plan().edges[d.e].village }); outOf(s, q, d); Object.assign(q, { job: 'walker', fear: null, gen: 0, train: 0, carry: undefined, to: o.to, off: o.off, trip: o.trip }); s.town.out++;
+  }
+  const uneasy = (s, o) => { const e = o.plan === 'street' ? o.edge : o.plan === 'follow' && o.lead ? (s.people.find((q) => q.id === o.lead) || o).edge : -1; return !!s.town.seen[e]; };
 
   // ==== What people do ============================================================
-  function clean(o) { o.plan = 'street'; o.post = o.dest = o.goal = o.door = null; o.lead = 0; o.path = null; o.talk = 0; o.act = 'walk'; o.gaze = 0; o.back = null; o.stay = 0; o.stuck = 0; o.speed = 0; }
+  function clean(o) { o.plan = 'street'; o.post = o.dest = o.goal = o.door = null; o.lead = 0; o.path = null; o.talk = 0; o.act = 'walk'; o.gaze = 0; o.back = null; o.stay = 0; o.stuck = o.fell = 0; o.speed = 0; }
   function person(s) { const o = { id: s.next++, group: 'person', kind: TRADES[(rnd(s) * TRADES.length) | 0], look: (rnd(s) * 1e6) | 0, x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, r: 10, tall: 66, heading: rnd(s) * 6, hp: K.hp, mode: 'in', t: 0, speed: 0, pacek: 0.8 + rnd(s) * 0.45, nerve: rnd(s), job: 'walker', carry: undefined, until: 0, trip: 0, knows: 0, gen: 0, from: null, fear: null }; clean(o); return o; }
   const mend = (o) => { if (o.maim) o.hp = K.hp; if (o.maim || o.cries) o.maim = o.cries = o.call = o.marks = o.seen = o.aid = o.helps = o.alone = o.lost = 0; };
-  /* Whoever steps into the picture is somebody else than the one who left it. */
-  const become = (s, o, job) => { o.id = s.next++; o.look = (rnd(s) * 1e6) | 0; o.kind = pick(s, KINDS[job] || TRADES); o.nerve = rnd(s); o.pacek = 0.8 + rnd(s) * 0.45; o.knows = 0; mend(o); };
+  /* Whoever steps into the picture is somebody else than the one who left it. `at`: {door}, {post}, {village} or {kin} says where he belongs. */
+  const become = (s, o, job, at) => { o.id = s.next++; o.look = (rnd(s) * 1e6) | 0; o.kind = pick(s, KINDS[job] || TRADES); o.nerve = rnd(s); o.pacek = 0.8 + rnd(s) * 0.45; o.knows = 0; o.name = undefined; o.home = null; o.kin = []; mend(o); cast(s, o, at || {}); };
+  const folkOf = (id) => { const F = plan().folk; return F ? F.at(id) : null; };
+  /* Dead tonight or the night before, or brought in hurt: nobody meets him any more. */
+  const lostTo = (s, id) => s.dead.some((q) => q.id === id) || s.town.hurt.includes(id) || (s.before || []).some((q) => q.id === id);
+  /* May he be the one who steps out? Not if he is about already, or up on a cart. Whoever is only indoors can come out here as well. */
+  const free = (s, id, o, indoors) => !lostTo(s, id) && !s.carts.some((c) => c.man === id && c.driver) && !s.people.some((q) => q !== o && q.id === id && !(indoors && q.mode === 'in' && !(q.maim > 0) && q.hp > 0));
+  function wear(s, o, f) {
+    const q = s.people.find((v) => v !== o && v.id === f.id); if (q) { q.id = s.next++; q.name = undefined; q.kin = []; q.home = q.door = null; q.knows = 0; } // the one indoors is somebody else from now on
+    o.id = f.id; o.name = f.name; o.kind = f.kind; o.look = f.look; o.home = f.home; o.kin = f.kin; o.knows = s.town.knew.includes(f.id) ? 1e9 : 0;
+  }
+  /* Who that is: the one whose place it is, somebody of that house, of that family or of the village, and else anybody of that kind. The dice have been thrown, this only looks along a list. */
+  function cast(s, o, at) {
+    const P = plan(); if (!P.folk) return; const n = o.look, find = (l, own, ok) => { for (let i = 0; l && i < l.length; i++) { const id = l[(n + i) % l.length], f = folkOf(id); if (f && (!ok || ok(f)) && free(s, id, o, own)) { wear(s, o, f); return true; } } return false; };
+    if (at.post && find(heirs(at.post), true)) return; if (at.kin && find(at.kin, false, (f) => f.trade !== 'gone')) return; if (at.door !== undefined && find(P.folk.of(at.door), false, (f) => !f.trade)) return;
+    if (at.men && find(P.by.village, false, (f) => f.sex === 'm')) return; if (at.village && find(P.by.village, false)) return; find(P.by[o.kind], false) || find(P.by.town, false);
+  }
+  /* Whose place it is: a stall, the counter and the steps have one owner, work before a door is for those who live behind it. null: anybody's. */
+  const heirs = (q) => { const F = plan().folk; if (!F) return null; const l = q.stall !== undefined ? [F.stalls[q.stall]] : q.job === 'keeper' ? [F.keeper] : q.job === 'preacher' ? [F.preacher] : q.door !== undefined ? F.of(q.door) : null; return l && l[0] !== 0 ? l : null; };
+  const belongs = (o, q) => { const l = heirs(q); return l ? l.includes(o.id) : q.job !== 'beggar' || o.kind === 'beggar' || !plan().folk; };
+  /* The people who were never found, and whom somebody could miss by now. */
+  const missed = (s) => s.dead.filter((q) => q.found === null && q.who === 'person' && q.name && s.time - q.t > 45);
   const set = (o, x, y) => { o.x = o.px = x; o.y = o.py = y; o.z = o.pz = geo.world.ground(x, y); o.sx = x; o.sy = y; o.st = 0; o.seat = null; };
   /* A street near the player, the busy ones more often. */
   const somewhere = (s) => { let v = rnd(s) * edgeSum, e = 0; while (e < edgeW.length - 1 && (v -= edgeW[e]) > 0) e++; return e; };
+  /* Somebody whose man, wife or brother has not come home goes out to look: once a minute one of them, if their door is near. */
+  function looks(s, o) {
+    const G = s.town, P = plan(), p = s.player; if (!P.folk || !(G.search < s.time)) return false; for (const q of missed(s)) { const f = folkOf(q.id); if (!f) continue; for (const id of f.kin) { const k = folkOf(id); if (!k || k.home === null || G.out4[id] || !free(s, id, o, true)) continue; const d = P.doors[k.home], e = reach(d, p); if (e > 1900 || e < 200 || wary(s, d.e)) continue; clean(o); become(s, o, ''); wear(s, o, k); o.fear = null; o.gen = 0; outOf(s, o, d); o.job = 'walker'; o.train = 0; o.trip = 200; o.carry = s.mode === 'night' ? 'lantern' : undefined; G.out4[id] = q.id; G.search = s.time + 60; return true; } } return false;
+  }
   /* Somebody new steps into the picture: at an empty place, or walking down a street, or out of a door. Never where you would see it happen. */
   function enter(s, o, first) {
     const P = plan(), G = s.town, p = s.player, day = s.mode === 'day'; clean(o); become(s, o, ''); o.carry = undefined; o.mode = 'walk'; o.fear = null; o.job = 'walker'; o.gen = 0; o.t = 0;
-    if (openN && rnd(s) < 0.62) { const i = (rnd(s) * openN) | 0, q = P.posts[openPosts[i]], d = hypot(q.x - p.x, q.y - p.y); if ((first ? d > (p.form === 'wolf' ? 520 : 60) : unseen(s, q.x, q.y)) && !wary(s, q.e)) { openPosts[i] = openPosts[--openN]; become(s, o, q.job); set(o, q.x, q.y); take(s, o, q); arrive(s, o); o.stay *= 0.4 + rnd(s); if (q.job === 'docker') o.t = rnd(s) * 3; return true; } }
-    if (G.mate && G.mates > 0) { const l = s.people.find((q) => q.id === G.mate); if (l && alive(l) && l.mode === 'walk' && l.plan === 'street' && (first || unseen(s, l.x, l.y))) { G.mates--; if (l.job === 'monk') o.kind = 'monk'; o.lead = l.id; o.rank = ++l.train; o.plan = 'follow'; o.job = l.job; o.carry = l.job === 'monk' ? l.carry : undefined; const k = l.job === 'monk' ? 0 : 1, q = geo.push(l.x - cos(l.heading) * 32 * o.rank, l.y - sin(l.heading) * 32 * o.rank + k, o.r, 0, o.tall); set(o, q.x, q.y); o.heading = l.heading; return true; } G.mate = 0; G.mates = 0; }
+    if (openN && rnd(s) < 0.62) { const i = (rnd(s) * openN) | 0, q = P.posts[openPosts[i]], d = hypot(q.x - p.x, q.y - p.y); if ((first ? d > (p.form === 'wolf' ? 520 : 60) : unseen(s, q.x, q.y)) && !wary(s, q.e) && manned(s, q, o)) { openPosts[i] = openPosts[--openN]; become(s, o, q.job, { post: q, village: !!q.room || P.edges[q.e].village }); set(o, q.x, q.y); take(s, o, q); arrive(s, o); o.stay *= 0.4 + rnd(s); if (q.job === 'docker') o.t = rnd(s) * 3; return true; } }
+    if (G.mate && G.mates > 0) { const l = s.people.find((q) => q.id === G.mate); if (l && alive(l) && l.mode === 'walk' && l.plan === 'street' && (first || unseen(s, l.x, l.y))) { G.mates--; if (l.job === 'monk') o.kind = 'monk'; cast(s, o, l.job === 'monk' ? {} : { kin: l.kin }); o.lead = l.id; o.rank = ++l.train; o.plan = 'follow'; o.job = l.job; o.carry = l.job === 'monk' ? l.carry : undefined; const k = l.job === 'monk' ? 0 : 1, q = geo.push(l.x - cos(l.heading) * 32 * o.rank, l.y - sin(l.heading) * 32 * o.rank + k, o.r, 0, o.tall); set(o, q.x, q.y); o.heading = l.heading; return true; } G.mate = 0; G.mates = 0; }
     for (let n = 0; n < 4; n++) {
       const e = somewhere(s), E = P.edges[e], t = 40 + rnd(s) * (E.L - 80), side = rnd(s) < 0.5 ? 1 : -1, off = side * drift(s, E), x = E.ax + E.ux * t + E.nx * off, y = E.ay + E.uy * t + E.ny * off, d = max(abs(x - p.x), abs(y - p.y)); if (d > T.ring || wary(s, e)) continue; if (first ? hypot(x - p.x, y - p.y) < (p.form === 'wolf' ? 520 : 70) : !unseen(s, x, y)) continue;
-      set(o, x, y); o.edge = e; o.off = off; o.to = rnd(s) < 0.5 ? E.a : E.b; o.heading = o.to === E.b ? E.h : E.h + PI; o.trip = between(s, 15, 100); role(s, o, E, day); return true;
+      set(o, x, y); o.edge = e; o.off = off; o.to = rnd(s) < 0.5 ? E.a : E.b; o.heading = o.to === E.b ? E.h : E.h + PI; o.trip = between(s, 15, 100); if (E.village) cast(s, o, { village: true }); role(s, o, E, day); if (G.seen[e] && !G.mate && o.job === 'walker') { G.mate = o.id; G.mates = 1; } return true;
     }
-    if (!first) for (let n = 0; n < 4; n++) { const e = somewhere(s), l = P.edges[e].doors; if (!l.length || wary(s, e)) continue; const d = l[(rnd(s) * l.length) | 0], q = reach(d, p); if (q > 1900 || q < 200) continue; outOf(s, o, d); role(s, o, P.edges[d.e], day); return true; }
+    if (!first) for (let n = 0; n < 4; n++) { const e = somewhere(s), l = P.edges[e].doors; if (!l.length || wary(s, e)) continue; const d = l[(rnd(s) * l.length) | 0], q = reach(d, p); if (q > 1900 || q < 200) continue; cast(s, o, { door: d.i, village: P.edges[d.e].village }); outOf(s, o, d); role(s, o, P.edges[d.e], day); second(s, o, d); return true; }
     o.mode = 'in'; o.until = s.time + 1 + rnd(s) * 3; return false;
   }
+  /* Is there anybody for this place tonight? */
+  const manned = (s, q, o) => { const l = heirs(q); return !l || l.some((id) => { const f = folkOf(id); return f && free(s, id, o, true); }); };
   function outOf(s, o, d) { set(o, d.x, d.y); o.heading = d.out; o.mode = 'walk'; o.edge = d.e; const E = plan().edges[d.e]; o.to = rnd(s) < 0.5 ? E.a : E.b; o.off = d.k * drift(s, E); o.trip = between(s, 25, 110); o.plan = 'peek'; o.act = 'peek'; o.stay = 0.7 + rnd(s) * 1.4; o.t = 0; emit(s, 'door', { x: d.dx, y: d.dy, z: 40, h: d.h, open: true }); }
   /* What a walker is about. */
   function role(s, o, E, day) {
@@ -312,9 +375,9 @@
     if (o.plan === 'street') {
       o.act = 'walk'; o.trip -= dt; const E = P.edges[o.edge]; if (o.job === 'watch' && dt < 0.02 && rnd(s) < 0.0016) { hold(o, 'look', 2.5); return; } if (E.w >= T.wide && o.dest === null && dt < 0.02 && rnd(s) < 0.0006 && !s.carts.some((c) => hypot(c.x - o.x, c.y - o.y) < 420)) o.off = -o.off;
       if (o.trip < 0 && !o.train && o.job !== 'watch' && o.carry !== 'barrow') { const t = (o.x - E.ax) * E.ux + (o.y - E.ay) * E.uy, dir = o.to === E.b ? 1 : -1; for (const q of E.doors) if (q.k === sign(o.off) && (q.t - t) * dir > 0 && (q.t - t) * dir < 70) { o.door = q.i; walkTo(o, q.x, q.y, 'in'); return; } }
-      street(s, o, K.walk * o.pacek * (o.nervy > s.time ? 1.7 : o.carry === 'barrel' || o.carry === 'crate' ? 0.8 : o.job === 'monk' ? 0.75 : 1), dt); return;
+      street(s, o, K.walk * o.pacek * (o.nervy > s.time ? 1.7 : s.town.seen[o.edge] ? T.seen.pace : o.carry === 'barrel' || o.carry === 'crate' ? 0.8 : o.job === 'monk' ? 0.75 : 1), dt); return;
     }
-    if (o.plan === 'follow') { const l = s.people.find((q) => q.id === o.lead); if (!l || !alive(l) || l.mode !== 'walk' || l.plan === 'hold' || l.plan === 'peek') { if (l && alive(l) && l.plan === 'hold' && o.job === 'monk') { o.lead = 0; walkTo(o, l.x + (rnd(s) - 0.5) * 90, l.y + 10 + rnd(s) * 50, 'pray'); return; } o.lead = 0; onStreet(s, o); return; } const pair = o.job !== 'monk', a = l.heading, k = pair ? 4 : 31 * o.rank, b = pair ? -sign(l.off || 1) * 23 * (l.to === P.edges[l.edge].b ? 1 : -1) : 0, x = l.x - cos(a) * k - sin(a) * b, y = l.y - sin(a) * k + cos(a) * b, e = hypot(x - o.x, y - o.y); o.act = 'walk'; o.talk = pair && l.job === 'walker' ? (((s.time + o.id) / 3) | 0) % 2 + 1 : 0; if (pair) l.talk = 3 - o.talk; if (e > 5) move(s, o, x + cos(a) * 14, y + sin(a) * 14, clamp(l.speed + (e - 14) * 1.5, 20, K.walk * 2.2), dt); else { o.speed = l.speed; face(o, a, dt); } if (e > 420) { o.lead = 0; onStreet(s, o); } return; }
+    if (o.plan === 'follow') { const l = s.people.find((q) => q.id === o.lead); if (!l || !alive(l) || l.mode !== 'walk' || l.plan === 'hold' || l.plan === 'peek') { if (l && alive(l) && l.plan === 'hold' && o.job === 'monk') { o.lead = 0; walkTo(o, l.x + (rnd(s) - 0.5) * 90, l.y + 10 + rnd(s) * 50, 'pray'); return; } o.lead = 0; onStreet(s, o); return; } const pair = o.job !== 'monk', a = l.heading, k = pair ? 4 : 31 * o.rank, b = pair ? -sign(l.off || 1) * 23 * (l.to === P.edges[l.edge].b ? 1 : -1) : 0, x = l.x - cos(a) * k - sin(a) * b, y = l.y - sin(a) * k + cos(a) * b, e = hypot(x - o.x, y - o.y); o.act = 'walk'; o.talk = pair && l.job === 'walker' && !s.town.seen[l.edge] ? (((s.time + o.id) / 3) | 0) % 2 + 1 : 0; if (pair) l.talk = o.talk ? 3 - o.talk : 0; if (e > 5) move(s, o, x + cos(a) * 14, y + sin(a) * 14, clamp(l.speed + (e - 14) * 1.5, 20, K.walk * 2.2), dt); else { o.speed = l.speed; face(o, a, dt); } if (e > 520) { o.lead = 0; onStreet(s, o); } return; }
     if (o.plan === 'peek') { o.speed = 0; if (o.t > o.stay) { o.plan = o.goal ? 'go' : 'street'; o.act = 'walk'; if (o.job === 'buyer') nextStall(s, o); } return; }
     if (o.plan === 'queue') { queue(s, o, dt); return; }
     if (o.plan === 'go') { o.act = 'walk'; const up = o.post !== null && o.then === 'post' && P.posts[o.post].z; if (up && hypot(o.goal[0] - o.x, o.goal[1] - o.y) < 74) { const e = hypot(o.goal[0] - o.x, o.goal[1] - o.y), k = min(1, 60 * dt / (e || 1)); o.x += (o.goal[0] - o.x) * k; o.y += (o.goal[1] - o.y) * k; o.z = min(up, o.z + 70 * dt); o.st = 0; o.speed = 40; face(o, PI / 2, dt); if (e < 3) arrive(s, o); return; } const r = go(s, o, o.goal[0], o.goal[1], K.walk * o.pacek, dt, o.then === 'in' ? 16 : 9); if (r > 0) arrive(s, o); else if (r < 0) { o.fails = (o.fails || 0) + 1; if (o.post !== null || o.fails > 2) { o.fails = 0; o.post = null; o.job = 'walker'; onStreet(s, o); } else if (o.job === 'buyer') nextStall(s, o); else onStreet(s, o); } return; }
@@ -341,21 +404,22 @@
   function human(s, o, dt) {
     o.t += dt; if (o.seat && (o.held || o.air || o.dragged || o.maim > 0 || o.mode === 'down')) o.seat = null; if (o.mode === 'dead' || o.mode === 'gone' || o.mode === 'in' || (o.held && !o.dragged) || o.air) return; const p = s.player, d = hypot(p.x - o.x, p.y - o.y), close = dt < 0.02;
     if (o.dragged) { o.mode = o.act = 'down'; o.t = o.speed = 0; call(s, o, true, HURT.drag); return; } if (o.maim > 0) { crawl(s, o, dt, d); return; }
-    if (o.mode === 'down') { o.speed = 0; o.act = 'down'; o.stagger = 0; if (o.t > 1.8) { o.mode = 'walk'; o.act = 'walk'; if (o.bumped) { o.bumped = false; o.plan = 'street'; onStreet(s, o); } else fright(s, o, 0, p.x, p.y); } return; }
+    if (o.mode === 'down') { o.speed = 0; o.act = 'down'; o.stagger = 0; if (o.t > 1.8) { o.mode = 'walk'; o.act = 'walk'; if (o.fell) { o.fell = 0; o.mode = 'flee'; o.act = 'run'; o.t = 0; } else if (o.bumped) { o.bumped = false; o.plan = 'street'; onStreet(s, o); } else fright(s, o, 0, p.x, p.y); } return; }
     if (close && rammed(s, o, d)) return; if (o.stagger > 0) { o.stagger -= dt; o.speed = 0; if (o.stagger <= 0) { o.mode = 'walk'; fright(s, o, 0, p.x, p.y); } return; }
     if (o.seat && rise(o, dt)) return; if (o.plan === 'help' && o.mode === 'walk') { help(s, o, dt); return; }
     if ((s.frame + o.id) % 5 === 0 && close) perceive(s, o, d); else if (!close && s.noises.length) hear(s, o);
-    if (o.mode === 'startle') { startle(s, o, dt); return; } if (close && o.act !== 'cower' && aside(s, o, dt)) return; if (o.mode === 'flee') { flee(s, o, dt, d); unstick(s, o, dt); return; }
-    if (close) glance(s, o, dt, d, p); calm(s, o, dt, d); if (o.plan === 'street' || o.plan === 'go') unstick(s, o, dt); else o.st = 0;
+    if (o.mode === 'startle') { startle(s, o, dt); return; } if (close && o.act !== 'cower' && o.plan !== 'bear' && aside(s, o, dt)) return; if (o.mode === 'flee') { flee(s, o, dt, d); unstick(s, o, dt); return; }
+    if (o.plan === 'bear' || o.plan === 'shroud') { bear(s, o, dt); return; }
+    if (s.talk && (s.talk.id === o.id || s.town.party === o.id)) { attend(s, o, dt); return; } if (close) glance(s, o, dt, d, p); calm(s, o, dt, d); if (o.plan === 'street' || o.plan === 'go') unstick(s, o, dt); else o.st = 0;
   }
   /* A wolf at full speed goes through people, and they go down on both sides of it. */
   function rammed(s, o, d) {
     const p = s.player; if (p.form !== 'wolf' || !p.ground || p.speed < T.ram || d > o.r + p.r + 5 || abs(p.z - o.z) > 30 || o.act === 'down') return false; const c = cos(p.heading), n = sin(p.heading), f = (o.x - p.x) * c + (o.y - p.y) * n, l = (o.y - p.y) * c - (o.x - p.x) * n; if (f < -2) return false;
-    const k = l > 0 || (l === 0 && o.id % 2) ? 1 : -1, v = min(p.speed, 560); o.mode = 'down'; o.t = 0; o.act = 'down'; o.speed = 0; o.stagger = 0; o.path = null; o.kx = c * v * 0.4 - n * k * v * 0.42; o.ky = n * v * 0.4 + c * k * v * 0.42; spill(s, o); emit(s, 'bump', { x: o.x, y: o.y, z: 40 }); return true;
+    const k = l > 0 || (l === 0 && o.id % 2) ? 1 : -1, v = min(p.speed, 560); o.fell = 0; o.mode = 'down'; o.t = 0; o.act = 'down'; o.speed = 0; o.stagger = 0; o.path = null; o.kx = c * v * 0.4 - n * k * v * 0.42; o.ky = n * v * 0.4 + c * k * v * 0.42; spill(s, o); emit(s, 'bump', { x: o.x, y: o.y, z: 40 }); return true;
   }
   /* Heads turn after a man who runs, and he is told off if he shoves. */
   function glance(s, o, dt, d, p) {
-    let g = 0; if (o.eye > s.time) g = clamp(wrap(atan2(o.ey - o.y, o.ex - o.x) - o.heading), -1.2, 1.2); else if (d < 330 && p.speed > 160 && abs(p.z - o.z) < 60) { const a = wrap(atan2(p.y - o.y, p.x - o.x) - o.heading); if (abs(a) < 2.2) g = clamp(a, -1.2, 1.2); if (d < 200 && o.plan === 'hold' && luck(s) < 0.0012) tell(s, o, fresh(s, STARE)); } o.gaze = (o.gaze || 0) + (g - (o.gaze || 0)) * min(1, dt * 7);
+    let g = 0; if (o.eye > s.time) g = clamp(wrap(atan2(o.ey - o.y, o.ex - o.x) - o.heading), -1.2, 1.2); else if (d < 330 && p.speed > 160 && abs(p.z - o.z) < 60) { const a = wrap(atan2(p.y - o.y, p.x - o.x) - o.heading); if (abs(a) < 2.2) g = clamp(a, -1.2, 1.2); if (d < 200 && o.plan === 'hold' && luck(s) < 0.0012) tell(s, o, fresh(s, STARE)); } if (!g && uneasy(s, o)) { const u = (s.time + (o.id % 97) * 0.37) % 4.6; g = u < 1.1 ? 1.2 : u > 2.3 && u < 3.4 ? -1.2 : 0; } o.gaze = (o.gaze || 0) + (g - (o.gaze || 0)) * min(1, dt * 7);
     const k = o.r + p.r + 1; if (d < k && d > 0.1 && abs(p.z - o.z) < 40 && !o.seat) { const m = min(3.2, k - d), q = geo.push(o.x + ((o.x - p.x) / d) * m, o.y + ((o.y - p.y) / d) * m, o.r, o.z, o.tall); o.x = q.x; o.y = q.y; if (p.speed > 60 && !(o.sore > s.time)) { o.sore = s.time + 4; if (luck(s) < 0.6) tell(s, o, fresh(s, SHOVED)); if (p.speed > 190 && rnd(s) < 0.5) { spill(s, o); emit(s, 'bump', { x: o.x, y: o.y, z: 40 }); } } }
   }
   /* Nobody stays caught on a corner. */
@@ -366,11 +430,13 @@
 
   // ==== Fear ======================================================================
   const beast = (p) => p.form === 'wolf' || p.state === 'change';
+  /* Whoever saw him change knows that face for the rest of the night, also when he comes out of a door again. */
+  const knew = (s, o) => { o.knows = 1e9; if (o.name && !s.town.knew.includes(o.id)) s.town.knew.push(o.id); };
   function perceive(s, o, d) {
     const p = s.player, day = s.mode === 'day'; let far = (day ? T.see.day : T.see.night) * (p.crouch > 0.5 ? 0.6 : 1) * (p.z - o.z > 110 ? 0.6 : 1);
-    if ((beast(p) || o.knows > s.time) && d < far && !(o.act === 'sleep' && d > 60) && o.mode !== 'startle' && (o.mode !== 'flee' || o.gen > 0) && sight(s, o, far, o.mode === 'flee' ? 2.4 : 1.25)) { if (p.state === 'change') o.knows = s.time + 90; fright(s, o, 0, p.x, p.y); return; }
+    if ((beast(p) || o.knows > s.time) && d < far && !(o.act === 'sleep' && d > 60) && o.mode !== 'startle' && (o.mode !== 'flee' || o.gen > 0) && sight(s, o, far, o.mode === 'flee' ? 2.4 : 1.25)) { if (p.state === 'change') knew(s, o); if (!o.gen && beast(p)) s.town.saw[o.id] = geo.placeName(p.x, p.y); fright(s, o, 0, p.x, p.y); return; }
     if (s.noises.length) hear(s, o); if (o.mode !== 'walk') return;
-    for (const c of bodies) if (!c.wept && !c.stash && abs(c.x - o.x) < 210 && abs(c.y - o.y) < 210 && c.t > 1.5 && abs(wrap(atan2(c.y - o.y, c.x - o.x) - o.heading)) < 1.2) { c.wept = true; fright(s, o, 1, c.x, c.y); o.shock = true; return; }
+    for (const c of bodies) if (!c.wept && !c.stash && !c.sheet && abs(c.x - o.x) < 210 && abs(c.y - o.y) < 210 && c.t > 1.5 && abs(wrap(atan2(c.y - o.y, c.x - o.x) - o.heading)) < 1.2 && geo.sees(o.x, o.y, o.z + 62, c.x, c.y, (c.z || 0) + 16)) { c.wept = true; o.lies = c.id; o.torn = c.eaten > T.lain.eaten; s.town.lay[o.id] = geo.placeName(c.x, c.y); fright(s, o, 1, c.x, c.y); o.shock = true; WW.foundDead(s, c, o); return; }
     for (const c of hurts) if (c.mode === 'crawl' && o.saw !== c.id && abs(c.x - o.x) < 300 && abs(c.y - o.y) < 300 && abs(wrap(atan2(c.y - o.y, c.x - o.x) - o.heading)) < 1.25 && geo.sees(o.x, o.y, o.z + 62, c.x, c.y, c.z + 20)) { o.saw = c.id; if (c.aid || (c.seen = (c.seen || 0) + 1) > 4) { turnTo(s, o, c); o.nervy = s.time + 10; continue; } fright(s, o, 1, c.x, c.y); o.shock = c.seen > 1 ? 3 : 2; return; } // the first few cry out or run for the watch, the others look and hurry on
   }
   function hear(s, o) {
@@ -383,22 +449,24 @@
     if (o.hp <= 0 || o.mode === 'in' || o.maim) return; if (o.mode === 'flee') { if (gen < o.gen) { o.gen = gen; o.from = [x, y]; if (o.fear === 'hurry') { o.fear = 'run'; o.door = null; } } return; }
     const w = s.town.well, i = w.indexOf(o.id); if (i >= 0) w.splice(i, 1); o.from = [x, y]; o.gen = gen; o.mode = 'startle'; o.act = 'gasp'; o.t = 0; o.path = null; o.speed = 0; o.talk = 0; o.gaze = 0; o.stay = (gen ? 0.35 : 0.2) + rnd(s) * (o.job === 'drunk' ? 1.9 : 0.75); if (gen === 0 || rnd(s) < 0.4) spill(s, o); if (gen === 0) emit(s, 'gasp', { x: o.x, y: o.y, z: 60, id: o.id }); if (o.job === 'drunk' && gen === 0 && luck(s) < 0.6) tell(s, o, fresh(s, DRUNK_SEES));
   }
-  function spill(s, o) { if (!o.carry || o.carry === 'staff') return; const b = o.carry === 'barrow'; s.litter.push({ kind: o.carry, x: o.x + cos(o.heading) * (b ? 36 : 16), y: o.y + sin(o.heading) * (b ? 36 : 16), z: o.z, a: o.heading, t: 45 }); if (s.litter.length > 40) s.litter.shift(); emit(s, 'spill', { x: o.x, y: o.y, z: 20, kind: o.carry }); o.carry = null; }
+  function spill(s, o) { if (!o.carry || o.carry === 'staff') return; if (o.carry === 'bier' || o.carry === 'sheet') { o.carry = undefined; return; } const b = o.carry === 'barrow'; s.litter.push({ kind: o.carry, x: o.x + cos(o.heading) * (b ? 36 : 16), y: o.y + sin(o.heading) * (b ? 36 : 16), z: o.z, a: o.heading, t: 45 }); if (s.litter.length > 40) s.litter.shift(); emit(s, 'spill', { x: o.x, y: o.y, z: 20, kind: o.carry }); o.carry = null; }
   /* Closed shutters all round, and nobody comes this way for a while. */
   function shut(s, h, x, y) { const S = s.town.shut; if (!(S[h] > s.time)) emit(s, 'shut', { x, y, z: 60, h }); S[h] = s.time + (s.mode === 'day' ? 25 : 40) + rnd(s) * 20; }
-  function alarm(s, x, y) { const P = plan(), E = streetAt(P, x, y); s.town.wary[E.i] = max(s.town.wary[E.i] || 0, s.time + (s.mode === 'day' ? T.wary.day : T.wary.night)); let n = 0; for (const d of E.doors) if (n < 5 && hypot(d.x - x, d.y - y) < 420 && !(s.town.shut[d.h] > s.time) && rnd(s) < 0.45) { shut(s, d.h, d.dx, d.dy); n++; } }
+  function alarm(s, x, y) { const P = plan(), E = streetAt(P, x, y); s.town.seen[E.i] = 1; for (const n of [E.a, E.b]) for (const i of P.of[n]) if (P.edges[i].name === E.name) s.town.seen[i] = 1; s.town.wary[E.i] = max(s.town.wary[E.i] || 0, s.time + (s.mode === 'day' ? T.wary.day : T.wary.night)); let n = 0; for (const d of E.doors) if (n < 5 && hypot(d.x - x, d.y - y) < 420 && !(s.town.shut[d.h] > s.time) && rnd(s) < 0.45) { shut(s, d.h, d.dx, d.dy); n++; } }
   /* What he shouts, by what he has seen: the man change, the man again whom he saw change, a body, the wolf; or only the others run. */
-  const dread = (s, o) => { const p = s.player; return o.knows > s.time && p.state === 'change' ? CHANGED : o.corpse ? BODY : o.fear === 'cower' ? PLEAD : o.gen ? HEARD.concat(FEAR) : o.knows > s.time && p.form !== 'wolf' ? KNOWN : o.fear === 'fetch' ? FETCH : o.fear === 'freeze' || o.fear === 'throw' ? SEEN : SEEN.concat(FEAR); };
+  const dread = (s, o) => { const p = s.player; return o.knows > s.time && p.state === 'change' ? CHANGED : o.corpse ? (o.torn ? TORN.find : BODY) : o.fear === 'cower' ? PLEAD : o.gen ? HEARD.concat(FEAR) : o.knows > s.time && p.form !== 'wolf' ? KNOWN : o.fear === 'fetch' ? FETCH : o.fear === 'freeze' || o.fear === 'throw' ? SEEN : SEEN.concat(FEAR); };
   function cry(s, o, text) { const day = s.mode === 'day'; if (text || s.said.length < 5) tell(s, o, text || fresh(s, dread(s, o))); /* more words than that nobody can read */ s.town.loud = [s.time, o.x, o.y]; noise(s, o.x, o.y, (day ? 560 : 480) * (o.gen ? 0.65 : 1), 'scream', o.id); s.noises[s.noises.length - 1].gen = o.gen + 1; emit(s, 'scream', { x: o.x, y: o.y, z: 60, id: o.id }); }
+  /* Without a name the lines that need one are left out. */
+  const known = (l, who) => (who ? l : l.filter((q) => (typeof q === 'string' ? !q.includes('&') : !q.some((v) => v.includes('&')))));
   /* The last thing that happened, for people to talk about. A death is worth more than a sight of it. */
-  function news(s, k, x, y) { const N = s.town.news; if (N && N.k === 'dead' && k !== 'dead' && s.time - N.t < 90) return; s.town.news = { k, at: geo.placeName(x, y), t: s.time }; }
-  const told = (s) => { const N = s.town.news, l = fresh(s, NEWS[N.k]); return put(l, N.at); }, put = (l, at) => l.replace('$', at).replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  function news(s, k, x, y, who) { const N = s.town.news; const grave = (q) => q === 'dead' || q === 'torn'; if (N && grave(N.k) && !grave(k) && s.time - N.t < 90) return; s.town.news = { k, at: geo.placeName(x, y), t: s.time, who: who || '' }; }
+  const told = (s) => { const N = s.town.news, l = fresh(s, known(NEWS[N.k], N.who)); return put(l, N.at, N.who); }, put = (l, at, who) => l.replace('$', at).replace('&', who).replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase());
   function startle(s, o, dt) {
     o.speed = 0; face(o, atan2(o.from[1] - o.y, o.from[0] - o.x), dt, 10); if (o.t < o.stay) return; const p = s.player, day = s.mode === 'day', d = hypot(p.x - o.x, p.y - o.y), n = o.nerve; o.t = 0; o.mode = 'flee'; o.act = 'run'; o.door = null; o.seek = 0; o.stones = 0; o.clumsy = rnd(s) < 0.12; o.lead = 0; o.train = 0; const sad = o.shock > 1 || (o.gen < 2 && hurts.some((c) => abs(c.x - o.x) < 320 && abs(c.y - o.y) < 320)); o.noway = false; o.tells = o.shock > 1 ? o.shock - 1 : 0; // somebody lies there hurt: 1 the first who saw him
-    o.corpse = o.shock === true; o.plead = 0; o.yell = s.time + 2; const shout = rnd(s) < (sad ? 0.85 : [0.6, 0.3, 0.12, 0][o.gen]); if (o.gen === 0) { alarm(s, p.x, p.y); news(s, 'wolf', p.x, p.y); } else if (o.shock) { alarm(s, o.from[0], o.from[1]); news(s, o.tells ? 'hurt' : 'dead', o.from[0], o.from[1]); }
+    o.corpse = o.shock === true; o.plead = 0; o.yell = s.time + 2; const shout = rnd(s) < (o.corpse && o.torn ? 1 /* nobody finds that and keeps quiet */ : sad ? 0.85 : [0.6, 0.3, 0.12, 0][o.gen]); if (o.gen === 0) { alarm(s, p.x, p.y); news(s, 'wolf', p.x, p.y); } else if (o.shock) { alarm(s, o.from[0], o.from[1]); const c = o.tells ? null : s.dead.find((q) => q.id === o.lies); news(s, o.tells ? 'hurt' : c && c.eaten > T.lain.eaten ? 'torn' : 'dead', o.from[0], o.from[1], c && c.name); }
     o.fear = sad && n < 0.4 ? 'freeze' : o.gen === 0 && n > (day ? 0.84 : 0.91) && d > 110 && o.job !== 'monk' ? 'throw' : o.gen <= 1 && (n > 0.7 || o.shock) && callGuard(s, o) ? 'fetch' : n < 0.13 || (o.job === 'seller' && n < 0.4) ? 'cower' : o.gen >= 2 && rnd(s) < 0.65 ? 'hurry' : 'run';
     if (shout) { o.plead = 1; cry(s, o, o.tells && s.said.length < 5 ? HURT.see[o.id % 4] : ''); if (o.tells) s.noises[s.noises.length - 1].gen = o.tells > 1 ? 9 : 3; } // only the first of them sets others running: no wolf is there
-    if (o.job === 'watch' && o.gen < 2) { cry(s, o, o.tells ? HURT.see[o.id % 4] : fresh(s, o.corpse ? BODY : WATCH_SEES)); noise(s, o.x, o.y, 800, 'shout', o.id); }
+    if (o.job === 'watch' && o.gen < 2) { cry(s, o, o.tells ? HURT.see[o.id % 4] : fresh(s, o.corpse ? (o.torn ? TORN.find : BODY) : WATCH_SEES)); noise(s, o.x, o.y, 800, 'shout', o.id); }
     o.shock = false; onStreet(s, o, o.from); if (o.fear === 'cower') o.act = 'cower'; if (o.fear === 'fetch') { o.dest = o.gnode; }
   }
   function callGuard(s, o) { let b = null, bd = 2400; for (const g of s.guards) { if (g.hp <= 0 || g.mode === 'chase' || g.mode === 'attack' || g.mode === 'gone') continue; const d = hypot(g.x - o.x, g.y - o.y); if (d < bd && d > 200 && hypot(g.x - s.player.x, g.y - s.player.y) > 250) { bd = d; b = g; } } if (!b) return false; o.guard = b.id; o.gnode = nodeAt(geo.world.streets, b); return true; }
@@ -418,7 +486,7 @@
     // Run or hurry: to a door, or away round a corner
     const u = o.fear === 'hurry' ? K.walk * 2 * o.pacek : v; o.act = 'run'; if (o.door === null) { o.seek -= dt; if (o.seek <= 0) { o.seek = 0.7 + rnd(s) * 0.6; const q = shelter(s, o); if (q) { o.door = q.i; o.path = null; } } }
     if (o.door !== null) { const q = plan().doors[o.door], r = go(s, o, q.x, q.y, u, dt, 17); if (r > 0) { goIn(s, o); return; } if (r < 0) { o.door = null; onStreet(s, o, o.from); } } else street(s, o, u, dt, true);
-    if (o.clumsy && d < 420 && o.t > 1.2) { o.clumsy = false; o.mode = 'down'; o.t = 0.4; o.act = 'down'; o.speed = 0; emit(s, 'bump', { x: o.x, y: o.y, z: 10 }); return; }
+    if (o.clumsy && d < 420 && o.t > 1.2) { o.clumsy = false; o.fell = 1; /* over his own feet: he gets up and runs on, and has seen no more than before */ o.mode = 'down'; o.t = 0.4; o.act = 'down'; o.speed = 0; emit(s, 'bump', { x: o.x, y: o.y, z: 10 }); return; }
     if (o.t > 30 || (o.t > 7 && d > 750 && o.door === null) || (o.t > 4 && !scary && o.gen > 0)) settleDown(s, o);
   }
   /* Out of a room, by the door the wolf is not at. If it is nearer to every one of them, he keeps to his corner and hopes. */
@@ -444,7 +512,7 @@
   function crawl(s, o, dt, d) {
     const p = s.player; o.stagger = 0; o.speed = 0; o.talk = 0;
     if (o.mode !== 'crawl') { if (o.mode !== 'down') { o.mode = 'down'; o.t = 0; } o.act = 'down'; if (o.t < 1) return; spill(s, o); clean(o); o.mode = 'crawl'; o.bumped = false; o.carry = o.fear = o.way = null; o.job = 'walker'; o.from = [p.x, p.y]; o.t = o.seek = o.aid = 0; o.call = o.call || 0; }
-    if (p.state === 'change' && !(o.knows > s.time + 89) && sight(s, o, 500, PI)) o.knows = s.time + 90; const scary = beast(p) || o.knows > s.time, near = scary && d < H.safe; if (scary && d < 700 && (s.frame + o.id) % 12 === 0) o.from = [p.x, p.y]; call(s, o, near, near ? HURT.near : HURT.alone);
+    if (p.state === 'change' && !(o.knows > s.time) && sight(s, o, 500, PI)) knew(s, o); const scary = beast(p) || o.knows > s.time, near = scary && d < H.safe; if (scary && d < 700 && (s.frame + o.id) % 12 === 0) o.from = [p.x, p.y]; call(s, o, near, near ? HURT.near : HURT.alone);
     if (o.aid) { const h = s.people.find((q) => q.id === o.aid); if (!h || h.hp <= 0 || h.mode !== 'walk' || h.plan !== 'help' || h.lead !== o.id) alone(s, o); else if (h.then === 'haul') { o.act = 'hauled'; o.gaze = 0; o.speed = h.speed; return; } }
     // A stretch, a look back, a rest; with the wolf over him hardly a rest. Out of its sight, or with a friend coming, he lies still, unless a cart wants to go where he lies
     const L = 5 + odd(o, 1) * 2, u = o.t % L, stop = d < 150 ? 0.9 : 2.2, out = beside(s, o); let g = 0; o.act = 'lie';
@@ -465,15 +533,15 @@
   /* His friend is dead, hurt or gone. The next one takes longer to dare it, and the one after that much longer. */
   const alone = (s, v) => { v.aid = 0; v.alone = s.time + H.next * (v.helps || 1) ** 2; };
   /* Brought in, for the rest of the night. The wood has nobody to bring him in: there he gets home by himself. */
-  function indoors(s, v) { v.mode = 'in'; v.act = 'walk'; v.t = v.speed = v.aid = v.lost = 0; v.door = v.path = null; v.until = s.time + 90; if (v.wild) { mend(v); set(v, v.home[0], v.home[1]); v.mode = 'stand'; } }
+  function indoors(s, v) { if (v.name && !v.wild) s.town.hurt.push(v.id); v.mode = 'in'; v.act = 'walk'; v.t = v.speed = v.aid = v.lost = 0; v.door = v.path = null; v.until = s.time + 90; if (v.wild) { mend(v); set(v, v.home[0], v.home[1]); v.mode = 'stand'; } }
   const dark = (s, x, y, z) => { const p = s.player, d = hypot(x - p.x, y - p.y); return d > 2300 || (d > T.fresh * 0.6 && !geo.sees(p.x, p.y, p.z + 62, x, y, z + 20)); };
   /* One friend for each, and one of them in half a second: somebody who is near, or out of the nearest door. Nobody comes up on a roof. Whoever lies where you have not seen him for a while has been fetched. */
   function friends(s) {
     const p = s.player, sound = (o) => !o.wild && !o.inside && !o.maim && o.hp > 0 && !o.held && !o.air && !o.dragged && !(o.knows > s.time); let sent = false; for (const v of hurts) {
       if (v.mode !== 'crawl' || v.aid || v.held || v.dragged) { v.lost = 0; continue; } v.lost = dark(s, v.x, v.y, v.z) && (!v.wild || dark(s, v.home[0], v.home[1], v.z)) ? (v.lost || 0) + 0.5 : 0; if (v.lost > H.gone * (v.wild ? 3 : 1)) { indoors(s, v); continue; }
       if (sent || v.wild || v.t < 4 || s.time < (v.alone || 0) || v.z - max(geo.world.ground(v.x, v.y), -20) > 45 || reach(v, p) > T.ring || !quiet(s, v.x, v.y)) continue; v.alone = s.time + 3; if (beast(p)) v.from = [p.x, p.y]; const d = shelter(s, v, beast(p) && !p.hidden ? 1 : 2); if (!d || !quiet(s, d.x, d.y, true)) continue; let b = null, bd = H.look;
-      for (const o of s.people) { if (!sound(o) || !(o.mode === 'walk' && o.plan !== 'help' && o.job !== 'drunk' && o.job !== 'beggar' && o.carry !== 'barrow' || o.mode === 'flee' && (o.fear === 'freeze' || o.fear === 'cower')) || abs(o.z - v.z) > 30) continue; const e = hypot(o.x - v.x, o.y - v.y); if (e < bd) { bd = e; b = o; } }
-      if (b) spill(s, b); else { if (reach(d, p) < 90) continue; b = s.people.find((o) => o.mode === 'in' && o.door === d.i && sound(o)) || s.people.find((o) => o.mode === 'in' && sound(o)); if (!b) { b = person(s); s.people.push(b); } if (b.door !== d.i) become(s, b, ''); outOf(s, b, d); }
+      for (const o of s.people) { if (!sound(o) || !(o.mode === 'walk' && !['help', 'bear', 'shroud'].includes(o.plan) && o.job !== 'drunk' && o.job !== 'beggar' && o.carry !== 'barrow' || o.mode === 'flee' && (o.fear === 'freeze' || o.fear === 'cower')) || abs(o.z - v.z) > 30) continue; const e = hypot(o.x - v.x, o.y - v.y); if (e < bd) { bd = e; b = o; } }
+      if (b) spill(s, b); else { if (reach(d, p) < 90) continue; b = s.people.find((o) => o.mode === 'in' && o.door === d.i && sound(o)) || s.people.find((o) => o.mode === 'in' && sound(o)); if (!b) { b = person(s); s.people.push(b); } if (b.door !== d.i) become(s, b, '', { door: d.i, village: plan().edges[d.e].village }); outOf(s, b, d); }
       clean(b); b.mode = 'walk'; b.act = 'run'; b.fear = b.carry = null; b.job = 'walker'; b.t = b.fails = b.st = b.round = 0; b.plan = 'help'; b.then = 'reach'; b.lead = v.id; b.door = d.i; v.aid = b.id; v.helps = (v.helps || 0) + 1; sent = true; word(s, b, HURT.come[b.id % 3]);
     }
   }
@@ -501,22 +569,70 @@
   /* Twice a second: what is empty, how many the streets here want, and small matters. */
   /* apart: the village has people only while he is near it. From inside the walls and from deep in the wood nobody sees them, and the town keeps all of its own. The same goes for the tavern on the road. */
   function census(s) {
-    const P = plan(), G = s.town, p = s.player, day = s.mode === 'day', V = geo.world.village, apart = V && hypot(p.x - V.x, p.y - V.y) > (p.x > 6250 ? 1500 : 1900), inn = (geo.world.rooms || []).find((q) => q.kind === 'tavern'), away = !inn || p.x > 6250 || hypot(p.x - inn.x, p.y - inn.y) > 1700; taken.clear(); tables.clear(); bodies.length = hurts.length = 0; let out = 0, near = 0; for (const o of s.people) { if (o.hp <= 0 && !o.miss && !o.wept && (o.stash || o.mode === 'gone')) { o.miss = 1; G.missing++; } if (o.mode === 'dead') { if (!o.stash) bodies.push(o); continue; } if (o.maim > 0 && o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone') hurts.push(o); if (o.wild || o.mode === 'in' || o.mode === 'gone') continue; const d = reach(o, p); if (d < T.ring + 200) out++; if (d < 1500) near++; if (o.post !== null) { taken.set(o.post, o.id); const q = P.posts[o.post]; if (q.room && o.plan === 'hold') tables.set(q.g, (tables.get(q.g) || 0) + 1); } }
-    openN = 0; let posts = 0; for (const q of P.posts) { if ((q.room ? away : apart && P.edges[q.e].village) || reach(q, p) > T.ring - 100 || (q.k + s.seed * 0.137) % 1 > (day ? q.day : q.night)) continue; posts++; if (!taken.has(q.i) && !wary(s, q.e)) openPosts[openN++] = q.i; }
-    edgeSum = 0; P.edges.forEach((E, i) => { let n = 0; for (let k = 0; k < 5; k++) { const t = E.L * (0.1 + 0.2 * k); if (max(abs(E.ax + E.ux * t - p.x), abs(E.ay + E.uy * t - p.y)) < T.ring - 100) n++; } edgeW[i] = wary(s, i) || (apart && E.village) ? 0 : (E.L / 1000) * (n / 5) * E.busy; edgeSum += edgeW[i]; }); const want = edgeSum * (day ? T.dense.day : T.dense.night) + posts; G.want = Math.round(min(s.people.length, want * clamp(T.full[s.mode] / (want || 1), 1, 1.5))); // in the outer streets a few more, so that no corner is empty
+    const P = plan(), G = s.town, p = s.player, day = s.mode === 'day', V = geo.world.village, apart = V && hypot(p.x - V.x, p.y - V.y) > (p.x > 6250 ? 1500 : 1900), inn = (geo.world.rooms || []).find((q) => q.kind === 'tavern'), away = !inn || p.x > 6250 || hypot(p.x - inn.x, p.y - inn.y) > 1700; taken.clear(); tables.clear(); bodies.length = hurts.length = 0; let out = 0, near = 0; for (const o of s.people) { if (o.wild && !o.name && P.folk) woodman(s, o); if (o.mode === 'dead') { if (!o.stash) bodies.push(o); else o.sheet = o.since = 0; continue; } if (o.maim > 0 && o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone') hurts.push(o); if (o.wild || o.mode === 'in' || o.mode === 'gone') continue; const d = reach(o, p); if (d < T.ring + 200) out++; if (d < 1500) near++; if (o.post !== null) { taken.set(o.post, o.id); const q = P.posts[o.post]; if (q.room && o.plan === 'hold') tables.set(q.g, (tables.get(q.g) || 0) + 1); } }
+    for (const o of s.guards) if (o.mode === 'dead' && !o.stash) bodies.push(o); // a man of the watch is covered and carried off like anybody else
+    openN = 0; let posts = 0; for (const q of P.posts) { if ((q.room ? away : apart && P.edges[q.e].village) || reach(q, p) > T.ring - 100 || (q.k + s.seed * 0.137) % 1 > (day ? q.day : q.night) * (G.seen[q.e] && !q.room ? T.seen.fewer : 1)) continue; posts++; if (!taken.has(q.i) && !wary(s, q.e) && manned(s, q, null)) openPosts[openN++] = q.i; }
+    edgeSum = 0; P.edges.forEach((E, i) => { let n = 0; for (let k = 0; k < 5; k++) { const t = E.L * (0.1 + 0.2 * k); if (max(abs(E.ax + E.ux * t - p.x), abs(E.ay + E.uy * t - p.y)) < T.ring - 100) n++; } edgeW[i] = wary(s, i) || (apart && E.village) ? 0 : (E.L / 1000) * (n / 5) * E.busy * (G.seen[i] ? T.seen.fewer : 1); edgeSum += edgeW[i]; }); const want = edgeSum * (day ? T.dense.day : T.dense.night) + posts; G.want = Math.round(min(s.people.length, want * clamp(T.full[s.mode] / (want || 1), 1, 1.5))); // in the outer streets a few more, so that no corner is empty
     G.out = out; G.near = near;
     if (P.well && day && reach(P.well, p) < 1900) { const l = G.well = G.well.filter((id) => s.people.some((o) => o.id === id && o.plan === 'queue' && o.mode === 'walk')); if (l.length < min(6, P.well.line.length)) for (const o of s.people) if (o.mode === 'walk' && o.plan === 'street' && o.job === 'walker' && !o.lead && !o.train && hypot(o.x - P.well.x, o.y - P.well.y) < 900) { l.push(o.id); o.plan = 'queue'; o.job = 'well'; o.carry = 'pail'; o.path = null; o.t = 0; break; } } else if (G.well.length && !day) G.well = [];
-    // Round somebody who died they gather, once the wolf is gone
-    for (const b of bodies) if (b.wept && b.t > 6 && b.t < 90 && reach(b, p) < 1900 && !(beast(p) && hypot(p.x - b.x, p.y - b.y) < 800)) { let n = 0; for (const o of s.people) if (o.wake === b.id && o.mode === 'walk' && o.then === 'mourn') n++; if (n < 5) for (const o of s.people) if (o.mode === 'walk' && o.plan === 'street' && o.job === 'walker' && !o.lead && !o.train && o.wake !== b.id && o.carry !== 'barrow' && hypot(o.x - b.x, o.y - b.y) < 750) { const a = atan2(o.y - b.y, o.x - b.x) + (n % 3 - 1) * 0.8, R = 36 + (n % 2) * 14, x = b.x + cos(a) * R, y = b.y + sin(a) * R; if (!geo.clear(x, y, 11, geo.world.ground(x, y), 60)) continue; o.wake = b.id; walkTo(o, x, y, 'mourn'); break; } }
+    for (const b of bodies) tend(s, b);
     // Somebody passing by stops where there is room for one more
-    for (let n = 0; n < 5 && openN; n++) { const q = P.posts[openPosts[(rnd(s) * openN) | 0]]; if (taken.has(q.i)) continue; const R = q.job === 'seller' || q.job === 'preacher' || q.job === 'listener' || q.job === 'docker' ? 950 : 330; for (const o of s.people) if (o.mode === 'walk' && o.plan === 'street' && (o.job === 'walker' || (R > 400 && o.job === 'porter')) && !o.lead && !o.train && abs(o.x - q.x) < R && abs(o.y - q.y) < R && hypot(o.x - q.x, o.y - q.y) > 40 && !(q.room && o.sated > s.time)) { take(s, o, q); taken.set(q.i, o.id); break; } }
-    for (const k in G.wary) if (G.wary[k] < s.time) delete G.wary[k]; for (const k in G.shut) if (G.shut[k] < s.time) { delete G.shut[k]; } for (const k in G.rest) if (G.rest[k] < s.time) delete G.rest[k]; if (s.litter.length) s.litter = s.litter.filter((l) => (l.t -= 0.5) > 0);
+    for (let n = 0; n < 5 && openN; n++) { const q = P.posts[openPosts[(rnd(s) * openN) | 0]]; if (taken.has(q.i)) continue; const R = q.job === 'seller' || q.job === 'preacher' || q.job === 'listener' || q.job === 'docker' ? 950 : 330; for (const o of s.people) if (o.mode === 'walk' && o.plan === 'street' && (o.job === 'walker' || (R > 400 && o.job === 'porter')) && !o.lead && !o.train && abs(o.x - q.x) < R && abs(o.y - q.y) < R && hypot(o.x - q.x, o.y - q.y) > 40 && !(q.room && o.sated > s.time) && belongs(o, q) && !(s.talk && s.talk.id === o.id)) { take(s, o, q); taken.set(q.i, o.id); break; } }
+    together(s); for (const k in G.wary) if (G.wary[k] < s.time) delete G.wary[k]; for (const k in G.shut) if (G.shut[k] < s.time) { delete G.shut[k]; } for (const k in G.rest) if (G.rest[k] < s.time) delete G.rest[k]; if (s.litter.length) s.litter = s.litter.filter((l) => (l.t -= 0.5) > 0);
   }
+  // ==== What happens to the dead ==================================================
+  const L = T.lain, corpse = (s, id) => bodies.find((b) => b.id === id && b.mode === 'dead' && !b.stash), jaws = (s, b) => { const p = s.player; return b.air || b.held || b.dragged || [p.eat, p.drag, p.tuck, p.hold, p.attack].some((q) => q && q.id === b.id); };
+  const idle = (o) => o.mode === 'walk' && o.plan === 'street' && o.job === 'walker' && !o.lead && !o.train && o.carry !== 'barrow';
+  /* Twice a second for every body that lies in the open. Found: people gather, one of his own comes, somebody brings a sheet, two men carry him off. b.since is when he was found, b.sheet that he is covered, b.borne the one who walks in front. */
+  function tend(s, b) {
+    const p = s.player; if (jaws(s, b)) { b.sheet = b.since = b.borne = 0; b.wept = false; return; } if (b.borne) { if (!s.people.some((o) => o.id === b.borne && bearing(o))) setDown(b, s); return; }
+    if (!b.since) { if (b.wept || b.found) { b.since = s.time; b.kin1 = b.calls = 0; b.next = 0; } return; } const age = s.time - b.since, torn = b.eaten > L.eaten, low = abs((b.z || 0) - max(geo.world.ground(b.x, b.y), -20)) < 45;
+    b.lost = dark(s, b.x, b.y, b.z || 0) ? (b.lost || 0) + 0.5 : 0; if (b.lost > L.gone) { b.mode = 'gone'; return; } if (age < 5 || !low || reach(b, p) > 1900 || !quiet(s, b.x, b.y) || s.time < b.next) return;
+    let n = 0, bring = false, men = 0; for (const o of s.people) if (o.mode === 'walk') { if (o.wake === b.id && o.then === 'mourn') n++; if (o.load === b.id) { if (o.plan === 'shroud') bring = true; if (o.plan === 'bear') men++; } }
+    const near = (x, y) => geo.clear(x, y, 11, geo.world.ground(x, y), 60), ring = (o) => { const a = atan2(o.y - b.y, o.x - b.x) + (n % 3 - 1) * 0.8, R = (torn ? 66 : 40) + (n % 2) * 14, x = b.x + cos(a) * R, y = b.y + sin(a) * R; if (!near(x, y)) return false; o.wake = b.id; walkTo(o, x, y, 'mourn'); return true; };
+    if (n < (torn ? 3 : 5)) for (const o of s.people) if (idle(o) && o.wake !== b.id && hypot(o.x - b.x, o.y - b.y) < 750 && ring(o)) break; // round one that was eaten from they stand further off, and not so many come
+    if ((b.kin1 || 0) < 2 && b.group === 'person' && age > (b.kin1 ? L.sent : 9)) { b.kin1 = (b.kin1 || 0) + 1; const k = kinOf(s, b, b.kin1 > 1); if (k) b.kin1 = 2; if (k) { ring(k); k.stay = 40; } }
+    if (men || bring || !b.sheet && age < (torn ? L.torn : L.sheet) || b.sheet && s.time - b.sheet < L.off - L.sheet || b.calls > 4) return; const d = shelter(s, { x: b.x, y: b.y, from: [b.x, b.y] }, 2); if (!d || reach(d, p) < 90) { b.next = s.time + 3; return; }
+    b.next = s.time + L.again; b.calls = (b.calls || 0) + 1; if (!b.sheet) { const o = comes(s, d, b, 'shroud', ''); if (o) { o.carry = 'sheet'; tell(s, o, fresh(s, SHEET)); } return; }
+    const a = comes(s, d, b, 'bear', 'porter'), c = a && comes(s, d, b, 'bear', 'porter'); if (!c) return; a.mate = c.id; c.mate = a.id; a.side1 = 1; c.side1 = -1; c.x -= cos(d.out) * 4; tell(s, a, fresh(s, BIER.come));
+  }
+  /* Out of a door for this one thing. */
+  function comes(s, d, b, plan1, job) {
+    let o = s.people.find((q) => q.mode === 'in' && !q.wild && !q.inside && !(q.maim > 0) && q.hp > 0); if (!o) { o = person(s); s.people.push(o); } const v = plan().edges[d.e].village; clean(o); become(s, o, job, job ? { men: v } : { door: d.i, village: v }); outOf(s, o, d); Object.assign(o, { mode: 'walk', act: 'walk', plan: plan1, load: b.id, mate: 0, then: 'reach', job: 'walker', carry: undefined, fear: null, gen: 0, t: 0, fails: 0, st: 0, round: 0, train: 0 }); return o;
+  }
+  /* One of his own people, if any of them has a door near here or is about already. Later on somebody has run for them, wherever they live. */
+  function kinOf(s, b, sent) {
+    const f = folkOf(b.id), P = plan(), p = s.player; if (!f) return null; for (const id of f.kin) { const q = s.people.find((o) => o.id === id); if (q && idle(q) && hypot(q.x - b.x, q.y - b.y) < 1500) return q; const k = folkOf(id); if (!k || k.home === null || !free(s, id, null, true)) continue; const d = sent ? shelter(s, { x: b.x, y: b.y, from: [b.x, b.y] }, 2) : P.doors[k.home]; if (!d || hypot(d.x - b.x, d.y - b.y) > 1500 || reach(d, p) < 90 || reach(d, p) > 1900) continue; const o = comes(s, d, b, 'street', ''); o.load = 0; wear(s, o, k); onStreet(s, o); return o; } return null;
+  }
+  const bearing = (o) => o.plan === 'bear' && o.mode === 'walk' && o.hp > 0;
+  function setDown(b, s) { b.borne = 0; b.z = geo.floorAt(b.x, b.y, (b.z || 0) + 4); b.next = max(b.next || 0, s.time + L.again * 0.5); }
+  const quit = (s, o) => { o.load = o.mate = 0; o.carry = undefined; o.then = null; onStreet(s, o); o.act = 'walk'; o.nervy = 0; };
+  /* Whoever brings the sheet, and the two with the bier. The one in front finds the way; the body and the man behind hang on him like a cart on its horse. */
+  function bear(s, o, dt) {
+    const b = corpse(s, o.load), q = o.plan === 'bear' ? s.people.find((v) => v.id === o.mate) : null; if (!b || jaws(s, b) || o.fails > 3 || o.t > (o.then === 'carry' ? 150 : 45) || (o.plan === 'bear' && (!q || !bearing(q) || q.load !== b.id))) { if (b && b.borne === o.id) setDown(b, s); quit(s, o); return; }
+    if (o.plan === 'shroud') {
+      if (o.then === 'reach') { if (hypot(b.x - o.x, b.y - o.y) < 28) { o.then = 'lay'; o.act = 'lift'; o.t = o.speed = 0; } else if (round(s, o, b.x, b.y, K.walk * 1.5, dt, 22, beside(s, o, true)) < 0) o.fails++; return; }
+      o.speed = 0; o.act = 'lift'; face(o, atan2(b.y - o.y, b.x - o.x), dt, 6); if (o.t > 1.3) { b.sheet = s.time; b.wept = true; quit(s, o); if (b.eaten > L.eaten) tell(s, o, fresh(s, TORN.mourn)); /* he had to look */ o.wake = b.id; o.then = 'mourn'; hold(o, 'mourn', 8, atan2(b.y - o.y, b.x - o.x)); } return;
+    }
+    if (o.then === 'reach') { const x = b.x + cos(b.heading) * L.half * o.side1, y = b.y + sin(b.heading) * L.half * o.side1, e = hypot(x - o.x, y - o.y); if (e < 12 || (e < 45 && o.t > 25)) { o.then = 'stand'; o.speed = 0; } else if (round(s, o, x, y, K.walk * 1.2, dt, 9, beside(s, o, true)) < 0) o.fails++; return; }
+    if (o.then === 'stand') { o.speed = 0; o.act = 'wait'; face(o, atan2(b.y - o.y, b.x - o.x), dt, 6); if (q.then === 'stand' || q.then === 'lift') { o.then = 'lift'; o.t = 0; if (o.side1 > 0) tell(s, o, fresh(s, BIER.lift)); } return; }
+    if (o.then === 'lift') {
+      o.speed = 0; o.act = 'lift'; if (o.t < 1.5 || o.side1 < 0) return; if (q.then !== 'lift') return; const c = geo.world.spots.church, d = (b.calls < 4 && doors(b.x, b.y, 750).reverse().find((v) => hypot(v.x - b.x, v.y - b.y) < 750 && v.e === streetAt(plan(), b.x, b.y).i)) || shelter(s, { x: b.x, y: b.y, from: [b.x, b.y] }, 2), to = c && hypot(c.x - b.x, c.y - b.y) < L.church ? [c.x, c.y + 24] : d ? [d.x, d.y] : null; if (!to) { b.calls = 9; quit(s, o); return; }
+      for (const v of [o, q]) { v.then = 'carry'; v.act = 'walk'; v.carry = 'bier'; v.t = 0; v.path = null; } o.goal = to; o.door = to[0] === (d && d.x) ? d.i : null; b.borne = o.id; b.wept = true; for (const v of s.people) if (v.wake === b.id && v.mode === 'walk' && v.act === 'mourn') v.stay = min(v.stay, v.t + 2 + v.nerve * 6); return;
+    }
+    o.act = 'walk'; if (b.borne !== o.id) { if (b.borne !== q.id) { quit(s, o); return; } o.speed = q.speed; return; } // the one behind is moved by the one in front
+    if (s.time > (o.yell || 0)) { o.yell = s.time + 9; if (o.t > 4) word(s, o, fresh(s, BIER.walk)); } const g = o.goal, off = beside(s, o), R = round(s, o, g[0], g[1], L.walk, dt, o.door === null ? 40 : 18, off); if (R < 0) o.fails++;
+    let dx = o.x - q.x, dy = o.y - q.y, e = hypot(dx, dy) || 1; if (e > L.half * 2) { const m = min(e - L.half * 2, 100 * dt), w = geo.push(q.x + (dx / e) * m, q.y + (dy / e) * m, q.r, q.z, q.tall); q.x = w.x; q.y = w.y; q.z = geo.floorAt(q.x, q.y, q.z); } dx = o.x - q.x; dy = o.y - q.y; e = hypot(dx, dy) || 1; if (e > L.half * 2.9) { setDown(b, s); return; } // something came between them
+    q.heading = atan2(dy, dx); b.x = (o.x + q.x) / 2; b.y = (o.y + q.y) / 2; b.z = (o.z + q.z) / 2 + L.high; b.heading = q.heading; b.kx = b.ky = 0; o.hid = dark(s, b.x, b.y, b.z) ? (o.hid || 0) + dt : 0;
+    if (R > 0 || o.hid > 8) { b.mode = 'gone'; b.borne = 0; const door = o.door; for (const v of [o, q]) { quit(s, v); if (door !== null) { v.door = door; goIn(s, v); } } }
+  }
+  /* The wood's own people have names too, but no door and no family. */
+  function woodman(s, o) { const f = plan().folk.folk.find((q) => q.kind === o.kind && !s.people.some((v) => v.name === q.name) && !s.dead.some((v) => v.name === q.name)); if (f) { o.name = f.name; o.kin = []; } }
   /* A few people a step: those left far behind come round again, those indoors come out when it is quiet. */
   function direct(s) {
     const G = s.town, p = s.player, P = plan(), n = s.people.length; if (!n) return; let made = 0; for (let k = 0; k < 8 && made < 2; k++) { const o = s.people[(G.i = (G.i + 1) % n)]; if (o.mode === 'dead' || o.mode === 'gone' || o.hp <= 0) continue;
       if (o.wild || o.inside) continue; // the wood's own people are wood.js's, and one never comes out
-      if (o.mode === 'in') { if (s.time < o.until || G.out >= G.want) continue; made++; if (o.maim) { become(s, o, ''); o.door = null; } const d = o.door !== null && o.door !== undefined ? P.doors[o.door] : null, q = d ? reach(d, p) : 1e9; if (d && q < T.ring - 300 && rnd(s) < 0.7) { if (wary(s, d.e)) { o.until = s.time + 3 + rnd(s) * 6; continue; } if (q < 90) continue; const job = o.job; clean(o); o.fear = null; o.carry = undefined; outOf(s, o, d); role(s, o, P.edges[d.e], s.mode === 'day'); if (job === 'drunk' && o.job === 'walker') o.job = 'drunk'; } else if (!enter(s, o)) continue; G.out++; }
+      if (o.mode === 'in') { if (s.time >= o.until && !o.maim && looks(s, o)) { made++; G.out++; continue; } if (s.time < o.until || G.out >= G.want) continue; made++; if (o.maim) { become(s, o, ''); o.door = null; } const d = o.door !== null && o.door !== undefined ? P.doors[o.door] : null, q = d ? reach(d, p) : 1e9; if (d && q < T.ring - 300 && rnd(s) < 0.7) { if (wary(s, d.e)) { o.until = s.time + 3 + rnd(s) * 6; continue; } if (q < 90) continue; const job = o.job; clean(o); o.fear = null; o.carry = undefined; outOf(s, o, d); role(s, o, P.edges[d.e], s.mode === 'day'); second(s, o, d); if (job === 'drunk' && o.job === 'walker') o.job = 'drunk'; } else if (!enter(s, o)) continue; G.out++; }
       else if ((o.mode === 'walk' || o.mode === 'crawl') && reach(o, p) > T.ring + 250) { made++; if (G.out < G.want) { if (enter(s, o)) G.out++; } else { clean(o); o.mode = 'in'; o.until = s.time + 1; } } }
   }
   // ==== Talk of the town ==========================================================
@@ -530,6 +646,7 @@
   const audible = (s, o, r) => o.mode === 'walk' && !o.wild && !o.inside && o.act !== 'sleep' && hypot(o.x - s.player.x, o.y - s.player.y) < r && abs(o.z - s.player.z) < 200;
 
   /* Who stands or walks together near you, and could talk: a knot, two side by side, somebody at a stall; at night a man in the street and a window. */
+  const seated = (o) => o.post !== null && o.post !== undefined && !!plan().posts[o.post].room;
   function company(s) {
     const P = plan(), l = [], by = {}; for (const o of s.people) {
       if (!audible(s, o, T.talk.hear)) continue; const q = o.post !== null ? P.posts[o.post] : null;
@@ -538,17 +655,17 @@
       else if (o.plan === 'hold' && o.act === 'buy') { const a = s.people.find((v) => v.mode === 'walk' && v.plan === 'hold' && v.post !== null && P.posts[v.post].stall === o.at); if (a) l.push({ key: 's' + o.at, who: [o, a], from: HAGGLE }); }
       else if (s.mode === 'night' && o.plan === 'street' && WINDOW[o.job] && !o.lead && !o.train && !tipsy(s, o) && !s.player.hunted && s.time > s.town.sill) { const d = doors(o.x, o.y, 130)[0]; if (d) l.push({ key: 'window', who: [o], from: WINDOW[o.job], d }); }
     }
-    for (const g in by) if (by[g].length > 1) l.push({ key: 'g' + g, who: by[g] }); return l;
+    for (const g in by) if (by[g].length > 1) l.push({ key: 'g' + g, who: by[g], inn: seated(by[g][0]) }); return l;
   }
   /* What they could talk about: what has just happened, who has not come home, or nothing much. */
-  function topic(s, n) {
-    const G = s.town, N = G.news, age = N ? s.time - N.t : 1e9, of = age > 8 && age < 260 && luck(s) < 0.6 ? (N.k === 'hurt' ? 'wolf' : N.k) : luck(s) < (G.missing ? 0.5 : 0.1) ? 'missing' : '';
-    const l = TALKS.filter((t) => t[1] === of && (t[0] === 'any' || t[0] === s.mode) && t.every((q, i) => i < 2 || +q[0] < n)); return l.length ? fresh(s, l) : null;
+  function topic(s, n, inn) {
+    const G = s.town, N = G.news, gone = missed(s), age = N ? s.time - N.t : 1e9, of = age > 8 && age < 260 && luck(s) < 0.6 ? (N.k === 'hurt' ? 'wolf' : N.k) : gone.length && luck(s) < 0.5 ? 'missing' : '', who = of === 'missing' ? gone[(luck(s) * gone.length) | 0].name : of === 'dead' || of === 'torn' ? N.who : '';
+    const l = known(TALKS, who).filter((t) => t[1] === of && (t[0] === 'any' || t[0] === (inn ? 'inn' : s.mode)) && t.every((q, i) => i < 2 || +q[0] < n)); return l.length ? { t: fresh(s, l), who } : null;
   }
   /* A talk begins. They stay until it is over. */
   function meet(s, l) {
-    const G = s.town; l = l.filter((c) => !(G.rest[c.key] > s.time)); if (!l.length) return false; const c = l[(luck(s) * l.length) | 0], t = c.from ? fresh(s, c.from) : topic(s, c.who.length); if (!t) return false;
-    let who = c.who; if (!c.from) { const k = (luck(s) * who.length) | 0; who = who.slice(k).concat(who.slice(0, k)); } const at = G.news ? G.news.at : '', turns = t.slice(2).map((q) => [+q[0], put(q.slice(2), at)]), long1 = turns.reduce((n, q) => n + long(q[1]) + 0.15, 0.5);
+    const G = s.town; l = l.filter((c) => !(G.rest[c.key] > s.time)); if (!l.length) return false; const c = l[(luck(s) * l.length) | 0], of = c.from ? { t: fresh(s, c.from) } : topic(s, c.who.length, c.inn); if (!of) return false; const t = of.t;
+    let who = c.who; if (!c.from) { const k = (luck(s) * who.length) | 0; who = who.slice(k).concat(who.slice(0, k)); } const at = G.news ? G.news.at : '', turns = t.slice(2).map((q) => [+q[0], put(q.slice(2), at, of.who)]), long1 = turns.reduce((n, q) => n + long(q[1]) + 0.15, 0.5);
     if (c.d) { const o = who[0], d = c.d; hold(o, 'wait', long1, atan2(d.dy - o.y, d.dx - o.x)); o.then = null; who = [o, inside(s, d)]; G.sill = s.time + long1 + 8; } else for (const o of who) if (o.plan === 'hold') o.stay = max(o.stay, o.t + long1);
     G.rest[c.key] = s.time + long1 + T.talk.rest * (c.d ? 2 : 1); G.chat = { who: who.map((o) => o.id), turns, i: 0, at: s.time, now: 0 }; return true;
   }
@@ -592,12 +709,13 @@
 
   /* What somebody would say just now for all to hear, or to nobody: a list to choose from, or null. */
   function mutter(s, o, with1) {
-    if (o.act === 'mourn') return MOURN; if (o.act === 'buy') return LINES.buyer; if (o.job === 'buyer') return LINES.stroll; if (o.job === 'seller') return LINES.seller.concat(WARES[o.kind] || []);
-    if ((o.job === 'porter' && (!o.carry || o.speed < 5)) || (o.job === 'barrow' && o.speed < 5) || tipsy(s, o)) return null; return LINES[o.job] || (with1.has(o.id) ? SCRAPS.any.concat(SCRAPS[s.mode] || []) : null);
+    if (o.kin && o.kin.length && !['hold', 'bear', 'shroud'].includes(o.plan)) { const q = missed(s).find((v) => o.kin.includes(v.id)); if (q) return ASK.map((l) => put(l, '', q.name)); } // his people ask for him by name
+    if (o.act === 'mourn') { const b = bodies.find((v) => v.id === o.wake), f = b && folkOf(o.id), i = f ? f.kin.indexOf(b.id) : -1; return i >= 0 ? OWN.map((l) => l.replaceAll('$', f.as[i])) : b && b.eaten > L.eaten ? TORN.mourn : MOURN; } if (o.act === 'buy') return LINES.buyer; if (o.job === 'buyer') return LINES.stroll; if (o.job === 'seller') return LINES.seller.concat(WARES[o.kind] || []);
+    if ((o.job === 'porter' && (!o.carry || o.speed < 5)) || (o.job === 'barrow' && o.speed < 5) || tipsy(s, o)) return null; return LINES[o.job] || (with1.has(o.id) ? SCRAPS.any.concat(SCRAPS[seated(o) ? 'inn' : s.mode] || []) : null);
   }
   /* Out of the crowd round you: a talk, a voice from a window, the hour, or a single line. */
   function voices(s) {
-    const G = s.town, p = s.player; if (!s.people.length) return; const on = chat(s); if (s.frame % 15 === 0 && hour(s)) G.voice = max(G.voice, s.time + 1.5); if (s.time < G.voice) return; G.voice = s.time + 1.2 + luck(s) * 1.8 + (on ? 1.5 : 0); if (s.said.length > 3) return;
+    const G = s.town, p = s.player; if (!s.people.length || s.talk) return; const on = chat(s); if (s.frame % 15 === 0 && hour(s)) G.voice = max(G.voice, s.time + 1.5); if (s.time < G.voice) return; G.voice = s.time + 1.2 + luck(s) * 1.8 + (on ? 1.5 : 0); if (s.said.length > 3) return;
     const c = company(s); if (!on && luck(s) < 0.55 && meet(s, c)) return; if (shutters(s)) return;
     const with1 = new Set(); for (const q of c) if (!q.from) for (const o of q.who) with1.add(o.id); const l = s.people, n = (luck(s) * l.length) | 0, a = on ? l.find((o) => o.id === G.chat.who[0]) : null;
     for (let k = 0; k < l.length; k++) {
@@ -605,6 +723,39 @@
       const N = G.news; if (with1.has(o.id) && !LINES[o.job] && N && s.time - N.t > 8 && s.time - N.t < 260 && luck(s) < 0.55) tell(s, o, told(s)); else tell(s, o, fresh(s, q)); return;
     }
   }
+
+  // ==== Talking to the player =====================================================
+  /* How near he has to be: over a stall or a counter one talks from further off. */
+  const arm = (o) => { const q = o.post !== null && o.post !== undefined ? plan().posts[o.post] : null; return q && o.plan === 'hold' && (q.stall !== undefined || q.room || q.z) ? 100 : 62; };
+  const asked = (o) => o.name && !o.inside && o.hp > 0 && !(o.maim > 0) && !o.held && !o.air && !o.stagger && o.act !== 'sleep' && (o.wild ? o.mode === 'stand' : o.mode === 'walk' && !['help', 'peek', 'bear', 'shroud'].includes(o.plan));
+  /* The nearest one who stands or walks beside him, rather one he faces. */
+  function beside1(s) { const p = s.player; let b = null, bd = 1e9; for (const o of s.people) { if (abs(o.x - p.x) > 100 || abs(o.y - p.y) > 100 || abs(o.z - p.z) > 70 || !asked(o)) continue; const d = hypot(o.x - p.x, o.y - p.y), v = d + 12 * abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)); if (d < arm(o) && v < bd && geo.room(o.x, o.y, o.z) === geo.room(p.x, p.y, p.z)) { bd = v; b = o; } } return b; }
+  /* What he is, where he stands and what he knows, in the words of talks.js. */
+  function mind(s, o) {
+    const G = s.town, F = plan().folk, f = folkOf(o.id), S = geo.world.spots, day = s.mode === 'day', t = [s.mode], q = {}, by = (n, r) => S[n] && hypot(S[n].x - o.x, S[n].y - o.y) < r, W = !day && s.night.weather, inn = geo.room(o.x, o.y, o.z); if (o.wild || !f) return [['wood', 'man', s.mode], q];
+    t.push(f.sex === 'f' ? 'woman' : 'man', ['watch', 'keeper'].includes(o.job) ? o.job : f.kind); if (o.job === 'seller' || o.job === 'docker') t.push(o.job); if (f.age > 58) t.push('old'); if (W && /rain|storm/.test(W.sky || '')) t.push('rain'); if (inn && inn.kind === 'tavern') t.push('tavern'); if (f.village) t.push('village'); else if (S.village && by('village', 1900)) t.push('away');
+    if (by('market', 900)) t.push('market'); if (by('church', 700)) t.push('church'); if (by('gate', 600) || by('north', 600)) t.push('gate'); if (/Quay/.test(plan().edges[streetAt(plan(), o.x, o.y).i].name)) t.push('quay'); if (G.seen[streetAt(plan(), o.x, o.y).i]) t.push('warned');
+    const as = (id) => f.as[f.kin.indexOf(id)], D = s.dead.filter((v) => v.who === 'person' && v.name), mine = D.filter((v) => f.kin.includes(v.id)), dead = mine.find((v) => v.found !== null && s.time - v.found > 15), gone = mine.find((v) => v.found === null && s.time - v.t > 45), own = dead || gone, live = f.kin.filter((id) => !lostTo(s, id)), abed = f.kin.find((id) => G.hurt.includes(id)), was = (s.before || []).filter((v) => v.name && folkOf(v.id));
+    if (own) { const k = F.at(own.id); t.push(dead ? 'kindead' : 'kingone'); if (dead && dead.eaten > 0.3) t.push('eaten'); Object.assign(q, { lost: k.first, lostfull: k.name, lostas: as(own.id), lostsex: k.sex, place: geo.placeName(own.x, own.y) }); }
+    if (abed) { const k = F.at(abed); t.push('abed'); Object.assign(q, { hurt: k.first, hurtas: as(abed), hurtsex: k.sex }); } if (live.length) { const id = live[(luck(s) * live.length) | 0], k = F.at(id); t.push('kin'); Object.assign(q, { kin: k.first, kinas: as(id), kinsex: k.sex }); }
+    if (was.length) { const m = was.find((v) => f.kin.includes(v.id)), k = F.at((m || was[(luck(s) * was.length) | 0]).id); t.push('before'); if (m) t.push('beforekin'); Object.assign(q, { past: k.first, pastfull: k.name, pastsex: k.sex, pastas: m && as(m.id) }); }
+    const c = D.filter((v) => v.found !== null && s.time - v.found > 25 && !f.kin.includes(v.id)).pop(); if (c) { const k = F.at(c.id); t.push('dead'); if (c.eaten > 0.3) t.push('deadeaten'); Object.assign(q, { deadfull: c.name, deadsex: k ? k.sex : 'm', deadat: geo.placeName(c.x, c.y) }); }
+    if (G.saw[o.id]) { t.push('wolf'); q.wolfat = G.saw[o.id]; } if (G.lay[o.id]) { t.push('body'); q.deadat = G.lay[o.id]; }
+    const h = F.houses[f.house]; if (h && h.placed && (h.folk.length === 1 || /^stall/.test(f.trade) || h.folk.indexOf(f.id) < 2 && f.as.some((v) => v === 'wife' || v === 'husband'))) { t.push('boy'); q.boy = h.placed; } if (h && h.paid && f.sex === 'f') { t.push('paid'); q.man = h.paid; } return [t, q];
+  }
+  /* The talk is over. He goes on with what he was doing. */
+  function part(s) { const G = s.town, o = s.people.find((q) => q.id === s.talk.id); if (o && o.mode === 'walk') { o.talk = 0; if (o.plan === 'hold' && o.act === 'talk') o.act = G.did; } s.talk = null; G.party = 0; }
+  /* E next to somebody: he stops, turns, and says one line for every press. */
+  function talking(s, inp) {
+    const G = s.town, p = s.player, press = inp && inp.use && !s.prev.use, man = p.form === 'man' && p.state !== 'change' && !p.rage && !s.over; let c = s.talk;
+    if (c) { const o = s.people.find((q) => q.id === c.id); if (!man || !o || !asked(o) || hypot(o.x - p.x, o.y - p.y) > arm(o) + 60 || s.noises.some((n) => n.kind === 'scream' && hypot(n.x - p.x, n.y - p.y) < n.r)) part(s); else if (press) { c.t = 0; if (++c.i >= c.lines.length) part(s); } else c.t += DT; if (!s.talk && press) { if (s.tip && s.tip.act === 'talk') s.tip = null; return; } }
+    c = s.talk; const own = !s.tip || s.tip.act === 'talk', o = man && !c ? beside1(s) : null; if (own) s.tip = c ? (c.i < c.lines.length - 1 ? { key: 'E', text: 'Go on', act: 'talk' } : null) : o ? { key: 'E', text: 'Talk to ' + o.name, act: 'talk' } : null; if (!o || !press) return;
+    if (o.nervy > s.time || (!o.wild && o.edge !== undefined && wary(s, o.edge))) { tell(s, o, fresh(s, NOT_NOW)); return; } // whoever is afraid does not want to talk
+    const [tags, facts] = mind(s, o), had = G.told[o.id] || [], new1 = (tags.includes('kindead') || tags.includes('kingone')) && !had.some((id) => /^(mine|gone)/.test(id)), q = WW.talks && (had.length < 2 || new1) ? WW.talks.pick(tags, facts, G.talked, had, () => luck(s)) : null; if (!q) { tell(s, o, fresh(s, NOD)); return; }
+    G.talked.push(q.id); G.told[o.id] = had.concat(q.id); if (G.chat && G.chat.who.includes(o.id)) G.chat = null; G.did = o.act; G.party = o.lead || (o.train ? (s.people.find((v) => v.lead === o.id) || {}).id : 0) || 0; s.talk = { id: o.id, name: o.name, lines: q.lines, i: 0, t: 0 }; s.said = s.said.filter((v) => v.id !== o.id); if (own) s.tip = null;
+  }
+  /* He stands and looks at the farmer; whoever walks with him waits. */
+  function attend(s, o, dt) { const p = s.player, a = atan2(p.y - o.y, p.x - o.x), sits = o.seat || o.act === 'sit'; o.t -= dt; o.st = 0; o.speed = 0; o.talk = s.talk.id === o.id ? 1 : 2; if (sits) { o.gaze = (o.gaze || 0) + (clamp(wrap(a - o.heading), -1.3, 1.3) - (o.gaze || 0)) * min(1, dt * 6); return; } o.act = 'talk'; o.gaze = (o.gaze || 0) * max(0, 1 - dt * 6); face(o, a, dt, 5); }
 
   // ==== Carts =====================================================================
   /* They run on fixed lines through the streets: wide streets have a lane each way, narrow ones are one-way, and every turn has been tried
@@ -631,7 +782,9 @@
   function pose(c, L, Q) { at(c, c.d, L, Q); const x = AX, y = AY; at(c, c.d - T.hitch, L, Q); const hx = AX, hy = AY; c.ha = atan2(y - hy, x - hx); c.hx = hx + cos(c.ha) * T.hitch; c.hy = hy + sin(c.ha) * T.hitch; const ax = c.x - cos(c.a) * (T.axle - T.bed), ay = c.y - sin(c.a) * (T.axle - T.bed); c.a = atan2(hy - ay, hx - ax); c.x = hx - cos(c.a) * T.bed; c.y = hy - sin(c.a) * T.bed; }
   function place(c, d, L, Q) { c.d = d; at(c, d - T.hitch - T.bed, L, Q); c.x = AX; c.y = AY; c.a = c.ha = AH; pose(c, L, Q); c.px = c.x; c.py = c.y; c.pa = c.a; }
   function onward(s, c) { const P = plan(), p = s.player; while (c.way.length < 4) { const l = P.lanes[c.way[c.way.length - 1]]; let sum = 0, r = 0, n = l.turns[0].to; for (let pass = 0; pass < 2; pass++) { if (pass) r = rnd(s) * sum; for (const q of l.turns) { const B = P.lanes[q.to], x = B.x + B.ux * B.L, y = B.y + B.uy * B.L, v = B.busy * (max(abs(x - p.x), abs(y - p.y)) > T.ring ? 0.12 : 1) * (c.way.includes(B.id) ? 0.2 : 1); if (pass) { r -= v; if (r <= 0) { n = q.to; break; } } else sum += v; } } c.way.push(n); } }
-  function putCart(s, c, first, far) { const P = plan(), p = s.player; if (!P.drive.length) return false; for (let n = 0; n < 12; n++) { const l = pick(s, P.drive), t = between(s, 260, l.L - 330), x = l.x + l.ux * t, y = l.y + l.uy * t, q = max(abs(x - p.x), abs(y - p.y)); if (rnd(s) > l.busy / 2.7 + 0.25 || l.L < 700 || (!far && q > T.ring + 200) || hypot(x - p.x, y - p.y) < 320 || (!first && !unseen(s, x, y))) continue; if (s.carts.some((o) => o !== c && o.way && hypot(o.x - x, o.y - y) < 420)) continue; c.way = [l.id]; onward(s, c); c.v = 0; c.vx = c.vy = 0; c.node = -1; c.loose = null; c.fright = 0; c.wait = 0; c.driver = true; c.alone = c.scent = 0; place(c, t); c.edge = l.e; c.to = l.to; return true; } return false; }
+  function putCart(s, c, first, far) { const P = plan(), p = s.player; if (!P.drive.length) return false; for (let n = 0; n < 12; n++) { const l = pick(s, P.drive), t = between(s, 260, l.L - 330), x = l.x + l.ux * t, y = l.y + l.uy * t, q = max(abs(x - p.x), abs(y - p.y)); if (rnd(s) > l.busy / 2.7 + 0.25 || l.L < 700 || (!far && q > T.ring + 200) || hypot(x - p.x, y - p.y) < 320 || (!first && !unseen(s, x, y))) continue; if (s.carts.some((o) => o !== c && o.way && hypot(o.x - x, o.y - y) < 420)) continue; c.way = [l.id]; onward(s, c); c.v = 0; c.vx = c.vy = 0; c.node = -1; c.loose = null; c.fright = 0; c.wait = 0; reins(s, c); c.alone = c.scent = 0; place(c, t); c.edge = l.e; c.to = l.to; return true; } return false; }
+  /* Up on the board: the man whose cart it is, or somebody else if he is dead, hurt or still about. */
+  function reins(s, c) { const P = plan(); c.driver = false; if (P.folk && !(c.man && free(s, c.man, null, true))) { const l = P.by[c.who], n = c.look; for (let i = 0; i < l.length; i++) { const f = folkOf(l[(n + i) % l.length]); if (free(s, f.id, null)) { c.man = f.id; c.look = f.look; break; } } } c.driver = true; }
   function newCarts(s) { for (let i = 0; i < C.carts; i++) { const kind = i % 5 === 3 ? 'carriage' : 'cart', c = { key: 1000 + i, kind, edge: 0, to: 0, off: 0, x: 0, y: 0, a: 0, vx: 0, vy: 0, v: 0, load: i % 3 === 1 ? 1 : [0, 2, 3, 2][i % 4], look: (i * 7919 + s.seed * 131) % 1000000, who: kind === 'carriage' ? 'merchant' : 'carter', driver: true, alone: 0, scent: 0, fright: 0, way: null, d: 0, node: -1, wait: 0, hx: 0, hy: 0, ha: 0, rear: 0, loose: null, tame: 0 }; if (putCart(s, c, true) || putCart(s, c, true) || (s.player.x < WW.LAND.WEST && putCart(s, c, true, true))) s.carts.push(c); /* out in the village there is no street near enough: then anywhere in the town */ } }
 
   /* A cart is solid: the bed, and the horse in front of it. So is a barrow. */
@@ -647,7 +800,7 @@
     // Fright: away from the wolf, never into it. The one on its back frightens it too, until it tires
     // A horse has eyes at the sides but not behind: come up slowly from the back, or drop into the hay, and for a moment nobody on the cart knows
     const blind = abs(wrap(atan2(dy, dx) - c.ha)) > 2.2, quiet = p.speed < 130 || p.crouch > 0.5; c.scent = clamp(c.scent + (wolf && p.z < 160 && pd < 270 ? (up ? (hay(c) ? 1.5 : 9) : blind ? (quiet ? 0.45 : 2.2) : pd < 130 ? 12 : 5) : -0.6) * DT, 0, 1);
-    if (c.driver === false) { c.alone += DT; if (c.fright <= 0 && !c.loose && pd > 500 && ((c.alone > 20 && unseen(s, c.x, c.y)) || c.alone > 80)) { c.driver = true; c.alone = 0; } }
+    if (c.driver === false) { c.alone += DT; if (c.fright <= 0 && !c.loose && pd > 500 && ((c.alone > 20 && unseen(s, c.x, c.y)) || c.alone > 80)) { reins(s, c); c.alone = 0; } }
     c.tame = max(0, c.tame - DT); if (wolf && c.scent >= 1 && p.z < 160 && ((pd < 270 && !up) || (up && c.tame <= 0)) && !(up && c.fright > 0)) { if (c.fright <= 0) { emit(s, 'neigh', { x: c.hx, y: c.hy, z: 70, key: c.key }); news(s, 'horse', c.x, c.y); if (!up && !c.loose && pd < 170 && rnd(s) < 0.35) c.loose = { x: c.hx, y: c.hy, a: c.ha, d: 0, v: 60, back: 0 }; } c.fright = up ? 7 : 3; if (up) c.tame = 25; if (up || c.loose || pd < 150) jumpOff(s, c); } c.fright = max(0, c.fright - DT);
     c.stall = c.fright > 0 && c.v < 8 && !c.loose ? (c.stall || 0) + DT : 0; if (c.stall > 0.8 && c.rear < 0.1) { c.loose = { x: c.hx, y: c.hy, a: c.ha, d: 0, v: 60, back: 0 }; jumpOff(s, c); } // nowhere to go with the cart: it tears itself out of the shafts
     if (c.loose) { runaway(s, c, pd, wolf); c.v = 0; c.vx = c.vy = 0; return; }
@@ -667,7 +820,7 @@
   /* The driver lets go of the reins, jumps down on the far side and runs. */
   function jumpOff(s, c) {
     if (c.driver === false) return; const p = s.player; let o = s.people.find((q) => q.mode === 'in' && !q.wild && !q.inside && q.hp > 0); if (!o) { o = person(s); s.people.push(o); } c.driver = false; c.alone = 0;
-    const ca = cos(c.ha), sa = sin(c.ha), k = (p.y - c.hy) * ca - (p.x - c.hx) * sa > 0 ? -1 : 1, q = geo.push(c.x + cos(c.a) * 44 - sin(c.a) * k * 42, c.y + sin(c.a) * 44 + cos(c.a) * k * 42, o.r, 0, o.tall); clean(o); become(s, o, ''); o.kind = c.who || 'carter'; o.look = c.look || 0; set(o, q.x, q.y); o.mode = 'walk'; o.job = 'walker'; o.carry = undefined; o.fear = null; o.heading = c.a; onStreet(s, o, [p.x, p.y]); fright(s, o, 0, p.x, p.y); o.stay = 0.12; tell(s, o, fresh(s, WHOA));
+    const ca = cos(c.ha), sa = sin(c.ha), k = (p.y - c.hy) * ca - (p.x - c.hx) * sa > 0 ? -1 : 1, q = geo.push(c.x + cos(c.a) * 44 - sin(c.a) * k * 42, c.y + sin(c.a) * 44 + cos(c.a) * k * 42, o.r, 0, o.tall); clean(o); become(s, o, ''); o.kind = c.who || 'carter'; o.look = c.look || 0; if (c.man) wear(s, o, folkOf(c.man)); set(o, q.x, q.y); o.mode = 'walk'; o.job = 'walker'; o.carry = undefined; o.fear = null; o.heading = c.a; onStreet(s, o, [p.x, p.y]); fright(s, o, 0, p.x, p.y); o.stay = 0.12; tell(s, o, fresh(s, WHOA));
   }
   /* Hay is soft to fall into and hides whoever lies still in it, on a cart too, wherever that goes. */
   const hay = (c) => c.load === 1 && c.kind === 'cart'; let hides = [], hidesOf = null, hidesIn = null;
@@ -720,18 +873,20 @@
   }
 
   // ==== Every step ================================================================
+  /* What people remember of this night: who was brought in hurt, who knows his face, who saw the wolf or a body and where, which talks have been told and by whom, who went out to look for his own, which streets have seen something. */
+  const fresh1 = () => ({ hurt: [], knew: [], saw: {}, lay: {}, talked: [], told: {}, out4: {}, search: 0, seen: {}, did: '', party: 0 });
   function init(s) {
-    const P = plan(), day = s.mode === 'day', n = (day ? K.day : K.night) + Math.round(P.stalls.length * (day ? 1 : 0.3)); s.town = { wary: {}, shut: {}, i: 0, mate: 0, mates: 0, well: [], want: 0, out: 0, near: 0, voice: 1, word: 0, last: [], rest: {}, chat: null, missing: 0, sober: 0, sill: 4, bell: 0, struck: -1 }; s.litter = []; s.stones = []; s.strays = []; s.people = []; geo.moving = []; for (let i = 0; i < n; i++) s.people.push(person(s));
-    s.carts = []; s.town.at = [s.player.x, s.player.y]; fill(s); newCarts(s); for (const k of RATS()) for (let i = 0; i < T[k + 's'][s.mode]; i++) { const o = stray(s, k); if (putStray(s, o, true)) s.strays.push(o); } parts(s);
+    const P = plan(), day = s.mode === 'day', n = (day ? K.day : K.night) + Math.round(P.stalls.length * (day ? 1 : 0.3)); s.town = { wary: {}, shut: {}, i: 0, mate: 0, mates: 0, well: [], want: 0, out: 0, near: 0, voice: 1, word: 0, last: [], rest: {}, chat: null, sober: 0, sill: 4, bell: 0, struck: -1, ...fresh1() }; s.talk = null; s.litter = []; s.stones = []; s.strays = []; s.people = []; s.carts = []; geo.moving = []; for (let i = 0; i < n; i++) s.people.push(person(s));
+    s.town.at = [s.player.x, s.player.y]; fill(s); newCarts(s); for (const k of RATS()) for (let i = 0; i < T[k + 's'][s.mode]; i++) { const o = stray(s, k); if (putStray(s, o, true)) s.strays.push(o); } parts(s);
   }
   /* Everybody finds a place at once: at the start, and when the player is suddenly somewhere else. */
   function fill(s) { const G = s.town, p = s.player; for (const o of s.people) if (!o.wild && o.mode !== 'dead' && o.hp > 0 && reach(o, p) > T.ring) { clean(o); o.mode = 'in'; } census(s); for (const o of s.people) { if (o.wild || o.inside || o.mode !== 'in') continue; if (G.out >= G.want) { o.until = s.time + rnd(s) * 20; continue; } if (enter(s, o, true)) G.out++; } census(s); }
   function moved(s) { const p = s.player, at = s.town.at, far = abs(p.x - at[0]) + abs(p.y - at[1]) > 700; at[0] = p.x; at[1] = p.y; if (!far) return; fill(s); for (const c of s.carts) if (reach(c, p) > T.ring) putCart(s, c, true); for (const o of s.strays) if (reach(o, p) > 1500) putStray(s, o, true);
   }
-  function step(s) {
-    if (!s.town) init(s); moved(s); crowdGrid(s); if (s.frame % 30 === 0 || censusOf !== s) { censusOf = s; census(s); if (hurts.length) friends(s); } const l = s.people; for (let i = 0; i < l.length; i++) { const dt = pace(s, l[i], i); if (dt) human(s, l[i], dt); }
-    for (const c of s.carts) drive(s, c); if (s.frame % 40 === 0 && s.carts.length) { const c = s.carts[((s.frame / 40) | 0) % s.carts.length]; if (reach(c, s.player) > T.ring + 700 && unseen(s, c.x, c.y)) putCart(s, c); } parts(s); if (s.stones.length) stones(s); strays(s); direct(s); voices(s);
-    if (s.frame % 120 === 0) { const day = s.mode === 'day', n = (day ? K.day : K.night) + Math.round(plan().stalls.length * (day ? 1 : 0.3)); s.people = s.people.filter((o) => o.mode !== 'gone' && !(o.mode === 'dead' && o.t > 100 && !o.dragged)); const m = s.people.length - (s.people.some((o) => o.inside) ? 1 : 0); if (m < n && m) s.people.push(person(s)); else if (m > n + 8) { const i = s.people.findIndex((o) => o.mode === 'in' && !o.wild && !o.inside); if (i >= 0) s.people.splice(i, 1); } }
+  function step(s, inp) {
+    if (!s.town) init(s); if (!s.town.knew) { Object.assign(s.town, fresh1()); s.talk = null; } /* a night saved before people had names */ moved(s); crowdGrid(s); if (s.frame % 30 === 0 || censusOf !== s) { censusOf = s; census(s); if (hurts.length) friends(s); } const l = s.people; for (let i = 0; i < l.length; i++) { const dt = pace(s, l[i], i); if (dt) human(s, l[i], dt); }
+    for (const c of s.carts) drive(s, c); if (s.frame % 40 === 0 && s.carts.length) { const c = s.carts[((s.frame / 40) | 0) % s.carts.length]; if (reach(c, s.player) > T.ring + 700 && unseen(s, c.x, c.y)) putCart(s, c); } parts(s); if (s.stones.length) stones(s); strays(s); direct(s); talking(s, inp); voices(s);
+    if (s.frame % 120 === 0) { const day = s.mode === 'day', n = (day ? K.day : K.night) + Math.round(plan().stalls.length * (day ? 1 : 0.3)); s.people = s.people.filter((o) => o.mode !== 'gone'); const m = s.people.filter((o) => o.hp > 0 && !o.inside).length; /* the dead stay where they lie */ if (m < n && m) s.people.push(person(s)); else if (m > n + 8) { const i = s.people.findIndex((o) => o.mode === 'in' && !o.wild && !o.inside); if (i >= 0) s.people.splice(i, 1); } }
   } let censusOf = null;
-  WW.mod.crowd = { init, step, parts, show, plan, touches, fright, TUNE: T, WORDS: { FEAR, SEEN, HEARD, BODY, PLEAD, CHANGED, KNOWN, STONES, WHOA, WATCH_SEES, DRUNK_SEES, FETCH, TOLD, STARE, SHOVED, MOURN, LINES, WARES, SCRAPS, NEWS, TALKS, HAGGLE, WINDOW, SILL, STROKE, SKY, HURT } };
+  WW.mod.crowd = { init, step, parts, show, plan, touches, fright, TUNE: T, WORDS: { FEAR, SEEN, HEARD, BODY, PLEAD, CHANGED, KNOWN, STONES, WHOA, WATCH_SEES, DRUNK_SEES, FETCH, TOLD, STARE, SHOVED, MOURN, LINES, WARES, SCRAPS, NEWS, TALKS, HAGGLE, WINDOW, SILL, ASK, NOT_NOW, NOD, TORN, SHEET, BIER, OWN, STROKE, SKY, HURT } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -28,13 +28,20 @@ They meet by pull request at the end of a round.
 - `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `figures.js` people, guards, bosses, animals and carts. `wolf.js` the player. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 
 ## The world (`geo.world`, also `WW.world`)
-`parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name, village}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null). `WW.onMap(w)` (view.js) is the list of what stands on the round map: every house, however low, with the ways through under it open, and whatever else is tall.
+`parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name, village}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing, home, village, tavern, steward, kitchen, perkin}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null). `WW.onMap(w)` (view.js) is the list of what stands on the round map: every house, however low, with the ways through under it open, and whatever else is tall.
 `geo`: `near(x,y,r)`, `floorAt(x,y,z)` (sets geo.on), `push(x,y,r,z,tall)` -> {x,y,nx,ny,hits} (same object every call), `clear`, `ray(...)` 0..1, `sees(x0,y0,z0,x1,y1,z1)`, `route(ax,ay,bx,by,limit)` -> [[x,y]...] or null, `walkable`, `free`, `face(p,x,y)`, `topOf(p,x,y)`, `placeName`, `moving` (carts, rebuilt by crowd.js).
 
 **Rooms.** `geo.world.rooms[]` is `{id, kind, name, x, y, a, hw, hd, floor, ceil, doors, lamps}`: the inside of a house one can walk into, `doors[]` `{x, y, a, w, open}` with `a` pointing out, `lamps[]` `{x, y, z, r}`.
-`geo.room(x, y, z, wide)` gives the room a point is in, or null, `wide` counts that much of the walls in. `geo.door(x, y, r)` gives the nearest door within r.
+`geo.room(x, y, z, wide)` gives the room a point is in, or null, `wide` counts that much of the walls in. `geo.door(x, y, r, z)` gives the nearest door within r.
 `geo.route` finds the way in and out through the doors by itself. A room's walls, lid and furniture are ordinary parts with `room` set to its id.
 Benches and tables are higher than a step, so people cannot walk over them.
+There are four: `home`, `tavern`, `steward` (Osbert's upper room, floor 84 above Fish Street) and `kitchen` (the cold kitchen in the yard behind it). What stands in them is the table `INSIDE` in `city.js`.
+**A room upstairs** counts only for those who say how high they are: without `z`, `geo.room`, `geo.door` and `geo.free` mean the ground, and under the steward's room there is a shut store. `geo.route(ax, ay, bx, by, limit, az, bz)` leads up the stair when `bz` is given, and down it when `az` is. Its door has `way`, the places from the foot of the stair to the landing. A window has `window: true`: the wolf climbs in there, routes never use it.
+The two were built in the one town the game is played in (seed 7), after everything else and without throwing dice, so no other house moved. In other towns they are missing.
+In the steward's room the pegs with the sticks are on the wall opposite the table, at (65, -5) in the measures of the room; in the kitchen the belt hangs on the right wall at (70, -8), 68 high, and the hearth is on the left. `geo.at` with the room's x, y and the cos and sin of its `a` gives the place in the town.
+
+**Lantern Alley** (seed 7, for `LANE.md`). `spots.perkin` is where somebody stands before Perkin's step, `a` looks out into the alley. With it come `house` (his number in `houses`), `seat {x, y, z, a}` on the upper stone, `bench` under the shutter, `shutter {x, y, z, a}` in the wall, for the small knock, and `carriage {x, y, a}`, headed for Bridge Street, with room for a box of 112 by 54 and a horse 104 ahead of its middle, also turned round.
+Nothing stands on his beat or at the far end. The low roofs behind him lead from (9139, 6806) over (9269, 6774) and (9415, 6725) down to the carriage; `tests/alley.test.js` runs over them.
 
 ## The state `s` (plain data only: it is saved as JSON)
 `mode` 'night'|'day', `night {t, length}`, `over` null|{why: 'dawn'|'dead', t, by}, `dead[]` and `saw[]` (who died tonight, who has seen the wolf), `player`, `people[]`, `guards[]`, `bosses[]`, `carts[]`, `animals[]`, `bolts[]`, `said[] {id, text, t}`, `noises[]`, `stains[]`, `fx[]` (what happened in this step), `rng` (use `WW.rnd(s)`, never Math.random in rules).
@@ -150,20 +157,62 @@ The strongest wolf gets `s.deed {id: 'bell', x, y, z, k, done, bell}`: hold E on
 
 **Not stuck.** `main.js` turns fingers into the input of a step. A direction still held when a meal begins counts for nothing for 0.25 s, then it ends the meal, on keys, pad and touch alike (a stick or thumb pushed halfway is enough); Space during a meal counts as a dodge. When a panel closes, the ways still held go on. A press shorter than a picture is kept for the next step (`taps`). `s.prev` is what the fingers held, not what a rage made of it, so a key that is still down when control comes back is not a new press. The slow motion of the dodge lesson says that it is one, comes twice at most (`slowed` in `werwolf-learnt`, set back only by "Teach me again"; one broken off counts too) and never with a boss or more than two guards near. While `p.tired` the stamina bar says "Winded: no running yet"; the white mark on it is where that ends.
 
+## Who lives here (`names.js`)
+`WW.names.make(seed, {homes: [{door, village}], stalls})` gives the whole town, always the same for the same seed. It is never saved.
+`folk[]` is `{id, name, first, sex, age, kind, look, home, kin, as, house, trade, village}`: `id` from 100000 up, `home` the number of a door or null, `kin` the ids of his people, `as` what each of them is to him.
+`trade` is the one place that is his own (`stall 3`, `keeper`, `preacher`), and `gone` for the one man who went to the steward and never came home.
+`houses[]` is `{door, village, name, folk, kids, placed, paid}`. `kids` are first names to speak of and never anybody one can meet.
+`placed` is a boy of whom they say that he is in service, `paid` the husband of whom his wife was told that he has paid.
+`at(id)` and `of(door)` find them. The watch has names of its own in `guards.js`, and no last name is in both lists.
+
+**The village's animals** (`animals.js`): `land` knows the country `village`; `WANT.village` says what lives there, `penned` puts one cow in each pen (`o.pen`, 1 or 2) and never a second one in the same night. Deer and boars keep out (`shy`).
+
+## What people say (`talks.js`)
+`WW.talks.pick(tags, facts, used, told, luck)` gives `{id, lines}` or null. `TAGS` lists every word a talk may ask for (trade, place, hour, what he knows), `MARKS` every `{mark}` a line may have.
+What weighs most comes first: his own dead, last night, somebody hurt, the man who has paid, the boy in service, what he saw. Then the more exact a talk fits, the more often it comes.
+Every new line has to pass the care rules in `docs/WORLD.md`, and the test looks for the worst of what they forbid.
+
 ## The crowd: what the next owner should know
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
 Whoever leaves a table has `o.sated` and takes no seat for 150 s.
 The tavern and the village have people only while the player is near them, so the town keeps all of its own.
-**Open.** Nobody has a name, a home or kin, and one object becomes somebody else after a while (`become` gives it a new id). The dead are taken away after 100 s (`upkeep`). Room lamps do not flicker. The guests say what everybody says, nothing about the tavern. In his home there is nobody.
+**Who it is.** `become` throws the dice as before, and `cast` then looks for a real person out of `names.js`: the owner of that place, somebody of that house, of that family or of the village, else anybody of that kind who is free. Free is whoever is not dead (tonight in `s.dead`, last night in `s.before` if somebody hands it on), not brought in hurt (`s.town.hurt`), not about already and not up on a cart. `o.id`, `name`, `home`, `kin`, `kind` and `look` are that person's.
+A stall, the counter of the tavern, the steps of the cross and the work before a door belong to somebody (`heirs`). If he is dead the place stays empty. A cart has a man too (`c.man`).
+**Talking.** `talking` runs after everybody has moved, because `moves.js` clears `s.tip`. `mind` turns what somebody is and knows into the words of `talks.js`. Two talks a person, one more if he has lost somebody since. `attend` keeps him where he is. While `s.talk` is set `voices` is silent.
+**Missing.** `missed(s)` is everybody in `s.dead` who has a name, was never found and is gone for 45 s. His people come out of their door to look for him (`looks`) and ask by name, others talk about him. `&` in a line is that name, lines with it are left out when there is none.
+**The dead.** `tend(s, b)` looks twice a second at every body in the open (people and guards). Once somebody has found him (`b.since`) people gather round, one of his own people comes (sent for if nobody lives near), somebody brings a sheet (`b.sheet`, the time) and two men carry him off (`b.borne`, the id of the one in front), to the church if it is near, else in at a door further on; then his mode is `gone` and his line in `s.dead` stays. `bear` moves them: plan `shroud` and `bear`, steps `then` reach, stand, lift, carry. The body and the man behind hang on the one in front. Whatever frightens them makes them drop him, and it begins again. Eaten from (`b.eaten` over 0.2): they stand further off, the sheet comes sooner, `TORN` is said and the news is `torn`. Nobody tends a body with `stash` or one the wolf has hold of. A found one you have not seen for a minute has been fetched meanwhile.
+Drawn in `figures.js`: `sheet` lays the cloth over the body as it fell, from his feet up, and what is flung out far shows under it; `borne` is the shape between two poles, `bearer` puts both hands of each man on them, `pall` is all of it from far off.
+**What a street has seen.** `alarm` marks the street and its next pieces of the same name in `s.town.seen`, until dawn. For the first 45 or 60 seconds it is empty (`wary`). After that `T.seen` holds: fewer places and walkers, lone ones turn off elsewhere, `together` joins two who are alone or sends them to a door, `second` lets two come out of a door, and whoever is `uneasy` looks over his shoulder, says nothing to the one beside him and goes quicker.
+**Memory of the night** is in `s.town`, see `fresh1`. Whoever saw him change is in `knew` and runs from the man until morning. 
+**Open.** Room lamps do not flicker. In his home there is nobody.
 **Traps.**
 - `WW.rnd(s)` is shared with guards, bosses, night and animals. One roll more or fewer moves everything after it, and tests of others hang on single games. Keep 5 rolls in `person` and 4 in `become`, let `s.next` count on, and use `luck(s)` for words and dice of your own for lists.
 - No memory in the module for decisions: a saved game has to go on the same.
-- Many tests make people by hand, without a name, home or kin. Wood folk and the speaker (id -1) are in no list either. Every read has to cope with that.
+- Many tests make people by hand, without a name, home or kin. Wood folk have a name but no home and no kin, and the speaker behind a shutter (id -1) has nothing. Every read has to cope with that.
 - The wood folk's `home` is a point `[x, y]` (`wood.js`, read twice in `crowd.js`), everybody else's is the number of a door.
 - Numbers of doors shift whenever houses change. None of them in a test, none kept from one night to the next.
 - `found` on a body is 0 or 1 (`fight.js`, `guards.js`), on a line of `s.dead` it is a time or null. `o.t` of a body is not its age.
 - Far away people move in jumps and without walls. Two men who carry something have to be tied to each other.
 - At most 1 ms a step. Choose people twice a second in `census`, or eight at a time as in `direct`.
+
+## Perkin's lane: what drawing and sound read
+`js/lane.js` holds the rules of `LANE.md`, everything is plain data, and nothing in it draws or sounds.
+`WW.lane.start(seed)` makes the game, `WW.lane.TUNE` has every number, `WW.lane.WORDS` every line.
+`node tests/lane.bots.js` plays the piece with scripted players and prints what became of each.
+
+**The man** is in `s.people` with `s.lane.man` as his id: `lane: 1`, `name: 'Perkin'`, `job: 'mender'`.
+`o.act` is what he does, `o.since` since when (`s.time`), `o.k` runs 0..1 through it where it has a length (knock, listen, strike, aside, jaws) and is 0 otherwise.
+`o.heading` and `o.face` are where he looks.
+The acts are `mend talk knock listen walk bar strike aside flee in down crawl tap jaws sleep dead` and in the morning `yawn throat sit slap stand`.
+Also `o.carry` ('lantern' or null), `o.afraid` (his heart goes faster), `o.maim`, `o.asleep`, `o.sheet` (1 in the morning: covered).
+
+**The piece** is `s.lane`: `phase` (day bell night against morning end) and `t` seconds in it, `shutter {x, y, z}`, `lantern {x, y, z}` or null (where his lantern stands when he has let go of it), `rear` (seconds the wolf still stands up to frighten), `jaws` and `choke` (seconds in the jaws; slack from 2.5, dead at 4.5), `word {text, t}` or null (the wolf's voice, without a name), `left` (seconds since the carriage drove off, 0 before), `end` (how the night went), `shut` (his eyes are closed), `answered`, `pieces`.
+`s.talk` is `{id, name, lines, i, t}`: `name` is '' while he has not given it, and for the two voices in the carriage (`id` 0), whose lines go on by themselves.
+
+**The fight** is `s.lane.against` `{part: draw|hold|won|lost, t, k, n, need, slack, turn}`: `n` of `need` steps back, `slack` 0..1 is how near he is to losing himself.
+For the wolf's body only `s.player.against` `{id, k, head, swing}` matters, and it is null outside the fight: `k` 0..1 through the step back that is on its way, `head` 0..1 how far the head is down toward the body, `swing` 0..1 through a swing of the head round to it.
+
+**Events:** `knock {by: man|answer|tom|wolf, weak, slap}` (`answer` is the girl, from indoors), `heave {swing}`, `paw {n}`, `word`, `asleep {id}`, `heartstop {id}`, `lids {id}`, and of the old ones `bell`, `grabbed {quiet}`, `growl`, `shut`.
 
 ## The lane: what is ready for `js/lane.js`
 

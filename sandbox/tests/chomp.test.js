@@ -38,7 +38,7 @@ test('the same chomp at 30 and at 144 pictures a second', () => { for (const fps
 /* The bite button held: the shaking goes on. The limits are those of the short one. */
 for (const [name, opt] of [['a person', { a: 0 }], ['a person from the side', { a: 1.6 }], ['a person half turned away', { a: 0.4 }], ['a person facing the wolf', { a: 3.1 }]]) test('shaken for longer, whip after whip: ' + name, () => {
   const sc = scene('person', opt), fr = run(sc, after(1.8), { long: 3.4 }), shake = beats(fr, 'shake'), end = fr[fr.length - 1], side = (f) => -sin(sc.p.heading) * (at(f.l, 'ribs', 1)[0] - f.x) + cos(sc.p.heading) * (at(f.l, 'ribs', 1)[2] - f.y); assert.strictEqual(end.hp, 0);
-  let n = 0, last = 0; for (const f of shake) { const v = side(f); if (abs(v) > 6 && Math.sign(v) !== last) { last = Math.sign(v); n++; } } assert.ok(n >= (shake.length / 60 / 0.17) * 0.8, `his chest goes over ${n} times in ${(shake.length / 60).toFixed(2)} s`);
+  let n = 0, last = 0; for (const f of shake) { const v = side(f); if (abs(v) > 6 && Math.sign(v) !== last) { last = Math.sign(v); n++; } } assert.ok(n >= (shake.length / 60 / 0.46) * 0.8 && n <= shake.length / 60 / 0.46 + 2, `heavy throws, not a rattle: his chest goes over ${n} times in ${(shake.length / 60).toFixed(2)} s`);
   assert.ok(jump(fr) < 16.5, 'nothing jumps: ' + jump(fr)); assert.ok(min(...fr.map(low)) > 0, 'nothing goes into the ground: ' + min(...fr.map(low))); assert.ok(high(end) < 26, 'flat: ' + high(end)); assert.strictEqual(jump(fr.slice(-30)), 0, 'and does not stir');
 });
 
@@ -92,3 +92,25 @@ test('the jaws close on him in the first grip and stay on him through the shake'
     const m = F.beast.mouth, d = [0, 1, 2].map((j) => c[3 + j] - c[j]), u = max(0, min(1, d.reduce((q, v, j) => q + v * (m[j] - c[j]), 0) / d.reduce((q, v) => q + v * v, 0))); L[beat].push(far(m, d.map((v, j) => c[j] + v * u)) - max(c[6], c[7])); }
   for (const beat in L) { const q = L[beat], mean = q.reduce((a, b) => a + b) / q.length, most = max(...q); if (process.env.SAY) console.log(`# ${what}, ${beat}: jaws off his chest ${mean.toFixed(1)}, at most ${most.toFixed(1)}`); assert.ok(q.length > 8, beat); assert.ok(mean < 0.5 && most < (beat === 'clamp' ? 2 : 5), `${what}, ${beat}: ${mean.toFixed(1)} off him, at most ${most.toFixed(1)}`); }
 } });
+
+test('a meal drags him a hand\'s breadth with each pull, the first no further than the rest', () => {
+  for (const a of [0, 1.57, 3.14, -1.57]) {
+    const sc = scene('person', { a }), { s, o, p } = sc, chest = () => at(G.list.map((c) => c.slice(0, 6)), 'ribs', 1), l = []; o.hp = 3; F.reset();
+    const step = (inp) => { sim.step(s, inp); G.clear(); G.low = false; F.person(s, o, { x: o.x, y: o.y, z: o.z || 0 }, 1 / 60, false, 0); }; for (let i = 0; i < 200; i++) step({ heavy: i === 12 }); assert.strictEqual(o.hp, 0);
+    let was = chest(), n = -1; for (let i = 0; i < 620; i++) { step({ use: i === 2 }); if (p.eat && p.eat.n !== n) { if (n >= 0) { l.push(far(chest(), was)); was = chest(); } n = p.eat.n; } }
+    assert.ok(l.length >= 6 && max(...l) < 14 && min(...l) > 3, `facing ${a}: ${l.map((v) => v.toFixed(0))}`);
+  }
+});
+
+test('small prey is not thrown about faster than a man: a short throw goes less far', () => {
+  const fastest = (group, q) => { const sc = scene(group, q), { s, o, p } = sc; o.hp = 3; F.reset(); let was = null, w = 0; for (let i = 0; i < 180; i++) { sim.step(s, { heavy: i === 12 }); G.clear(); G.low = false; if (o.mode !== 'gone') F[group](s, o, { x: o.x, y: o.y, z: o.z || 0 }, 1 / 60, false, 0, []); const n = G.list.length; F.player(s, { x: p.x, y: p.y, z: p.z }, 1 / 60, 0); const l = G.list.slice(n).map((c) => c.slice(0, 6)); if (p.attack && p.attack.beat === 'shake' && was && was.length === l.length) l.forEach((c, k) => { w = max(w, far(c.slice(3), was[k].slice(3))); }); was = l; } assert.ok(w > 3, 'he shakes it'); return w; };
+  const man = fastest('person', { a: 0 }); for (const kind of ['deer', 'boar', 'hare']) { const w = fastest('animal', { kind, a: 0, r: kind === 'hare' ? 6 : 14 }); assert.ok(w < man * 1.4, `${kind}: the wolf moves ${w.toFixed(1)} a picture, with a man ${man.toFixed(1)}`); }
+});
+
+test('one killed by a claw stays down while he is eaten: he is dragged, he does not sit up', () => {
+  for (const a of [0, 1.57, 3.14, -1.57]) {
+    const sc = scene('person', { a, dist: 40 }), { s, o } = sc; o.hp = 0; o.mode = 'dead'; F.reset(); let up = 0;
+    for (let i = 0; i < 700; i++) { sim.step(s, { use: i === 200 }); G.clear(); G.low = false; F.person(s, o, { x: o.x, y: o.y, z: o.z || 0 }, 1 / 60, false, 0); if (i > 200) up = max(up, at(G.list.map((c) => c.slice(0, 6)), 'ribs', 1)[1]); }
+    assert.ok(o.eaten > 0.9 && up < 22, `facing ${a}: chest ${up.toFixed(0)} high, eaten ${o.eaten}`);
+  }
+});
