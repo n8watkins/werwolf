@@ -371,9 +371,9 @@
     while (mood.tolls.length && mood.tolls[0][0] < now + 0.11) { const q = mood.tolls.shift(); toll(q[1], max(0, q[0] - now), q[2]); }
     alarm(s, p, live_); if (live_ && mood.hush < 0.3) far(s, p, night, wood, town, busy, storm, soon);
   }
-  /* The man of the lane: the wolf hears his heart from where he stands, faster when he is afraid (o.afraid 0..1, and all of it when he runs, cowers or is held). */
+  /* The man of the lane, and starving the one he is after: the wolf hears his heart from where he stands, faster when he is afraid (o.afraid 0..1, and all of it when he runs, cowers or is held). */
   function heart(s, p) {
-    const o = s.lane && s.lane.man && !mood.still && wolf(s) && !s.over ? find(s.people, s.lane.man) || find(s.guards, s.lane.man) : null; if (!o || o.hp <= 0 || o.mode === 'gone' || now < mood.his) return; const k = o.held || o.mode === 'flee' || o.mode === 'startle' ? 1 : clamp(o.afraid || 0, 0, 1), d = hypot(o.x - p.x, o.y - p.y);
+    const id = s.lane ? !mood.still && s.lane.man : p.rage && (p.rage.boss || p.rage.mark), o = id && wolf(s) && !s.over ? find(s.people, id) || find(s.guards, id) || find(s.bosses, id) || find(s.animals, id) || find(s.strays || none, id) : null; if (!o || o.hp <= 0 || o.mode === 'gone' || now < mood.his) return; const k = o.held || o.mode === 'flee' || o.mode === 'startle' ? 1 : clamp(o.afraid || 0, 0, 1), d = hypot(o.x - p.x, o.y - p.y);
     mood.his = now + 1.02 - 0.6 * k; at('beat', 0.34 + 0.26 * k, { x: o.x, y: o.y, z: (o.z || 0) + 50 }, { p: d < 400 ? 3 : 1, reach: 300, walls: false, wet: 0.3, rate: 1.1 + 0.2 * k, true: 1 });
   }
   /* The hurried bell, for as long as the watch rings it. Without a stop at first, then in bursts, further apart and quieter: you know. */
@@ -405,7 +405,7 @@
     if (mood.s !== s) { if (!mood.s || s.time < 1) { hush(); fresh(); } mood.s = s; mood.x = p.x; mood.y = p.y; mood.z = p.z; mood.guard = {}; mood.hour = -1; mood.alarm = null; mood.beat = mood.breath = mood.drum = 0; mood.tick = 0; mood.still = mood.his = 0; mood.hush = -1; }
     try {
       for (const f of s.fx) if (f.k === 'chomp') mood.chomp = now; for (const f of s.fx) { const k = ON[f.k]; if (k) try { k(f.x === undefined ? Object.assign({}, f, { x: p.x, y: p.y, z: p.z }) : f, s); } catch (e) { oops(e); } }
-      you(s, p); if (s.lane) heart(s, p); const n = mood.tick = (mood.tick + 1) % 120; if (n % 6 === 0) { open(); around(s, p); } if (n % 3 === 1 && !s.over) steps(s, p); if (n % 8 === 3 && !s.over) watch(s);
+      you(s, p); if (s.lane || p.rage) heart(s, p); const n = mood.tick = (mood.tick + 1) % 120; if (n % 6 === 0) { open(); around(s, p); } if (n % 3 === 1 && !s.over) steps(s, p); if (n % 8 === 3 && !s.over) watch(s);
     } catch (e) { oops(e); }
   }
   /* Off means off: all of it at once, and nothing waits behind the door. */

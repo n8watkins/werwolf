@@ -26,6 +26,9 @@ test('a planted bill throws back a sprint and a pounce from the front, not one f
   const b = go((t, g, p) => ({ x: 1, y: 0, run: true, aim: 0, attack: p.speed > 320 && g.x - p.x < 230 && g.x - p.x > 100 && p.ground })); has(b.log, 'swing', 'braced'); assert.equal(b.g.hp, b.g.max);
   const c = go(() => ({ x: 1, y: 0, run: true }), PI / 2); assert.ok(!c.log.includes('braced') && c.log.includes('bowl'), 'he looked the other way');
 });
+test('nothing in the game hurts a child', () => {
+  const [s, , p] = face('bill', 900), c = s.people.find((o) => o.hp > 0) || Object.assign(sim.newGame(3).people.find((o) => !o.wild && !o.inside), { id: s.next++ }); if (!s.people.includes(c)) s.people.push(c); c.look = 'child'; put(c, p.x + 40, p.y); const was = JSON.stringify(c); for (const o of [{}, { heavy: true }, { down: true, raw: true }, { how: 'fall', fall: true, raw: true }]) for (const n of [1, 22, 999]) { s.fx.length = 0; WW.hurt(s, c, n, o); assert.equal(s.fx.length, 0); } assert.equal(JSON.stringify(c), was);
+});
 test('a healthy man who saw you coming wrenches himself out of the jaws and hits back, one who did not is yours', () => {
   const [s, g, p] = face('bill', 46), log = []; g.rest = 9; p.hp = 100; let t = 0, held = 0; for (; t < 2.5 && !log.includes('torn'); t += 1 / 60) { sim.step(s, { heavy: t < 0.02, aim: 0 }); for (const f of s.fx) log.push(f.k); if (p.hold) held += 1 / 60; } has(log, 'grabbed', 'torn', 'hurt'); assert.ok(held > 0.5 && held < 0.75, 'held for ' + held); const B2 = WW.GUARD.bill; assert.ok(abs(100 - p.hp - B2.dmg * B2.hard[0] * WW.FN.back) < 0.01, 'it cost ' + (100 - p.hp)); assert.equal(p.hold, null); assert.ok(!g.held && g.hp > 0 && g.mode === 'chase');
   const [q, h, r] = face('bill', 46); h.mode = 'post'; h.post = [h.x, h.y, 0]; h.aware = 0; h.see = 0; h.heading = 0; r.hp = 100; run(q, 2.6, (u) => ({ heavy: u < 0.02, aim: 0 })); assert.ok(h.hp <= 0 || h.held, 'he never saw it'); assert.equal(r.hp, 100);

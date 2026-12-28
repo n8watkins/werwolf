@@ -52,7 +52,7 @@
 
   /* Harm somebody. o: { down: knocked off the feet, heavy: breaks a guard, quiet, raw: exactly n, how: what he died of, if it was not the blow itself } */
   WW.hurt = function (s, t, n, o) {
-    const q = o || {}, p = s.player; if (t.hp <= 0) return; const g = t.group === 'guard', a = atan2(t.y - p.y, t.x - p.x), B = g && WW.GUARD ? WW.GUARD[t.kind] : null, un = blind(t), k = p.attack ? p.attack.k : '', raw = n; let broke = false, reel = false;
+    const q = o || {}, p = s.player; if (t.hp <= 0 || t.look === 'child') return; /* no child is ever hurt, whoever strikes */ const g = t.group === 'guard', a = atan2(t.y - p.y, t.x - p.x), B = g && WW.GUARD ? WW.GUARD[t.kind] : null, un = blind(t), k = p.attack ? p.attack.k : '', raw = n; let broke = false, reel = false;
     if (g && k === 'pounce' && planted(s, t)) { impale(s, t); return; }
     if (g) {
       if (!q.raw) { if (un) n *= 3; else if (t.mode === 'down') n *= 1.5; if (t.open > 0) n *= t.dazed > s.time ? N.dazed : N.wide; }
@@ -150,6 +150,6 @@
     }
     if (s.player.eat && !s.player.hold) eating(s, inp);
   }
-  WW.fight = { all, up, byId, guardHot, blind, helpless, edible, food: lies, fallen, bite, meal, die }; // for moves.js
+  WW.fight = { all, up, byId, guardHot, blind, helpless, edible, food: lies, fallen, bite, meal, die, pulls }; // for moves.js and night.js
   WW.FN = N; WW.mod.fight = { step };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
