@@ -50,6 +50,7 @@
   const CROWN = { oak: ['#3d5a2c', '#5d7738', '#2c4322'], birch: ['#6d8040', '#8c9a4a', '#4f6532'], pine: ['#24402c', '#345a3a', '#182c20'] }, WHITE = hex('#b9b5a8'); for (const k in CROWN) CROWN[k] = CROWN[k].map(hex);
   const mine = (t) => t.x < 5700 && !!CROWN[t.kind];
   function tree(m, t) {
+    if (t.boughs) { m.frame(t.x, t.y, 0, t.x); WW.crowned(m, t, CROWN[t.kind], t.kind === 'birch' ? WHITE : BARK); m.frame(0, 0, 0, 0); return; }
     const z = t.z, h = z + t.h, L = CROWN[t.kind], v = ((t.x * 7 + t.y * 3) % 10) / 10, g = mixc(L[0], L[1], v), lo = L[2], bark = t.kind === 'birch' ? WHITE : dim(BARK, 0.85 + v * 0.4), r = t.crown; m.frame(t.x, t.y, 0, t.x);
     if (t.kind === 'pine') { m.trunk(0, 0, z - 18, t.r * 1.22, h + t.h * 0.12, 0, bark, 8, 5); for (let i = 0; i < 4; i++) { const b = z + t.h * (0.3 + i * 0.19), R = r * (1.08 - i * 0.22), n = 5, k = (j) => 1 + 0.16 * sin((j % n) * 5 + i * 3 + t.x), e = (j) => b - R * 0.16 * (1 + sin((j % n) * 7 + i + t.y)); for (let j = 0; j < n; j++) { const a = (j / n) * TAU + i, d = ((j + 1) / n) * TAU + i; m.tri([cos(a) * R * k(j), e(j), sin(a) * R * k(j)], [cos(d) * R * k(j + 1), e(j + 1), sin(d) * R * k(j + 1)], [0, b + t.h * 0.3, 0], [lo, lo, dim(g, 1.1)], 7, [cos((a + d) / 2), 0.5, sin((a + d) / 2)]); } } m.frame(0, 0, 0, 0); return; }
     m.trunk(0, 0, z - 18, t.r * 1.22, h + r * 0.7, 0, bark, 8, 5); // its thin end is inside the crown

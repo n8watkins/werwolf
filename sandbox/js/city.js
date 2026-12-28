@@ -2,7 +2,7 @@
  * It only decides what is where. Drawing is somebody else's job; what is solid is world.parts and nothing else.
  * Besides the parts it leaves lists for the drawing: houses, wings (back parts of houses, without a door), trees and dress (flat or thin things nobody can touch). */
 (function (root) {
-  const WW = (root.WW = root.WW || {}), geo = WW.geo, { clamp, lerp, smooth } = WW.m, { sin, cos, abs, hypot, atan2, max, min, sign, round, PI } = Math;
+  const WW = (root.WW = root.WW || {}), geo = WW.geo, { clamp, lerp, smooth, wrap } = WW.m, { sin, cos, abs, hypot, atan2, max, min, sign, round, PI } = Math;
   const WEST = 6200, EAST = 15750, NORTH = 520, QUAY = 10860, WOOD = 5400;
   const BOARD = 300, SQUARES = 400, NX = 41, NY = 31; // the longest board from roof to roof; squares for looking things up
   /* The town is laid out with low storeys, and which gaps get a board, a washing line or nothing is chosen by those heights and the dice. Only then the houses grow to their real height (grow): so they can be made higher or lower without anything moving.
@@ -292,7 +292,7 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return lofts(neighbour(evening(washing(yards(alley(steward(hiding(w))))))));
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return crowns(lofts(neighbour(evening(washing(yards(alley(steward(hiding(w)))))))));
   };
 
   // ---- Rooms
@@ -354,6 +354,28 @@
     // Where one stands at the foot of the stair and looks up it
     for (const h of done) { const [[x, y], [lx, ly]] = w.rooms.find((r) => r.id === h.upper).doors.find((d) => d.way).way, a = atan2(ly - y, lx - x), [sx, sy] = [[-18, 0], [-10, 30], [-10, -30], [0, 45], [0, -45], [-40, 0], [6, 0]].map(([f, l]) => [x + cos(a) * f - sin(a) * l, y + sin(a) * f + cos(a) * l]).find(([q, r]) => geo.clear(q, r, 34, 0, 90) && geo.free(q, r)) || [x, y]; w.spots[h.upper] = { x: sx, y: sy, a: atan2(ly - sy, lx - sx) }; }
     const next = [...w.houses, ...w.wings].filter((q) => !q.room && !q.upper && done.some((h) => hypot(q.x - h.x, q.y - h.y) < 420)); for (const q of next) for (const p of q.solid) delete p.ledges; ledges(w, next); return w;
+  }
+
+  /* Trees to hide in: all that stand in the town and in the churchyard, and the nearest ones along the village street, the roads and the river. Pines and the willow have no crown for it, and near the old oaks one shall see along the branches.
+   * Each gets three boughs at the top of its trunk, the first two toward the nearest roofs, and a crown wide enough for him to lie in. most: how many trees, wide: the least a crown measures, long: how much of it a bough reaches, half: half as wide as a bough.
+   * The boughs lie a little above the top of the trunk: any lower, and he knocks his head on one before his paws reach the edge. */
+  const CROWNS = { seed: 7, most: 150, low: 118, high: 380, wide: 104, long: 0.74, half: 11, lie: 0.55, tall: 90 };
+  function crowns(w) {
+    const Q = CROWNS; if (w.seed !== Q.seed) return w; const N = w.streets.nodes, { oaks, trails } = w.wood || { oaks: [], trails: [] }, line = (l, half) => l.slice(1).map((b, i) => [{ x: l[i][0], y: l[i][1] }, { x: b[0], y: b[1] }, half]);
+    const ways = [...w.streets.edges.filter((e) => e.name !== 'the wood path').map((e) => [N[e.a], N[e.b], e.w / 2]), ...w.village.ways.flatMap((l) => line(l, 60)), ...trails.filter((t) => /wall|washing|short cut/.test(t.name)).flatMap((t) => line(t.l, t.w / 2))];
+    const off = (x, y) => { let d = 1e9; for (const [a, b, half] of ways) { const dx = b.x - a.x, dy = b.y - a.y, k = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); d = min(d, hypot(x - a.x - dx * k, y - a.y - dy * k) - half); } return d; };
+    const bank = (x, y) => { let d = 1e9; for (let k = 60; k <= 420 && d > 1e8; k += 60) if (w.water(x, y + k) !== null) d = k; return d; };
+    const good = (t) => !/pine|willow/.test(t.kind) && t.h >= Q.low && t.h <= Q.high && oaks.every((o) => hypot(o.x - t.x, o.y - t.y) > 400), near = (t) => (t.x > 6100 ? 0 : min(off(t.x, t.y), bank(t.x, t.y)));
+    const list = w.trees.filter(good).map((t) => [near(t), t]).filter((q) => q[0] < 700).sort((a, b) => a[0] - b[0]).slice(0, Q.most).map((q) => q[1]);
+    for (const t of list) {
+      const z = t.z + t.h, roofs = []; t.crown = max(t.crown, Q.wide); for (const p of geo.near(t.x, t.y, 330)) if (p.kind === 'house' && p.top > z - 90) { const [u, v] = geo.local(p, t.x, t.y), [x, y] = geo.at(p, clamp(u, -p.hw, p.hw), clamp(v, -p.hd, p.hd)), d = hypot(x - t.x, y - t.y), o = roofs.find((r) => r.h === p.h); if (!o) roofs.push({ h: p.h, d, a: atan2(y - t.y, x - t.x) }); else if (d < o.d) { o.d = d; o.a = atan2(y - t.y, x - t.x); } }
+      roofs.sort((a, b) => a.d - b.d); t.boughs = []; const from = t.r * 0.7, turn = (t.x * 7 + t.y * 13) % 6, apart = (a) => t.boughs.every((b) => abs(wrap(b.a - a)) > 1.1), reach = (a) => { let l = 0; for (let d = t.r + 16; d <= t.crown * Q.long && geo.clear(t.x + cos(a) * d, t.y + sin(a) * d, Q.half, z - 2, 60); d += 4) l = d; return l; };
+      const wish = roofs.map((r) => r.a).concat(Array.from({ length: 16 }, (_, i) => turn + (i % 4) * PI / 2 + i * 0.13)); for (const a0 of wish) for (const e of [0, 0.25, -0.25]) { const a = wrap(a0 + e); if (t.boughs.length > 2 || !apart(a)) continue; const l = reach(a); if (l > 46) t.boughs.push({ a, len: l, top: z + 8 - (t.boughs.length % 2) * 2 }); }
+      if (t.boughs.length < 2) { delete t.boughs; continue; }
+      for (const b of t.boughs) { const l = (b.len - from) / 2, d = from + l; w.parts.push(geo.part({ kind: 'bough', x: t.x + cos(b.a) * d, y: t.y + sin(b.a) * d, hw: l, hd: Q.half, a: b.a, base: b.top - 5, top: b.top, climb: true, low: true, thin: true })); }
+      w.hides.push({ x: t.x, y: t.y, r: t.crown * Q.lie, z: z - 6, h: Q.tall, kind: 'crown', tree: w.trees.indexOf(t) });
+    }
+    geo.use(w); return w;
   }
 
   /* Lantern Alley, by LANE.md, in the same town: Perkin the lantern mender lives in the low house halfway along it. In front of it a step of two stones, beside the door a shutter that is never opened, and a low bench under it, no deeper than what people walking by leave free: a wider one narrows the whole alley for them.

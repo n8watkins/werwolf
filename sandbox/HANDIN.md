@@ -11,6 +11,7 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
   - in `lying`: `if (f && (!b || b.done || far(f) < far(b))) b = f;`, and the loop over the people ends with `(!b || b.done || far(o) < far(b))`
   - in the step, where E is let go: `const f = lying(s), o = f && !f.done ? null : prey(s); if (f && !o) { if (inp.use && p.ask <= N.ask - N.tap && !apart(f)) seize(s, f); else stoop(s, f); return; } if (o) { p.ask = 0; take(s, o); return; }`
   - in `teach`: `if (o && !o.stash && !(o.done && (p.learnt.drag || prey(s)))) { s.tip = o.done || (p.learnt.eat && !p.learnt.drag && !apart(o)) ? TIP.drag : TIP.eat; return; }`, so that a new player still learns to drag.
+- **A crown is no place for a body** (from b): in `cover`, `if (h.cart || ...` becomes `if (h.cart || h.kind === 'crown' || ...`. Otherwise he slings a dead man against the foot of a tree and the man counts as hidden there.
 - **What somebody died of.** Whoever is bitten to death stands in `s.dead` with `how: 'fall'`. Both places that do it are `harm(s, o, 9999, { fall: true }, MOVES.bite.fury)`, one at the end of the chomp and one in `unjaw`: add `how: 'bite'`.
 - **A held man on a sloping roof.** In `carry`, last line: `o.z = geo.floorAt(o.x, o.y, max(p.z, o.z || 0) + 4)` in place of `p.z + 4`. Otherwise he falls through the roof to the ground. `fight.js` lifts him back in the first step until then.
 - **Over an edge in one step.** `carry` and `unjaw` set a held man who hangs over an edge onto the floor far below at once. He should fall: `o.air`, as `release` does it.
@@ -19,6 +20,7 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 - `target` and `prey` still choose a child (`look: 'child'`). `WW.hurt` does nothing to a child, whoever strikes, but the wolf should not even turn to him or take hold of him.
 
 ### js/body.js
+- **Crowns to hide in** (from b): line 80, `p.hidden`, knows no height for a hide. Under a tree with a crown he would count as hidden on the ground, and up in it he does not. In the `some`, instead of `h.kind !== 'hatch' && ...`: `(h.kind === 'crown' ? p.z >= h.z && p.z < h.z + h.h && p.speed < 60 && hypot(h.x - p.x, h.y - p.y) < h.r : h.kind !== 'hatch' && ... as it stands)`.
 - `bowl` still lets the wolf run into a child: it sends `bowl` and slows him. Pass over `look: 'child'`.
 
 ### js/camera.js
@@ -41,6 +43,9 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 - `sizes` and `phone` need a real graphics card. They have not been run since the words of the talks, the wolf's voice and the lower word on low phones came in.
 
 ## Thread b
+
+### js/guards.js, for thread a
+- **Crowns are in `hides` now.** Line 335 offers every hide as a place to search: `for (const h of w.hides) if (h.kind !== 'crown' && ...`. The same in line 345, where he puts his hand into what is near. If a guard shall look up into a tree once he has seen the wolf go up there, that is a `roof` spot under it.
 
 Both points are done (28 December 2026). The squares beside the outdoor stairs are no longer free. The two ways that ended short had no wall in front of them: the squares of the way-finding only touch at their corners where an alley runs aslant. They may be crossed there now if the line from middle to middle is clear, so no house needed a gap.
 
