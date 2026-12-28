@@ -27,6 +27,8 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the wh
 |---|---|
 | [out/shadow-1.png](out/shadow-1.png), [out/shadow-2.png](out/shadow-2.png), [out/shadow-3.png](out/shadow-3.png) | "The shadow": the man, halfway, the wolf |
 | [out/shadow.mp4](out/shadow.mp4) | The six seconds, 24 pictures a second |
+| [out/real-01.mp4](out/real-01.mp4) | Shot 1: the stick that is cut and split. A first version, the gloves still look like rubber |
+| [out/real-13.mp4](out/real-13.mp4) | Shot 13: the title in the rain |
 
 ## What is where
 
@@ -94,7 +96,7 @@ python real/film.py clip 1               # the finished shot with its sound
 python real/film.py whole                # all the shots one after the other, out/real-film.mp4
 ```
 
-Only every second picture is traced, the one between is made from its neighbours. A traced picture takes about half a minute on four cores, the whole film about ten hours.
+Only every second picture is traced, the one between is made from its neighbours. A traced picture takes not quite a minute on four cores, the whole film about fourteen hours.
 
 ## How "The shadow" was made realistic
 

@@ -39,11 +39,29 @@ def in_rest(b): return limbs(lambda n, end=False: (b.tail if end else b.head)[n]
 # ---- What falls ----------------------------------------------------------------------------------------------
 class Wear:
     """A garment in rest, in the body's own space. `how` goes to Cloth, `more` into its form. `trim`: the row of points that carries an edge of fur."""
-    def __init__(self, name, kind, p, t, run, more=None, trim=None, **how): self.name, self.kind, self.p, self.t, self.run, self.more, self.trim, self.how = name, kind, p, t, run, more or {}, trim, how
+    def __init__(self, name, kind, p, t, run, more=None, trim=None, girt=(), **how): self.name, self.kind, self.p, self.t, self.run, self.more, self.trim, self.girt, self.how = name, kind, p, t, run, more or {}, trim, girt, how
 
 
-def coat(b, hem, sleeve=0.92, neck=0.074, ease=0.022, hip=0.17, flare=0.27, wide=1.25, step=0.013, belt=None, spare=1.04, stiff=0.25, kind='cloth', name='coat', thick=0.006, cuff=0.0, **more):
-    """A shirt, a tunic or a gown, cut loose around the standing body. `hem`: how high it ends, `sleeve`: how far down the lower arm it goes (1: the wrist), `belt`: how high it is tied, `cuff`: how much wider the sleeve gets."""
+class Girt:
+    """A strip that lies on a garment and goes where it goes: a belt, and its end that hangs down. Given in rest as rows and columns of (degrees round the body, height)."""
+    def __init__(self, p, t, mid, turned, high, reach):
+        near = (np.hypot(*(p[t].mean(1) - mid)[:, :2].T) < reach) & (np.abs(p[t].mean(1)[:, 2] - high.mean()) < np.ptp(high) / 2 + 0.05); t = t[near]; r = np.random.default_rng(3); a = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1); i = r.choice(len(t), 60000, p=a / a.sum()); u = r.dirichlet((1, 1, 1), 60000); q = np.einsum('ij,ijk->ik', u, p[t[i]]) - mid
+        w = np.degrees(np.arctan2(q[:, 1], q[:, 0])); at = np.stack([np.concatenate([w - 360, w, w + 360]) * 0.0024, np.tile(q[:, 2] + mid[2], 3)], 1); k = cKDTree(at).query(np.stack([turned * 0.0024, high], -1), k=6)[1] % len(q); self.t, self.u = t[i][k], u[k]; self.round = np.ptp(turned) > 300
+
+    def at(self, kind, x, n, off, **more):
+        P = np.einsum('abki,abkij->abj', self.u, x[self.t]) / 6 + off * unit(np.einsum('abki,abkij->abj', self.u, n[self.t]))
+        if self.round: P[:, -1] = P[:, 0]
+        return grid(kind, P, unit(np.gradient(P, axis=1 if self.round else 0)).mean((0, 1)) if not self.round else (1, 0, 0), **more) if not self.round else {**(g := grid(kind, P, **more)), 'run': unit(np.gradient(P, axis=1)).reshape(-1, 3)}
+
+
+def girdle(p, t, mid, z, k, high=0.017, end=0.24):
+    a = np.linspace(-14, 346, 121); band = np.meshgrid(a, z + np.array([-1, -0.5, 0, 0.5, 1]) * high); out = [('belt', Girt(p, t, mid, band[0], band[1], 0.26 * k))]
+    if end: s = np.linspace(0, 1, 15)[:, None] * np.ones(4); w = np.linspace(-1, 1, 4) * np.ones((15, 1)); out.append(('belt end', Girt(p, t, mid, -14 - 9 * s ** 2 + 4.6 * w * (1 - 0.35 * smooth(0.8, 1.0, s)), z + high * 0.8 - s * end, 0.30 * k)))
+    return out
+
+
+def coat(b, hem, sleeve=0.92, neck=0.074, ease=0.022, hip=0.17, flare=0.27, wide=1.25, step=0.013, belt=None, spare=1.04, stiff=0.25, kind='cloth', name='coat', thick=0.006, cuff=0.0, tongue=0.0, **more):
+    """A shirt, a tunic or a gown, cut loose around the standing body. `hem`: how high it ends, `sleeve`: how far down the lower arm it goes (1: the wrist), `belt`: how high it is tied, `tongue`: how far the end of the belt hangs down, `cuff`: how much wider the sleeve gets."""
     s = skin(b); p, n = b.p[s], shell(b)[s]; H = b.head; k = b.tall / 1.7; hips, chest = H['root'][2], H['spine01']; W, E, S = ({q: H[f'{x}.{q}'] for q in 'LR'} for x in ('wrist', 'lowerarm01', 'upperarm01'))
     A = Around(p, n, (p[:, 0].min() - flare - 0.05, W['R'][1] - 0.1, hem - 0.06), (p[:, 0].max() + flare * 0.8, W['L'][1] + 0.1, H['neck01'][2] + 0.12 * k), step); f = A.body(ease); mid = v(H['root'][0] - 0.005, 0, 0)
     f = melt(f, A.cone(mid + v(0, 0, chest[2] - 0.05 * k), 0.095 * k + ease, mid + v(0, 0, hips + 0.02), hip * 0.80 * k, 1.35), 0.06); f = melt(f, A.cone(mid + v(0, 0, hips + 0.06 * k), hip * 0.80 * k, mid + v(0, 0, hem - 0.05), flare, wide), 0.05)
@@ -54,15 +72,16 @@ def coat(b, hem, sleeve=0.92, neck=0.074, ease=0.022, hip=0.17, flare=0.27, wide
         for q in 'LR': a = W[q] - E[q]; u = ((x - E[q]) @ a) / (a @ a); near = np.linalg.norm(x - E[q] - u[:, None] * a, axis=1) < 0.16; ok &= ~((u > sleeve) & near & (np.sign(W[q][1]) * x[:, 1] > 0.2 * k))
         return ok
     x, t = A.skin(f, keep); run = along(x, [(v(0, 0, chest[2] + 0.1), v(0, 0, hem), 0.13 * k)] + [(S[q], W[q], 0.05) for q in 'LR']); cling = np.zeros(len(x))
+    girt = girdle(x, t, v(H['root'][0] - 0.005, 0, 0), belt, k, end=tongue) if belt else ()
     if belt: cling[(np.abs(x[:, 2] - belt) < 0.014) & (np.abs(x[:, 1]) < 0.24 * k)] = 0.010
-    ring = (x - nb) @ up; cling[(ring > -0.03 * k) & (throat(x) < 0.12 * k)] = 0.010; return Wear(name, kind, x, t, run, more, spare=spare, stiff=stiff, cling=cling, hold=(ring > -0.012) & (throat(x) < 0.13 * k), thick=thick)
+    ring = (x - nb) @ up; cling[(ring > -0.03 * k) & (throat(x) < 0.12 * k)] = 0.010; return Wear(name, kind, x, t, run, more, girt=girt, spare=spare, stiff=stiff, cling=cling, hold=(ring > -0.012) & (throat(x) < 0.13 * k), thick=thick)
 
 
-def kerchief(b, ease=0.016, step=0.007, line=0.084, ear=-0.012, nape=-0.085, bun=0.045, tail=0.17, kind='cloth', name='kerchief', spare=1.06, **more):
+def kerchief(b, ease=0.014, step=0.007, line=0.066, ear=-0.062, nape=-0.105, bun=0.045, tail=0.19, kind='cloth', name='kerchief', spare=1.06, **more):
     """A linen cloth over the hair, tied at the nape. `line`: how high it lies on the forehead above the eyes, `ear` and `nape`: how far down it goes there, `bun`: the hair below it, `tail`: how long its corner hangs down behind."""
     e, _, _, k = _face(b); s = skin(b); p, n = b.p[s], shell(b)[s]; mid = e[0] - 0.088 * k; ok = p[:, 2] > e[2] - 0.30; A = Around(p[ok], n[ok], (mid - 0.20 * k, -0.15, e[2] - 0.12 - tail), (e[0] + 0.06, 0.15, e[2] + 0.19 * k), step); f = A.body(ease); back = v(mid - 0.085 * k, 0, e[2] - 0.045 * k)
     f = melt(f, A.cone(v(mid - 0.055 * k, 0, e[2] + 0.02), 0.055 * k + ease, back, bun + ease, 1.15), 0.04); f = melt(f, A.cone(back + v(-0.015, 0, -0.02), 0.030, back + v(-0.03, 0, -tail), 0.010, 3.4), 0.03)
-    x0 = np.array([mid - 0.09 * k, mid - 0.02 * k, e[0]]); low = lambda x: e[2] + np.interp(x[:, 0], x0, np.array([nape, ear, line]) * k); keep = lambda x: (x[:, 2] > low(x)) | ((x[:, 0] < mid - 0.082 * k) & (x[:, 2] > e[2] - 0.05 - tail) & (np.abs(x[:, 1]) < 0.055 * k * smooth(e[2] - 0.05 - tail, e[2] - 0.05, x[:, 2]) + 0.012))
+    x0 = np.array([mid - 0.09 * k, mid + 0.020 * k, mid + 0.046 * k, e[0] - 0.008 * k]); low = lambda x: e[2] + np.interp(x[:, 0], x0, np.array([nape, ear, 0.030, line]) * k); keep = lambda x: (x[:, 2] > low(x)) | ((x[:, 0] < mid - 0.082 * k) & (x[:, 2] > e[2] - 0.05 - tail) & (np.abs(x[:, 1]) < 0.078 * k * smooth(e[2] - 0.08 - tail, e[2] - 0.08, x[:, 2]) + 0.012))
     x, t = A.skin(f, keep); d = x - back; run = unit(np.stack([-np.abs(d[:, 0]) - 0.02, -d[:, 1], -0.7 * np.abs(d[:, 2])], 1)); rim = (x[:, 2] - low(x) < 0.014 * k) & (x[:, 0] > mid - 0.07 * k)
     return Wear(name, kind, x, t, run, more, spare=spare, stiff=0.10, cling=np.where(rim, 0.013, 0.0), hold=rim & (x[:, 0] > e[0] - 0.05 * k), thick=0.012)
 
@@ -154,15 +173,61 @@ def hair(b, long=0.09, thick=0.011, count=420, line=0.0, seed=1, part=0.0, back=
     pts, nn = pts[keep], n[first[keep]]; crown = v(ear[0] - 0.035 * k, part, top); d = pts - crown; d[:, 2] *= 0.6; d = d - nn * (d * nn).sum(1, keepdims=True); fore = smooth(ear[0], e[0] - 0.01, pts[:, 0]); to = np.where(np.abs(pts[:, 1]) > 0.006, np.sign(pts[:, 1]), r.choice([-1, 1], len(pts))); d = unit(d) * (1 - 0.75 * fore[:, None]) + fore[:, None] * np.stack([-back - 0 * fore, to * side, -0.25 + 0 * fore], 1); return locks(b, kind, 'hair', pts, d, long * k * (1 - (0.35 - 0.6 * max(back - 0.5, 0)) * fore), thick * k * (1 - 0.25 * fore), seed=seed, **more)
 
 
-def beard(b, long=0.020, thick=0.0040, seed=2, cheek=0.0, kind='hair', count=950, moustache=True, **more):
-    """A beard along jaw, chin and lip. `cheek`: how much further up the cheek it goes."""
-    e, ear, top, k = _face(b); s = skin(b); p, n = b.p[s], shell(b)[s]; mouth = b.head['oris05'] if 'oris05' in b.head else b.head['jaw']; z, x, y = p[:, 2] - e[2], p[:, 0], np.abs(p[:, 1]); m = p[(y < 0.006) & (z < -0.045 * k) & (z > -0.09 * k)]; lip = e[2] - 0.069 * k
-    side = smooth(ear[0] + 0.01, e[0], x); up = -0.030 * k * (1 - side) - (0.058 * k - cheek) * side; jaw = (z < up) & (z > -0.135 * k) & (x > ear[0] - 0.006) & (n[:, 2] > -0.93) & ~((y < 0.027 * k) & (p[:, 2] > lip - 0.020 * k)); upper = (y < 0.031 * k) & (p[:, 2] > lip + 0.0065 * k) & (p[:, 2] < lip + 0.018 * k) & (x > e[0] - 0.01)
-    r = np.random.default_rng(seed); q = np.nonzero(jaw | (upper if moustache else jaw))[0]; first = r.choice(q, min(count, len(q) * 3)); pts = p[first] + r.normal(0, 0.0025, (len(first), 3)); nn = n[first]; d = nn * 0.25 + v(0.10, 0, -1) + np.where(upper[first], 1, 0)[:, None] * np.stack([0 * pts[:, 1], np.sign(pts[:, 1]) * 0.9, 0.35 + 0 * pts[:, 1]], 1); L = np.where(upper[first], long * 0.7, long * (0.55 + 0.9 * smooth(ear[0], e[0], pts[:, 0]))); return locks(b, kind, 'beard', pts, d, L * k, thick * k, ease=0.0005, step=0.0022, fall=0.10, seed=seed, hairs=2600, out=0.45, **more)
+def patch(b, some, times=3):
+    """A piece of the skin, `some` of its triangles made finer, so that an edge cut into it does not follow the squares of the body."""
+    ids, t = np.unique(tris(b)[some(b.p[tris(b)])], return_inverse=True); t = t.reshape(-1, 3); p, n = b.p[ids], shell(b)[ids]
+    for _ in range(times):
+        E = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1); E, i = np.unique(E, axis=0, return_inverse=True); i = i.reshape(3, -1) + len(p); p, n = np.concatenate([p, p[E].mean(1)]), np.concatenate([n, unit(n[E].mean(1))]); x, y, z = t.T; t = np.concatenate([np.stack(c, 1) for c in ((x, i[0], i[2]), (i[0], y, i[1]), (i[2], i[1], z), (i[0], i[1], i[2]))])
+    return p, n, t
+
+
+def close(b, name, p, n, t, d, long, hairs, ease, seed, kind='hair', stand=0.4, bend=0.15, **more):
+    """Hair that lies close: a dark ground on the skin and single hairs on it that run out over its edge."""
+    u, t = np.unique(t, return_inverse=True); t = t.reshape(-1, 3); p, n = p[u] + n[u] * ease, n[u]; d = d(p); d = unit(d - n * (d * n).sum(1, keepdims=True)); return Worn(b, hairy(form(kind, p, t, d, name=name, **more), hairs, long, stand=stand, bend=bend, seed=seed, wide=1.0), 'head')
+
+
+def beard(b, long=0.009, cheek=0.0, seed=2, hairs=5200, ease=0.0007, **more):
+    """A short beard along jaw, chin and lip. `cheek`: how much further up the cheek it goes."""
+    e, ear, _, k = _face(b); p, n, t = patch(b, lambda q: (q[..., 0].min(1) > ear[0] - 0.03) & (q[..., 2].max(1) < e[2] - 0.01 * k) & (q[..., 2].min(1) > e[2] - 0.17 * k)); m = p[t].mean(1); x, y, z = m[:, 0], np.abs(m[:, 1]) / k, (m[:, 2] - e[2]) / k; lip = -0.069; side = smooth(ear[0] + 0.01, e[0] - 0.005, x); wave = 0.0016 * np.sin(y * 900) + 0.0012 * np.sin(x * 1300 + 1)
+    up = -0.020 * (1 - side) - (0.060 - cheek) * side - 0.012 * np.exp(-((y - 0.036) / 0.012) ** 2) * side; mouth = (y < 0.026) & (z > lip - 0.013 - 0.004 * (y / 0.026) ** 2) & (z < lip + 0.0062 + 0.002 * (y / 0.026)); jaw = (z < up + wave) & (z > -0.126 + 0.020 * (1 - side) + wave) & (x > ear[0] - 0.002); above = (y < 0.030) & (z > lip + 0.0062) & (z < lip + 0.0165 - 6 * y ** 2 + wave * 0.5) & (x > e[0] - 0.01)
+    way = lambda p: np.where(((np.abs(p[:, 1]) < 0.030 * k) & (p[:, 2] > e[2] + (lip + 0.004) * k))[:, None], np.stack([0 * p[:, 0], np.sign(p[:, 1]) + 0.01, -0.75 + 0 * p[:, 0]], 1), v(0.16, 0, -1.0)); return close(b, 'beard', p, n, t[(jaw | above) & ~mouth], way, long * k, hairs, ease, seed, **more)
+
+
+def parted(b, under, line=0.054, ease=0.0045, long=0.030, hairs=3200, seed=4, **more):
+    """A woman's hair under a cloth: parted in the middle and drawn back to the sides. `line`: how high above the eyes it starts, `under`: the cloth that hides the rest of it."""
+    e, ear, top, k = _face(b); p, n, t = patch(b, lambda q: (q[..., 2].min(1) > e[2] - 0.02 * k) & (q[..., 0].min(1) > ear[0] - 0.05)); m = p[t].mean(1); x, y, z = (m[:, 0] - e[0]) / k, np.abs(m[:, 1]) / k, (m[:, 2] - e[2]) / k; wave = 0.0010 * np.sin(y * 700) + 0.0008 * np.sin(z * 900); d, rim = cKDTree(under.p).query(m)[0], cKDTree(under.p[np.unique(border(under.t))]).query(m)[0]
+    return close(b, 'hair', p, n, t[(z > line - 5.0 * np.maximum(y - 0.030, 0) ** 1.35 * (x > -0.06) + wave) & ((x < -0.052 + wave) | (z > 0.030)) & (z > 0.0) & ~((d < 0.7 * rim) & (rim > 0.018))], lambda p: np.stack([-0.55 + 0 * p[:, 0], np.tanh(p[:, 1] * 200) * 1.0, -0.9 * np.minimum(np.abs(p[:, 1]) / 0.05, 1)], 1), long * k, hairs, ease, seed, stand=0.03, bend=0.02, **more)
 
 
 def brows(b, thick=0.0028, seed=3, long=0.013, kind='hair', count=70, **more):
     e, ear, top, k = _face(b); s = skin(b); p, n = b.p[s], shell(b)[s]; r = np.random.default_rng(seed); u = r.uniform(0, 1, count * 2); side = np.repeat([1, -1], count); y = side * (0.014 + 0.036 * u) * k; z = e[2] + (0.0175 + 0.0075 * np.sin(u * 2.4) - 0.004 * u + r.normal(0, 0.0016, len(u))) * k; q = p[:, 0] > e[0] - 0.01; tree = cKDTree(p[q][:, 1:]); i = tree.query(np.stack([y, z], 1), k=3)[1]; x = p[q][:, 0][i].mean(1); pts = np.stack([x, y, z], 1); return locks(b, kind, 'brows', pts, np.stack([0 * u, side * 0.9, 0.35 - 0.6 * u], 1), long * k, thick * k * (1.1 - 0.6 * u), ease=0.0004, step=0.0018, fall=0.0, seed=seed, hairs=300, out=0.2, stray=0.12, **more)
+
+
+# ---- Hands ---------------------------------------------------------------------------------------------------
+def signs(b, old=False):
+    """What makes a hand a hand for the pen: nails, creases at the joints, knuckles, tendons, the lines of the palm. And what the years draw into a face, if it is `old`. Lines of seven points on the skin, and the bones each point hangs on."""
+    s = skin(b); t = tris(b); w = b.W[:, [i for i, n in enumerate(b.order) if n.startswith(('finger', 'metacarpal', 'wrist', 'lowerarm02'))]].sum(1); t = t[w[t].min(1) > 0.4]; r = np.random.default_rng(1); a = np.linalg.norm(np.cross(b.p[t[:, 1]] - b.p[t[:, 0]], b.p[t[:, 2]] - b.p[t[:, 0]]), axis=1); i = r.choice(len(t), 60000, p=a / a.sum()); u = r.dirichlet((1, 1, 1), 60000); at = np.einsum('ij,ijk->ik', u, b.p[t[i]]); tree = cKDTree(at); lines = []
+    on = lambda q: at[tree.query(q, k=5)[1]].mean(1)                      # the place on the skin beside each point
+    for q in 'LR':
+        W = b.head[f'wrist.{q}']; root = {f: b.head[f'finger{f}-1.{q}'] for f in range(1, 6)}; d = unit(root[3] - W); k = np.linalg.norm(root[3] - W) / 0.092; back = np.cross(d, root[2] - root[5]); tip = b.tail[f'finger3-3.{q}'] - root[3]; back = unit(back * -np.sign(back @ tip))
+        for f in range(1, 6):
+            hook = root[3] - b.head[f'finger1-2.{q}'] if f == 1 else -back
+            for j in (1, 2, 3):
+                c, e = b.head[f'finger{f}-{j}.{q}'], b.tail[f'finger{f}-{j}.{q}']; x = unit(e - c); up = -unit(hook - x * (hook @ x)); y = np.cross(x, up); wide = 0.0105 * k * (1.15 if f == 1 else 1.0)
+                arc = lambda along, half, bow, side=1: on(c + np.stack([x * (along + bow * np.cos(o * 1.4)) * k + side * wide * (np.cos(o) * up + np.sin(o) * y) for o in np.linspace(-half, half, 7)]))
+                if j == 1 and f > 1: lines += [arc(0.004, 0.75, 0.004), on(np.linspace(c + up * wide, c + (W - c) * 0.50 + up * wide * 1.4, 7))]
+                if j == 2 and f > 1: lines += [arc(-0.0022, 0.80, -0.0015), arc(0.0016, 0.65, 0.0015)]
+                if j == 3 or j == 2 and f == 1: lines += [arc(0.0, 0.70, 0.001)]
+                if j > 1 or f > 1: lines += [arc(0.0, 0.85, 0.0, -1)]
+                if j == 3: m = e - x * 0.0065 * k; lines += [on(np.stack([m + x * l * k + wide * 0.8 * (np.cos(o) * up + np.sin(o) * y) for l, o in ((0.0045, -0.72), (-0.001, -0.74), (-0.0048, -0.50), (-0.0060, 0.0), (-0.0048, 0.50), (-0.001, 0.74), (0.0045, 0.72))]))]
+        side = root[2] - root[5]; o, l = (root[2] + root[5]) / 2 - back * 0.012 * k, W - (root[2] + root[5]) / 2
+        for path in (((0.42, 0.10), (0.30, 0.22), (0.12, 0.36), (0.02, 0.52), (0.0, 0.70), (0.03, 0.84), (0.08, 0.93)), ((0.44, 0.05), (0.30, 0.13), (0.15, 0.21), (0.0, 0.29), (-0.15, 0.37), (-0.28, 0.44), (-0.38, 0.50)), ((0.12, -0.02), (0.02, 0.05), (-0.09, 0.10), (-0.20, 0.13), (-0.30, 0.14), (-0.40, 0.14), (-0.48, 0.12))): lines.append(on(np.stack([o + side * u + l * h - back * 0.006 * k for u, h in path])))
+    if old:
+        e, _, _, k = _face(b); p, _, t = patch(b, lambda q: (q[..., 0].min(1) > e[0] - 0.05) & (q[..., 2].min(1) > e[2] - 0.13 * k)); front = cKDTree(p[:, 1:])
+        for path in (((0.0165, -0.041), (0.0205, -0.046), (0.0245, -0.052), (0.0280, -0.058), (0.0305, -0.065), (0.0320, -0.071), (0.0325, -0.077)), ((0.0175, -0.011), (0.0205, -0.0145), (0.0240, -0.0165), (0.0280, -0.0172), (0.0320, -0.0165), (0.0360, -0.0145), (0.0395, -0.0115)), ((0.046, 0.003), (0.0478, 0.0036), (0.0496, 0.0044), (0.0512, 0.0052), (0.0528, 0.0062), (0.0542, 0.0072), (0.0555, 0.0084)), ((0.046, -0.002), (0.0478, -0.0024), (0.0496, -0.0030), (0.0512, -0.0036), (0.0528, -0.0044), (0.0542, -0.0052), (0.0555, -0.0062)),
+                     ((0.0275, -0.0725), (0.0285, -0.0745), (0.0294, -0.0768), (0.0301, -0.0792), (0.0306, -0.0818), (0.0308, -0.0844), (0.0307, -0.0870)), ((0.0050, 0.013), (0.0056, 0.016), (0.0060, 0.019), (0.0062, 0.022), (0.0062, 0.025), (0.0060, 0.028), (0.0056, 0.031)), ((0.002, 0.040), (0.007, 0.0405), (0.013, 0.0415), (0.019, 0.0422), (0.025, 0.0422), (0.031, 0.0412), (0.036, 0.0395))):
+            for q in (1, -1): lines.append(p[front.query(np.array(path) * (q * k, k) + (0, e[2]), k=4)[1]].mean(1))
+    P = np.stack(lines); dist, near = cKDTree(b.p[s]).query(P, k=4); w = 1 / (dist + 1e-3); w /= w.sum(-1, keepdims=True); return P, np.einsum('lpk,lpkb->lpb', w, b.W[s][near])
 
 
 # ---- A person ------------------------------------------------------------------------------------------------
@@ -173,9 +238,10 @@ def tween(a, b, s):
 
 class Person:
     """A body with clothes on. `falls`: clothes that hang, `sits`: what moves with the skin. `bare`: bones whose skin is seen."""
-    def __init__(self, name, b, falls=(), sits=(), shade=None, edge=True):
+    def __init__(self, name, b, falls=(), sits=(), shade=None, edge=True, old=False):
         self.name, self.b, self.falls, self.sits, self.edge, self.shade = name, b, list(falls), list(sits), edge, shade; self.skin = skin(b); new = np.full(len(b.p), -1); new[self.skin] = np.arange(len(self.skin)); self.t = new[tris(b)]; self.cloth = [Cloth(w.p, w.t, **w.how) for w in self.falls]
         s = self.skin; w = b.W[s]; part = lambda *q: w[:, [i for i, n in enumerate(b.order) if n.startswith(q)]].sum(1) > 0.5; self.hands, self.feet = part('wrist', 'finger', 'metacarpal'), part('foot', 'toe'); self.legs = part('upperleg', 'lowerleg', 'foot', 'toe', 'pelvis')
+        self.limbs = part('wrist', 'finger', 'metacarpal', 'lowerarm', 'upperarm', 'upperleg', 'lowerleg', 'foot', 'toe'); self.signs = signs(b, old)
 
     def _skin(self, fig): p = fig.points()[self.skin]; return p, normals(p, self.t)
 
@@ -203,12 +269,14 @@ class Person:
         fig = self.now; P, N = self.at; n = self.name; e = dict(edge=self.edge); rows = limbs(fig.spot, fig.R['head']); names = {q.f['name'] for q in self.sits}; hide = np.zeros(len(P), bool)          # skin that is covered anyway is left out, so that it never shows through
         for s, k in (('L', 1), ('R', -1)):
             side = self.b.p[self.skin][:, 1] * k > 0; hide |= side & ((self.hands & (f'glove {s}' in names)) | (self.feet & (f'shoe {s}' in names)) | (self.legs & ~self.feet & (f'hose {s}' in names)))
-        t = self.t[~hide[self.t].any(1)]; out = [form('skin', P, t, np.cross(N, along(P, rows)), n=N, name=f'{n} skin', **e, **({} if self.shade is None else dict(shade=self.shade)))]
+        t = self.t[~hide[self.t].any(1)]; A = along(P, rows); L, w = self.signs; R, T = (np.stack([q[x] for x in self.b.order]) for q in (fig.R, fig.T)); marks = np.einsum('lpb,bij,lpj->lpi', w, R, L) + np.einsum('lpb,bi->lpi', w, T)
+        out = [form('skin', P, t, np.where(self.limbs[:, None], A, np.cross(N, A)), n=N, name=f'{n} skin', marks=marks, line=0.45, **e, **({} if self.shade is None else dict(shade=self.shade)))]
         for s in 'LR': out.append(self.eye(fig, s))
-        for w in self.sits: f = w.at(fig); out.append({**f, 'name': f"{n} {f['name']}", **e})
+        for w in self.sits: f = w.at(fig); out.append({**f, 'name': f"{n} {f['name']}", **({'marks': marks} if f['name'].startswith('glove') else {}), **e})
         for w, c in zip(self.falls, self.cloth):
             if w.trim is not None: out.append(fur(c.x[w.trim], normals(c.x, c.t)[w.trim], name=f'{n} {w.name} fur', **e))
             out.append(form(w.kind, c.x, c.t, carried(w.p, w.t, c.x, w.run), name=f'{n} {w.name}', hem=border(c.t), **e, **w.more))
+            for q, g in w.girt: out.append(g.at('leather', c.x, normals(c.x, c.t), 0.0045 if q == 'belt' else 0.0060, name=f'{n} {q}', shade=0.16 if self.edge else 0.08, **e))
         return out
 
     def eye(self, fig, s):
@@ -262,9 +330,9 @@ SHORT = {'nose/nose-scale-depth-decr': 0.45, 'nose/nose-hump-decr': 0.5}
 
 
 @lru_cache(None)
-def tom_body(): return Body('male', 41, 0.62, 0.26, 0.45, {**SHORT, 'head/head-rectangular': 0.45, 'cheek/*-cheek-volume-decr': 0.55, 'cheek/*-cheek-bones-incr': 0.4, 'eyes/*-eye-bag-incr': 0.6, 'chin/chin-bones-incr': 0.4, 'forehead/forehead-temple-decr': 0.3}, tall=1.70)
+def tom_body(): return Body('male', 45, 0.62, 0.26, 0.45, {**SHORT, 'head/head-rectangular': 0.45, 'cheek/*-cheek-volume-decr': 0.55, 'cheek/*-cheek-bones-incr': 0.4, 'eyes/*-eye-bag-incr': 0.6, 'chin/chin-bones-incr': 0.4, 'forehead/forehead-temple-decr': 0.3}, tall=1.70)
 @lru_cache(None)
-def agnes_body(): return Body('female', 37, 0.52, 0.38, 0.42, {**SHORT, 'head/head-oval': 0.4, 'cheek/*-cheek-volume-decr': 0.45, 'cheek/*-cheek-bones-incr': 0.35, 'eyes/*-eye-bag-incr': 0.5}, tall=1.57)
+def agnes_body(): return Body('female', 49, 0.52, 0.38, 0.42, {**SHORT, 'head/head-oval': 0.4, 'cheek/*-cheek-volume-decr': 0.45, 'cheek/*-cheek-bones-incr': 0.35, 'eyes/*-eye-bag-incr': 0.5}, tall=1.57)
 @lru_cache(None)
 def wat_body(): return Body('male', 7.6, 0.45, 0.32, 0.45, {'cheek/*-cheek-volume-decr': 0.25}, tall=1.17)
 @lru_cache(None)
@@ -289,22 +357,22 @@ def kept(make):
 
 @kept
 def tom():
-    b = tom_body(); return Person('tom', b, [coat(b, hem=0.52, belt=b.head['root'][2] + 0.10)], [hair(b, 0.040, thick=0.0085, count=700, line=0.006, back=0.1), beard(b, 0.009, thick=0.0030, count=1100), brows(b)] + [f(b, s) for s in 'LR' for f in (hose, shoe)])
+    b = tom_body(); return Person('tom', b, [coat(b, hem=0.60, belt=b.head['root'][2] + 0.10, tongue=0.22)], [hair(b, 0.062, thick=0.0072, count=900, line=0.010, back=0.55, side=0.8, stray=0.06, fall=0.34, hairs=7000), beard(b), brows(b, 0.0017)] + [f(b, s) for s in 'LR' for f in (hose, shoe)], old=True)
 
 
 @kept
 def agnes():
-    b = agnes_body(); k = kerchief(b, shade=0.85); return Person('agnes', b, [coat(b, hem=0.10, belt=b.head['root'][2] + 0.12, flare=0.34, sleeve=0.80, name='gown'), k], [hair(b, 0.050, under=k, thick=0.0045, count=1500, back=1.3, side=0.6, line=-0.004, seed=4, ease=0.001, stray=0.03, fall=0.1, hairs=2500), brows(b, 0.0015, long=0.009)] + [shoe(b, s) for s in 'LR'])
+    b = agnes_body(); k = kerchief(b, shade=0.62); return Person('agnes', b, [coat(b, hem=0.10, belt=b.head['root'][2] + 0.12, flare=0.34, sleeve=0.80, name='gown'), k], [parted(b, k), brows(b, 0.0011, long=0.008)] + [shoe(b, s) for s in 'LR'], old=True)
 
 
 @kept
 def wat():
-    b = wat_body(); return Person('wat', b, [coat(b, hem=0.36, flare=0.20, ease=0.024, step=0.011, belt=b.head['root'][2] + 0.08)], [hair(b, 0.060, thick=0.0080, count=800, seed=5, line=-0.002, back=0.0), brows(b, 0.0014, long=0.008)] + [hose(b, s) for s in 'LR'])
+    b = wat_body(); return Person('wat', b, [coat(b, hem=0.36, flare=0.20, ease=0.024, step=0.011, belt=b.head['root'][2] + 0.08)], [hair(b, 0.060, thick=0.0080, count=800, seed=5, line=-0.002, back=0.0), brows(b, 0.0010, long=0.008)] + [hose(b, s) for s in 'LR'])
 
 
 @kept
 def osbert():
-    b = osbert_body(); return Person('osbert', b, [coat(b, hem=0.40, belt=b.head['root'][2] + 0.10, flare=0.33, hip=0.21, ease=0.028, neck=0.084, kind='dark', shade=0.42)], [hair(b, 0.028, thick=0.0050, count=1000, seed=6, line=0.012, back=0.3, side=0.5, shade=0.42), brows(b), glove(b, 'L', 0.12, shade=0.62), glove(b, 'R', 0.12, shade=0.62)] + [f(b, s) for s in 'LR' for f in (hose, shoe)])
+    b = osbert_body(); return Person('osbert', b, [coat(b, hem=0.40, belt=b.head['root'][2] + 0.10, flare=0.33, hip=0.21, ease=0.028, neck=0.084, kind='dark', shade=0.42)], [hair(b, 0.028, thick=0.0050, count=1000, seed=6, line=0.012, back=0.3, side=0.5, shade=0.42), brows(b, 0.0016), glove(b, 'L', 0.16, shade=0.30), glove(b, 'R', 0.16, shade=0.30)] + [f(b, s) for s in 'LR' for f in (hose, shoe)], old=True)
 
 
 def lord(name, b, sits, long=1.15):

@@ -80,6 +80,7 @@ def put(forms, R=None, at=(0, 0, 0), size=1.0):
     for f in forms:
         g = moved(f, R, at, size)
         if 'n' in f: g['n'] = f['n'] @ R.T
-        if 'hairs' in f: g['hairs'] = f['hairs'] @ R.T * size + np.asarray(at, float)
+        for k in ('hairs', 'marks'):
+            if k in f: g[k] = f[k] @ R.T * size + np.asarray(at, float)
         out.append(g)
     return out
