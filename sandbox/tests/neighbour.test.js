@@ -1,0 +1,49 @@
+/* The neighbour's door: a cottage near his own with a child's things before it, and level ground for a fight with two things to be thrown against. */
+const { test } = require('node:test'), assert = require('node:assert/strict');
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
+const { WW } = globalThis, { geo, sim } = WW, { cos, sin, hypot, abs, atan2, max, min, PI } = Math, w = WW.buildWorld(7), Q = w.spots.neighbour, H = w.spots.home, h = w.houses[Q.house], M = WW.buildMeshes(w); geo.use(w); geo.moving = [];
+const alone = (form, x, y) => { const s = sim.newGame(5, { form, mode: form === 'wolf' ? 'night' : 'day' }), p = s.player; for (const k of ['people', 'guards', 'animals', 'bosses', 'strays', 'carts']) s[k] = []; p.x = p.px = x; p.y = p.py = y; p.z = p.pz = p.airFrom = geo.floorAt(x, y, 20); return s; };
+const inside = (x, y) => geo.near(x, y, 2).some((p) => p.peak > geo.STEP && !p.thin && (p.round ? hypot(x - p.x, y - p.y) < p.hw : (([u, v]) => abs(u) < p.hw && abs(v) < p.hd)(geo.local(p, x, y))));
+
+test('it is a cottage near his own, across the street, with people in it, and he gets to its door from his', () => {
+  assert.ok(h.village && Q.house !== w.village.home); assert.deepEqual(JSON.parse(JSON.stringify(Q)), Q); const [u, v] = geo.local({ x: h.x, y: h.y, c: cos(h.a), s: sin(h.a) }, Q.door.x, Q.door.y); assert.ok(abs(abs(v) - h.hd) < 0.5 && abs(u) < h.hw - 20, 'the door is in a wall of the house'); assert.ok(hypot(Q.door.x - h.door[0], Q.door.y - h.door[1]) > 60, 'and is not the one on the street');
+  assert.ok(geo.clear(Q.x, Q.y, 34, 0, 90)); for (const o of [Q.child, Q.between, Q.from]) assert.ok(geo.clear(o.x, o.y, 14, 0, 70)); for (const o of [Q, Q.child, Q.between]) assert.ok(cos(o.a - atan2(o.y - Q.door.y, o.x - Q.door.x)) > 0.99, 'looks away from the door');
+  const from = [[H.x, H.y, 700], [Q.from.x, Q.from.y, 900], [w.spots.village.x, w.spots.village.y, 900]]; for (const [x, y, far] of from) { const r = geo.route(x, y, Q.x, Q.y, 9000); assert.ok(r); let L = 0, a = [x, y]; for (const b of r) { L += hypot(b[0] - a[0], b[1] - a[1]); a = b; } assert.ok(L < far, 'the way is ' + (L | 0)); }
+  assert.ok(geo.sees(Q.from.x, Q.from.y, 58, Q.child.x, Q.child.y, 40), 'he sees the child from where he comes'); for (const u of [-10, 0, 10]) for (const z of [15, 45]) assert.ok(geo.sees(Q.from.x, Q.from.y, 58, Q.door.x + cos(Q.door.a) * 3 - sin(Q.door.a) * u, Q.door.y + sin(Q.door.a) * 3 + cos(Q.door.a) * u, z), 'and the door'); assert.ok(cos(Q.from.a - atan2(Q.door.y - Q.from.y, Q.door.x - Q.from.x)) > 0.99, 'and looks at it');
+});
+test('the ground is level and nearly all of it is free, twenty metres across', () => {
+  const F = Q.fight; assert.ok(F.r >= 390); let n = 0, free = 0, big = 0; for (let x = F.x - F.r; x <= F.x + F.r; x += 10) for (let y = F.y - F.r; y <= F.y + F.r; y += 10) { if (hypot(x - F.x, y - F.y) > F.r) continue; n++; assert.ok(abs(w.ground(x, y)) < 0.01, 'not level at ' + x + ' ' + y); if (!inside(x, y)) free++; }
+  assert.ok(free / n > 0.85, 'free: ' + free / n); for (let x = F.x - 150; x <= F.x + 200; x += 25) for (let y = F.y - 200; y <= F.y + 200; y += 25) { let r = 0; while (r < 300 && geo.clear(x, y, r + 5, 0, 90)) r += 5; big = max(big, r); } assert.ok(big >= 200, 'the widest quite empty circle has r ' + big); assert.ok(!w.trees.some((t) => hypot(t.x - F.x, t.y - F.y) < 300), 'no tree in the middle of it');
+  const mine = Q.things.map((t) => w.parts[t.part]); for (const p of geo.near(F.x, F.y, 260)) if (p.peak > geo.STEP && !mine.includes(p) && hypot(p.x - F.x, p.y - F.y) < 260) assert.ok(['house', 'well', 'cottage'].includes(p.kind), 'a ' + p.kind + ' stands on it at ' + (p.x | 0) + ' ' + (p.y | 0));
+});
+test('two things stand in it, high enough that nobody flies over them who is thrown from the ground: he hits them', () => {
+  assert.equal(Q.things.length, 2); for (const t of Q.things) {
+    const P = w.parts[t.part]; assert.ok(P.kind === t.kind && P.x === t.x && P.y === t.y && P.top === t.top && t.top >= 72 && !P.key && !P.low); assert.ok(hypot(t.x - Q.fight.x, t.y - Q.fight.y) < Q.fight.r - 100); let tried = 0;
+    for (const far of [90, 170, 240]) for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * 2 * PI + 0.2, x = t.x - cos(a) * (far + 30), y = t.y - sin(a) * (far + 30); let ok = true; for (let d = 0; hypot(x + cos(a) * d - t.x, y + sin(a) * d - t.y) > hypot(t.hw, t.hd) + 22 && ok; d += 8) ok = geo.clear(x + cos(a) * d, y + sin(a) * d, 18, 0, 90); if (!ok) continue; tried++;
+      const s = alone('wolf', x, y), p = s.player, o = sim.newGame(3, { form: 'wolf', mode: 'night' }).guards[0]; s.guards = [o]; p.heading = a; Object.assign(o, { x: x + cos(a) * 30, y: y + sin(a) * 30, z: 0, held: 1, mode: 'down' }); o.px = o.x; o.py = o.y; const hp = o.hp; p.hold = { id: o.id, t: 0.3 }; let hit = 0; for (let i = 0; i < 220 && hit < 60; i++) { s.night.t = 0; sim.step(s, { attack: i === 2, x: cos(a), y: sin(a), aim: a }); if (hit || s.fx.some((f) => f.k === 'crash' && hypot(f.x - t.x, f.y - t.y) < max(t.hw, t.hd) + 30)) hit++; } assert.ok(hit, `thrown at the ${t.kind} from ${far}, direction ${k}`); assert.ok(o.hp < hp, `it hurts: ${t.kind} from ${far}, direction ${k}: ${hp} ${o.hp}`);
+    } assert.ok(tried >= 8, t.kind + ': tried ' + tried);
+  }
+});
+test('man and wolf get round both and up on both, and down again', () => {
+  for (const t of Q.things) for (const form of ['man', 'wolf']) { let up = 0; for (const k of [0, 1, 2, 3]) { const a = t.a + (k * PI) / 2, far = (k % 2 ? t.hd : t.hw) + 26, x = t.x + cos(a) * far, y = t.y + sin(a) * far; if (!geo.clear(x, y, 18, 0, 90)) continue; const s = alone(form, x, y), p = s.player; let on = false; for (let i = 0; i < 240 && !on; i++) { sim.step(s, { x: -cos(a), y: -sin(a), jump: i % 40 < 20 }); on = p.z > t.top - 3 && !p.air && hypot(p.x - t.x, p.y - t.y) < hypot(t.hw, t.hd) + 8; } if (on) up++; let off = false; for (let i = 0; i < 240 && !off; i++) { sim.step(s, { x: cos(a), y: sin(a) }); off = hypot(p.x - t.x, p.y - t.y) > far + 20; } assert.ok(off, form + ' gets away from the ' + t.kind); } assert.ok(up >= 1, form + ' gets up on the ' + t.kind); }
+});
+test('the child’s things lie on the ground before the door, nothing of them stops anybody, and none lies in a wall', () => {
+  const T = w.dress.filter((d) => d.k === 'toy'); assert.ok(T.length >= 5); for (const d of T) { assert.ok(hypot(d.x - Q.door.x, d.y - Q.door.y) < 95, d.toy); assert.ok(!inside(d.x, d.y), d.toy + ' in something solid'); } const D = new Set(T.map((d) => d.toy)); assert.equal(D.size, T.length);
+  for (const d of T) if (!['hoop', 'sword', 'doll', 'shoes'].includes(d.toy)) assert.ok(geo.clear(d.x, d.y, 10, 0, 60), d.toy); const B = w.dress.find((d) => d.k === 'backdoor'); assert.equal(B.house, Q.house);
+});
+test('both things are drawn by themselves, so that they can be taken out of the picture and thrown', () => {
+  for (const t of Q.things) { const l = M.filter((m) => m.piece === t.key); assert.equal(l.length, 1, t.key); const d = new Float32Array(l[0].data); let top = 0, out = 0; for (let i = 0; i < l[0].n; i++) { top = max(top, d[i * 6 + 1]); const [u, v] = geo.local(w.parts[t.part], d[i * 6], d[i * 6 + 2]); if (d[i * 6 + 1] > 30) out = max(out, abs(u) - t.hw, abs(v) - t.hd); } assert.ok(abs(top - t.top) < 1.5, 'drawn as high as it is: ' + top); assert.ok(out < 6, 'and as wide: ' + out); }
+});
+test('the village round it is as it was: the hay stands behind the next house and hides one, the street door is free, and the way between the houses too', () => {
+  const hay = w.hides.filter((q) => q.kind === 'hay' && q.part !== undefined && hypot(q.x - Q.x, q.y - Q.y) < 400); assert.ok(hay.length >= 1); for (const q of hay) { const p = w.parts[q.part]; assert.ok(p.kind === 'hay' && hypot(p.x - q.x, p.y - q.y) < 1); assert.ok(!w.parts.some((o) => o !== p && o.kind !== 'tree' && hypot(o.x - p.x, o.y - p.y) < 40), 'in nothing'); let round = 0; for (let k = 0; k < 8; k++) if (geo.free(p.x + cos(p.a + k * PI / 4) * 70, p.y + sin(p.a + k * PI / 4) * 66)) round++; assert.ok(round >= 4, 'one gets to it'); }
+  assert.ok(geo.clear(h.door[0] + h.out[0] * 30, h.door[1] + h.out[1] * 30, 24, 0, 90)); assert.ok(geo.route(h.door[0] + h.out[0] * 30, h.door[1] + h.out[1] * 30, Q.x, Q.y, 700));
+});
+test('nobody is caught beside them: no gap that lets one in and not through, and no way that is looked for leads through one', () => {
+  const N = 40, on = (v) => Math.floor(v / N) * N + 20; for (const t of Q.things) {
+    const P = w.parts[t.part], rim = (p) => { const l = []; for (let k = 0; k < 160; k++) { const a = (k / 160) * 2 * PI; if (p.round) l.push([p.x + cos(a) * p.hw, p.y + sin(a) * p.hw]); else { const m = 1 / max(abs(cos(a)) / p.hw, abs(sin(a)) / p.hd); l.push(geo.at(p, cos(a) * m, sin(a) * m)); } } return l; }, A = rim(P);
+    for (const o of geo.near(t.x, t.y, 160)) { if (o === P || o.peak <= geo.STEP || o.base > 60) continue; let gap = 1e9; for (const a of A) for (const b of rim(o)) gap = min(gap, hypot(a[0] - b[0], a[1] - b[1])); assert.ok(gap > 36, `between the ${t.kind} and the ${o.kind}: ${gap.toFixed(1)}`); }
+    const over = (a, b) => { for (let k = 0; k <= 80; k++) { const x = a[0] + ((b[0] - a[0]) * k) / 80, y = a[1] + ((b[1] - a[1]) * k) / 80, [u, v] = geo.local(P, x, y); if (P.round ? hypot(u, v) < P.hw : abs(u) < P.hw && abs(v) < P.hd) return true; } return false; }, l = []; for (let x = on(t.x - 400); x < t.x + 400; x += N) for (let y = on(t.y - 400); y < t.y + 400; y += N) if (geo.free(x, y)) l.push([x, y]);
+    for (const a of l) for (const b of l) if (a !== b && geo.walkable(...a, ...b)) assert.ok(!over(a, b), `through the ${t.kind} from ${a} to ${b}`);
+  }
+});
