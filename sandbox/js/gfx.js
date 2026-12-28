@@ -32,7 +32,37 @@
   const HEAD = '#version 300 es\n', PREC = 'precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2DShadow;\n';
   /* Everything that stays the same through a frame. uEye.w time, uSun.w and uRim.w size of a shadow pixel, uSunC.w windows, uSky.w fog, uGnd.w mist, uFog.w clouds, uDisc the glow round sun or moon, uLand: where wood and river begin, height of the mist, light near you.
    * uWet: how wet the ground is, how hard it rains, how dark dark corners get, how far whoever moves stands out. uMap: 1 / size of the region, for the map of dark corners, and how many pixels wide the two shadow maps are. */
-  const FRAME = `layout(std140) uniform Frame { mat4 uVP, uSM, uSF; vec4 uEye, uSun, uSunC, uSky, uGnd, uFog, uRim, uDisc, uCut, uLand; vec4 uLamp[8]; vec4 uLampD[8]; vec4 uLampC[8]; vec4 uWet, uMap; };\n`;
+  const FRAME = `layout(std140) uniform Frame { mat4 uVP, uSM, uSF; vec4 uEye, uSun, uSunC, uSky, uGnd, uFog, uRim, uDisc, uCut, uLand; vec4 uLamp[8]; vec4 uLampD[8]; vec4 uLampC[8]; vec4 uWet, uMap, uIn, uOpen, uRoomA[3], uRoomB[3], uRoomFill[3], uRoomSpill[3], uDoor[9], uDoorW[3], uRoomLamp[18], uRoomLampC[18]; };\n`;
+  /* The rooms one can walk into (js/mood.js says which): uIn.x how many, uRoomA their middle and which way they lie, uRoomB half their width and depth, ceiling and floor, uDoor the middle of each open door and the way out of it,
+   * uDoorW how wide the three doors are and, squared, how far from the room any of its light falls. gRoom: 0 outside, or the number of the room this point is in, gQ its place there. */
+  const ROOMS = `float gRoom = 0.; vec3 gQ;
+    void findRoom(vec3 P) {
+      int n = int(uIn.x);
+      for (int i = 0; i < n; i++) {
+        vec4 A = uRoomA[i], B = uRoomB[i]; vec2 d = P.xz - A.xy; if (P.y > B.z + .5 || dot(d, d) > uDoorW[i].w) continue; vec2 l = vec2(d.x * A.z + d.y * A.w, d.y * A.z - d.x * A.w);
+        bool is = abs(l.x) < B.x + 1.5 && abs(l.y) < B.y + 1.5;
+        if (!is) { int m = int(uRoomFill[i].w); for (int j = 0; j < m; j++) { vec4 D = uDoor[i * 3 + j]; vec2 e = P.xz - D.xy; float o = dot(e, D.zw); if (o < .5 && o > -8.5 && abs(e.y * D.z - e.x * D.w) < uDoorW[i][j] * .5 + 1.) is = true; } } // the inner half of a doorway
+        if (is) { gRoom = float(i + 1); gQ = vec3(l, P.y - B.w); return; }
+      }
+    }
+    /* The light in a room: what comes in at its doors and dies away, hearth and candles, what has gone round, and less of all of it in the corners and under the ceiling. */
+    vec3 within(vec3 P, vec3 N) {
+      int i = int(gRoom) - 1; vec4 B = uRoomB[i]; vec3 L = uRoomFill[i].rgb;
+      int m = int(uRoomFill[i].w); for (int j = 0; j < m; j++) { vec4 D = uDoor[i * 3 + j]; float A = uDoorW[i][j] * 90.; vec3 d = vec3(D.x, B.w + 46., D.y) - P; float r2 = dot(d, d) + 1.; vec3 u = d * inversesqrt(r2); L += uOpen.rgb * (A / (A * .6 + r2)) * (.3 + .7 * clamp(dot(u.xz, D.zw), 0., 1.)) * (.3 + .7 * max(dot(N, u), 0.)); }
+      int k = int(uRoomSpill[i].w); for (int j = 0; j < k; j++) { vec4 q = uRoomLamp[i * 6 + j]; vec3 d = q.xyz - P; float r2 = dot(d, d) + 1., reach = q.w * 1.7, s = 24. + q.w * .16, f = 1. - r2 / (reach * reach); if (f <= 0.) continue; L += uRoomLampC[i * 6 + j].rgb * (f * f / (1. + r2 / (s * s))) * (.3 + .7 * max(dot(N, d * inversesqrt(r2)), 0.)); }
+      vec2 e = 1. - smoothstep(vec2(0.), vec2(46.), B.xy - abs(gQ.xy)); float h = 1. - smoothstep(0., 40., min(gQ.z, B.z - B.w - gQ.z));
+      return L * (1. - .45 * max(e.x * e.y, h * max(e.x, e.y))) * (1. - .2 * smoothstep(B.z - B.w - 30., B.z - B.w, gQ.z));
+    }
+    /* At night a warm light falls out of an open door, on the ground before it and on who stands there. */
+    vec3 spill(vec3 P, vec3 N) {
+      vec3 L = vec3(0.); int n = int(uIn.x);
+      for (int i = 0; i < n; i++) {
+        vec2 a = P.xz - uRoomA[i].xy; if (dot(a, a) > uDoorW[i].w || P.y > uRoomB[i].z + 20. || uRoomSpill[i].r <= 0.) continue;
+        int m = int(uRoomFill[i].w); for (int j = 0; j < m; j++) { vec4 D = uDoor[i * 3 + j]; vec2 e = P.xz - D.xy; float o = dot(e, D.zw); if (o < 1.) continue; float w = uDoorW[i][j], A = w * 110.; vec3 d = vec3(D.x, uRoomB[i].w + 52., D.y) - P; float r2 = dot(d, d) + 1.; vec3 u = d * inversesqrt(r2); float f = clamp(-dot(u.xz, D.zw), 0., 1.);
+          L += uRoomSpill[i].rgb * (A / (A + r2)) * f * f * (1. - smoothstep(-6., 14. + o * .7, abs(e.y * D.z - e.x * D.w) - w * .5)) * (.25 + .75 * max(dot(N, u), 0.)) * smoothstep(6., 22., o); }
+      }
+      return L;
+    }\n`;
   /* How much of the sky reaches a place, from the map made by F_DIM: x for the light of the sky, y a guess whether the sun gets there, for where no shadow map reaches. `off` steps out of a wall into the street in front of it.
    * The map says for every spot how open it is (r), how close a wall stands (g), how high the ground lies (b) and how high the sky is open again (a). */
   const DIM = `uniform sampler2D uDim;
@@ -76,7 +106,7 @@
     vec3 lamps(vec3 P, vec3 N) {
       vec3 L = vec3(0.);
       for (int i = 0; i < uLamps; i++) {
-        int j = uPick[i >> 2][i & 3]; vec4 q = uLamp[j]; vec3 d = q.xyz - P; float r = length(d); if (r > q.w) continue;
+        int j = uPick[i >> 2][i & 3]; vec4 q = uLamp[j]; vec3 d = q.xyz - P; float r = length(d); if (r > q.w || uLampC[j].w != gRoom) continue; // no lamp shines through a wall
         d /= max(r, 1.); float k = 1. - r / q.w; k *= k; vec4 a = uLampD[j]; float cone = smoothstep(a.w - .06, a.w + .05, dot(-d, a.xyz)), near = max(0., 1. - r / 115.);
         L += uLampC[j].rgb * (max(dot(N, d), 0.) * .86 + .14) * (k * cone * 3. + near * near * .8);
       } return L;
@@ -85,7 +115,7 @@
     vec3 lamps(vec3 P, vec3 N, vec3 M, vec3 V, inout vec3 m) {
       vec3 L = vec3(0.);
       for (int i = 0; i < uLamps; i++) {
-        int j = uPick[i >> 2][i & 3]; vec4 q = uLamp[j]; vec3 d = q.xyz - P, C = uLampC[j].rgb; float r = length(d); if (r > q.w) continue;
+        int j = uPick[i >> 2][i & 3]; vec4 q = uLamp[j]; vec3 d = q.xyz - P, C = uLampC[j].rgb; float r = length(d); if (r > q.w || uLampC[j].w != gRoom) continue;
         d /= max(r, 1.); float f = 1. - r / q.w, k = f * f; vec4 a = uLampD[j]; float cone = smoothstep(a.w - .06, a.w + .05, dot(-d, a.xyz)), near = max(0., 1. - r / 115.);
         L += C * (max(dot(N, d), 0.) * .86 + .14) * (k * cone * 3. + near * near * .8);
         float h = dot(M, normalize(d + V)); if (h > .9) { h *= h; h *= h; h *= h; float s = h * h; s *= s * h; h = s * s; m += C * (h * h * h * 2.6 + s * .16) * f; } // s: the 40th power, h * h * h: the 240th
@@ -106,7 +136,7 @@
       float q = d * uSky.w, f = 1. - exp(-q * sqrt(q)); return mix(c, haze(v), f);
     }
     vec3 pale(vec3 c) { return mix(c, dot(c, vec3(.30, .55, .15)) * vec3(.92, 1., 1.16), uDisc.w); }
-    vec4 show(vec3 c) { return vec4(pow(c / (1. + c * .32), vec3(1. / 2.2)), 1.); }\n`;
+    vec4 show(vec3 c) { c *= uIn.y; return vec4(pow(c / (1. + c * .32), vec3(1. / 2.2)), 1.); }\n`; // uIn.y: how used the eye is to the dark
   const V_MESH = `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; out vec3 vP; out vec3 vN; out vec4 vC; out vec2 vT; flat out ivec2 vM;
     const float S[12] = float[12](210., 270., 260., 150., 176., 112., 150., 170., 90., 420., 84., 900.);
     void main() {
@@ -143,6 +173,7 @@
         o = show(air(pale(c) * L + R + vC.rgb * em, vP, -V, d));
       #else
         vec4 x = texture(uTex, vec3(vT, float(vM.x))); float spec = 0.;
+        findRoom(vP);
         #if BUMP
           float wide = textureLod(uTex, vec3(vP.xz * .0011 + vP.y * .0007, 11.), min(.5 + d * .0009, 4.)).g; // light and dark patches many metres wide; so wide that they never need the dear slanted look
         #else
@@ -164,6 +195,9 @@
         vec2 q = open(vP, F.xz * 14.); float nl = dot(N, S), leaf = vM.y == 7 ? .35 : 0., s = shade(vP, F, max(dot(F, S), leaf), q.y);
         float by = max(0., 1. - d / 1200.); vec3 L = above(N.y) * (q.x + q.x * uLand.w * by * by) + uSunC.rgb * max((nl + leaf) / (1. + leaf), 0.) * s;
         if (vM.x == 5 || vM.x == 6 || vM.x == 4) { float h = max(dot(N, normalize(S + V)), 0.); h *= h; h *= h; h *= h; spec = h * h * h * (x.a * .5 + .1) * s; }
+        if (gRoom > 0.) { // indoors: no sky, no rain and no mist, only what comes in at the door (the sun too, where the shadow map lets it) and what burns there
+          o = show(mix(c, pale(c), .25) * (within(vP, N) + uSunC.rgb * max(nl, 0.) * s) + (uLamps > 0 ? c * lamps(vP, N) : vec3(0.)) + vC.rgb * em); return;
+        }
         vec3 l; bool dry = true;
         #ifdef WET
         if (uWet.x > .001 && F.y > .35 && vM.y != 7) { dry = false; // rain on it: darker, puddles in the hollows, and moon, sky and lamps in the water
@@ -177,7 +211,7 @@
         }
         #endif
         if (dry) { l = pale(c) * L; if (uLamps > 0) l += c * lamps(vP, N); }
-        o = show(air(l + uSunC.rgb * spec * .45 + vC.rgb * em, vP, -V, d));
+        o = show(air(l + c * spill(vP, N) + uSunC.rgb * spec * .45 + vC.rgb * em, vP, -V, d));
       #endif
     }`;
   const CAP_IN = 'layout(location=0) in vec4 aU; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; layout(location=7) in vec4 iM;';
@@ -197,12 +231,14 @@
         if (vM.x > 6.5 && vM.x < 8.5) { vec3 a = uCut.xyz - uEye.xyz; float D = length(a), t = dot(-V * d, a / D), r = length(-V * d - a / D * t) / max(t, 1.); if (t < D - 20. && max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) * 1.01 > ign(gl_FragCoord.xy)) discard; }
       #endif
       vec3 N = normalize(vN), c = vC.rgb; float nl = dot(N, uSun.xyz);
+      findRoom(vP);
+      if (gRoom > 0.) { float e = 1. - max(dot(N, V), 0.); o = show(mix(c, pale(c), .2) * (within(vP, N) * 1.15 + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, 0.)) + c * lamps(vP, N) + c * vC.a + uRim.rgb * vM.y * pow(e, 2.6) * .05); return; }
       vec2 q = open(vP, vec2(0.)); vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-d / 420.)) + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, q.y); float e = 1. - max(dot(N, V), 0.); vec3 R = uRim.rgb * vM.y * pow(e, 2.6) * (.10 + .90 * max(N.y, 0.));
       float k = vM.x > 6.5 ? 0. : uWet.w * (1. - min(vM.y, 1.));
       if (k > .01) { // so that you see who is there, animals most of all: a dark coat gets darker than any ground, with a pale edge round it; a pale one gets paler, but only out of the moonlight, where the ground is as pale. Asked for a step outside the body, or it would stand in its own shadow
         float m = shade1(vP + uSun.xyz * 24., q.y) * smoothstep(.15, .45, uSunC.g), b = smoothstep(.05, .20, dot(c, vec3(.30, .55, .15))); L *= 1. - .72 * k * (1. - b); R += uRim.rgb * mix(vec3(1.), c / max(max(c.r, c.g), max(c.b, .01)) * vec3(1.9, 1.15, .75), .8 * b) * k * (mix(.14, .34, b) * e * e * e * (1. - .4 * m) + .13 * b * (1. - m)) * (.35 + .65 * max(N.y, 0.));
       }
-      o = show(air(mix(c, pale(c), .6 - .35 * k) * L + c * lamps(vP, N) + c * vC.a + R, vP, -V, d));
+      o = show(air(mix(c, pale(c), .6 - .35 * k) * L + c * (lamps(vP, N) + spill(vP, N)) + c * vC.a + R, vP, -V, d));
     }`;
   /* Somebody far away: lit at the corners, one look at the wide shadow map for the whole shape. */
   // The shadow map may only be read in the second half of a program: Windows browsers cannot build a first half that reads one, and lose the whole picture (tests/windows.js)
@@ -255,6 +291,8 @@
   /* Sprites are mixed so that bright warm ones add their light and dull ones cover. kind 0 soft, 1 ring, 2 disc, 3 the halo of a window */
   const V_SPR = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iC; layout(location=6) in vec4 iK; uniform vec3 uR, uU; out vec2 vQ; out vec4 vC; flat out vec4 vK;
     void main() { vQ = aP; vK = iK; vec3 c = iA.xyz, e = uEye.xyz - c; float d = length(e), q = d * uSky.w, a = iC.a * (iK.z > .5 ? 1. : exp(-q * sqrt(q))); if (iK.x > 2.5) { c += e / d * 13.; a *= uSunC.w * smoothstep(4200., 2400., d); }
+      // a window's halo from the other side of a wall would poke through into the room with a hard edge
+      if (iK.x > 2.5) for (int i = 0; i < int(uIn.x); i++) { vec4 A = uRoomA[i], B = uRoomB[i]; vec2 g = uEye.xz - A.xy, h = iA.xz - A.xy, me = abs(vec2(g.x * A.z + g.y * A.w, g.y * A.z - g.x * A.w)), it = abs(vec2(h.x * A.z + h.y * A.w, h.y * A.z - h.x * A.w)); if (all(lessThan(me, B.xy + 8.)) && uEye.y < B.z + 8. && all(lessThan(it, B.xy + 80.)) && !all(lessThan(it, B.xy))) a = 0.; }
       if (a < .004) { gl_Position = vec4(2., 2., 2., 1.); return; } vec3 p = c + (iK.y < .5 ? uR * aP.x + uU * aP.y : vec3(aP.x, 0., aP.y)) * iA.w; vC = vec4(iC.rgb, a); gl_Position = uVP * vec4(p, 1.); if (iK.y > .5) gl_Position.z -= 28. / gl_Position.w; }`; // what lies on the ground wins over paving, which lies a little higher than the ground
   const F_SPR = `in vec2 vQ; in vec4 vC; flat in vec4 vK; out vec4 o;
     void main() { float r = length(vQ), a = 0.; if (vK.x < .5 || vK.x > 2.5) { a = max(0., 1. - r); a *= a; } else if (vK.x < 1.5) a = smoothstep(vK.w, 0., abs(r - (1. - vK.w))); else a = smoothstep(1., .82, r);
@@ -296,11 +334,11 @@
   WW.makeGfx = function (canvas) {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return null;
-    let P = {}, chunks = [], source = null, time = 0, q0 = 'mid', Z = QUALITY.mid, geo = null, dyn, turn = 0, near = null, far = null, tex = null, skyVao, ubo, halo = null, farAt = null, dim = null;
+    let P = {}, chunks = [], source = null, time = 0, q0 = 'mid', Z = QUALITY.mid, geo = null, dyn, turn = 0, near = null, far = null, tex = null, skyVao, ubo, halo = null, shown = [], farAt = null, dim = null;
     // ---- Room for one frame. Kinds sit one after the other in `data` and are packed together before the one upload
     const KIND = { full: [1600, 16], mid: [4200, 16], low: [3600, 16], away: [3200, 16], box: [1800, 20], spr: [1800, 12], thru: [500, 12], fan: [2400, 7] }, B = {}; let room = 0;
     for (const k in KIND) { B[k] = { from: room, max: KIND[k][0], size: KIND[k][1], n: 0, at: 0, vao: null }; room += KIND[k][0] * KIND[k][1]; }
-    const data = new Float32Array(room), LIST = Object.values(B), U = new Float32Array(192), stats = { calls: 0, tris: 0, shadow: 0 };
+    const data = new Float32Array(room), LIST = Object.values(B), U = new Float32Array(440), stats = { calls: 0, tris: 0, shadow: 0 };
     const spot = Array.from({ length: LAMPS }, () => ({ x: 0, y: 0, z: 0, r: 0, d: 0 })), best = new Array(LAMPS + 1).fill(null), bestD = new Float64Array(LAMPS + 1), pick = new Int32Array(8), planes = new Float64Array(16), nm = new Float32Array(16), fm = new Float32Array(16), shift = [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1];
     let order = [], lampN = 0, fading = false, warm = 0; // warm: pictures still to be drawn with the programs for rain although it is dry, so that the first drops find them ready
 
@@ -318,7 +356,7 @@
       gl.useProgram(p); if (u.uShadow) gl.uniform1i(u.uShadow, 0); if (u.uShadowFar) gl.uniform1i(u.uShadowFar, 1); if (u.uTex) gl.uniform1i(u.uTex, 2); if (u.uPic) gl.uniform1i(u.uPic, 3); if (u.uDim) gl.uniform1i(u.uDim, 4); return { p, u };
     }
     function programs() {
-      const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = LIGHT + AIR + DIM, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, lit + F_MESH, L), cut: begin(V_MESH, lit + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
+      const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = ROOMS + LIGHT + AIR + DIM, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, lit + F_MESH, L), cut: begin(V_MESH, lit + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
       const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DShadow uShadowFar; uniform sampler2DArray uTex;' + AIR + DIM + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
       if (T) for (const k in T) P[k] = finish(T[k]); if (S) { for (const k in S) S[k] = finish(S[k]); S.later = { rain: begin(V_MESH, lit + F_MESH, L + '#define WET\n'), rainCut: begin(V_MESH, lit + F_MESH, L + '#define WET\n#define CUT\n') }; P[key] = S; } P.rain = P.rainCut = null; Object.assign(P, P[key]); if (U[184] + U[185] > 0) soaked(true);
     }
@@ -384,7 +422,7 @@
       for (const q of chunks) for (const m of [q.m, q.f]) if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); } const glow = [];
       chunks = source.filter((q) => q.n > 0).map((q) => { const m = shape(q.data, glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); return { m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], near: q.near || 1e9, d: 0 }; }); order = chunks.slice(); farAt = null;
       // a soft halo in front of every lit window
-      if (halo) { gl.deleteVertexArray(halo.vao); gl.deleteBuffer(halo.b); halo = null; } if (glow.length) { const a = new Float32Array(glow.length * 12); glow.forEach((g, i) => a.set([g[4] / g[3], g[5] / g[3], g[6] / g[3], 42, 1, 0.62, 0.28, 0.42, 3, 0, 0, 0], i * 12)); const k = { size: 12 }; kindVao(k, geo.spr, [[0, 2]]); halo = { vao: k.vao, b: buffer(gl.ARRAY_BUFFER, a), n: glow.length }; gl.bindVertexArray(k.vao); gl.bindBuffer(gl.ARRAY_BUFFER, halo.b); INST[12].forEach((l, i) => gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 48, i * 16)); gl.bindVertexArray(null); }
+      if (halo) { gl.deleteVertexArray(halo.vao); gl.deleteBuffer(halo.b); halo = null; } if (glow.length) { const a = new Float32Array(glow.length * 12); glow.forEach((g, i) => { const x = g[4] / g[3], h = g[5] / g[3], y = g[6] / g[3], inside = WW.geo && WW.geo.world && WW.geo.room(x, y, h); a.set([x, h, y, inside ? 11 : 42, 1, 0.62, 0.28, inside ? 0.25 : 0.42, 3, 0, 0, 0], i * 12); }); const k = { size: 12 }; kindVao(k, geo.spr, [[0, 2]]); halo = { vao: k.vao, b: buffer(gl.ARRAY_BUFFER, a), n: glow.length }; gl.bindVertexArray(k.vao); gl.bindBuffer(gl.ARRAY_BUFFER, halo.b); INST[12].forEach((l, i) => gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 48, i * 16)); gl.bindVertexArray(null); } // indoors a halo stays small, or a wall or the ceiling cuts it off with a hard edge
       corners();
     }
     /* Works out the map of dark corners on the card. Only the squares are drawn, once, from above. */
@@ -441,7 +479,7 @@
       draw(L, centre) {
         if (gl.isContextLost() || !P.sky) return; time = (performance.now() / 1000) % 2000; stats.calls = stats.tris = stats.shadow = 0; const W = canvas.width, H = canvas.height, sd = L.sun, E = G.eye;
         // In the shade too feet touch the ground: a soft dark spot under you and everybody near
-        lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true); } pack();
+        rooms(L); lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true); } pack();
         // ---- Shadows. The fine map follows you a whole pixel at a time so that edges hold still; the wide one is kept until you have moved
         const v = M.look(sd, [0, 0, 0], Math.abs(sd[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0]), fl = Math.hypot(G.fwd[0], G.fwd[2]) || 1, ahead = Z.rn * 0.5; v[12] = v[13] = v[14] = 0;
         const place = (to, x, y, z, R, size) => { const t = (2 * R) / size, X = Math.round((v[0] * x + v[4] * y + v[8] * z) / t) * t, Y = Math.round((v[1] * x + v[5] * y + v[9] * z) / t) * t, D = v[2] * x + v[6] * y + v[10] * z; M.mul(M.ortho(X - R, X + R, Y - R, Y + R, -D - 3200, -D + 3200), v, to); return [X, Y, R]; };
@@ -468,6 +506,20 @@
     const views = {}, sub = (o) => views[o] || (views[o] = U.subarray(o, o + 16)), four = (o, a, w) => { U[o] = a[0]; U[o + 1] = a[1]; U[o + 2] = a[2]; U[o + 3] = w; };
     function point(p, q) { const o = B.fan.from + B.fan.n++ * 7; data[o] = p[0]; data[o + 1] = p[1]; data[o + 2] = p[2]; data[o + 3] = q[0]; data[o + 4] = q[1]; data[o + 5] = q[2]; data[o + 6] = q[3]; }
 
+    // ---- Rooms: put where the shaders expect them, see ROOMS --------------------------
+    function rooms(L) {
+      // only those that can be seen, with the light they throw out of doors: every one costs every dot of the picture something
+      shown = (L.rooms || []).filter((r) => { const R = Math.hypot(r.hw, r.hd) + 220; return inPicture({ cx: r.x, cy: (r.floor + r.ceil) / 2, cz: r.y, hx: R, hy: (r.ceil - r.floor) / 2, hz: R }); });
+      const list = shown; U.fill(0, 192); U[192] = list.length; U[193] = L.exposure || 1; four(196, L.open || DARK, 0);
+      list.forEach((r, i) => {
+        const o = i * 4; U[200 + o] = r.x; U[201 + o] = r.y; U[202 + o] = Math.cos(r.a); U[203 + o] = Math.sin(r.a); U[212 + o] = r.hw; U[213 + o] = r.hd; U[214 + o] = r.ceil; U[215 + o] = r.floor; four(224 + o, r.fill, r.doors.length); four(236 + o, r.spill, r.lamps.length); U[287 + o] = (Math.hypot(r.hw, r.hd) + 260) ** 2;
+        r.doors.forEach((d, j) => { const q = 248 + (i * 3 + j) * 4; U[q] = d.x; U[q + 1] = d.y; U[q + 2] = Math.cos(d.a); U[q + 3] = Math.sin(d.a); U[284 + o + j] = d.w; });
+        r.lamps.forEach((l, j) => { const q = (i * 6 + j) * 4; U[296 + q] = l.x; U[297 + q] = l.z; U[298 + q] = l.y; U[299 + q] = l.r; four(368 + q, l.c, 0); });
+      });
+    }
+    /* Which of those rooms a point is in: its number plus one, 0 outside, -1 in a room that is not shown (its lamps light nothing then). */
+    function roomOf(x, y, h) { const r = WW.geo && WW.geo.world && WW.geo.room(x, y, h, 7); return r ? shown.findIndex((q) => q.id === r.id) + 1 || -1 : 0; }
+
     // ---- Lamps ---------------------------------------------------------------------
     /* The eight that matter most light things for real. One about to drop out of the eight has already faded to nothing, so none of them pops.
      * A street lamp that is not among them still has a pool painted on the ground. */
@@ -477,7 +529,7 @@
       for (const q of S) { const d = Math.hypot(q.x - X, q.y - Y); if (d < 2600) offer(q, d); } for (const q of list) if (q.cos > -0.99 || !S.length) offer(q, Math.hypot(q.x - X, q.z - Y) * 0.8);
       const edge = Math.min(bestD[N], 2300); lampN = 0;
       for (let i = 0; i < N; i++) { const q = best[i]; if (!q) break; const w = Math.min(1, Math.max(0, (edge - bestD[i]) / (edge * 0.22))); if (w <= 0) break; const st = q.cos === undefined, o = lampN * 4, f = 1 + 0.05 * Math.sin(time * 9 + q.x) * Math.sin(time * 5.3 + q.x * 0.3), k = w * f * (st ? on : 1), C = st || q.cos < -0.9 ? WARM : CANDLE;
-        U[88 + o] = q.x; U[89 + o] = st ? q.z - 6 : q.y; U[90 + o] = st ? q.y : q.z; U[91 + o] = st ? q.r * 1.15 : q.r; U[120 + o] = st ? 0 : q.dx; U[121 + o] = st ? -1 : q.dy; U[122 + o] = st ? 0 : q.dz; U[123 + o] = st ? -1.2 : q.cos; U[152 + o] = C[0] * k; U[153 + o] = C[1] * k; U[154 + o] = C[2] * k; spot[lampN].x = U[88 + o]; spot[lampN].y = U[89 + o]; spot[lampN].z = U[90 + o]; spot[lampN].r = U[91 + o]; q.w8 = w; lampN++; if (!st && q.cos > 0) beam(q, w * on || w); }
+        U[88 + o] = q.x; U[89 + o] = st ? q.z - 6 : q.y; U[90 + o] = st ? q.y : q.z; U[91 + o] = st ? q.r * 1.15 : q.r; U[120 + o] = st ? 0 : q.dx; U[121 + o] = st ? -1 : q.dy; U[122 + o] = st ? 0 : q.dz; U[123 + o] = st ? -1.2 : q.cos; U[152 + o] = C[0] * k; U[153 + o] = C[1] * k; U[154 + o] = C[2] * k; U[155 + o] = st ? 0 : roomOf(q.x, q.z, q.y); spot[lampN].x = U[88 + o]; spot[lampN].y = U[89 + o]; spot[lampN].z = U[90 + o]; spot[lampN].r = U[91 + o]; q.w8 = w; lampN++; if (!st && q.cos > 0) beam(q, w * on || w); }
       for (const q of S) { const w = q.w8 || 0; q.w8 = 0; const dx = q.x - G.eye[0], dz = q.y - G.eye[2], d = Math.hypot(dx, dz); if (w > 0.98 || d > 6500 || dx * G.fwd[0] + dz * G.fwd[2] < -200) continue; const g = WW.world.ground ? WW.world.ground(q.x, q.y) : 0; G.sprite(q.x, g + 2.5, q.y, q.r * 0.72, WARM, 0.34 * on * (1 - w), 0, true); if (d > 1900) G.sprite(q.x, g + q.z, q.y, 20 + d * 0.008, WARM, 0.75 * on * Math.min(1, (d - 1900) / 400), 0); }
       for (const q of list) if (q.w8 !== undefined) q.w8 = 0;
     }

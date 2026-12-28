@@ -45,7 +45,7 @@ function hunter(kind, seed) {
 /* One night from beginning to end, and what became of it. tough: blows do not kill, so that only hunger is measured. */
 function night(kind, seed, o) {
   const q = o || {}, s = sim.newGame(seed, { form: 'wolf' }), p = s.player, f = hunter(kind, seed), at = [], grew = []; f.boss = q.boss !== false; let sum = 0, worst = 0, i = 0;
-  for (; !s.over && i < 60 * (q.secs || 425); i++) { if (q.tough && !p.rage) p.hp = max(p.hp, WW.maxHp(p) * 0.35); sim.step(s, f(s)); f.done(s); if (!p.rage) { sum += p.hunger; worst = max(worst, p.hunger); } for (const e of s.fx) { if (e.k === 'rage') at.push(s.night.t | 0); if (e.k === 'grow') grew.push(s.night.t | 0); if (q.on) q.on(e, s); } }
+  for (; !s.over && i < 60 * (q.secs || 425); i++) { if (q.tough && !p.rage) p.hp = max(p.hp, WW.maxHp(p) * 0.75); /* the heaviest blow there is takes 0.6 */ sim.step(s, f(s)); f.done(s); if (!p.rage) { sum += p.hunger; worst = max(worst, p.hunger); } for (const e of s.fx) { if (e.k === 'rage') at.push(s.night.t | 0); if (e.k === 'grow') grew.push(s.night.t | 0); if (q.on) q.on(e, s); } }
   return Object.assign(WW.summary(s), { kind, seed, at, grew, hunger: sum / i, worst, s });
 }
 module.exports = { hunter, night, SKILL };

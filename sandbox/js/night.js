@@ -27,7 +27,6 @@
     lost: (s) => { if (s.tally) s.tally.lost++; }, jump: (s, o) => { if (o.high > 0.55) used(s, 'leap'); },
     hurt: (s, o) => { const r = s.player.rage; if (r && r.part === 'fight' && o.n > 0) r.hold = max(0, (r.hold || 0) - RAGE.hit); },
   };
-  WW.points = function () {}; // nobody counts points any more. moves.js and animals.js still call it; it goes with the last of those calls
   const secs = (t) => round(t * 10) / 10, first = (s) => { const T = s.tally; if (T && T.kill === null) T.kill = secs(s.night.t); }, used = (s, k) => { const T = s.tally; if (T && T.first[k] === undefined) T.first[k] = secs(s.night.t); }, the = (n) => n.replace(/^The /, 'the ');
   /* Somebody has seen you with their own eyes. face: they saw you change, and know who you are. */
   function saw(s, id, face) { let q = s.saw.find((o) => o.id === id); if (!q) { const p = s.player, o = s.people.find((v) => v.id === id) || s.guards.find((v) => v.id === id); if (!o || !(p.form === 'wolf' || p.state === 'change' || o.knows > s.time)) return; s.saw.push((q = Object.assign(S0.who(o), { t: s.time, face: 0 }))); } if (face) q.face = 1; }
@@ -38,7 +37,7 @@
     const p = s.player, n = (C.eat[what] || 10) * part, G = C.wolf.grow; if (p.rage) return; if (s.tally && (!o || o.eaten <= part)) s.tally.meals[what] = (s.tally.meals[what] || 0) + 1; p.hunger = max(0, p.hunger - n); p.hungry = LEVEL.filter((l) => p.hunger >= l).length; p.hp = min(WW.maxHp(p), p.hp + n * H.heal * (what === 'boss' ? 9 : WW.maxHp(p) / 100)); if (what !== 'boss') p.growth += n >= 40 * part ? 2 * part : n >= 14 * part ? part : part / 2; else { const up = max(6, (G[p.might + 1] || 0) - p.growth); if (o) o.gift = o.gift || up; p.growth += (o ? o.gift : up) * part; } // somebody great lifts him to the next step at least
     let k = 0; for (let i = 0; i < G.length; i++) if (p.growth > G[i] - 1e-6) k = i; if (k <= p.might) return;
     p.might = k; p.hp = WW.maxHp(p); p.stamina = 100; emit(s, 'grow', { might: k, text: GROWN[k], x: p.x, y: p.y, z: p.z + 60 }); deed(s);
-    noise(s, p.x, p.y, 800, 'howl', 'player'); if (k > 1) for (const g of s.guards) if (g.hp > 0 && abs(g.x - p.x) + abs(g.y - p.y) < 420 && g.mode !== 'gone') { g.stagger = 1.8; g.mode = 'down'; g.t = 0; }
+    noise(s, p.x, p.y, 800, 'howl', 'player'); if (k > 1) for (const g of s.guards) if (g.hp > 0 && abs(g.x - p.x) + abs(g.y - p.y) < 180 && g.mode !== 'gone') { g.stagger = 1.8; g.mode = 'down'; g.t = 0; }
   };
 
   /* Points of hunger a second, for the strength you have now. */
@@ -69,13 +68,15 @@
     // A quiet start: part of the watch is still in bed, those near you first, so that there is time to learn. Never when there are few
     let n = s.guards.length > 30 && N.length > 200 ? (s.guards.length * WATCH) | 0 : 0; const near = (g) => g.z < 60 && hypot(g.x - p.x, g.y - p.y) < 1500; for (const g of n ? s.guards.filter((o) => o.mode === 'patrol' || (o.mode === 'post' && near(o))).reverse().sort((a, b) => near(b) - near(a)) : []) { if (n-- <= 0) break; N.off.push(g); s.guards.splice(s.guards.indexOf(g), 1); }
   }
-  /* The second watch: those who were asleep, and some more, one after another and never next to you. Those with a post go back to it. */
+  /* The second watch: those who were asleep, and some more. One after another they step out of a house of the watch that you cannot see from where you are, the one nearest to where they belong, and walk to their post or their round. */
+  const HOUSES = ['keep', 'gate', 'north', 'hall', 'church'], unseen = (p, q) => { const d = hypot(q.x - p.x, q.y - p.y); return d > 2600 || d > 900 && ![46, 60].some((h) => geo.sees(p.x, p.y, p.z + h, q.x, q.y, 60)); };
   function relief(s) {
-    const N = s.night, p = s.player, nodes = geo.world.streets.nodes; if (N.off.length && s.frame % 20 === 0) { const g = N.off.pop(); if (g.mode === 'post') { if (hypot(g.x - p.x, g.y - p.y) > 1200) s.guards.push(g); else N.off.unshift(g); return; } const k = [0, 1, 2, 3, 4, 5].map(() => (WW.rnd(s) * min(42, nodes.length)) | 0).find((i) => hypot(nodes[i].x - p.x, nodes[i].y - p.y) > 1700); if (k === undefined) { N.off.push(g); return; } g.x = g.px = nodes[k].x + (g.id % 5) * 14 - 28; g.y = g.py = nodes[k].y + (g.id % 3) * 16 - 16; g.z = g.pz = 0; if (typeof g.to === 'number') g.to = k; g.path = null; s.guards.push(g); }
+    if (s.frame % 90) return; const N = s.night, p = s.player, nodes = geo.world.streets.nodes, g = N.off.pop(), to = g.post ? { x: g.post[0], y: g.post[1] } : nodes[g.to % nodes.length], far = (q) => hypot(q.x - to.x, q.y - to.y);
+    const h = HOUSES.map((k) => geo.world.spots[k]).filter(Boolean).map((q) => ({ x: q.x + (g.id % 5) * 14 - 28, y: q.y + (g.id % 3) * 16 - 16 })).filter((q) => unseen(p, q)).sort((a, b) => far(a) - far(b))[0]; if (!h) { N.off.unshift(g); return; } g.x = g.px = h.x; g.y = g.py = h.y; g.z = g.pz = 0; g.mode = 'back'; g.t = 0; g.path = null; g.aware = 0; s.guards.push(g);
   }
   function hours(s) {
     const N = s.night, W = N.weather, left = N.length - N.t; N.hour = (22 + N.t / 60) % 24;
-    if (N.part === 'quiet' && N.t >= MIDNIGHT) { N.part = 'dark'; const n = N.off.length; if (n) for (let i = 0; i < EXTRA; i++) { const g = Object.assign(JSON.parse(JSON.stringify(N.off[i % n])), { id: s.next++, look: (WW.rnd(s) * 1e6) | 0 }); g.name = WW.christen(s, g.id); N.off.push(g); } emit(s, 'midnight', { text: 'Midnight. The second watch comes out.' }); }
+    if (N.part === 'quiet' && N.t >= MIDNIGHT) { N.part = 'dark'; if (N.off.length) for (let i = 0; i < EXTRA; i++) N.off.push(WW.recruit(s, i)); emit(s, 'midnight', { text: 'Midnight. The second watch comes out.' }); }
     if (N.part !== 'quiet' && N.off.length) relief(s);
     const top = W.peak || W.kind, peak = N.t > W.from && N.t < W.to, falls = !!W.rain && N.t > W.rain[0] && N.t < W.rain[1], sky = peak ? top : falls ? 'rain' : ''; // what comes down now
     if (sky !== (W.sky || '')) { const was = W.sky; W.sky = sky; if (sky) W.kind = sky; emit(s, 'weather', { kind: sky || 'clear', text: sky === 'fog' ? 'Fog comes up from the river. They cannot see far.' : sky === 'storm' ? 'A storm. It hides you, until the lightning comes.' : sky ? (was ? 'The thunder moves on.' : 'Rain. They see a little less far.') : was === 'fog' ? 'It clears.' : 'The rain stops.' }); }
@@ -118,6 +119,7 @@
   const COUNT = ['Nobody', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
   /* What he did, as plain data for the page: who is dead and was found, who is only missing, and who saw him and lives. Every line is a name and what there is to say after it. */
   WW.morning = function (s) {
+    if (s.lane && !s.over) return { head: 'Lantern Alley', how: '', sum: '', found: [], missing: [], saw: [] }; // that morning has been walked through already
     const O = s.over || {}, D = s.dead, gone = new Set(D.map((o) => o.id)), line = (o, ...say) => ({ name: o.name || cap(o.what), text: [o.name ? o.what : '', ...say].filter(Boolean).join(', ') });
     return { head: O.why === 'dead' ? 'They killed the wolf.' : 'Morning.', how: O.how || '', sum: (COUNT[D.length] || D.length) + ' died by your hand.',
       found: D.filter((o) => o.found !== null).sort((a, b) => a.found - b.found).map((o) => line(o, 'found ' + geo.placeName(o.x, o.y) + (o.by ? ' by ' + o.by : ''))),

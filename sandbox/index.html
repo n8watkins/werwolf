@@ -74,9 +74,13 @@
   #hint { left: 50%; bottom: calc(var(--in-b) + .4em); transform: translate(-50%, .5em); width: max-content; max-width: min(34em, calc((100vw - 43.5em) / 1.12)); background: rgba(16, 14, 16, .78); padding: .55em .95em .6em; font-size: 1.12em; line-height: 1.4; text-align: center; opacity: 0; transition: opacity .25s, transform .25s; }
   #hint.on { opacity: 1; transform: translate(-50%, 0); } #hint.good { background: rgba(48, 74, 38, .9); }
   #hint > i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #b8e0a0; transform-origin: left; transform: scaleX(0); }
+  /* What somebody says to him: large enough to read on a phone, at the bottom and clear of the bars, the map and the buttons */
+  #word { left: 50%; bottom: calc(var(--in-b) + 9em); transform: translateX(-50%); width: max-content; max-width: min(24em, calc(100vw - 2em)); margin: 0; font-size: 1.5em; font-style: italic; line-height: 1.35; text-align: center; color: #cfc6b4; text-shadow: 0 0 .5em #000, 0 0 .2em #000; } /* the voice in his head: no name, no box */
+  #talk { left: 50%; bottom: calc(var(--in-b) + .4em); transform: translateX(-50%); width: min(30em, calc(100vw - 43em)); background: rgba(16, 14, 16, .84); padding: .7em 1.1em .75em; } #talk b { display: block; font-weight: 400; color: #e2c98f; } #talk p { margin: .15em 0 0; font-size: 1.4em; line-height: 1.35; } #talk span { display: block; margin-top: .4em; text-align: right; font-size: .95em; } #talk span:empty { display: none; }
   #mute { left: var(--in-l); top: var(--in-t); background: rgba(16, 14, 16, .6); padding: .25em .6em; font-size: .9em; }
   @media (max-width: 1150px) { /* no room in the middle: the card sits between the bars and the map */
     body:not(.touch) #hint { left: calc(18.8em + env(safe-area-inset-left, 0px)); right: calc(10.4em + env(safe-area-inset-right, 0px)); margin: auto; width: fit-content; max-width: none; transform: translateY(.5em); } body:not(.touch) #hint.on { transform: none; }
+    body:not(.touch) #talk { left: calc(21.1em + env(safe-area-inset-left, 0px)); right: calc(11.7em + env(safe-area-inset-right, 0px)); width: auto; transform: none; }
   }
 
   /* ---- Panels ---- */
@@ -115,17 +119,22 @@
   #touch [data-k=pause] { left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); width: 54px; height: 44px; border-radius: 0; }
   .touch #bars { left: calc(74px + env(safe-area-inset-left, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; padding: .3em .4em; gap: .22em; } .touch #bars .row span { width: 3.9em; } .touch #bars .bar { width: 6em; } .touch #hunger.warn { width: 11.4em; } .touch #hunger.warn b { white-space: normal; } .touch #bars #hunger.warn .bar { width: 100%; }
   .touch .row { padding-top: 0; padding-bottom: 0; }
-  .touch #corner button { padding: .55em .7em; } .touch #corner { width: 14.6em; gap: .3em .35em; grid-template-columns: 1fr auto; align-items: center; } .touch #clock { grid-column: 1 / -1; }
+  .touch #corner button { padding: .55em .7em; } .touch #corner { width: max-content; min-width: 14.6em; gap: .3em .35em; grid-template-columns: 1fr auto; align-items: center; } .touch #clock { grid-column: 1 / -1; }
   .touch #top { width: calc(100vw - 36em - 2 * env(safe-area-inset-left, 0px)); min-width: 15em; top: calc(8px + env(safe-area-inset-top, 0px)); }
   .touch #hint { position: relative; left: auto; bottom: auto; transform: none; max-width: 100%; order: 9; font-size: 1.02em; } .touch #hint:not(.on) { display: none; } .touch #note { margin-top: .3em; font-size: 1.1em; } .touch #rage strong { font-size: 1.6em; } .touch #rage { margin-top: 0; } .touch #rage p { margin-top: .15em; } .touch #cue { width: 27em; } .touch #cue.now span { font-size: 1.6em; line-height: 1; }
+  .touch #word { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); left: calc((100vw - 254px) / 2); max-width: calc(100vw - 300px); font-size: 20px; } .touch #talk:not([hidden]) + #word { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+  .touch #talk { left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(268px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: auto; transform: none; padding: .5em .8em .55em; } .touch #talk p { font-size: max(18px, 1.2em); }
   .touch #mute { top: auto; bottom: var(--in-b); }
   .touch .panel kbd { display: none; } .touch .keys kbd { display: inline; }
 
   @media (max-width: 620px) {
     #pause > div, #end > div { grid-template-columns: 1fr; } #end > div > :first-child { position: static; } .keys { columns: 1; }
-    .touch #bars .bar { width: 4.6em; } .touch #hunger.warn { width: 10.4em; } .touch #corner { width: 11.4em; grid-template-columns: 1fr; } .touch #corner > * { grid-column: 1; }
-    .touch #top { top: calc(238px + env(safe-area-inset-top, 0px)); width: calc(100vw - 28px); } body.rage.touch #top { top: calc(122px + env(safe-area-inset-top, 0px)); } .touch #cue { width: calc(100vw - 40px); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
+    .touch #bars .bar { width: 4.6em; } .touch #hunger.warn { width: 10.4em; } .touch #corner { width: 11.4em; min-width: 0; grid-template-columns: 1fr; } .touch #corner > * { grid-column: 1; }
   }
+  @media (max-width: 620px) and (orientation: landscape) { .touch #top { left: calc(50% + 14px); min-width: 14em; } .touch #rage strong { font-size: 1.3em; white-space: nowrap; } } /* a small phone on its side: hints and names stay up in the middle, clear of the buttons */
+  @media (max-width: 620px) and (orientation: portrait) {
+    .touch #top { top: calc(238px + env(safe-area-inset-top, 0px)); width: calc(100vw - 28px); } body.rage.touch #top { top: calc(122px + env(safe-area-inset-top, 0px)); } .touch #cue { width: calc(100vw - 40px); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
+    .touch #word { left: 50%; max-width: calc(100vw - 28px); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk:not([hidden]) + #word { bottom: calc(306px + env(safe-area-inset-bottom, 0px)); } }
   @media (max-height: 520px) { .panel { font-size: 15px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } p { font-size: 16px; margin-bottom: 8px; } h2 { font-size: 27px; margin-bottom: 8px; } .starts { margin-top: 12px; gap: 8px; } .panel button { padding: 7px 13px; } .go { margin-top: 12px; font-size: 15px; } .set { gap: 6px; } .set button { padding: 2px 10px; } .keys { font-size: 14px; line-height: 1.3; } .keys div { padding: 1px 0; } }
   /* Less motion: nothing sways, shakes or beats. main.js sets the class, by itself when the system asks for it. */
   body.still.rage #stage, body.still.rage #tunnel, .still #rage strong i, .still #hunger.warn { animation: none; } body.still.rage #tunnel { opacity: .8; }
@@ -153,6 +162,8 @@
   </div>
   <div id="cue" hidden><span></span><kbd></kbd><div id="hold"><b>Control</b><div class="bar"><i class="fill"></i></div></div><p></p></div>
   <div id="hint" role="status"></div>
+  <div id="talk" role="status" hidden><b></b><p></p><span></span></div>
+  <p id="word" role="status" hidden></p>
   <div id="mute" hidden>Sound off (M)</div>
 </div>
 <div id="touch" hidden>
@@ -163,7 +174,7 @@
   <h1>Werwolf</h1>
   <p>London, 1247. You are a werewolf, and you are hungry. Eat, or the hunger takes over. Stay alive until dawn.</p>
   <p>You are shown what to press when you need it.</p>
-  <div class="starts"><button class="first" data-start="night">Hunt tonight<kbd>Enter</kbd></button><button data-start="day">Walk the town by day<kbd>N</kbd></button><button data-do="keys">All the keys<kbd>H</kbd></button></div>
+  <div class="starts"><button class="first" data-start="night">Hunt tonight<kbd>Enter</kbd></button><button data-start="day">Walk the town by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="keys">All the keys<kbd>H</kbd></button></div>
   <p class="go">You hunt and kill people in this, and there is a little blood. A night takes seven minutes.</p>
 </div></section>
 <section id="pause" class="panel" hidden><div>
@@ -184,7 +195,7 @@
 </div></section>
 <section id="end" class="panel" tabindex="-1" hidden><div>
   <div><h2 id="endhead"></h2><p id="endhow"></p><p id="endsum"></p>
-    <div class="starts"><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-do="nights">Copy my nights</button></div></div>
+    <div class="starts"><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="nights">Copy my nights</button></div></div>
   <div><h3 id="endfoundh">Found dead</h3><ul class="names" id="endfound"></ul><h3 id="endmissingh">Missing</h3><ul class="names" id="endmissing"></ul><h3 id="endsawh">Saw you, and live</h3><ul class="names" id="endsaw"></ul></div>
 </div></section>
 <section id="turn" class="panel" hidden><div>
@@ -213,11 +224,14 @@
 <script src="js/body.js"></script>
 <script src="js/fight.js"></script>
 <script src="js/moves.js"></script>
+<script src="js/names.js"></script>
+<script src="js/talks.js"></script>
 <script src="js/crowd.js"></script>
 <script src="js/guards.js"></script>
 <script src="js/boss.js"></script>
 <script src="js/animals.js"></script>
 <script src="js/wood.js"></script>
+<script src="js/lane.js"></script>
 <script src="js/gfx.js"></script>
 <script src="js/mood.js"></script>
 <script src="js/draw.js"></script>
