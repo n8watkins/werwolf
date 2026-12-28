@@ -4,6 +4,14 @@ const run = (s, secs, inp, log) => { for (let i = 0; i < secs * 60 && !s.over; i
 const put = (o, x, y, z, a) => { o.x = o.px = x; o.y = o.py = y; o.z = o.pz = z || 0; if (a !== undefined) o.heading = a; };
 /* n more men of the watch, who have nothing to do, on street corners between r0 and r1 from the player. */
 const standby = (s, n, r0, r1) => { const p = s.player, g = geo.world.streets.nodes.map((q, i) => [hypot(q.x - p.x, q.y - p.y), q, i]).filter((q) => q[0] > r0 && q[0] < r1 && q[1].x > 5900 && q[1].y < 10800).sort((a, b) => a[0] - b[0]), l = sim.newGame(77, { form: 'wolf' }).guards.slice(0, n); l.forEach((o, i) => { const q = g[i % g.length]; Object.assign(o, { id: s.next++, x: q[1].x + (i % 3) * 20, y: q[1].y, z: 0, pz: 0, mode: 'patrol', to: q[2], post: null, path: null, aware: 0, t: 0 }); o.px = o.x; o.py = o.y; s.guards.push(o); }); return l; };
+/* Everybody a wolf could meet in the open: people, the watch, and the men on the carts. */
+const abroad = (s) => [...s.people.filter((o) => o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone' && !geo.room(o.x, o.y, o.z)), ...s.guards.filter((g) => g.hp > 0), ...s.carts.filter((c) => c.driver).map((c) => ({ x: c.x, y: c.y, z: 0 }))];
+test('the first night begins in silence: nobody near him, nobody who could see him, and ten seconds without a scream', () => {
+  const out = []; for (let n = 1; n <= 20; n++) { const s = sim.newGame(n, { form: 'wolf' }), p = s.player, log = []; assert.deepEqual([p.might, p.growth], [0, 0]);
+    for (const o of abroad(s)) { const d = hypot(o.x - p.x, o.y - p.y); assert.ok(d > 790, 'night ' + n + ': somebody ' + (d | 0) + ' away'); assert.ok(d > 1200 || !geo.sees(p.x, p.y, 62, o.x, o.y, (o.z || 0) + 62), 'night ' + n + ': somebody has him before his eyes, ' + (d | 0) + ' away'); }
+    run(s, 10, {}, log); assert.ok(!log.includes('scream') && !log.includes('spotted'), 'night ' + n); assert.ok(s.carts.length >= 2 && s.carts.length <= WW.CONFIG.carts.night, s.carts.length + ' carts'); out.push(s.people.filter((o) => !o.wild && o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone').length + s.carts.filter((c) => c.driver).length); }
+  console.log('# about in the town with him, the drivers counted: ' + out.join(' ')); assert.ok(max(...out) <= 50, 'too many: ' + max(...out)); assert.ok(out.reduce((a, b) => a + b) / 20 > 20, 'the town is dead');
+});
 /* The town as a night begins, with everybody in his place. */
 test('few but good: twelve on the streets of the town at nightfall, one at each post and the others two and two, and some twenty after midnight', () => {
   for (const n of [2, 5]) { const s = sim.newGame(n, { form: 'wolf' }), p = s.player, S = geo.world.spots; s.people = []; const town = () => s.guards.filter((g) => !g.ward && g.hp > 0); run(s, 1); assert.equal(town().length, 12); for (const g of town()) if (g.post) assert.ok(town().every((q) => q === g || hypot(q.x - g.x, q.y - g.y) > 60 || !q.post), 'alone at his post');

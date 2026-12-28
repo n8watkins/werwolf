@@ -64,9 +64,9 @@ test('people sit in the tavern at night and talk, a few by day, and the keeper s
   } console.log(`# in the tavern: ${(n.day / 4).toFixed(1)} by day, ${(n.night / 4).toFixed(1)} at night, ${sat} on benches`); assert.ok(n.night / 4 > 6 && n.day < n.night * 0.75 && sat > 12 && talks > 60 * 5);
 });
 test('guests come in by the door, find a seat, and go home again', () => {
-  let came = 0, left = 0; const bad = []; for (let seed = 1; seed <= 3; seed++) {
+  let came = 0, left = 0; const bad = []; for (let seed = 1; seed <= 8; seed++) {
     const s = evening(seed, 'night', 'man', ...at(inn, 14, 14)), was = new Map(); for (const o of s.people) if (!o.wild && o.post !== null && P.posts[o.post].job === 'guest') o.stay = Math.min(o.stay, 5 + (o.id % 9)); for (let i = 0; i < 60 * 70; i++) { sim.step(s, {}); for (const o of s.people) { if (o.wild || o.inside || o.hp <= 0) continue; const r = o.mode === 'in' ? null : geo.room(o.x, o.y, o.z + 1), b = was.get(o); if (b && b.id === o.id && b.on && o.mode !== 'in' && r !== b.r) { if (!geo.door(o.x, o.y, 42)) bad.push(`seed ${seed}: ${o.x | 0} ${o.y | 0} ${o.plan} ${o.act}`); else if (r) came++; else left++; } was.set(o, { id: o.id, r, on: o.mode !== 'in' }); } }
-  } console.log(`# ${came} came in, ${left} went out`); assert.deepEqual(bad.slice(0, 4), []); assert.ok(came > 3 && left > 10);
+  } console.log(`# ${came} came in, ${left} went out`); assert.deepEqual(bad.slice(0, 4), []); assert.ok(came > 8 && left > 27);
 });
 test('the wolf comes in: they jump up and run out by the other door, or cower, and nobody goes through a wall', () => {
   let ran = 0, stayed = 0, all = 0, far = 0; const bad = []; for (let seed = 1; seed <= 6; seed++) for (const k of [0, 1]) {

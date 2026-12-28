@@ -84,15 +84,15 @@
     watch(s); const w = geo.world, g = w.streets, S = w.spots, posts = [S.gate, S.north, S.market, S.church, S.keep, S.hall].filter(Boolean); if (!g.nodes.length) return;
     for (let i = 0; i < K.count; i++) spread(s, g, posts, i);
   }
-  /* One man at each post, and all the others go their rounds two and two (o.with: the number of the one he walks beside). */
   /* Two more have the village, a bill and a lantern, one at each end of it and neither where the player starts. newGame sets them out last of all, and they give the dice and the numbers back: so everybody else has the night he would have had without them. */
   WW.village = function (s) {
     const g = geo.world.streets, l = g.edges.filter((e) => e.village && town(g.nodes[e.a]) && town(g.nodes[e.b])); if (!l.length) return; const p = s.player, dice = s.rng, count = s.next, off = (i, q) => hypot(g.nodes[i].x - q.x, g.nodes[i].y - q.y), all = [...new Set(l.flatMap((e) => [e.a, e.b]))], free = all.filter((i) => off(i, p) > 900), far = (q) => (free.length ? free : all).reduce((a, b) => (off(b, q) > off(a, q) ? b : a)); let at = p; s.next = 1e6;
     for (const k of ['bill', 'lantern']) { const i = far(at), n = (at = g.nodes[i]), o = recruit(s, k, n.x, n.y, 0); o.ward = 1; o.to = i; o.went = {}; s.guards.push(o); } s.rng = dice; s.next = count;
   };
+  /* One man at each post, and all the others go their rounds two and two (o.with: the number of the one he walks beside). Whoever would stand near the player, or down the street where a wolf could see him, begins somewhere else. */
   function spread(s, g, posts, i) {
-    let to = (WW.rnd(s) * 42) | 0, stand = i < posts.length, n = stand ? posts[i] : g.nodes[to % g.nodes.length]; const a = WW.rnd(s) * 6, mate = (i - posts.length) % 2 === 1 ? s.guards[s.guards.length - 1] : null;
-    if (hypot(n.x - s.player.x, n.y - s.player.y) < 900 && g.nodes.length > 38) { to = 29 + (i % 9); n = g.nodes[to]; stand = false; } if (mate) { to = mate.to; n = g.nodes[to]; }
+    const p = s.player, near = (q) => { const d = hypot(q.x - p.x, q.y - p.y); return p.form !== 'wolf' ? d < 900 : d < 960 || (d < 1300 && geo.sees(p.x, p.y, p.z + 62, q.x, q.y, 62)); }; let to = (WW.rnd(s) * 42) | 0, stand = i < posts.length, n = stand ? posts[i] : g.nodes[to % g.nodes.length]; const a = WW.rnd(s) * 6, mate = (i - posts.length) % 2 === 1 ? s.guards[s.guards.length - 1] : null;
+    if (g.nodes.length > 38 && near(n)) { stand = false; to = 29 + (i % 9); for (let k = 0; k < g.nodes.length && near(g.nodes[to]); k++) to = (to + 1) % g.nodes.length; n = g.nodes[to]; } if (mate) { to = mate.to; n = g.nodes[to]; }
     const o = recruit(s, kindOf(i, s.player.might), n.x + cos(a) * 60, n.y + sin(a) * 60, a); o.to = to; if (mate && !mate.post) o.with = mate.id; if (stand) { o.mode = 'post'; o.post = [o.x, o.y, a]; } s.guards.push(o); return o;
   }
 
