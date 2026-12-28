@@ -25,6 +25,15 @@ test('lines are short, plain, and never the same twice', () => {
   for (const t of all) assert.ok(t.length >= 20 && t.length <= 62, `${t.length} letters, spoken in 1 to 4 seconds? ${t}`);
 });
 
+/* What is recorded for the watch: game.js. */
+const { watch, CALM, WATCH } = require('./game.js');
+
+test('every line the watch can call out is recorded once in every voice picked for it', () => {
+  const said = Object.values(WATCH).filter(Array.isArray).flat(), cast = watch().voices; assert.deepEqual(cast.map((v) => v.id), ['guard_2', 'guard_3', 'captain_2']);
+  for (const what of CALM) assert.ok(Array.isArray(WATCH[what]), `${what}: the watch no longer says this`);
+  for (const v of cast) { assert.equal(Object.keys(v.lines).length, said.length, v.id); assert.ok(v.says && v.described, v.id); for (const [name, t] of Object.entries(v.lines)) { assert.match(name, /^(alarm|passing)-[a-zA-Z]+-[0-9a-f]{6}$/); assert.ok(!/[\u2013\u2014\u2018\u2019]/.test(t), t); } }
+});
+
 /* Tom, the wolf and Agnes: main.json. */
 const main = require('./main.json'), fs = require('node:fs'), path = require('node:path');
 
@@ -39,4 +48,8 @@ test('the wolf is made from Tom, in his own words from the game, and never with 
   assert.equal(of, 'tom'); assert.equal(main.kinds.find((k) => k.id === 'wolf').follows, 'tom'); assert.ok(!main.voices.some((v) => v.kind === 'wolf'));
   for (const t of Object.values(lines)) { assert.ok(game.includes(`'${t}'`), t); assert.ok(t.split(' ').length <= 10, t); }
   for (const w of ways) assert.ok(w.down < 0 && w.down > -7, w.id + ': lower, and still him');
+});
+
+test('the owner has picked Tom, the way the wolf sounds, and Agnes', () => {
+  for (const k of main.kinds) { const all = k.id === 'wolf' ? main.wolf.ways : main.voices.filter((v) => v.kind === k.id); assert.equal(k.picked.length, k.pick, k.id); for (const id of k.picked) assert.ok(all.some((v) => v.id === id), id); }
 });

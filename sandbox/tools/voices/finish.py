@@ -54,7 +54,7 @@ def measure(f, text, heard, woman):
     if m["clipped"] > 8: bad.append("clipped")
     if m["hole"] > 1.1: bad.append("hole")
     if not 6 <= m["perSecond"] <= 21: bad.append("pace")
-    if woman and m["pitch"] < 140 or not woman and m["pitch"] > (330 if "-alarm." in f else 210): bad.append("pitch")  # a man who shouts in fear goes far up
+    if woman and m["pitch"] < 140 or not woman and m["pitch"] > (330 if "-alarm" in f else 210): bad.append("pitch")  # a man who shouts in fear goes far up
     m["bad"] = bad; m["score"] = round(10 * len(bad) + 12 * m["wrong"] + max(0, m["hole"] - 0.5) * 3 + max(0, m["end"] + 40) / 10, 2)
     return m, cut
 
