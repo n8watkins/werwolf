@@ -167,6 +167,23 @@ How he moves (`PACE` in `js/wolf.js`; `node look/tools/wolf_feet.js` measures it
 - A planted hand or foot does not move at all.
 - Fur and cloth stream back and settle late: a spring to each bone for the locks, moved points for the strips.
 
+### The man
+
+The same being by day: a man of about thirty-five, 1.80 m, seven and a half heads high, strong from work and lean, tired.
+He is always fully dressed, and he never grows.
+
+- Face: long and lean, straight nose, dark brows low over dark eyes, a short full beard that thins out toward the cheek, dark wavy hair to the nape with a few locks in his forehead.
+  No lock lies over his eyes or his cheek, and few over his ears.
+- Eyes: the ball is moist and lies in the shade of the upper lid, the lids are thick and carry lashes.
+  They jump to a place in a twentieth of a second, the head comes after them, and he often blinks as he looks elsewhere.
+- Skin: weathered, uneven, with pores, a few scratches and dirt in smears.
+  Light goes a little into it, red farthest, and comes through the ears and the wings of the nose; rain makes brow, nose and cheekbones shine.
+- Clothes: a coarse linen shirt with rolled sleeves, damp and darker on the shoulders, a leather vest closed with pegs, a belt with buckle and pouch, dark woollen trousers turned up over his boots.
+- Standing, his weight is on one leg and changes now and then; he breathes, looks about, and every twelve to twenty-six seconds rubs his hands.
+- His breath smokes, thin and grey, more of it after a run.
+- He walks 1.75 m/s and runs 5.4 m/s, sets off with 8 m/s2 and brakes with 10.5 m/s2: the numbers of the game's man (`sandbox/js/config.js`, 40 units to a metre).
+- A boot that stands does not move at all: the heel comes down first, and the foot rolls over the ball.
+
 ### The people
 
 Ordinary, tired, dignified people of London about 1247, half of them women, twenty to seventy years old, 1.56 to 1.84 m tall if all stood straight.
@@ -250,10 +267,12 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
   The 21 strips are moved on the processor, two rails of eight points each, and lie on hips and legs where these are in the way (`stepCloth`); behind, that surface follows the swelling of a drawn-up leg.
   Torn hems and frayed edges are cut in the shader.
 
-## The three buttons
+## The buttons
+
+- **Man** or **Wolf**: changes between the two, with a short dark moment; `#man` in the address starts with him.
 
 - **Look**: he stands, the viewer goes round him (drag, wheel, pinch).
-- **Walk**: keys, left thumb or gamepad drive him; Run and Rise appear; the camera settles behind him.
+- **Walk**: keys, left thumb or gamepad drive him; Run and (for the wolf) Rise appear; the camera settles behind him.
 - **Same view as my picture**: the opening view (`HERO` in `js/main.js`), one composition for a wide screen and one for an upright one.
 
 ## Quality steps
@@ -266,6 +285,7 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 | Mirror, share of the size | 0.33 | 0.45 | 0.5 |
 | Lamps per picture | 8 | 12 | 16 |
 | Fur drawn, short tufts / long locks | 25% / 50% | 50% / 71% | all |
+| The man's hair and beard drawn | 50% | 75% | all |
 | Rain drops | 4000 | 9000 | 16000 |
 | Bloom levels | 4 | 5 | 6 |
 | Time per picture | 33 ms | 16 ms | 16 ms |
@@ -298,6 +318,8 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `js/street_people.js` | the people of the lane and the drinkers: who stands where, how they go, their bones and shaders (`LOOK.people(town)`, called by `js/street.js`, loads before it) |
 | `js/street_folk.js` | the people's shapes, written by `tools/street_bake.js`; loads before `js/street_people.js` |
 | `js/wolf.js` | the wolf: body, fur, cloth, pose, movement |
+| `js/man.js` | the man: skin, eyes, hair, cloth, pose, walk, breath; unpacks his numbers |
+| `js/man_mesh.js` | the man's net, pictures and hairs, written by `tools/man_bake.js`; loads before `js/man.js` |
 | `index.html` | canvas, buttons, script order |
 | `tools/shot.js` | pictures, time per picture, brightness |
 | `tools/street_shot.js` | pictures of single places in the street |
@@ -314,8 +336,14 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `tools/wolf_measure.js` | reads his widths and heights off such a picture and checks them against the aims |
 | `tools/wolf_feet.js` | checks that planted hands and feet stay where they are, and measures strides, starts and stops |
 | `tools/wolf_shot.js`, `tools/wolf_stage.html` | pictures of him alone on a stage, of his head from four sides (`hs`, `hq`, `hf`, `hb`, with `o` the mouth wide open, then `f` even light, `d` dark backdrop, `b` black outline), of his face from the side, at three quarters and from the front in one (`head` snarling, `headr` roaring, `headc` calm, with `d` before a dark backdrop), and film strips of eight pictures (`trot`, `gallop`, `start`, `stop` and others); with `--lane` in the lane instead, where `open` is the opening view and `behind`, `behind2` follow him walking; `SOFT=1` or `2` draws on the processor |
+| `tools/man_bake.js` | makes `js/man_mesh.js`, on up to four threads, in about half a minute (needs ffmpeg); `--keep folder --from head` makes only the head anew |
+| `tools/man_head.js`, `tools/man_hand.js`, `tools/man_body.js` | his head by measured points; forearms and hands; skeleton and the body under the clothes |
+| `tools/man_cloth.js`, `tools/man_sheet.js` | what he wears, and how cloth settles |
+| `tools/man_hair.js`, `tools/man_paint.js` | every hair of head, beard, brows, lashes and forearms; colour, gloss and fine relief of skin and stuffs |
+| `tools/man_shape.js`, `tools/man_net.js`, `tools/man_clay.js` | distance forms and nets; thinning, rays, weights; grey clay pictures without the graphics card |
+| `tools/man_shot.js`, `tools/man_stage.html` | pictures of him on a stage or, with `--lane`, in the lane, and film strips of eight (`idle`, `stroll`, `jog`, `start`, `stop`, `turn`); `--soft` draws on the processor alone, the same picture without a time |
 
-Street and wolf draw only through what `gl.js` and `light.js` give them.
+Street, man and wolf draw only through what `gl.js` and `light.js` give them.
 Neither keeps a card handle anywhere but in what `init` makes, because after a lost context `init` is called again and every old handle is dead (do not delete the old ones).
 
 ### Units
@@ -362,6 +390,29 @@ state                    { x, z, heading, speed, upright 0..1, ... }
 
 `input` is `{ move: [x, z] (world axes, length 0..1), run: bool, upright: bool, camYaw }`.
 The wolf stands and breathes, turns his head, walks and runs on all fours and rises on two legs when `upright` is set.
+
+### `LOOK.man`
+
+The same calls as `LOOK.wolf`, so that `js/main.js` can put either in the lane, and besides them:
+
+```
+ready()                  false while his pictures are still being unpacked; draw nothing before
+pace                     { walk, run, runOf(speed) } for the camera
+hold(phase, speed)       for pictures: a moment of his walk on the spot
+inside()                 for the tools: bones, feet, eyelids, the grey view
+```
+
+- `upright` in the input means nothing to him.
+- His numbers are packed as differences, byte plane by byte plane, deflated and in base64; `js/man.js` unpacks them by itself, without waiting for the browser.
+- What a point is made of is in `aPos.w`: 0 skin, 1 linen, 2 wool, 3 leather, 4 iron, 5 wood, 6 eyes.
+- Bones are two four-part numbers each (a turn and a shift), so that a bent elbow or a turned wrist keeps its thickness.
+- His own two side lights and a rim follow the camera and take the colour of the lamps that are near, so that his face can be read anywhere in the lane.
+- Hair is drawn last of him, both sides, soft-edged through the samples on mid and high and cut hard on low.
+  A hair is never thinner than a pixel, only fainter; the hairs of the forearms are drawn on mid and high only, from less than 4.5 m.
+- His hair is drawn in instances: what one gives `mesh.draw()` is the number of copies, and a first part is chosen with `mesh.count`.
+  The other way round asks the card for billions of points and hangs the driver.
+
+`cam.zoom` in `js/main.js` is a longer lens for portraits: a face taken from 0.5 m is bent out of shape, so the tools take it from 1.6 m.
 
 ### `frame`
 
