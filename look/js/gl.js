@@ -63,6 +63,7 @@
       return { name, p, u, use() { gl.useProgram(p); return this; } };
     }
 
+    const MOST = 3e7; // corners in one draw call
     /* A mesh. attribs: [{ loc, size, data, type: gl.FLOAT, normalized, divisor, stride, offset, dynamic }], index: Uint16Array|Uint32Array. */
     function mesh(spec) {
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const buffers = [];
@@ -80,6 +81,8 @@
         update(i, data) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); },
         draw(instances, mode) {
           gl.bindVertexArray(vao); const m = mode === undefined ? gl.TRIANGLES : mode, n = this.count; // a caller may draw only a first part
+          // a count handed over as copies once hung the graphics card: nothing here comes near this many corners
+          if (!(n * (instances === undefined ? 1 : instances) <= MOST)) throw new Error('A mesh was to be drawn with ' + n + ' corners x ' + instances + ' copies');
           if (instances === undefined) type ? gl.drawElements(m, n, type, 0) : gl.drawArrays(m, 0, n);
           else type ? gl.drawElementsInstanced(m, n, type, 0, instances) : gl.drawArraysInstanced(m, 0, n, instances);
           gl.bindVertexArray(null);
