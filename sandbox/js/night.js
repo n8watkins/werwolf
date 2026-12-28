@@ -11,7 +11,7 @@
 (function (root) {
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, ceil, round } = Math, S0 = WW.sim, noise = S0.noise, H = C.hunger;
   const MIDNIGHT = 120, HOUR = 60, WATCH = 0.3, EXTRA = 10, DRY = 0.3, SOAK = 20, DRAIN = 60;   // when more guards come, how long the weather lasts, the share held back until then, how many more; the share of nights without rain, and the seconds until the ground is wet and dry again
-  const LEVEL = [60, 85, 100], WARN = ['Your stomach growls.', 'You are very hungry. Your wounds hardly close.', 'You are starving. No wound closes until you eat.', 'Hunger is eating you away.']; // the last one when his health begins to sink
+  const LEVEL = [60, 85, 100], WARN = ['Your stomach growls.', 'You are very hungry. Your wounds hardly close.', 'You are starving. You strike harder, but no wound closes.', 'Hunger is eating you away.']; // the last one when his health begins to sink
   const NEED = [1, 1.06, 1.12, 1.18], BEAT = 1.1, CALM = 75;              // how much faster than C.hunger.rate it comes at each strength, how often his heart beats in a second when he starves, and how long nobody rings the alarm
   const BELL = { might: 3, secs: 1.6, high: 600, near: 210 };                // the great bell: who can, how long it takes, and where you must stand
   const HEART = { near: 0.8, kids: 400 };                                    // he leaves one heart for another when that is nearer than this share of the way, and lets everybody alone who is this near a child
