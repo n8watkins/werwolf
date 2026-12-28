@@ -11,6 +11,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 |---|---|
 | PC, movement | `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
 | PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hero.look.js`, `tests/bodies_film.js` |
+| PC, Tom | `js/man.js`, `js/man_mesh.js`, the man in `js/wolf.js`, `tests/man.test.js`, `tests/man.look.js`, `tests/pack_man.js`, `tests/bodies_card.js` |
 | PC, attacks | `js/moves.js`, `tests/moves.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
 | Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js`, `js/figures.js`, their tests |
@@ -25,13 +26,23 @@ They meet by pull request at the end of a round.
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, rage, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt.
-- `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `wolf.js` the player. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 
-**Bodies with a skin.** The player's wolf is a sculpted net with hair and cloth; everybody else is round-ended cones.
+**Bodies with a skin.** The player is a sculpted net with hair and cloth, as the wolf and as Tom; everybody else is round-ended cones.
 The rules and the rig in `beast.js` lead: `pose()` in `wolf_body.js` hangs his bones on the rig after every step, and paws, hands and jaws stay where the rig has them.
 `hero.js` knows nothing of wolves: it unpacks, places bones, lights and draws any such body, in the picture and in the near shadow map.
-His net and pictures are in `wolf_mesh.js` (3.2 MB, packed by `tests/pack_mesh.js`), which is loaded after the page and unpacked behind the title; a night begins when `view.F.body.ready` is true.
+His net and pictures are in `wolf_mesh.js` (3.2 MB, packed by `tests/pack_mesh.js`), which is loaded after the page and unpacked behind the title; a night begins when `view.F.body.ready` and `view.F.man.ready` are true.
 Look at him with `tests/hero.look.js`, which takes single views and film strips and measures what he costs.
+
+**Tom.** `man()` in `figures.js` still says how he moves, as for everybody, by filling a body of cones; nothing of those is drawn.
+`read()` in `man.js` takes the turn and place of his hips, chest, head, hands and boots from both ends of the cones, and `Posture` hangs his bones on them.
+A boot that stands stays where it came down, and small differences of length are taken up in the knees and hips.
+What the cones cannot say comes with the call of `show()`: palms and boots at an edge (`hold`, `steps`), the knees and the doubled back of the change (`kneel`, `fold`), a hand on his belly (`belly`), whom he looks at (`see`).
+Anybody else with a net of the same kind is one call: `WW.makePerson(G, name of the data under WW, its file)`.
+`man_mesh.js` (3 MB) is packed by `tests/pack_man.js` and never edited by hand.
+In the change both bodies stand in one place, the man on his knees, and `K.melt` lets one come and the other go in dark clumps from between the shoulder blades.
+The card finishes a program only at its first use, which takes a good part of a second: so he is drawn once unseen behind the title (`warm()`), and counts as ready only after that.
+Look at him with `tests/man.look.js`: everything he does as film strips, by the real rules, by day, at night, in a room, in rain, fog and at dawn.
 
 ## The world (`geo.world`, also `WW.world`)
 `parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name, village}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing, home, village, tavern, steward, kitchen, perkin}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null). `WW.onMap(w)` (view.js) is the list of what stands on the round map: every house, however low, with the ways through under it open, and whatever else is tall.
