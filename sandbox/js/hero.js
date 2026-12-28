@@ -48,11 +48,12 @@
   }
 
   // ---- Unpacking, in small pieces -----------------------------------------------------------------------
-  /* Long work is written as generators that stop at every `yield`. work() runs them one after another behind the game's back, never longer than a few thousandths of a second at a stretch. */
+  /* Long work is written as generators that stop at every `yield`. work() runs them one after another behind the game's back, a few thousandths of a second at a stretch. */
   const jobs = []; let busy = false;
   function work(gen, done, fail) {
     jobs.push({ gen, done, fail }); if (busy) return; busy = true;
-    const step = () => { const t = performance.now(); while (jobs.length) { const j = jobs[0]; let r; try { do r = j.gen.next(); while (!r.done && performance.now() - t < 4); } catch (e) { jobs.shift(); if (!j.fail) throw e; j.fail(e); continue; } if (!r.done) break; jobs.shift(); if (j.done) j.done(r.value); } if (jobs.length) setTimeout(step, 1); else busy = false; }; setTimeout(step, 0);
+    // a page that is slow with its own pictures gives nearly half its time, or he would never be ready there
+    let last = performance.now(); const step = () => { const t = performance.now(), mine = clamp(t - last - 10, 4, 60); while (jobs.length) { const j = jobs[0]; let r; try { do r = j.gen.next(); while (!r.done && performance.now() - t < mine); } catch (e) { jobs.shift(); if (!j.fail) throw e; j.fail(e); continue; } if (!r.done) break; jobs.shift(); if (j.done) j.done(r.value); } last = performance.now(); if (jobs.length) setTimeout(step, 1); else busy = false; }; setTimeout(step, 0);
   }
   /* The same at once, for tests. */
   const atOnce = (gen) => { let r; do r = gen.next(); while (!r.done); return r.value; };
@@ -243,16 +244,17 @@
     /* A baked picture, decoded beside the game. size: how large it is wanted. Numbers, not colours: nothing may be corrected in it. */
     const picture = async (src, size) => { const at = src.indexOf(','), o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, blob = new Blob([bytes(src.slice(at + 1))], { type: src.slice(5, src.indexOf(';')) }); return createImageBitmap(blob, size ? Object.assign(o, { resizeWidth: size, resizeHeight: size, resizeQuality: 'medium' }) : o); };
 
-    /* Programs, for one quality of shadows at a time: all are started and only then waited for. kinds: { name: { loose, vertex, matter, cut, hair, rest, plain } }; plain: throws no shadow of its own. */
+    /* Programs, for one quality of shadows at a time: all are started, one with each question whether they are ready, and only then waited for. kinds: { name: { loose, vertex, matter, cut, hair, rest, plain } }; plain: throws no shadow of its own. */
     function programs(kinds) {
       const sets = {}, begun = (key) => sets[key] || (sets[key] = (() => {
-        const def = `#define TAPS ${G.Z.taps}\n`, on = [], put = (name, vs, fs, d) => on.push([name, G.begin(vs, fs, d)]);
-        for (const n in kinds) { const k = kinds[n]; if (k.hair) { put(n, G.GLSL.corner + V_HAIR(k), G.GLSL.solid + F_HAIR(k), def); continue; } const V = (k.loose ? V_LOOSE : V_SOLID)(k), F = F_SOLID(k); put(n, V, G.GLSL.solid + F, def); if (!k.plain) put(n + ' depth', V, F, def + '#define DEPTH\n'); } return { on, done: null };
+        const def = `#define TAPS ${G.Z.taps}\n`, on = [], todo = [], put = (name, vs, fs, d) => todo.push(() => on.push([name, G.begin(vs, fs, d)]));
+        for (const n in kinds) { const k = kinds[n]; if (k.hair) { put(n, G.GLSL.corner + V_HAIR(k), G.GLSL.solid + F_HAIR(k), def); continue; } const V = (k.loose ? V_LOOSE : V_SOLID)(k), F = F_SOLID(k); put(n, V, G.GLSL.solid + F, def); if (!k.plain) put(n + ' depth', V, F, def + '#define DEPTH\n'); } return { on, todo, done: null };
       })()), key = () => G.made + ' ' + G.Z.taps, ext = () => gl.getExtension('KHR_parallel_shader_compile');
       return {
-        /* Are they ready? Asking starts them. */
-        ready() { const s = begun(key()), e = ext(); return !!s.done || !e || s.on.every(([, p]) => gl.getProgramParameter(p, e.COMPLETION_STATUS_KHR)); },
-        get set() { const s = begun(key()); if (!s.done) { s.done = {}; for (const [n, p] of s.on) s.done[n] = G.finish(p); for (const k in sets) if (sets[k] !== s && !k.startsWith(G.made + ' ')) delete sets[k]; } return s.done; },
+        /* Are they ready? Asking starts the next one. */
+        ready() { const s = begun(key()), e = ext(); if (s.todo.length) { s.todo.shift()(); return false; } return !!s.done || !e || s.on.every(([, p]) => gl.getProgramParameter(p, e.COMPLETION_STATUS_KHR)); },
+        /* Those of this quality of shadows. Until they are made, the ones he had before go on. */
+        get set() { const s = begun(key()); if (!s.done) { const was = !this.ready() && Object.keys(sets).find((k) => sets[k].done && k.startsWith(G.made + ' ')); if (was) return sets[was].done; for (const f of s.todo.splice(0)) f(); s.done = {}; for (const [n, p] of s.on) s.done[n] = G.finish(p); for (const k in sets) if (sets[k] !== s && !k.startsWith(G.made + ' ')) delete sets[k]; } return s.done; },
       };
     }
     /* What every program of a body is told: its bones, its light. b: { K, rods, lag, breath, rim, fade, hurt, glow }. */

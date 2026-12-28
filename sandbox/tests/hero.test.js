@@ -28,6 +28,26 @@ test('no call draws more corners than a card can take', () => {
   const { within, MOST } = WW.body; assert.equal(MOST, 3e7); within(MOST, 1); within(14, 38000); assert.throws(() => within(MOST + 1, 1)); assert.throws(() => within(14, 3e6)); assert.throws(() => within(14, undefined)); assert.throws(() => within(NaN, 1)); // a count that is no number hung a card once
 });
 
+/* A card that is none: it notes what it is told. */
+function card() {
+  const src = new Map(), listen = {}, C = { programs: [], attribs: [], draws: [], lost: false, listen }; C.gl = new Proxy({}, { get(o, k) {
+    if (/^[A-Z_0-9]+$/.test(String(k))) return k; if (k === 'createShader') return () => ({}); if (k === 'createProgram') return () => { const p = []; C.programs.push(p); return p; }; if (k === 'shaderSource') return (s, t) => { src.set(s, t); }; if (k === 'attachShader') return (p, s) => { p.push(src.get(s)); };
+    if (k === 'vertexAttribPointer') return (loc, size, type) => { C.attribs.push([size, type]); }; if (k === 'drawElements') return (m, n) => { C.draws.push(n); }; if (k === 'drawArraysInstanced') return (m, a, n, i) => { C.draws.push(n * i); };
+    if (k === 'getProgramParameter') return (p, q) => (q === 'LINK_STATUS' ? true : 0); if (k === 'getParameter') return () => 0; if (k === 'getExtension') return () => null; if (k === 'isContextLost') return () => C.lost; return () => ({});
+  } }); C.G = WW.makeGfx({ width: 1280, height: 720, getContext: () => C.gl, addEventListener: (k, f) => { listen[k] = f; } }); return C;
+}
+test('on a card: no first half of a program reads a shadow map, no corner carries three bytes or shorts, a change of quality leaves nobody out, and a lost picture is made anew', async () => {
+  globalThis.createImageBitmap = async (b, o) => ({ width: 8, height: 8, close() {} }); const until = async (f, what) => { for (let i = 0; i < 400 && !f(); i++) await new Promise((ok) => setTimeout(ok, 10)); assert.ok(f(), what); };
+  for (const q of ['low', 'high']) {
+    const C = card(), G = C.G; G.setQuality(q); const old = C.programs.length, seen = C.attribs.length, W = WW.makeWolfBody(G), show = () => { G.clear(); W.show(RIG, 1 / 60, { a: 0, fast: 0, floor: 0, dead: false, angry: 0, red: false, rim: 1, fade: 0, shine: 0, hurt: [1, 0, 0, 0] }); }, paint = () => { show(); assert.deepEqual(G.bodies, [W]); C.draws.length = 0; W.cast(new Float32Array(16)); const n = C.draws.length; W.draw(() => {}); return [n, C.draws.length - n]; };
+    W.take(BODY.data); await until(() => W.ready, q + ': he gets ready'); const mine = C.programs.slice(old); assert.ok(mine.length >= 9, mine.length + ' programs'); for (const [v, f] of mine) { assert.ok(v && f, 'two halves'); assert.ok(!/uniform\s+(\w+\s+)?sampler\w*Shadow/.test(v), 'reads a shadow map:\n' + v.slice(-600)); }
+    for (const [size, type] of C.attribs.slice(seen)) assert.ok(type === 'FLOAT' || size === 4 || size === 2, size + ' of ' + type); const all = paint(); assert.ok(all[0] >= 4 && all[1] >= 6, q + ': his shadow and himself: ' + all); for (const n of C.draws) assert.ok(n > 0 && n <= WW.body.MOST, 'corners in one call: ' + n);
+    for (const other of ['mid', 'high', 'low', q]) { G.setQuality(other); assert.ok(paint()[1] >= 6, 'from ' + q + ' to ' + other); }
+    C.lost = true; C.listen.webglcontextlost({ preventDefault() {} }); assert.deepEqual(paint(), [0, 0], 'nothing is drawn on a lost card'); C.lost = false; C.listen.webglcontextrestored(); const n = C.programs.length; show(); W.draw(() => {}); assert.ok(!W.ready); await until(() => W.ready, 'he comes back'); assert.ok(C.programs.length >= n + mine.length, 'with new programs'); assert.deepEqual(paint(), all, 'and whole');
+  }
+  delete globalThis.createImageBitmap;
+});
+
 test('he is covered: the breeches lie outside his body from the belt to above the knee, behind, before and between the legs', () => {
   const d = BODY.data, near = d.near, hidden = (i) => { const p = J3(near.pos, i * 3), top = p[1] < 1.04 + (p[2] - 0.25) * 0.6, kind = K.bones[near.bone[i * 4]].name; return top && kind === 'pelvis'; }; let n = 0, bare = 0; const cell = (p) => p.map((v) => Math.round(v * 40)).join(), there = new Set(); for (let i = 0; i < d.worn.n; i++) { const p = J3(d.worn.pos, i * 3); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) there.add(cell([p[0] + a / 40, p[1] + b / 40, p[2] + c / 40])); }
   for (let i = 0; i < near.n; i++) if (hidden(i)) { n++; if (!there.has(cell(J3(near.pos, i * 3)))) bare++; } assert.ok(n > 300 && bare === 0, `${bare} of ${n} points bare`);
