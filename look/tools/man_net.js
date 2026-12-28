@@ -95,7 +95,7 @@ function weights(x, y, z, kind, thumb) {
   }
   if (rest <= 0) return w;
   const leg = kind === 'rest' ? 0 : smooth(-0.065, 0.065, a * 0.63 - (y - 0.845) * 0.77 - 0.018);
-  if (leg > 0) { const side = smooth(-0.022, 0.022, x), shin = smooth(0.560, 0.468, y), foot = smooth(0.150, 0.095, y), toe = foot * smooth(-0.095, -0.135, z); for (const [q, v] of [['R', side], ['L', 1 - side]]) { const l = rest * leg * v; put('thigh' + q, l * (1 - shin)); put('shin' + q, l * shin * (1 - foot)); put('foot' + q, l * foot * (1 - toe)); put('toe' + q, l * toe); } }
+  if (leg > 0) { const seam = 0.002 + 0.020 * smooth(0.74, 0.87, y), side = kind === 'turnupR' ? 1 : kind === 'turnupL' ? 0 : smooth(-seam, seam, x), shin = smooth(0.560, 0.468, y), foot = smooth(0.150, 0.095, y), toe = foot * smooth(-0.095, -0.135, z); for (const [q, v] of [['R', side], ['L', 1 - side]]) { const l = rest * leg * v; put('thigh' + q, l * (1 - shin)); put('shin' + q, l * shin * (1 - foot)); put('foot' + q, l * foot * (1 - toe)); put('toe' + q, l * toe); } }
   rest *= 1 - leg; const sp = smooth(1.03, 1.13, y), ch = smooth(1.13, 1.27, y), clav = 0.75 * smooth(0.055, 0.150, a) * smooth(1.35, 1.45, y), neck = kind === 'collar' ? 0.25 * smooth(1.50, 1.55, y) * (1 - clav) : 0;
   put('pelvis', rest * (1 - sp)); put('spine', rest * sp * (1 - ch)); put('chest', rest * ch * (1 - clav - neck)); put('neck', rest * ch * neck); put('clav' + s, rest * ch * clav); return w;
 }

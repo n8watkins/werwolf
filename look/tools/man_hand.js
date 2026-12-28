@@ -81,4 +81,10 @@ function form() {
   return made;
 }
 
-module.exports = { form, into, out, W, A, T, O };
+/* Whether a place (in the hand's millimetres) is nearer to the thumb than to any finger: it does not close with them. */
+function onThumb(q) {
+  const F = form(), far = (p, r, from) => { let best = 1e9; for (let i = from; i + 1 < p.length; i++) { const d = sub(p[i + 1], p[i]), v = sub(q, p[i]), t = Math.max(0, Math.min(1, dot(v, d) / dot(d, d))), e = Math.hypot(...sub(v, mul(d, t))) - (r[i] + (r[i + 1] - r[i]) * t); if (e < best) best = e; } return best; };
+  return far(F.thumb.p, F.thumb.r, 0) < Math.min(...F.fingers.map((f) => far(f.p, f.r, 0)));
+}
+
+module.exports = { form, onThumb, into, out, W, A, T, O };

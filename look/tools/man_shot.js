@@ -13,6 +13,7 @@ const V = (yaw, at, tall, extra) => Object.assign({ yaw, at, tall, run: [[2, {}]
 const VIEWS = {
   front: V(0, ...WHOLE), q: V(-P / 4, ...WHOLE), ql: V(P / 4, ...WHOLE), side: V(-P / 2, ...WHOLE), sidel: V(P / 2, ...WHOLE), qb: V(-P * 0.75, ...WHOLE), back: V(P, ...WHOLE),
   face: V(0, 0, 0.40, HEAD), faceq: V(-0.62, 0, 0.40, HEAD), faceql: V(0.62, 0, 0.40, HEAD), faces: V(-P / 2, 0, 0.40, HEAD), facel: V(P / 2, 0, 0.40, HEAD), faceb: V(P * 0.8, 0, 0.44, HEAD), likeb: V(1.22, 0, 0.36, HEAD), likec: V(0.80, 0, 0.40, HEAD), eyes: V(0, 0, 0.13, { bone: 'head', to: [0, 0.075, -0.09], away: 1 }),
+  striding: V(-P / 2, 0.62, 0.95, { run: [[2.09, { move: [0, -1], run: true }]] }), stridef: V(-0.5, 0.62, 0.95, { run: [[2.09, { move: [0, -1], run: true }]] }), strideb: V(P - 0.7, 0.62, 0.95, { run: [[2.18, { move: [0, -1], run: true }]] }),
   bust: V(-0.45, 1.50, 0.85), chest: V(0, 1.30, 0.70), belt: V(-0.3, 1.0, 0.50), boots: V(-0.7, 0.24, 0.62), bootsb: V(2.6, 0.24, 0.62), hand: V(P / 2, 0, 0.30, { bone: 'handR', to: [0, -0.06, 0] }), handb: V(-0.1, 0, 0.30, { bone: 'handR', to: [0, -0.06, 0] }), handi: V(-P / 2, 0, 0.30, { bone: 'handR', to: [0, -0.06, 0] }), arm: V(-0.7, 1.15, 0.62),
 };
 /* The lane: the page's own camera. */
