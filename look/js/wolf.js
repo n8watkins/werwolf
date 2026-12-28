@@ -63,7 +63,7 @@
   /* Where a hand or a foot rests under him. */
   // standing, the hands are planted wide and far forward; going, they come in to where the arms can hold the stride
   const going = () => clamp(state.speed / 1.2, 0, 1);
-  const home = (l) => (l.hand ? world(l.side * (0.40 - 0.05 * going()), 0, 0.62 - 0.11 * going() - 0.15 * runK) : world(l.side * lerp(0.235, 0.255, state.upright), 0, lerp(-0.36, 0.05, state.upright)));
+  const home = (l) => (l.hand ? world(l.side * (0.40 - 0.05 * going()), 0, 0.62 - 0.21 * going() - 0.05 * runK) : world(l.side * lerp(0.205, 0.235 - 0.035 * going(), state.upright), 0, lerp(-0.36, 0.05, state.upright)));
 
   function gait() {
     const up = state.upright > 0.5, run = runK;
@@ -104,11 +104,13 @@
     const arch = Math.sin(ph - 0.4) * bound, bob = moving * (bound ? 0 : 1) * (0.022 * Math.cos(ph * 2)) + bound * 0.075 * Math.sin(ph + 0.9);
     const weight = Math.sin(t * 0.55) * 0.012 * (1 - moving);
     const lean = clamp(turnRate * 0.04, -0.09, 0.09);
-    const S = (four, two, r, u, f) => [lerp(four[0], two[0], K) + r, lerp(four[1], two[1], K) + u, lerp(four[2], two[2], K) + f]; // [r, u, f]
-    const pel = S([0, 0.86, -0.46], [0, 0.97, -0.09], weight, bob - arch * 0.03 - comp * 0.01, arch * 0.09);
+    const sink = moving * (0.055 + 0.045 * run) * K; // upright he goes with bent knees, so that his legs reach the whole stride
+    const S = (four, two, r, u, f) => [lerp(four[0], two[0], K) + r, lerp(four[1], two[1], K) + u - sink, lerp(four[2], two[2], K) + f]; // [r, u, f]
+    // four: low narrow hips, the back rising to the hump over the shoulders. two: the hips under the chest, which leans a little forward
+    const pel = S([0, 0.80, -0.47], [0, 1.085, -0.045], weight, bob - arch * 0.03 - comp * 0.01, arch * 0.09);
     const chain = [pel];
-    const want = [S([0, 0.965, -0.24], [0, 1.205, -0.11], weight * 0.7 + lean * 0.3, bob + arch * 0.07 + comp * 0.07, 0), S([0, 1.035, -0.035], [0, 1.41, -0.055], lean, bob + breath * 0.006 + arch * 0.03 + comp * 0.11, -arch * 0.04),
-      S([0, 1.085, 0.215], [0, 1.65, 0.055], lean * 1.4, bob + breath * 0.010 - arch * 0.04 + comp * 0.085, -arch * 0.05)];
+    const want = [S([0, 0.890, -0.291], [0, 1.284, -0.050], weight * 0.7 + lean * 0.3, bob + arch * 0.07 + comp * 0.03, 0), S([0, 0.985, -0.115], [0, 1.483, -0.032], lean, bob + breath * 0.006 + arch * 0.03 + comp * 0.05, -arch * 0.04),
+      S([0, 1.035, 0.125], [0, 1.717, 0.040], lean * 1.4, bob + breath * 0.010 - arch * 0.04 + comp * 0.04, -arch * 0.05)];
     const lens = [B[I.pelvis].length, B[I.spine].length, B[I.chest].length];
     for (let i = 0; i < 3; i++) chain.push(add(chain[i], mul(norm(sub(want[i], chain[i])), lens[i])));
     const names = ['pelvis', 'spine', 'chest'];
@@ -117,8 +119,8 @@
       setBone(names[i], world(...chain[i]), dir(...d), dir(0, d[2], -d[1])); // leaning to the back
     }
     // neck and head: thrust forward, turned where he looks
-    const neck = chain[3], yaw = state.head, pitch = headPitch + lerp(-0.38, -0.20, K) +Math.sin(ph * 2) * 0.03 * moving;
-    const nd = norm([Math.sin(yaw * 0.45) * 0.8, lerp(-0.70, 0.40, K) + run * 0.20 * (1 - K) + comp * 0.16, lerp(0.93, 0.86, K)]); // low and thrust forward, clear of the arm
+    const neck = chain[3], yaw = state.head, pitch = headPitch + lerp(-0.34, -0.12, K) + Math.sin(ph * 2) * 0.03 * moving;
+    const nd = norm([Math.sin(yaw * 0.45) * 0.8, lerp(-0.42, 0.55, K) + run * 0.20 * (1 - K) + comp * 0.10, lerp(0.93, 0.84, K)]); // low and thrust forward, clear of the arm
     const headAt = add(neck, mul(nd, B[I.neck].length));
     setBone('neck', world(...neck), dir(...nd), dir(0, nd[2], -nd[1]));
     const hd = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
@@ -137,7 +139,7 @@
       const s = l.side < 0 ? 'L' : 'R', e = l.side, chest = B[I.chest];
       let sh = carry('chest', J['shoulder' + s]);
       const reach = l.t < 1 ? Math.sin(Math.PI * l.t) : 0;
-      sh = add(sh, dir(e * 0.012 * (1 - K), 0.045 * K + breath * 0.006 - reach * 0.02, 0));
+      sh = add(sh, dir(-e * 0.010 * (1 - K), breath * 0.006 - reach * 0.02 - 0.015 * (1 - K), 0.02 * (1 - K)));
       setBone('clav' + s, carry('chest', J.chest), sub(sh, carry('chest', J.chest)), qrot(chest.skin, B[I['clav' + s]].ref));
       // on the ground: fingers down to the stones, wrist up and back
       const gHand = dir(e * 0.08, -0.45, 0.89), gFinger = dir(e * 0.10, -0.56, 0.82);
@@ -145,11 +147,11 @@
       gw[1] = Math.max(gw[1] + 0.012, 0.05 + l.at[1]);
       // in the air: arms hang a little out from the body and swing against the legs
       const swing = Math.sin(ph + (e > 0 ? 0 : Math.PI)) * moving * (0.20 + 0.14 * run);
-      const aw = world(e * (0.50 - 0.04 * moving), 0.875 + Math.abs(swing) * 0.3 + breath * 0.008 + bob, 0.21 + swing);
+      const aw = world(e * (0.525 - 0.06 * moving), 0.875 - sink + Math.abs(swing) * 0.3 + breath * 0.008 + bob, 0.09 + swing);
       const aHand = dir(e * 0.02, -0.96, 0.27), aFinger = dir(-e * 0.14, -0.80, 0.58);
       const w = smooth(0.15, 0.85, k), wrist = mix(gw, aw, w), hand = norm(mix(gHand, aHand, w)), finger = norm(mix(gFinger, aFinger, w));
       const back = norm(mix(dir(0, 1, 0.2), dir(e, 0.1, 0.45), w));
-      const pole = dir(e * lerp(0.95, 0.75, K), lerp(0.25, 0, K), -1);
+      const pole = dir(e * lerp(0.95, 0.30, K), lerp(0.25, 0, K), -1); // upright the arm hangs outward in one line, the elbow behind it
       const [el, end] = joint(sh, wrist, B[I['upper' + s]].length, B[I['fore' + s]].length, pole);
       l.miss = len(sub(end, wrist)) * (1 - w);
       setBone('upper' + s, sh, sub(el, sh), dir(e * 0.22, 0, -1));
@@ -167,20 +169,13 @@
       const shown = e > 0 ? (state.comp || 0) * (1 - K) : 0; // the opening view: the near hind foot stands high and broad
       const up = norm(dir(e * 0.02 + shown * 0.12, lerp(0.74, 0.80, K) - lifted * 0.45 + shown * 0.28, -lerp(0.67, 0.60, K) - lifted * 0.15 + shown * 0.08));
       const hock = add(ball, mul(up, B[I['foot' + s]].length));
-      const [knee, end] = joint(hip, hock, B[I['thigh' + s]].length, B[I['shin' + s]].length, dir(e * lerp(0.42, 0.22, K), 0.1, 1));
+      const [knee, end] = joint(hip, hock, B[I['thigh' + s]].length, B[I['shin' + s]].length, dir(e * 0.14, 0.1, 1));
       setBone('thigh' + s, hip, sub(knee, hip), dir(0, 0, 1));
       setBone('shin' + s, knee, sub(end, knee), dir(0, 0, 1));
       const b = add(end, mul(up, -B[I['foot' + s]].length));
       l.miss = len(sub(b, ball));
       setBone('foot' + s, end, sub(b, end), dir(0, 1, 0));
       setBone('toe' + s, b, dir(e * 0.06 + shown * 0.22, -0.19 - lifted * 0.7, 1), dir(0, 1, 0));
-    }
-    // tail: hangs, lifts with speed, swings slowly
-    let at = carry('pelvis', J.tail0);
-    for (let i = 1; i <= 3; i++) {
-      const wag = Math.sin(t * 1.25 - i * 0.7) * 0.16 * i * 0.6 - turnRate * 0.05 * i, lift = run * 0.45 + 0.1 * (1 - K);
-      const d = norm(dir(wag, -0.55 - i * 0.14 + lift + Math.sin(ph * 2 - i) * 0.08 * moving, -0.75 + i * 0.1));
-      setBone('tail' + i, at, d, dir(0, 1, 0)); at = add(at, mul(d, B[I['tail' + i]].length));
     }
     state.breath = breath;
   }
@@ -353,6 +348,8 @@
         rim += uKeyCol[i] * clamp(nl * .9 + .25, 0., 1.) * (.25 + .75 * max(dot(-V, Ld), 0.)) * lit;
       }
       for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); float nl = dot(N, Lp); if (nl > 0.) c += E * (albedo * nl * .45 + min(ggx(N, V, Lp, rough, f0), 2.) * gloss * .5) * ao * open; }
+      // warm light off the wet stones under him, on his feet and shins
+      c += vec3(.55, .33, .20) * albedo * ao * open * (.4 + .6 * max(-N.y, 0.)) * smoothstep(.95, .1, vP.y);
       c += rim * edge * (.20 + .18 * (1. - fur)) * mix(1., ao, .5);
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, 1.);
@@ -601,7 +598,7 @@
    * body where the sash lies and columns that fall from it over rump and thighs. Moved on the processor. */
   const NC = 36, NR = 10, FC = NC * 2, FR = NR * 2 - 1;
   /* Where the sash lies on the bind pose: its height round him. */
-  const sashY = (x, z) => 1.03 + x * 0.10 + z * 0.12;
+  const sashY = (x, z) => 1.075 + x * 0.10 + z * 0.60; // square to the spine, which leans in the bind pose
   function wrapAnchors(m) {
     const names = rig.bones.map((b) => b.name), out = [];
     for (let c = 0; c < NC; c++) {
@@ -940,7 +937,7 @@
     state.hold = !!composed; state.comp = composed ? 1 : 0; puffs.length = 0;
     if (composed) {
       state.head = STANCE.head; headPitch = STANCE.pitch; pant = 0.55; state.t = 1.1;
-      limbs[0].at = world(-0.43, 0, 0.82); limbs[1].at = world(0.40, 0, 0.81); limbs[2].at = world(-0.30, 0, -0.62); limbs[3].at = world(0.17, 0, -0.22);
+      limbs[0].at = world(-0.43, 0, 0.82); limbs[1].at = world(0.40, 0, 0.81); limbs[2].at = world(-0.30, 0, -0.62); limbs[3].at = world(0.12, 0, -0.38);
     }
     if (rig) { pose(); placeCaps(); if (wrapS) stepWrap(0); }
     keyData.col.fill(0); keyData.dir.fill(0);
@@ -989,6 +986,7 @@
   const focus = () => foc.slice();
 
   /* For tools/wolf_clay.js, which draws him without a card: the meshes and where the bones are now. */
-  const inside = () => ({ near: data.near, coarse: data.coarse, bits: data.bits, rig, boneData, breath: state.breath || 0, claw: 0.3 * smooth(0, 1, state.upright) });
+  const inside = () => ({ near: data.near, coarse: data.coarse, bits: data.bits, rig, boneData, breath: state.breath || 0, claw: 0.3 * smooth(0, 1, state.upright),
+    square() { state.head = 0; headPitch = 0; pose(); placeCaps(); } }); // looking straight ahead, for measuring
   LOOK.wolf = { state, init, place, update, draw, drawAir, focus, inside };
 })(window);

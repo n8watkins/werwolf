@@ -20,17 +20,17 @@ const CREASES = [];
 const crease = (c, n, r, gap, depth) => CREASES.push({ c, n: norm(n), r, gap, depth });
 for (const e of [-1, 1]) {
   const s = e < 0 ? 'L' : 'R', W = J['wrist' + s], Ba = J['ball' + s];
-  for (const d of [...FINGERS, THUMB]) for (const i of [1, 2]) { const p = d.pts.map((q) => P(W, e, ...q)); crease(add(p[i], [0, d.r * 0.5, 0]), sub(p[i + 1], p[i - 1]), d.r * 1.25, 0.0095, 0.0022); }
-  for (const d of TOES) for (const i of [1, 2]) { const p = d.pts.map((q) => P(Ba, e, ...q)); crease(add(p[i], [0, d.r * 0.5, 0]), sub(p[i + 1], p[i - 1]), d.r * 1.25, 0.011, 0.0022); }
-  crease(W, sub(J['knuckle' + s], J['elbow' + s]), 0.062, 0.014, 0.0022);
-  crease(add(J['elbow' + s], [0, 0, -0.035]), sub(J['wrist' + s], J['shoulder' + s]), 0.075, 0.017, 0.0022);
-  crease(add(J['elbow' + s], [0, 0, 0.055]), sub(J['wrist' + s], J['shoulder' + s]), 0.065, 0.022, 0.0018);
-  crease(add(J['hock' + s], [0, 0.0, -0.035]), sub(J['ball' + s], J['knee' + s]), 0.075, 0.015, 0.0026);
-  crease(add(Ba, [0, 0.055, -0.02]), sub(J['toe' + s], J['hock' + s]), 0.085, 0.017, 0.0022);
-  crease(add(J['knee' + s], [0, 0, -0.07]), sub(J['hock' + s], J['hip' + s]), 0.085, 0.020, 0.0024);
-  crease(h(e * 0.052, 0.052, 0.118), [0, 1, 0.3], 0.04, 0.010, 0.0018);    // over the eye
-  crease(h(e * 0.080, 0.012, 0.085), [0, 0.6, 1], 0.035, 0.009, 0.0015);   // from the corner of the eye
-  crease(h(e * 0.035, 0.012, 0.165), [0, 0.45, 1], 0.05, 0.0105, 0.0022);  // the wrinkled muzzle
+  // few and shallow: rings of folds all along a finger make a hose of it
+  for (const d of [...FINGERS, THUMB]) for (const i of [1, 2]) { const p = d.pts.map((q) => P(W, e, ...q)); crease(add(p[i], [0, d.r * 0.75, 0]), sub(p[i + 1], p[i - 1]), d.r * 0.80, 0.0085, 0.0013); }
+  for (const d of TOES) for (const i of [1, 2]) { const p = d.pts.map((q) => P(Ba, e, ...q)); crease(add(p[i], [0, d.r * 0.75, 0]), sub(p[i + 1], p[i - 1]), d.r * 0.80, 0.0100, 0.0014); }
+  crease(W, sub(J['knuckle' + s], J['elbow' + s]), 0.050, 0.014, 0.0012);
+  crease(add(J['elbow' + s], [0, 0, -0.035]), sub(J['wrist' + s], J['shoulder' + s]), 0.060, 0.017, 0.0014);
+  crease(add(J['elbow' + s], [0, 0, 0.050]), sub(J['wrist' + s], J['shoulder' + s]), 0.050, 0.020, 0.0010);
+  crease(add(J['hock' + s], [0, 0.0, -0.030]), sub(J['ball' + s], J['knee' + s]), 0.058, 0.015, 0.0015);
+  crease(add(Ba, [0, 0.045, -0.02]), sub(J['toe' + s], J['hock' + s]), 0.060, 0.017, 0.0012);
+  crease(h(e * 0.044, 0.048, 0.092), [0, 1, 0.3], 0.030, 0.008, 0.0012);    // over the eye
+  crease(h(e * 0.064, 0.016, 0.064), [0, 0.6, 1], 0.026, 0.007, 0.0010);    // from the corner of the eye
+  crease(h(e * 0.034, 0.008, 0.134), [0, 0.45, 1], 0.042, 0.0090, 0.0014);  // the wrinkled muzzle
 }
 
 /* p: the point; flow: the way down the limb or the lie of the hair; fur: 0 bare .. 1 furred; veins: 0..1. */
@@ -59,7 +59,7 @@ function height(x, y, z, flow, fur, veins) {
     s += (noise(x * 180, y * 180, z * 180) - 0.5) * 0.0003;
     if (veins > 0) {
       const wob = noise(x * 30, y * 30, z * 30) * 1.2;
-      s += veins * (ridge(30, 0.35, 0.060, wob) * 0.0028 * smooth(0.35, 0.6, noise(x * 9 + 5, y * 9, z * 9)) + ridge(52, 0.35, 0.050, wob + 7) * 0.0011);
+      s += veins * (ridge(30, 0.35, 0.060, wob) * 0.0013 * smooth(0.42, 0.66, noise(x * 9 + 5, y * 9, z * 9)) + ridge(52, 0.35, 0.050, wob + 7) * 0.0006);
     }
     out += bare * s;
   }

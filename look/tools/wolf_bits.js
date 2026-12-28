@@ -2,7 +2,7 @@
  * horns of tools/wolf_sculpt.js: oval in section, ridged along the top, pale at the root inside the fold of
  * skin and black to the point. */
 'use strict';
-const { J, B, F, add, sub, mul, dot, len, norm, cross, mix, clamp, horns, h, HS } = require('./wolf_sculpt.js');
+const { B, F, add, sub, mul, dot, norm, cross, clamp, horns, HEAD, h, j } = require('./wolf_sculpt.js');
 
 module.exports = function bits(far) {
   const o = { pos: [], nor: [], bone: [], wt: [], coat: [], flow: [], idx: [] };
@@ -37,8 +37,7 @@ module.exports = function bits(far) {
     }
     for (let i = 0; i < R; i++) for (let s = 0; s < Sn; s++) { const a0 = rows[i][s], a1 = rows[i][(s + 1) % Sn], b0 = rows[i + 1][s], b1 = rows[i + 1][(s + 1) % Sn]; o.idx.push(a0, b0, a1, a1, b0, b1); }
   }
-  const grow = (p) => add(J.head, mul(sub(p, J.head), HS));
-  for (const e of [-1, 1]) ball(grow(h(e * 0.047, 0.023, 0.099)), 0.0078, B.head, 6, norm(F(e * 0.55, 0.0, 0.83)));
-  ball(grow(add(J.jaw, F(0, -0.022, 0.085))), HS, B.jaw, 7, null, [0.022, 0.008, 0.075]);
+  for (const e of [-1, 1]) ball(h(e * 0.0425, 0.0245, 0.0745), 0.0085 * HEAD, B.head, 6, norm(F(e * 0.55, 0.0, 0.83)));
+  ball(j(0, -0.008, 0.070), HEAD, B.jaw, 7, null, [0.020, 0.007, 0.066]);
   return o;
 };

@@ -6,28 +6,33 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), os = require('os');
 
+/* js/wolf.js at play without a card, on the baked body or on a draft of it; play(seconds, input) moves him. */
+function load(meshFile) {
+  const win = { LOOK: { light: {} } };
+  const box = { window: win, Math, atob: (s) => Buffer.from(s, 'base64').toString('binary'), Float32Array, Uint8Array, Uint16Array, Uint32Array, Int16Array, Int8Array, Object, console };
+  vm.createContext(box);
+  for (const f of [path.resolve(meshFile || path.join(__dirname, '..', 'js', 'wolf_mesh.js')), path.join(__dirname, '..', 'js', 'wolf.js')]) vm.runInContext(fs.readFileSync(f, 'utf8'), box, { filename: f });
+  const wolf = win.LOOK.wolf, street = { collide: (x, z) => [x, z] };
+  wolf.init({ gl: { UNSIGNED_BYTE: 0 }, G: { mesh: () => ({ update() {}, draw() {} }), program: () => ({ use() {}, u: {} }) } });
+  const play = (seconds, input) => { for (let i = 0; i < seconds * 60; i++) wolf.update(1 / 60, Object.assign({ move: [0, 0], run: false, upright: false, camYaw: 0 }, input), street); };
+  return { wolf, play, meta: win.LOOK.wolfMesh.maps };
+}
+module.exports = { load, skin };
+if (require.main !== module) return;
+
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); return i < 0 ? def : args.splice(i, 2)[1]; };
-const meshFile = path.resolve(opt('--mesh', path.join(__dirname, '..', 'js', 'wolf_mesh.js')));
-const mapDir = opt('--maps', path.join(os.tmpdir(), 'werwolf-wolf-bake'));
+const { wolf, play, meta } = load(opt('--mesh', null)), mapDir = opt('--maps', path.join(os.tmpdir(), 'werwolf-wolf-bake'));
 const out = path.resolve(args[0] || '.'), names = (args[1] || 'image,side4,front4,back4,side2,front2,back2').split(',');
-
-const win = { LOOK: { light: {} } };
-const box = { window: win, Math, atob: (s) => Buffer.from(s, 'base64').toString('binary'), Float32Array, Uint8Array, Uint16Array, Uint32Array, Int16Array, Int8Array, Object, console };
-vm.createContext(box);
-for (const f of [meshFile, path.join(__dirname, '..', 'js', 'wolf.js')]) vm.runInContext(fs.readFileSync(f, 'utf8'), box, { filename: f });
-const wolf = win.LOOK.wolf;
-wolf.init({ gl: { UNSIGNED_BYTE: 0 }, G: { mesh: () => ({ update() {}, draw() {} }), program: () => ({ use() {}, u: {} }) } });
-const street = { collide: (x, z) => [x, z] };
-const meta = win.LOOK.wolfMesh.maps;
 let maps = null;
 if (meta && fs.existsSync(path.join(mapDir, 'normal.rgb'))) maps = { size: meta.size, normal: fs.readFileSync(path.join(mapDir, 'normal.rgb')), detail: fs.readFileSync(path.join(mapDir, 'detail.rgb')) };
 
 // ---- Postures and cameras ---------------------------------------------------------------------------
 /* pose: how to get there. cam: [yaw, pitch, distance, height looked at, side shift, forward shift, vertical angle, lens shift].
  * yaw 0 looks the way he faces (from behind), pi from in front; -pi/2 looks from his right side. */
-const play = (seconds, input) => { for (let i = 0; i < seconds * 60; i++) wolf.update(1 / 60, Object.assign({ move: [0, 0], run: false, upright: false, camYaw: 0 }, input), street); };
 const POSE = {
+  sheet: () => { wolf.place(0, 0, 0); play(2.5, { upright: true }); wolf.inside().square(); },
+  bind: () => { wolf.place(0, 0, 0); play(0.1); const d = wolf.inside().boneData; for (let i = 0; i < d.length; i++) d[i] = i % 8 === 3 ? 1 : 0; }, // as sculpted: what is wrong here is form, not movement
   image: () => { wolf.place(0, 0, 0, true); play(0.1); },
   four: () => { wolf.place(0, 0, 0); play(2); },
   two: () => { wolf.place(0, 0, 0); play(2.5, { upright: true }); },
@@ -43,6 +48,10 @@ const W = 1100, HT = 900;
 const cam = (yaw, pitch, dist, y, o) => Object.assign({ yaw, pitch, dist, at: [0, y, 0], fov: 34, w: W, h: HT }, o);
 const R = Math.PI / 2;
 const VIEWS = {
+  // as on the character sheet: from far off, looking straight ahead
+  sfront: ['sheet', cam(Math.PI, 0.0, 9, 1.0, { fov: 15.5 })], sside: ['sheet', cam(-R, 0.0, 9, 1.0, { fov: 15.5 })], sback: ['sheet', cam(0, 0.0, 9, 1.0, { fov: 15.5 })], sthree: ['sheet', cam(Math.PI + 0.62, 0.0, 9, 1.0, { fov: 15.5 })], sthreeb: ['sheet', cam(-0.62, 0.0, 9, 1.0, { fov: 15.5 })],
+  bind: ['bind', cam(0.35, 0.1, 4.0, 0.8)], bindseat: ['bind', cam(0.3, 0.1, 1.8, 0.9, { at: [0, 0.95, 0.25] })], seat: ['sheet', cam(0.45, 0.05, 1.9, 1.05)], seat4: ['four', cam(0.3, 0.12, 2.2, 0.72, { at: [0, 0.75, 0.4] })],
+  behind4: ['four', cam(0, 0.16, 3.5, 0.72)], roof: ['four', cam(-0.95, 0.22, 3.0, 0.72)],
   image: ['image', cam(-1.02, 0.0, 2.2, 0.6, { at: [0.345, 0.60, -0.563], fov: 46, w: 1254, h: 706, shift: 0.2 })], // the page's opening view
   side4: ['four', cam(-R, 0.05, 3.6, 0.72)], front4: ['four', cam(Math.PI - 0.35, 0.08, 3.5, 0.72)], back4: ['four', cam(0.35, 0.16, 3.5, 0.72)],
   side2: ['two', cam(-R, 0.03, 4.0, 1.03)], front2: ['two', cam(Math.PI - 0.12, 0.03, 4.0, 1.03)], back2: ['two', cam(0.12, 0.08, 4.0, 1.03)],

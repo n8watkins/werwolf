@@ -83,33 +83,44 @@ Each lamp has a soft ball of lit air round it about 1 m wide.
 
 One size for ever, about 2.0 m upright. He fits through a door. He never grows.
 
+Bulky but lean: a tall predator about eight heads high.
+A small wedge-shaped wolf's head on a thick neck, very wide shoulders, long strong arms, a deep chest and a broad back that run as a clear V into a narrow waist, narrow hips and a small flat hard rump, long legs, large hands and feet.
+Nothing on him is fat, round or puffed.
+
 | Measure | Upright | On all fours |
 |---|---|---|
-| Top of ears or mane | 2.00 m | mane crest 1.40 m |
-| Shoulder joint | 1.62 m | 1.05 m |
-| Elbow | 1.15 m | 0.55 m |
-| Claw tips / hand on ground | 0.65 m | 0 |
-| Waist (cloth belt) | 1.12 m | back 1.05 m |
-| Hip joint | 0.98 m | 0.85 m |
-| Knee (points forward) | 0.55 m | 0.50 m |
-| Hock (points back) | 0.24 m | 0.27 m |
-| Head centre | 1.82 m | 1.00 m |
+| Tips of the ears, or the hump | 1.97 m (crown 1.93 m) | hump 1.20 m, without mane |
+| Shoulder joint | 1.61 m | 1.01 m |
+| Elbow | 1.25 m | 0.59 m |
+| Wrist | 0.88 m | 0.19 m |
+| Waist joint | 1.29 m | 0.89 m |
+| Hip joint | 1.08 m | 0.80 m, the back over it 0.95 m |
+| Knee (points forward) | 0.65 m | 0.53 m |
+| Hock (points back) | 0.25 m | 0.24 m |
+| Head joint | 1.82 m | 0.97 m |
 
-- Shoulders 0.70 m across with the arm muscle, waist 0.32 m, hips 0.40 m.
-- Arm: upper 0.50 m, forearm 0.55 m, hand with claws 0.30 m. Longer than the legs look.
-- Leg: thigh 0.46 m, shin 0.44 m, hock to toes 0.30 m, toes 0.16 m. He stands on his toes.
-- Neck short and thick, thrust forward. The head hangs below the line of the mane when he is on all fours.
-- Muzzle 0.24 m from brow to nose, head 0.42 m long, ears 0.16 m, pointed.
+- His outline is held by measure: `node look/tools/wolf_measure.js` reads the widths and heights off a flat picture of him upright without fur and sets them beside the aims, in parts of his height.
+  No measure may be further from its aim than a tenth.
+  Three limits hold always: hips no wider than 0.21, the rump no more than 0.03 behind the back line of the thigh, the crotch no lower than 0.47.
+- The aims: head 0.12 high and 0.15 deep, shoulders over the deltoids 0.38, chest 0.26, waist 0.21, hips 0.205, thigh 0.104, knee 0.08, calf 0.088, above the hock 0.05, upper arm 0.098, forearm 0.094.
+- Arm: upper 0.46 m, forearm 0.46 m, hand with claws 0.30 m.
+- Leg: thigh 0.46 m, shin 0.45 m, hock to toes 0.25 m. He stands on his toes.
+- Neck short and thick, thrust forward. The head hangs below the line of the hump when he is on all fours.
+- Head: compact, a heavy brow over small eyes, a short strong muzzle, short broad ears lying half back, cheeks and jaw that run into the ruff.
+  It is sculpted in its own measures and grown by `HEAD` and `GROW` in `tools/wolf_sculpt.js`; `h()` and `j()` there give places on the grown head.
+- He has no tail.
 - Eyes small, amber, the only thing on him that glows.
-- Mass before detail: each muscle its own form with a dark valley beside it, tendons as ridges, hands and feet very large (a hind foot as long as the head), one curved claw to a digit.
-- The head is sculpted 1.24 times its first size (`HS` in `tools/wolf_sculpt.js`).
+- Every limb, the trunk and the neck are first a form with measured sections; muscles lie on it long and flat and flow into each other, with sinews between them.
+  A muscle that crosses a joint is carried by both bones.
+- Hands and feet large, one thick curved claw to a digit.
 - Mane: long wet clumps (8 to 14 cm) from the skull over the hump to mid back, standing up and back. It makes the outline.
 - The limbs below the shoulder, the hands and the feet are bare wet grey-brown hide with sinew, folds and veins.
   Shoulders and upper arm are furred: a dark matte coat lies over them and the bare arm starts below it.
   Fur is long clumps on the backs of the limbs, at the elbows and along mane, neck and back; the face has a very short coat.
 - One broad torn brown wrap round the hips, wound with a dull red sash at its top, with long ragged ends.
   Nothing else is left of his clothes.
-- On all fours: hips lower than the shoulders, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
+- On all fours: the hump over the shoulders is the highest point and the back falls away to low narrow hips, the belly tucked up, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
+  From behind the shoulders are clearly wider than the hips.
 - On two legs: stooped, head forward of the chest, arms hanging a little out from the body, knees bent. Never a man standing straight.
 
 ### The people
@@ -246,7 +257,9 @@ The mirror comes before the scene, not after, because the ground reads it while 
 | `tools/wolf_bake.js` | makes `js/wolf_mesh.js` (needs ffmpeg) |
 | `tools/wolf_sculpt.js` | the wolf's form: joints, muscles, head, hands and feet |
 | `tools/wolf_mesher.js`, `tools/wolf_detail.js`, `tools/wolf_coat.js`, `tools/wolf_bits.js` | meshing and unwrapping; fine relief; fur and hide; claws, teeth, eyes, tongue |
-| `tools/wolf_clay.js` | grey clay pictures of him in any posture, without the graphics card |
+| `tools/wolf_clay.js` | grey clay pictures of him in any posture, without the graphics card (views `sfront`, `sside`, `sback` stand him up straight for measuring) |
+| `tools/wolf_measure.js` | reads his widths and heights off such a picture and checks them against the aims |
+| `tools/wolf_feet.js` | checks that planted hands and feet stay where they are |
 
 Street and wolf draw only through what `gl.js` and `light.js` give them.
 Neither keeps a card handle anywhere but in what `init` makes, because after a lost context `init` is called again and every old handle is dead (do not delete the old ones).

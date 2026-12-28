@@ -6,7 +6,7 @@
  * tools/wolf_coat.js, claws and teeth, and two pictures baked from the detailed form: the difference of its
  * normals from the mesh's (in the bind pose's axes) and occlusion, fur cover and tone. Takes a few minutes and
  * at most four processor threads; needs ffmpeg to pack the pictures as WebP.
- *   --draft <file.js>   a quick look at the sculpture: coarse grid, no pictures, written to <file.js>  */
+ *   --draft <file.js>   a quick look at the sculpture: coarse grid, not thinned, no pictures, written to <file.js>  */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
@@ -21,7 +21,7 @@ function bakeRows(part, rows) {
   const { height, noise, streaks } = require('./wolf_detail.js');
   const { pos, nor, uv, faces, flow, fur, veins, normal, detail, cover } = part;
   const groups = part.name === 'jaw' ? S.sculptJaw() : S.sculptBody();
-  const F = S.field(groups, 0.06, 0.03), Wide = S.field(groups, 0.08, 0.14);
+  const F = S.field(groups, 0.06, 0.11), Wide = S.field(groups, 0.08, 0.14);
   const nf = faces.length / 3;
   for (let t = 0; t < nf; t++) {
     const a = faces[t * 3], b = faces[t * 3 + 1], c = faces[t * 3 + 2];
@@ -77,7 +77,7 @@ function bakeRows(part, rows) {
         detail[i * 3 + 1] = Math.round(cov * smooth(0.02, 0.2, fr) * 255);
         // tone: hollows dark, ridges and worn places pale, the hide blotched
         const blotch = noise(q[0] * 16, q[1] * 16, q[2] * 16) * 0.6 + noise(q[0] * 47, q[1] * 47, q[2] * 47) * 0.4;
-        detail[i * 3 + 2] = Math.round(clamp(0.5 + h * 85 + (blotch - 0.5) * 0.75, 0, 1) * 255);
+        detail[i * 3 + 2] = Math.round(clamp(0.5 + h * 85 + (blotch - 0.5) * 0.40, 0, 1) * 255);
       }
     }
   }
@@ -96,22 +96,23 @@ async function main() {
   const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), 's ', ...a);
 
   const parts = [];
-  for (const [name, groups, cell] of [['body', S.sculptBody(), draft ? 0.0065 : 0.0042], ['jaw', S.sculptJaw(), draft ? 0.004 : 0.0028]]) {
-    const F = S.field(groups, 0.06, 0.03);
+  for (const [name, groups, cell] of [['body', S.sculptBody(), draft ? 0.0075 : 0.0038], ['jaw', S.sculptJaw(), draft ? 0.004 : 0.0025]]) {
+    const F = S.field(groups, 0.06, 0.11);
     const dense = nets(F, groups, cell);
     log(name, 'detailed form', dense.faces.length, 'triangles');
+    if (draft) { parts.push({ name, groups, F, near: dense, far: dense }); continue; }
     const near = (a, b, r) => len(sub(a, b)) < r;
     const weight = (p) => {
-      if (near(p, S.h(0, -0.02, 0.13), 0.19)) return 7;
+      if (near(p, S.h(0, -0.02, 0.10), 0.15)) return 9;
       for (const s of ['L', 'R']) {
         if (near(p, J['earTip' + s], 0.14)) return 5;
         if (near(p, J['tip' + s], 0.14) || near(p, J['knuckle' + s], 0.12) || near(p, J['toe' + s], 0.14) || near(p, J['ball' + s], 0.11)) return 3;
       }
-      if (near(p, J.head, 0.2)) return 3;
+      if (near(p, J.head, 0.16)) return 3;
       return 1;
     };
     const thin = thinner(dense, weight);
-    const nearMesh = thin(name === 'body' ? (draft ? 110000 : 48000) : 1900);
+    const nearMesh = thin(name === 'body' ? 48000 : 1900);
     const farMesh = thin(name === 'body' ? 9200 : 300);
     log(name, 'thinned to', nearMesh.faces.length, 'and', farMesh.faces.length);
     parts.push({ name, groups, F, near: nearMesh, far: farMesh });
@@ -121,30 +122,40 @@ async function main() {
   const normalAt = (F, p) => { const e = 0.0035; return norm([F(p[0] + e, p[1], p[2]) - F(p[0] - e, p[1], p[2]), F(p[0], p[1] + e, p[2]) - F(p[0], p[1] - e, p[2]), F(p[0], p[1], p[2] + e) - F(p[0], p[1], p[2] - e)]); };
   /* Skin weights: how near each bone's own flesh is, then smoothed over the skin, more widely round the big joints. */
   function weightsOf(mesh, groups) {
-    let W = mesh.verts.map((p) => {
-      const near = new Array(BONES.length).fill(1e9);
+    const nb = BONES.length, nv = mesh.verts.length;
+    let W = new Float32Array(nv * nb), next = new Float32Array(nv * nb);
+    mesh.verts.forEach((p, i) => {
+      const near = new Array(nb).fill(1e9);
       for (const g of groups) for (const s of g.prims) {
         if (s.sub) continue;
         const m = Math.max(s.lo[0] - p[0], p[0] - s.hi[0], s.lo[1] - p[1], p[1] - s.hi[1], s.lo[2] - p[2], p[2] - s.hi[2]);
         if (m > 0.05) continue;
-        near[s.bone] = Math.min(near[s.bone], s.d(p[0], p[1], p[2]));
+        const d = s.d(p[0], p[1], p[2]);
+        // a form that several bones carry belongs to each along its own stretch
+        if (s.bones) for (const [b, off] of s.bones(p[0], p[1], p[2])) near[b] = Math.min(near[b], d + off); else near[s.bone] = Math.min(near[s.bone], d);
       }
       const dmin = Math.min(...near), w = near.map((d) => (d > 1e8 ? 0 : Math.exp(-(d - dmin) / 0.009)));
-      const t = w.reduce((a, b) => a + b, 0) || 1; return w.map((v) => v / t);
+      const t = w.reduce((a, b) => a + b, 0) || 1; W.set(w.map((v) => v / t), i * nb);
     });
-    const nb = mesh.verts.map(() => new Set());
-    for (const f of mesh.faces) for (let k = 0; k < 3; k++) { nb[f[k]].add(f[(k + 1) % 3]); nb[f[(k + 1) % 3]].add(f[k]); }
+    const ring = mesh.verts.map(() => new Set());
+    let edges = 0, long = 0;
+    for (const f of mesh.faces) for (let k = 0; k < 3; k++) { const a = f[k], b = f[(k + 1) % 3]; ring[a].add(b); ring[b].add(a); edges++; long += len(sub(mesh.verts[a], mesh.verts[b])); }
+    const nbs = ring.map((s) => Int32Array.from(s)), rate = (0.013 / (long / edges)) ** 2; // the finer the mesh, the more rounds reach equally far
     const wide = [];
-    for (const s of ['L', 'R']) wide.push([J['shoulder' + s], 0.24], [J['hip' + s], 0.24], [J['elbow' + s], 0.11], [J['knee' + s], 0.12], [J['hock' + s], 0.08], [J['wrist' + s], 0.07]);
+    for (const s of ['L', 'R']) wide.push([J['shoulder' + s], 0.24], [J['hip' + s], 0.20], [J['elbow' + s], 0.11], [J['knee' + s], 0.12], [J['hock' + s], 0.07], [J['wrist' + s], 0.06]);
     wide.push([J.neck, 0.2], [J.waist, 0.2], [J.chest, 0.2]);
-    const rounds = mesh.verts.map((p) => (wide.some(([c, r]) => len(sub(p, c)) < r) ? (mesh.verts.length > 8000 ? 22 : 6) : 4));
-    const most = Math.max(...rounds);
-    for (let r = 0; r < most; r++) W = W.map((w, i) => {
-      if (r >= rounds[i]) return w;
-      const o = w.map((v) => v * 1.0); for (const j of nb[i]) for (let k = 0; k < o.length; k++) o[k] += W[j][k] / nb[i].size;
-      return o.map((v) => v / 2);
-    });
-    return W;
+    const rounds = mesh.verts.map((p) => Math.max(2, Math.round((wide.some(([c, r]) => len(sub(p, c)) < r) ? 40 : 4) * rate)));
+    const most = rounds.reduce((a, b) => Math.max(a, b), 0);
+    for (let r = 0; r < most; r++) {
+      for (let i = 0; i < nv; i++) {
+        const o = i * nb, list = nbs[i], share = 0.5 / list.length;
+        if (r >= rounds[i]) { for (let k = 0; k < nb; k++) next[o + k] = W[o + k]; continue; }
+        for (let k = 0; k < nb; k++) next[o + k] = W[o + k] * 0.5;
+        for (let q = 0; q < list.length; q++) { const a = list[q] * nb; for (let k = 0; k < nb; k++) next[o + k] += W[a + k] * share; }
+      }
+      [W, next] = [next, W];
+    }
+    return mesh.verts.map((_, i) => Array.from(W.subarray(i * nb, i * nb + nb)));
   }
   function occlusion(F, p, n) {
     let o = 0, w = 1, s = 0;
@@ -170,7 +181,7 @@ async function main() {
   const near = empty(), coarse = empty();
   for (const part of parts) {
     part.nearV = describe(part, part.near);
-    const farV = describe(part, part.far), base = coarse.pos.length / 3;
+    const farV = draft ? part.nearV : describe(part, part.far), base = coarse.pos.length / 3;
     for (const v of farV) pack(coarse, v);
     for (const f of part.far.faces) coarse.idx.push(f[0] + base, f[1] + base, f[2] + base);
   }
@@ -183,7 +194,7 @@ async function main() {
     part.near.verts.forEach((p, i) => { all.verts.push(p); nors.push(part.nearV[i].n); owner.push([part, i]); });
     for (const f of part.near.faces) all.faces.push([f[0] + base, f[1] + base, f[2] + base]);
   }
-  const texels = (p) => (len(sub(p, S.h(0, -0.01, 0.09))) < 0.2 ? 1.9 : [J.tipL, J.tipR, J.ballL, J.ballR, J.knuckleL, J.knuckleR].some((c) => len(sub(p, c)) < 0.2) ? 1.45 : 1);
+  const texels = (p) => (len(sub(p, S.h(0, -0.01, 0.07))) < 0.16 ? 2.3 : [J.tipL, J.tipR, J.ballL, J.ballR, J.knuckleL, J.knuckleR].some((c) => len(sub(p, c)) < 0.2) ? 1.45 : 1);
   const U = draft ? { from: all.verts.map((_, i) => i), uv: all.verts.map(() => [0, 0]), faces: all.faces, charts: 0, scale: 0 } : unwrap(all, nors, texels, MAP);
   U.from.forEach((v, i) => {
     const [part, k] = owner[v];
