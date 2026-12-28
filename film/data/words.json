@@ -1,9 +1,0 @@
-{
-  "about": "Every spoken line: its place and its length in seconds from the start of its shot. Subtitles are drawn from `text`; the recorded voice goes to `file`, which stays null until it is recorded.",
-  "lines": [
-    { "shot": 5, "at": 0.5, "long": 3.2, "who": "Osbert", "how": "Bored, not unkind.", "text": "It's owed tonight. Something has to stand for it.", "file": null },
-    { "shot": 5, "at": 4.25, "long": 2.0, "who": "Tom", "how": "Quiet. He has never asked for anything before.", "text": "Please, sir. He's all we have.", "file": null },
-    { "shot": 5, "at": 6.65, "long": 1.1, "who": "Osbert", "how": "At once, as if a sum had come out.", "text": "Then he'll do.", "file": null },
-    { "shot": 9, "at": 7.0, "long": 1.3, "who": "Tom, the cold side", "how": "Tom's own voice, lower, full of contempt.", "text": "Please, sir.", "file": null }
-  ]
-}

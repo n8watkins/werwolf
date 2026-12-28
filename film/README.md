@@ -1,28 +1,37 @@
-# The opening film
+# The film
 
-What it is and how it should look: [docs/FILM.md](../docs/FILM.md). So far only shots 5 and 9, for the owner to look at: [out/shots-5-and-9.mp4](out/shots-5-and-9.mp4).
+What it is and how it should look: [docs/FILM.md](../docs/FILM.md). At the moment there is one shot, "The shadow", six seconds. Both ways of making it stand on the same room, the same bodies and the same timing.
 
-```
-npm install
-npm run film                 # the sound, then out/shots-5-and-9.mp4 in 1920x1080
-npm run film film-small out/small.mp4     # 1280x720
-npm run still -- --frame=100 # one picture, out/still.png
-npm run studio               # look at it and move about in it
-npm run check                # do the lists fit together
-```
+| In ink | |
+|---|---|
+| [out/ink-1.png](out/ink-1.png) | One picture: the third swing |
+| [out/ink-page.png](out/ink-page.png) | The comic page |
+| [out/ink.mp4](out/ink.mp4) | The six seconds, twelve drawings a second |
 
-Remotion fetches its own browser. Where it cannot, `FILM_BROWSER=/path/to/chromium npm run film` takes one that is there.
+## What is where
 
 | File | What is in it |
 |---|---|
-| `data/shots.json` | The shots and their lengths |
-| `data/words.json` | Every line: place, length, who, how, and the file of the voice once it is recorded (into `public/`) |
-| `data/sounds.json` | Every sound, by its name in `sandbox/js/audio.js`, which is only read |
-| `src/people.js` | The outlines of shot 5 |
-| `src/five.js`, `src/nine.js` | The two shots: a picture for any second, the same one every time |
-| `src/head.js` | The one face, a relief that two lights fall on |
-| `src/tools.js` | Rough outlines, light on an edge, grain |
+| `shadow/room.py` | The room as solid forms: wall, beam, door, table, bowl, floor |
+| `shadow/bodies.py` | The four bodies that throw the shadow. The wolf is the wolf of the game, posed anew (`shadow/wolf_mesh.js`, a copy of `look/js/wolf_mesh.js`) |
+| `shadow/shot.py` | The six seconds as numbers: where the lantern looks, who stands before it, when the flame drowns |
+| `ink/forms.py` | What the eye sees: for every point the form, the way it runs, how much light it gets, and where the shadow falls |
+| `ink/pen.py` | The pen: strokes that swell and thin out and follow the form |
+| `ink/draw.py` | One drawing, put together |
+| `ink/ink.py` | The picture, the page and the film |
+| `sound/shadow.json`, `sound/play.js` | Every sound of the shot, by its name in `sandbox/js/audio.js`, which is only read |
 
-The subtitles in the finished file are only there for looking at it by itself. Without them: `npm run film -- --props='{"subtitles":false}'`.
+## Making it
 
-Licences: Remotion is free for a person or a company of up to three, a larger company needs its paid licence. The subtitles use EB Garamond (SIL Open Font License). Everything else is drawn and sounded by code in this repository.
+Python 3.13 and `pip install -r requirements.txt`, Node for the sound, ffmpeg for the film.
+
+```
+python ink/ink.py picture out/ink-1.png
+python ink/ink.py page out/ink-page.png
+python ink/ink.py film FOLDER            # 72 drawings, about 8 seconds each; --from and --to share them out
+node sound/play.js sound/shadow.json shadow.wav
+ffmpeg -framerate 12 -i FOLDER/%04d.png -i shadow.wav -vf "scale=1280:720:flags=lanczos,format=yuv420p" -r 24 \
+  -c:v libx264 -preset slow -crf 17 -tune animation -c:a aac -b:a 160k -movflags +faststart -shortest out/ink.mp4
+```
+
+Everything is drawn and sounded by code in this repository.

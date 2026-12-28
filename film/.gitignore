@@ -1,4 +1,10 @@
-node_modules/
-public/sound.wav
+__pycache__/
+.cache/
 out/*
-!out/shots-5-and-9.mp4
+!out/ink-1.png
+!out/ink-page.png
+!out/ink.mp4
+!out/shadow-1.png
+!out/shadow-2.png
+!out/shadow-3.png
+!out/shadow.mp4

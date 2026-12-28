@@ -1,0 +1,30 @@
+{
+  "about": "Every sound of the shot: made by sandbox/js/audio.js under this name. at, long: seconds. vol 0..1, pan -1..1, rate 1 is as made (lower is deeper and slower), dull 0..1 takes the top away. A name with ~ runs on for `long`, with `in` and `out` as fades.",
+  "seconds": 6,
+  "sounds": [
+    { "name": "~rain", "at": 0, "long": 6, "in": 0.05, "out": 0.05, "vol": 0.15, "dull": 0.42 },
+    { "name": "~wind", "at": 0, "long": 6, "in": 0.05, "out": 0.3, "vol": 0.07, "dull": 0.5 },
+
+    { "name": "tock", "at": 0.02, "vol": 0.50, "pan": -0.6, "rate": 0.80 },
+    { "name": "clang", "at": 0.03, "vol": 0.09, "pan": -0.6, "rate": 0.62, "dull": 0.35 },
+    { "name": "creak", "at": 0.30, "vol": 0.10, "pan": -0.6, "rate": 1.7, "dull": 0.1 },
+    { "name": "pant", "at": 0.50, "vol": 0.13, "rate": 0.95 },
+
+    { "name": "tock", "i": 1, "at": 1.12, "vol": 0.36, "pan": -0.6, "rate": 0.85 },
+    { "name": "clang", "i": 1, "at": 1.13, "vol": 0.055, "pan": -0.6, "rate": 0.60, "dull": 0.4 },
+    { "name": "creak", "i": 1, "at": 1.45, "vol": 0.09, "pan": -0.6, "rate": 1.6, "dull": 0.1 },
+    { "name": "pant", "i": 1, "at": 1.62, "vol": 0.17, "rate": 0.70 },
+    { "name": "creak", "at": 2.15, "vol": 0.16, "pan": 0.05, "rate": 0.60, "dull": 0.3 },
+
+    { "name": "tock", "at": 2.50, "vol": 0.26, "pan": -0.6, "rate": 0.90 },
+    { "name": "creak", "at": 2.88, "vol": 0.075, "pan": -0.6, "rate": 1.5, "dull": 0.1 },
+    { "name": "pant", "at": 3.02, "vol": 0.22, "rate": 0.52 },
+    { "name": "claw", "at": 3.50, "vol": 0.16, "pan": 0.25, "rate": 0.62, "dull": 0.2 },
+    { "name": "creak", "i": 1, "at": 3.74, "vol": 0.20, "pan": 0.05, "rate": 0.48, "dull": 0.3 },
+
+    { "name": "tock", "i": 1, "at": 4.14, "vol": 0.18, "pan": -0.6, "rate": 0.95 },
+    { "name": "pant", "i": 1, "at": 4.66, "vol": 0.25, "rate": 0.40 },
+    { "name": "creak", "at": 5.02, "vol": 0.13, "pan": 0.05, "rate": 0.52, "dull": 0.35 },
+    { "name": "pant", "at": 5.44, "vol": 0.24, "rate": 0.36 }
+  ]
+}
