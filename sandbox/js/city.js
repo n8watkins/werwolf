@@ -279,7 +279,7 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return alley(steward(hiding(w)));
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return yards(alley(steward(hiding(w))));
   };
 
   // ---- Rooms
@@ -325,6 +325,38 @@
     w.dress.push({ k: 'perkin', x: h.x, y: h.y, a: h.a, h: 80, u: U, lean: h.lean, shutter: Q.shutter }); const [cx, cy, ca] = Q.carriage, [sv, , z0, z1] = Q.shutter;
     w.spots.perkin = spot(Q.stand[0], Q.stand[1], { house: Q.house, seat: spot(U + 17, h.doorT, { z: Q.step[1][2] }), bench: spot(U + 4.5, bv, { z: 13 }), shutter: spot(U, sv, { z: (z0 + z1) / 2 }), carriage: { x: cx, y: cy, a: ca } });
     for (const [x, y] of [[8860, 6936], [9280, 6884]]) w.places.push({ name: 'in Lantern Alley', x, y, r: 240 }); geo.use(w); return w;
+  }
+
+  /* Holes in level ground: { x, y, hw, hd, deep, level, ramp }, level is where the water in it stands, ramp how far its bottom slopes down from the end with the smaller y. The ground and the water know them,
+   * nobody finds a way through them, and w.plain is the land as it lies without them. */
+  function dig(w, holes) {
+    const { ground, water } = w, x0 = min(...holes.map((q) => q.x - q.hw)), x1 = max(...holes.map((q) => q.x + q.hw)), y0 = min(...holes.map((q) => q.y - q.hd)), y1 = max(...holes.map((q) => q.y + q.hd));
+    const at = (x, y) => { if (x > x0 && x < x1 && y > y0 && y < y1) for (const q of holes) if (abs(x - q.x) < q.hw && abs(y - q.y) < q.hd) return q; return null; };
+    w.holes = holes; w.plain = { ground, water }; w.water = (x, y) => { const q = at(x, y); return q ? q.level : water(x, y); }; w.ground = (x, y) => { const q = at(x, y), z = ground(x, y); return q ? min(z, -q.deep * (q.ramp ? clamp((y - q.y + q.hd) / q.ramp, 0, 1) : 1)) : z; };
+  }
+  /* The tanners’ yards, in the corner between the west wall, the river and the backs of the houses in Westwall, where nothing stood: a gate on the quay side, where whoever watches the yard has to stand, six pits with boards over them,
+   * hides laced into frames, a shed that shuts the yard off in the north, and between it and the pits a heap of rubbish to lie behind. The ditch begins beside the heap, runs down along the wall and out under the quay into the river: a grown man in it is under the ground up to his eyes, and out of sight when he crouches.
+   * The table by the gate is where the hides are counted. In front of it is free ground for whoever is laid there. */
+  const TANNERS = {
+    seed: 7, ditch: { x: 6318, y0: 9860, y1: 10882, hw: 28, deep: 60, level: -34, ramp: 130 }, pits: { x: [6436, 6536], y: [10080, 10190, 10300], hw: 34, hd: 38, deep: 30, level: -6 }, heap: [6432, 9950, 88, 38, 0.03], bark: [6690, 9768, 34, 40, 0.06], shed: [6405, 9716, 85, 30],
+    palings: [[6278, 9716, 40, 0], [6634, 10465, 40, PI / 2], [6634, 10750, 130, PI / 2], [6607, 10502, 27, 0], [6607, 10623, 27, 0]], posts: [[6634, 10504], [6634, 10621]],
+    frames: [[6402, 10402, 0.05], [6498, 10406, -0.06], [6374, 10492, 1.52], [6374, 10668, 1.62], [6556, 9800, 0.12], [6536, 9750, 0.02]], barrels: [[6646, 9986], [6640, 10020], [6664, 10048], [6470, 9772]], table: [6500, 10672], stool: [6500, 10697],
+    places: { wake: [6440, 9872, 1.32], watch: [6598, 10590, -2.6], clerk: [6500, 10697, -PI / 2], sheet: [6446, 10578, 0.2] }, gate: [6700, 10562, PI], out: [[6440, 9872], [6552, 9880], [6552, 10010], [6604, 10070], [6604, 10380], [6560, 10470], [6584, 10540], [6634, 10556], [6700, 10562]], wet: [[6440, 9872], [6318, 9852], [6318, 10900], [6270, 10930], [6110, 10930], [6080, 10830]],
+  };
+  function yards(w) {
+    const Q = TANNERS; if (w.seed !== Q.seed) return w; const add = (o) => { const p = geo.part(o); w.parts.push(p); return p; }, spot = ([x, y, a]) => ({ x, y, a }), D = Q.ditch, P = Q.pits, pits = P.y.flatMap((y) => P.x.map((x) => ({ x, y, hw: P.hw, hd: P.hd, deep: P.deep, level: P.level })));
+    dig(w, [{ x: D.x, y: (D.y0 + D.y1) / 2, hw: D.hw, hd: (D.y1 - D.y0) / 2, deep: D.deep, level: D.level, ramp: D.ramp }, ...pits]);
+    // The ditch goes out through the quay wall, and the paving begins outside the yard
+    const quay = w.parts.find((p) => p.kind === 'quaywall' && abs(p.x - D.x) < p.hw), west = quay.x - quay.hw, east = quay.x + quay.hw, gap = D.hw + 4; quay.hw = (east - D.x - gap) / 2; quay.x = east - quay.hw; geo.turn(quay); add({ ...quay, x: (west + D.x - gap) / 2, hw: (D.x - gap - west) / 2 });
+    const paved = w.dress.find((d) => d.k === 'paving' && d.hd === 62), end = paved.x + paved.hw; paved.hw = (end - 6640) / 2; paved.x = end - paved.hw; w.mud = [{ x: 6430, y: 10250, hw: 230, hd: 600, k: 0.8 }, { x: 6600, y: 9760, hw: 130, hd: 80, k: 0.7 }];
+    for (let y = D.y0; y < D.y1 - 1; ) { const to = y < D.y0 + D.ramp ? D.y0 + D.ramp : min(D.y1, y + 270), hd = (to - y) / 2, z = (t) => -D.deep * min(1, (t - D.y0) / D.ramp); for (const k of [-1, 1]) add({ kind: 'lining', x: D.x + k * (D.hw + 2), y: y + hd, hw: 2, hd, base: -D.deep - 2, top: 2, climb: true, side: -k }); w.dress.push({ k: 'ditch', x: D.x, y: y + hd, hw: D.hw, hd, z0: z(y), z1: z(to), level: D.level }); y = to; }
+    pits.forEach((q, i) => { for (const k of [-1, 1]) { add({ kind: 'lining', x: q.x + k * (q.hw + 2), y: q.y, hw: 2, hd: q.hd + 4, base: -q.deep - 2, top: 2, climb: true, side: -k }); add({ kind: 'lining', x: q.x, y: q.y + k * (q.hd + 2), hw: 2, hd: q.hw, a: PI / 2, base: -q.deep - 2, top: 2, climb: true, side: -k }); } w.dress.push({ k: 'liquor', x: q.x, y: q.y, hw: q.hw, hd: q.hd, level: q.level, n: i }); });
+    P.y.forEach((y, i) => { for (const [k, x, hw] of [[-1, 6486, 96], [1, i % 2 ? 6536 : 6436, 46]]) for (const e of i === 2 && k > 0 ? [0, 1] : [0]) add({ kind: 'board', x, y: y + k * 15 + e * 16, hw, hd: 7, a: 0.02 * k * (i + 1) - e * 0.03, base: 2, top: 5, climb: true }); });
+    const box = (kind, [x, y, hw, hd, a], o) => add({ kind, x, y, hw, hd, a: a || 0, climb: true, ...o }); box('heap', Q.heap, { top: 34, roof: 'hip', rise: 18, soft: true }); box('heap', Q.bark, { top: 40, roof: 'hip', rise: 16, soft: true, bark: true }); box('shed', [...Q.shed, PI], { top: 60, roof: 'lean', rise: 26 });
+    for (const [x, y, hw, a] of Q.palings) add({ kind: 'palings', x, y, hw, hd: 2.5, a, top: 82, climb: true, thin: true }); for (const [x, y] of Q.posts) add({ kind: 'post', x, y, hw: 5, round: true, top: 104, climb: true }); for (const [x, y, a] of Q.frames) add({ kind: 'frame', x, y, a, hw: 40, hd: 3, top: 90, climb: true, thin: true });
+    for (const [x, y] of Q.barrels) add({ kind: 'barrel', x, y, hw: 13, round: true, top: 32, low: true }); add({ kind: 'trestle', x: Q.table[0], y: Q.table[1], hw: 27, hd: 13, top: 30, low: true }); add({ kind: 'stool', x: Q.stool[0], y: Q.stool[1], hw: 8, round: true, top: 17, low: true });
+    const way = (l, k) => ({ x: l[k][0], y: l[k][1], a: atan2(l[k + 1][1] - l[k][1], l[k + 1][0] - l[k][0]), way: l }); w.spots.tanners = spot(Q.gate); for (const k in Q.places) w.spots.tanners[k] = spot(Q.places[k]); w.spots.tanners.ways = [way(Q.out, 7), way(Q.wet, 1)];
+    w.places.push({ name: 'in the tanners’ yards', x: 6440, y: 10250, r: 560 }); geo.use(w); const next = [...w.houses, ...w.wings].filter((h) => h.x < 6900 && h.y > 9500 && h.y < 10500); for (const h of next) for (const p of h.solid) delete p.ledges; ledges(w, next); return w;
   }
 
   // ---- The village outside the walls
