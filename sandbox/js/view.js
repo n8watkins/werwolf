@@ -148,6 +148,8 @@
     Object.assign(V, { G, F, cam, resize, draw, onFx, hud, teach, fresh }); return V;
   };
 
+  /* What stands on the map: of every house, however low, what stands on the ground, so that a way through under it stays open; one with a room in it by its outline; and whatever else is tall. */
+  WW.onMap = (w) => { const l = w.parts.filter((o) => (o.base || 0) < 40 && (o.kind === 'house' || !o.low && (o.top || 0) - (o.base || 0) > 100 && max(o.hw, o.hd) > 45 && !['tree', 'wall'].includes(o.kind) && !o.room)), has = new Set(l.map((o) => (o.kind === 'house' ? o.h : -1))); return l.concat(w.houses.filter((h, i) => !has.has(i))); };
   /* The map is drawn once and only turned after that. */
   function drawMap(w) {
     const c = document.createElement('canvas'), S = MAP.scale; c.width = round(w.W * S); c.height = round(w.H * S); const g = c.getContext('2d'), L = WW.LAND || { WOOD: 5400, QUAY: 10860, WEST: 6200 }; g.scale(S, S);
@@ -155,7 +157,7 @@
     g.fillStyle = '#3d5a72'; g.fillRect(0, L.QUAY, w.W, w.H - L.QUAY); if (w.POND) { g.beginPath(); g.arc(w.POND.x, w.POND.y, w.POND.r, 0, 7); g.fill(); } if (w.streamX) { g.beginPath(); for (let y = 0; y <= L.QUAY; y += 150) g.lineTo(w.streamX(y), y); g.lineWidth = 150; g.strokeStyle = '#3d5a72'; g.stroke(); } if (w.CLEAR) { g.fillStyle = '#5c6a45'; g.beginPath(); g.arc(w.CLEAR.x, w.CLEAR.y, w.CLEAR.r * 0.9, 0, 7); g.fill(); }
     g.lineCap = 'round'; g.strokeStyle = '#a99f86'; for (const e of w.streets.edges) { const a = w.streets.nodes[e.a], b = w.streets.nodes[e.b]; g.lineWidth = max(90, e.w * 0.9); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } if (w.spots.market) { g.fillStyle = '#a99f86'; g.fillRect(w.spots.market.x - 480, w.spots.market.y - 380, 960, 760); }
     const box = (o, col) => { g.save(); g.translate(o.x, o.y); g.rotate(o.a || 0); g.fillStyle = col; if (o.round) { g.beginPath(); g.arc(0, 0, o.hw, 0, 7); g.fill(); } else g.fillRect(-o.hw, -o.hd, o.hw * 2, o.hd * 2); g.restore(); };
-    for (const o of w.parts) if (!o.low && (o.top || 0) - (o.base || 0) > 100 && (o.base || 0) < 40 && max(o.hw, o.hd) > 45 && o.kind !== 'tree' && o.kind !== 'wall') box(o, '#1f1e1d'); for (const o of w.parts) if (o.kind === 'wall') box({ x: o.x, y: o.y, a: o.a, hw: o.hw + 10, hd: 60 }, '#121212'); return c;
+    for (const o of WW.onMap(w)) box(o, '#1f1e1d'); for (const o of w.parts) if (o.kind === 'wall') box({ x: o.x, y: o.y, a: o.a, hw: o.hw + 10, hd: 60 }, '#121212'); return c;
   }
 
   /* Which of the three bars matter now. Each stays a few seconds longer than its reason, so that none of them flickers.

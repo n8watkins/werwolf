@@ -14,7 +14,7 @@
       player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: C.hunger.start, growth: 0, might: 0, rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
-    for (const k of ORDER) if (WW.mod[k] && WW.mod[k].init) WW.mod[k].init(s); return s;
+    for (const k of ORDER) if (WW.mod[k] && WW.mod[k].init) WW.mod[k].init(s); if (WW.village) WW.village(s); return s;
   }
   /* Changing keeps the share of health you had: a wounded wolf is a wounded man. */
   WW.become = (s, form) => { const p = s.player, w = form === 'wolf', part = p.form0 ? min(1, p.hp / WW.maxHp(p)) : 1; p.form = form; p.change = w ? 1 : 0; p.r = w ? C.wolf.r : C.man.r; p.tall = w ? C.wolf.tall : C.man.tall; const m = WW.maxHp(p); p.hp = p.form0 === form ? min(p.hp, m) : max(1, m * part); p.form0 = form; };
@@ -58,7 +58,7 @@
   function go(s, o, x, y, speed, dt, near) {
     if (hypot(x - o.x, y - o.y) < (near || 24)) { o.path = null; o.speed = 0; return true; }
     if (!o.path || hypot(o.path.x - x, o.path.y - y) > 90) { if (geo.walkable(o.x, o.y, x, y)) o.path = { x, y, i: 0, l: [[x, y]] }; else { if (s.routes <= 0) { if (!o.path) { o.speed = 0; return false; } } else { s.routes--; const l = geo.route(o.x, o.y, x, y, 9000); if (!l) return null; o.path = { x, y, i: 0, l }; } } }
-    const q = o.path, t = q.l[q.i]; if (walk(s, o, t[0], t[1], speed, dt) < 26 && q.i < q.l.length - 1) q.i++; if (q.i === q.l.length - 1 && hypot(t[0] - o.x, t[1] - o.y) < (near || 24)) { o.path = null; return true; } return false;
+    const q = o.path, t = q.l[q.i], left = walk(s, o, t[0], t[1], speed, dt); if (q.i < q.l.length - 1) { if (left < 26) q.i++; return false; } if (hypot(t[0] - o.x, t[1] - o.y) < (near || 24)) { o.path = null; return true; } return false;
   }
   /* How often somebody this far away is moved: [move now?, seconds to move by]. */
   function pace(s, o, i) { const d = max(abs(o.x - s.player.x), abs(o.y - s.player.y)), n = d < 1500 ? 1 : d < 3200 ? 4 : 12; return (s.frame + i) % n === 0 ? n * DT : 0; }
