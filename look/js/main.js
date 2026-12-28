@@ -3,6 +3,7 @@
 (function (root) {
   const LOOK = root.LOOK, { M, v: V } = LOOK.gl, L = LOOK.light;
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
   /* pixels: most that are drawn. lamps: lights per frame. shells: fur layers. rain: drops. */
   const QUALITY = {
@@ -116,6 +117,10 @@
     tall: { wolf: { x: -0.13, z: 0.35, heading: 1.35 }, cam: { yaw: -0.08, pitch: 0.06, dist: 2.35, side: 0, lift: -0.06 } },
   };
   const FOLLOW = { pitch: 0.05, dist: 3.4, side: 0.8, lift: 0.12 }; // behind him while he is driven
+  /* How much of a run a speed is, 0 at his walk (4.1 m/s) and 1 flat out: the eye goes back and up, the lens widens. */
+  const WALK = 4.1, FLAT = 11.5;
+  const runOf = (speed) => clamp((speed - WALK * 0.8) / (FLAT - WALK * 0.8), 0, 1);
+  const RUN = { dist: 1.3, lift: 0.2, pitch: 0.03, fov: 11 };
 
   function start(canvas) {
     const params = new URLSearchParams(location.search);
@@ -124,8 +129,9 @@
     let q = QUALITY[forced || (coarse ? 'low' : 'high')];
     let G = null, lost = false, targets = null, progs = null, sizeKey = '', paused = false, time = 0, last = 0, slow = 0, frames = 0, spent = 0, pull = 1;
     const street = LOOK.street, wolf = LOOK.wolf;
-    const cam = { yaw: 0, pitch: 0, dist: 3, side: 0, lift: 0, eye: [0, 1.1, 4], at: [0, 1, 0], follow: false };
+    const cam = { yaw: 0, pitch: 0, dist: 3, side: 0, lift: 0, eye: [0, 1.1, 4], at: [0, 1, 0], off: [0, 0, 0], follow: false };
     let mode = 'same';
+    let running = 0, hands = 0, held = null; // how much he runs; seconds the viewer's own turn is left alone; the course of a turn back
     const ask = { upright: false, run: false }; // what the buttons have set
     let comparing = false, composedTall = false; // the owner's picture laid beside the live view; the shape last composed for
     const refEl = document.getElementById('ref'), spaceEl = document.getElementById('space');
@@ -166,27 +172,44 @@
       const need = 2 * Math.atan(Math.tan((HFOV_MIN * Math.PI) / 360) / aspect);
       return Math.min((VFOV_MAX * Math.PI) / 180, Math.max((VFOV * Math.PI) / 180, need));
     }
+    /* While he is driven the eye comes round behind the way he goes: not against the viewer's own hand, not while
+     * he only steps aside, and faster at a run. */
+    function swing(dt, course) {
+      hands = Math.max(0, hands - dt);
+      if (hands > 0 || !course || Math.hypot(course[0], course[1]) < 0.05 || wolf.state.speed < 0.4) return;
+      const asked = Math.atan2(course[0], -course[1]);
+      // ahead and on the bias it follows him; dead aside it holds; after a turn back it goes all the way round
+      const weight = (held !== null ? 1 : Math.max(0, Math.cos(asked - cam.yaw) - 0.05)) * Math.max(0, Math.cos(asked - wolf.state.heading));
+      const d = wrap(asked - cam.yaw), most = 2.8 * dt;
+      cam.yaw = wrap(cam.yaw + clamp(d * (1 - Math.exp(-(1.7 + 1.5 * running) * weight * dt)), -most, most));
+    }
     function placeCamera(dt, snap) {
       if (cam.follow && dt > 0) { const k = 1 - Math.exp(-2.5 * dt); for (const n in FOLLOW) cam[n] += (FOLLOW[n] - cam[n]) * k; }
+      const want_ = mode === 'walk' ? runOf(wolf.state.speed) : 0;
+      running = snap ? want_ : running + (want_ - running) * (1 - Math.exp(-(want_ > running ? 3 : 1.6) * dt));
       const f = wolf.focus(), aspect = canvas.width / canvas.height;
       const fw = [Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)], rt = [Math.cos(cam.yaw), 0, Math.sin(cam.yaw)];
-      const side = cam.side * clamp((aspect - 0.5) / 1.2, 0, 1); // upright phone: he stays in the middle
-      const want = [f[0] + rt[0] * side, f[1] + cam.lift, f[2] + rt[2] * side];
+      const side = cam.side * clamp((aspect - 0.5) / 1.2, 0, 1) * (1 - 0.7 * running) * (mode === 'walk' ? pull : 1); // upright phone and at a run: he stays in the middle
+      // only the eye's place beside him is smoothed, never his own: however fast he goes, it does not fall behind
+      const want = [rt[0] * side, cam.lift + RUN.lift * running, rt[2] * side];
       const e = snap ? 1 : 1 - Math.exp(-10 * dt);
-      for (let i = 0; i < 3; i++) cam.at[i] += (want[i] - cam.at[i]) * e;
-      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-      let dist = cam.dist * (aspect < 1 ? 1.12 : 1);
-      // pull in if a side wall or the carriage is in the way: at once, and out again gently. People are not walls: the street fades them.
+      for (let i = 0; i < 3; i++) { cam.off[i] += (want[i] - cam.off[i]) * e; cam.at[i] = f[i] + cam.off[i]; }
+      cam.at[0] = street.eye(cam.at[0], cam.at[2]);
+      let dist = (cam.dist + RUN.dist * running) * (aspect < 1 ? 1.12 : 1);
+      // pull in if a side wall is in the way: at once, and out again gently. People are not walls: the street fades them.
       let free = 1;
-      for (let s = 0.2; s <= 1.0001; s += 0.05) {
-        const x = cam.at[0] - fw[0] * cp * dist * s, z = cam.at[2] - fw[2] * cp * dist * s;
-        if (Math.abs(street.wall(x, z, 0.25)[0] - x) > 0.02 || z < street.farEnd - 1.4) { free = Math.max(0.2, s - 0.05); break; }
+      for (let k = 0.2; k <= 1.0001; k += 0.05) {
+        const x = cam.at[0] - fw[0] * Math.cos(cam.pitch) * dist * k, z = cam.at[2] - fw[2] * Math.cos(cam.pitch) * dist * k;
+        if (Math.abs(street.eye(x, z) - x) > 0.02) { free = Math.max(0.2, k - 0.05); break; }
       }
       pull = snap || free < pull ? free : pull + (free - pull) * (1 - Math.exp(-3 * dt));
+      // brought close by a wall, it rises and looks down, so that he is still seen whole
+      const pitch = cam.pitch + RUN.pitch * running + (mode === 'walk' ? (1 - pull) * 0.55 : 0), cp = Math.cos(pitch), sp = Math.sin(pitch);
       dist *= pull;
       cam.eye = [cam.at[0] - fw[0] * cp * dist, Math.max(0.3, cam.at[1] + sp * dist), cam.at[2] - fw[2] * cp * dist];
+      cam.eye[0] = street.eye(cam.eye[0], cam.eye[2]);
       const look = [cam.eye[0] + fw[0] * cp, cam.eye[1] - sp, cam.eye[2] + fw[2] * cp];
-      const view = M.look(cam.eye, look, [0, 1, 0]), proj = M.persp(lens(aspect), aspect, 0.1, 300, aspect < 1 ? SHIFT_TALL : SHIFT);
+      const view = M.look(cam.eye, look, [0, 1, 0]), proj = M.persp(lens(aspect) + (RUN.fov * running * Math.PI) / 180, aspect, 0.1, 300, aspect < 1 ? SHIFT_TALL : SHIFT);
       return { view, proj, viewProj: M.mul(proj, view) };
     }
     function shadowMatrix(focus) {
@@ -260,7 +283,7 @@
     // ---- Input --------------------------------------------------------------
     const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, drag = new Map(), pad = { was: false };
     /* While comparing, the view holds still. */
-    function turnCamera(dx, dy) { if (comparing || (!dx && !dy)) return; cam.yaw += dx * 0.0055; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.12, 0.75); if (dy) cam.follow = false; if (mode === 'same') setMode('look'); }
+    function turnCamera(dx, dy) { if (comparing || (!dx && !dy)) return; hands = 1.5; cam.yaw = wrap(cam.yaw + dx * 0.0055); if (held !== null) held = wrap(held + dx * 0.0055); cam.pitch = clamp(cam.pitch + dy * 0.004, -0.12, 0.75); if (dy) cam.follow = false; if (mode === 'same') setMode('look'); }
     const press = (id, on) => { const b = document.getElementById(id); if (b) b.setAttribute('aria-pressed', on); };
     /* The line of help is shown for a few seconds, then leaves the picture alone. */
     let helpTimer = 0;
@@ -281,7 +304,7 @@
     }
     const isTall = () => canvas.clientWidth < canvas.clientHeight;
     function sameView() {
-      composedTall = isTall();
+      composedTall = isTall(); running = 0; hands = 0; held = null; pull = 1;
       const h = HERO[composedTall ? 'tall' : 'wide'];
       ask.upright = false; ask.run = false; press('rise', false); press('run', false);
       Object.assign(cam, h.cam);
@@ -362,11 +385,29 @@
         if ((gp.buttons[7] && gp.buttons[7].pressed) || (gp.buttons[5] && gp.buttons[5].pressed)) run = true;
       }
       if (mode !== 'walk' && (Math.hypot(x, y) > 0.2)) setMode('walk');
-      const len = Math.hypot(x, y), amount = Math.min(1, len), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
+      const len = Math.hypot(x, y), amount = Math.min(1, len);
+      // turning back (S) keeps its course while the eye comes round behind him, or he would circle with it
+      if (!(len > 0.05 && y < -0.6 * len)) held = null; else if (held === null) held = cam.yaw;
+      const by = held === null ? cam.yaw : held, s = Math.sin(by), c = Math.cos(by);
       const move = len > 0.05 ? [((s * y + c * x) / len) * amount, ((-c * y + s * x) / len) * amount] : [0, 0];
-      return { move, run, upright: ask.upright, camYaw: cam.yaw };
+      // the eye follows the course along the walls, not his side-steps round people, or it would drift with them
+      const course = soften(move), w = wolf.state;
+      return { move: street.around(w.x, w.z, course, 1.4 + w.speed * 0.4), course, run, upright: ask.upright, camYaw: cam.yaw };
     }
-    function step(dt, inp) { time += dt; wolf.update(dt, inp, street); street.update(dt, time); }
+    /* No wall is met hard. Toward an end of the lane he slows from far enough off to stop there; along a side
+     * wall only the part of his way that goes into it is taken from him. */
+    function soften([x, z]) {
+      const w = wolf.state, speed = Math.max(w.speed, 1);
+      const ease = (room) => Math.min(1, Math.sqrt(12 * Math.max(0, room)) / speed); // the speed he can still stop from
+      if (z < 0) z *= ease(w.z - street.farEnd - 0.1);
+      if (z > 0) z *= ease(street.nearEnd - w.z - 0.1);
+      if (x) {
+        const gap = street.wall(x > 0 ? 1e3 : -1e3, w.z + z * speed * 0.25, 0.45)[0] - w.x;
+        x *= Math.sign(gap) === Math.sign(x) ? clamp(Math.abs(gap) / 0.9, 0, 1) : 0;
+      }
+      return [x, z];
+    }
+    function step(dt, inp) { time += dt; wolf.update(dt, inp, street); street.update(dt, time); if (mode === 'walk') swing(dt, inp.course || inp.move); }
 
     function loop(now) {
       requestAnimationFrame(loop);
@@ -420,7 +461,7 @@
       play() { paused = false; },
       set(o) { cam.follow = false; for (const k of ['yaw', 'pitch', 'dist', 'side', 'lift']) if (o[k] !== undefined) cam[k] = o[k]; if (o.upright !== undefined) ask.upright = !!o.upright; },
       mode: setMode,
-      state() { return { mode, x: wolf.state.x, z: wolf.state.z, upright: wolf.state.upright, speed: wolf.state.speed, yaw: cam.yaw, dist: cam.dist }; },
+      state() { return { mode, x: wolf.state.x, z: wolf.state.z, heading: wolf.state.heading, upright: wolf.state.upright, speed: wolf.state.speed, yaw: cam.yaw, dist: cam.dist, eye: cam.eye.slice(), pull, running }; },
       quality: setQuality,
       /* Start again from the beginning, then `seconds` of play with this input, in steps of 1/60. */
       reset() { time = 0; setMode('same'); },

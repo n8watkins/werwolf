@@ -15,21 +15,62 @@
   const center = (z) => (z < BEND_AT ? (z - BEND_AT) * (z - BEND_AT) * BEND : 0);
   const halfWidth = () => 2.9; // beyond it lie the walls' own things
   const ground = () => 0;
-  const FAR_END = -24.4; // he stops short of the carriage
+  /* He runs from the houses behind the start, past the carriage, to where the far end is lost in the mist. */
+  const NEAR_END = 12.5, FAR_END = -33, CROWD_END = -24.4; // the crowd keeps this side of the carriage
+  /* The carriage as round things along it: [x, z, radius]. */
+  const CARRIAGE = [[-0.9, 1.0], [0, 1.0], [0.9, 1.0], [2.2, 0.6]].map(([b, r]) => [4.19 + Math.sin(0.32) * b, -27.5 + Math.cos(0.32) * b, r])
+    .concat([[5.1, -28.3, 0.9], [5.2, -27.2, 0.9]]); // and no pocket between it and the wall to be caught in
   /* The raised walk on the right: its kerb, from the middle of the lane. It runs close under the tavern. */
   const kerb = (z) => (z > -2 ? 1.92 : z > -6 ? mix(1.92, 1.55, (-2 - z) / 4) : z > -10 ? mix(1.55, 2.75, (-6 - z) / 4) : 2.75);
   function wall_(x, z, r) {
-    const zz = clamp(z, FAR_END, 7.5), c = center(zz);
+    const zz = clamp(z, FAR_END, NEAR_END), c = center(zz);
     const right = zz > -6 && zz < 1.9 ? Math.min(1.95, kerb(zz) + 0.1) : zz > -10 && zz <= -6 ? mix(1.65, 2.8, (-6 - zz) / 4) : 2.8;
     return [clamp(x, c - 3.05 + r, c + right - r * 0.8), zz];
   }
+  /* Where the eye may be, sideways: he keeps off the raised walk, the eye may hang over it, short of the fronts. */
+  function eye(x, z) {
+    const c = center(z), right = z > -5.2 && z < 1.9 ? Math.min(2.8, turned(RIGHT, z) - 0.3) : 2.75;
+    return clamp(x, c - 2.85, c + right);
+  }
   function collide(x, z, r) {
     let [xx, zz] = wall_(x, z, r);
-    for (const w of people.near) {
-      const dx = xx - w.x, dz = zz - w.z, d = Math.hypot(dx, dz), min = r + 0.3;
-      if (d < min && d > 1e-4) [xx, zz] = wall_(w.x + (dx / d) * min, w.z + (dz / d) * min, r);
-    }
+    const off = (ox, oz, or) => {
+      const dx = xx - ox, dz = zz - oz, d = Math.hypot(dx, dz), min = r + or;
+      if (d < min && d > 1e-4) [xx, zz] = wall_(ox + (dx / d) * min, oz + (dz / d) * min, r);
+    };
+    for (const w of people.near) off(w.x, w.z, 0.15); // he brushes past them: a full ring round each would close the lane to him
+    for (const [cx, cz, cr] of CARRIAGE) off(cx, cz, cr);
     return [xx, zz];
+  }
+
+  /* The way asked, bent round whoever and whatever stands in it within `reach` metres: at a run nobody is met
+   * head on. Of the ways fanned out from it, the one nearest the way asked that is clear; if none is, the one
+   * that is clear farthest. The same length comes back. */
+  const WAYS = [0, 0.18, -0.18, 0.36, -0.36, 0.56, -0.56, 0.8, -0.8, 1.05, -1.05, 1.3, -1.3, 1.65, -1.65, 2.1, -2.1];
+  let bent = 0; // the last bend taken, so that he does not waver between two sides
+  function around(x, z, [mx, mz], reach) {
+    const len = Math.hypot(mx, mz);
+    if (len < 0.05) { bent = 0; return [mx, mz]; }
+    const things = [];
+    for (const w of people.near) if (Math.hypot(w.x - x, w.z - z) < reach + 1) things.push([w.x, w.z, 0.15]);
+    for (const c of CARRIAGE) if (Math.hypot(c[0] - x, c[1] - z) < reach + 1.5) things.push(c);
+    let best = 0, score = -1e9;
+    for (const a of WAYS) {
+      const c = Math.cos(a), s = Math.sin(a), dx = (mx * c - mz * s) / len, dz = (mz * c + mx * s) / len; // positive turns right
+      let free = reach;
+      for (const [ox, oz, r] of things) {
+        const ahead = (ox - x) * dx + (oz - z) * dz, side = Math.abs((ox - x) * -dz + (oz - z) * dx), need = r + 0.5;
+        // one he is already against stops only the ways that lead further into him
+        if (side < need && ahead > Math.hypot(ox - x, oz - z) * 0.3) free = Math.min(free, Math.max(0, ahead - Math.sqrt(need * need - side * side)));
+      }
+      const end = x + dx * Math.min(free, 1.6); // a side way into a wall is no way
+      if (a && Math.abs(wall_(end, z + dz * Math.min(free, 1.6), 0.45)[0] - end) > 0.08) continue;
+      const k = (free >= reach ? 10 : (free / reach) * 8) - Math.abs(a) * 1.5 - Math.abs(a - bent) * 0.5;
+      if (k > score) { score = k; best = a; }
+    }
+    bent = best;
+    const c = Math.cos(best), s = Math.sin(best);
+    return [mx * c - mz * s, mz * c + mx * s];
   }
 
   // ---- The opening view, so that things can be stood where the concept picture has them -----------
@@ -895,7 +936,7 @@
   }
 
   // ---- The people, in the lane and in the tavern: js/street_people.js -------------------------------
-  const people = LOOK.people({ center, wall: wall_, farEnd: FAR_END, turned, floor: FLOOR, room: ROOM, roomAmb: ROOM_AMB, lamps, fills });
+  const people = LOOK.people({ center, wall: wall_, farEnd: CROWD_END, turned, floor: FLOOR, room: ROOM, roomAmb: ROOM_AMB, lamps, fills });
 
   // ---- Everything, in one go ---------------------------------------------------------------------
   function build() {
@@ -957,6 +998,9 @@
     { const from = out.p.length; church(); nearer(from, 0.7); }
     for (let k = 0; k < 46; k++) { const x = span(-42, 46), zz = -span(46, 80); if (Math.abs(x - 2) < 11) continue; farHouse(x, zz, span(3, 7.5), span(1.8, 3.4), rnd() < 0.7 ? 2 : 0); }
     for (let k = 0; k < 12; k++) { const x = span(-50, 50), zz = -span(84, 110), h = span(12, 24); if (Math.abs(x) < 16) continue; box(x, h / 2, zz, 1.2, h / 2, 1.2, 0, C.stone, MAT.stone); spire(x, h, zz, 1.5, span(4, 9), C.slate); }
+
+    // and close behind the far end, so that no gap shows the edge of the ground from where he can run to
+    for (const [dx, zz, h, w] of [[5.6, -37, 5.2, 2.4], [8.5, -43, 6.5, 2.8], [2.0, -46, 5.5, 2.6], [-6.5, -42, 6.0, 2.6]]) farHouse(center(zz) + dx, zz, h, w, 2, true);
 
     // the glow that lies over the far end of the lane and up its walls
     const MIST = [0.55, 0.50, 0.55]; // the pale light that hangs in the wet air down the lane
@@ -1588,7 +1632,7 @@
   }
 
   LOOK.street = {
-    lamps, center, halfWidth, ground, collide, wall: wall_, farEnd: FAR_END,
+    lamps, center, halfWidth, ground, collide, around, eye, wall: wall_, farEnd: FAR_END, nearEnd: NEAR_END,
     start: { x: -0.35, z: 0, heading: 0.42 },
     door: { x: -3.2, z: -6.4, facing: Math.PI / 2 }, carriage: { x: center(-27.5) + 2.0, z: -27.5 },
     init, draw, drawSky, drawRain, update: people.update,
