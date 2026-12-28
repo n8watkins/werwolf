@@ -103,7 +103,8 @@ One size for ever, about 2.0 m upright. He fits through a door. He never grows.
 - Mass before detail: each muscle its own form with a dark valley beside it, tendons as ridges, hands and feet very large (a hind foot as long as the head), one curved claw to a digit.
 - The head is sculpted 1.24 times its first size (`HS` in `tools/wolf_sculpt.js`).
 - Mane: long wet clumps (8 to 14 cm) from the skull over the hump to mid back, standing up and back. It makes the outline.
-- The limbs, hands and feet are bare wet grey-brown hide with sinew, folds and veins.
+- The limbs below the shoulder, the hands and the feet are bare wet grey-brown hide with sinew, folds and veins.
+  Shoulders and upper arm are furred: a dark matte coat lies over them and the bare arm starts below it.
   Fur is long clumps on the backs of the limbs, at the elbows and along mane, neck and back; the face has a very short coat.
 - One broad torn brown wrap round the hips, wound with a dull red sash at its top, with long ragged ends.
   Nothing else is left of his clothes.

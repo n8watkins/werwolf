@@ -20,7 +20,7 @@ function coat(p, n, bone) {
     fur = 0.004 + 0.022 * smooth(-0.15, 0.6, top) + 0.010 * hump;
     tuft = Math.max(hump, ridge * (kind === 'pelvis' ? 0.35 : 0.85), smooth(0.45, 0.95, top) * 0.3, ruff * 0.55);
     tl = 0.05 + 0.095 * hump + 0.04 * ridge; lift = 0.06 + 0.30 * smooth(0.3, 0.9, top) + 0.34 * ridge;
-    if (kind === 'clav') { tuft = Math.max(tuft, 0.45 * smooth(0.1, 0.8, top + n[1])); tl = Math.max(tl, 0.085); fur = 0.004 + 0.018 * smooth(0, 0.7, top); }
+    if (kind === 'clav') { tuft = Math.max(tuft, 0.45 * smooth(0.1, 0.8, top + n[1])); tl = Math.max(tl, 0.085); fur = 0.004 + 0.022 * smooth(-0.5, 0.4, top + n[1]); } // the coat covers the shoulder
     if (front > 0.2 && ruff < 0.3 && u < 1.25) { fur = Math.min(fur, 0.004); veins = 0.3; } // a lean bare belly
   } else if (kind === 'neck') {
     fur = 0.012 + 0.024 * smooth(-0.3, 0.5, n[1]); tuft = 0.3 + 0.7 * smooth(-0.3, 0.6, n[1]); tl = 0.07 + 0.085 * smooth(-0.2, 0.8, n[1]); lift = 0.1 + 0.3 * smooth(0.1, 0.9, n[1]); flow = norm(sub(J.chest, J.head));
@@ -41,7 +41,7 @@ function coat(p, n, bone) {
   } else if (kind === 'upper') {
     flow = along('shoulder' + side, 'elbow' + side);
     const t = dot(sub(p, J['shoulder' + side]), flow) / 0.49, b = backness('shoulder' + side, 'elbow' + side);
-    fur = 0.010 * smooth(0.35, 0.85, b) + 0.007 * smooth(0.25, -0.05, t) * smooth(0.0, 0.7, n[1]);
+    fur = 0.010 * smooth(0.35, 0.85, b) + 0.024 * smooth(0.45, 0.15, t) * smooth(-0.6, 0.3, n[1]); // the shoulder is furred, the arm below it bare
     tuft = smooth(0.35, 0.85, b) * (0.2 + 0.7 * smooth(0.5, 0.95, t)); tl = 0.05 + 0.055 * smooth(0.55, 1, t); lift = 0.05;
     veins = smooth(0.2, 0.5, t) * smooth(0.2, -0.4, b);
   } else if (kind === 'fore') {

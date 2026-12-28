@@ -247,7 +247,7 @@
     for (let i = 0; i < 2; i++) {
       const s = side[i], n = i ? 1 : -1;
       // a painted direction (high on its side, a little behind him) pulled toward where the lamps of that side are
-      const base = norm(add(add(mul(R, n * 0.8), [0, i ? 0.50 : 0.48, 0]), mul(V, i ? 0.02 : 0.34)));
+      const base = norm(add(add(mul(R, n * 0.8), [0, i ? 0.50 : 0.48, 0]), mul(V, i ? 0.02 : 0.05)));
       const real = s[3] > 0.01 ? norm(s) : base, d = norm(mix(base, [real[0], Math.max(real[1], 0.2), real[2]], 0.35));
       const e = (i ? 1.35 : 1.75) + clamp(s[3], 0, 1.2) * 0.45;
       want.push([d, i ? [e, e * 0.60, e * 0.38] : [e, e * 0.70, e * 0.56]]);
@@ -327,8 +327,8 @@
       int m = int(vM.x + .5);
       float fur = d.y, tone = d.z, ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .85 + .15);
       // wet leather: near black in the folds, grey-brown, ashen on the ridges, blotched; the fur's skin is near black
-      vec3 albedo = mix(vec3(.019, .0135, .0130), vec3(.128, .100, .092), smoothstep(.20, .86, tone));
-      albedo = mix(albedo, vec3(.075, .056, .058), smoothstep(.5, .8, vnoise(vRest * 15.)) * .3);
+      vec3 albedo = mix(vec3(.019, .0135, .0130), vec3(.082, .064, .060), smoothstep(.20, .86, tone));
+      albedo = mix(albedo, vec3(.075, .056, .058), smoothstep(.5, .8, vnoise(vRest * 15.)) * .1);
       albedo *= .86 + .28 * vnoise(vRest * 61.);
       // hairs drawn out along each axis and mixed by the lie: drawing out along the lie itself swirls where it turns
       vec3 w = f * f * f * f, q = vRest * vec3(150.); w /= w.x + w.y + w.z;
@@ -349,7 +349,7 @@
         vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld);
         float lit = capShade(vP, Ld) * mix(1., ao, .55);
         float soft = clamp((nl + .12) / 1.12, 0., 1.);
-        if (i < 2) c += uKeyCol[i] * lit * (albedo * soft * soft * 1.05 + min(ggx(N, V, Ld, rough, f0), .5) * gloss * 1.3 * (1. + 1.2 * drop) * .36);
+        if (i < 2) c += uKeyCol[i] * lit * (albedo * soft * soft * 1.05 + min(ggx(N, V, Ld, rough, f0), .2) * gloss * 1.3 * (1. + 1.2 * drop) * .36);
         rim += uKeyCol[i] * clamp(nl * .9 + .25, 0., 1.) * (.25 + .75 * max(dot(-V, Ld), 0.)) * lit;
       }
       for (int i = 0; i < lampCount(); i++) { vec3 Lp; vec3 E = lampAt(i, vP, Lp); float nl = dot(N, Lp); if (nl > 0.) c += E * (albedo * nl * .45 + min(ggx(N, V, Lp, rough, f0), 2.) * gloss * .5) * ao * open; }
@@ -540,6 +540,8 @@
         more(elbow * smooth(-0.2, 0.6, back), 0.13, 0.05);
         if (kind === 'fore') more(smooth(0.2, 0.75, back) * smooth(0.25, 0.1, len(sub(p, J['elbow' + side])) - 0.1) * 0.8, 0.10, 0.0);
       }
+      // the coat comes down over the shoulder: the bare arm starts below it
+      if (kind === 'upper' || kind === 'clav') more(smooth(-0.1, 0.6, n[1]) * smooth(0.26, 0.08, len(sub(p, J['shoulder' + side]))), 0.13, 0.08);
       if (kind === 'thigh') more(smooth(0.25, 0.8, back) * 0.85, 0.11, 0.02);
       if (kind === 'head') { tl = Math.min(tl, 0.075); }
       m.coat[i * 4 + 1] = Math.round(clamp(tuft, 0, 1) * 255); m.coat[i * 4 + 2] = Math.round(clamp(tl / 0.16, 0, 1) * 255); m.coat[i * 4 + 3] = Math.round(clamp(lift, 0, 1) * 255);

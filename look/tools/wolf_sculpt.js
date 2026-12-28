@@ -216,7 +216,7 @@ function arm(S, e) {
   S.group('arm' + s, 0.022);
   // shoulder: the deltoid caps it, in three heads with seams between them
   S.blob('clav' + s, add(Sh, F(-e * 0.015, -0.005, 0)), [0.092, 0.11, 0.098], d1, 0.02);
-  S.muscle(up, add(Sh, F(-e * 0.045, 0.085, 0.0)), U(0.13, 0.085, 0.004), U(0.55, 0.035, 0.008), 0.102, 0.018, { peak: 0.38, ends: 0.2 });
+  S.muscle(up, add(Sh, F(-e * 0.045, 0.085, 0.0)), U(0.13, 0.085, 0.004), U(0.55, 0.035, 0.008), 0.084, 0.018, { peak: 0.38, ends: 0.2 });
   S.muscle(up, add(Sh, F(-e * 0.075, 0.075, 0.06)), U(0.12, 0.04, 0.075), U(0.46, 0.055, 0.022), 0.070, 0.014, { peak: 0.4, ends: 0.25 });
   S.muscle('clav' + s, add(Sh, F(-e * 0.085, 0.055, -0.075)), U(0.11, 0.05, -0.068), U(0.46, 0.05, -0.012), 0.070, 0.014, { peak: 0.4, ends: 0.25 });
   // the bone and what lies close on it
