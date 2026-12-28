@@ -362,7 +362,7 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
     rake: row({ hip: 28, hx: -14, p0: 0.36, p1: 0.20, p2: 0, p3: -0.06, jaw: 0.35, ear: 1, kn: 0.35, el: 0.7, tail: -0.05 }), // the same on the run: low and long, three paws under him
     tall: row({ hip: 39, hx: -5, p0: 1.46, p1: 1.22, p2: 0.72, p3: -0.02, kn: 0.1, el: 0.9, tail: -0.95, hr: 4, hu: -30, hf: 12 }), // up on his hind legs to see and smell, front paws hanging before his chest
     clench: row({ hip: 24, hx: -8, p0: 0.80, p1: 0.22, p2: -0.35, p3: -0.6, jaw: 0.3, ear: 0.8, kn: 0.6, el: 1, hr: -2, hu: -12, hf: 15 }),
-    howl: row({ hip: 33, hx: -5, p0: 1.30, p1: 1.30, p2: 1.25, p3: 0.98, jaw: 0.75, ear: 1, kn: 0.55, el: 0.9, hr: 15, hu: -24, hf: -5 }),
+    howl: row({ hip: 32, hx: -6, p0: 1.24, p1: 1.16, p2: 0.92, p3: 0.70, jaw: 0.75, ear: 0.3, kn: 0.55, /* not straight up: seen from behind that makes a hood of his head */ el: 0.9, hr: 15, hu: -24, hf: -5 }),
     reel: row({ hip: 27, hx: -10, p0: 1.20, p1: 1.02, p2: 0.4, p3: -0.35, jaw: 0.4, ear: 1, kn: 0.6, el: 1, hr: 14, hu: -14, hf: 12 }),
     dead: row({ hip: 8.5, hx: -14, p0: 0.06, p1: -0.04, p2: -0.42, p3: -0.12, jaw: 0.3, ear: 0.9, kn: 2.4, el: 1.6, tail: -0.05, roll: 0.42 }), // on his face, half on one side, all four limbs flat on the ground
     heave: row({ hip: 23, hx: -15, p0: 0.70, p1: 0.96, p2: 0.45, p3: -0.04, ear: 0.6, kn: 0.7, tail: -0.25, hr: 7, hu: -26, hf: 17 }),
