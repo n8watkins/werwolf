@@ -42,12 +42,14 @@
     now: ['Now! All of you!', 'Go! Go!', 'All together!', 'Now! Hit it!', 'Everybody, now!', 'Take it! Take it now!', 'In! Get in there!'],
     lost: ['Where did it go?', 'I can’t see it any more.', 'It was right here.', 'It can’t have gone far.'], lostUp: ['It went over the roof!', 'It’s up on the tiles somewhere.', 'Can anybody see it up there?'], quit: ['It’s gone. Come on.', 'Must have been a dog.', 'I’m not paid enough for this.', 'It’ll be miles away by now.'],
     split: ['Split up! Alleys and roofs!', 'Split up and find it!', 'Two that way, two with me!'], ask: ['Did you see it?', 'Which way did it go?', 'Anything?'], yes: ['That way!', 'It went down there!', 'Down there, quick!'], yesUp: ['Up on the roof!', 'It went over the tiles!'],
-    hay: ['Check in there.', 'It could be in there.', 'Stick your bill in there.'], stall: ['Look behind the stall.', 'Anything behind there?'], alley: ['Nothing down here.', 'Not this way.', 'Empty.'], roof: ['Watch the roofs.', 'Can you see anything up there?'],
+    hay: ['Check in there.', 'It could be in there.', 'Stick your bill in there.'], stall: ['Look behind the stall.', 'Anything behind there?'], alley: ['Nothing down here.', 'Not this way.', 'Empty.'], roof: ['Watch the roofs.', 'Can you see anything up there?'], room: ['Is it in here?', 'It could be in the corner.', 'Anything in here?'],
     found: ['Here! It’s in here!', 'Got you!'], body: ['There’s somebody dead here!', 'Oh no. Come and look at this!', 'It’s killed again!', 'Over here! Quick! They’re dead!'],
     stair: ['The stairs! Up to the wall!', 'Take the stairs!'], alarm: ['Ring the bell!', 'Somebody ring that bell!', 'Get the bell going!'], cut: ['It’s in the water!', 'It can’t stay in there!', 'Throw something at it!', 'I’m not going in after it!'],
     scream: ['Who’s that screaming?', 'That’s somebody screaming. Come on!', 'Over there! Quick!'], alone: ['Where are the others?', 'Nobody’s coming.', 'Is there nobody left?'],
     fetch: ['I’ll get a crossbow!', 'Keep it there! I’m getting a crossbow!'], bow: ['Out of the way! Crossbow!', 'Here! I’ve got one!'], cover: ['Get up! Come on, get up!', 'Leave him alone!', 'I’ve got you. Get up!'],
   });
+  /* Where the watch goes: the town down to the quay, the west road and the village. Not into the wood. */
+  const town = (n) => n.x > 5000 && n.y < 10800, corner = (o) => { const g = geo.world.streets; let b = 0, bd = 1e9; g.nodes.forEach((n, i) => { const d = hypot(n.x - o.x, n.y - o.y); if (d < bd && town(n) && (!o.ward || g.edges.some((e) => e.village && (e.a === i || e.b === i)))) { bd = d; b = i; } }); return b; };
   const hot = (o) => o.mode === 'chase' || o.mode === 'attack', pack = [], seek = [], fallen = [];
   let crowd = 0, stairs = null, stairsOf = null, lain = [];
   const watch = (s) => s.watch || (s.watch = { trouble: 0, alarm: 0, wave: 0, waves: 0, talk: 0, blows: 0, gap: 0, order: 0, fear: 0, gave: 0, on: '', x: 0, y: 0, z: 0, next: 0, cut: 0, foot: null, idle: 0, stone: null, answer: null, keen: 0, said: [], warned: {}, calls: [], hid: -9 });
@@ -78,6 +80,11 @@
     watch(s); const w = geo.world, g = w.streets, S = w.spots, posts = [S.gate, S.north, S.market, S.church, S.keep, S.hall].filter(Boolean); if (!g.nodes.length) return;
     for (let i = 0; i < K.count; i++) spread(s, g, posts, i);
   }
+  /* Two more have the village, a bill and a lantern, one at each end of it and neither where the player starts. newGame sets them out last of all, and they give the dice and the numbers back: so everybody else has the night he would have had without them. */
+  WW.village = function (s) {
+    const g = geo.world.streets, l = g.edges.filter((e) => e.village && town(g.nodes[e.a]) && town(g.nodes[e.b])); if (!l.length) return; const p = s.player, dice = s.rng, count = s.next, off = (i, q) => hypot(g.nodes[i].x - q.x, g.nodes[i].y - q.y), all = [...new Set(l.flatMap((e) => [e.a, e.b]))], free = all.filter((i) => off(i, p) > 900), far = (q) => (free.length ? free : all).reduce((a, b) => (off(b, q) > off(a, q) ? b : a)); let at = p; s.next = 1e6;
+    for (const k of ['bill', 'lantern']) { const i = far(at), n = (at = g.nodes[i]), o = recruit(s, k, n.x, n.y, 0); o.ward = 1; o.to = i; o.went = {}; s.guards.push(o); } s.rng = dice; s.next = count;
+  };
   function spread(s, g, posts, i) {
     let to = (WW.rnd(s) * 42) | 0, n = i < 12 && posts.length ? posts[i % posts.length] : g.nodes[to % g.nodes.length], stand = i < 12; const a = WW.rnd(s) * 6;
     if (hypot(n.x - s.player.x, n.y - s.player.y) < 900 && g.nodes.length > 38) { to = 29 + (i % 9); n = g.nodes[to]; stand = false; }
@@ -138,25 +145,30 @@
     }
   }
   /* Two and two: the streets warned last each get two men, one of them with a lantern if one is free. When one of the two is gone, another takes his place. */
-  const town = (n) => n.x > 5900 && n.y < 10800;
   function pairs(s, w) {
     const g = geo.world.streets, l = Object.keys(w.warned).map(Number).filter((i) => town(g.nodes[g.edges[i].a]) && town(g.nodes[g.edges[i].b])).sort((a, b) => w.warned[b] - w.warned[a] || a - b).slice(0, N.pairs);
     for (const o of s.guards) if (o.beat >= 0 && (o.hp <= 0 || !l.includes(o.beat))) { o.beat = -1; o.mate = 0; if (o.mode === 'patrol') home(s, o); }
     for (const i of l) {
       const e = g.edges[i], x = (g.nodes[e.a].x + g.nodes[e.b].x) / 2, y = (g.nodes[e.a].y + g.nodes[e.b].y) / 2, on = s.guards.filter((o) => o.hp > 0 && o.beat === i);
-      while (on.length < 2) { let b = null, bd = 3600; for (const o of s.guards) { if (!idle(o) || o.post || o.beat >= 0 || o.called > s.time) continue; const d = hypot(o.x - x, o.y - y) + (on.some((q) => q.kind === 'lantern') === (o.kind === 'lantern') ? 500 : 0); if (d < bd) { bd = d; b = o; } } if (!b) break; b.beat = i; b.leg = 0; b.mode = 'patrol'; b.t = 0; b.path = null; on.push(b); }
+      while (on.length < 2) { let b = null, bd = 3600; for (const o of s.guards) { if (!idle(o) || o.post || o.beat >= 0 || o.called > s.time || (o.ward && !e.village)) continue; const d = hypot(o.x - x, o.y - y) + (on.some((q) => q.kind === 'lantern') === (o.kind === 'lantern') ? 500 : 0); if (d < bd) { bd = d; b = o; } } if (!b) break; b.beat = i; b.ends = ends(i); b.leg = 0; b.mode = 'patrol'; b.t = 0; b.path = null; on.push(b); }
       if (on.length > 1) { on[0].mate = on[1].id; on[1].mate = on[0].id; } else if (on.length) on[0].mate = 0;
     }
   }
+  /* From where to where a pair walks: the street, and when that is only a few steps long the next one with it. */
+  function ends(i) {
+    const g = geo.world.streets, e = g.edges[i], long = (q) => hypot(g.nodes[q.a].x - g.nodes[q.b].x, g.nodes[q.a].y - g.nodes[q.b].y), l = long(e); if (l > 230) return [e.a, e.b];
+    let m = null; for (const q of g.edges) if (q !== e && [q.a, q.b].some((n) => n === e.a || n === e.b) && town(g.nodes[q.a]) && town(g.nodes[q.b]) && (!m || (long(m) + l > 230 ? long(q) + l > 230 && long(q) < long(m) : long(q) > long(m)))) m = q;
+    return m ? [m.a === e.a || m.a === e.b ? m.b : m.a, m.a === e.a || m.b === e.a ? e.b : e.a] : [e.a, e.b];
+  }
   /* Up and down the street. One leads, the other keeps beside him. */
   function beat(s, o, dt) {
-    const g = geo.world.streets, e = g.edges[o.beat], m = o.mate ? s.guards.find((q) => q.id === o.mate) : null, two = m && m.hp > 0 && m.beat === o.beat && m.mode === 'patrol', d = two ? hypot(m.x - o.x, m.y - o.y) : 0;
+    const g = geo.world.streets, m = o.mate ? s.guards.find((q) => q.id === o.mate) : null, two = m && m.hp > 0 && m.beat === o.beat && m.mode === 'patrol', d = two ? hypot(m.x - o.x, m.y - o.y) : 0;
     if (two && m.id < o.id) {
       const x = m.x - sin(m.heading) * 34 - cos(m.heading) * 8, y = m.y + cos(m.heading) * 34 - sin(m.heading) * 8, k = hypot(x - o.x, y - o.y), v = d > 220 ? K.run * 0.5 : min(K.walk * 1.5, K.walk * 0.6 + k * 2); if (d > 260 || !geo.walkable(o.x, o.y, x, y)) { way(s, o, m.x, m.y, v, dt, 60); return; } o.path = null;
       if (k > 6) walk(s, o, x, y, v, dt, 8); else { o.speed = 0; face(o, m.heading, 4 * dt); } return;
     }
     if (!two || d < 120) o.hold = 0; if (two && d > 200 && d < 900 && (o.hold = (o.hold || 0) + dt) < 12) { o.speed = 0; face(o, atan2(m.y - o.y, m.x - o.x), 3 * dt); return; } // he waits for the other
-    const n = g.nodes[o.leg ? e.b : e.a], r = way(s, o, n.x, n.y, K.walk, dt, 60); if (r) o.leg = o.leg ? 0 : 1; else if (r === null) { o.leg = o.leg ? 0 : 1; o.lost = (o.lost || 0) + 1; if (o.lost > 6) { o.beat = -1; o.mate = 0; astray(s, o, n); } } else if (o.t > 9) { o.t = 0; o.lost = 0; }
+    const n = g.nodes[o.ends[o.leg]], r = way(s, o, n.x, n.y, K.walk, dt, 60); if (r) o.leg = o.leg ? 0 : 1; else if (r === null) { o.leg = o.leg ? 0 : 1; o.lost = (o.lost || 0) + 1; if (o.lost > 6) { o.beat = -1; o.mate = 0; astray(s, o, n); } } else if (o.t > 9) { o.t = 0; o.lost = 0; }
   }
 
   /* A body in the street. Whoever finds it shouts for the others, and they search the whole neighbourhood. One that was put away in the hay (o.stash) nobody sees, unless a guard puts his hand in at that very place. */
@@ -241,7 +253,7 @@
     if (s.noises.length) screams(s, w); if (s.frame % 60 === 0) pairs(s, w);
     for (let i = 0; i < s.guards.length; i++) { const o = s.guards[i], dt = pace(s, o, i); if (dt) guard(s, o, dt, p, i); }
     if (w.answer && s.time > w.answer.t) { const o = s.guards.find((q) => q.id === w.answer.id); if (o && o.hp > 0 && !hot(o)) talk(s, o, W[w.answer.k], 2); w.answer = null; }
-    w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.might * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) emit(s, 'lost'); w.gave = 0; } }
+    w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.might * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) emit(s, 'gotaway'); w.gave = 0; } }
     let a = 0; for (const o of s.guards) if (o.hp > 0 && o.aware > a) a = o.aware; p.seen = a; if (pack.length > 1) orders(s, w); alarm(s, w, p); flying(s, p);
     if (s.frame % 200 === 0) s.guards = s.guards.filter((o) => o.mode !== 'gone');
   }
@@ -273,7 +285,7 @@
   function astray(s, o, n) { const p = s.player; o.lost = 0; if ([o, n].every((q) => hypot(q.x - p.x, q.y - p.y) > 900 && !geo.sees(p.x, p.y, p.z + 60, q.x, q.y, 60))) { o.x = n.x; o.y = n.y; } else home(s, o); }
   /* From corner to corner, by a way that can be walked. When he gets nowhere he takes another street. */
   function patrol(s, o, dt) {
-    const g = geo.world.streets, n = g.nodes[o.to % g.nodes.length]; if (n.x < 5900 || n.y > 10800) { o.to = 14; o.goal = null; return; } const next = () => { const l = g.edges.filter((e) => e.a === o.to || e.b === o.to), e = l[(WW.rnd(s) * l.length) | 0]; o.to = e.a === o.to ? e.b : e.a; o.goal = null; };
+    const g = geo.world.streets, n = g.nodes[o.to % g.nodes.length]; if (!town(n)) { o.to = corner(o); o.goal = null; return; } const next = () => { const l = g.edges.filter((e) => (e.a === o.to || e.b === o.to) && town(g.nodes[e.a]) && town(g.nodes[e.b])), v = o.ward ? l.filter((e) => e.village) : l, other = (e) => (e.a === o.to ? e.b : e.a), old = (e) => (other(e) === o.from ? 1e6 : 0) + (o.went[other(e)] || 0); if (o.ward) o.went[o.to] = s.time; const e = o.ward && v.length ? v.reduce((a, b) => (old(b) < old(a) ? b : a)) : l[(WW.rnd(s) * l.length) | 0]; o.from = o.to; o.to = other(e); o.goal = null; }; // who has the village goes on to the end of it before he turns, and at a fork to where he has not been for longest
     if (!o.goal || o.goal[2] !== o.to) { let k = 40, x, y; for (; k >= 0; k -= 10) { x = n.x + cos(o.id) * k; y = n.y + sin(o.id) * k; if (geo.free(x, y) && geo.walkable(n.x, n.y, x, y)) break; } o.goal = [k < 0 ? n.x : x, k < 0 ? n.y : y, o.to]; o.path = null; }
     if (o.d > 2400) { if (walk(s, o, o.goal[0], o.goal[1], K.walk, dt, 4) < 30) next(); return; }
     const r = way(s, o, o.goal[0], o.goal[1], K.walk, dt, 30); if (r) next(); else if (r === null) { next(); o.lost = (o.lost || 0) + 1; if (o.lost > 3) astray(s, o, n); } else if (o.t > 9) { o.t = 0; o.lost = 0; }
@@ -286,10 +298,10 @@
   }
   const wary = (s, o) => { o.mode = 'wary'; o.t = 0; o.path = null; o.speed = 0; };
   function shout(s, o, p) { talk(s, o, s.watch.cut ? W.cut : p.z > 60 ? (watch(s).on === 'wall' ? W.wall : W.up) : W.got, 1); noise(s, o.x, o.y, 620, 'shout', o.id); }
-  function home(s, o) { o.mode = 'back'; o.path = o.spot = null; o.t = 0; o.gaze = 0; if (o.post) return; let b = 0, bd = 1e9; geo.world.streets.nodes.forEach((n, i) => { const d = hypot(n.x - o.x, n.y - o.y); if (d < bd && n.x > 5900 && n.y < 10800) { bd = d; b = i; } }); o.to = b; }
+  function home(s, o) { o.mode = 'back'; o.path = o.spot = null; o.t = 0; o.gaze = 0; if (!o.post) o.to = corner(o); }
   function back(s, o, dt) {
     if (o.aware > 30 && o.last) { wary(s, o); return; } const n = geo.world.streets.nodes[o.to], t = o.post || (n ? [n.x + cos(o.id) * 40, n.y + sin(o.id) * 40] : [o.x, o.y]);
-    if (way(s, o, t[0], t[1], K.walk, dt, 34) === false && o.t < 90) return; o.mode = o.post ? 'post' : 'patrol'; if (o.post && hypot(o.post[0] - o.x, o.post[1] - o.y) > 80) o.t = 0, (o.mode = 'back');
+    if (way(s, o, t[0], t[1], K.walk, dt, 34) === false && (o.t < 90 || o.ward)) return; o.mode = o.post ? 'post' : 'patrol'; if (o.post && hypot(o.post[0] - o.x, o.post[1] - o.y) > 80) o.t = 0, (o.mode = 'back');
   }
 
   // ---- Looking for you ----------------------------------------------------------
@@ -306,18 +318,19 @@
     };
     for (const h of w.hides) if (abs(h.x - x) < 760 && abs(h.y - y) < 760) offer('hay', h.x, h.y, 0, -60); for (const h of w.stalls || []) if (abs(h.x - x) < 500 && abs(h.y - y) < 500) offer('stall', h.x, h.y - 52, PI / 2, 60);
     for (const h of w.houses || []) if (abs(h.x - x) < 520 && abs(h.y - y) < 520) offer('roof', h.door[0] + h.out[0] * 46, h.door[1] + h.out[1] * 46, atan2(-h.out[1], -h.out[0]), l.z > 60 ? -240 : 120);
+    for (const q of w.rooms || []) if (q.floor < 30) for (const d of q.doors) if (d.open && !d.window && abs(d.x - x) < 520 && abs(d.y - y) < 520) offer('room', d.x - cos(d.a) * 40, d.y - sin(d.a) * 40, d.a + PI, l.z > 60 ? 120 : hypot(d.x - x, d.y - y) < 200 || geo.room(l.x, l.y) === q ? -320 : -60); // a pace in at the door, from where he sees all of it
     for (const e of w.streets.edges) { const a = w.streets.nodes[e.a], b = w.streets.nodes[e.b]; for (let k = 0; k < 1; k += 0.34) { const px = a.x + (b.x - a.x) * k, py = a.y + (b.y - a.y) * k; if (abs(px - x) < 760 && abs(py - y) < 760) offer('alley', px, py, null, -40); } } return best;
   }
   function search(s, o, dt, p) {
     if (o.aware <= 0) { const w = watch(s); w.gave = 1; home(s, o); talk(s, o, W.quit); emit(s, 'giveup', { x: o.x, y: o.y, z: 80, id: o.id }); return; }
     if (o.t > 1 && (s.frame + o.id) % 60 < dt * 60) meet(s, o); if (!o.spot) { o.spot = choose(s, o); o.path = null; if (!o.spot) { o.speed = 0; o.heading = wrap(o.heading + sin(o.t * 1.6) * 1.5 * dt); return; } } const g = o.spot;
     if (o.pause > 0) {
-      o.pause -= dt; o.speed = 0; if (g.k === 'roof' || o.gaze) face(o, g.a + sin(o.t * 1.7) * 0.5, 5 * dt); else o.heading = wrap(o.heading + sin(o.t * 2.1) * 2.4 * dt); if (o.pause > 0) return;
+      o.pause -= dt; o.speed = 0; if (g.k === 'roof' || g.k === 'room' || o.gaze) face(o, g.a + sin(o.t * 1.7) * (g.k === 'room' ? 1.1 : 0.5), 5 * dt); else o.heading = wrap(o.heading + sin(o.t * 2.1) * 2.4 * dt); if (o.pause > 0) return;
       if (g.k === 'hay' || g.k === 'last') for (const h of geo.world.hides) if (hypot(h.x - g.x, h.y - g.y) < 90) { emit(s, 'poke', { x: h.x, y: h.y, z: 30, id: o.id }); for (const l of [s.people, s.guards]) for (const q of l) if (q.stash && !q.found && q.mode === 'dead' && hypot(q.x - h.x, q.y - h.y) < h.r + 20) { q.found = 1; WW.foundDead(s, q, o); report(s, o, q); q.stash = q.sunk = 0; return; } if (p.hidden && hypot(p.x - h.x, p.y - h.y) < h.r + 20) { o.found = s.time + 4; o.aware = 100; mark(o, p.x, p.y, p.z, 0, 0, s.time); talk(s, o, W.found, 1); return; } }
       o.been.push([g.x, g.y]); if (o.been.length > 6) o.been.shift(); o.spot = null; o.gaze = 0; return;
     }
-    const r = way(s, o, g.x, g.y, o.hurry ? K.run * 0.92 : o.aware > 40 ? K.run * N.hurry : K.walk * 1.5, dt, g.k === 'hay' ? 78 : 34); if (r === false) return; if (r === null && g.k !== 'last') { o.been.push([g.x, g.y]); o.spot = null; return; }
-    o.hurry = 0; o.pause = (g.k === 'hay' ? 1.3 : 1.0) + WW.rnd(s) * 0.9; o.gaze = g.k === 'roof' || (g.k === 'last' && o.last.z > 60) ? 1 : 0; if (o.gaze) { if (g.k === 'last') g.a = atan2(o.last.y - o.y, o.last.x - o.x); emit(s, 'lookup', { x: o.x, y: o.y, z: 80, id: o.id }); }
+    const r = way(s, o, g.x, g.y, o.hurry ? K.run * 0.92 : o.aware > 40 ? K.run * N.hurry : K.walk * 1.5, dt, g.k === 'hay' ? 78 : g.k === 'room' ? 16 : 34); if (r === false) return; if (r === null && g.k !== 'last') { o.been.push([g.x, g.y]); o.spot = null; return; }
+    o.hurry = 0; o.pause = (g.k === 'hay' ? 1.3 : g.k === 'room' ? 1.8 : 1.0) + WW.rnd(s) * 0.9; o.gaze = g.k === 'roof' || (g.k === 'last' && o.last.z > 60) ? 1 : 0; if (o.gaze) { if (g.k === 'last') g.a = atan2(o.last.y - o.y, o.last.x - o.x); emit(s, 'lookup', { x: o.x, y: o.y, z: 80, id: o.id }); }
     if (o.d < 1000) talk(s, o, g.k === 'last' ? (o.last.z > 60 ? W.lostUp : W.lost) : W[g.k]);
   }
   /* Two who meet in the dark tell each other what they saw. */
@@ -359,7 +372,7 @@
     b.press = N.turn; b.plan = WW.rnd(s) < KIND[b.kind].guard ? 1 : 0; { const r = w.busy > s.time ? N.busy : N.ready[p.might], k = min(2.4, r * slow(s, w, b)); b.rest = clamp(b.rest, k - r, k); } w.next = s.time + 0.12;
   }
   /* You turn on him and come close: he may cover himself, for a moment. It has to be seen before it stops anything. */
-  function ward(s, o, p, d) { if (o.block > 0 || o.ward > s.time || d > 118 + p.r || abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)) > 0.8) return; o.ward = s.time + 1.3 + WW.rnd(s) * 1.2; if (WW.rnd(s) < KIND[o.kind].guard) raise(o, 0.7 + WW.rnd(s) * 0.5); }
+  function ward(s, o, p, d) { if (o.block > 0 || o.warded > s.time || d > 118 + p.r || abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)) > 0.8) return; o.warded = s.time + 1.3 + WW.rnd(s) * 1.2; if (WW.rnd(s) < KIND[o.kind].guard) raise(o, 0.7 + WW.rnd(s) * 0.5); }
   /* It is his turn: weapon levelled he steps in, often with his guard up first, lowers it, and strikes. */
   function press(s, o, dt, p, w, d, B, by) {
     o.act = 'ready'; if (o.plan && d < B.reach + p.r + 34) { o.plan = 0; const t = 0.5 + WW.rnd(s) * 0.45; raise(o, t); o.rest = max(o.rest, t); }
@@ -410,7 +423,7 @@
   /* Stones are no use against you there, and nobody has a crossbow: one of them runs for it. */
   function crossbow(s, w, p) {
     w.idle = w.cut || p.z - pack[0].z > N.mid ? w.idle + DT : 0; if (w.idle < 4 || pack.length < 2 || pack.some((q) => q.kind === 'bow' || q.fetch)) return; const c = pack.filter((q) => q.kind === 'bill' || q.kind === 'lantern').pop(); if (!c) return; let b = null, bv = 1e9;
-    for (const n of geo.world.streets.nodes) { const e = hypot(n.x - c.x, n.y - c.y), far = hypot(n.x - p.x, n.y - p.y); if (n.x > 5900 && n.y < 10800 && far > 620 && e > 480 && e < bv) { bv = e; b = n; } } if (!b) return; w.idle = 0; c.fetch = [b.x, b.y, s.time + 14, s.time + 4]; c.path = null; talk(s, c, W.fetch, 2); emit(s, 'fetch', { x: c.x, y: c.y, z: 70, id: c.id });
+    for (const n of geo.world.streets.nodes) { const e = hypot(n.x - c.x, n.y - c.y), far = hypot(n.x - p.x, n.y - p.y); if (town(n) && far > 620 && e > 480 && e < bv) { bv = e; b = n; } } if (!b) return; w.idle = 0; c.fetch = [b.x, b.y, s.time + 14, s.time + 4]; c.path = null; talk(s, c, W.fetch, 2); emit(s, 'fetch', { x: c.x, y: c.y, z: 70, id: c.id });
   }
   function fetching(s, o, dt, p) {
     o.lostT = 0; const r = way(s, o, o.fetch[0], o.fetch[1], K.run, dt, 40); if (r) o.speed = 0; if (r ? s.time < o.fetch[3] : r === false && s.time < o.fetch[2]) return; const k = o.hp / o.max; o.fetch = null; o.kind = 'bow'; o.max = K.hp * KIND.bow.hp; o.hp = o.max * k; o.wear = o.block = 0; o.slot = null; o.rest = 0.6; if (!o.last || o.last.t < s.time - 1) for (const q of pack) if (q !== o && tell(o, q)) break; talk(s, o, W.bow, 1);

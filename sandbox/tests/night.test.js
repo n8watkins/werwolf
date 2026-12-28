@@ -4,7 +4,7 @@ if (!globalThis.WW || !WW.mod || !WW.mod.night) for (const f of ['config', 'geo'
 const { geo, sim } = WW; if (!geo.world || !geo.world.houses) WW.buildWorld(7); const W = geo.world, { hypot, abs, atan2, cos, sin, min, max, PI } = Math, { runner } = require('./guards.bots.js');
 
 /* duck: how often a blow is dodged. want: how hungry it is before it goes for food on purpose. eats: how often it stays to eat what it killed. dawdle: seconds of standing about after each thing done.
- * walk: the share of the way it walks. brave: how many guards it stands up to. flee: the share of health at which it runs. boss: goes for the great ones once it has become stronger. hand: seconds between two clicks. dares: this hungry it eats even with guards behind it. */
+ * walk: the share of the way it walks. brave: how many guards it stands up to. flee: the share of health at which it runs. boss: goes to the fields for deer, cows and boars, which make it stronger, and then for the great ones. hand: seconds between two clicks. dares: this hungry it eats even with guards behind it. */
 const SKILL = {
   careless: { duck: 0.25, want: 62, eats: 0.6, dawdle: 9, walk: 0.7, brave: 1, flee: 0.3, boss: false, hand: 0.6, dares: 101 },
   middling: { duck: 0.55, want: 45, eats: 0.85, dawdle: 4, walk: 0.35, brave: 2, flee: 0.45, boss: false, hand: 0.38, dares: 75 },
@@ -35,7 +35,7 @@ function hunter(kind, seed) {
     if (hot.length && !must) return bite(hot.sort((a, b) => hypot(a.x - p.x, a.y - p.y) - hypot(b.x - p.x, b.y - p.y))[0]);
     if (idle > 0 && !must) { idle -= 1 / 60; return p.z > 60 ? { drop: true } : {}; }
     // Hungry enough to go and look for somebody
-    if (p.hunger >= K.want) { if (!goal || !goal.o || goal.o.hp <= 0 || goal.o.mode === 'in' || (goal.t += 1 / 60) > 14) { slow = R() < K.walk; const l = [...s.people, ...(p.x < 5600 ? s.animals.filter((o) => /deer|boar|cow/.test(o.kind)) : s.guards.filter((g) => K.duck > 0.8 && !must && p.hp > WW.maxHp(p) * 0.6))].filter((o) => o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone' && !(goal && goal.o === o) && !o.held); let b = null, bd = 1e9; for (const o of l) { const d = hypot(o.x - p.x, o.y - p.y) * (0.8 + R() * 0.4) + (o.group === 'guard' ? 260 : 0); if (d < bd) { bd = d; b = o; } }
+    if (p.hunger >= K.want) { if (!goal || !goal.o || goal.o.hp <= 0 || goal.o.mode === 'in' || (goal.t += 1 / 60) > 14) { slow = R() < K.walk; const wild = p.x < 5600, weak = K.boss && !p.might, l = [...s.people, ...(wild || weak ? s.animals.filter((o) => /deer|boar|cow/.test(o.kind)) : []), ...(wild ? [] : s.guards.filter((g) => K.duck > 0.8 && !must && p.hp > WW.maxHp(p) * 0.6))].filter((o) => o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone' && !(goal && goal.o === o) && !o.held); let b = null, bd = 1e9; for (const o of l) { const d = hypot(o.x - p.x, o.y - p.y) * (0.8 + R() * 0.4) * (weak && o.group === 'animal' ? 0.2 : 1) + (o.group === 'guard' ? 260 : 0); if (d < bd) { bd = d; b = o; } }
         const G = K.boss && !say.boss && p.might > 0 && hurt > 0.8 && p.hunger < 55 && s.night.length - s.night.t > 80 && s.bosses.filter((o) => o.hp > 0).sort((a, q) => hypot(a.x - p.x, a.y - p.y) - hypot(q.x - p.x, q.y - p.y))[0]; if (G && f.boss) { say.boss = G.id; return {}; } goal = b ? { o: b, t: 0 } : null; } if (goal) return bite(goal.o); }
     // Otherwise it looks about
     if (!goal || goal.o || hypot(goal.x - p.x, goal.y - p.y) < 90 || (goal.t += 1 / 60) > 20) { const q = W.streets.nodes[(R() * min(42, W.streets.nodes.length)) | 0]; goal = { x: q.x, y: q.y, t: 0 }; slow = R() < K.walk; idle = R() * K.dawdle; } return go(s, goal.x, goal.y, !slow);
@@ -60,7 +60,7 @@ if (require.main === module && process.argv[2] === 'bots') {
 
 if (require.main === module && process.argv[2] !== 'bots') {
   const test = require('node:test'), assert = require('node:assert'), { rage, place, put } = require('./boss.sim.js'), T = W.parts.find((q) => q.kind === 'belltower');
-  const game = (n, might) => { const s = sim.newGame(n || 5, { form: 'wolf' }), p = s.player; s.people = []; s.guards = []; s.carts = []; s.animals = []; sim.step(s, {}); p.x = p.px = 8601; p.y = p.py = 6005; if (might) { p.growth = WW.CONFIG.wolf.grow[might] - 0.5; WW.feed(s, 'person'); } return s; };
+  const game = (n, might) => { const s = sim.newGame(n || 5, { form: 'wolf' }), p = s.player; s.people = []; s.guards = []; s.carts = []; s.animals = []; sim.step(s, {}); p.x = p.px = 8601; p.y = p.py = 6005; if (might) { p.growth = WW.CONFIG.wolf.grow[might] - 0.5; WW.feed(s, 'deer'); } return s; };
   const run = (s, secs, inp, log) => { for (let i = 0; i < secs * 60 && !s.over; i++) { sim.step(s, typeof inp === 'function' ? inp(s) : inp || {}); if (log) log.push(...s.fx); } return s; };
   const climb = (s) => { const p = s.player; p.x = p.px = T.x + 200; p.y = p.py = T.y; for (let i = 0; i < 60 * 12 && p.z < 780 && !(s.tip && s.tip.act === 'bell'); i++) sim.step(s, { x: -1, y: 0, run: true }); return s; };
 

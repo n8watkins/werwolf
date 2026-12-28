@@ -134,7 +134,8 @@
   /* So many pulls have given way after t seconds of a meal. */
   const given = (t) => floor(t / N.pull + 1 - N.gives + 1e-9);
   function tug(s, o, n) {
-    const of = pulls(o) || 1, l = s.dead.find((q) => q.id === o.id); if (n > of) return; o.eaten = n / of; o.done = n === of ? 1 : 0; o.tore = s.time; if (l) l.eaten = o.eaten; emit(s, 'tug', { x: o.x, y: o.y, z: o.z || 0, id: o.id, n: n - 1 });
+    const of = pulls(o) || 1, l = s.dead.find((q) => q.id === o.id), was = o.eaten || 0; if (n > of) return; o.eaten = n / of; o.done = n === of ? 1 : 0; o.tore = s.time; if (l) l.eaten = o.eaten; emit(s, 'tug', { x: o.x, y: o.y, z: o.z || 0, id: o.id, n: n - 1 });
+    if ((o.group === 'person' || o.group === 'guard') && was < 0.5 && o.eaten >= 0.5) emit(s, 'lost', { n: ++s.lost }); // half of somebody: that costs him a piece of what he knows of his son (night.js says which)
     if (!pulls(o)) { o.mode = 'gone'; o.t = 0; } WW.feed(s, WW.worth(o), 1 / of, o);
   }
 

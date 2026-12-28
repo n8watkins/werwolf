@@ -207,11 +207,17 @@
   const sway = (n) => 0.5 + 0.3 * sin(now / (7.3 + n * 2.9) + n * 2.1) + 0.2 * sin(now / (17.9 + n * 5.3) + n);
   /* What is under your paws? */
   function under(p) {
-    const w = WW.geo && WW.geo.world; if (!w) return 'stone'; if (p.wet) return 'water'; WW.geo.floorAt(p.x, p.y, p.z + 2); const o = WW.geo.on;
-    if (o && o.kind) { if (o.soft || o.kind === 'hay') return 'thatch'; if (o.kind === 'house') { const h = w.houses && w.houses[o.h]; return o.roof === 'flat' ? 'stone' : h && h.tile ? 'stone' : 'thatch'; } if (/barn|shed|awning/.test(o.kind)) return o.roof ? 'thatch' : 'wood'; if (/cart|crate|jetty|ship|castle|mast|nest|stall|bench|fence|plank|scaffold|ladder|tree|log|board|beam|table|deck|pitwall|balcony|barrel/.test(o.kind)) return 'wood'; return 'stone'; }
-    return soil(p.x);
+    const w = WW.geo && WW.geo.world; if (!w) return 'stone'; if (p.wet) return 'water'; WW.geo.floorAt(p.x, p.y, p.z + 2); const o = WW.geo.on, r = WW.geo.room(p.x, p.y, p.z); if (r && r.floor > 30 && p.z < r.floor + 8) return 'wood'; // boards upstairs
+    if (o && o.kind) { if (o.soft || o.kind === 'hay' || o.kind === 'roomroof') return 'thatch'; if (o.kind === 'house') { const h = w.houses && w.houses[o.h]; return o.roof === 'flat' ? 'stone' : h && h.tile ? 'stone' : 'thatch'; } if (/barn|shed|awning/.test(o.kind)) return o.roof ? 'thatch' : 'wood'; if (/cart|crate|jetty|ship|castle|mast|nest|stall|bench|fence|plank|scaffold|ladder|tree|log|board|beam|table|deck|pitwall|balcony|barrel|landing|steps|counter|chest/.test(o.kind)) return 'wood'; return 'stone'; }
+    return soil(p.x, p.y, p.z);
   }
-  const soil = (x) => { const L = WW.LAND || { WEST: 6200 }; return x < L.WEST - 500 ? 'grass' : x < L.WEST ? 'dirt' : 'stone'; };
+  /* The ground itself: stone in the town, grass outside, and trodden earth in the village, on the roads out there and on the floor of every room at street level. */
+  let ways = null, waysOf = null;
+  function soil(x, y, z) {
+    const G = WW.geo, w = G.world, L = WW.LAND || { WEST: 6200 }; const r = G.room(x, y, z || 0); if (r) return r.floor > 30 ? 'wood' : 'dirt'; if (x >= L.WEST) return 'stone'; if (x > L.WEST - 500) return 'dirt';
+    if (waysOf !== w) { const N = w.streets.nodes, inn = (w.rooms || []).find((r) => r.id === 'tavern'); waysOf = w; ways = w.streets.edges.filter((e) => min(N[e.a].x, N[e.b].x) < L.WEST).map((e) => [N[e.a].x, N[e.a].y, N[e.b].x, N[e.b].y, e.w / 2 + (e.village ? 170 : 0)]); if (inn) ways.push([inn.x, inn.y, inn.x, inn.y, 300]); }
+    for (const [ax, ay, bx, by, r] of ways) { const dx = bx - ax, dy = by - ay, k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); if (hypot(x - ax - dx * k, y - ay - dy * k) < r) return 'dirt'; } return 'grass';
+  }
   const foot = (p, vol, rate) => { const g = under(p); one(g, vol * { stone: 0.34, wood: 0.42, thatch: 0.26, grass: 0.3, water: 0.5, dirt: 0.34 }[g], { rate: rate * (p.form === 'wolf' ? 0.92 : 1.12), p: 2, wet: 0.05, pan: (mood.step & 1 ? 0.07 : -0.07) }); };
   const wolf = (s) => s.player.form === 'wolf', WHO = (id) => 0.86 + (((+id || 1) * 37) % 29) / 100, none = [], find = (l, id) => (l ? l.find((o) => o.id === id) : null); // everybody has a pitch of their own
   /* Teeth in the same moment as a bite, a kill or a blow: the teeth are enough. */
@@ -255,7 +261,7 @@
     tear: (f, s) => { if (!again('tear', 0.09)) return; if (s.player.caught === 'trap') { one('jaws', 0.14, { p: 3, rate: 1.3 }); one('creak', 0.2, { p: 2, rate: 1.4 }); } else one('rip', 0.26, { p: 3, rate: 1 + Math.random() * 0.3 }); if (again('strain', 0.5)) one('effort', 0.22, MID); },
     net: () => { one('rope', 0.6, { p: 4 }); one('body', 0.4, { p: 3, late: 0.1 }); }, trap: (f) => { at('jaws', 0.8, f, { p: 4, front: 1 }); }, trip: () => { one('body', 0.5, { p: 3 }); one('skid', 0.3, { p: 3, late: 0.08 }); },
     // ---- They have lost you
-    lost: () => one('pant', 0.26, { p: 2, rate: 0.85 }),
+    gotaway: () => one('pant', 0.26, { p: 2, rate: 0.85 }),
     // ---- Guards
     spotted: (f) => call('shout', 0.62, f, 0.3), losing: (f) => call('lose', 0.5, f, 0.5), giveup: (f) => call('quit', 0.42, f, 0.4), lookup: (f) => call('wonder', 0.42, f, 0.6), order: (f) => call('order', 0.62, f, 0.1, f.what === 'now' ? 1.2 : 0.95), stairs: (f) => call('order', 0.4, f, 0.6), found: (f) => { at('gasp', 0.5, f, { p: 3, reach: 380, rate: WHO(f.id) * 0.9 }); call('shout', 0.56, f, 0.1, 0.86, 0.36); }, fetched: (f) => { if (again('fetched', 1.5)) call('shout', 0.4, f, 0.4, 1.3); },
     braced: (f) => { at('tock', 0.8, f, { p: 3, rate: 0.7 }); at('snap', 0.34, f, { p: 2, rate: 0.7, late: 0.02 }); at('grunt', 0.34, f, { p: 3, rate: WHO(f.id) * 0.9, late: 0.06 }); }, flanked: (f) => { at('mail', 0.4, f, { p: 3 }); at('grunt', 0.4, f, { p: 3, rate: WHO(f.id) * 1.15, late: 0.04 }); }, torn: (f) => { at('rip', 0.34, f, { p: 3, rate: 1.35 }); at('grunt', 0.4, f, { p: 3, rate: WHO(f.id) * 1.1, late: 0.1 }); at('hop', 0.3, f, { p: 2, late: 0.12 }); }, fetch: (f) => { if (again('fetch', 1.5)) call('order', 0.4, f, 0.4, 1.1); },
@@ -325,7 +331,7 @@
     near4.length = 0; const add = (o, hot, k) => { if (o.hp <= 0 || !(o.speed > 18) || o.mode === 'gone' || o.held || o.air) return; const d = hypot(o.x - p.x, o.y - p.y, ((o.z || 0) - p.z) * 0.6); if (d > (hot ? 620 : 380)) return; let i = near4.length; while (i > 0 && near4[i - 1].d > d) i--; if (i < 4) { near4.splice(i, 0, { o, d, hot, k }); if (near4.length > 4) near4.length = 4; } };
     for (const o of s.guards || none) add(o, o.mode === 'chase' || o.mode === 'attack' || o.mode === 'search', o.kind); for (const o of s.bosses || none) if (o.mode !== 'idle') add(o, true, o.kind); for (const o of s.animals || none) if (o.own || (o.kind === 'boar' && o.mode === 'charge')) add(o, true, o.own ? 'hound' : 'boar');
     for (const { o, hot, k } of near4) {
-      const q = mood.feet[o.id] || (mood.feet[o.id] = { d: 0, n: 0 }), v = o.speed, dog = k === 'hound', big = k === 'bear' || k === 'boar'; q.d += v * 0.05; if (q.d < (dog ? 84 : big ? 46 + v * 0.3 : 32 + v * 0.13)) continue; q.d = 0; q.n++; const g = soil(o.x), r = hot ? 210 : 130, w = { p: hot ? 2 : 1, reach: r, rate: 0.9 * WHO(o.id) }, name = dog ? (g === 'stone' ? 'stone' : 'grass') : g === 'stone' ? 'boot' : g;
+      const q = mood.feet[o.id] || (mood.feet[o.id] = { d: 0, n: 0 }), v = o.speed, dog = k === 'hound', big = k === 'bear' || k === 'boar'; q.d += v * 0.05; if (q.d < (dog ? 84 : big ? 46 + v * 0.3 : 32 + v * 0.13)) continue; q.d = 0; q.n++; const g = soil(o.x, o.y, o.z), r = hot ? 210 : 130, w = { p: hot ? 2 : 1, reach: r, rate: 0.9 * WHO(o.id) }, name = dog ? (g === 'stone' ? 'stone' : 'grass') : g === 'stone' ? 'boot' : g;
       if (big) { at('thump', 0.44, o, { p: 3, reach: 300, rate: k === 'bear' ? 1 : 1.5 }); at(g, 0.4, o, { p: 2, reach: 260, rate: 0.7 }); } else if (dog) { at(name, 0.34, o, Object.assign(w, { rate: 1.35 })); at(name, 0.24, o, Object.assign({}, w, { rate: 1.5, late: 0.07 })); } else { at(name, k === 'knight' ? 0.6 : hot ? 0.42 : 0.26, o, k === 'knight' ? { p: 3, reach: 300, rate: 0.72 } : w); if (k === 'knight' || (k !== 'bow' && k !== 'lantern' && k !== 'hunter' && q.n & 1)) at('mail', k === 'knight' ? 0.22 : hot ? 0.11 : 0.06, o, { p: 1, reach: r, rate: k === 'knight' ? 0.7 : 1 }); }
     }
     // a hound's breath at your heels
