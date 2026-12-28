@@ -27,7 +27,7 @@
     /* legs: from read(). o: { floor, floorAt(x, y), loose: he does not stand on his feet, speed }. Of each boot: out, where its ball is on the ground, outa, which way it points, lift, how high it is over that, on: it stands. */
     step(legs, k, dt, o) {
       const F = this.f, fresh = this.fresh, still = o.speed < 12; this.fresh = false;
-      const wants = legs.map((l, i) => { const d = sub(l.toe, l.ball), a = hypot(d[0], d[2]) > 0.8 * k ? atan2(d[2], d[0]) : F[i].outa, high = max(0, l.ball[1] - 1.8 * k - o.floor), at = [l.ball[0], l.ball[1] - 1.8 * k - high, l.ball[2]], f = F[i], v = fresh || !(dt > 0) ? 0 : hypot(at[0] - f.was[0], at[2] - f.was[2]) / dt; f.was = at.slice(); f.flat = high < 0.55 * k ? f.flat + dt : 0; if (o.floorAt && !o.loose) at[1] += clamp(o.floorAt(at[0], at[2]) - o.floor, -7, 7); return { at, a, high, down: high < 0.55 * k && (v < max(16, o.speed * 0.5) || f.flat > 0.12) }; }); // down: it is at the ground and has come to rest there
+      const wants = legs.map((l, i) => { const d = sub(l.toe, l.ball), a = hypot(d[0], d[2]) > 0.8 * k ? atan2(d[2], d[0]) : F[i].outa, high = max(0, l.ball[1] - 1.8 * k - o.floor), at = [l.ball[0], o.loose ? l.ball[1] - 1.8 * k - high : o.floor /* the cones may press a foot into the ground */, l.ball[2]], f = F[i], v = fresh || !(dt > 0) ? 0 : hypot(at[0] - f.was[0], at[2] - f.was[2]) / dt; f.was = at.slice(); f.flat = high < 0.55 * k ? f.flat + dt : 0; if (o.floorAt && !o.loose) at[1] += clamp(o.floorAt(at[0], at[2]) - o.floor, -7, 7); return { at, a, high, down: high < 0.55 * k && (v < max(16, o.speed * 0.5) || f.flat > 0.12) }; }); // down: it is at the ground and has come to rest there
       const miss = F.map((f, i) => { const w = wants[i], far = hypot(f.at[0] - w.at[0], f.at[2] - w.at[2]), turn = abs(wrap(f.a - w.a)); return { far, turn, all: far + 6 * turn }; }), late = miss[0].all > miss[1].all ? 0 : 1;
       for (const i of [late, 1 - late]) {
         const f = F[i], w = wants[i], m = miss[i], other = F[1 - i], free = () => { f.on = false; f.off = sub(f.at, w.at); f.off[1] = 0; f.twist = wrap(f.a - w.a); }; let high = w.high;
@@ -39,7 +39,7 @@
         else if (still && !f.on && f.u >= 1) stride(); // he has stopped with this one in the air
         if (f.u < 1) {
           f.u = min(1, f.u + dt / f.secs); const s = smooth(0, 1, f.u); f.out = mix(f.from, w.at, s); f.outa = f.froma + wrap(w.a - f.froma) * s; f.lift = max(sin(PI * f.u) * f.tall, f.low * (1 - s), still ? 0 : high * s); if (f.u === 1) { f.at = f.out; f.a = f.outa; f.off = [0, 0, 0]; f.twist = 0; f.on = still || w.down; if (f.on) f.lift = 0; }
-        } else if (!f.on) { const e = exp(-9 * dt); f.off = mul(f.off, e); f.twist *= e; f.out = add(w.at, f.off); f.outa = w.a + f.twist; f.lift = max(high, 0.4 * k); if (w.down) { f.on = true; f.at = f.out; f.a = f.outa; f.lift = 0; } }
+        } else if (!f.on) { const e = exp(-(9 + o.speed * 0.07) * dt); /* the faster he goes, the sooner it has caught up */ f.off = mul(f.off, e); f.twist *= e; f.out = add(w.at, f.off); f.outa = w.a + f.twist; const far = hypot(f.off[0], f.off[2]); f.lift = max(high, 0.4 * k, min(2.6 * k, far * 0.3)); if (w.down && far < 1.6 * k) { f.on = true; f.at = f.out; f.a = f.outa; f.lift = 0; } }
         else { f.out = f.at; f.outa = f.a; f.lift = 0; }
       }
       return F;
@@ -55,7 +55,7 @@
       const a = J.shinREnd, b = J.toeR; this.foot = { ahead: abs(a[2] - b[2]) * UNITS, high: a[1] * UNITS, ball: b[1] * UNITS }; // the ankle over the ground, and the ball of the foot
     }
     /* b: the cones. o: { floor, floorAt, loose: true in the air, at an edge or dead, speed, a: which way he goes, breath: -1 to 1, look: [to his right, up], gaze: the same for the eyes, over the head's, blink, curl: how far his fingers are drawn in, arms: 0 to 1, they have nothing to do,
-     * hold: [left, right] null or { at, dir, back, w }: a hand that lies with its palm at a place, fingers along dir, its back to `back`; kneel, fold: 0 to 1, down on his knees and doubled over; lie: 0 to 1, fallen on his back }. */
+     * hold: [left, right] null or { at, dir, back, w }: a hand that lies with its palm at a place, fingers along dir, its back to `back`; steps: the same for his boots, { at: where the ball touches, dir: the toes, up: away from what it stands on, pitch: heel up, wall: 0 to 1 it stands against a wall, w }, while he is loose; kneel, fold: 0 to 1, down on his knees and doubled over; lie: 0 to 1, fallen on his back }. */
     step(b, dt, o) {
       const { K, foot } = this, J = K.J, T = read(b), k = T.k, fresh = this.fresh, B = (n) => K.bone(n), kneel = o.kneel || 0, fold = o.fold || 0, lie = smooth(0.35, 0.95, o.lie || 0), ahead = [cos(o.a), 0, sin(o.a)], right = [-sin(o.a), 0, cos(o.a)], on = (f, h, r) => [o.at[0] + ahead[0] * f + right[0] * r, o.floor + h, o.at[2] + ahead[2] * f + right[2] * r]; this.fresh = false;
       this.loose += ((o.loose ? 1 : 0) - this.loose) * (fresh ? 1 : 1 - exp(-18 * dt)); const F = this.feet.step(T.legs, k, dt, o), loose = this.loose;
@@ -73,8 +73,9 @@
         const f = F[i], e = i ? 1 : -1, td = norm(sub(l.toe, l.ball)), back = sub(l.ankle, l.ball), tn = norm(across(back, td)), flat = [cos(f.outa), 0, sin(f.outa)], w = clamp(kneel * 1.45 - (i ? 0 : 0.45), 0, 1), s = smooth(0, 1, w);
         let fd = loose > 0.001 ? norm(mix(flat, td, loose)) : flat, up = loose > 0.001 ? norm(across(mix(UP, tn, loose), fd)) : UP, at = add([f.out[0], f.out[1], f.out[2]], mul(up, f.lift)), pitch = clamp(atan2(dot(back, tn), -dot(back, td)) - 0.2915, 0, 1.2);
         const far = dot(sub(at, hips), ahead), walk = clamp(o.speed / 60, 0, 1) * (1 - loose) * (1 - 0.55 * smooth(90, 170, o.speed)); if (walk > 0) pitch -= 0.34 * walk * (f.on ? smooth(12, 19, far) : smooth(4, 14, far)); // the heel comes down first
+        const q = o.steps && o.steps[i], sw = q ? q.w : 0; if (sw > 0) { at = mix(at, q.at, sw); fd = norm(mix(fd, q.dir, sw)); up = norm(across(mix(up, q.up, sw), fd)); pitch = lerp(pitch, q.pitch, sw); f.off = sub(at, sub(f.out, f.off)); f.off[1] = 0; f.out = at; if (hypot(fd[0], fd[2]) > 0.5) { const a = atan2(fd[2], fd[0]); f.twist = wrap(a - f.outa + f.twist); f.outa = a; } } // from there he goes on when it is over
         if (s > 0) { at = mix(at, on(-15.5, 0, e * 4.6), s); at[1] += sin(PI * w) * 1.6; fd = norm(mix(fd, ahead, s)); up = norm(across(mix(up, UP, s), fd)); pitch = lerp(pitch, 1.15, s); }
-        return { at, fd, up, pitch, on: f.on && loose < 0.5 || s > 0.5, low: smooth(2.6 * k, 0.3 * k, f.lift) * (1 - loose), e };
+        return { at, fd, up, pitch, on: f.on && loose < 0.5 || s > 0.5, low: smooth(2.6 * k, 0.3 * k, f.lift) * (1 - loose), e, held: sw, wall: q ? q.wall : 0 };
       });
       /* Where ankle and ball of a boot are when it is tipped: over the ball with the heel up, or over the heel with the toes up. */
       const tip = (f) => { const p = f.pitch, c = cos(p), s = sin(p), A = foot.ahead, H = foot.high - foot.ball, nose = add(mul(f.fd, c), mul(f.up, -s)), top = add(mul(f.up, c), mul(f.fd, s)); if (p >= 0) { f.ball = add(f.at, mul(f.up, foot.ball)); f.ankle = add(f.ball, add(mul(nose, -A), mul(top, H))); } else { const heel = add(f.at, mul(f.fd, -A - HEEL * UNITS)); f.ankle = add(heel, add(mul(nose, HEEL * UNITS), mul(top, foot.high))); f.ball = add(f.ankle, add(mul(nose, A), mul(top, -H))); } f.nose = nose; };
@@ -89,7 +90,7 @@
 
       feet.forEach((f, i) => {
         const s = SIDES[i], hip = K.carry('pelvis', J['thigh' + s]), l = T.legs[i], thigh = B('thigh' + s), shin = B('shin' + s); let v = sub(f.ankle, hip), d = len(v); if (d > most * (f.on ? 1.02 : 1)) { const by = mul(v, most / d - 1); f.ankle = add(f.ankle, by); f.ball = add(f.ball, by); d = most; } // a leg in the air is only so long: the boot comes along
-        const bent = across(sub(l.knee, l.hip), norm(sub(l.ankle, l.hip))), pole = norm(add(mul(bent, clamp(len(bent) / 3, 0, 1) / (len(bent) || 1)), add(mul(add(mul(f.fd, 0.45), mul(ahead, 0.35 + kneel)), 1), mul(right, f.e * (0.08 + 0.9 * lie))))), g = clamp(d / (this.leg - 0.02), 1, 1.09), knee = joint(hip, f.ankle, thigh.long * g, shin.long * g, pole), hind = mul(norm(across(pole, norm(sub(f.ankle, hip)))), -1);
+        const bent = across(sub(l.knee, l.hip), norm(sub(l.ankle, l.hip))), front = norm(add(mul(bent, clamp(len(bent) / 3, 0, 1) / (len(bent) || 1)), add(mul(f.fd, 0.45), add(mul(ahead, 0.35 + kneel), mul(right, f.e * (0.08 + 0.9 * lie)))))), pole = f.held ? norm(mix(front, norm(add(cross(right, norm(v)), mul(right, f.e * (0.15 + 0.55 * f.wall)))), f.held)) : front /* over an edge a leg goes every way, and his knee turns with it */, g = clamp(d / (this.leg - 0.02), 1, 1.09), knee = joint(hip, f.ankle, thigh.long * g, shin.long * g, pole), hind = mul(norm(across(pole, norm(sub(f.ankle, hip)))), -1);
         K.set('thigh' + s, hip, sub(knee, hip), hind, g); K.set('shin' + s, knee, sub(f.ankle, knee), hind, g); K.set('foot' + s, f.ankle, sub(f.ball, f.ankle), f.up); const give = f.pitch <= 0 || !f.on ? (f.pitch <= 0 ? 1 : 0.55) : 0; K.set('toe' + s, f.ball, give ? add(mul(f.fd, cos(f.pitch * give)), mul(f.up, -sin(f.pitch * give))) : f.fd, f.up); f.knee = knee;
       });
       this.arms(T, o, { qp, qc, ahead, right, fold, on, lie }); return T;
@@ -224,8 +225,9 @@
   const POINTS = 7;
   /* The locks of one part of him, one row of numbers each, shuffled: any first part of them is an even share. They are packed as places from `at`, forward positive, each less than the two before it lead one to expect. */
   function* locks(h, at) {
-    const n = h.strips, r = h.rows, unit = h.unit, P = yield* numbers(Int16Array, h.data, n * r, 4), look = yield* numbers(Uint8Array, h.look, n, 4), first = P.slice(0, 4), order = Array.from({ length: n }, (_, i) => i), at7 = Array.from({ length: POINTS }, () => new Float32Array(n * 4)), L = new Float32Array(n * 4); at = h.at || at;
-    for (let v = 1, i = 4; v < n * r; v++) for (let c = 0; c < 4; c++, i++) P[i] = P[i - 4] + P[i] - first[c]; yield; seed = 11; for (let i = n - 1; i > 0; i--) { const j = floor(rnd() * (i + 1)), o = order[i]; order[i] = order[j]; order[j] = o; }
+    const r = h.rows, unit = h.unit, P = yield* numbers(Int16Array, h.data, h.strips * r, 4), look = yield* numbers(Uint8Array, h.look, h.strips, 4), first = P.slice(0, 4); at = h.at || at;
+    for (let v = 1, i = 4; v < h.strips * r; v++) for (let c = 0; c < 4; c++, i++) P[i] = P[i - 4] + P[i] - first[c]; yield; seed = 11;
+    const order = Array.from({ length: h.strips }, (_, i) => i).filter((i) => look[i * 4 + 1] !== 2 || abs(at[0] + P[i * r * 4] * unit) < 0.045 + 0.006 * rnd()) /* his brows end where the bone does, not at the temples */, n = order.length, at7 = Array.from({ length: POINTS }, () => new Float32Array(n * 4)), L = new Float32Array(n * 4); for (let i = n - 1; i > 0; i--) { const j = floor(rnd() * (i + 1)), o = order[i]; order[i] = order[j]; order[j] = o; }
     for (let i = 0; i < n; i++) {
       if (!(i & 255)) yield; const s = order[i] * r, g = (j, c) => P[(s + clamp(j, 0, r - 1)) * 4 + c];
       for (let q = 0; q < POINTS; q++) { const x = (q / (POINTS - 1)) * (r - 1), j = min(r - 2, floor(x)), f = x - j, p = [0, 1, 2, 3].map((c) => { const a = g(j - 1, c), b = g(j, c), d = g(j + 1, c), e = g(j + 2, c); return 0.5 * (2 * b + (d - a + (2 * a - 5 * b + 4 * d - e + (3 * b - a - 3 * d + e) * f) * f) * f) * unit; }); at7[q].set([at[0] + p[0], at[1] + p[1], at[2] - p[2], max(0, p[3])], i * 4); }
@@ -248,26 +250,28 @@
   // ---- All of him ------------------------------------------------------------------------------------------
   /* G: the renderer; without a card (tests) he has bones but is not drawn. mesh: the name under WW of the data, src: the file it comes from. */
   WW.makePerson = function (G, mesh, src) {
-    const gl = G.gl, E = gl ? WW.makeBodies(G) : null, W = { ready: false, data: null, failed: null, face: new Face(), show, reset() { fresh = true; }, get K() { return W.data && W.data.K; }, get posture() { return posture; } }; let card = null, posture = null, progs = null, fresh = true, tries = 0, came = 0, puffs = [], due = 0;
+    const gl = G.gl, E = gl ? WW.makeBodies(G) : null, W = { ready: false, data: null, failed: null, face: new Face(), show, reset() { fresh = true; }, get K() { return W.data && W.data.K; }, get posture() { return posture; } }; let card = null, posture = null, progs = null, fresh = true, tries = 0, came = 0, cold = false, puffs = [], due = 0; // cold: all is on the card, but nothing has been drawn with it yet
     const look = { K: null, rods: new Float32Array(RODS.length * 8), breath: 0, rim: 0, fade: 0, hurt: [0, 0, 0, 0], glow: 0 }, faceRods = new Float32Array(FACE.length * 8), sway = { at: [0, 0, 0], v: [0, 0, 0], was: null, wasV: [0, 0, 0] }, box = { cx: 0, cy: 0, cz: 0, hx: 32, hy: 48, hz: 32 }, low = () => G.quality === 'low';
     /* His data comes when the page already stands, and is unpacked piece by piece behind the title. */
     function load() { const go = () => work(unpack(WW[mesh]), (d) => take(d), (e) => { W.failed = e; console.error(e); }); if (WW[mesh]) return go(); const s = document.createElement('script'); s.src = src; s.onload = go; s.onerror = () => { s.remove(); if (++tries < 6) setTimeout(load, 500 * tries); else { W.failed = new Error(src + ' is missing'); console.error(W.failed); } }; document.body.append(s); }
     function take(d) { W.data = d; look.K = d.K; posture = new Posture(d.K); fresh = true; if (E) { progs = E.programs(KINDS); wait(); } }
-    /* Ready is he when the card has his programs and his pictures too; both are made while the title stands. */
-    function wait() { if (gl.isContextLost()) return setTimeout(wait, 200); if (!card || card.made !== G.made) upload(); if (progs.ready() && card.maps) { progs.set; W.ready = true; came = performance.now(); } else setTimeout(wait, 16); }
+    /* Ready is he when the card has his programs and his pictures too and he has been drawn once: all of it while the title stands. */
+    function wait() { if (gl.isContextLost()) return setTimeout(wait, 200); if (!card || card.made !== G.made) upload(); if (progs.ready() && card.maps) { progs.set; cold = true; came = performance.now(); } else setTimeout(wait, 16); }
+    /* Called for every picture in which he is not to be seen: the first of them draws him, unseen (see E.unseen). */
+    W.warm = () => { if (cold) G.bodies.push(FIRST); }; const FIRST = { cast: (to) => E.unseen(() => W.cast(to)), draw: (lamps) => E.unseen(() => paint(lamps, 1e4)) };
     function upload() {
       const d = W.data, M = WW[mesh].maps, made = G.made, less = low(), solid = (m) => E.mesh([{ loc: 0, size: 3, data: m.pos }, { loc: 1, size: 3, data: m.nor }, { loc: 2, size: 4, data: m.bone }, { loc: 3, size: 4, data: m.wt, unit: 1 }, { loc: 6, size: 2, data: m.uv, unit: 1 }], m.idx); E.forget();
       const strip = (seg) => { const k = new Float32Array((seg + 1) * 4); for (let i = 0; i <= seg; i++) k.set([i / seg, -1, i / seg, 1], i * 4); return k; }, hair = (h) => E.mesh([{ loc: 7, size: 2, data: strip(h.r > 4 ? 10 : 3) }, ...h.at.map((data, loc) => ({ loc, size: 4, data, each: 1 })), { loc: 8, size: 4, data: h.look, each: 1 }]);
       card = { made, maps: null, near: less ? null : solid(d.near), far: solid(d.far), hair: d.hair.map(hair), locks: E.texture(d.picture.w, d.picture.h, d.picture.px, 4) }; const mine = card, gone = () => gl.isContextLost() || mine.made !== G.made;
-      Promise.all([M.normal, M.colour, M.detail].map((s) => E.picture(s, less ? 512 : 0))).then((all) => { const on = [], next = () => { if (gone()) return; const b = all[on.length]; on.push(E.texture(b.width, b.height, b)); b.close(); if (on.length < all.length) setTimeout(next, 0); else mine.maps = on; }; next(); }).catch((e) => { console.error(e); mine.maps = []; });
+      E.pictures([M.normal, M.colour, M.detail], less ? 512 : 0, gone).then((on) => { if (on) mine.maps = on; }).catch((e) => { console.error(e); mine.maps = []; });
     }
 
-    /* Once a picture, after man() has filled the cones b. o: { x, y, a, floor, floorAt, speed, turn, loose, dead, hold, kneel, fold, see: a place he looks at or null, curl, hard: 0 to 1 he labours, cold: how much his breath smokes, air: the colour of smoke in this light, rim, fade, hurt: [r, g, b, how much] }. */
+    /* Once a picture, after man() has filled the cones b. o: { x, y, a, floor, floorAt, speed, turn, loose, dead, hold, steps, kneel, fold, see: a place he looks at or null, curl, hard: 0 to 1 he labours, cold: how much his breath smokes, air: the colour of smoke in this light, rim, fade, hurt: [r, g, b, how much] }. */
     function show(b, dt, o) {
       if (!W.data) return; const d = W.data, K = d.K, F = W.face, still = fresh, u = o.pose || (o.pose = {}); if (still) { posture.fresh = posture.feet.fresh = true; posture.sunk = 0; sway.was = null; puffs = []; }
       let see = null; if (o.see && !o.dead) { const at = add(K.bone('head').at, [0, 2, 0]), v = still ? [1, 0, 0] : sub(o.see, at), r = wrap(atan2(v[2], v[0]) - o.a); if (abs(r) < 1.9) see = [r, atan2(v[1], hypot(v[0], v[2]))]; }
       F.step(still ? 0.02 : dt, { still: o.speed < 8, turn: o.turn || 0, fast: smooth(110, 180, o.speed), see, shut: o.dead ? 0.8 : max(0.9 * (o.fold || 0), 0), hard: o.hard, dead: o.dead });
-      Object.assign(u, { at: [o.x, o.floor, o.y], a: o.a, floor: o.floor, floorAt: o.floorAt, loose: o.loose, speed: o.speed, breath: F.breath, look: o.dead ? [0, 0] : F.look, gaze: o.dead ? [0, 0] : F.gaze, blink: F.blink, curl: o.curl === undefined ? 0.26 + 0.05 * sin(F.t * 0.7) + 0.55 * smooth(110, 180, o.speed) : o.curl, arms: o.arms || 0, hold: o.hold, kneel: o.kneel, fold: o.fold, lie: o.lie }); posture.step(b, still ? 0 : dt, u);
+      Object.assign(u, { at: [o.x, o.floor, o.y], a: o.a, floor: o.floor, floorAt: o.floorAt, loose: o.loose, speed: o.speed, breath: F.breath, look: o.dead ? [0, 0] : F.look, gaze: o.dead ? [0, 0] : F.gaze, blink: F.blink, curl: o.curl === undefined ? 0.26 + 0.05 * sin(F.t * 0.7) + 0.55 * smooth(110, 180, o.speed) : o.curl, arms: o.arms || 0, hold: o.hold, steps: o.steps, kneel: o.kneel, fold: o.fold, lie: o.lie }); posture.step(b, still ? 0 : dt, u);
       placeRods(K, RODS, d.rods, look.rods); FACE.forEach(([p, q, r], i) => { [p, q].forEach((v, e) => { const at = sub(K.carry('head', [d.at[0] + v[0] / 1000, d.at[1] + v[1] / 1000, d.at[2] - v[2] / 1000]), K.from); faceRods.set([at[0], at[1], at[2], e ? 0 : (r / 1000) * UNITS], (i * 2 + e) * 4); }); });
       // hair and loose cloth come a little after his head, and hang down when he bends
       const top = K.end('head'), h = min(dt, 1 / 30), v = sway.was && dt > 0 ? mul(sub(top, sway.was), 1 / dt) : [0, 0, 0], down = sub([0, -1, 0], qrot(K.bone('head').skin, [0, -1, 0])), jump = len(v) > 1600; for (let c = 0; c < 3; c++) { const push = jump || !sway.was ? 0 : clamp((v[c] - sway.wasV[c]) / max(dt, 1e-3), -1000, 1000); sway.v[c] += (-push * 0.30 - (jump ? 0 : v[c]) * 0.35 + down[c] * 110 - sway.at[c] * 160 - sway.v[c] * 12) * h; sway.at[c] = still ? down[c] * 0.6 : clamp(sway.at[c] + sway.v[c] * h, -0.9, 0.9); sway.wasV[c] = jump ? 0 : v[c]; } sway.was = top; fresh = false;
@@ -283,15 +287,17 @@
       const p = E.tell(progs.set[name], look), u = p.u, d = W.data; if (u.uSway) gl.uniform4f(u.uSway, sway.at[0], sway.at[1], sway.at[2], look.breath); if (u.uFace) gl.uniform4fv(u.uFace, faceRods); if (u.uTexels) gl.uniform1f(u.uTexels, d.texels); if (u.uMid) gl.uniform3f(u.uMid, d.mid[0], d.mid[1], d.mid[2]);
       if (u.uHeld) gl.uniform1iv(u.uHeld, ['head', 'head', 'head', 'lidR', 'lidL', 'foreR', 'foreL'].map((n) => d.K.index[n])); if (u.uPixel) gl.uniform1f(u.uPixel, (2 * G.tan) / G.h); return p;
     }
-    const whole = () => { if (!W.ready || gl.isContextLost()) return false; if (card.made !== G.made) { W.ready = false; wait(); return false; } return true; };
+    const whole = () => { if (!(W.ready || cold) || gl.isContextLost()) return false; if (card.made !== G.made) { W.ready = cold = false; wait(); return false; } return true; };
     W.cast = (to) => { if (!whole()) return; const p = use('body depth'); gl.uniformMatrix4fv(p.u.uTo, false, to); card.far.draw(); };
-    W.draw = (lamps) => {
-      if (!whole()) return; const d = W.data, dist = hypot(box.cx - G.eye[0], box.cy - G.eye[1], box.cz - G.eye[2]), px = (G.h * 40) / (G.tan * max(dist, 20)), on = card.maps.length > 0, p = use('body'); lamps(p, box); gl.uniform1f(p.u.uMapped, on ? 1 : 0); E.bind(p.u.uNormalMap, 5, on ? card.maps[0] : card.locks); E.bind(p.u.uColourMap, 6, on ? card.maps[1] : card.locks); E.bind(p.u.uDetailMap, 7, on ? card.maps[2] : card.locks);
+    W.draw = (lamps) => paint(lamps, (G.h * 40) / (G.tan * max(hypot(box.cx - G.eye[0], box.cy - G.eye[1], box.cz - G.eye[2]), 20)));
+    /* px: how tall 80 units are in the picture where he stands. */
+    function paint(lamps, px) {
+      if (!whole()) return; const d = W.data, on = card.maps.length > 0, p = use('body'); lamps(p, box); gl.uniform1f(p.u.uMapped, on ? 1 : 0); E.bind(p.u.uNormalMap, 5, on ? card.maps[0] : card.locks); E.bind(p.u.uColourMap, 6, on ? card.maps[1] : card.locks); E.bind(p.u.uDetailMap, 7, on ? card.maps[2] : card.locks);
       (card.near && !low() && px > (G.quality === 'high' ? 240 : 420) ? card.near : card.far).draw();
       // the first locks are an even share of all; fewer are drawn wider. The hairs of his forearms only show from close by
       const share = clamp(px / 420, 0.4, 1) * { low: 0.4, mid: 0.75, high: 1 }[G.quality], soft = E.soft(), h = use('lock'); lamps(h, box); E.bind(h.u.uHair, 5, card.locks); gl.uniform1f(h.u.uWide, 1 / sqrt(share)); gl.disable(gl.CULL_FACE); if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-      d.hair.forEach((q, i) => { if (i === 2 && (px < 900 || !soft)) return; card.hair[i].draw(floor(q.n * share)); }); if (soft) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE);
-    };
+      d.hair.forEach((q, i) => { if (i === 2 && (px < 900 || !soft)) return; card.hair[i].draw(floor(q.n * share)); }); if (soft) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE); if (cold) { cold = false; W.ready = true; }
+    }
     if (gl && typeof document !== 'undefined') load(); W.take = take; return W;
   };
   WW.person = { read, unpack, Feet, Posture, Face, RODS, KINDS };
