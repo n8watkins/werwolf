@@ -591,7 +591,7 @@
    * the hide, and long wet locks over it; and the same two for the head, of finer hair, as light as its place says.
    * One row of numbers a lock; the card draws the same strip for each. */
   const LOCK = 0.20; // the longest lock, m, as in tools/wolf_coat.js
-  const COATS = { short: { count: 26000, seg: 2, seed: 5501 }, long: { count: 11500, seg: 5, seed: 911 }, face: { count: 26000, seg: 2, seed: 71, head: true }, ruff: { count: 5000, seg: 5, seed: 3313, head: true } };
+  const COATS = { short: { count: 26000, seg: 2, seed: 5501 }, long: { count: 12000, seg: 5, seed: 911 }, face: { count: 26000, seg: 2, seed: 71, head: true }, ruff: { count: 5000, seg: 5, seed: 3313, head: true } };
   function plant(m, which) {
     const long = which === 'long' || which === 'ruff', { count, seg, head } = COATS[which]; seed = COATS[which].seed;
     const names = rig.bones.map((b) => b.name), tris = m.idx.length / 3, weight = new Float32Array(tris), V = (arr, i) => [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]];

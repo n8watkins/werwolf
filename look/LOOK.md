@@ -227,7 +227,7 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
   They are sculpted by code as detailed forms of about a million triangles, thinned to the drawn ones (at most 70,000 near with teeth and claws, 15,000 far).
 - What the drawn meshes cannot hold is baked into pictures inside `js/wolf_mesh.js`: the turn of the normal, and occlusion and tone; for the head its colours and how wet it is, too, so that nose, lips, gums and lids have clean edges.
 - Fur is coats of strips that turn to the viewer, each showing a clump of a small picture of hair that is made when the page starts.
-  The short coat (26,000 tufts of about 3 cm) lies along him and hides the hide; the long one (11,500 locks, up to 20 cm) lies over it, bends by its weight and trails behind the bone it grows on.
+  The short coat (26,000 tufts of about 3 cm) lies along him and hides the hide; the long one (12,000 locks, up to 20 cm) lies over it, bends by its weight and trails behind the bone it grows on.
   The head has the same two for itself: 26,000 fine tufts of 1 to 3 cm and 5,000 locks for cheeks, crown, chin and nape.
   `tools/wolf_coat.js` says for each point of him how much, how long, which way and how upright, and for the head how light; `plant` in `js/wolf.js` roots them, gathered in points.
   They are lit where their vertices are, since many lie over the same pixels.
