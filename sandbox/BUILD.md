@@ -106,7 +106,7 @@ In a tree `p.climb` is `{id, nx, ny, n, k, far}`: n counts the claws set so far,
 
 **Strength.** `p.might` 0..3 is what he has earned (animals and the great ones make him stronger, `night.js`), and he starts at 0.
 `WW.mightOf(growth)` turns his growth into the step (`C.wolf.grow`); one of the great is worth `C.wolf.great`, four: a step at the beginning, half a step at the end.
-What he wins in a night is his at dawn. `main.js` keeps it then under `werwolf-growth` and hands it to `sim.newGame(seed, {growth})`; `s.had` is what he had at nightfall, and a night that kills him leaves him that. "Start over" on the last page forgets it.
+What he wins in a night is his at dawn. `main.js` keeps it then under `werwolf-growth` and hands it to `sim.newGame(seed, {growth})`; `s.had` is what he had at nightfall, and a night that kills him leaves him that. "Start over" on the title forgets it.
 `WW.CONFIG.steps` has a number for each of the four steps: speed, how soon he is at it, breath, the leap up and ahead, climbing. His size is in none of them.
 `WW.strength(p)` (`sim.js`) gives `WW.CONFIG.wolf` with the numbers of his step in it; whoever wants to know how fast he runs or how high he leaps asks there and nowhere else. Out of his mind he has the last step.
 His life (`WW.maxHp`) and the weight of his blows (`harder` in `moves.js`) grow with the same steps.
