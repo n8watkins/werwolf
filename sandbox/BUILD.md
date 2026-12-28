@@ -292,6 +292,8 @@ The strengths of lamps, windows and haze are in `start()`, those of bloom, expos
 - `js/hunt_look.js` paints on the screen after the picture is done, so the last step must hand on the depth.
 - A picture that repeats is baked with whole numbers in `mod`, because some cards say that 7 goes into 7 not quite once, and then it has a seam.
 - The lowest quality, with which phones begin, has no mirror: there the wet ground shows only sky, windows' light and the streaks of the lamps.
+- After a change to a drawing program play it on Windows with the look too: `LOOK=new` before `node tests/windows.js`, and `SOFT=1` for the first time.
+- `js/hunt_look.js` was made for brighter nights: `hunt` in `start()` gives the light back that it takes, so look at the hunt as well when you change the light.
 - `tests/street_look.test.js` holds the switch, the lost picture and the card that cannot draw bright targets.
 
 ## Who lives here (`names.js`)
