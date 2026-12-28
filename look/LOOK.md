@@ -93,27 +93,28 @@ Nothing on him is fat, round or puffed.
 
 | Measure | Upright | On all fours |
 |---|---|---|
-| Tips of the ears, or the hump | 2.00 m (crown 1.92 m) | hump 1.20 m, without mane |
-| Shoulder joint | 1.61 m | 1.01 m |
-| Elbow | 1.25 m | 0.59 m |
-| Wrist | 0.88 m | 0.19 m |
-| Waist joint | 1.29 m | 0.89 m |
-| Hip joint | 1.08 m | 0.80 m, the back over it 0.95 m |
-| Knee (points forward) | 0.65 m | 0.53 m |
+| Tips of the ears, or the hump | 2.02 m (crown 1.94 m) | hump 1.20 m, without mane |
+| Shoulder joint | 1.55 m | 0.99 m |
+| Elbow | 1.22 m | 0.58 m |
+| Wrist | 0.83 m | 0.19 m |
+| Waist joint | 1.24 m | 0.89 m |
+| Hip joint | 1.04 m | 0.80 m, the back over it 0.95 m |
+| Knee (points forward) | 0.62 m | 0.53 m |
 | Hock (points back) | 0.25 m | 0.24 m |
-| Head joint | 1.82 m | 0.97 m |
+| Head joint | 1.83 m | 0.96 m |
 
 - His outline is held by measure: `node look/tools/wolf_measure.js` reads the widths and heights off a flat picture of him upright without fur and sets them beside the aims, in parts of his height.
   No measure may be further from its aim than a tenth.
-  Three limits hold always: hips no wider than 0.21, the rump no more than 0.03 behind the back line of the thigh, the crotch no lower than 0.47.
-- The aims: head 0.12 high and 0.17 from its back to the nose, shoulders over the deltoids 0.38, chest 0.26, waist 0.21, hips 0.205, thigh 0.104, knee 0.08, calf 0.088, above the hock 0.05, upper arm 0.098, forearm 0.094.
+  Three limits hold always: hips no wider than 0.21, the rump no more than 0.03 behind the back line of the thigh, the crotch no more than 0.072 under the hip joint.
+  He is measured with his feet side by side, since it is his form that is held, not how wide he stands.
+- The aims: head 0.12 high and 0.175 from its back to the nose, shoulders over the deltoids 0.413, chest 0.27, waist 0.21, hips 0.205, thigh 0.104, knee 0.08, calf 0.088, above the hock 0.05, upper arm 0.105, forearm 0.094.
 - Arm: upper 0.46 m, forearm 0.46 m, hand with claws 0.30 m.
 - Leg: thigh 0.46 m, shin 0.45 m, hock to toes 0.25 m. He stands on his toes.
 - Neck short and thick, thrust forward. The head hangs below the line of the hump when he is on all fours.
-- Head: a long, strong, deep muzzle with a clear stop, a straight bridge, a big wet black nose; a low skull with heavy brows that shade the eyes; broad cheekbones; a strong lower jaw with a tuft at the chin.
+- Head: a long, strong, deep muzzle that is nowhere thin or pointed, with a clear stop, a straight bridge, a big wet black nose that stands a little proud of it; a low skull with heavy brows that shade the eyes; broad cheekbones; a strong lower jaw with a tuft at the chin.
   The skull is an eighth of his height; cheek ruff and mane make the mass round it about twice as wide.
 - Ears: tall and pointed, standing up and a little back and out, torn at the edges, hollow, with skin and hair inside.
-- Mouth: long curved fangs, small front teeth, cheek teeth, gums, a grooved tongue, dark lips that are drawn up in folds.
+- Mouth: long curved fangs, small front teeth, cheek teeth, no two alike in length, lean and place, yellow-brown at the root, gums, a grooved tongue, dark lips that are drawn up in folds.
   At rest it stands a little open (0.10 rad, in a gallop up to 0.32) with the teeth showing, in a snarl to about 0.38 rad, in a roar to about 0.72 rad.
   Tongue and gums are a dark wet red; a few thin threads of spittle hang between the teeth while it stands wide open.
   The jaw turns on its joint; the skin at the corner of the mouth stretches with it.
@@ -138,7 +139,7 @@ Nothing on him is fat, round or puffed.
   They run together in pointed clumps with partings between, and one in ten goes its own way.
   In front the ruff runs out in a point down the breastbone.
   They make the outline.
-- Limbs: a dense short coat of cold grey-brown, close as velvet over the swell of the muscles so that they show, and over it locks that hang in a fringe from the backs of upper arms, forearms, elbows, thighs, shins and hocks (9 to 15 cm).
+- Limbs: a dense short coat of warm grey-brown, clearly lighter than the back and the mane, close as velvet over the swell of the muscles so that they show, and over it locks that hang in a fringe from the backs of upper arms, forearms, elbows, thighs, shins and hocks (9 to 15 cm).
   They hang wet and close; standing off they make a bear of him, or a feather boa of his leg from behind.
   Arms and legs never get less fur than this.
 - Fur is dark at the root.
@@ -149,9 +150,9 @@ Nothing on him is fat, round or puffed.
   The breeches are the body's own surface a few millimetres out, so he is always covered.
 - On all fours: the hump over the shoulders is the highest point and the back falls away to low narrow hips, the belly tucked up, elbows out, hands flat with fingers spread, hind legs folded like a sprinter's.
   From behind the shoulders are clearly wider than the hips.
-- On two legs: stooped, head forward of the chest, arms hanging a little out from the body, knees bent.
+- On two legs: reared up, the chest high over the hips and the neck going up out of the shoulders, so that the head shows from behind; arms hanging out from the body with the elbows turned out, feet apart and one before the other, knees bent.
   Walking on two legs he sinks 5 to 10 cm deeper into his knees, so that his feet reach the whole stride.
-  Never a man standing straight.
+  Never a man standing straight, and never a stooped ape.
 
 How he moves (`PACE` in `js/wolf.js`; `node look/tools/wolf_feet.js` measures it):
 
@@ -174,12 +175,14 @@ He is always fully dressed, and he never grows.
 
 - Face: long and lean, straight nose, dark brows low over dark eyes, a short full beard that thins out toward the cheek, dark wavy hair to the nape with a few locks in his forehead.
   No lock lies over his eyes or his cheek, and few over his ears.
+  Skin shows through the beard at its edge and on the cheeks, no edge of hair or beard is cut with a ruler, and one hair of the beard in eight is lighter.
 - Eyes: the ball is moist and lies in the shade of the upper lid, the lids are thick and carry lashes.
   They jump to a place in a twentieth of a second, the head comes after them, and he often blinks as he looks elsewhere.
 - Skin: weathered, uneven, with pores, a few scratches and dirt in smears.
-  Light goes a little into it, red farthest, and comes through the ears and the wings of the nose; rain makes brow, nose and cheekbones shine.
-- Clothes: a coarse linen shirt with rolled sleeves, damp and darker on the shoulders, a leather vest closed with pegs, a belt with buckle and pouch, dark woollen trousers turned up over his boots.
-- Standing, his weight is on one leg and changes now and then; he breathes, looks about, and every twelve to twenty-six seconds rubs his hands.
+  Light goes a little into it, red farthest, and a little of it comes through the ears; rain makes brow, nose and cheekbones shine.
+- Clothes: a coarse linen shirt with rolled sleeves, damp and darker on the shoulders, a leather vest closed with pegs, a belt with buckle and pouch, dark woollen trousers turned up at mid-calf over his boots.
+  Two patches on all of it, cut by eye and sewn by hand; wet leather is dull and never shines blue like metal.
+- Standing, his feet are apart, his weight is on one leg and changes now and then, and one thumb is behind the belt; he breathes, looks about, and every twelve to twenty-six seconds rubs his hands.
 - His breath smokes, thin and grey, more of it after a run.
 - He walks 1.75 m/s and runs 5.4 m/s, sets off with 8 m/s2 and brakes with 10.5 m/s2: the numbers of the game's man (`sandbox/js/config.js`, 40 units to a metre).
 - A boot that stands does not move at all: the heel comes down first, and the foot rolls over the ball.
@@ -247,12 +250,13 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
   The wet stones mirror them up to 30 m from the eye.
 - They share one head: one net and two pictures (fine form with the lines of age, and skin with blood, shade, beard, brow and lips), which `tools/folk_head.js` sculpts.
   Each has his own numbers that bend it long, round, heavy, thin or old, so nobody has another's face.
+  It is the man's head: whoever changes his mouth, beard or hairline (`tools/man_head.js`, `tools/man_paint.js`) bakes the people again and looks at their faces too.
   The eyes are balls between lids, and the lids come down now and then.
 - Hair and beards near the eye are strips with hairs drawn on them (at most 1,400 to a head), planted when the page starts; farther off they are a painted surface.
 - Cloth has threads that cross, seen only from near by, and folds from one shared picture: rings round a limb, long falls on trunk and skirt.
-  Folds are light on their backs and dark between; never clouds of colour.
+  Folds are light on their backs and only a little darker between; wear and dirt are told by the height and the gloss of the cloth, never by clouds of colour.
 - The strongest lamp shapes a person: he is lit by the four lamps that matter most where he stands (three far off, two on low), the first stronger than the rest, and near by his own head, trunk and arms, as six rounded rods, keep it off him.
-  Some turn their heads to the wolf, and whoever stands between him and the eye is faded out.
+  Some turn their heads to the wolf, and whoever stands between him and the eye is faded out: laid thin over the finished picture (`LOOK.folk.fade`), never broken up into dots.
 - A church tower with pinnacles and a lit rose window under a large moon with a face, clouds round it.
 - Near clutter at the sides frames the picture: barrels with hoops, a cart wheel, a hanging sign, a lantern on a bracket, a banner.
 
@@ -262,12 +266,14 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
   They are sculpted by code as detailed forms of about a million triangles, thinned to the drawn ones (at most 70,000 near with teeth and claws, 15,000 far).
 - What the drawn meshes cannot hold is baked into pictures inside `js/wolf_mesh.js`: the turn of the normal, and occlusion and tone; for the head its colours and how wet it is, too, so that nose, lips, gums and lids have clean edges.
 - Fur is coats of strips that turn to the viewer, each showing a clump of a small picture of hair that is made when the page starts.
-  The short coat (38,000 tufts of about 2 to 3 cm) lies along him and hides the hide; the long one (15,000 locks, up to 20 cm) lies over it, waves, bends by its weight and trails behind the bone it grows on.
+  The short coat (38,000 tufts of about 2 to 3 cm) lies on the hide with all its length and hides it (rooted under it, only its light tips come through, like snow); the long one (15,000 locks, up to 20 cm) lies over it, waves, bends by its weight and trails behind the bone it grows on.
   The head has the same two for itself: 36,000 fine tufts of 1 to 3 cm and 6,500 locks for cheeks, crown, chin and nape.
   `tools/wolf_coat.js` says for each point of him how much, how long, which way and how upright, and for the head how light.
   `plant` in `js/wolf.js` roots them: some locks lead, one to a clump, and the others of the clump run to their leader's point and take its length, darkness, wave and lean to the light.
   They are lit where their vertices are, since many lie over the same pixels.
   Fewer are drawn on the lower steps, each wider.
+  From afar the picture's hairs are finer than the dots, so a strip then shows a few strands, each at least a dot or two wide, with its own length and lightness.
+  The hide under the long locks of the head is darkened, or the skull shows between them as a pale patch.
 - His own light (`keyLights` and `LIT` in `js/wolf.js`): two warm lights from the two sides of the lane, leaning toward the lamps that are there, and a warm one behind him that edges back and haunch.
   The cold sky lies on what faces up and a little toward the viewer (`cold`), so that every muscle is light above and dark below; the face takes half as much again of it and of the edges.
 - He shades himself: twelve rounded rods for limbs and body, worked out in the shaders without a shadow map.
@@ -279,6 +285,7 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 ## The buttons
 
 - **Man** or **Wolf**: changes between the two, with a short dark moment; `#man` in the address starts with him.
+  Whoever comes is seen from the opening view, so the man shows his face and stands there to his boots; only in Walk the camera stays behind.
 
 - **Look**: he stands, the viewer goes round him (drag, wheel, pinch).
 - **Walk**: keys, left thumb or gamepad drive him; Run and (for the wolf) Rise appear; the camera settles behind him.
@@ -308,7 +315,7 @@ Changing the step builds no programs again: modules read `frame.quality` every p
 
 1. Shadow: everything solid, from the moon, into a depth picture.
 2. Mirror: everything solid and the sky, from under the ground, half size, then mips.
-3. Scene: solid things, then the sky behind them, into half floats (multisampled).
+3. Scene: solid things, then the sky behind them, into half floats (multisampled); last whoever fades before the eye.
 4. Rain, over them.
 5. Haze and lamp halos, from colour and depth.
 6. Bloom.
@@ -418,7 +425,7 @@ inside()                 for the tools: bones, feet, eyelids, the grey view
 - What a point is made of is in `aPos.w`: 0 skin, 1 linen, 2 wool, 3 leather, 4 iron, 5 wood, 6 eyes.
 - Bones are two four-part numbers each (a turn and a shift), so that a bent elbow or a turned wrist keeps its thickness.
 - His own two side lights and a rim follow the camera and take the colour of the lamps that are near, so that his face can be read anywhere in the lane.
-- Hair is drawn last of him, both sides, soft-edged through the samples on mid and high and cut hard on low.
+- Hair is drawn last of him, both sides, on mid and high first what is solid of it, through the samples, then its fine ends laid over that, and cut hard on low.
   A hair is never thinner than a pixel, only fainter; the hairs of the forearms are drawn on mid and high only, from less than 4.5 m.
 - His hair is drawn in instances: what one gives `mesh.draw()` is the number of copies, and a first part is chosen with `mesh.count`.
   The other way round asks the card for billions of points and hangs the driver.
