@@ -20,8 +20,8 @@ There `sandbox/BUILD.md` says how the game is built, and `sandbox/ROUND.md` says
 - **Planned** means that it is decided or wanted, and that there is no code for it in the game.
 - **Not right yet** means that it is in the game and does not agree with [WORLD.md](WORLD.md).
 
-The status was read on 28 December 2026, from `claude/feel` at commit `COMMITHASH`, and from `claude/film` and `claude/look` as they stood that day.
-All TESTCOUNT tests of the game passed there on that day.
+The status was read on 28 December 2026, from `claude/feel` at commit `8ba5810`, and from `claude/film` and `claude/look` as they stood that day.
+All 934 tests of the game passed there on that day.
 
 ## The game in short
 

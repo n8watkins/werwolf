@@ -15,7 +15,7 @@ The game is on the branch `claude/feel` in the folder `sandbox/`, and not on `ma
 
 ## Built
 
-This is in the game on `claude/feel` at commit `COMMITHASH`, where all TESTCOUNT tests passed on 28 December 2026.
+This is in the game on `claude/feel` at commit `8ba5810`, where all 934 tests passed on 28 December 2026.
 
 - A walled quarter of London, the village on the west road, and a wood.
 - Four rooms to walk into: Tom's home, the tavern, the steward's upper room and the cold kitchen.
