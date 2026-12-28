@@ -4,6 +4,7 @@ What it is and how it should look: [docs/FILM.md](../docs/FILM.md). First the wh
 
 | In ink | |
 |---|---|
+| **[out/ink-film.mp4](out/ink-film.mp4)** | **The whole film in ink: 90 seconds, 1080 drawings, with sounds. The voices are missing, so there are no words yet** |
 | [out/board.png](out/board.png) | The storyboard: one drawing for each of the 14 shots |
 | [out/board.mp4](out/board.mp4) | The same drawings as a film of 90 seconds, with sounds and the words as subtitles |
 | [out/ink-01.mp4](out/ink-01.mp4) | Shot 1: the stick that is cut and split |

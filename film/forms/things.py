@@ -269,7 +269,11 @@ def table_edge(long=1.7, deep=0.78, boards=3, marks=46, thick=0.058, seed=1, **m
             for x in r.uniform(-long / 2, long / 2, 22): q = v(x, y[0], 0.0); d = np.linalg.norm((p - q) / [r.uniform(0.012, 0.05), 0.014, 0.014], axis=1); k = (1 - d).clip(0) * r.uniform(0.004, 0.010); p += k[:, None] * v(0, 0.75, -0.75)  # the edge has been knocked and cut for fifty years
         out.append(f)
     P = np.concatenate([f['p'] for f in out]); P = P[P[:, 2] > -0.012]; tree = cKDTree(P[:, :2]); cuts = []; mid = r.uniform(-0.3, 0.3, 3)
-    for i in range(marks): a = r.normal(0.35, 0.5) + (r.random() < 0.3) * 1.5; x, z = (mid[i % 3] + r.normal(0, 0.10), r.uniform(0.03, 0.30)) if i % 4 else (r.uniform(-0.45, 0.45) * long, r.uniform(0.02, 0.95) * deep); cuts.append(sliver('dark', (x, z, P[tree.query([x, z], 4)[1], 2].max() + 0.0006), (np.cos(a), np.sin(a), 0), Z, r.uniform(0.02, 0.11), r.uniform(0.0010, 0.0024), shade=0.0))
+    lie, side = [], lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    for i in range(marks):                                  # old cuts, all in much the same direction; none crosses another
+        a = r.normal(0.35, 0.22); x, z = (mid[i % 3] + r.normal(0, 0.10), r.uniform(0.03, 0.30)) if i % 4 else (r.uniform(-0.45, 0.45) * long, r.uniform(0.02, 0.95) * deep); l, w = r.uniform(0.02, 0.11), r.uniform(0.0010, 0.0024); d = 0.6 * l * np.array([np.cos(a), np.sin(a)]); p, q = np.array([x, z]) - d, np.array([x, z]) + d
+        if any(side(p, q, m) * side(p, q, n) < 0 and side(m, n, p) * side(m, n, q) < 0 for m, n in lie): continue
+        lie.append((p, q)); cuts.append(sliver('dark', (x, z, P[tree.query([x, z], 4)[1], 2].max() + 0.0006), (np.cos(a), np.sin(a), 0), Z, l, w, shade=0.0))
     return out + [joined('dark', cuts, name='marks', casts=False, edge=False)]
 
 
