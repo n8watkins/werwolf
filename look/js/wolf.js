@@ -400,7 +400,7 @@
   /* What wet fur is by itself: nearly black at the root, slate on the mane and grey-brown on the limbs toward the
    * tips. tint: 0 mane, 1 limb. */
   const FUR = `
-    vec3 furColour(float t, float tint) { return mix(vec3(.0052, .0044, .0040), mix(vec3(.0100, .0104, .0125), vec3(.058, .043, .033), tint), t); }
+    vec3 furColour(float t, float tint) { return mix(vec3(.0052, .0044, .0040), mix(vec3(.0085, .0090, .0112), vec3(.042, .032, .0255), tint), t); }
   `;
   /* The two coats (plant, below): strips of hair rooted on him, always turned to the viewer about their own length.
    * The short one lies on him; the long one leaves his skin a little and then hangs by its weight, trails behind
@@ -436,14 +436,14 @@
       vRim = vec3(0.);
       for (int i = 0; i < 3; i++) {
         vec3 Ld = normalize(uKeyDir[i]); float nl = dot(N, Ld), lit = capShade(p, Ld), th = dot(along, normalize(Ld + V));
-        if (i < 2) { vDiff += uKeyCol[i] * clamp((nl + .22) / 1.22, 0., 1.) * lit; vGloss += uKeyCol[i] * pow(max(1. - th * th, 0.), 34.) * clamp(nl + .25, 0., 1.) * .070 * lit; }
-        vRim += uKeyCol[i] * clamp(dot(n, Ld) * .8 + .35, 0., 1.) * (.2 + .8 * max(dot(-V, Ld), 0.)) * lit * edge;
+        if (i < 2) { vDiff += uKeyCol[i] * clamp((nl + .22) / 1.22, 0., 1.) * lit; vGloss += uKeyCol[i] * pow(max(1. - th * th, 0.), 34.) * clamp(nl + .25, 0., 1.) * .125 * lit; }
+        vRim += uKeyCol[i] * 1.5 * clamp(dot(n, Ld) * .8 + .35, 0., 1.) * (.2 + .8 * max(dot(-V, Ld), 0.)) * lit * edge;
       }
       for (int i = 0; i < int(uWet.z); i++) {
         vec3 to = uLampPos[i].xyz - p; float r2 = dot(to, to), R = uLampPos[i].w, x = r2 / (R * R), w = clamp(1. - x * x, 0., 1.);
         vDiff += uLampCol[i].rgb * (w * w / (r2 + 1.)) * clamp(dot(N, to * inversesqrt(r2 + 1e-4)) * .9 + .1, 0., 1.) * .35 * open;
       }
-      vRim += (uSkyAmb.rgb * 4.2 + uMoonCol.rgb * 1.) * max(n.y + .15, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 4.) * open;
+      vRim += (uSkyAmb.rgb * 4.2 + uMoonCol.rgb * 1.) * vec3(.52, 1.02, 1.30) * max(n.y + .15, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 4.) * open;
       vP = p; vM = vec4(t, aLook.y, mix(.38 + .25 * r, r, long_), ao); // the short coat is even; the locks over it differ
       vUV = vec2(aLook.x + (aK.y * .5 + .5) * .125, t * .5 + (1. - long_) * .5);
       gl_Position = uViewProj * vec4(p, 1.);
@@ -458,7 +458,7 @@
       if (a < (uSoft > .5 ? .1 : .5)) discard;
       float ao = vM.w * mix(mix(.55, .75, vM.y), 1., smoothstep(0., .45, t)), wet = h.g * h.g, low = step(.5, vUV.y); // low: the short coat, duller, a ground for the locks
       vec3 c = furColour(smoothstep(mix(-.35, -.8, vM.y), .9, t) * (1. - .06 * low), vM.y) * (1. + .30 * low * vM.y) * (.30 + 1.4 * h.g) * mix(.50 + .95 * vM.z, .72 + .55 * vM.z, vM.y) * vDiff * ao;
-      c += vGloss * (1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.25, 1., t) * (.02 + .24 * wet) * ao;
+      c += vGloss * (1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.45, 1., t) * (.01 + .30 * wet) * ao; // the edge of light is on the tips, so that the mane stays dark under it
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, a);
     }`;
@@ -605,7 +605,7 @@
       const lie = norm([0, 1, 2].map((k) => on(m.flow, 4, k) + (rnd() - 0.5) * 0.16 + (odd(k) - 0.5) * (long ? 0.45 : 0.35) + ((cell[k] + 0.5) * size - root[k]) * Math.min(16, 0.9 / length)));
       const half = long ? (0.0032 + 0.0036 * rnd()) * (0.55 + 4.5 * length) : (face ? 0.0034 : 0.0056) * (0.75 + 0.5 * rnd());
       // the mane is nearly black, the limbs browner, in patches
-      const dark = { neck: 0.05, chest: 0.10, head: 0.45, clav: 0.35, spine: 0.15 }[kind], tint = clamp((dark === undefined ? 0.80 : dark + 0.60 * smooth(0.06, 0.20, Math.abs(root[0]))) + (odd(7) - 0.5) * 0.35 + (rnd() - 0.5) * 0.25, 0, 1);
+      const dark = { neck: 0.05, chest: 0.10, head: 0.45, clav: 0.35, spine: 0.15 }[kind], tint = clamp((dark === undefined ? 0.80 : dark + 0.45 * smooth(0.10, 0.26, Math.abs(root[0]))) + (odd(7) - 0.5) * 0.35 + (rnd() - 0.5) * 0.25, 0, 1);
       o.pos.set(root, r * 3); o.nor.set(nor, r * 3);
       for (let k = 0; k < 4; k++) { o.bone[r * 4 + k] = m.bone[near * 4 + k]; o.wt[r * 4 + k] = m.wt[near * 4 + k]; }
       o.shape.set([length, on(m.coat, 4, 3) / 255, half, 0.65 * odd(6) + 0.35 * rnd()], r * 4); o.flow.set([lie[0], lie[1], lie[2], m.flow[near * 4 + 3]], r * 4);
