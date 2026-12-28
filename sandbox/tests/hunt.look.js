@@ -20,10 +20,11 @@ function kit({ quality, cols, hunger, off }) {
     snap() { live.call(V, K.s, 1, 1 / 60, 1 / 60, true); const C = document.getElementById('game'), i = K.n++; K.sheet.getContext('2d').drawImage(C, (i % cols) * C.width, Math.floor(i / cols) * C.height); },
     /* A film: n pictures, `step` seconds apart. Figures move on with every picture in between, as they do in play. */
     film(input, step, n, each) { let top = 0; for (let i = 0; i < n; i++) { K.go(input, Math.max(0, step - 0.4), each); for (let j = 0; j < 12; j++) { K.go(input, 1 / 30, each); live.call(V, K.s, 1, 1 / 24, 1 / 24, true); } top = Math.max(top, K.s.sense.chase); K.snap(); } K.top = top; },
-    /* What one picture costs with and without, on the card where it tells, and on the processor. */
+    /* What one picture costs with and without. The three kinds take turns, so that whatever else the computer does falls on all of them alike: without the hunt, with it, and with twenty times its drawing, for one time alone is lost in the noise. */
     async time(n) {
-      const gl = G.gl, X = gl.getExtension('EXT_disjoint_timer_query_webgl2'), H = V.hunt, px = new Uint8Array(4), med = (l) => l.sort((a, b) => a - b)[l.length >> 1] || 0, sum = {}; const all = async (tag) => { const wall = [], card = [], cpu = []; for (let i = 0; i < n; i++) { K.go({}, 1 / 60); const t = performance.now(), q = X && gl.createQuery(); if (q) gl.beginQuery(X.TIME_ELAPSED_EXT, q); live.call(V, K.s, 1, 1 / 60, 1 / 60, true); cpu.push(performance.now() - t); if (q) gl.endQuery(X.TIME_ELAPSED_EXT); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); wall.push(performance.now() - t); await new Promise((ok) => setTimeout(ok, 8)); if (q && gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) card.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); } sum[tag] = { whole: +med(wall).toFixed(2), card: +med(card).toFixed(2), cpu: +med(cpu).toFixed(2), told: card.length }; };
-      await all('warm'); await all('hunting'); const S = K.s.sense, k = S.k; S.on = false; S.k = 0; await all('without'); S.on = true; S.k = k; await all('hunting again'); sum.hearts = H.stats; sum.trails = [S.scent.length, S.blood.length]; return sum;
+      const gl = G.gl, H = V.hunt, S = K.s.sense, k = S.k, px = new Uint8Array(4), at = (l, q) => l.sort((a, b) => a - b)[Math.floor(l.length * q)], whole = [[], [], []], cpu = [[], [], []], ms = (v) => +v.toFixed(2); const read = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      for (let i = 0; i < 3 * n + 30; i++) { const m = i % 3; S.on = !!m; S.k = m ? k : 0; read(); const t = performance.now(); live.call(V, K.s, 1, 1 / 60, 1 / 60, true); const u = performance.now(); if (m === 2) for (let j = 0; j < 20; j++) H.paint(K.s, 1, 0, k); read(); if (i >= 30) { whole[m].push(performance.now() - t); cpu[m].push(u - t); } if (i % 6 === 5) await new Promise((ok) => setTimeout(ok, 1)); }
+      S.on = true; S.k = k; const q = (l) => [ms(at(l, 0.1)), ms(at(l, 0.5))]; return { without: q(whole[0]), hunting: q(whole[1]), 'one more drawing of it': [0.1, 0.5].map((v) => ms((at(whole[2], v) - at(whole[1], v)) / 20)), 'processor without': q(cpu[0]), 'processor hunting': q(cpu[1]), hearts: H.stats, trails: [S.scent.length, S.blood.length] };
     },
     png() { return K.sheet.toDataURL('image/png'); },
   });
@@ -31,7 +32,7 @@ function kit({ quality, cols, hunger, off }) {
 }
 
 /* Where he runs when he follows blood: to the newest drop that is not yet behind him, round what stands in the way. */
-const FOLLOW = `let next = 0; const follow = (o) => () => { const p = K.p, l = K.s.sense.blood.filter((q) => q[0] === o.id); while (next < l.length && Math.hypot(l[next][1] - p.x, l[next][2] - p.y) < 50) next++; const t = l[next] || [0, o.x, o.y], a = Math.atan2(t[2] - p.y, t[1] - p.x); let d = a - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * 0.05; return { x: Math.cos(a), y: Math.sin(a), run: true, aim: a }; }, cam = WW.game.view.cam;`;
+const FOLLOW = `let next = 0, stuck = 0; const follow = (o) => () => { const p = K.p, l = K.s.sense.blood.filter((q) => q[0] === o.id); while (next < l.length && Math.hypot(l[next][1] - p.x, l[next][2] - p.y) < 50) next++; stuck = p.speed < 60 ? stuck + 1 : 0; if (stuck > 25) { next += 2; stuck = 0; } const t = l[next] || [0, o.x, o.y], a = Math.atan2(t[2] - p.y, t[1] - p.x); let d = a - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * 0.05; return { x: Math.cos(a), y: Math.sin(a), run: true, aim: a }; }, cam = WW.game.view.cam;`;
 const TEN = '[[120, -44, {}], [170, 46, {}], [260, -24, {}], [420, 30, {}], [520, -40, {}], [640, 20, {}], [760, -26, {}], [900, 34, {}], [1080, -12, {}], [1300, 16, {}]]';
 const all = {
   street: `K.begin(); const S = K.street(); K.put(S.x, S.y, S.a); K.go({}, 0.5); K.folk(${TEN}, S.x, S.y, S.a); K.page(4); K.snap(); K.hunt(); for (let i = 0; i < 3; i++) { K.go({}, 0.21); K.snap(); }`,
@@ -50,7 +51,7 @@ if (require.main === module) (async () => {
   try {
     await p.goto(pathToFileURL(path.join(__dirname, '..', 'index.html')).href); await p.evaluate(() => { const V = WW.game.view; window.LIVE = V.draw; V.draw = () => {}; }); await p.waitForFunction(() => WW.game.view.F.body.ready, null, { timeout: 200000, polling: 200 }); await p.evaluate(kit, { quality, cols, hunger, off }); say('page open');
     for (const k of only || Object.keys(all)) {
-      await p.evaluate(new Function('const K = HUNT; ' + all[k])); if (process.env.TIME) { say(k, JSON.stringify(await p.evaluate(() => HUNT.time(40)))); continue; }
+      await p.evaluate(new Function('const K = HUNT; ' + all[k])); if (process.env.TIME) { say(k, JSON.stringify(await p.evaluate(() => HUNT.time(90)))); continue; }
       fs.writeFileSync(path.join(out, [k, quality, w + 'x' + h].join('-') + (off ? '-off' : '') + '.png'), Buffer.from((await p.evaluate(() => HUNT.png())).split(',')[1], 'base64')); say(k, JSON.stringify(await p.evaluate(() => { const S = HUNT.s.sense; return { k: S.k, chase: +(HUNT.top || S.chase).toFixed(2), speed: Math.round(HUNT.p.speed), scent: S.scent.length, blood: S.blood.length, hearts: WW.hunt.hearts(HUNT.s).length, error: WW.game.view.G.gl.getError() }; })));
     }
   } catch (e) { bad++; say('FAILED ' + e.message.slice(0, 1500)); }

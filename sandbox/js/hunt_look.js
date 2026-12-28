@@ -54,9 +54,9 @@
 
   // ---- The programs ------------------------------------------------------------------
   /* All of it stands in the picture after everything else. uPull: so far a heart is moved towards the eye before it is asked whether something stands before it, or its own ribs would hide it. */
-  const V_HEART = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; uniform vec3 uR, uU; uniform vec2 uSize; uniform float uWall; out vec2 vQ; flat out vec4 vB; flat out float vS; // uWall: 1 what stands behind something, wider and softer. iA: place, half a chest. iB: up in the body, beat. iC: strength, his left hand against the picture's right, pull, spare
-    void main() { vec3 c = iA.xyz, e = uEye.xyz - c; float d = length(e), r = max(iA.w * (1. + 1.1 * uWall), uSize.x * (1. + 1.1 * uWall) * d); vec2 u = vec2(dot(iB.xyz, uR), dot(iB.xyz, uU)); float l = length(u); u = l > .25 ? u / l : vec2(0., 1.);
-      vQ = aP * 1.7; vS = iA.w / (uSize.x * d); vB = vec4(iB.w, iC.x * smoothstep(30., 90., d), iC.y, 0.); vec2 q = (vec2(u.y, -u.x) * aP.x + u * aP.y) * r * 1.7; vec3 p = c + uR * q.x + uU * q.y; gl_Position = uVP * vec4(p, 1.);
+  const V_HEART = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; uniform vec3 uR, uU; uniform vec2 uSize; uniform float uWall; out vec2 vQ; flat out vec4 vB; flat out float vS; // uWall: 1 what stands behind something, wider and softer. iA: place, half a chest. iB: up in the body, beat. iC: strength, his left hand against the picture's right, pull, how much of it comes through a wall
+    void main() { vec3 c = iA.xyz, e = uEye.xyz - c; float d = length(e), r = max(iA.w * (1. + 1.1 * uWall), uSize.x * (1. + 1.1 * uWall * iC.w) * d); vec2 u = vec2(dot(iB.xyz, uR), dot(iB.xyz, uU)); float l = length(u); u = l > .25 ? u / l : vec2(0., 1.);
+      vQ = aP * 1.7; vS = iA.w / (uSize.x * d); vB = vec4(iB.w, iC.x * smoothstep(30., 90., d) * mix(1., iC.w, uWall), iC.y, 0.); vec2 q = (vec2(u.y, -u.x) * aP.x + u * aP.y) * r * 1.7; vec3 p = c + uR * q.x + uU * q.y; gl_Position = uVP * vec4(p, 1.);
       vec4 n = uVP * vec4(c + e / d * min(iC.z, d * .5), 1.); gl_Position.z = n.z / n.w * gl_Position.w; }`;
   const F_HEART = `in vec2 vQ; flat in vec4 vB; flat in float vS; uniform float uWall; out vec4 o;
     void main() {
@@ -111,14 +111,14 @@
 
     /* The world through his eyes: lamps small, no colour, and far off nothing. L is filled in anew for every picture. */
     function dim(L, k, night) {
-      const f = (a, v) => { for (let i = 0; i < a.length; i++) a[i] *= lerp(1, v, k); }; L.exposure *= lerp(1, night ? 0.80 : 0.34, k); L.dull[0] = lerp(L.dull[0], 1, k * 0.92); f(L.glow, 0.34); f(L.fog, 0.42); f(L.halo, 0.45); f(L.disc, 0.5); f(L.stars, 0.3); f(L.fogD, 2.2); f(L.mist, 0.45); if (!night) { f(L.sunC, 0.45); f(L.zen, 0.35); f(L.cloud, 0.4); }
+      const f = (a, v) => { for (let i = 0; i < a.length; i++) a[i] *= lerp(1, v, k); }; L.exposure *= lerp(1, night ? 0.80 : 0.34, k); L.dull[0] = lerp(L.dull[0], 1, k * 0.92); f(L.glow, 0.34); f(L.fog, 0.32); f(L.halo, 0.45); f(L.disc, 0.5); f(L.stars, 0.3); f(L.fogD, 2.2); f(L.mist, 0.25); if (!night) { f(L.sunC, 0.45); f(L.zen, 0.35); f(L.cloud, 0.4); }
       L.near[0] = lerp(L.near[0], 0.95, k); if (L.lamps) for (const q of L.lamps) q.r *= lerp(1, 0.62, k);
     }
 
     /* Every heart as numbers for the card. A heart that has just stopped sinks into the dark for a moment more. */
     function gather(s, alpha, dt, k) {
       const cold = s.bosses.concat(s.people).filter((o) => WW.hunt.cold(o) && o.mode !== 'gone');
-      let n = 0; const put = (c, e, b, v, pull) => { if (cold.length) v *= shade(cold, c, G.eye); if (n >= 80 || v <= 0) return; const a = e.a || 0, o = n++ * 12; hearts[o] = c.x; hearts[o + 1] = c.h; hearts[o + 2] = c.y; hearts[o + 3] = c.r; hearts[o + 4] = c.u[0]; hearts[o + 5] = c.u[1]; hearts[o + 6] = c.u[2]; hearts[o + 7] = b; hearts[o + 8] = v; hearts[o + 9] = clamp((sin(a) * G.right[0] - cos(a) * G.right[2]) * 2, -1, 1); hearts[o + 10] = pull; hearts[o + 11] = 0; };
+      let n = 0; const put = (c, e, b, v, pull) => { if (cold.length) v *= shade(cold, c, G.eye); if (n >= 80 || v <= 0) return; const a = e.a || 0, o = n++ * 12; hearts[o] = c.x; hearts[o + 1] = c.h; hearts[o + 2] = c.y; hearts[o + 3] = c.r; hearts[o + 4] = c.u[0]; hearts[o + 5] = c.u[1]; hearts[o + 6] = c.u[2]; hearts[o + 7] = b; hearts[o + 8] = v; hearts[o + 9] = clamp((sin(a) * G.right[0] - cos(a) * G.right[2]) * 2, -1, 1); hearts[o + 10] = pull; hearts[o + 11] = c.r < 4 ? 0.3 : 1; };
       const now = new Set(); for (const e of look) {
         const o = e.o; let c = drawn.get(e.id); now.add(e.id);
         if (!c && o) { const flat = o.hp > 0 && (o.mode === 'down' || o.act === 'sleep'), x = lerp(o.px === undefined ? o.x : o.px, o.x, alpha), y = lerp(o.py === undefined ? o.y : o.py, o.y, alpha), beast = o.group === 'animal'; c = { x, y, h: e.z + (beast ? 14 : flat ? 8 : 49), u: flat || beast ? [cos(e.a), 0, sin(e.a)] : [0, 1, 0], r: beast ? 5 : 7.4 }; }
@@ -154,7 +154,7 @@
     start(); const draw0 = V.draw; V.hunt = { get stats() { return { hearts: look ? look.length : 0, drawn: drawn.size }; }, paint, trails, gather };
     V.draw = function (s, alpha, dt, raw, quiet) {
       if (made !== G.made && !gl.isContextLost()) start(); const S = s.sense, p = s.player; if (!S || !(S.k > 0) || p.form !== 'wolf') { if (was) { was = 0; left.clear(); drawn.clear(); } return draw0.call(V, s, alpha, dt, raw, quiet); } was = 1;
-      const k = ease(clamp(S.k, 0, 1)), night = s.mode === 'night', own = {}, body = F.body, show = body && body.show, G0 = { draw: G.draw, sprite: G.sprite, cap: G.cap, box: G.box }, parts = WW.parts, stray = parts && parts.animal; look = WW.hunt.hearts(s); const want = new Set(); for (const e of look) if (e.o) want.add(e.id); for (const [id] of left) want.add(id); drawn.clear();
+      const k = ease(clamp(S.k, 0, 1)), night = s.mode === 'night', own = {}, body = F.body, show = body && body.show, G0 = { draw: G.draw, sprite: G.sprite, cap: G.cap, box: G.box }, parts = WW.parts, stray = parts && parts.animal; look = WW.hunt.heard(s); const want = new Set(); for (const e of look) if (e.o) want.add(e.id); for (const [id] of left) want.add(id); drawn.clear();
       /* Clothes and hides lose their colour as well: nothing but blood is red. What shines by itself stays as it is, only dimmer. */
       const T = [0, 0, 0], w = 0.78 * k, low = 1 - 0.3 * k, grey = (c) => { const v = c[0] * 0.32 + c[1] * 0.53 + c[2] * 0.15; T[0] = (c[0] + (v - c[0]) * w) * low; T[1] = (c[1] + (v - c[1]) * w) * low; T[2] = (c[2] + (v - c[2]) * w) * low; return T; };
       G.cap = (ax, ay, az, bx, by, bz, ra, rb, c, em, mat, rim, fade) => G0.cap.call(G, ax, ay, az, bx, by, bz, ra, rb, em > 0 ? c : grey(c), em > 0 ? em * (1 - 0.4 * k) : em, mat, rim, fade); G.box = (x, h, y, X, Y, Z, c, em, mat, rim, fade) => G0.box.call(G, x, h, y, X, Y, Z, em > 0 ? c : grey(c), em > 0 ? em * (1 - 0.55 * k) : em, mat, rim, fade);

@@ -76,6 +76,9 @@
     m.sort((a, b) => a.d - b.d); for (let i = 0; i < m.length && i < N.beds; i++) l.push(m[i]); l.sort((a, b) => a.d - b.d); for (const e of l) { const b = S && S.beat[e.id]; e.beat = e.lies ? (small(e.id * 7 + 1) + e.rate * s.time) % 1 : b === undefined ? small(e.id * 7 + 1) : b; } return l; // a sleeper's goes by the clock
   }
 
+  /* What the last step heard, for the picture: it need not listen again. */
+  let now = { s: null, at: -1, l: [] }; const heard = (s) => (now.s === s && s.frame - now.at < 2 && s.frame >= now.at ? now.l : hearts(s));
+
   // ---- What they leave behind --------------------------------------------------------
   const last = (l, id) => { for (let i = l.length - 1; i >= 0; i--) if (l[i][0] === id) return l[i]; return null; };
   function leave(s, S) {
@@ -111,9 +114,9 @@
     S.k = S.k < want ? min(want, S.k + DT / N.on) : max(want, S.k - DT / N.off); leave(s, S); if (S.k <= 0) { S.k = S.chase = S.red = S.near = 0; if (s.frame % 60 === 0) S.beat = {}; return; }
     if (s.frame % 6 === 0) S.red = trailing(s, S) ? 1 : 0; S.chase = clamp(S.chase + (S.red ? DT / N.gain : -DT / N.lose), 0, 1);
     /* Every heart goes on at its own pace, and the nearest one is heard. */
-    const l = hearts(s), first = l[0]; S.near = first ? first.id : 0; if (s.frame % 60 === 0) { const b = {}; for (const e of l) if (!e.lies) b[e.id] = e.beat; S.beat = b; }
+    const l = hearts(s), first = l[0]; now = { s, at: s.frame, l }; S.near = first ? first.id : 0; if (s.frame % 60 === 0) { const b = {}; for (const e of l) if (!e.lies) b[e.id] = e.beat; S.beat = b; }
     for (const e of l) { const b = e.beat + e.rate * DT; if (b >= 1 && e === first && S.k > 0.3) emit(s, 'pulse', { x: e.x, y: e.y, z: e.z + (e.o ? 40 : 0), id: e.id, rate: e.rate, v: e.k * S.k }); if (!e.lies) S.beat[e.id] = round((b % 1) * 1e4) / 1e4; }
   }
 
-  WW.hunt = { N, init, step, hearts, rate, reach, speed, can, peace, kin, cold, bleeds, trailing };
+  WW.hunt = { N, init, step, hearts, heard, rate, reach, speed, can, peace, kin, cold, bleeds, trailing };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
