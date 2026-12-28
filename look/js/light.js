@@ -15,7 +15,7 @@
     skyAmb: mul(lin('#4c6390'), 0.78),     // light from above on everything
     gndAmb: mul(lin('#3a2a24'), 0.30),     // warm bounce from the wet street
     fog: mul(lin('#343c4c'), 0.82),
-    mist: mul(lin('#606070'), 1.0),       // the pale, faintly warm light held in the wet air down the lane
+    mist: mul(lin('#7a6a6c'), 1.0),       // the pale, faintly warm light held in the wet air down the lane
     fogDensity: 0.022,
     lamp: lin('#ffb97a'),                  // lantern flame
     window: lin('#ffa468'),                // tallow light through horn and glass
@@ -56,7 +56,7 @@
       vec3 ray = P - uCam.xyz; float D = length(ray); vec3 d = ray / max(D, 1e-4);
       float low = 1. + 1.1 * exp(-max((abs(P.y) + abs(uCam.y)) * .5, 0.) / 1.6), f = 1. - exp(-max(D - 3., 0.) * uFogCol.w * low);
       vec3 air = mix(uFogCol.rgb, skyBase(normalize(vec3(d.x, max(abs(d.y), .02), d.z))), .45);
-      float lane = smoothstep(7., 34., D) * exp(-max(P.y - 1.2, 0.) / 4.5);
+      float lane = smoothstep(6., 26., D) * exp(-max(P.y - 1.2, 0.) / 4.5);
       return mix(c, mix(air, uMist.rgb, lane), max(f * .96, lane * .72));
     }
   `;
