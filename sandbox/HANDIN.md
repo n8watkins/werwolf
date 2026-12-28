@@ -78,6 +78,14 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 - `hunt`, `huntend` and `rare` are sent, but neither the screen nor the sound listens to them since the points are gone.
 - `tests/wood.score.js` measures the streak of leaps (`s.hunt.best`), which is shown nowhere since then. Both can probably go together.
 
+# Hand-in from thread c
+
+## The PC
+
+### js/figures.js
+- The act `read`: both hands before him at about 42, an open book lies in them (`goods` in `crowd.js` draws it), head bent. The act `stand`, before the church: still, head down. Until then he stands there with his arms hanging.
+- `LOOKS` has no `clerk`: a long dark coat (`hem: 6`), a hood, no beard would do. Until then he is dressed like anybody without a trade.
+
 ## Questions
 From a thread to the PC: date, letter, question, and what you do until the answer comes. Answers stand under "Messages" in `ROUND.md`.
 - 28 December 2026, b: "Four ordinary houses that have an upper floor": may the ground floor stay shut? I have opened only the upper floor of each, with a stair from the yard, because every street door carries a number, a name and a round. Until the answer comes it stays so.
