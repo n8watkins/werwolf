@@ -139,6 +139,7 @@ Ordinary, tired, dignified people of London about 1247, half of them women, twen
 - Twenty-eight are out at once, from 4 to 60 m, seven of them figures that come a second time in other colours, far down the lane.
   Some stand and talk by turns, two walk arm in arm, one rests a hand on a barrel; the others walk, each with a step of his own.
 - Who walks goes round everybody else, the wolf and the things in the lane, and turns round at the ends.
+- Limbs stay inside the cloth by rule, not by a simulation: a hand that holds something or lies under a cloak neither swings nor speaks (`free` in `tools/folk_list.js`), a short skirt goes with the thigh, a long one with the line from hip to ankle.
 
 ### Left out, though the pictures show it
 
@@ -177,7 +178,7 @@ No growing, no blood on the ground, no bars or meters, no glowing hearts or red 
 - Steep roofs with rows of wet slates whose lower edges catch the moon.
 - Windows with small leaded panes, warm and uneven, with people as dark shapes behind them that move a little.
 - The tavern is different: its windows are open into a real room with a table, a candle, mugs, shelves and drinkers, and its front is turned a little toward whoever comes down the lane.
-- People are bodies, heads, hands and close clothes made as distance fields, and hanging cloth that a small simulation lets fall in folds, all baked into meshes with bones (at most about 11,000 triangles near, 1,900 far).
+- People are bodies, heads, hands and close clothes made as distance fields, and hanging cloth that a small simulation lets fall in folds, all baked into meshes with bones (at most about 12,300 triangles near, 2,300 far).
   They are drawn one by one, near ones fine and far ones coarse, with a skeleton that `js/street_people.js` moves by rule: feet that do not slide, a skirt that follows the thighs, a lantern that swings.
   Their faces are painted by the shader in the head's own measures (eyes, brows, lips, beard shadow, age).
   Each is lit by the six lamps that matter most where he stands, wherever the wolf is.

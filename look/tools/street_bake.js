@@ -142,8 +142,8 @@ function build(o) {
     });
   }
   for (const l of lods) l.count = l.P.length / 3;
-  const mm = (p) => p.map((v) => Math.round(v * 1000));
-  const data = { id: o.id, H: Math.round(o.H * 1000), inside: o.inside ? 1 : 0, lamp: kit.lamp ? mm(kit.lamp) : null, codes, dyes: o.dyes, skirt: skirts ? 1 : 0, face: { at: mm(J.head), k: +hf.k.toFixed(3), u: hf.u.map((v) => +v.toFixed(3)), v: hf.v.map((v) => +v.toFixed(3)), w: hf.w.map((v) => +v.toFixed(3)), man: man ? 1 : 0, age: face.age, chin: face.chin, wide: face.w, nose: face.nose[0], stubble: man && !o.beard ? (o.stubble === undefined ? 0.5 : o.stubble) : 0 },
+  const mm = (p) => p.map((v) => Math.round(v * 1000)), under = [].concat(o.mantle || []).some((m) => m.length >= 0.5); // under a cloak no arm swings
+  const data = { id: o.id, H: Math.round(o.H * 1000), inside: o.inside ? 1 : 0, lamp: kit.lamp ? mm(kit.lamp) : null, codes, dyes: o.dyes, hem: skirts ? Math.round(Math.min(...[].concat(o.skirt).map((k) => k.hem)) * 1000) : null, free: { L: under ? 0 : o.hands.L.free || 0, R: under ? 0 : o.hands.R.free || 0 }, face: { at: mm(J.head), k: +hf.k.toFixed(3), u: hf.u.map((v) => +v.toFixed(3)), v: hf.v.map((v) => +v.toFixed(3)), w: hf.w.map((v) => +v.toFixed(3)), man: man ? 1 : 0, age: face.age, chin: face.chin, wide: face.w, nose: face.nose[0], stubble: man && !o.beard ? (o.stubble === undefined ? 0.5 : o.stubble) : 0 },
     joints: Object.fromEntries(['hips', 'chest', 'neck', 'shoulderL', 'elbowL', 'wristL', 'shoulderR', 'elbowR', 'wristR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR'].map((k) => [k, mm(J[k])])), swing: Object.fromEntries(Object.entries(swing).map(([k, v]) => [k, mm(v)])) };
   return { data, lods };
 }
@@ -160,7 +160,7 @@ function finder(P) {
 if (!isMainThread) {
   const { PEOPLE } = require('./folk_list.js');
   parentPort.on('message', (id) => { const t = Date.now(), o = PEOPLE.find((p) => p.id === id); try { const r = build(o); parentPort.postMessage({ id, data: r.data, packs: r.lods.map(M.pack), lod: workerData.sheet ? r.lods[workerData.far ? 1 : 0] : null, ms: Date.now() - t }); } catch (e) { parentPort.postMessage({ id, error: e.stack }); } });
-} else {
+} else if (require.main === module) { // not when another script only wants build()
   const args = process.argv.slice(2), take = (k) => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; }, only = take('--only'), sheet = take('--sheet'), far = args.includes('--far'), turns = (take('--turns') || '0,-1.57').split(',').map(Number), zoom = +(take('--zoom') || 0), wide = +(take('--wide') || 1800);
   const { PEOPLE } = require('./folk_list.js'), ids = only ? only.split(',') : PEOPLE.map((p) => p.id), left = ids.slice(), done = {}; let busy = 0;
   const finish = () => {

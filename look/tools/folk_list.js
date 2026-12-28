@@ -17,7 +17,7 @@ const dyes = (skin, hair, more) => Object.assign({ 0: SKIN[skin], 7: HAIRS[hair]
 
 // ---- Hands and feet at rest ---------------------------------------------------------------------------
 /* Hanging at the side. side 1: his left. k: height against 1.72 m. */
-const hang = (side, k, out, ahead) => ({ at: [side * (0.232 + (out || 0)) * k, 0.790 * k, ahead === undefined ? 0.045 : ahead], dir: [side * 0.05, -1, 0.14], palm: [-side, 0, 0.12], curl: 0.30, pole: [side * 0.35, 0, -1] });
+const hang = (side, k, out, ahead) => ({ at: [side * (0.232 + (out || 0)) * k, 0.790 * k, ahead === undefined ? 0.045 : ahead], dir: [side * 0.05, -1, 0.14], palm: [-side, 0, 0.12], curl: 0.30, pole: [side * 0.35, 0, -1], free: 1 }); // free: how far it swings and speaks, 0 to 1
 const onHip = (side, k, H) => ({ at: [side * 0.170 * k, 1.000 * k, 0.055], dir: [-side * 0.72, -0.25, 0.62], palm: [-side * 0.5, -0.1, -0.8], curl: 0.25, pole: [side, 0.05, -0.55] });
 const STAND = { L: [0.085, 0.015, 0.22], R: [-0.095, -0.015, -0.24] }, WALK = { L: [0.080, 0.050, 0.08], R: [-0.080, -0.050, -0.08] };
 
@@ -79,7 +79,7 @@ const woman = (o) => PEOPLE.push(Object.assign({ man: false, feet: STAND }, o)),
     top: { cuff: 0.52, roll: 1, sleeve: [0.018, 0.022, 0.02] }, arms: [0.050, 0.043, 0.027], belt: { h: 0.014, mat: MAT.cord, cord: true }, feet: { L: [0.100, 0.02, 0.25], R: [-0.105, -0.01, -0.30] },
     skirt: [{ mat: MAT.under, hem: 0.075, width: 2.2, gather: 1.1, seed: 5 }, { hem: 0.330, width: 2.35, gather: 1.35, seed: 6, uneven: 0.10 }], seed: 5,
     hands: { L: { at: [0.440, 0.985 * k, 0.215], dir: [0.10, 0.10, 1], palm: [-1, -0.15, 0], curl: 0.45, pole: [0.9, -0.2, -0.6] }, R: onHip(-1, k) },
-    props: (p) => things.basket(p, m, 0.205, 0.170, [0.22, 1, 0.05], BONE.hips, { lumps: MAT.linen, size: [0.085, 0.050, 0.075], n: 6, soft: 0.05 }),
+    props: (p) => things.basket(p, m, 0.205, 0.170, [0.22, 1, 0.05], BONE.chest, { lumps: MAT.linen, size: [0.085, 0.050, 0.075], n: 6, soft: 0.05 }),
     dyes: dyes('ruddy', 'brown', { 1: WOOL.grey, 3: WOOL.flax }) });
 }
 { // a fishwife: apron, a flat basket of fish on her head, one hand up to steady it, the other on her hip
@@ -96,8 +96,8 @@ const woman = (o) => PEOPLE.push(Object.assign({ man: false, feet: STAND }, o)),
   const H = 1.56, tip = [-0.235, 0.012, 0.500];
   woman({ id: 'crone', H, age: 1.0, stoop: 0.62, wide: 0.94, sag: 1, nod: 0.16, face: { w: 0.97, thin: 1, nose: [1.06, 1.05, 0.2], brow: 0.3, chin: 1.03, lips: 0.7 }, wear: [['shawl', MAT.over]], hair: 'drawn',
     skirt: { hem: 0.040, width: 2.35, gather: 1.3, seed: 12 }, mantle: { length: 0.60, turn: 3.5, open: 0.30, r: 0.118, y: 1.335, back: 0.18, bind: 'chest' }, seed: 12, feet: { L: [0.080, 0.045, 0.12], R: [-0.080, 0.0, -0.15] }, drop: 0.02,
-    hands: { L: { at: [0.030, 0.985, 0.330], dir: [-0.80, 0.42, 0.10], palm: [0, -0.1, -1], curl: 0.85, pole: [0.7, -0.6, -0.2] }, R: { at: [-0.225, 0.800, 0.430], dir: [0.10, -0.42, 0.90], palm: [0.98, 0.0, 0.0], curl: 0.95, pole: [-0.7, -0.3, -0.7] } },
-    props: (p) => things.stick(p, [-0.222, 0.850, 0.425], tip, 0.0125, BONE.foreR, { knots: 0.004 }),
+    hands: { L: { at: [0.030, 0.985, 0.330], dir: [-0.80, 0.42, 0.10], palm: [0, -0.1, -1], curl: 0.85, pole: [0.7, -0.6, -0.2] }, R: { at: [-0.215, 0.800, 0.490], dir: [0.10, -0.42, 0.90], palm: [0.98, 0.0, 0.0], curl: 0.95, pole: [-0.7, -0.3, -0.7] } },
+    props: (p) => things.stick(p, [-0.212, 0.850, 0.485], tip, 0.0125, BONE.foreR, { knots: 0.004 }),
     dyes: dyes('grey', 'white', { 1: WOOL.dark, 2: WOOL.moss, 3: WOOL.undyed }) });
 }
 { // a young woman, a plait down her back, a yoke with two buckets
@@ -179,7 +179,7 @@ const woman = (o) => PEOPLE.push(Object.assign({ man: false, feet: STAND }, o)),
   const H = 1.81, k = H / 1.72;
   man({ id: 'smith', H, age: 0.50, wide: 1.20, girth: 0.35, look: -0.05, headSize: 1.0, handSize: 1.12, face: { w: 1.05, jaw: 1.12, brow: 1.1, nose: [0.98, 1.18, 0.1] }, hair: 'receding', beard: 'full', top: { cuff: 0.50, roll: 1, sleeve: [0.018, 0.020, 0.02] }, arms: [0.066, 0.058, 0.035], belt: { h: 0.016 },
     apron: { mat: MAT.leather, hemY: 0.42, half: 1.10, bib: 0.05, stiff: 0.6, flare: 1.12 }, skirt: { hem: 0.540, width: 1.90, gather: 1.1, seed: 45 }, seed: 45, feet: { L: [0.130, 0.02, 0.28], R: [-0.130, 0.0, -0.30] },
-    hands: { L: onHip(1, k), R: Object.assign(hang(-1, k, 0.075, 0.075), { dir: [-0.05, -0.75, 0.65], palm: [1, 0, 0], curl: 0.95 }) },
+    hands: { L: onHip(1, k), R: Object.assign(hang(-1, k, 0.075, 0.075), { dir: [-0.05, -0.75, 0.65], palm: [1, 0, 0], curl: 0.95, free: 0.45 }) },
     props: (p) => { const q = [-0.312 * k, 0.790 * k, 0.075], d = norm([0.02, -0.62, 0.78]); things.stick(p, add(q, mul(d, -0.10)), add(q, mul(d, 0.27)), 0.0125, BONE.foreR); const h = add(q, mul(d, 0.265)), u = [0, 0.78, 0.62]; p.prop(MAT.iron, BONE.foreR, (x, y, z) => { const v = [x - h[0], y - h[1], z - h[2]], a = Math.abs(dot(v, u)) - 0.062, b = Math.abs(v[0]) - 0.023, c = Math.abs(dot(v, d)) - 0.024; return Math.max(a, b, c); }); },
     dyes: dyes('ruddy', 'black', { 1: WOOL.grey, 5: WOOL.dark, 6: [0.105, 0.058, 0.032] }) });
 }
@@ -236,7 +236,7 @@ const woman = (o) => PEOPLE.push(Object.assign({ man: false, feet: STAND }, o)),
 { // a tall man in a long hooded cloak, the edge held in one hand
   const H = 1.84, k = H / 1.72;
   man({ id: 'traveller', H, age: 0.50, wide: 1.10, look: 0.05, face: { w: 1.0, jaw: 1.05, nose: [1.06, 1.0, 0.2], brow: 0.9 }, beard: 'full', wear: [['hood', MAT.over, { deep: 0.012, peak: 0.03 }]], belt: { h: 0.018 }, boot: true, skirt: { hem: 0.420, width: 2.1, gather: 1.15, seed: 66 }, mantle: { length: 1.16, turn: 3.1, open: 0.36, r: 0.115, y: 1.560, seed: 67 }, seed: 66, feet: { L: [0.110, 0.09, 0.15], R: [-0.110, -0.06, -0.18] },
-    hands: { L: { at: [0.060, 1.215 * k, 0.215], dir: [-0.75, 0.40, 0.20], palm: [-0.1, 0, -1], curl: 0.85, pole: [0.8, -0.7, -0.1] }, R: hang(-1, k, 0.0, 0.07) },
+    hands: { L: { at: [0.060, 1.215 * k, 0.215], dir: [-0.75, 0.40, 0.20], palm: [-0.1, 0, -1], curl: 0.85, pole: [0.8, -0.7, -0.1] }, R: hang(-1, k, -0.012, -0.015) },
     dyes: dyes('fair', 'brown', { 1: WOOL.moss, 2: WOOL.brown }) });
 }
 

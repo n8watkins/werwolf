@@ -29,7 +29,7 @@
     { is: 'youth', lat: 1.44, z: -5.52, turn: 0.10, looks: 1, dye: { 2: [0.105, 0.038, 0.026] } }, // his hand on the barrel under the inn's sign
     { is: 'watchman', lat: 0.32, z: -15.56, go: 1, speed: 0.55, looks: 1 }, { is: 'friar', lat: 0.0, z: -21.56, go: 1, speed: 0.60 },
     // by the wall on the left: nearest, and at the mender's door
-    { is: 'wife', lat: -2.68, z: -1.62, turn: -0.62, looks: 1 }, { is: 'baker', lat: -2.42, z: -6.55, turn: 1.35 }, { is: 'beggar', lat: -2.45, z: -8.0, turn: -0.75, looks: 1 },
+    { is: 'wife', lat: -2.50, z: -4.75, turn: -0.62, looks: 1 }, { is: 'baker', lat: -2.42, z: -6.55, turn: 1.35 }, { is: 'beggar', lat: -2.45, z: -8.0, turn: -0.75, looks: 1 },
     // farther down, in twos and alone
     { is: 'cloaked', lat: -1.95, z: -17.4, turn: -0.95, talk: 13 }, { is: 'elder', lat: -1.15, z: -17.7, turn: 1.1, talk: 12 },
     { is: 'maid', lat: -1.05, z: -20.4, go: 1, speed: 0.70 }, { is: 'porter', lat: 1.35, z: -17.4, go: -1, speed: 0.80 }, { is: 'washer', lat: 0.95, z: -19.6, go: 1, speed: 0.72 }, { is: 'carter', lat: -0.60, z: -25.5, go: 1, speed: 1.05 },
@@ -90,9 +90,8 @@
     function person(p, i) {
       const d = LOOK.folkData[p.is], J = bed(d), H = d.H / 1000, dye = new Float32Array(17 * 3);
       BASE.forEach((b, m) => { const c = (p.dye && p.dye[m]) || d.dyes[m] || b, grey = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; dye.set(c.map((v) => mix(v, grey, !m ? 0.24 : m < 6 ? 0.26 : 0)), m * 3); }); // wool that has been worn for years, faces at night
-      const free = (n) => J['wrist' + n][1] < 0.62 * H && Math.abs(J['wrist' + n][0]) > 0.17; // a hand that hangs swings when he walks
       const swings = {}; for (const k of ['swingA', 'swingB']) if (d.swing[k]) { const q = d.swing[k].map((v) => v / 1000), nearTo = (n) => len(sub(q, J['wrist' + n])) < 0.22; swings[k] = { at: q, by: nearTo('L') ? 4 : nearTo('R') ? 6 : 1, x: 0, z: 0, vx: 0, vz: 0 }; }
-      const w = { p, d, J, i, H, dye, free: { L: free('L'), R: free('R') }, swings, scale: p.scale || 1, seed: (i * 2.399) % TAU, bones: new Float32Array(BONES * 12), at: new Float32Array(4), light: new Float32Array(LIGHTS * 4), glow: new Float32Array(LIGHTS * 4), rest: new Float32Array(3), stoop: J.chest[2] - J.hips[2] > 0.09 ? 1 : 0 };
+      const w = { p, d, J, i, H, dye, free: d.free, speaks: d.free.R ? 'R' : d.free.L || J.wristL[1] > J.wristR[1] ? 'L' : 'R', swings, scale: p.scale || 1, seed: (i * 2.399) % TAU, bones: new Float32Array(BONES * 12), at: new Float32Array(4), light: new Float32Array(LIGHTS * 4), glow: new Float32Array(LIGHTS * 4), rest: new Float32Array(3), stoop: J.chest[2] - J.hips[2] > 0.09 ? 1 : 0, long: d.hem === null ? 0 : smooth(0.34, 0.16, d.hem / 1000) };
       w.leg = { L: [len(sub(J.kneeL, J.hipL)), len(sub(J.ankleL, J.kneeL))], R: [len(sub(J.kneeR, J.hipR)), len(sub(J.ankleR, J.kneeR))] };
       w.stride = (p.speed ? clamp(0.62 + 0.62 * p.speed, 0.6, 1.35) : 1) * (H / 1.72) * (d.face.age > 0.8 ? 0.72 : 1);
       if (d.lamp) { w.flame = d.lamp.map((v) => v / 1000); const k = 1.25; w.lamp = { x: 0, y: 1, z: 0, r: L.PAL.lamp[0] * k, g: L.PAL.lamp[1] * k, b: L.PAL.lamp[2] * k, radius: 5, flicker: 0.09, halo: 0.45 }; }
@@ -142,17 +141,18 @@
     function apart() {
       for (let n = 0; n < 3; n++) for (const w of walkers) if (w.p.go) {
         const push = (dx, dz, r) => { const d = Math.hypot(dx, dz); if (d >= r) return; const k = (r - d) / (d || 1); w.lat += (d ? dx : 1) * k * 0.9; w.z += dz * k * 0.6; };
-        for (const m of w.mate ? [0, w.dir * w.mate.p.side] : [0]) {
-          for (const o of walkers) if (o !== w && o !== w.mate) push(w.lat + m - (o.x - center(o.z)), w.z - o.z, 0.62);
-          for (const t of THINGS) push(w.lat + m - t[0], w.z - t[1], t[2] + 0.24);
+        const side = w.mate ? w.mate.p.side : 0, mx = Math.cos(w.turn) * side, mz = Math.sin(w.turn) * side; // where the one on his arm is, also while he turns
+        for (const [m, q] of w.mate ? [[0, 0], [mx, mz]] : [[0, 0]]) {
+          for (const o of walkers) if (o !== w && o !== w.mate) push(w.lat + m - (o.x - center(o.z)), w.z + q - o.z, 0.62);
+          for (const t of THINGS) push(w.lat + m - t[0], w.z + q - t[1], t[2] + 0.24);
         }
-        const [lo, hi] = room(w.z), m = w.mate ? w.dir * w.mate.p.side : 0; w.lat = clamp(w.lat, lo - Math.min(m, 0), hi - Math.max(m, 0)); w.x = center(w.z) + w.lat; if (w.mate) beside(w.mate);
+        const [lo, hi] = room(w.z), m = mx; w.lat = clamp(w.lat, lo - Math.min(m, 0), hi - Math.max(m, 0)); w.x = center(w.z) + w.lat; if (w.mate) beside(w.mate);
       }
     }
     /* The way he has really gone turns him and moves his feet. */
     function follow(w, x0, z0, dt) {
       const dx = w.x - x0, dz = w.z - z0, far = Math.hypot(dx, dz), v = far / dt, base = w.dir > 0 ? 0 : Math.PI, aim = w.pause > 0 ? base + Math.PI : base + (v > 0.12 ? clamp(wrap(Math.atan2(-dx, dz) - base), -0.7, 0.7) : 0);
-      w.turn += clamp(wrap(aim - w.turn), -1.6 * dt, 1.6 * dt); w.gait = (w.gait + far / w.stride) % 1; w.walk += (clamp(v / w.p.speed, 0, 1) - w.walk) * Math.min(1, 6 * dt);
+      w.turn += clamp(wrap(aim - w.turn), -1.6 * dt, 1.6 * dt); w.gait = (w.gait + far / (w.stride * w.scale)) % 1; w.walk += (clamp(v / w.p.speed, 0, 1) - w.walk) * Math.min(1, 6 * dt);
     }
     /* Everybody to where they are after dt seconds; time tells when it all began anew. */
     function move(dt, time) {
@@ -202,9 +202,9 @@
       const arm = {};
       for (const [n, b, sg] of [['L', 3, 1], ['R', 5, -1]]) {
         const S = J['shoulder' + n], E = J['elbow' + n], loose = w.free[n], c = Math.cos(ph); let up = loose ? sg * 0.34 * a * c + 0.03 * idle * Math.sin(time * 0.6 + sd + sg) : sg * 0.035 * a * c + 0.012 * breath, bend = loose ? 0.16 * a + 0.12 * a * Math.max(0, -sg * c) : 0.02 * a * Math.sin(ph * 2), out = 0;
-        if (w.say > 0.01) { // the hand that speaks
-          const beat = Math.sin(time * 3.1 + sd) * 0.6 + Math.sin(time * 5.3 + sd * 2) * 0.4;
-          if (loose && (n === 'R' || !w.free.R)) { up -= w.say * (0.32 + 0.10 * beat); bend += w.say * (1.18 + 0.26 * beat); out = w.say * 0.16; } else if (!loose && n === 'R' && !w.free.L && w.d.lamp === null) { bend += w.say * 0.14 * beat; }
+        if (w.say > 0.01 && n === w.speaks) { // the hand that speaks: one that hangs is raised, one that is up already only beats time
+          const beat = Math.sin(time * 3.1 + sd) * 0.6 + Math.sin(time * 5.3 + sd * 2) * 0.4, k = w.say * loose;
+          if (loose) { up -= k * (0.32 + 0.10 * beat); bend += k * (1.18 + 0.26 * beat); out = k * 0.16; } else if (w.d.lamp === null) bend += w.say * 0.14 * beat;
         }
         arm[n] = mul(chest, about(S, mul(roll(sg * out), pitch(up)))); put(b, arm[n]); arm[n + 'f'] = mul(arm[n], about(E, pitch(-bend))); put(b + 1, arm[n + 'f']);
       }
@@ -213,7 +213,8 @@
         const m0 = sub(k0, h0), ax = unit(sub(a0, h0)), bent = sub(m0, ax.map((v) => v * dot(m0, ax))), pole0 = [bent[0] * 4 + (n === 'L' ? 0.02 : -0.02), bent[1] * 4, bent[2] * 4 + 0.22], pd = dot(pole0, dir), pole = unit([pole0[0] - dir[0] * pd, pole0[1] - dir[1] * pd, pole0[2] - dir[2] * pd]);
         const k = [h[0] + dir[0] * x + pole[0] * r, h[1] + dir[1] * x + pole[1] * r, h[2] + dir[2] * x + pole[2] * r], foot = [h[0] + dir[0] * d, h[1] + dir[1] * d, h[2] + dir[2] * d];
         const th = unit(sub(k, h)), th0 = unit(m0); put(b, about(h0, swingTo(th0, th), h)); put(b + 1, about(k0, swingTo(unit(sub(a0, k0)), unit(sub(foot, k))), k)); put(b + 2, about(a0, pitch(feet[n].tip), foot));
-        const lead = Math.atan2(th[2], -th[1]) - Math.atan2(th0[2], -th0[1]), want = lead * (lead > 0 ? 0.90 : 0.72); w[lag] += (want - w[lag]) * (dt ? Math.min(1, 9 * dt) : 1);
+        const lead = Math.atan2(th[2], -th[1]) - Math.atan2(th0[2], -th0[1]), line = Math.atan2(dir[2], -dir[1]) - Math.atan2(ax[2], -ax[1]); // a short skirt goes with the thigh, a long one with the line from hip to ankle
+        const want = mix(lead * (lead > 0 ? 1.06 : 0.86), line, 0.7 * w.long); w[lag] += (want - w[lag]) * (dt ? Math.min(1, 14 * dt) : 1);
         put(b === 7 ? 13 : 14, mul(hips, about(h0, mul(pitch(-w[lag]), roll((n === 'L' ? 1 : -1) * 0.012 * a + 0.006 * Math.sin(time * 1.1 + sd + b))))));
       }
       put(15, I); put(16, I); put(17, I);
@@ -322,13 +323,14 @@
       uniform vec4 uBy[${LIGHTS}]; uniform vec4 uGlow[${LIGHTS}]; uniform vec3 uRest; uniform float uGone;
       void main() {
         clipMirror(vP); if (uGone > 0. && uGone > hash12(gl_FragCoord.xy)) discard;
-        Stuff s = stuff(); vec3 V = normalize(uCam.xyz - vP), N = s.N; float nv = max(dot(N, V), 0.), edge = pow(1. - nv, 3.), deep = s.ao * mix(.62, 1., smoothstep(0., 1.1, vP.y));
+        Stuff s = stuff(); vec3 V = normalize(uCam.xyz - vP), N = s.N; float round_ = vMat == 0 ? .60 : .30; if (vMat == 0) s.ao = mix(1., s.ao, .55); // light goes a little way through skin and round it
+        float nv = max(dot(N, V), 0.), edge = pow(1. - nv, 3.), deep = s.ao * mix(.62, 1., smoothstep(0., 1.1, vP.y));
         vec3 c = s.c * mix(uGndAmb.rgb, uSkyAmb.rgb, N.y * .5 + .5) * deep + s.own;
         c += s.c * uRest * (.55 + .25 * N.y) * deep; // all the light that comes from too many places to count
         float nl = dot(N, uMoonDir.xyz); if (nl > 0.) { float sh = moonShadow(vP, N); c += uMoonCol.rgb * sh * (s.c * nl + min(ggx(N, V, uMoonDir.xyz, s.rough, s.f0), .5) * s.ao); }
         for (int i = 0; i < ${LIGHTS}; i++) {
           vec3 d = uBy[i].xyz - vP; float r2 = dot(d, d), x = r2 / (uBy[i].w * uBy[i].w + 1e-3), w = clamp(1. - x * x, 0., 1.); if (w <= 0. || uBy[i].w <= 0.) continue;
-          vec3 Ld = d * inversesqrt(max(r2, 1e-4)), E = uGlow[i].rgb * (w * w / (r2 + 1.)); float l = dot(N, Ld), soft = clamp((l + .30) / 1.30, 0., 1.);
+          vec3 Ld = d * inversesqrt(max(r2, 1e-4)), E = uGlow[i].rgb * (w * w / (r2 + 1.)); float l = dot(N, Ld), soft = clamp((l + round_) / (1. + round_), 0., 1.);
           c += E * (s.c * soft * soft * mix(1., deep, .75) + (l > 0. ? min(ggx(N, V, Ld, s.rough, s.f0), s.f0 > .1 ? 3. : 1.) : 0.) * mix(1., s.ao, .8) + (s.c * .8 + .012) * s.fuzz * edge * clamp(l + .55, 0., 1.) * s.ao);
         }
         float e = pow(1. - nv, 4.); c += .045 * e * (uMoonCol.rgb * max(dot(-V, uMoonDir.xyz), 0.) + uSkyAmb.rgb * .5) * s.ao; // the sky along his edge
