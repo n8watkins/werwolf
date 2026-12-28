@@ -26,16 +26,17 @@
     function steep(me, a, d) { if (!roof) return 0; const x = cos(a) * d, y = sin(a) * d; return (geo.topOf(roof, me.x + x, me.y + y) - geo.topOf(roof, me.x - x, me.y - y)) / (2 * d); }
     /* Where the flight he is in will end, for his paws and his eyes. Looked up again every third step: he steers, carts move, and a wall or an edge may stand in the way.
      * t: seconds from the moment that is drawn. x, y, h: what his paws will take, and z: how high he is himself by then. n: which way an edge or a wall faces; up: 0 to 1 how far he hangs upright there.
-     * slope: how steep the ground there goes up ahead of him. near: 0 to 1 how closely he goes over something on the way. floor(x, y): the ground under a paw there. */
-    const LAND = { t: 0, x: 0, y: 0, h: 0, z: 0, wall: false, edge: false, nx: 0, ny: 0, up: 0, slope: 0, near: 0, roof: null, floor: (x, y) => foot(x, y, LAND.z, LAND.roof) }, off = [0, 0, 0]; let asked = -9, ends = 0, night = null;
+     * man: he leaps at somebody and has not met him yet. slope: how steep the ground there goes up ahead of him. near: 0 to 1 how closely he goes over something on the way. floor(x, y): the ground under a paw there. */
+    const LAND = { t: 0, x: 0, y: 0, h: 0, z: 0, wall: false, edge: false, man: false, nx: 0, ny: 0, up: 0, slope: 0, near: 0, roof: null, floor: (x, y) => foot(x, y, LAND.z, LAND.roof) }, off = [0, 0, 0]; let asked = -9, ends = 0, night = null;
     function landing(s, p, me) {
-      const L = LAND, step = hypot(p.x - p.px, p.y - p.py, p.z - p.pz), late = step > 0.01 ? min(1, hypot(p.x - me.x, p.y - me.y, p.z - me.z) / step) : 0;
-      if (night !== s || s.frame < asked || s.frame > asked + 2) {
+      const L = LAND, step = hypot(p.x - p.px, p.y - p.py, p.z - p.pz), late = step > 0.01 ? min(1, hypot(p.x - me.x, p.y - me.y, p.z - me.z) / step) : 0, b = p.attack, o = b && (b.k === 'pounce' || b.k === 'drop') && !b.hit ? who(s, b.id) : null, man = !!o && o.hp > 0;
+      if (night !== s || s.frame < asked || s.frame > asked + 2 || man !== L.man) {
         const f = WW.mod.body.falls(p), r = p.reach; if (r && f.kind !== 'edge' && r.t < f.t) Object.assign(f, { kind: 'edge', end: [r.x, r.y, r.z], n: [-cos(p.heading), -sin(p.heading)], t: r.t, at: [p.x + p.vx * r.t, p.y + p.vy * r.t, p.z + p.vz * r.t - 500 * r.t * r.t] }); // the rules look the way he steers too
         const [x, y, h] = f.end, v = hypot(p.vx, p.vy) || 1, ax = (p.vx / v) * 16, ay = (p.vy / v) * 16; if (night !== s || asked < 0) { off[0] = p.x; off[1] = p.y; off[2] = p.z; } const over = max(h, off[2]) + 8; night = s; asked = s.frame; ends = s.frame + f.t * 60;
         L.x = x; L.y = y; L.h = h; L.z = f.at[2]; L.wall = f.kind === 'wall'; L.edge = f.kind === 'edge'; [L.nx, L.ny] = f.n || [0, 0]; L.up = L.wall ? 1 : L.edge ? max(sm(28, 56, h - L.z), sm(0.8, 1.8, (h - off[2]) / (hypot(x - off[0], y - off[1]) + 1))) : 0;
         geo.floorAt(f.at[0], f.at[1], L.z + 4); L.roof = L.up ? null : pitched(); L.slope = L.roof ? (geo.topOf(L.roof, x + ax, y + ay) - geo.topOf(L.roof, x - ax, y - ay)) / 32 : 0;
         L.near = 0; for (const [a, b, c] of f.pts.slice(1, -2)) { const g = geo.floorAt(a, b, c); if (g > over) L.near = max(L.near, 1 - sm(14, 44, c - g)); }
+        L.man = man; if (man) { const z = o.z || 0, dx = o.x - p.x, dy = o.y - p.y, d = hypot(dx, dy) || 1, q = max(0, d - o.r) / d, fall = max(0, p.z - z - 30); L.x = p.x + dx * q; L.y = p.y + dy * q; L.h = z + (o.tall || 66) * 0.74; L.up = L.near = 0; ends = min(ends, s.frame + 60 * (fall > 30 ? (p.vz + Math.sqrt(p.vz * p.vz + 2000 * fall)) / 1000 : max(0, d - o.r - p.r - 14) / v)); }
       }
       L.t = max(0, (ends - s.frame + late) / 60); return L;
     }
