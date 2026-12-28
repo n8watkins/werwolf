@@ -12,3 +12,7 @@ test('each pen has one cow, and it stays there', () => {
 test('a cow that was killed is not replaced this night', () => {
   const s = game('night', V.x, V.y); run(s, 3); const o = s.animals.find((q) => q.pen === 1); WW.hurt(s, o, 999, { heavy: true }); run(s, 80); s.player.x = 3000; s.player.y = 3000; run(s, 5); s.player.x = V.x; s.player.y = V.y; run(s, 10); assert.ok(!s.animals.some((q) => q.pen === 1 && q.hp > 0)); assert.equal(JSON.stringify(JSON.parse(JSON.stringify(s.wild))), JSON.stringify(s.wild), 'plain data');
 });
+test('a dead cow and a dead deer lie where they fell for as long as the night lasts, a mouse does not', () => {
+  const s = game('night', V.x, V.y, 'man'); run(s, 5); const L = s.animals.filter((o) => o.kind === 'cow').slice(0, 1), like = (kind) => { const o = Object.assign(JSON.parse(JSON.stringify(L[0])), { id: s.next++, kind, breed: undefined, pen: null }); s.animals.push(o); return o; }; assert.ok(L.length); L.push(like('deer'), like('mouse'));
+  const at = L.map((o) => { WW.hurt(s, o, 9999, { heavy: true }); return [o.x, o.y]; }); assert.ok(L.every((o) => o.mode === 'dead')); run(s, 150); for (const i of [0, 1]) { assert.ok(s.animals.includes(L[i]), L[i].kind + ' is gone'); assert.equal(L[i].mode, 'dead'); assert.ok(hypot(L[i].x - at[i][0], L[i].y - at[i][1]) < 60); } assert.ok(!s.animals.includes(L[2]), 'the mouse');
+});
