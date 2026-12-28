@@ -3,7 +3,7 @@
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, smooth } = WW.m, { abs, cos, sin, asin, exp } = Math;
 
   /* Inside a house. WALL: how much of the walls round a room still counts as in it. */
-  const WALL = 14, TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75];
+  const WALL = 14, TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75], ROUND = TURNS.slice(0, 9);
   /* Is the point in something? As geo.solid, and the board over a door too: that one is thin, so that eyes see past it, but the camera may not sit in it. */
   function solid(x, y, z, pad) {
     if (geo.solid(x, y, z, pad)) return true;
@@ -39,8 +39,8 @@
     c.look = (dx, dy) => { if (!dx && !dy) return; c.yaw = wrap(c.yaw + dx); c.pitch = clamp(c.pitch + dy, -K.up, 0.95); c.quiet = 0; };
     c.snap = (s) => { c.yaw = s.player.heading; c.pitch = K.pitch; c.ready = false; c.quiet = 9; };
     c.kick = (v) => { c.shake = Math.max(c.shake, v); };
-    /* World direction for keys pressed: ahead is where the camera points. */
-    c.steer = (side, ahead) => { const a = cos(c.yaw), b = sin(c.yaw), x = a * ahead - b * side, y = b * ahead + a * side, m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; };
+    /* World direction for keys pressed: ahead is where the camera points, also when it has gone round him in the street. */
+    c.steer = (side, ahead) => { const q = c.yaw + c.swing * (1 - c.inn), a = cos(q), b = sin(q), x = a * ahead - b * side, y = b * ahead + a * side, m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; };
 
     c.update = function (s, me, dt, follow) {
       const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), room = geo.room(me.x, me.y, me.z + 5, WALL), gate = doorway(me.x, me.y, me.z, p.heading), speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull' || !!(p.leap && p.leap.n), sprint = WW.still ? 0 : p.sprint || 0; // whoever wants it still gets no pulling back and widening on the run
@@ -58,7 +58,8 @@
       c.h += (H0 - c.h) * e(3 + 4 * c.inn); c.dist += (D0 - c.dist) * e(2.2 + 4 * c.inn);
       c.quiet += dt;
       if (follow && c.quiet > 0.9 && speed > 40 && !wall) { // swings in behind, unless you are coming toward it
-        const d = wrap((p.glide ? Math.atan2(p.vy, p.vx) : p.heading) - c.yaw); if (Math.abs(d) < 2.2) c.yaw = wrap(c.yaw + d * e(K.follow * clamp(speed / 160, 0.3, 1.3) * (p.glide ? 0.5 : 1))); // sliding round a corner he is seen a little from the side: it goes the way he goes, not the way he looks if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8);
+        const d = wrap((p.glide ? Math.atan2(p.vy, p.vx) : p.heading) - c.yaw); if (Math.abs(d) < 2.2) c.yaw = wrap(c.yaw + d * e(K.follow * clamp(speed / 160, 0.3, 1.3) * (p.glide ? 0.5 : 1))); // sliding round a corner he is seen a little from the side: it goes the way he goes, not the way he looks
+        if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8); // and it levels out again
       }
       const rush = w * sprint; c.fov += (K.fov + K.runFov * rush - c.fov) * e(5);
       // The point over his head that it looks from is never inside a wall or a roof: it goes the shortest way out, back, up or (with a wall behind him) forward, and returns softly
@@ -66,8 +67,8 @@
       if (!out(back, rise) && out(c.back, c.rise)) { back = c.back; rise = c.rise; } /* where it was is still good: it does not creep into the wall and jump out again */ if (!out(back, rise)) for (let d = 0; d <= 120; d += 6) { const way = [[back + d, rise], [back, rise + d], [back - d, rise], [back, rise - d] /* under a long upper floor there is only down */].find(([k, n]) => Math.abs(k) <= 120 && Math.abs(n) <= 120 && out(k, n)); if (way) { [back, rise] = way; break; } } c.back = back; c.rise = rise;
       let px = c.x - cos(c.yaw) * c.back, py = c.y - sin(c.yaw) * c.back; const pz = c.z + c.h + c.rise, tip = Math.min(c.pitch, lerp(c.pitch, 0.08, c.door));
       // Looking up it sinks no lower than just over the ground he stands on. From there it slides in close behind him and only the point it looks at goes on rising
-      // With his back to a wall indoors it goes round him, the least turn that gives room. Away from doors it looks past one shoulder
-      let turn = 0; if (c.inn > 0.5) { const need = Math.min(c.dist, 100), clear = (o) => { const q = c.yaw + o, x = -cos(q) * cos(tip), y = -sin(q) * cos(tip), z = sin(tip); let d = 6; while (d <= need && !solid(px + x * d, py + y * d, pz + z * d, 7)) d += 6; return Math.min(d - 6, need); }; let best = -1e9; for (const o of TURNS) { const q = clear(o) - Math.abs(o) * 22 + (Math.abs(o - c.aim) < 0.01 ? 8 : 0); if (q > best) { best = q; turn = o; } } }
+      // With his back to a wall indoors it goes round him, the least turn that gives room; so it does in the street in the middle of a fight, when a wall or a carriage stands right behind him. Away from doors it looks past one shoulder
+      const fight = !!p.foe && w > 0.5 && !wall; let turn = 0; if (c.inn > 0.5 || fight) { const need = Math.min(c.dist, c.inn > 0.5 ? 100 : 150), clear = (o) => { const q = c.yaw + o, x = -cos(q) * cos(tip), y = -sin(q) * cos(tip), z = sin(tip); let d = 6; while (d <= need && !solid(px + x * d, py + y * d, pz + z * d, 7)) d += 6; return Math.min(d - 6, need); }; let best = -1e9; for (const o of c.inn > 0.5 ? TURNS : ROUND) { const q = clear(o) - Math.abs(o) * 22 + (Math.abs(o - c.aim) < 0.01 ? 8 : 0); if (q > best) { best = q; turn = o; } } }
       c.aim = turn; c.swing += clamp((turn - c.swing) * e(6), -3 * dt, 3 * dt); const yaw = c.yaw + c.swing;
       let lean = 24 * c.inn * (1 - c.door); for (const k of [1, 0.6, 0.3, 0]) if (k === 0 || !solid(px - sin(yaw) * lean * k, py + cos(yaw) * lean * k, pz, 9)) { lean *= k; break; }
       c.side += (lean - c.side) * e(lean < c.side ? 14 : 4); px -= sin(yaw) * c.side; py += cos(yaw) * c.side;
@@ -82,7 +83,7 @@
       const high = Math.min(0.95, base + c.over), eye = way(high), [dx, dy, dz] = way(Math.min(0.95, tip + c.over)), free = reach(high); let good = c.over > 0.03 ? Math.min(free, sight(high)) : free; // where the eye goes from his head, and which way it looks
       for (const t of [0.1, 0.2, 0.3]) { const x = p.vx * t, y = p.vy * t; if (speed < 60 || solid(px + x, py + y, pz, 7)) break; good = Math.min(good, reach(high, x, y)); } // a corner he is about to pass: it starts to come in before it has to
       c.room = free < c.room ? free : c.room + Math.max((good - c.room) * e(good < c.room ? 9 : 3.2), -800 * dt);
-      const D = c.room, X = px + eye[0] * D, Y = py + eye[2] * D, H = pz + eye[1] * D, L = D + 60, most = 30 * clamp(1 - D / (far * 0.7), 0, 1) * (1 - smooth(0.1, 0.6, c.door)) /* it goes in under the lintel, not down at it */; c.near = clamp((lerp(58, 44, c.inn) - D) / 40, 0, 1);
+      const D = c.room, X = px + eye[0] * D, Y = py + eye[2] * D, H = pz + eye[1] * D, L = D + 60, most = 30 * clamp(1 - D / (far * 0.7), 0, 1) * (1 - smooth(0.1, 0.6, c.door)) /* it goes in under the lintel, not down at it */; c.near = Math.min(clamp((lerp(58, 44, c.inn) - D) / 40, 0, 1), fight ? 0.4 : 1); /* in a fight he is never lost from sight */
       let lift = 0; while (lift < most && !solid(X, Y, H + lift + 5, 4)) lift += 3; c.lift = lift = Math.min(lift, most, c.lift + 120 * dt); // near him it looks down on him a little, unless there are eaves above
       // About a house it does not leap: what is left of the way to its place it takes over a few pictures, as long as nothing is in between
       // His own turn of the mouse is not held back: what is remembered turns with it
