@@ -33,6 +33,17 @@ test('a part can begin at any step, a step that is not there is the first, and a
 test('all of it is plain data and goes on from a copy', () => { const s = story.begin('evening', { seed: 7 }); run(s, 3); const c = JSON.parse(JSON.stringify(s)); assert.deepEqual(c.story, s.story); run(c, 3); assert.ok(c.story.t > 5.9 && !c.story.end); });
 test('Perkin’s lane stays as it is and is no part of the story', () => { const s = WW.lane.start(7); assert.equal(s.story, null); assert.ok(s.lane); run(s, 1); assert.ok(s.lane); });
 
+test('two things side by side: the first that is asked for is on the screen, and that is what E does', () => {
+  const was = story.parts.evening, done = []; story.part('evening', { steps: ['goat'], step(s, inp) { for (const w of ['Take her along', 'Hang up the stick']) if (!done.includes(w) && story.ask(s, inp, w)) done.push(w); } }); try {
+    const s = story.begin('evening', { seed: 5 }); s.people = []; const tip = () => s.tip && s.tip.text, go = (use) => sim.step(s, { x: 0, y: 0, use }); go(false); assert.equal(tip(), 'Take her along'); go(true); go(true); assert.deepEqual(done, ['Take her along'], 'one press, one thing'); go(false); assert.equal(tip(), 'Hang up the stick'); go(true); assert.deepEqual(done, ['Take her along', 'Hang up the stick']); go(false); assert.equal(s.story.ask, null);
+  } finally { story.parts.evening = was; } });
+test('what E does in a step belongs to that step alone, is asked once for a press, and is silent while somebody talks', () => {
+  const was = story.parts.evening; let got = 0, on = true; story.part('evening', { steps: ['goat'], step(s, inp) { if (on && story.ask(s, inp, 'Take her along')) got++; } }); try {
+    const s = story.begin('evening', { seed: 5 }), p = s.player, o = s.people.find((q) => q.name && q.job === 'walker') || s.people.find((q) => q.name); const by = () => { o.x = o.px = p.x + 40; o.y = o.py = p.y; o.z = p.z; o.mode = 'walk'; };
+    by(); sim.step(s, {}); assert.deepEqual(s.tip, { key: 'E', text: 'Take her along', act: 'story' }); for (let i = 0; i < 30; i++) { by(); sim.step(s, { use: true }); } assert.equal(got, 1, 'held is one press'); assert.equal(s.talk, null, 'and nobody beside him takes it for a talk'); by(); sim.step(s, {}); by(); sim.step(s, { use: true }); assert.equal(got, 2);
+    s.talk = { id: o.id, name: o.name, lines: ['One.', 'Two.'], i: 0, t: 0 }; by(); sim.step(s, {}); assert.notEqual((s.tip || {}).act, 'story'); by(); sim.step(s, { use: true }); assert.equal(got, 2, 'E goes on with the talk'); on = false; s.talk = null; for (let i = 0; i < 5; i++) { o.x += 4000; sim.step(s, {}); } assert.notEqual((s.tip || {}).act, 'story'); assert.deepEqual(JSON.parse(JSON.stringify(s.story)).seen, {});
+  } finally { story.parts.evening = was; } });
+
 // ---- One night follows from the last ----
 const { keep } = WW, die = (s, o, how) => { WW.fight.die(s, o, how || 'claw'); return o; }, copy = (q) => JSON.parse(JSON.stringify(q)), folk = (s) => s.people.filter((o) => o.id >= 100000 && o.name && !o.wild && o.hp > 0), night = (q, o) => sim.newGame(3 + q.n * 7, Object.assign({ mode: 'night', form: 'wolf' }, keep.opt(copy(q)), o));
 test('three nights in a row: whoever he killed stays dead, by day and by night, and what he has become goes with him', () => {

@@ -109,7 +109,7 @@
     }
 
     function words(s, me, alpha, dt) {
-      const p = s.player, D = V.dpr, W = V.w, H = V.h, u = V.u, wolf = p.form === 'wolf', K = KEY[V.device], touch = V.device === 'touch'; g.setTransform(D, 0, 0, D, 0, 0); const lane = !!s.lane; keepClear(dt, V.map && !p.rage && !lane);
+      const p = s.player, D = V.dpr, W = V.w, H = V.h, u = V.u, wolf = p.form === 'wolf', K = KEY[V.device], touch = V.device === 'touch'; g.setTransform(D, 0, 0, D, 0, 0); const lane = !!s.lane, bare = lane || !!s.story; keepClear(dt, V.map && !p.rage && !bare);
       watch(s, me, alpha, dt);
       if (!p.rage) for (const o of s.bosses) if (o.hp > 0 && o.mode === 'strike' && o.wind > 0 && o.tell) { const P = G.project(o.x, o.z + o.tall * 0.95, o.y), by = max(((o.r + 62) / P.w) * H * 0.85, 120 * u); if (P.on) dodge(o, P.x + by + 90 * u < W ? P.x + by : max(90 * u, P.x - by), P.y, (o.move && o.move.wind) || 0.7); } // beside his head, not on it: his arms and his sword are the warning
       for (const q of s.said) { const o = s.people.find((v) => v.id === q.id && !s.talk) || s.guards.find((v) => v.id === q.id) || s.bosses.find((v) => v.id === q.id); if (!o) continue; const d = hypot(o.x - me.x, o.y - me.y); if (d > 700) continue; const P = G.project(o.x, (o.z || 0) + (o.group === 'guard' ? 132 : o.tall + 34), o.y); if (!P.on) continue; g.font = `${16 * u}px ${SERIF}`; const w = g.measureText(q.text).width + 8, x = w < W ? clamp(P.x, w / 2, W - w / 2) : W / 2, y = room(x, P.y, w, 19 * u, 3); if (y === null) continue; g.globalAlpha = clamp((700 - d) / 160, 0, 1) * min(1, q.t * 3); text(q.text, x, y, 16 * u, INK); g.globalAlpha = 1; }
@@ -126,7 +126,7 @@
       if (B && !B.done && B.k > 0) { const P = G.project(me.x, me.z + p.tall + 24, me.y), w = 84 * u; bar(P.x - w / 2, P.y, w, 8 * u, B.k, GOLD); }
       let f = wolf && !lane && !p.eat && !p.rage && !p.drag && !p.hold ? WW.food(s) || WW.fight.fallen(s) : null; if (f && f.stash) f = null; V.food = !!f; if (f) { const P = G.project(f.x, (f.z || 0) + 40, f.y); chip(touch ? '' : K.use, touch ? 'Eat' : 'eat', clamp(P.x, 60, W - 60), clamp(P.y, 80, H - 150 * u), 19 * u); } if (p.eat && p.eat.on > 0.25 && !lane) { const P = G.project(me.x, me.z + 90, me.y), w = 84 * u, e = p.eat, n = round(e.total / WW.FN.pull); bar(P.x - w / 2, P.y, w, 8 * u, (e.n + (e.k < WW.FN.gives ? 0 : 1)) / n, '#b06ab8'); g.fillStyle = 'rgba(12,11,14,.9)'; for (let i = 1; i < n; i++) g.fillRect(P.x - w / 2 + (w * i) / n - 0.75, P.y, 1.5, 8 * u); } // so much he has had of him, pull by pull
       if (p.hidden) { const P = G.project(me.x, me.z + p.tall + 20, me.y); text('hidden', P.x, P.y, 17 * u, GREEN); }
-      if (V.map && !p.rage && !lane) round_map(s, me, hypot(p.vx, p.vy)); const T = V.stick; if (T && T.id !== null) { g.beginPath(); g.arc(T.x, T.y, 54, 0, 7); g.lineWidth = 2; g.strokeStyle = 'rgba(244,238,221,.4)'; g.stroke(); g.beginPath(); g.arc(T.x + T.dx * 54, T.y + T.dy * 54, 20, 0, 7); g.fillStyle = 'rgba(244,238,221,.4)'; g.fill(); }
+      if (V.map && !p.rage && !bare) round_map(s, me, hypot(p.vx, p.vy)); const T = V.stick; if (T && T.id !== null) { g.beginPath(); g.arc(T.x, T.y, 54, 0, 7); g.lineWidth = 2; g.strokeStyle = 'rgba(244,238,221,.4)'; g.stroke(); g.beginPath(); g.arc(T.x + T.dx * 54, T.y + T.dy * 54, 20, 0, 7); g.fillStyle = 'rgba(244,238,221,.4)'; g.fill(); }
     }
 
     /* The round map: which way you look is up. Guards who are after you, the bosses, the wood. */
@@ -195,10 +195,10 @@
       const hurt = quiet ? 0 : rage ? 0.3 : max(min(0.95, p.hurt * 2), dark ? clamp((p.hunger - C.hunger.warn) / 42, 0, 0.62) * (WW.still ? 1 : 0.8 + 0.2 * sin(s.time * 6)) : 0, p.hp < WW.maxHp(p) * 0.3 ? 0.35 + (WW.still ? 0 : 0.12 * sin(s.time * 5)) : 0); css(E.red, 'opacity', hurt < 0.02 ? '0' : hurt.toFixed(2)); if (quiet) return;
       const K = KEY[V.device], touch = V.device === 'touch', L = s.night.length, left = L - s.night.t;
       // Top right
-      const lane = !!s.lane; for (const e of [E.clock, E.change, E.swap]) show(e, !lane); say(E.dawn, dark ? 'Dawn in ' + clock(left) : 'Day'); cls(E.dawn, 'soon', dark && left < C.night.warn); show(E.track, dark); if (dark) css(E.moon, 'left', (clamp(s.night.t / L, 0, 1) * 100).toFixed(1) + '%');
+      const lane = !!s.lane, tale = !!s.story, bare = lane || tale, idle = tale && p.form !== 'wolf'; for (const e of [E.clock, E.swap]) show(e, !bare); show(E.change, !lane && (!tale || !!WW.story.parts[s.story.part].wolf)); cls(document.body, 'idle', idle); /* idle: Tom in the story. He has nothing to fight with, and no bar counts anything */ say(E.dawn, dark ? 'Dawn in ' + clock(left) : 'Day'); cls(E.dawn, 'soon', dark && left < C.night.warn); show(E.track, dark); if (dark) css(E.moon, 'left', (clamp(s.night.t / L, 0, 1) * 100).toFixed(1) + '%');
       const form = (p.state === 'change' ? p.to : p.form) === 'wolf'; if (diff(E.change, 'x', form + V.device)) line(E.change, [form ? 'Become a man' : 'Become the wolf', { key: touch ? '' : K.change }]); if (diff(E.swap, 'x', dark + V.device)) line(E.swap, [dark ? 'Make it day' : 'Make it night', { key: touch ? '' : K.swap }]); css(E.change, 'opacity', rage ? '.35' : '1'); css(E.swap, 'opacity', rage ? '.35' : '1');
       // Bottom left. The striped part of the breath is what the held jump is using
-      const need = bars(s, dt, teach.now === 'hunger'); cls(E.health, 'off', !need.health); cls(E.stamina, 'off', !need.breath); cls(E.hunger, 'off', !need.hunger);
+      const need = idle ? {} : bars(s, dt, teach.now === 'hunger'); cls(E.health, 'off', !need.health); cls(E.stamina, 'off', !need.breath); cls(E.hunger, 'off', !need.hunger);
       const hp = p.hp / WW.maxHp(p), st = p.stamina / C.stamina.max, using = p.charge > 0.01 ? (p.charge * C.stamina.leap) / C.stamina.max : 0; wide(E.hpF, hp); wide(E.hpG, fade('hp', hp, dt)); wide(E.stF, st); wide(E.stG, fade('st', st + using, dt)); css(E.stS, 'left', (st * 100).toFixed(1) + '%'); css(E.stS, 'width', (using * 100).toFixed(1) + '%'); say(E.stN, using ? 'Leap' : 'Breath'); cls(E.stamina, 'out', p.tired); empty = max(0, empty - dt); cls(E.stamina, 'no', empty > 0); // a dodge he had no strength for
       // while he is winded the words under the bar say why he is slow, and the mark on it where that ends
       if (dark) { const w = p.hunger >= C.hunger.warn && !rage && !lane; wide(E.huF, p.hunger / 100); cls(E.hunger, 'warn', w); if (w) say(E.huB, 'Eat now. You lose control in ' + clock((C.hunger.rage - p.hunger) / (WW.hungerRate ? WW.hungerRate(p) : C.hunger.rate))); cls(E.hunger, 'look', teach.now === 'hunger' && !w && !rage); } else cls(E.hunger, 'warn', false);
@@ -206,13 +206,13 @@
       const R = WW.rageSays(s), b = R ? s.bosses.find((o) => o.id === p.rage.boss) : s.bosses.find((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')); show(E.boss, !!b); if (b) { say(E.bossN, b.name); const k = max(0, b.hp) / b.max; if (diff(E.boss, 'id', b.id)) ghost.boss = k; wide(E.bossF, k); wide(E.bossG, fade('boss', k, dt)); } // in a rage the one it wants, from the first second on
       show(E.rage, rage); if (rage && !raging) E.rage.firstChild.replaceChildren(...[...'You are not in control'].map((c, i) => { const n = el('i', c); n.style.animationDelay = -((i * 0.077) % 0.23) + 's'; return n; })); raging = rage; if (R) { say(E.ragewho, R.ends); say(E.ragepart, R.part); }
       loose(R, K, touch);
-      if (note && (note.t -= dt) <= 0) note = null; if (note && !rage) { say(E.note, note.text); cls(E.note, 'back', note.big); } cls(E.note, 'on', !!note && !rage); where(s, dt, rage || !!b);
+      if (note && (note.t -= dt) <= 0) note = null; if (note && !rage) { say(E.note, note.text); cls(E.note, 'back', note.big); } cls(E.note, 'on', !!note && !rage); where(s, dt, rage || !!b || tale);
       // What somebody says to him. While he listens the card is away
       const talk = rage ? null : s.talk, more = !!talk && talk.i < talk.lines.length - 1; show(E.talk, !!talk); if (talk) { say(E.talkN, talk.name); say(E.talkL, talk.lines[talk.i]); if (diff(E.talkK, 'x', more + V.device)) line(E.talkK, more && !touch ? [{ key: K.use }, 'Go on'] : []); }
       const word = rage ? null : lane ? s.lane.word : s.voice && s.voice.word; show(E.word, !!word); if (word) say(E.word, word.text); // the voice has no name
       // The card
       const c = rage || talk || (word && !lane && !['dodge', 'hunger', 'wood'].includes(teach.now)) ? null : teach.card(s); /* these three run out by themselves */ cls(E.hint, 'on', !!c); if (c && diff(E.hint, 'x', c.id + V.device + c.good)) { cls(E.hint, 'good', c.good); line(E.hint, c.parts.map((v) => (v.do ? { key: K[v.do] } : v))); E.hint.append((E.meter = el('i'))); } if (c && E.meter) wide(E.meter, c.good ? 1 : c.k || 0);
-      if (touch) { const tip = !talk && s.tip && s.tip.key === 'E' && (lane || s.tip.act === 'talk') ? s.tip : null, ask = more || !!tip; say(E.eat, more ? 'Go on' : tip ? verb(tip) : talk || (lane && p.form !== 'wolf') ? 'Talk' : 'Eat'); cls(E.eat, 'dim', !V.food && !p.drag && !p.hold && !ask && (lane || p.eat || (WW.fight.food(s) || { stash: 1 }).stash)); cls(E.eat, 'call', V.food || ask); say(E.drop, p.state === 'climb' || p.state === 'hang' ? 'Let go' : 'Creep'); cls(E.dodge, 'call', V.threat); }
+      if (touch) { const tip = !talk && s.tip && s.tip.key === 'E' && (bare || s.tip.act === 'talk') ? s.tip : null, ask = more || !!tip; say(E.eat, more ? 'Go on' : tip ? verb(tip) : talk || (bare && p.form !== 'wolf') ? 'Talk' : 'Eat'); cls(E.eat, 'dim', !V.food && !p.drag && !p.hold && !ask && (lane || idle || p.eat || (WW.fight.food(s) || { stash: 1 }).stash)); cls(E.eat, 'call', V.food || ask && (more || !tale || teach.due(s))); say(E.drop, p.state === 'climb' || p.state === 'hang' ? 'Let go' : 'Creep'); cls(E.dodge, 'call', V.threat); }
     }
     /* Out of control: the one thing left to press, and how much of you is back. Dim while there is nothing to do yet, with a frame that closes on the key as the blow comes; big and bright for as long as pressing counts. On touch the button itself is the key. */
     const CUE = { wait: 'Wait until the key lights up', soon: 'Wait until the key lights up', now: 'Dodge now!', early: 'Too early', good: 'In time' };
@@ -252,13 +252,14 @@
     }, WOLF = ['walk', 'run', 'jump', 'leap', 'climb'], MAN = ['walk', 'run', 'change'];
     let prey = null, now = '', since = 0, good = 0, gap = 0.6, k = 0, late = {}, go = {}, scan = 0, near = {}, blockT = 0, blow = 0, slow = false, fed = 0, hits = 0, ringT = 0;
     const aims = () => !known.eat && near.food > 400 && ['', 'hunt', 'run', 'claw'].includes(now); // until the first meal somebody is always marked
-    const reset = () => { prey = null; hits = 0; now = ''; good = 0; gap = 0.6; since = 0; late = {}; go = { x: null }; near = {}; k = 0; blockT = blow = 0; V.rate = 1; slow = false; };
+    const reset = () => { prey = null; hits = 0; now = ''; good = 0; gap = 0.6; since = 0; late = {}; go = { x: null }; near = {}; k = 0; blockT = blow = 0; V.rate = 1; slow = false; tale = begins(); };
     const done = (id) => { if (known[id]) return; known[id] = 1; keep(); if (now === id) { good = 1.1; k = 1; } };
     const DT = WW.DT;
 
     /* Called after every step of the rules, with what just happened. */
     function step(s, fx) {
       if (s.lane) { now = ''; return; } // Perkin's lane teaches nothing
+      if (s.story) { told(s); return; }
       const p = s.player, wolf = p.form === 'wolf'; if (s.over || p.rage) { V.rate = 1; V.threat = slow = false; return; } since += DT; blockT -= DT; blow -= DT; good -= DT; gap -= DT;
       if (go.x === null || go.x === undefined) { go.x = p.x; go.y = p.y; go.d = go.r = go.c = 0; } const d = hypot(p.x - go.x, p.y - go.y); go.x = p.x; go.y = p.y; if (d < 30) go.d += d; if (p.ground && (wolf ? p.sprint > 0.5 : p.speed > C.man.walk * 1.3)) go.r += DT; if (p.state === 'climb' || p.state === 'hang' || (p.leap && p.leap.n)) go.c += max(0, p.z - (go.z || 0)); go.z = p.z;
       for (const f of fx) {
@@ -274,6 +275,16 @@
       // The first two times a guard draws back, time runs slowly while you find the key: twice for good, also after a reload, and never in a real fight, with a boss or with more than two guards near
       const g = !!near.calm && V.threat && wolf && !known.dodge && (slow || (known.slowed || 0) < 2); if (g && !slow) { known.slowed = (known.slowed || 0) + 1; keep(); if (now !== 'dodge') { good = k = 0; since = 0; } } slow = g; V.rate = g ? SLOW : 1; if (g) now = 'dodge';
     }
+    /* In the story nothing is taught, and nobody is told where to go. What he can press is shown to somebody who has not known it for a while: he has never walked, E has had something to do beside him for some seconds,
+     * or for a long time nothing new has happened (hints in the part, story.js). open: for how long E has had this to do; stuck: since something new happened. */
+    const WAIT = { walk: 6, use: 3, again: 8, stuck: 60, shows: 9 }, begins = () => ({ way: 0, still: 0, open: {}, used: 0, held: true, tip: '', stuck: 0, at: '' });
+    let tale = begins();
+    function told(s) {
+      const p = s.player, T = s.story, q = s.tip, at = T.step + Object.keys(T.seen).length; now = ''; prey = null; V.rate = 1; V.threat = slow = false; if (!s.talk) { tale.still += DT; tale.stuck += DT; } if (at !== tale.at || s.talk) { tale.at = at; tale.stuck = 0; }
+      const d = go.x === null || go.x === undefined ? 0 : hypot(p.x - go.x, p.y - go.y); go.x = p.x; go.y = p.y; if (d < 30) tale.way += d;
+      if (s.prev.use && !tale.held && tale.tip) { tale.used++; tale.open[tale.tip] = 0; } tale.held = s.prev.use; tale.tip = q && q.key === 'E' ? q.text : ''; if (tale.tip) tale.open[tale.tip] = (tale.open[tale.tip] || 0) + DT;
+    }
+    const due = (s) => !!s.tip && (tale.open[s.tip.text] || 0) > (tale.used > 1 ? WAIT.again : WAIT.use);
     /* Who and what is near, a few times a second. */
     function look(s, p) {
       near.guard = near.prey = near.food = 1e9; near.body = null; near.calm = s.guards.filter((o) => o.hp > 0 && hypot(o.x - p.x, o.y - p.y) < 600).length < 3 && !s.bosses.some((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')); near.reach = !!(s.player.eat || WW.food(s)); const lies = (o, d) => { if (d < near.food && !o.stash && !o.done) { near.food = d; near.body = o; } }; V.threat = false; let pd = 2400; const was = prey; prey = null; for (const o of s.guards) { const d = hypot(o.x - p.x, o.y - p.y); if (d > 700) continue; if (o.hp > 0) { if (o.mode === 'chase' || o.mode === 'attack') near.guard = min(near.guard, d); near.prey = min(near.prey, d); if (o.mode === 'attack' && o.wind > 0 && d < 240) V.threat = true; } else if (o.mode === 'dead') lies(o, d); }
@@ -291,13 +302,14 @@
     }
     /* The rules say what would help now (s.tip). What has been learnt, or is already written over somebody, is not said again. */
     function hint(s) { const q = s.tip; if (!q || !q.text || (q.act === 'dodge' && (V.threat || known.dodge)) || (q.act === 'use' && V.food) || (q.key === 'Click' && /claw/.test(q.text) && known.claw)) return null; return q; }
-    const short = (q) => { const t = q.text.replace(new RegExp('^(' + q.key + '|Hold [^:]*):? (to )?', 'i'), ''); if (V.device === 'touch' && q.key === 'E' && /^eat\b/.test(t)) return t.slice(4); /* the button says it */ return V.device === 'key' ? t : t.replace(/, E to /, ', or ' ).replace(/^throw, or eat$/, 'to throw, or eat him'); };
+    const short = (q) => { const t = q.act === 'story' ? q.text : q.text.replace(new RegExp('^(' + q.key + '|Hold [^:]*):? (to )?', 'i'), ''); if (V.device === 'touch' && q.key === 'E' && /^eat\b/.test(t)) return t.slice(4); /* the button says it */ return V.device === 'key' ? t : t.replace(/, E to /, ', or ' ).replace(/^throw, or eat$/, 'to throw, or eat him'); };
     /* What the card says now. Another part of the game may ask for a line of its own through s.tip. */
     function card(s) {
-      const p = s.player, lane = !!s.lane, tip = lane ? s.tip : hint(s), press = !lane && ['dodge', 'eat', 'bite', 'lose', 'claw', 'hunger', 'hunt', 'wood', 'bird'].includes(now); if (tip && !press && (lane || good <= 0)) { const h = /^Hold ./.test(tip.key || ''), a = BACK[h ? tip.key.slice(5) : tip.key]; return { id: 'tip' + tip.key + tip.text, parts: V.device === 'touch' && (tip.act === 'talk' || lane && tip.key === 'E') ? [lane ? short(tip) : tip.text] /* the button says it */ : a ? (h ? ['Hold ', D(a), 'to ' + short(tip)] : [D(a), short(tip)]) : tip.key && String(tip.key).length < 12 && /^[A-Z]/.test(tip.key) ? [{ key: tip.key }, short(tip)] : [tip.text], good: false }; }
-      if (lane) return null; if (!now || !T[now]) return hello > 0 && (hello -= 1 / 60) > 0 ? { id: 'hello', parts: V.device === 'touch' ? ['Everything you can press is under Pause.'] : [D('keys'), 'shows everything you can press.'], good: false } : null; const t = T[slow && good <= 0 ? 'slow' : now]; return { id: now + slow + p.form + (now === 'eat' && !near.reach ? ' far' : ''), parts: (V.device === 'touch' && t.touch) || t.parts(p), good: good > 0, k };
+      const p = s.player, lane = !!s.lane, tip = lane || s.story && due(s) ? s.tip : s.story ? null : hint(s), press = !lane && ['dodge', 'eat', 'bite', 'lose', 'claw', 'hunger', 'hunt', 'wood', 'bird'].includes(now); if (tip && !press && (lane || good <= 0)) { const h = /^Hold ./.test(tip.key || ''), a = BACK[h ? tip.key.slice(5) : tip.key]; return { id: 'tip' + tip.key + tip.text, parts: V.device === 'touch' && (tip.act === 'talk' || (lane || s.story) && tip.key === 'E') ? [lane ? short(tip) : tip.text] /* the button says it */ : a ? (h ? ['Hold ', D(a), 'to ' + short(tip)] : [D(a), short(tip)]) : tip.key && String(tip.key).length < 12 && /^[A-Z]/.test(tip.key) ? [{ key: tip.key }, short(tip)] : [tip.text], good: false }; }
+      if (lane) return null; if (s.story) { const P = WW.story.parts[s.story.part], h = P.hints[s.story.step]; return tale.way < 120 && tale.still > WAIT.walk && s.story.step === (P.steps[0] || '') ? { id: 'walk', parts: T.walk.parts(p), good: false } : h && tale.stuck > WAIT.stuck && tale.stuck % WAIT.stuck < WAIT.shows ? { id: 'hint' + h, parts: [h], good: false } : null; }
+      if (!now || !T[now]) return hello > 0 && (hello -= 1 / 60) > 0 ? { id: 'hello', parts: V.device === 'touch' ? ['Everything you can press is under Pause.'] : [D('keys'), 'shows everything you can press.'], good: false } : null; const t = T[slow && good <= 0 ? 'slow' : now]; return { id: now + slow + p.form + (now === 'eat' && !near.reach ? ' far' : ''), parts: (V.device === 'touch' && t.touch) || t.parts(p), good: good > 0, k };
     }
     let hello = known.walk ? 6 : 0; reset();
-    return { step, card, reset, get now() { return now; }, get prey() { return now === 'eat' ? (near.reach ? null : near.body) : aims() ? prey : null; }, get known() { return known; }, again() { known = {}; keep(); reset(); } };
+    return { step, card, due, reset, get now() { return now; }, get prey() { return now === 'eat' ? (near.reach ? null : near.body) : aims() ? prey : null; }, get known() { return known; }, again() { known = {}; keep(); reset(); } };
   };
 })(window);

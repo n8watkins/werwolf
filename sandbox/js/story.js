@@ -9,8 +9,8 @@
   const GOES = ['body', 'fight', 'moves', 'crowd', 'animals'], NEEDS = ['night', 'guards', 'boss', 'tempt'];
 
   /* def: start(s) puts everybody where they are at s.story.step, step(s, inp, dt) runs 60 times a second, done(s) is true when the part is over. All three may be left out. And
-   * title: what it is called on the screen; steps: the names of the steps in their order; needs: which of NEEDS go on; open: what sim.newGame is given ({ mode: 'day', form: 'man', at: 'home' } unless it says otherwise); wolf: he may change his shape. */
-  function part(name, def) { PARTS[name] = Object.assign({ title: name, steps: [], needs: [], open: {} }, def); return PARTS[name]; }
+   * title: what it is called on the screen; steps: the names of the steps in their order; needs: which of NEEDS go on; open: what sim.newGame is given ({ mode: 'day', form: 'man', at: 'home' } unless it says otherwise); wolf: he may change his shape; hints: { step: a line } for somebody who has been at a step for long and has not found on. */
+  function part(name, def) { PARTS[name] = Object.assign({ title: name, steps: [], needs: [], open: {}, hints: {} }, def); return PARTS[name]; }
   const now = (s) => PARTS[s.story.part];
 
   /* A new game that begins with this part, at the step o.step or at its first one. o.seen: what he has done before; the rest of o goes to sim.newGame. null if there is no such part. */
@@ -26,14 +26,20 @@
   /* He has done it. true the first time. */
   function saw(s, what) { if (s.story.seen[what]) return false; s.story.seen[what] = 1; return true; }
 
+  /* What E does here. To be called in step() for as long as he could do it: true in the step in which he presses. The press then belongs to this alone, and nobody beside him begins to talk. view.js shows the words only to
+   * somebody who has not known it for a while. */
+  function ask(s, inp, text) { if (s.talk || s.story.ask) return false; const press = !!inp.use && !s.prev.use; s.story.ask = text; inp.use = false; return press; }
+  /* A dark picture with the title. It waits for the film of that name (docs/FILM.md): for now it stands a few seconds and goes on. main.js shows it, and the game stands still meanwhile. */
+  function film(name) { WW.story.shows = { name, t: 0 }; }
+
   WW.mod.story = {
     step(s, inp) {
-      const T = s.story, P = now(s); T.t += WW.DT; if (!P.wolf) inp.change = inp.howl = inp.rush = false;
+      const T = s.story, P = now(s); T.t += WW.DT; T.ask = null; if (s.tip && s.tip.act === 'story') s.tip = null; if (!P.wolf) inp.change = inp.howl = inp.rush = false;
       if (P.step) P.step(s, inp, WW.DT); if (P.done && P.done(s)) { T.end = 1; emit(s, 'part', { part: T.part, end: 1 }); }
     },
-    late(s, inp) { if (now(s).needs.includes('night')) WW.mod.night.late(s, inp); },
+    late(s, inp) { if (now(s).needs.includes('night')) WW.mod.night.late(s, inp); if (s.story.ask && !s.talk) s.tip = { key: 'E', text: s.story.ask, act: 'story' }; },
   };
-  WW.story = { ORDER, parts: PARTS, part, begin, go, next, saw,
+  WW.story = { ORDER, parts: PARTS, part, begin, go, next, saw, ask, film, shows: null,
     /* What runs in this step, in the order sim.js has for it. */
     runs: (s, order) => ['story'].concat(order.filter((k) => GOES.includes(k) || NEEDS.includes(k) && now(s).needs.includes(k))),
     /* The part after this one, or null: then the free night comes. */

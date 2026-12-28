@@ -24,7 +24,8 @@
 
   const MOVE = { KeyW: [0, 1], KeyS: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] }, LOOK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, GO = ['Enter', 'NumpadEnter', 'Space', 'KeyE'];
   const LANE = /[?&]lane\b/.test(location.search), ended = () => !!s.over || !!s.lane && s.lane.phase === 'end', ask = new URLSearchParams(location.search), PART = WW.story && WW.story.parts[ask.get('part')] ? ask.get('part') : ''; // ?lane: Enter begins Perkin's lane. ?part=evening&step=goat: Enter begins that part of the story, at that step
-  const playing = () => !ended(), panelOpen = () => !started || paused || !playing() || !!sub, locked = () => document.pointerLockElement === canvas, device = (d) => { if (view.device !== d) { view.device = d; document.body.dataset.with = d; } };
+  WW.story.shows = null; const FILM = { stays: 6 }; // the dark picture that waits for a film (WW.story.film), and the seconds it stands
+  const playing = () => !ended(), panelOpen = () => !started || paused || !playing() || !!sub || !!WW.story.shows, locked = () => document.pointerLockElement === canvas, device = (d) => { if (view.device !== d) { view.device = d; document.body.dataset.with = d; } };
 
   // ---- Settings ------------------------------------------------------------------
   function apply(quiet) { C.camera.fov = set.fov; C.climb.ledges = set.ledges ? 1 : 0; document.querySelector('#pause [data-do=ledges]').textContent = set.ledges ? 'Ledges' : 'Old way'; view.map = set.map; WW.still = still(); document.body.classList.toggle('still', WW.still); $('speed').value = set.speed; $('fov').value = set.fov; $('speedis').textContent = (+set.speed).toFixed(1); $('fovis').textContent = set.fov + '°'; for (const [k, v] of [['invert', set.invert], ['map', set.map], ['sound', !audio.isMuted()], ['still', still()]]) document.querySelector(`#pause [data-do=${k}]`).textContent = v ? 'On' : 'Off'; $('mute').hidden = !audio.isMuted(); if (!quiet) store.set('werwolf-set', set); }
@@ -58,7 +59,7 @@
   canvas.addEventListener('mousedown', (e) => { if (touchOn || panelOpen()) return; device('key'); if (e.button === 0) taps.attack = hold.claw = true; else if (e.button === 2) taps.heavy = hold.bite = true; else if (e.button === 1) { e.preventDefault(); taps.dodge = true; } });
   addEventListener('mouseup', (e) => { if (e.button === 0) hold.claw = false; else if (e.button === 2) hold.bite = false; });
   addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('click', () => { audio.start(); if (sunrise()) lit = true; if (!panelOpen()) capture(); });
+  canvas.addEventListener('click', () => { audio.start(); if (shown === 'film') { advance(); return; } /* the mouse stays caught under the dark picture */ if (sunrise()) lit = true; if (!panelOpen()) capture(); });
 
   // ---- Keys -------------------------------------------------------------------
   addEventListener('keydown', (e) => {
@@ -128,11 +129,12 @@
   for (const b of document.querySelectorAll('[data-start=lane]')) b.hidden = !WW.lane;
   /* Where Enter goes from the title and the end page, and the button there that says so. */
   const next = () => (LANE && WW.lane || s.lane ? 'lane' : PART && !started ? 'story' : run.story || !started && K.any(run) ? 'on' : 'night'), first = (id) => { const a = document.querySelector(`#${id} .first`), b = document.querySelector(`#${id} [data-start=${next()}]`); if (a === b) return; a.classList.remove('first'); b.classList.add('first'); b.append(a.querySelector('kbd')); };
-  if (PART) { const b = document.querySelector('#title [data-start=story]'); b.hidden = false; b.textContent = WW.story.parts[PART].title; } first('title');
+  { const n = PART || WW.story.ORDER[0], b = document.querySelector('#title [data-start=story]'); b.textContent = WW.story.parts[n].title; } first('title');
   /* What the first page and the end page offer: to go on where he is, or a night; and to begin again while there is something to forget. In the middle of the story there is no way past it. */
   const canAnew = () => (shown === 'title' || shown === 'end' && !s.lane) && K.any(run), canDay = () => (shown === 'title' || shown === 'end') && !run.story;
   function offer() {
     const any = K.any(run), T = !!run.story; for (const [id, on] of [['title', any], ['end', T]]) { const q = (k) => document.querySelector(`#${id} [data-${k}]`); q('start=on').hidden = !on; q('start=night').hidden = on; q('start=day').hidden = T; q('do=again').hidden = !any || id === 'end' && !!s.lane; $(id + 'anew').textContent = sure ? 'Forget everything he did?' : 'Begin again'; }
+    document.querySelector('#title [data-start=story]').hidden = !PART && (T || !WW.story.parts[WW.story.ORDER[0]].step); // the first part has its button as soon as there is something in it
     $('help').hidden = any; $('kept').hidden = !any && !bad; $('kept').textContent = any ? K.says(run) : bad ? 'What was kept of your last nights cannot be read. It begins anew.' : '';
   }
   offer();
@@ -142,7 +144,7 @@
    * attack at the moment of death from skipping the panel. */
   function advance(where) {
     if (started && !paused && !sub && sunrise()) { lit = true; return; } if (performance.now() - panelAt < (started && !paused ? 700 : 120)) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    const to = where || next(); if (!started) { started = true; begin(to); } else if (paused) paused = false; else if (ended()) begin(to);
+    if (WW.story.shows && started && !paused && !sub) { WW.story.shows = null; capture(); return; } const to = where || next(); if (!started) { started = true; begin(to); } else if (paused) paused = false; else if (ended()) begin(to);
     acc = 0; capture();
   }
   function begin(where, part) {
@@ -199,9 +201,9 @@
   /* You lived: five seconds of morning before the page with the names. Any key or click goes on. */
   let lit = false; const sunrise = () => !!s.over && s.over.why === 'dawn' && s.over.t < 5 && !lit;
   function panels() {
-    const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
+    const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : WW.story.shows ? 'film' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
     if ((tall || view.lost) && started && !paused && playing()) setPaused(true);
-    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want) release(); else goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
+    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
 
   let chew = 0; // seconds since the meal began. A direction still held then counts for nothing for the first MEAL of them, so that running up to a body does not end the meal; after that it ends it, like one pressed anew
@@ -225,13 +227,13 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000 || 0, dt = Math.min(0.1, raw); last = now; if (pad.on) readPad(dt);
-    const run = started && !paused && !sub && !view.lost;
+    const on = started && !paused && !sub && !view.lost, film = WW.story.shows, run = on && !film; if (on && film && (film.t += dt) > FILM.stays) WW.story.shows = null;
     if (run) {
       let lx = 0, ly = 0; for (const k of held) if (LOOK[k]) { lx += LOOK[k][0]; ly += LOOK[k][1]; }
       if (!touchOn && !locked() && mouse.on && !lx && view.device === 'key') { const e = Math.abs(mouse.x - 0.5) * 2; if (e > 0.84) lx = Math.sign(mouse.x - 0.5) * (e - 0.84) / 0.16; } // the free mouse has run out of window
       cam.look(lx * 2.3 * dt, ly * 1.3 * dt);
       if (freeze > 0) freeze -= dt;
-      else { acc += dt * view.rate * (debug && held.has('Equal') ? 6 : 1); while (acc >= sim.DT) { acc -= sim.DT; tick(); if (freeze > 0) { acc = 0; break; } } }
+      else { acc += dt * view.rate * (debug && held.has('Equal') ? 6 : 1); while (acc >= sim.DT) { acc -= sim.DT; tick(); if (freeze > 0 || WW.story.shows) { acc = 0; break; } } }
     }
     view.follow = !locked() || !!s.player.rage || !!bot;
     view.draw(s, run ? Math.min(1, acc / sim.DT) : 1, run ? dt : 0, raw, panelOpen());

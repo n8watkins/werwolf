@@ -235,12 +235,17 @@ WW.story.part('evening', {
   start(s) {},          // puts everybody where they are at s.story.step. The part can begin at any of its steps
   step(s, inp, dt) {},  // 60 times a second, before anything else moves. inp can be changed
   done(s) {},           // true: the part is over
+  hints: {},            // a line for a step, for somebody who does not find on
 });
 ```
-- `WW.story.go(s, 'goat')` goes to a step, `WW.story.next(s)` to the one after this. Every one of them is kept, so that he comes back to it when the page is opened again. A step can be left out: take it out of `steps`.
+- `WW.story.go(s, 'goat')` goes to a step, `WW.story.next(s)` to the one after this. Every one of them is kept, so that he comes back to it when the page is opened again. From one step to the following one always use `next`: it passes over whatever is not in `steps`. `go` to a step that is not in `steps` throws, and then the game stands still. So a step can be left out: take it out of `steps`.
 - `WW.story.saw(s, 'goat')` notes in `seen` that he has done it, and is true the first time.
 - May be left out, all of them. More that a part can say: `needs: ['night', 'guards', 'boss', 'tempt']`, those of the four that go on during it (the night is the clock and his hunger). Without `guards` and `boss` there are none of them in the world. `open: {mode: 'night', form: 'wolf', at: 'gate'}` is what `sim.newGame` gets, otherwise it is day and Tom stands at home as a man. `wolf: true`: he may change his shape.
 - The body, the moves, the crowd and the animals go on as always, and so do talks by E.
+- `WW.story.ask(s, inp, 'Take her along')`, called in `step` for as long as E could do that: true in the step in which he presses. The press then belongs to this alone. While somebody talks to him it is false, and E goes on with the talk. Only the first `ask` of a step counts, in the words and in the press: where two things stand side by side ask for the nearest first, and stop asking for what is done.
+- The screen in the story: no clock, no map, no bars, no names of places, nothing is taught. Words are `s.talk` and `WW.sim.say(s, who, text, seconds)`, as everywhere. What `ask` offers is shown only when it has been open to him for three seconds together (eight, once he has used E twice), and how to walk only at the first step, when he has not moved for six. On a phone the E button carries the first word of it at once, so begin with the verb. `hints: {goat: 'The goat stands at the neighbour’s fence.'}` is one plain line for a step in which for a minute nothing new has been `saw`n and nobody has talked. A step without a hint stays silent.
+- `WW.story.film('opening')` puts up a dark picture that waits for the film of that name. For now it is the title: it stands six seconds or until a key or a click, the game stands still meanwhile, and then goes on where it was. At the end of a part call it in the same step in which `done` becomes true: what comes next is then ready behind it.
+- After the last part comes the free night. The first part of `ORDER` has its button on the first page as soon as it has a `step`.
 - `index.html?part=evening` begins with it, `index.html?part=evening&step=goat` at a step. In a test: `const s = WW.story.begin('evening', {seed: 7, step: 'goat', seen: {home: 1}})`, then `WW.sim.step(s, inp)`.
 - Until `js/evening.js` is there, `story.js` holds an empty part `evening` in its place. Whoever brings that file adds one line to `index.html`, right after `js/story.js`: `<script src="js/evening.js"></script>`.
 - Perkin's lane is no part of it and keeps `s.lane`.

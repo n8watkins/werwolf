@@ -103,6 +103,7 @@
   .keys { columns: 2; column-gap: 40px; margin: 0; } .keys div { break-inside: avoid; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(236, 227, 205, .16); } .keys kbd { margin: 0 0 0 .3em; }
   #end { background: rgba(10, 10, 14, .92); outline: 0; } #end > div > :first-child { position: sticky; top: 0; align-self: start; } #endhow { margin: 0 0 10px; opacity: .8; } #endsum { margin: 0; } #endboy { margin: 14px 0 0; }
   .names { list-style: none; margin: 0 0 18px; padding: 0; } .names li { padding: 3px 0; } .names b { font-weight: 400; font-size: 1.12em; color: #fff8e6; } .names li { color: rgba(236, 227, 205, .78); }
+  #film { background: #060607; } #film > div { width: auto; } #film h1 { margin: 0; animation: comes 2.4s 1.2s both; } @keyframes comes { from { opacity: 0; } }
   #tools { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 2; --claude-color: #ece3cd; --claude-background: rgba(236, 227, 205, .12); --claude-radius: 0; }
   #debug { position: fixed; left: 12px; top: 52px; margin: 0; padding: 10px 12px; background: rgba(0, 0, 0, .78); color: #b8e0a0; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; white-space: pre-wrap; max-width: 460px; }
 
@@ -110,6 +111,7 @@
   #touch button { position: fixed; width: 68px; height: 68px; border-radius: 50%; border: 1px solid rgba(244, 238, 221, .5); background: rgba(20, 19, 18, .52); color: var(--pale); font: 15px var(--serif); padding: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   #touch button.on { background: rgba(244, 238, 221, .45); } #touch button.lock { background: #d9c65a; color: #1c1814; } #touch button.dim { opacity: .38; } #touch button.call { outline: 3px solid #ffd75e; }
   body.rage #touch button:not([data-k=pause]):not([data-k=dodge]), #touch button.off { opacity: 0; pointer-events: none; } #touch button.lit { background: #ffd75e; color: #1c1814; border: 4px solid #fff; font-size: 18px; transform: scale(1.5); box-shadow: 0 0 26px 6px rgba(255, 215, 94, .8); }
+  .idle #touch [data-k=attack], .idle #touch [data-k=heavy], .idle #touch [data-k=dodge] { display: none; }
   #touch [data-k=attack] { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 84px; height: 84px; }
   #touch [data-k=heavy] { right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
   #touch [data-k=jump] { right: calc(114px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
@@ -201,6 +203,7 @@
     <div class="starts"><button data-start="on" hidden>Go on</button><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-do="again" hidden><span id="endanew">Begin again</span><kbd>B</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="nights">Copy my nights</button></div></div>
   <div><h3 id="endfoundh">Found dead</h3><ul class="names" id="endfound"></ul><h3 id="endmissingh">Missing</h3><ul class="names" id="endmissing"></ul><h3 id="endsawh">Saw you, and live</h3><ul class="names" id="endsaw"></ul></div>
 </div></section>
+<section id="film" class="panel" hidden><div><h1>Werwolf</h1></div></section>
 <section id="turn" class="panel" hidden><div>
   <h2>Turn it on its side.</h2><p>There is more room to see the town that way.</p>
   <div class="starts"><button data-do="upright">Play it like this</button></div>
