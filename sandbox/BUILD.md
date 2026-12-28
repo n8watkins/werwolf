@@ -59,7 +59,7 @@ Holds follow the storeys: the first at most 132 up, then at most 118 from one to
 
 **Rooms.** `geo.world.rooms[]` is `{id, kind, name, x, y, a, hw, hd, floor, ceil, doors, lamps}`: the inside of a house one can walk into, `doors[]` `{x, y, a, w, open}` with `a` pointing out, `lamps[]` `{x, y, z, r}`.
 `geo.room(x, y, z, wide)` gives the room a point is in, or null, `wide` counts that much of the walls in. `geo.door(x, y, r, z)` gives the nearest door within r.
-`geo.route` finds the way in and out through the doors by itself. A room's walls, lid and furniture are ordinary parts with `room` set to its id.
+`geo.route` finds the way in and out through the doors by itself. A room's walls, lid and furniture are ordinary parts with `room` set to its id. Its squares are 40 wide; two that touch only at a corner are joined where the straight line between their middles is clear (`slip`), and a square beside the foot of an outdoor stair is never free (`flight`), so nobody climbs one by mistake.
 Benches and tables are higher than a step, so people cannot walk over them.
 There are four: `home`, `tavern`, `steward` (Osbert's upper room, floor 84 above Fish Street) and `kitchen` (the cold kitchen in the yard behind it). What stands in them is the table `INSIDE` in `city.js`.
 **A room upstairs** counts only for those who say how high they are: without `z`, `geo.room`, `geo.door` and `geo.free` mean the ground, and under the steward's room there is a shut store. Its door has `way`, the places from the foot of the stair to the landing. A window has `window: true`: the wolf climbs in there, routes never use it.
@@ -286,6 +286,14 @@ If he sits down at the table before he has done anything, everything comes to hi
 The goat is an animal with `led: 1`, made by `WW.wild.goat`; `animals.js` leaves her alone. She is drawn as a small deer until there is a goat (`breed`).
 **With `story.js`** every step that begins is kept, with `seen`, and the evening goes on from there, also in the same light. In the step in which it is over the part calls `WW.story.film('opening')`. It has a hint only for `home` and `goat`; at home the two say themselves what is missing.
 
+## The people he follows (`marks.js`)
+`WW.MARKS[key]` is one of them, plain data; the head of the file says what each field is. `WW.marks` sets him on his way (`put`), finds him (`where`), and says how his way ended (`end`). Who follows whom and what comes of it is `lead.js`.
+He is somebody of `STORY` in `names.js` with `o.mark`, and `crowd.js` calls `WW.marks.person` for him in the place of `human`. The rest of the crowd leaves him alone (`apart1`). Clawed, thrown, dragged or bleeding he is like anybody else again. `s.town.mark` is `{key, id, end}`. He throws no dice.
+**On his way** he stops every 9 to 15 seconds and looks round, back the way he came or to the side. Then he is about to see whoever walks openly behind him. Near a lamp he keeps to the other side. When a man of the watch comes towards him he stands still until he has gone by. A sound within 700 makes him turn to it and go faster for 18 seconds.
+**When he sees the wolf** he runs for a light the wolf does not stand before, and stays there 7 seconds. The first time he only gasps, after that he cries out, and somebody who is with him does so at once. After three times he runs straight for the last door.
+Whoever goes with him when he has been warned looks the other way while he stands.
+A new one needs an entry in `MARKS`, a name in `STORY`, and four or five places whose ways add up to about 6500 units, or he does not come to 150 to 210 seconds. The tests in `tests/marks.test.js` run for every entry.
+
 ## The crowd: what the next owner should know
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
 Whoever leaves a table has `o.sated` and takes no seat for 150 s.
@@ -381,7 +389,8 @@ WW.story.part('evening', {
 - **The town answers** in the first step of the next night, by `s.lead.answer`, two things at most (`answers` in `lead.js`). `company`: `WW.marks.put` gets `warned`, and from 1 on they do not walk alone. `men`: one man of the watch stands at the door the walk ends at, two after somebody was eaten (`WW.guardDoor` in `guards.js`, no dice and no numbers used). `lantern`: lights burn in that street from the first minute (`WW.light`), without the watch knowing of anything. `shutter`: that house is in `s.town.shut` for the whole night, and one hears the bar fall once (`shut`) when the wolf comes within 230.
   - `talked`: company and lantern. `killed` and `eaten`: company and men, if the body was found; nothing at all if it was not. `away` once: company, and from the second time on company and shutter. Somebody he has let be: whatever it was before.
 - **What `marks.js` has to give.** `WW.MARKS` and `WW.marks` as `ROUND.md` has them. `hint.who` is `'any'`, or an id, a job, a kind or a name, or a list of these. `where(s)` is asked once in every step while they are out: it gives the person as they are in `s.people`, or null once they are behind their door for good. Whoever only ducks into a house because others scream comes out again: until then give the person, with another `mode` than `in`. Set `o.mark` to the key.
-- Until then three plain people at the end of `lead.js` stand in for them (`WW.lead.STAND`): a clerk from the market by way of the steward's to the church, a carter, and the man from the cold kitchen. The stand-in goes out as soon as `WW.MARKS` and `WW.marks` are there, and should be deleted then.
+- `marks.js` has the clerk, and the page takes him from there. A talk in which `crowd.js` lets a porter or a carter speak of him comes with `s.talk.lead`, and then nothing is added to it. While somebody's `next` is not in `WW.MARKS`, the chain ends after them. A lead that is over for that reason goes on by itself on the day the next one is there (`init`). `tests/answer.test.js` plays the answers of the town with the real clerk.
+- Without `marks.js`, as in `tests/lead.test.js`, three plain people at the end of `lead.js` stand in for them (`WW.lead.STAND`): a clerk from the market by way of the steward's to the church, a carter, and the man from the cold kitchen. The stand-in goes out as soon as `WW.MARKS` and `WW.marks` are there, and should be deleted then.
 
 ## Perkin's lane: what drawing and sound read
 `js/lane.js` holds the rules of `LANE.md`, everything is plain data, and nothing in it draws or sounds.

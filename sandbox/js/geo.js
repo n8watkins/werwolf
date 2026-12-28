@@ -170,12 +170,17 @@
   function door(x, y, r, z) { for (const q of W.rooms || []) if (z === undefined ? q.floor < STEP : abs(z - q.floor) < 60) for (const d of q.doors) if (d.open && abs(d.x - x) < r && abs(d.y - y) < r && hypot(d.x - x, d.y - y) < r) return d; return null; }
   const WALL = 16;
   // ---- The way there, on foot: squares one metre wide ---------------------------
-  const N = 40; let nav = null, nw = 0, nh = 0, cost, came, mark, run = 0; const heap = [];
+  const N = 40; let nav = null, slip = null, nw = 0, nh = 0, cost, came, mark, run = 0; const heap = [];
   function buildNav() {
     nw = floor(W.W / N); nh = floor(W.H / N); nav = new Uint8Array(nw * nh); cost = new Float32Array(nw * nh); came = new Int32Array(nw * nh); mark = new Uint32Array(nw * nh); run = 0;
-    for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const x = (i + 0.5) * N, y = (j + 0.5) * N, w = W.water(x, y); if ((w === null || w === undefined || w < W.ground(x, y)) && !room(x, y, undefined, WALL) && clear(x, y, 13, W.ground(x, y), 60)) nav[j * nw + i] = 1; } for (const r of W.rooms || []) r.nav = null;
+    for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const x = (i + 0.5) * N, y = (j + 0.5) * N, w = W.water(x, y); if ((w === null || w === undefined || w < W.ground(x, y)) && !room(x, y, undefined, WALL) && clear(x, y, 13, W.ground(x, y), 60) && !flight(x, y)) nav[j * nw + i] = 1; } for (const r of W.rooms || []) r.nav = null;
     for (const q of W.holes || []) for (let j = max(0, floor((q.y - q.hd) / N) - 1); j <= min(nh - 1, floor((q.y + q.hd) / N) + 1); j++) for (let i = max(0, floor((q.x - q.hw) / N) - 1); i <= min(nw - 1, floor((q.x + q.hw) / N) + 1); i++) if (abs((i + 0.5) * N - q.x) < q.hw + 9 && abs((j + 0.5) * N - q.y) < q.hd + 9) nav[j * nw + i] = 0; // nobody is led into a pit
+    slip = new Uint8Array(nw * nh); for (let j = 1; j < nh; j++) for (let i = 1; i < nw; i++) { const k = j * nw + i, a = nav[k - nw - 1], b = nav[k - nw], c = nav[k - 1], d = nav[k]; if (a && d && !b && !c) slip[k] = lane(i, j, 1); else if (b && c && !a && !d) slip[k] = lane(i, j, -1); }
   }
+  /* The ground right beside the lowest flight of an outdoor stair: whoever runs past there would climb it by mistake. */
+  const flight = (x, y) => near(x, y, 14).some((p) => { if (p.kind !== 'ramp' || p.base >= W.ground(x, y)) return false; const [u, v] = local(p, x, y); return abs(u) < p.hw + 14 && abs(v) < p.hd + 14; });
+  /* A narrow alley that runs aslant can lie so that two squares of it touch only at a corner (slip, at the square below and right of it). There one gets through if the line from middle to middle is clear. */
+  const lane = (i, j, s) => { for (let k = -4; k <= 4; k++) { const x = i * N + k * 5, y = j * N + k * 5 * s; if (!clear(x, y, 13, W.ground(x, y), 60)) return 0; } return 1; };
   const free = (x, y, R) => { const r = R || (W.rooms && room(x, y, undefined, WALL)); if (r) return over(r, x, y, WALL) && clear(x, y, 13, r.floor, 60); const i = floor(x / N), j = floor(y / N); return i >= 0 && j >= 0 && i < nw && j < nh && nav[j * nw + i] === 1; };
   function nearest(x, y) { // the closest free square
     const ci = floor(x / N), cj = floor(y / N);
@@ -237,7 +242,7 @@
     while (heap.length && left-- > 0) {
       const c = take(); if (c === to) { close = to; break; } const hc = h(c); if (hc < cd) { cd = hc; close = c; } const ci = c % nw, cj = (c / nw) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        if (!di && !dj) continue; const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= nw || j >= nh) continue; const k = j * nw + i; if (!nav[k] || (di && dj && (!nav[cj * nw + i] || !nav[j * nw + ci]))) continue;
+        if (!di && !dj) continue; const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= nw || j >= nh) continue; const k = j * nw + i; if (!nav[k] || (di && dj && (!nav[cj * nw + i] || !nav[j * nw + ci]) && !slip[max(cj, j) * nw + max(ci, i)])) continue;
         const g = cost[c] + (di && dj ? 1.414 : 1); if (mark[k] === run && cost[k] <= g) continue; mark[k] = run; cost[k] = g; came[k] = c; put(k, g + h(k));
       }
     }

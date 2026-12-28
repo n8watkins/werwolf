@@ -18,12 +18,12 @@
   function turn(s, state, end) { const L = s.lead; L.state = state; L.t = 0; if (end) L.end = end; emit(s, 'lead', { mark: L.mark, state, end: L.end }); }
 
   // ---- By day --------------------------------------------------------------------
-  /* Does this one know of it? who: 'any', or one or more of an id, a job, a kind or a name. */
-  const knows = (who, o) => who === 'any' || [].concat(who).some((q) => q === 'any' || q === o.id || q === o.job || q === o.kind || q === o.name);
+  /* Does this one know of it? who: 'any', or one or more of an id, a job, a kind or a name, in a list or with | between them. */
+  const knows = (who, o) => who === 'any' || [].concat(who).flatMap((q) => (typeof q === 'string' ? q.split('|') : q)).some((q) => q === 'any' || q === o.id || q === o.job || q === o.kind || q === o.name);
   /* Whoever knows of the next one says so at the end of what he has to say, and it counts once his last line is read out. */
   function listen(s) {
     const c = s.talk, L = s.lead, key = L ? L.mark : FIRST, M = MARKS()[key]; if (!c || !M || L && (L.state !== 'known' || L.knows === 'all')) return;
-    if (!c.hint) { const o = s.people.find((q) => q.id === c.id); if (!o || o.his || o.wild || !knows(M.hint.who, o)) { c.hint = 'none'; return; } c.hint = key; c.lines = c.lines.concat(M.hint.lines); if (c.by) c.by = c.by.concat(M.hint.lines.map(() => o.name)); }
+    if (!c.hint && c.lead === key) c.hint = key; /* crowd.js has let them speak of nothing else */ if (!c.hint) { const o = s.people.find((q) => q.id === c.id); if (!o || o.his || o.wild || !knows(M.hint.who, o)) { c.hint = 'none'; return; } c.hint = key; c.lines = c.lines.concat(M.hint.lines); if (c.by) c.by = c.by.concat(M.hint.lines.map(() => o.name)); }
     if (c.hint !== key || c.i < c.lines.length - 1) return; s.lead = Object.assign(fresh(key, L ? L.warned : 0, 'all', L && L.last, L && L.answer), night0); turn(s, 'known');
   }
 
@@ -50,7 +50,7 @@
   const ANSWER = ['company', 'men', 'lantern', 'shutter'], bar = 230;
   const goal = (L) => { const W = of(L).walk; return place(W[W.length - 1]); };
   /* A place by its name, in geo.world.spots or among the rooms. */
-  const place = (q) => geo.world.spots[q.at] || geo.world.rooms.find((r) => r.id === q.at || r.name === q.at);
+  const place = (q) => geo.world.spots[q.at] || geo.world.rooms.find((r) => r.kind === q.at);
   const doorOf = (x, y) => { let b = null, bd = 1e9; for (const q of WW.mod.crowd.plan().doors) { const e = hypot(q.x - x, q.y - y); if (e < bd) { bd = e; b = q; } } return b; };
   function answers(s) {
     const L = s.lead, q = goal(L); L.set = 1; if (!q) return; if (L.answer.includes('men')) WW.guardDoor(s, q.x, q.y, L.last && L.last.end === 'eaten' ? 2 : 1); if (L.answer.includes('lantern')) WW.light(s, q.x, q.y);
@@ -60,13 +60,16 @@
   function barred(s) { const L = s.lead, p = s.player, d = WW.mod.crowd.plan().doors[L.door]; if (hypot(d.dx - p.x, d.dy - p.y) > bar) return; L.door = null; emit(s, 'shut', { x: d.dx, y: d.dy, z: 60, h: d.h }); }
 
   WW.mod.lead = {
-    init(s) { if (s.lead && MARKS()[s.lead.mark]) s.lead = Object.assign({ answer: [] }, night0, s.lead); else s.lead = null; },
+    init(s) {
+      let L = s.lead; if (!L || !MARKS()[L.mark]) { s.lead = null; return; } if (L.state === 'over' && L.id === undefined && L.last && L.last.mark === L.mark && L.last.end !== 'away') L = onward(L.last) || L; // kept while there was no next one yet
+      s.lead = Object.assign({ answer: [] }, night0, L);
+    },
     step(s) {
       if (s.mode === 'day') { listen(s); return; } const L = s.lead, p = s.player; if (!L) return; L.t += DT; if (L.state === 'known' && !L.set) answers(s); if (L.door !== null && p.form === 'wolf') barred(s);
       if (L.state === 'known') { if (s.night.t >= sets(s)) { L.id = marks().put(s, L.mark, L.warned); turn(s, 'out'); } return; } if (L.id === null) return; if (marks() === stand) stand.mates(s);
       const end = dead(s); if (end) { if (end !== L.end) { s.said = s.said.filter((q) => q.id !== L.id); turn(s, 'over', end); } return; } if (L.state === 'over') return;
       const o = marks().where(s); if (!o || o.mode === 'in' || o.mode === 'gone') { turn(s, 'over', L.told ? 'talked' : 'away'); return; }
-      if (p.form === 'wolf' && L.near < 99) { if ((o.mode === 'startle' || o.mode === 'flee') && !o.gen || o.held) L.near = 99; else if (hypot(o.x - p.x, o.y - p.y) < T.near) L.near = min(98, L.near + DT); }
+      if (p.form === 'wolf' && L.near < 99) { if ((o.mode === 'startle' || o.mode === 'flee') && !o.gen || o.held || o.mark && o.mark.saw) L.near = 99; else if (hypot(o.x - p.x, o.y - p.y) < T.near) L.near = min(98, L.near + DT); }
       const has = holds(p, L.id); if (has !== (L.state === 'held')) { turn(s, has ? 'held' : 'out'); L.fear = 0; L.cries = T.cry; } if (has) talk(s, o);
     },
   };
@@ -74,12 +77,13 @@
   // ---- From one night to the next --------------------------------------------------
   /* What of it goes with him, at whatever moment the night or the day ends. Whoever is still on the way at dawn has got away, and somebody he has not followed at all goes the same way tomorrow as if nothing had been.
    * talked: he knows all about the next one, who is warned, has company, and a light burns in the street. killed, eaten: he knows a place, and if the body was found the next one has company and the watch stands at the door. If it was hidden well nobody is warned.
-   * away: the same one again, more careful each time, and at last behind a barred door. Without a next one it stays over. */
+   * away: the same one again, more careful each time, and at last behind a barred door. Without a next one, or while nobody has made that one yet, it stays over, and goes on by itself on the day the next one is there (init). */
+  function onward(l) { const M = MARKS()[l.mark], k = M && M.next; if (!k || !MARKS()[k]) return null; return fresh(k, l.end === 'talked' || l.found ? 1 : 0, l.told ? 'all' : 'place', l, l.end === 'talked' ? ['company', 'lantern'] : l.found ? ['company', 'men'] : []); }
   function keep(s) {
-    const L = s.lead; if (!L) return null; const bare = (o) => ({ mark: o.mark, state: o.state, t: 0, end: o.end, warned: o.warned, knows: o.knows, last: o.last, answer: o.answer }), M = of(L); if (s.mode === 'day' || s.story || L.state === 'known' || L.id === null) return bare(L);
+    const L = s.lead; if (!L) return null; const bare = (o) => ({ mark: o.mark, state: o.state, t: 0, end: o.end, warned: o.warned, knows: o.knows, last: o.last, answer: o.answer }); if (s.mode === 'day' || s.story || L.state === 'known' || L.id === null) return bare(L);
     const end = dead(s) || (L.told ? 'talked' : 'away'), body = s.dead.find((q) => q.id === L.id), found = !!body && body.found !== null, last = { mark: L.mark, end, told: L.told, found, night: s.night.n };
     if (end === 'away') { if (L.near < T.after) return fresh(L.mark, L.warned, L.knows, L.last, L.answer); const n = min(2, L.warned + 1); return fresh(L.mark, n, L.knows, last, n > 1 ? ['company', 'shutter'] : ['company']); }
-    if (!M.next) return Object.assign(bare(L), { state: 'over', end, last, answer: [] }); return fresh(M.next, end === 'talked' || found ? 1 : 0, L.told ? 'all' : 'place', last, end === 'talked' ? ['company', 'lantern'] : found ? ['company', 'men'] : []);
+    return onward(last) || Object.assign(bare(L), { state: 'over', end, last, answer: [] });
   }
   /* Is what the browser has kept a lead? */
   const ENDS = ['talked', 'killed', 'eaten', 'away'], whole = (v, a, b) => typeof v === 'number' && v % 1 === 0 && v >= a && v <= b;
