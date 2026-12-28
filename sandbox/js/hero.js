@@ -254,9 +254,19 @@
     const skin = (m, more) => mesh([{ loc: 0, size: 3, data: m.pos }, { loc: 1, size: 3, data: m.nor }, { loc: 2, size: 4, data: m.bone }, { loc: 3, size: 4, data: m.wt, unit: 1 }, { loc: 4, size: 4, data: m.coat, unit: m.coat instanceof Uint8Array }, { loc: 5, size: 4, data: m.flow }].concat(more || []), m.idx);
     /* A coat: one strip of a few steps, drawn once for each lock. */
     const coat = (c) => { const k = new Float32Array((c.seg + 1) * 4); for (let i = 0; i <= c.seg; i++) k.set([i / c.seg, -1, i / c.seg, 1], i * 4); const each = 1, unit = 1; return mesh([{ loc: 7, size: 2, data: k }, { loc: 0, size: 3, data: c.pos, each }, { loc: 1, size: 3, data: c.nor, each }, { loc: 2, size: 4, data: c.bone, each }, { loc: 3, size: 4, data: c.wt, each, unit }, { loc: 4, size: 4, data: c.shape, each }, { loc: 5, size: 4, data: c.flow, each }, { loc: 6, size: 4, data: c.look, each }, { loc: 8, size: 4, data: c.more, each, unit }]); };
+    /* Baked pictures (see picture) as textures, decoded beside the game and then sent to the card strip by strip with a rest after each, for a large one at once would hold everything up. A null stays one. gone(): nobody wants them any more, the promise gives null. */
+    async function pictures(list, size, gone) {
+      const D = gl.TEXTURE_2D, STRIP = 256, rest = () => new Promise((ok) => setTimeout(ok, 0)), all = await Promise.all(list.map((s) => s && picture(s, size))), on = [];
+      for (const b of all) {
+        if (!b) { on.push(null); continue; } if (gone()) return null; const t = texture(b.width, b.height, null); on.push(t);
+        for (let y = 0; y < b.height; y += STRIP) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(D, t); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(D, 0, 0, y, b.width, min(STRIP, b.height - y), gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); await rest(); if (gone()) return null; }
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(D, t); gl.generateMipmap(D); b.close(); await rest();
+      } return gone() ? null : on;
+    }
+    /* from: bytes, a picture, or null: its content comes later. */
     function texture(w, h, from, most) {
       const t = gl.createTexture(), D = gl.TEXTURE_2D, all = floor(Math.log2(max(w, h))) + 1; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(D, t); gl.texStorage2D(D, all, gl.RGBA8, w, h); gl.texParameteri(D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (most) gl.texParameteri(D, gl.TEXTURE_MAX_LEVEL, most);
-      if (from instanceof Uint8Array) gl.texSubImage2D(D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, from); else gl.texSubImage2D(D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, from); gl.generateMipmap(D); return t;
+      if (!from) return t; if (from instanceof Uint8Array) gl.texSubImage2D(D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, from); else gl.texSubImage2D(D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, from); gl.generateMipmap(D); return t;
     }
     /* A baked picture, decoded beside the game. size: how large it is wanted. Numbers, not colours: nothing may be corrected in it. */
     const picture = async (src, size) => { const at = src.indexOf(','), o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, blob = new Blob([bytes(src.slice(at + 1))], { type: src.slice(5, src.indexOf(';')) }); return createImageBitmap(blob, size ? Object.assign(o, { resizeWidth: size, resizeHeight: size, resizeQuality: 'medium' }) : o); };
@@ -282,7 +292,9 @@
       const t = K.melt; if (u.uMelt) { gl.uniform4f(u.uMelt, t ? t.far : 0, t ? t.side : 0, t ? t.dark : 0, t ? t.reach : 1); gl.uniform3f(u.uSeam, t ? t.at[0] : 0, t ? t.at[1] : 0, t ? t.at[2] : 0); } return p;
     }
     const bind = (u, unit, t) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, unit); };
-    return { gl, mesh, skin, coat, texture, picture, programs, tell, bind, soft, forget() { samples = null; } };
+    /* The card only finishes a program and takes in a net when something is drawn with them for the first time, and that holds the picture up for a good part of a second. So a body draws itself once behind the title, within a picture that is being made anyway and with all but one pixel of it cut off, and only then counts as ready. */
+    const unseen = (draw) => { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); draw(); gl.disable(gl.SCISSOR_TEST); };
+    return { gl, mesh, skin, coat, texture, picture, pictures, programs, tell, bind, soft, unseen, forget() { samples = null; } };
   };
 
   /* Which bones shade which: fills `to` with the rods where they are now, from the body's middle. */
