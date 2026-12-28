@@ -38,7 +38,7 @@ def outside(t):
     if t > 2.55:
         for s, k in (('L', 1), ('R', -1)):
             at = v(0.235 * k, 0.22, 0.12); f.arm(s, at, hand=(0.2 * k, -0.94, -0.35), palm=(0, 0.35, -0.94)).grip(s, (0.1, 0, 0.05), 2.1, thumb=(0, 0.1)); q, i = skin(f, (f'wrist.{s}', 'metacarpal', 'finger'), 1.5, at)
-            i = i[q[i].mean(1)[:, 0] * k > 0.02]; out.append(form('skin', q + v(0, 0, 0.2 * (1 - down) + gone - q[np.unique(i), 2].min()), i, Y, name=f'hand {s}'))
+            i = i[q[i].mean(1)[:, 0] * k > 0.02]; out.append(form('skin', q + v(0, 1.2 * gone, 0.2 * (1 - down) + gone - q[np.unique(i), 2].min()), i, Y, name=f'hand {s}'))
     low = 0.13 - 0.15 * smooth(3.95, 4.3, t) + 0.15 * smooth(5.3, 5.8, t)
     if low < 0.12: out.append(pelt(low))
     return [{**f, 'shade': 0.02, 'edge': False} for f in out]
@@ -51,14 +51,16 @@ def pelt(low, tall=0.5):
 
 
 def hers(t):
-    """She kneels beside us in the dark; her right hand comes to the knife, lies on it, and takes it away."""
+    """She kneels beside us in the dark; her right hand comes to the knife, lies on it, and takes it up."""
     near = smooth(2.7, 3.6, t); f = Figure(people()[1].b, (0.66, -0.92, 0), (-0.9, 0.4), hips=0.34, lean=46); f.bend('spine', (0, 1, 0), 40)
     for s, k in (('L', 0.07), ('R', -0.07)): f.leg(s, (1.12 - 0.6 * k, -1.06 - 1.3 * k, 0.06), knee=(-0.7, 0.7, -0.5), foot=(0.3, -0.3, -1), sole=(0.7, -0.7, 0.2))
     f.bring('R', (0, 0, 0), handle(t) + v(0.12, -0.02, 0.06) * (1 - near), curl=0.45 + 0.35 * near, thumb=(0.7, 0.3), slant=12, hand=(-0.45, 0.9, -0.10), palm=(0, -0.1, -1), elbow=(0.6, 0.1, 0.6))
     f.arm('L', (0.62, -1.25, 0.05), elbow=(0.2, -0.8, 0.3), hand=(-0.3, -0.9, 0), palm=(0, 0, -1)); return f
 
 
-def handle(t): return KNIFE + v(0.032, -0.010, -0.004) + v(0.16, -0.12, 0.20) * smooth(6.5, 7.4, t)
+def handle(t):
+    """She lifts it until the blade stands black before the strip of light, and holds it there. Not higher: before the bright cracks of the door it would draw crosses."""
+    up = smooth(6.5, 7.2, t); return KNIFE + v(0.032, -0.010, -0.004) + v(0.05, -0.03, 0.074) * up + v(0.0012 * np.sin(17 * t), 0, 0.0016 * np.sin(23 * t)) * up
 
 
 @lru_cache(None)
@@ -69,7 +71,7 @@ def scene(t):
     eye = Eye((0.05, -1.25, 0.15), (0.05, 0, 0.115), 50); swing = smooth(8.4, 8.75, t); leaf = [f for f in things.door(open=70 * swing) if f['name'] != 'sill']; holes = ((-3, -0.42, -0.1), (0.42, 3, -0.1), (-0.42, 0.42, 1.76))
     walls = [form('dark', [(a, 0.02, c), (b, 0.02, c), (b, 0.02, 2.4), (a, 0.02, 2.4)], [(0, 1, 2, 3)], X, shade=0.02, name=f'wall {a}') for a, b, c in holes]
     bowl = put(things.bowl(), turn(Z, 40) @ turn(X, 180)); bowl = put(bowl, at=(-0.20, -0.55, -min(f['p'][:, 2].min() for f in bowl)))
-    knife = put([{**f, 'shade': 0.95} for f in named('knife', things.bread_knife())], turn(Z, BLADE) @ turn(X, 86), handle(t) - handle(0) + KNIFE)
+    knife = put([{**f, 'shade': 0.95} for f in named('knife', things.bread_knife())], turn(Z, BLADE) @ turn(X, 86 - 62 * smooth(6.5, 7.2, t)), handle(t) - handle(0) + KNIFE)
     forms = [*put(named('door', leaf), at=(0, 0, GAP)), *walls, ground('mud', -1.2, 1.2, -0.40, 0.03, 0.012, 0.004, 0.35, 3, shade=0.35, name='floor'), ground('mud', -1.2, 1.2, -1.5, -0.40, 0.012, 0.004, 0.35, 3, shade=0.012, name='dark floor'), ground('mud', -2.4, 2.4, 0.0, 6, 0.04, 0.008, 0.6, 4, shade=1.6, name='yard'), *({**f, 'line': 0.9} for f in named('bowl', bowl)), *knife, *outside(t), *play()(t)]
     if t >= 8.7: forms = [form('dark', [(-3, -1, -3), (3, -1, -3), (3, -1, 3), (-3, -1, 3)], [(0, 1, 2, 3)], X, shade=0, name='black')]
     moon = dict(to=(0.12, -1, -0.24), power=3.6, middle=(0, 0, 0.3), wide=4); edge = dict(at=(0.10, -0.10, 0.30), power=0.7, size=0.01, open=((0.01, -0.6, -0.27), 12, 19)); crack = dict(at=(-0.03, -0.10, 0.34), power=0.35, size=0.01, open=((-0.17, -0.45, -0.27), 8, 14))
