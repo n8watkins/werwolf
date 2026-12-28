@@ -24,7 +24,7 @@ They meet by pull request at the end of a round.
 
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
-- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, rage, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt.
+- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, rage, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
 - `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `figures.js` people, guards, bosses, animals and carts. `wolf.js` the player. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 
 ## The world (`geo.world`, also `WW.world`)
@@ -224,6 +224,26 @@ She does not run from the wolf, she stands and looks at him, and the curfew bell
 - A person has many short fields (`o.round` is a friend on the way round the wolf, `o.low` is until when he has said enough under his breath). Look for the name before you use it for something new.
 - Far away people move in jumps and without walls. Two men who carry something have to be tied to each other.
 - At most 1 ms a step. Choose people twice a second in `census`, or eight at a time as in `direct`.
+
+## The story: how a part of it is written (`story.js`)
+`s.story` is null in the free night, or `{part, step, t, seen}`: the name of the part, the name of the step, the seconds in it, and what he has already done (`{goat: 1}`). Only `story.js` writes it, the part does it through the four functions below.
+
+```js
+WW.story.part('evening', {
+  title: 'The last quiet evening',
+  steps: ['home', 'goat', 'sum', 'horse', 'bowls', 'bell'],
+  start(s) {},          // puts everybody where they are at s.story.step. The part can begin at any of its steps
+  step(s, inp, dt) {},  // 60 times a second, before anything else moves. inp can be changed
+  done(s) {},           // true: the part is over
+});
+```
+- `WW.story.go(s, 'goat')` goes to a step, `WW.story.next(s)` to the one after this. Every one of them is kept, so that he comes back to it when the page is opened again. A step can be left out: take it out of `steps`.
+- `WW.story.saw(s, 'goat')` notes in `seen` that he has done it, and is true the first time.
+- May be left out, all of them. More that a part can say: `needs: ['night', 'guards', 'boss', 'tempt']`, those of the four that go on during it (the night is the clock and his hunger). Without `guards` and `boss` there are none of them in the world. `open: {mode: 'night', form: 'wolf', at: 'gate'}` is what `sim.newGame` gets, otherwise it is day and Tom stands at home as a man. `wolf: true`: he may change his shape.
+- The body, the moves, the crowd and the animals go on as always, and so do talks by E.
+- `index.html?part=evening` begins with it, `index.html?part=evening&step=goat` at a step. In a test: `const s = WW.story.begin('evening', {seed: 7, step: 'goat', seen: {home: 1}})`, then `WW.sim.step(s, inp)`.
+- Until `js/evening.js` is there, `story.js` holds an empty part `evening` in its place. Whoever brings that file adds one line to `index.html`, right after `js/story.js`: `<script src="js/evening.js"></script>`.
+- Perkin's lane is no part of it and keeps `s.lane`.
 
 ## Perkin's lane: what drawing and sound read
 `js/lane.js` holds the rules of `LANE.md`, everything is plain data, and nothing in it draws or sounds.

@@ -4,12 +4,12 @@
   const WW = (root.WW = root.WW || {}), C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, dist } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, exp } = Math;
   WW.mod = WW.mod || {};
   /* LANE: what runs while s.lane is set (lane.js). The rest of the town stands still. */
-  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt'], LANE = ['lane', 'body', 'fight', 'moves'], VERSION = 17;
+  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt'], LANE = ['lane', 'body', 'fight', 'moves'], VERSION = 18;
   const emit = (s, k, o) => { s.fx.push(Object.assign({ k }, o)); };
 
   function newGame(seed, opt) {
     const o = opt || {}, W = geo.world, S = W.spots[o.at] || W.spots.start, s = {
-      v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length }, over: null, fx: [], noises: [], routes: 0,
+      v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length }, over: null, fx: [], noises: [], routes: 0, story: null, /* which part of the story is played, story.js */
       dead: [], saw: [], /* who died tonight, and who has seen the wolf */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
       player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: C.hunger.start, growth: 0, might: 0, rage: null, hidden: false, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
@@ -22,13 +22,13 @@
 
   /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use, resist (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
   function step(s, inp) {
-    s.fx.length = 0; s.routes = 2; s.frame++; s.time += DT; if (s.over) { s.over.t += DT; return; }
+    s.fx.length = 0; s.routes = 2; s.frame++; s.time += DT; if (s.over) { s.over.t += DT; return; } if (s.story && s.story.end) return;
     for (const l of [[s.player], s.people, s.guards, s.bosses, s.animals]) for (const o of l) { o.px = o.x; o.py = o.y; o.pz = o.z; }
     for (const c of s.carts) { c.px = c.x; c.py = c.y; c.pa = c.a; }
     const i = Object.assign({ x: 0, y: 0 }, inp), m = hypot(i.x, i.y); if (m > 1) { i.x /= m; i.y /= m; }
     s.noises = s.noises.filter((n) => (n.t -= DT) > 0); s.said = s.said.filter((n) => (n.t -= DT) > 0); s.stains = s.stains.filter((n) => (n.t -= DT) > 0);
-    for (const k of s.lane ? LANE : ORDER) if (WW.mod[k]) { WW.mod[k].step(s, i); if (k === 'lane' && WW.mod.crowd && WW.mod.crowd.parts) WW.mod.crowd.parts(s); } // his carriage is solid where it stands now, and nothing is where no cart is any more
-    if (s.lane) s.tip = null; const last = WW.mod[s.lane ? 'lane' : 'night']; if (last && last.late) last.late(s, i); if (s.lane && s.over && WW.sum) WW.sum(s); /* in the lane only lane.js says what to press */ const k = s.player.rage ? i : inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what a rage made of it: a key still down when the rage ends is not a new press
+    for (const k of s.lane ? LANE : s.story ? WW.story.runs(s, ORDER) : ORDER) if (WW.mod[k]) { WW.mod[k].step(s, i); if (k === 'lane' && WW.mod.crowd && WW.mod.crowd.parts) WW.mod.crowd.parts(s); } // his carriage is solid where it stands now, and nothing is where no cart is any more
+    if (s.lane) s.tip = null; const last = WW.mod[s.lane ? 'lane' : s.story ? 'story' : 'night']; if (last && last.late) last.late(s, i); if (s.lane && s.over && WW.sum) WW.sum(s); /* in the lane only lane.js says what to press */ const k = s.player.rage ? i : inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what a rage made of it: a key still down when the rage ends is not a new press
   }
   /* A sound others may hear. Kinds: step, land, crash, scream, howl, fight, shout. */
   const noise = (s, x, y, r, kind, by) => { s.noises.push({ x, y, r, kind, by, t: 0.1 }); };

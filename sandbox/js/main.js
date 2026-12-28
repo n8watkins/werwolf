@@ -21,7 +21,7 @@
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
 
   const MOVE = { KeyW: [0, 1], KeyS: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] }, LOOK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, GO = ['Enter', 'NumpadEnter', 'Space', 'KeyE'];
-  const LANE = /[?&]lane\b/.test(location.search), ended = () => !!s.over || !!s.lane && s.lane.phase === 'end'; // ?lane: Enter begins Perkin's lane
+  const LANE = /[?&]lane\b/.test(location.search), ended = () => !!s.over || !!s.lane && s.lane.phase === 'end', ask = new URLSearchParams(location.search), PART = WW.story && WW.story.parts[ask.get('part')] ? ask.get('part') : ''; // ?lane: Enter begins Perkin's lane. ?part=evening&step=goat: Enter begins that part of the story, at that step
   const playing = () => !ended(), panelOpen = () => !started || paused || !playing() || !!sub, locked = () => document.pointerLockElement === canvas, device = (d) => { if (view.device !== d) { view.device = d; document.body.dataset.with = d; } };
 
   // ---- Settings ------------------------------------------------------------------
@@ -122,8 +122,8 @@
   if (coarse) useTouch();
   for (const b of document.querySelectorAll('[data-start=lane]')) b.hidden = !WW.lane;
   /* Where Enter goes from the title and the end page, and the button there that says so. */
-  const next = () => (LANE && WW.lane || s.lane ? 'lane' : 'night'), first = (id) => { const a = document.querySelector(`#${id} .first`), b = document.querySelector(`#${id} [data-start=${next()}]`); if (a === b) return; a.classList.remove('first'); b.classList.add('first'); b.append(a.querySelector('kbd')); };
-  first('title');
+  const next = () => (LANE && WW.lane || s.lane ? 'lane' : PART && !started ? 'story' : 'night'), first = (id) => { const a = document.querySelector(`#${id} .first`), b = document.querySelector(`#${id} [data-start=${next()}]`); if (a === b) return; a.classList.remove('first'); b.classList.add('first'); b.append(a.querySelector('kbd')); };
+  if (PART) { const b = document.querySelector('#title [data-start=story]'); b.hidden = false; b.textContent = WW.story.parts[PART].title; } first('title');
 
   // ---- Panels -------------------------------------------------------------------
   /* Enter, E, Space, A, a click or a tap on whichever panel is up. The short delay stops an
@@ -133,11 +133,11 @@
     const to = where || next(); if (!started) { started = true; begin(to); } else if (paused) paused = false; else if (ended()) begin(to);
     acc = 0; capture();
   }
-  function begin(where) { s = where === 'lane' ? WW.lane.start(SEED) : fresh(where === 'day' ? { mode: 'day', form: 'man', at: 'home' } : {}); view.F.reset(); view.fresh(); cam.snap(s); }
+  function begin(where, part) { s = where === 'lane' ? WW.lane.start(SEED) : where === 'story' ? WW.story.begin(part || PART, { seed: SEED, step: part ? '' : ask.get('step') }) : fresh(where === 'day' ? { mode: 'day', form: 'man', at: 'home' } : {}); view.F.reset(); view.fresh(); cam.snap(s); }
   function openKeys() { if (sub) return; from = !panelOpen() ? 'play' : 'panel'; if (from === 'play') setPaused(true); sub = 'keys'; }
   function closeKeys() { sub = ''; if (from === 'play' && paused) { paused = false; acc = 0; capture(); } }
   /* Day and night at any moment, with you where you are. */
-  function swap() { if (panelOpen() || s.player.rage || s.lane) return; diary('left'); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); n.player = Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading, might: p.might, growth: p.growth }); WW.become(n, p.form); s = n; view.fresh(true); }
+  function swap() { if (panelOpen() || s.player.rage || s.lane || s.story) return; diary('left'); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); n.player = Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading, might: p.might, growth: p.growth }); WW.become(n, p.form); s = n; view.fresh(true); }
   for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights, #end > div > :last-child'))) return; advance(b ? b.dataset.start : undefined); });
   document.addEventListener('touchstart', () => { useTouch(); }, { passive: true, once: true });
   for (const [id, f] of [['change', () => { taps.change = true; }], ['swap', swap]]) { $(id).addEventListener('mousedown', (e) => e.preventDefault()); $(id).addEventListener('click', (e) => { e.stopPropagation(); audio.start(); f(); e.currentTarget.blur(); }); }
@@ -154,7 +154,7 @@
   const NIGHTS = 'werwolf-nights', KEEP = 30; let nights = store.get(NIGHTS, []); if (!Array.isArray(nights)) nights = [];
   /* A night left early is written down too, and written over if it is finished after all. */
   function diary(how) {
-    if (!started || s.lane || s.mode !== 'night' || (how && (s.over || s.night.t < 20))) return; try {
+    if (!started || s.lane || s.story || s.mode !== 'night' || (how && (s.over || s.night.t < 20))) return; try {
       const d = new Date(), two = (v) => String(v).padStart(2, '0'), n = Object.assign({ when: d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()), with: { key: 'keys', pad: 'a gamepad', touch: 'fingers' }[view.device] }, WW.summary(s, how)), old = store.get(NIGHTS, nights);
       nights = (Array.isArray(old) ? old : nights).filter((o) => o && o.id !== n.id).concat(n).slice(-KEEP); store.set(NIGHTS, nights);
     } catch (e) { console.warn('diary: ' + e.message); }
@@ -198,7 +198,7 @@
   function tick() {
     sim.step(s, input()); for (const k in taps) taps[k] = false;
     for (const f of s.fx) if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) store.set('werwolf-lost', (lost = Math.max(kept(), f.n)));
-    audio.hear(s, cam.yaw); view.onFx(s.fx, s);
+    audio.hear(s, cam.yaw); view.onFx(s.fx, s); if (s.story && s.story.end) { const n = WW.story.after(s.story.part); begin(n ? 'story' : 'night', n); }
   }
 
   function frame(now) {
@@ -226,6 +226,6 @@
   try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s, lost } : { lost })); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
 
   // For the automated browser run: a scripted player, and time without drawing.
-  WW.game = { view, get state() { return s; }, set state(v) { s = v; }, get started() { return started; }, get paused() { return paused; }, set bot(f) { bot = f; }, begin(where) { started = true; paused = false; sub = ''; begin(where || 'night'); }, swap, run(secs) { for (let i = 0; i < secs * 60; i++) tick(); return s.over; } };
+  WW.game = { view, get state() { return s; }, set state(v) { s = v; }, get started() { return started; }, get paused() { return paused; }, set bot(f) { bot = f; }, begin(where, part) { started = true; paused = false; sub = ''; begin(where || 'night', part); }, swap, run(secs) { for (let i = 0; i < secs * 60; i++) tick(); return s.over; } };
   requestAnimationFrame(frame);
 })();
