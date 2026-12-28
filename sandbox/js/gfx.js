@@ -70,8 +70,18 @@
       vec4 m = textureLod(uDim, (P.xz + off) * uMap.xy, 0.); float g = m.b * 1040. - 140., h = P.y - g, c = m.a * 1040. - 140. - g, up = 1. - smoothstep(.30, .96, h / max(c, 24.));
       float a = 1. - (1. - m.r) * up; return vec2(1. - uWet.z * (1. - a * (1. - .62 * m.g * clamp(1.08 - h * .021, 0., 1.))), clamp(a * 1.3 - .25, .30, 1.));
     }\n`;
-  /* Light, shadow and air, shared by everything solid. */
-  const LIGHT = `uniform sampler2DShadow uShadow, uShadowFar; uniform sampler2DArray uTex; uniform ivec4 uPick[2]; uniform int uLamps;
+  /* The lamps that reach a thing. Apart from LIGHT, because it names no shadow map: the first half of a program may use it too. Needs ROOMS. */
+  const LAMP = `uniform ivec4 uPick[2]; uniform int uLamps;
+    vec3 lamps(vec3 P, vec3 N) {
+      vec3 L = vec3(0.);
+      for (int i = 0; i < uLamps; i++) {
+        int j = uPick[i >> 2][i & 3]; vec4 q = uLamp[j]; vec3 d = q.xyz - P; float r = length(d); if (r > q.w || uLampC[j].w != gRoom) continue; // no lamp shines through a wall
+        d /= max(r, 1.); float k = 1. - r / q.w; k *= k; vec4 a = uLampD[j]; float cone = smoothstep(a.w - .06, a.w + .05, dot(-d, a.xyz)), near = max(0., 1. - r / 115.);
+        L += uLampC[j].rgb * (max(dot(N, d), 0.) * .86 + .14) * (k * cone * 3. + near * near * .8);
+      } return L;
+    }\n`;
+  /* Light, shadow and air, shared by everything solid. Needs LAMP. */
+  const LIGHT = `uniform sampler2DShadow uShadow, uShadowFar; uniform sampler2DArray uTex;
     float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
     float soft(sampler2DShadow m, vec3 c, float n) { // n: how many pixels wide the map is
       #if TAPS == 1
@@ -102,14 +112,6 @@
     float shade1(vec3 P, float far) {
       vec3 a = (uSM * vec4(P, 1.)).xyz; vec2 e = abs(a.xy - .5); if (max(e.x, e.y) < .49) return texture(uShadow, a);
       a = (uSF * vec4(P, 1.)).xyz; e = abs(a.xy - .5); return max(e.x, e.y) < .49 ? texture(uShadowFar, a) : far;
-    }
-    vec3 lamps(vec3 P, vec3 N) {
-      vec3 L = vec3(0.);
-      for (int i = 0; i < uLamps; i++) {
-        int j = uPick[i >> 2][i & 3]; vec4 q = uLamp[j]; vec3 d = q.xyz - P; float r = length(d); if (r > q.w || uLampC[j].w != gRoom) continue; // no lamp shines through a wall
-        d /= max(r, 1.); float k = 1. - r / q.w; k *= k; vec4 a = uLampD[j]; float cone = smoothstep(a.w - .06, a.w + .05, dot(-d, a.xyz)), near = max(0., 1. - r / 115.);
-        L += uLampC[j].rgb * (max(dot(N, d), 0.) * .86 + .14) * (k * cone * 3. + near * near * .8);
-      } return L;
     }
     /* The same on wet ground, and in one go the lamps in the water that lies toward M: long soft streaks toward you. */
     vec3 lamps(vec3 P, vec3 N, vec3 M, vec3 V, inout vec3 m) {
@@ -340,7 +342,7 @@
     for (const k in KIND) { B[k] = { from: room, max: KIND[k][0], size: KIND[k][1], n: 0, at: 0, vao: null }; room += KIND[k][0] * KIND[k][1]; }
     const data = new Float32Array(room), LIST = Object.values(B), U = new Float32Array(440), stats = { calls: 0, tris: 0, shadow: 0 };
     const spot = Array.from({ length: LAMPS }, () => ({ x: 0, y: 0, z: 0, r: 0, d: 0 })), best = new Array(LAMPS + 1).fill(null), bestD = new Float64Array(LAMPS + 1), pick = new Int32Array(8), planes = new Float64Array(16), nm = new Float32Array(16), fm = new Float32Array(16), shift = [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1];
-    let order = [], lampN = 0, fading = false, warm = 0; // warm: pictures still to be drawn with the programs for rain although it is dry, so that the first drops find them ready
+    let made = 0, order = [], lampN = 0, fading = false, warm = 0; // warm: pictures still to be drawn with the programs for rain although it is dry, so that the first drops find them ready
 
     // ---- Programs: all are started first and only then waited for, so the browser can work on them together
     function begin(vs, fs, defs) {
@@ -356,7 +358,7 @@
       gl.useProgram(p); if (u.uShadow) gl.uniform1i(u.uShadow, 0); if (u.uShadowFar) gl.uniform1i(u.uShadowFar, 1); if (u.uTex) gl.uniform1i(u.uTex, 2); if (u.uPic) gl.uniform1i(u.uPic, 3); if (u.uDim) gl.uniform1i(u.uDim, 4); return { p, u };
     }
     function programs() {
-      const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = ROOMS + LIGHT + AIR + DIM, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, lit + F_MESH, L), cut: begin(V_MESH, lit + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
+      const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = ROOMS + LAMP + LIGHT + AIR + DIM, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, lit + F_MESH, L), cut: begin(V_MESH, lit + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
       const A = (s) => s.replace('AIRHERE', AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DShadow uShadowFar; uniform sampler2DArray uTex;' + AIR + DIM + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, F_SPR), fan: begin(V_FAN, F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
       if (T) for (const k in T) P[k] = finish(T[k]); if (S) { for (const k in S) S[k] = finish(S[k]); S.later = { rain: begin(V_MESH, lit + F_MESH, L + '#define WET\n'), rainCut: begin(V_MESH, lit + F_MESH, L + '#define WET\n#define CUT\n') }; P[key] = S; } P.rain = P.rainCut = null; Object.assign(P, P[key]); if (U[184] + U[185] > 0) soaked(true);
     }
@@ -378,7 +380,7 @@
     const INST = { 16: [4, 5, 6, 7], 20: [4, 5, 6, 7, 8], 12: [4, 5, 6] };
     function kindVao(b, g, parts) { b.vao = gl.createVertexArray(); b.count = g.count; gl.bindVertexArray(b.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); let o = 0; for (const [l, n] of parts) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, g.w * 4, o * 4); o += n; } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); for (const l of INST[b.size]) { gl.enableVertexAttribArray(l); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null); }
     function build() {
-      P = {}; near = far = tex = dim = farAt = null; programs(); const G2 = (g) => { gl.bindVertexArray(null); return { vb: buffer(gl.ARRAY_BUFFER, new Float32Array(g.v)), ib: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.ix)), count: g.ix.length, w: g.w }; };
+      made++; P = {}; near = far = tex = dim = farAt = null; programs(); const G2 = (g) => { gl.bindVertexArray(null); return { vb: buffer(gl.ARRAY_BUFFER, new Float32Array(g.v)), ib: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.ix)), count: g.ix.length, w: g.w }; };
       geo = { full: G2(ball(14, 4)), mid: G2(ball(8, 2)), low: G2(ball(5, 1)), box: G2(box()), spr: G2({ v: [-1, -1, 1, -1, 1, 1, -1, 1], ix: [0, 1, 2, 0, 2, 3], w: 2 }) };
       for (const k of ['full', 'mid', 'low']) kindVao(B[k], geo[k], [[0, 4]]); kindVao(B.away, geo.low, [[0, 4]]); kindVao(B.box, geo.box, [[0, 3], [1, 3]]); kindVao(B.spr, geo.spr, [[0, 2]]); kindVao(B.thru, geo.spr, [[0, 2]]);
       B.fan.vao = gl.createVertexArray(); gl.bindVertexArray(B.fan.vao); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); skyVao = gl.createVertexArray(); gl.bindVertexArray(null);
@@ -440,6 +442,8 @@
 
     // ---- What a frame is made of ---------------------------------------------
     const G = {
+      /* Bodies with a skin and hair (js/hero.js), put here anew for every picture: each has cast(to) for the shadow map and draw(tell) for the picture, tell(p, box) names the lamps that reach that box. What their programs are made of: begin, finish, GLSL and Z, the numbers of the quality; made: how often everything on the card was made anew. */
+      bodies: [], begin, finish, GLSL: { solid: ROOMS + LAMP + LIGHT + AIR + DIM, corner: ROOMS + LAMP + DIM }, get Z() { return Z; }, get made() { return made; },
       gl, M, eye: [0, 0, 0], vp: new Array(16).fill(0), right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, -1], cut: [0, 0, 0, 0], tan: 0.6, asp: 1.6, w: 1, h: 1, low: false, far: 14000, stats,
       /* The fixed world: [{ data, n, x, y (height), z, r, far: { data, n } }]. `far` is a simpler version for the distance and may be left out. */
       setWorld(list) { source = list; upload(); },
@@ -447,7 +451,7 @@
       setQuality(k) { if (!QUALITY[k]) return q0; q0 = k; Z = Object.assign({}, QUALITY[k]); if (!gl.isContextLost()) { programs(); maps(); paint(); sharp(); } return q0; },
       get quality() { return q0; },
       setShadow(size) { if (Z.near !== size && size < Z.near) { Z = Object.assign({}, Z, { near: size, taps: Z.taps }); maps(); } },
-      clear() { for (const b of LIST) b.n = 0; fading = false; },
+      clear() { for (const b of LIST) b.n = 0; fading = false; G.bodies.length = 0; },
       /* A cone with round ends from a (radius ra) to b (radius rb). How finely it is made follows how big it looks. */
       cap(ax, ay, az, bx, by, bz, ra, rb, c, em, mat, rim, fade) {
         const e = G.eye, dx = ax - e[0], dy = ay - e[1], dz = az - e[2], d2 = dx * dx + dy * dy + dz * dz, r = ra > rb ? ra : rb, k = (r * r * G.h * G.h) / (d2 * G.tan * G.tan * 4 + 1); // radius on screen, squared
@@ -491,7 +495,7 @@
         const A = WW.LAND || { WOOD: 5400, QUAY: 10860 }; U[84] = A.WOOD; U[85] = A.QUAY; U[86] = 62; U[87] = L.near ? L.near[0] : 0; U[184] = L.wet || 0; U[185] = L.rain || 0; U[186] = L.dark ? L.dark[0] : 1; U[187] = L.tell ? L.tell[0] : 0; U[190] = near.size; U[191] = far.size; gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, near.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, far.tex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex.tex); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, dim);
         // whoever moves first, they are the nearest
-        for (let i = 0; i < 8; i++) pick[i] = i; let p = P[fading ? 'capCut' : 'cap']; if (B.full.n + B.mid.n + B.low.n) { gl.useProgram(p.p); lit(p, lampN); some(B.full); some(B.mid); some(B.low); } gl.disable(gl.CULL_FACE); if (B.box.n) { gl.useProgram(P.box.p); lit(P.box, lampN); some(B.box); } gl.enable(gl.CULL_FACE);
+        for (let i = 0; i < 8; i++) pick[i] = i; let p = P[fading ? 'capCut' : 'cap']; if (B.full.n + B.mid.n + B.low.n) { gl.useProgram(p.p); lit(p, lampN); some(B.full); some(B.mid); some(B.low); } gl.disable(gl.CULL_FACE); if (B.box.n) { gl.useProgram(P.box.p); lit(P.box, lampN); some(B.box); } gl.enable(gl.CULL_FACE); for (const b of G.bodies) b.draw(lampsOn);
         world(); if (B.away.n) { gl.useProgram(P.away.p); some(B.away); }
         // sky
         p = P.sky; gl.useProgram(p.p); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(skyVao); const t = G.tan, a = G.tan * G.asp, u = p.u; gl.uniform3f(u.uF, G.fwd[0], G.fwd[1], G.fwd[2]); gl.uniform3f(u.uR, G.right[0] * a, G.right[1] * a, G.right[2] * a); gl.uniform3f(u.uU, G.up[0] * t, G.up[1] * t, G.up[2] * t); gl.uniform4f(u.uZen, L.zen[0], L.zen[1], L.zen[2], L.stars[0]); const e = L.east || [0, 0, 0]; gl.uniform4f(u.uEast, e[0], e[1], e[2], 7); const q = L.cloud || L.fog; gl.uniform3f(u.uCloud, q[0], q[1], q[2]); gl.uniform3f(u.uBall, L.disc[0], L.disc[1], L.disc[2]); gl.uniform1f(u.uDiscR, L.discR[0]); gl.drawArrays(gl.TRIANGLES, 0, 3); stats.calls++;
@@ -551,6 +555,7 @@
     /* The square and its shadow, drawn out along the light down to the lowest ground: does any of it show? */
     const casts = (q, S) => { const x = q.cx - G.eye[0], y = q.cy - G.eye[1], z = q.cz - G.eye[2], T = (q.cy + q.hy + 140) / Math.max(0.1, S[1]); for (let i = 0; i < 16; i += 4) if (planes[i] * x + planes[i + 1] * y + planes[i + 2] * z + Math.abs(planes[i]) * q.hx + Math.abs(planes[i + 1]) * q.hy + Math.abs(planes[i + 2]) * q.hz - Math.min(0, planes[i] * S[0] + planes[i + 1] * S[1] + planes[i + 2] * S[2]) * T < -8) return false; return true; };
     const away = (q, x, y, z) => { const a = Math.max(0, Math.abs(q.cx - x) - q.hx), b = Math.max(0, Math.abs(q.cy - y) - q.hy), c = Math.max(0, Math.abs(q.cz - z) - q.hz); return Math.sqrt(a * a + b * b + c * c); };
+    const lampsOn = (p, q) => { let n = 0; for (let i = 0; i < lampN; i++) if (away(q, spot[i].x, spot[i].y, spot[i].z) < spot[i].r) pick[n++] = i; lit(p, n); };
     /* The fixed world, nearest square first. */
     function world() {
       if (P.later) soaked(false); const rain = P.rain && (U[184] + U[185] > 0 || warm > 0); if (warm > 0) warm--;
@@ -564,7 +569,7 @@
     function cast(map, to, at, v, moving, S) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, map.fb); gl.viewport(0, 0, map.size, map.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.dMesh.p); gl.uniformMatrix4fv(P.dMesh.u.uTo, false, to);
       for (const q of chunks) { const x = v[0] * q.cx + v[4] * q.cy + v[8] * q.cz - at[0], y = v[1] * q.cx + v[5] * q.cy + v[9] * q.cz - at[1], a = Math.abs(v[0]) * q.hx + Math.abs(v[4]) * q.hy + Math.abs(v[8]) * q.hz, b = Math.abs(v[1]) * q.hx + Math.abs(v[5]) * q.hy + Math.abs(v[9]) * q.hz; if (Math.abs(x) > at[2] + a || Math.abs(y) > at[2] + b || (moving && !casts(q, S))) continue; const m = moving || !q.f || x * x + y * y < at[2] * at[2] * 0.36 ? q.m : q.f, k = moving ? m.all : m.big; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.shadow += k / 3; }
-      if (!moving) return; const t = stats.tris; gl.useProgram(P.dCap.p); gl.uniformMatrix4fv(P.dCap.u.uTo, false, to); some(B.full); some(B.mid); some(B.low); if (B.box.n) { gl.disable(gl.CULL_FACE); gl.useProgram(P.dBox.p); gl.uniformMatrix4fv(P.dBox.u.uTo, false, to); some(B.box); gl.enable(gl.CULL_FACE); } stats.shadow += stats.tris - t; stats.tris = t;
+      if (!moving) return; const t = stats.tris; gl.useProgram(P.dCap.p); gl.uniformMatrix4fv(P.dCap.u.uTo, false, to); some(B.full); some(B.mid); some(B.low); if (B.box.n) { gl.disable(gl.CULL_FACE); gl.useProgram(P.dBox.p); gl.uniformMatrix4fv(P.dBox.u.uTo, false, to); some(B.box); gl.enable(gl.CULL_FACE); } for (const b of G.bodies) b.cast(to); stats.shadow += stats.tris - t; stats.tris = t;
     }
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = {}; if (G.onLost) G.onLost(); });
     canvas.addEventListener('webglcontextrestored', () => { chunks = []; order = []; halo = null; build(); if (G.onBack) G.onBack(); });
