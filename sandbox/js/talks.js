@@ -4,6 +4,7 @@
  *   facts: what the marks in the lines stand for, see MARKS. A talk with a mark nobody can fill is left out
  *   used: the ids of tonight, for everybody. told: those out of his own mouth. luck(): a number 0 to 1
  * A talk is [id, what it needs, line, line ...]. It needs every word before the first line: 'a b' both, 'a|b' one of them, '!a' not that.
+ * A line that begins with 'Wat: ' (or Agnes, or Tom) is said by him while the other one is asked; pick() then gives `by`, a name or '' for each line.
  *
  * What may be said is in docs/WORLD.md. Debt is owed to the manor and to nobody else: rent, fines, the mill, the oven, goods from the steward's store.
  * No people, faith or foreign land is ever blamed. Nobody knows what the lords are, and nobody says so. Of the small ones it is only heard that they are gone. Nobody is funny. */
@@ -148,28 +149,80 @@
     ['any-tired', '', 'You look as I feel.', 'Sit down somewhere where people are. Don’t lie down alone.'],
     ['any-hands', 'man', 'With these hands I could always do something about it.', 'Mend it, carry it, hit it.', 'Tell me what I’m to do about this.'],
     ['any-hair', 'woman !beggar', 'I found a tuft of hair on our door. Grey, and coarse.', 'So high up. Higher than you.', 'I burnt it, and said nothing to them.'],
+    // ---- Agnes and Wat -----------------------------------------------------------
+    ['ag-back-bar', 'agnes back', 'The bar was up until it was light.', 'Then I took it down, in case your hands were full.', 'They’re empty. That’s all right.'],
+    ['ag-back-shoes', 'agnes back indoors', 'Shoes off, before you sit.', 'That isn’t our mud. Ours is brown.', 'Stand them by the fire.'],
+    ['ag-back-shirt', 'agnes back indoors', 'Your shirt is on inside out.', 'Arms up.', 'There. The lace is gone as well.'],
+    ['ag-back-bowl', 'agnes back indoors', 'I kept a bowl for you. It’s under the cloth.', 'I warmed it twice. It’s gone thick.', 'There’s a spoon by the pot.'],
+    ['ag-back-well', 'agnes back well', 'I saw you from here, as far off as the bend.', 'I drew one pail more. You’ll want to wash.', 'Do it here, not in the house.'],
+    ['ag-both-bowls', 'agnes both table', 'One. Two. Where’s the third?', 'Wat: I’ve got it. There was a spider in it.', 'Rinse it. Then sit down, both of you.'],
+    ['ag-both-pot', 'agnes both hearth', 'Tom: What’s in the pot?', 'You were looking at the pot. Say it again.', 'Wat: He wants to know what’s in it!', 'Barley. And half an onion.'],
+    ['ag-both-post', 'agnes both indoors', 'Heels to the door post. Stand straight.', 'Wat: I am straight.', 'A finger more than at Michaelmas. I’ll cut it here.', 'Wat: Can I do it?'],
+    ['ag-both-stick', 'agnes both indoors', 'Rent, four. The oven, two. The mill, one.', 'Wat: That’s seven.', 'Seven. And how many on the stick?', 'Tom: Eight.'],
+    ['ag-light', 'agnes', 'Turn a little. To the light.', 'You mumble when you’re tired.', 'Now. Once more.'],
+    ['ag-eat', 'agnes', 'You cut your bread up and moved it about.', 'You didn’t eat any. Nor yesterday.', 'I’ve put it by. It’s in the chest.'],
+    ['ag-side', 'agnes', 'Your side was cold again. Three nights now.', 'Lie down for an hour, before we eat.', 'I’ll wake you when the pot’s done.'],
+    ['ag-roof', 'agnes', 'The roof drips by the bed. I’ve moved the bed.', 'There are two armfuls of straw behind the shed.', 'It’ll want three.'],
+    ['ag-hoods', 'agnes', 'The crier was by, about the blue hoods. Wat told me.', 'Three hoods. Three notches, and his one on top.', 'I’ve darned the brown ones.'],
+    ['ag-hand', 'agnes', 'Show me your hand. No, the other one.', 'Two of the nails are torn.', 'I’ll put some fat on it when I’ve done this.'],
+    ['ag-barley', 'agnes', 'There’s barley for seven days. The rent is in five.', 'After that I’ll have to count again.', 'And Wat needs shoes.'],
+    ['ag-osbert', 'agnes indoors', 'Osbert stood in the door while you were out.', 'He asked how old the goat is. Then he looked at her teeth.', 'Put the stick back on its nail. It’s in my way here.'],
+    ['ag-goat', 'agnes indoors', 'The goat gave a cup and a half. It was two on Sunday.', 'The cup is Wat’s. The half is yours.', 'It’s on the chest, under the board.'],
+    ['ag-ear', 'agnes outside', 'Come on this side of me. This ear’s the better one.', 'The hedge is down, by the ditch. Since the wind.', 'I’ve put a hurdle in the gap. It wants a post.'],
+    ['ag-road', 'agnes outside', 'That’s three times you’ve looked down the road.', 'There’s nobody. I looked as well.', 'Walk a bit with me.'],
+    ['ag-crack', 'agnes hearth', 'I put two more logs on when you’re out at night.', 'The light comes through the crack in the door.', 'Can you see it from the road?'],
+    ['ag-slices', 'agnes table', 'Six slices. Two, and two, and two.', 'The heel is for the morning.', 'Don’t give him yours again. I saw you yesterday.'],
+    ['ag-rope', 'agnes draw', 'Take the rope a moment. My hands are cold.', 'It’s eighteen pulls to the top. It was sixteen in spring.', 'Mind, it’s wet. It slips.'],
+    ['ag-hush', 'agnes well', 'They stop talking when I come up with my pail.', 'I can see they’ve stopped. I can’t see what it was.', 'You’d tell me, if it was about us.'],
+    ['wat-back-stone', 'wat back', 'I heard you at the fence. You always kick that stone.', 'I told Mother it was you.', 'She had the bowl out already.'],
+    ['wat-back-leaf', 'wat back', 'You’ve got a leaf in your hair.', 'It’s oak. There’s no oak on our lane.', 'Can I have it?'],
+    ['wat-back-ice', 'wat back', 'There was ice on the trough. I got it out whole.', 'I put it by the door for you.', 'It’s gone now. It’s only wet there.'],
+    ['wat-back-legs', 'wat back horse', 'I did the horse’s legs while you were gone.', 'They were only lumps before. Feel.', 'That one’s the best. I did it last.'],
+    ['wat-back-geese', 'wat back well', 'I was coming to meet you.', 'I’m allowed as far as the well. So I waited at the well.', 'I’ve been here since the geese went over.'],
+    ['wat-both-tune', 'wat both', 'Tom: How does it go on, that tune?', 'I don’t know how it stops.', 'Agnes: Is he whistling? Which one is it?', 'The same one, Mother!'],
+    ['wat-both-ear', 'wat both horse', 'The ear came off again. I stuck it on with flour.', 'Agnes: Not with flour. How much did you take?', 'One spoon.', 'Agnes: Ask me first. There’s pitch in the shed.'],
+    ['wat-both-steps', 'wat both well', 'It’s twenty steps from our door to here.', 'Agnes: Fourteen for me.', 'Do you count the door step?', 'Agnes: Yes. Take the small pail.'],
+    ['wat-both-shoes', 'wat both', 'My toes are at the end of these shoes.', 'Agnes: He’s been curling them for a week. I saw it.', 'Tom: I’ll cut the front open.', 'Agnes: Then I’ll sew a bit of sack over it.'],
+    ['wat-game', 'wat', 'There’s nobody left for the game. They’ve all gone into service.', 'You need four for it. There’s only me.', 'I throw the ball at the wall. It comes back crooked.'],
+    ['wat-hens', 'wat', 'The neighbour’s hens were in our cabbages.', 'Five brown ones, and one with no tail.', 'I chased them out twice.'],
+    ['wat-crow', 'wat', 'There’s a crow with one white feather.', 'It sits on the mill when the wheel isn’t going.', 'It’s been there all week.'],
+    ['wat-nail', 'wat', 'I found a nail. It’s hardly bent.', 'That’s seven in the box now.', 'If we get a board, we can use them.'],
+    ['wat-far', 'wat', 'How far did you go?', 'I’ve been to the mill, with Mother. That’s the most.', 'Mother says I can go to the gate when I’m eight.'],
+    ['wat-gloves', 'wat', 'The steward went by. He’s got new gloves.', 'They go up to here.', 'I said good day. He didn’t say anything.'],
+    ['wat-tooth', 'wat', 'This tooth moves. Look.', 'If I push it, it lies down flat.', 'The one next to it doesn’t.'],
+    ['wat-new-ear', 'wat horse', 'This is the new ear. It’s still too big.', 'I take a bit off, and then I hold it on and look.', 'The first one I cut too short.'],
+    ['wat-no-name', 'wat horse', 'He hasn’t got a name yet.', 'He gets it when he has both ears.', 'Don’t tell me one. I’m still thinking.'],
+    ['wat-hand', 'wat pail', 'Feel my hand. It’s colder than yours.', 'The cup fell in the pail. I had to get it out.'],
+    ['wat-pail-shoe', 'wat pail', 'I can carry it full now. Only not up the step.', 'I change hands at the big stone.', 'It still goes in my left shoe.'],
+    ['wat-pail-side', 'wat pail', 'Don’t take it. I’ve got it.', 'You can walk next to me.', 'On that side. This side’s wet.'],
+    ['wat-mouse', 'wat indoors', 'There’s a mouse behind the chest.', 'Mother can’t hear it. I can.', 'It goes along the wall, and then it stops.'],
+    ['wat-echo', 'wat well', 'If you shout down there, it shouts back.', 'It only does the end of the word.', 'Mother says I have to stand back here.'],
+    ['wat-cow', 'wat outside', 'A cart went by with a cow in it, standing up.', 'She looked at me as far as the bend.', 'Nine carts today, with that one.'],
   ];
   /* The words a talk can ask for. Whoever calls pick() uses these and no others. */
   const TAGS = ['porter', 'carter', 'smith', 'monk', 'beggar', 'drunk', 'baker', 'fishwife', 'merchant', 'wife', 'man', 'woman', 'old', 'seller', 'keeper', 'watch', 'docker', // who he is
     'day', 'night', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
-    'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid']; // what he knows: one of his is dead, or only gone; somebody else found dead
+    'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid', // what he knows: one of his is dead, or only gone; somebody else found dead
+    'agnes', 'wat', 'both', 'back', 'indoors', 'well', 'outside', 'hearth', 'table', 'draw', 'horse', 'pail']; // his own people: which of them, the other one stands near as well, he has only just come home, where they are and what is in their hands
+  /* Whoever has a part in the story says what is written for him, and nothing that anybody could say. */
+  const PARTS = ['agnes', 'wat'];
   /* {mark} in a line: the fact it stands for. {he} {him} {his} are whoever the talk is about. */
   const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3'];
   /* What weighs most on him comes first. */
-  const FIRST = ['kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood'];
+  const FIRST = ['back', 'kindead', 'kingone', 'beforekin', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood'];
   const need = TALKS.map((t) => t[1].split(' ').filter(Boolean)), fits = (n, tags) => n.every((w) => (w[0] === '!' ? !tags.includes(w.slice(1)) : w.split('|').some((v) => tags.includes(v))));
   const PRONOUN = { m: ['he', 'him', 'his'], f: ['she', 'her', 'her'] };
   /* Whom {he} means in this talk: one of theirs, last night's dead, or tonight's. */
   const about = (n, f) => (n.includes('kindead') || n.includes('kingone') ? f.lostsex : n.includes('before') || n.includes('beforekin') ? f.pastsex : f.deadsex);
   function fill(i, f) {
     const P = PRONOUN[about(need[i], f)] || PRONOUN.m, more = { he: P[0], him: P[1], his: P[2], he2: (PRONOUN[f.hurtsex] || P)[0], him3: (PRONOUN[f.kinsex] || P)[1] }; let ok = true;
-    const lines = TALKS[i].slice(2).map((l) => { const q = l.replace(/\{(\w)(\w*)\}/g, (m, a, b) => { const k = a.toLowerCase() + b, v = more[k] || f[k]; if (!v) { ok = false; return ''; } return a !== a.toLowerCase() ? v[0].toUpperCase() + v.slice(1) : v; }); return q.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); });
-    return ok ? lines : null;
+    const by = [], lines = TALKS[i].slice(2).map((l0) => { const [, who, l] = l0.match(/^(?:(Agnes|Wat|Tom): )?(.*)$/); by.push(who || ''); const q = l.replace(/\{(\w)(\w*)\}/g, (m, a, b) => { const k = a.toLowerCase() + b, v = more[k] || f[k]; if (!v) { ok = false; return ''; } return a !== a.toLowerCase() ? v[0].toUpperCase() + v.slice(1) : v; }); return q.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase()); });
+    return ok ? { lines, by: by.some(Boolean) ? by : undefined } : null;
   }
   function pick(tags, facts, used, told, luck) {
-    let l = []; for (let i = 0; i < TALKS.length; i++) { const id = TALKS[i][0]; if (used.includes(id) || !fits(need[i], tags) || (/^service/.test(id) && told.some((q) => /^service/.test(q)))) continue; const lines = fill(i, facts || {}); if (lines) l.push({ id, lines, n: need[i] }); }
+    let l = []; const part = PARTS.find((v) => tags.includes(v)); for (let i = 0; i < TALKS.length; i++) { const id = TALKS[i][0]; if (used.includes(id) || (part && !need[i].includes(part)) || !fits(need[i], tags) || (/^service/.test(id) && told.some((q) => /^service/.test(q)))) continue; const q = fill(i, facts || {}); if (q) l.push(Object.assign(q, { id, n: need[i] })); }
     if (!l.length) return null; for (const w of FIRST) { let m = l.filter((q) => q.n.includes(w)); if (!m.length) continue; if (w === 'boy') { const one = m.filter((q) => /^service/.test(q.id)); if (one.length) m = one; } l = m; break; } // the sentence that three mouths say comes before the rest
-    const w = l.map((q) => 1 + 2 * q.n.filter((v) => v[0] !== '!').length); let r = luck() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && (r -= w[i]) >= 0) i++; return { id: l[i].id, lines: l[i].lines };
+    const w = l.map((q) => 1 + 2 * q.n.filter((v) => v[0] !== '!').length); let r = luck() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && (r -= w[i]) >= 0) i++; const { id, lines, by } = l[i]; return by ? { id, lines, by } : { id, lines };
   }
-  WW.talks = { pick, TALKS, TAGS, MARKS };
+  WW.talks = { pick, TALKS, TAGS, MARKS, PARTS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

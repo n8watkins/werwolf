@@ -170,12 +170,14 @@ The strongest wolf gets `s.deed {id: 'bell', x, y, z, k, done, bell}`: hold E on
 `houses[]` is `{door, village, name, folk, kids, placed, paid}`. `kids` are first names to speak of and never anybody one can meet.
 `placed` is a boy of whom they say that he is in service, `paid` the husband of whom his wife was told that he has paid.
 `at(id)` and `of(door)` find them. The watch has names of its own in `guards.js`, and no last name is in both lists.
+`STORY` holds the people of the story, by their job. Their names are fixed, their ids lie just under 100000, and they stand in no list; `at(id)` finds them too.
 
 **The village's animals** (`animals.js`): `land` knows the country `village`; `WANT.village` says what lives there, `penned` puts one cow in each pen (`o.pen`, 1 or 2) and never a second one in the same night. Deer and boars keep out (`shy`).
 
 ## What people say (`talks.js`)
 `WW.talks.pick(tags, facts, used, told, luck)` gives `{id, lines}` or null. `TAGS` lists every word a talk may ask for (trade, place, hour, what he knows), `MARKS` every `{mark}` a line may have.
 What weighs most comes first: his own dead, last night, somebody hurt, the man who has paid, the boy in service, what he saw. Then the more exact a talk fits, the more often it comes.
+Whoever is in `PARTS` (`agnes`, `wat`) says only what asks for that word, and nobody else says it. In their talks a line can begin with `Wat: `, `Agnes: ` or `Tom: `: then `pick` also gives `by`, a name or '' for each line, and `s.talk.name` changes from line to line.
 Every new line has to pass the care rules in `docs/WORLD.md`, and the test looks for the worst of what they forbid.
 
 ## The crowd: what the next owner should know
@@ -190,7 +192,12 @@ A stall, the counter of the tavern, the steps of the cross and the work before a
 Drawn in `figures.js`: `sheet` lays the cloth over the body as it fell, from his feet up, and what is flung out far shows under it; `borne` is the shape between two poles, `bearer` puts both hands of each man on them, `pall` is all of it from far off.
 **What a street has seen.** `alarm` marks the street and its next pieces of the same name in `s.town.seen`, until dawn. For the first 45 or 60 seconds it is empty (`wary`). After that `T.seen` holds: fewer places and walkers, lone ones turn off elsewhere, `together` joins two who are alone or sends them to a door, `second` lets two come out of a door, and whoever is `uneasy` looks over his shoulder, says nothing to the one beside him and goes quicker.
 **Memory of the night** is in `s.town`, see `fresh1`. Whoever saw him change is in `knew` and runs from the man until morning. 
-**Open.** Room lamps do not flicker. In his home there is nobody.
+**Agnes and Wat.** They are in `s.people` with `his: 1`, `job: 'agnes'` and `job: 'wat'`, `plan: 'his'`; Wat has `look: 'child'`, `kind: 'child'`, `r` 7 and `tall` 46. `hisDay` moves them and not `human`; no other part of the crowd counts them, sends them or frightens them, and they throw only the words' own dice (`luck`).
+What they do is in `DAY`, `BUSY` and `HOLDS`, where they do it in `plan().his`, worked out from the hearth, the table, the bench, the doors and the well. `s.town.his` is their memory. `carry: 'horse'` is the small horse; `act: 'squat'` is low on his heels before the door.
+Agnes does not hear: `faces` is whether he stands before her. From behind the hint says "Call Agnes", and nothing comes of it. She is not drawn into a talk with Wat behind her back either, and she speaks to him only when he stands before her (`up`). What she counts is in `SUMS`, and the test adds it up. She counts only what is there or in her hands.
+Wat comes to him when he has been away (`T.his.away` far, `T.his.long` seconds) and Wat sees him or hears his step close by, but never further from home than `T.his.off`. `whistle {x, y, z, id}` is his tune, which breaks off before the last note.
+**They are only there by day and with the man.** `his` runs before anybody moves: in the step in which he begins to change they are taken out of `s.people`, at night, for the wolf and while anybody hunts him (`p.hunted`) they do not exist, and they come back `T.his.gone` seconds later, never before his eyes and not while anybody lies dead near there, a guard too. `WW.become` is wrapped at the end of `crowd.js`, so that whoever makes him a wolf takes them away in the same moment. Nobody throws a stone at him while one of them is beside him. Whoever wants to have them in a scene with the wolf has to change this rule with the player first.
+**Open.** Room lamps do not flicker.
 **Traps.**
 - `WW.rnd(s)` is shared with guards, bosses, night and animals. One roll more or fewer moves everything after it, and tests of others hang on single games. Keep 5 rolls in `person` and 4 in `become`, let `s.next` count on, and use `luck(s)` for words and dice of your own for lists.
 - No memory in the module for decisions: a saved game has to go on the same.
