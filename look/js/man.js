@@ -192,10 +192,10 @@
     }
     void main() {
       clipMirror(vP);
-      vec3 N = normalize(vN), Ng = N, V = normalize(uCam.xyz - vP); int k = vKind; vec3 d = vec3(1., .2, .5), albedo = k == 0 ? vec3(.40, .22, .14) : k == 1 ? vec3(.42, .34, .22) : vec3(.05, .036, .026);
+      vec3 N = dot(vN, vN) > 1e-8 ? normalize(vN) : vec3(0., 1., 0.), Ng = N, V = normalize(uCam.xyz - vP); int k = vKind; vec3 d = vec3(1., .2, .5), albedo = k == 0 ? vec3(.40, .22, .14) : k == 1 ? vec3(.42, .34, .22) : vec3(.05, .036, .026);
       if (k == 6) { vec3 c = eye(N, V); if (uMoonDir.w > .5) c = haze(c, vP); o = vec4(c, 1.); return; }
       if (uMapped > .5) {
-        vec3 nb = normalize(normalize(vNb) + (texture(uNormalMap, vUV).xyz * 2. - 1.) * 1.05), x = normalize(vRx), y = normalize(vRy - x * dot(vRy, x)); N = normalize(x * nb.x + y * nb.y + cross(x, y) * nb.z);
+        vec3 nb = normalize((dot(vNb, vNb) > 1e-8 ? normalize(vNb) : vec3(0., 1., 0.)) + (texture(uNormalMap, vUV).xyz * 2. - 1.) * 1.05), x = normalize(vRx), y = normalize(vRy - x * dot(vRy, x)); N = normalize(x * nb.x + y * nb.y + cross(x, y) * nb.z);
         d = texture(uDetailMap, vUV).xyz; albedo = texture(uColourMap, vUV).rgb; albedo *= albedo;
       }
       if (uGrey > .5) albedo = vec3(.20); // for pictures of the form alone
@@ -226,6 +226,7 @@
       c += rim * edge * (fuzz + .05 + min(albedo * 1.3, .3)) * mix(1., ao, .6);
       c += (uSkyAmb.rgb * .9 + uMoonCol.rgb * .10) * edge * smoothstep(-.35, .75, N.y) * open * ao * (k == 0 ? .55 : k == 3 ? .15 : .35 + .5 * wet); // the wet edge the cold sky draws
       if (uMoonDir.w > .5) c = haze(c, vP);
+      if (!(dot(c, c) < 1e6)) c = vec3(0.); // one false number would grow to a black block in the passes after this
       o = vec4(c, 1.);
     }`;
   /* A strip of hair turns to the viewer; the hairs in it are in the picture hairPicture() makes. */

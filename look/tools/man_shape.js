@@ -212,7 +212,10 @@ function normals(P, F) {
     const a = F[t] * 3, b = F[t + 1] * 3, c = F[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
     for (const i of [a, b, c]) { N[i] += x; N[i + 1] += y; N[i + 2] += z; }
   }
-  for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
+  const none = []; for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]); if (l > 1e-14) { N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; } else { N[i] = N[i + 1] = N[i + 2] = 0; none.push(i); } }
+  // slivers without a surface give none: such a point takes that of its neighbours, or the shader would divide by nothing
+  for (let left = none, q = 0; left.length && q < 8; q++) { const open = new Map(left.map((i) => [i, [0, 0, 0]])); for (let t = 0; t < F.length; t++) { const s = open.get(F[t] * 3); if (s) for (let k = 0; k < 3; k++) { const j = F[t - (t % 3) + k] * 3; for (let e = 0; e < 3; e++) s[e] += N[j + e]; } } left = left.filter((i) => { const s = open.get(i), l = Math.hypot(...s); if (l < 1e-6) return true; for (let e = 0; e < 3; e++) N[i + e] = s[e] / l; return false; }); }
+  for (const i of none) if (!(N[i] || N[i + 1] || N[i + 2])) N[i + 1] = 1;
   return N;
 }
 /* Only the triangles for which keep(middle x, y, z, t) holds, and the points they use; `with_` arrays go along ({ name: [array, size] }). */
