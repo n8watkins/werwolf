@@ -191,11 +191,11 @@ The care rules of `docs/WORLD.md` hold for every outline: no long noses, no purs
 No child is ever shown hurt. Wat is calm, and that is the terrible thing.
 
 ## PC
-1. Join, test on the card, update the pages. First the hunger and the hunt, then the first night.
+1. Join, test on the card, update the pages. The hunger and the hunt are joined; the first night follows.
 2. The wolf's part of this round: held and not bitten (`p.pin`), diving and swimming under water (`p.dive`, `p.breath`), lying in a crown, getting through shutters and hatches, and the horse as prey in `moves.js`.
 3. The scent of the one he follows: what he held in his hand by day is what the wolf smells at night (`hunt.js`).
-4. From thread a's hand-in: everything under "The PC". The camera while he climbs, hangs and pulls himself up, and in rooms.
+4. The camera while he climbs, hangs and pulls himself up, and in rooms. Thread a's hand-in for the PC is done, except the lane and the screen test.
 5. The way of drawing from `claude/look` in the game: one street, with a note here for thread b.
-6. The evening: late light, light through the cracks, the fire, three people at a table, a shape for the goat.
+6. The evening: light through the cracks and the fire. The late light and the goat are there, and `js/evening.js` is on the page now: it had been forgotten there.
 7. Perkin's lane: what Perkin does, closed eyes, the lantern he puts down, more light under the arch. Fewer words over the body.
 8. The voices of the watch into the game. Then the wolf's.

@@ -338,7 +338,6 @@ WW.story.part('evening', {
 - `WW.story.film('opening')` puts up a dark picture that waits for the film of that name. For now it is the title: it stands six seconds or until a key or a click, the game stands still meanwhile, and then goes on where it was. At the end of a part call it in the same step in which `done` becomes true: what comes next is then ready behind it.
 - After the last part comes the free night. The first part of `ORDER` has its button on the first page as soon as it has a `step`.
 - `index.html?part=evening` begins with it, `index.html?part=evening&step=goat` at a step. In a test: `const s = WW.story.begin('evening', {seed: 7, step: 'goat', seen: {home: 1}})`, then `WW.sim.step(s, inp)`.
-- Until `js/evening.js` is there, `story.js` holds an empty part `evening` in its place. Whoever brings that file adds one line to `index.html`, right after `js/story.js`: `<script src="js/evening.js"></script>`.
 - Perkin's lane is no part of it and keeps `s.lane`.
 
 ## One night follows from the last (`WW.keep` in `story.js`)
