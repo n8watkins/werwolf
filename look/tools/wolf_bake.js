@@ -31,8 +31,9 @@ function headColour(q, tag, tone, fine, noise, vein) {
   if (tag === H.MOUTH) { const f = J.head[2] - z, deep = smooth(0.12, 0.04, f); return [...by([0.095, 0.026, 0.023], (0.65 + 0.7 * mottle) * (1 - 0.85 * deep)), 0.95]; }
   if (tag === H.EARIN) { const v = vein(x * 34 + 3, y * 24, z * 34, 0.10); return [...by([0.054, 0.032, 0.027], (0.55 + 0.6 * mottle) * (1 - 0.30 * v) * (0.75 + 0.5 * small)), 0.30]; }
   // hair that lies too close for tufts to show: dark between, as light as the coat there along the hairs
-  const k = 0.35 + 0.65 * smooth(0.20, 0.75, fine), light = tone < 0.5 ? [0.0125 + 0.091 * tone, 0.0125 + 0.073 * tone, 0.0145 + 0.059 * tone] : [0.058 + 0.140 * (tone - 0.5), 0.049 + 0.128 * (tone - 0.5), 0.044 + 0.116 * (tone - 0.5)]; // as FUR in js/wolf.js
-  return [...light.map((v, i) => [0.0050, 0.0045, 0.0044][i] * (1 - k) + v * k), 0.05];
+  const k = 0.35 + 0.65 * smooth(0.20, 0.75, fine), light = tone < 0.5 ? [0.0100 + 0.128 * tone, 0.0096 + 0.0948 * tone, 0.0106 + 0.0728 * tone] : [0.074 + 0.052 * (tone - 0.5), 0.057 + 0.046 * (tone - 0.5), 0.047 + 0.038 * (tone - 0.5)]; // as FUR in js/wolf.js
+  const deep = 0.35 + 0.65 * smooth(0.18, 0.50, tone); // under the dark long locks it is as dark as their roots, or the skull shows between them
+  return [...light.map((v, i) => ([0.0050, 0.0045, 0.0044][i] * (1 - k) + v * k) * deep), 0.05];
 }
 
 // ---- One texel of the pictures (runs in the workers) ------------------------------------------------

@@ -52,6 +52,7 @@ const GO = { move: [0, -1] }, RUN = { move: [0, -1], run: true }, UP = { upright
 const STRIPS = {
   'trot': S([[2, GO]], 0.0667, GO), 'gallop': S([[2, RUN]], 0.05, RUN), 'start': S([[1, {}]], 0.1167, RUN), 'stop': S([[2, RUN]], 0.15, {}),
   'walkup': S([[2.5, UP]], 0.0833, { upright: true, move: [0, -1] }, { set: C(-1.57, 3.6, UP) }), 'runup': S([[1.5, UP], [1.5, Object.assign({}, RUN, UP)]], 0.0667, Object.assign({}, RUN, UP), { set: C(-1.57, 3.6, UP) }),
+  'hipsup': S([[1, UP], [1.5, { upright: true, move: [0, -1] }]], 0.09, { upright: true, move: [0, -1] }, { set: C(-1.57, 2.2, UP) }), 'hipsup2': S([[1, UP], [1.5, { upright: true, move: [0, -1] }]], 0.09, { upright: true, move: [0, -1] }, { set: C(2.6, 2.2, UP) }), // a whole stride near by: does the cloth hang flat
   'risen': S([[1, {}]], 0.1, UP, { set: C(-1.57, 3.6) }), 'turn': S([[2, GO]], 0.15, { move: [1, 0] }, { set: C(-0.6, 3.6) }), 'gallopb': S([[2, RUN]], 0.05, RUN, { set: C(-0.5, 3.3, { pitch: 0.08 }) }), 'gallopf': S([[2, RUN]], 0.05, RUN, { set: C(2.5, 3.3) }),
   'stopb': S([[2, RUN], [0.4, {}]], 0.05, {}, { set: C(-0.7, 2.2, { pitch: 0.08 }) }), 'settle': S([[2, RUN], [0.9, {}]], 0.15, {}),
 };

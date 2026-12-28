@@ -100,7 +100,7 @@
   function rest(l) {
     const w = going(), g = gallop(), k = state.upright, set = 0.20 * brake() - 0.08 * drive();
     if (l.hand) return [l.side * lerp(0.40, lerp(0.29, 0.20, g), w), 0, lerp(0.62, lerp(0.30, 0.37, g), w) + set];
-    return [l.side * lerp(lerp(0.205, lerp(0.16, 0.19, g), w), lerp(0.235, 0.15, w), k), 0, lerp(lerp(-0.36, lerp(-0.46, -0.52, g), w), 0.05, k) + set];
+    return [l.side * lerp(lerp(0.205, lerp(0.16, 0.19, g), w), lerp(0.27, 0.15, w), k), 0, lerp(lerp(-0.36, lerp(-0.46, -0.52, g), w), 0.05 - l.side * 0.11 * (1 - w), k) + set];
   }
   const home = (l) => world(...rest(l));
   function stepLimbs(dt) {
@@ -172,23 +172,23 @@
     /* The gallop: gathered up in the flight after the hands (flex 1), stretched out in the flight after the feet
      * (-1). The hips are low as the feet land and high over the standing hands; the chest the other way round. */
     const flex = gal * bit(0.88);
-    const hipU = lerp(0.80 - 0.010 * trot - 0.020 * gal - 0.12 * b - 0.05 * d, 1.085 - 0.055 * step - 0.10 * jog - 0.05 * b, K) - comp * 0.01
+    const hipU = lerp(0.80 - 0.010 * trot - 0.020 * gal - 0.12 * b - 0.05 * d, 1.040 - 0.030 * step - 0.06 * jog - 0.05 * b, K) - comp * 0.01
       + walk * 0.012 * bit(0.1, 2) + trot * 0.026 * bit(0.43, 2) + gal * 0.055 * bit(0.62) + step * 0.015 * bit(0.30, 2) + jog * 0.034 * bit(0.41, 2);
     const tilt = Q * (13 * b - 6 * d) - K * (15 * jog + 7 * d - 9 * b) + gal * (7 * bit(0.20) - 3) + trot * 2.2 * bit(0.18);
-    // the trunk, bone by bone from the hips: how steeply it rises, in degrees. Four: the back climbs to the hump; two: a stooped back
-    const rise = [lerp(26.7 + 9.3 * comp + 36 * flex - 6 * gal, 91.4, K), lerp(28.4 + 4.8 * comp + 6 * flex - 8 * gal, 84.8, K), lerp(11.8 - 2.3 * comp - 20 * flex - 8 * gal, 72.9, K) + breath * 0.6].map((a) => ((a + tilt) * Math.PI) / 180);
+    // the trunk, bone by bone from the hips: how steeply it rises, in degrees. Four: the back climbs to the hump; two: he stands up into his chest
+    const rise = [lerp(26.7 + 9.3 * comp + 36 * flex - 6 * gal, 86, K), lerp(28.4 + 4.8 * comp + 6 * flex - 8 * gal, 91, K), lerp(11.8 - 2.3 * comp - 20 * flex - 8 * gal, 97, K) + breath * 0.6].map((a) => ((a + tilt) * Math.PI) / 180);
     // into a turn he bends his whole length and lies over
     const bend = clamp(turnRate * 0.055, -0.16, 0.16), roll = clamp(turnRate * v * 0.012, -0.20, 0.20), twist = trot * 0.05 * bit(0.2) + walk * 0.07 * bit(0.35) + step * 0.05 * bit(0.05);
     const aim = [twist - bend, 0, bend - twist], over = (p) => [p[0] + p[1] * Math.sin(roll), p[1] * Math.cos(roll), p[2]];
     const names = ['pelvis', 'spine', 'chest'], lies = names.map((n, i) => mul([Math.cos(rise[i]) * Math.sin(aim[i]), Math.sin(rise[i]), Math.cos(rise[i]) * Math.cos(aim[i])], B[I[n]].length));
-    const pel = [weight, hipU, lerp(-0.115 - lies[0][2] - lies[1][2] + 0.04 * flex - 0.05 * b, -0.045 - 0.07 * jog - 0.05 * b, K)];
+    const pel = [weight, hipU, lerp(-0.115 - lies[0][2] - lies[1][2] + 0.04 * flex - 0.05 * b, 0.025 - 0.060 * step - 0.13 * jog - 0.05 * b, K)]; // standing, the hips are over his feet and the thighs steep
     const chain = [pel]; for (let i = 0; i < 3; i++) chain.push(add(chain[i], lies[i]));
     for (let i = 0; i < 3; i++) setBone(names[i], world(...over(chain[i])), dir(...over(lies[i])), dir(...over([0, lies[i][2], -lies[i][1]]))); // leaning to the back
     // neck and head: thrust forward, turned where he looks. On all fours the head keeps its height, whatever the back does
     const roar = face.roar, snarl = face.snarl * (1 - roar) * (1 - (state.comp || 0)), shake = 0.03 * roar * Math.sin(t * 19); // snarling he lowers his head, roaring he throws it up
     const neck = over(chain[3]), yaw = clamp(state.head + bend + shake, -1.1, 1.1), pitch = headPitch + lerp(-0.34 + 0.08 * gal, -0.12 + 0.10 * jog, K) + 0.02 * bit(0.1, 2) * (walk + step) + lerp(0.34, 0.42, K) * roar - lerp(0.06, 0.16, K) * snarl;
     const level = clamp((lerp(0.955, 0.90, gal) + trot * 0.008 * bit(0.43, 2) + gal * 0.016 * bit(0.20) + 0.05 * b - 0.04 * d + comp * 0.03 - 0.045 * snarl + 0.05 * roar - neck[1]) / B[I.neck].length, -0.72, 0.62);
-    const nd = norm([Math.sin(yaw * 0.45) * 0.8, lerp(level, 0.58 - 0.12 * jog - 0.14 * snarl + 0.10 * roar, K), lerp(Math.sqrt(1 - level * level), 0.82 + 0.04 * jog + 0.04 * snarl, K)]); // upright he carries it forward of his chest; higher, and he stands like a man
+    const nd = norm([Math.sin(yaw * 0.45) * 0.8, lerp(level, 0.80 - 0.16 * jog - 0.14 * snarl + 0.10 * roar, K), lerp(Math.sqrt(1 - level * level), 0.60 + 0.16 * jog + 0.04 * snarl, K)]); // upright it goes up out of his shoulders and a little forward: lower, and he has no neck and no head from behind
     const headAt = add(neck, mul(nd, B[I.neck].length));
     setBone('neck', world(...neck), dir(...nd), dir(0, nd[2], -nd[1]));
     const hd = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
@@ -221,11 +221,11 @@
       const gHand = norm(at(bh, 0.08)), gFinger = norm(at(bf, 0.10));
       // in the air: arms hang a little out from the body and swing against the legs, at a run bent and wide
       const swing = Math.sin(Math.PI * 2 * state.phase + (e > 0 ? 0 : Math.PI)) * (step * 0.17 + jog * 0.34);
-      const aw = add(sh, dir(e * (0.17 - 0.05 * step), -0.735 + 0.16 * jog + Math.abs(swing) * 0.35 + breath * 0.004, 0.06 + swing + 0.12 * jog + 0.10 * b));
+      const aw = add(sh, dir(e * (0.29 - 0.09 * step), -0.715 + 0.135 * jog + Math.abs(swing) * 0.35 + breath * 0.004, 0.05 + swing + 0.14 * jog + 0.10 * b));
       const lift = clamp(swing, 0, 1) * 0.9, aHand = dir(e * 0.02, -0.96 + lift, 0.27 + lift), aFinger = dir(-e * 0.14, -0.80 + lift * 0.4, 0.58);
       const wrist = mix(gw, aw, w), hand = norm(mix(gHand, aHand, w)), finger = norm(mix(gFinger, aFinger, w));
       const back = (deg) => norm(mix(dir(0, Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)), dir(e, 0.1, 0.45), w));
-      const pole = dir(e * lerp(lerp(0.95, 0.50, gal), 0.30, K), lerp(0.25, 0, K), -1); // upright the arm hangs outward in one line, the elbow behind it
+      const pole = dir(e * lerp(lerp(0.95, 0.50, gal), 0.45, K), lerp(0.25, 0, K), -1); // upright the elbow stands out and back, so that air shows between arm and trunk
       const [el, end] = joint(sh, wrist, B[I['upper' + s]].length, B[I['fore' + s]].length, pole);
       l.miss = len(sub(end, wrist)) * (1 - w);
       setBone('upper' + s, sh, sub(el, sh), dir(e * 0.22, 0, -1));
@@ -269,7 +269,7 @@
   const LIT = `
     /* The cold of the night sky from high over the viewer's shoulder: every muscle is light above and dark below, and
      * the side toward the viewer is never a hole. */
-    vec3 cold(vec3 N, vec3 V) { return vec3(.40, .435, .56) * max(dot(N, normalize(V * .55 + vec3(0., 1., 0.))), 0.) + vec3(.045, .042, .044) * max(dot(N, V), 0.); }
+    vec3 cold(vec3 N, vec3 V) { return vec3(.41, .425, .48) * max(dot(N, normalize(V * .55 + vec3(0., 1., 0.))), 0.) + vec3(.045, .042, .044) * max(dot(N, V), 0.); }
     uniform vec4 uCap[24];
     uniform vec3 uKeyDir[3], uKeyCol[3];
     /* 0 to 1: how much of a light from l reaches P past his own limbs. */
@@ -393,9 +393,9 @@
   const BODY_VS = () => `${L.FRAME} ${SKIN}
     uniform float uInflate, uOffset;
     layout(location=6) in vec2 aUV;
-    out vec3 vP, vN, vRest, vFlow, vRFlow, vNb, vRx, vRy; out vec4 vM; out vec2 vUV;
+    out vec3 vP, vN, vRest, vFlow, vRFlow, vNb, vRx, vRy; out vec4 vM; out vec2 vUV; out float vTrunk; // 1 on the trunk, where the coat is dark
     void main() {
-      bones();
+      bones(); vTrunk = dot(step(aBone.xyz, vec3(3.5)), aWt.xyz);
       vec3 n = turn(aNor), p = place(restPos()) + n * (aCoat.x * .064 * uInflate + uOffset);
       vP = p; vN = n; vRest = aPos; vRFlow = aFlow.xyz; vFlow = turn(aFlow.xyz); vM = vec4(aBone.w, aWt.w, aCoat.x * .064, aCoat.y);
       vNb = aNor; vRx = turn(vec3(1., 0., 0.)); vRy = turn(vec3(0., 1., 0.)); vUV = aUV; // the baked normals are in the bind pose's axes
@@ -407,7 +407,7 @@
    * middle channel of its detail is how wet it is: nose, lips and gums shine, the skin under the hair does not. */
   const BODY_FS = (head) => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${LIT} ${FUR}
     uniform sampler2D uNormalMap, uDetailMap, uColourMap; uniform float uMapped;
-    in vec3 vP, vN, vRest, vFlow, vRFlow, vNb, vRx, vRy; in vec4 vM; in vec2 vUV; out vec4 o;
+    in vec3 vP, vN, vRest, vFlow, vRFlow, vNb, vRx, vRy; in vec4 vM; in vec2 vUV; in float vTrunk; out vec4 o;
     void main() {
       clipMirror(vP);
       vec3 N = normalize(vN), Ng = N, f = normalize(vRFlow), d = vec3(1., 0., .5);
@@ -419,18 +419,19 @@
       ${head ? `
       float ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .92 + .08), wet = uMapped > .5 ? d.y : 0., fur = 1. - wet, face = 1.;
       vec3 albedo = texture(uColourMap, vUV).rgb; albedo = uMapped > .5 ? albedo * albedo * .2 * (.7 + .6 * d.z) * (1. + .5 * fur) : vec3(.02);
-      float rough = mix(.62, .30, wet), f0 = mix(.018, .045, wet), gloss = mix(.12, .9, wet * wet);` : `
+      float rough = mix(.62, .30, wet), f0 = mix(.018, .045, wet), gloss = mix(.12, .9, wet * wet);
+      float under = 1. - .80 * fur * smoothstep(.25, .75, vM.w); albedo *= under; ao *= under; gloss *= under; // under the long locks little light comes: lit like the open cheek, the skull shows between them as a pale patch` : `
       int m = int(vM.x + .5);
       float tone = d.z, ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .85 + .15);
       // hairs drawn out along each axis and mixed by the lie: drawing out along the lie itself swirls where it turns
       vec3 w = f * f * f * f, q = vRest * vec3(190.); w /= w.x + w.y + w.z;
       float hairs = dot(w, vec3(vnoise(q * vec3(.10, 1., 1.)), vnoise(q * vec3(1., .10, 1.)), vnoise(q * vec3(1., 1., .10))));
-      // under the coat the hide is as dark as the roots of the hair; the coat thins out in streaks, not at an edge
+      // under the coat the hide is nearly as light as the coat there, or it shows as dark flecks between the tufts; the coat thins out in streaks, not at an edge
       float fur = smoothstep(.25, .75, max(smoothstep(.0015, .0115, vM.z), smoothstep(.15, .55, vM.w)) + (hairs - .5) * .9);
       // the bare hide: dark wet leather, near black in the folds, a little ashen on the ridges, one even colour
-      vec3 albedo = mix(vec3(.0098, .0078, .0076), vec3(.046, .0365, .0335), smoothstep(.15, .95, tone)) * (.92 + .16 * vnoise(vRest * 38.));
-      albedo = mix(albedo, furColour(.22 + .55 * hairs * hairs, .6), fur);
-      float face = 0., rough = mix(.44 + .18 * smoothstep(.3, .75, vnoise(vRest * 140.)), .60, fur), f0 = mix(.036, .020, fur), gloss = 1. - .85 * fur;
+      vec3 albedo = mix(vec3(.0098, .0078, .0076), vec3(.034, .0268, .0245), smoothstep(.15, .95, tone)) * (.92 + .16 * vnoise(vRest * 38.));
+      albedo = mix(albedo, furColour(.15 + .60 * hairs, mix(1.05, .2, vTrunk)), fur);
+      float face = 0., rough = mix(.44 + .18 * smoothstep(.3, .75, vnoise(vRest * 140.)), .60, fur), f0 = mix(.036, .020, fur), gloss = .62 - .47 * fur;
       if (m == 2) { albedo = vec3(.008, .006, .006); rough = .17; f0 = .05; gloss = 2.; }
       else if (m == 3) { albedo = vec3(.070, .014, .013); rough = .2; f0 = .03; ao *= .5; }`}
       vec3 V = normalize(uCam.xyz - vP);
@@ -456,7 +457,7 @@
   /* What wet fur is by itself: nearly black at the root, slate on the mane and a cold grey-brown on the limbs toward
    * the tips. tint: 0 mane, 1 limb, 2 the pale of muzzle and cheeks. */
   const FUR = `
-    vec3 furColour(float t, float tint) { return mix(vec3(.0050, .0045, .0044), mix(mix(vec3(.0125, .0125, .0145), vec3(.058, .0490, .0440), min(tint, 1.)), vec3(.128, .113, .102), max(tint - 1., 0.)), t); }
+    vec3 furColour(float t, float tint) { return mix(vec3(.0050, .0045, .0044), mix(mix(vec3(.0100, .0096, .0106), vec3(.074, .0570, .0470), min(tint, 1.)), vec3(.100, .080, .066), max(tint - 1., 0.)), t); }
   `;
   /* The two coats (plant, below): strips of hair rooted on him, always turned to the viewer about their own length.
    * The short one lies on him; the long one leaves his skin a little and then hangs by its weight, waves, turns up at
@@ -468,21 +469,22 @@
     layout(location=7) in vec2 aK;     // how far along, which side
     layout(location=8) in vec4 aMore;  // of its clump: how it leans to the light, how much it waves, where in the wave; and how pale its point is
     uniform vec4 uLag[32]; uniform float uWide;
-    out vec3 vP, vDiff, vRim, vGloss; out vec4 vM; out vec2 vUV;
+    out vec3 vP, vDiff, vRim, vGloss; out vec4 vM; out vec2 vUV; flat out float vMany;
     void main() {
       bones();
       float t = aK.x, l = aCoat.x, lift = aCoat.y, r = aCoat.w, long_ = aLook.w;
-      vec3 n = turn(aNor), d = normalize(turn(aFlow.xyz)), s = normalize(cross(n, d) + 1e-5), root = place(restPos()) - n * min(.004, l * .15);
+      vec3 n = turn(aNor), d = normalize(turn(aFlow.xyz)), s = normalize(cross(n, d) + 1e-5), root = place(restPos()) - n * min(.004, l * .15) * long_; // the short coat lies on the hide with all its length: sunk in, only its light tips come through, like snow
       float tw = uCam.w * 2.1 + r * 40.;
       vec3 b = mix(vec3(0., -.10, 0.) + uLag[int(aBone.x + .5)].xyz * .25,
                    vec3(0., -1.05 + 1.05 * min(lift, 1.), 0.) + uLag[int(aBone.x + .5)].xyz + vec3(sin(tw), 0., cos(tw * .8)) * .05, long_) + s * aLook.z;
       // bent by weight and wind, but no longer than it is; lying on him where it would go into him
       vec3 end = d + b; float stretch = max(1., length(end) * .92), ph = aMore.z * 6.283, am = aMore.y * .33 * long_;
       vec3 off = (d * t + b * t * t) / mix(1., stretch, t);
-      off += s * (am * t * (sin(t * 5.5 + ph) - sin(ph))) + n * (am * .8 * t * t * t);
-      float low = dot(off, n) * l, over = mix(min(l * .22, .006) + min(l * .15, .004) * r, .007 + .012 * r, long_) * t; if (low < over) off += n * (over - low) / l;
-      vec3 p = root + off * l, along = normalize(d + b * (2. * t) + s * (am * (sin(t * 5.5 + ph) - sin(ph) + 5.5 * t * cos(t * 5.5 + ph))) + n * (.001 + am * 2.4 * t * t));
+      off += s * (am * t * (sin(t * 4.6 + ph) - sin(ph))) + n * (am * .8 * t * t * t);
+      float low = dot(off, n) * l, over = mix((min(l * .16, .004) + min(l * .20, .005) * r) * sqrt(t), (.007 + .012 * r) * t, long_); float up = over - low; off += n * (up + sqrt(up * up + .00001 * t * long_)) * .5 / l; // softly, or the lock breaks where it meets him
+      vec3 p = root + off * l, along = normalize(d + b * (2. * t) + s * (am * (sin(t * 4.6 + ph) - sin(ph) + 4.6 * t * cos(t * 4.6 + ph))) + n * (.001 + am * 2.4 * t * t));
       vec3 V = normalize(uCam.xyz - p), side = normalize(cross(along, V) + 1e-5);
+      vMany = clamp(floor(aCoat.z * uWide * 2. / (length(uCam.xyz - root) * .85 * uRes.w) / 1.7), 1., long_ > .5 ? 7. : 5.); // into how many strands it parts: none finer than the picture's dots
       p += side * aK.y * aCoat.z * uWide * mix(1. - .30 * t, 1. - .55 * t * t, long_);
       /* Its light: the form of the body under it, so that the coat reads as one; and the two shines of a hair, one
        * the colour of the light, one deeper in the hair's own. */
@@ -503,6 +505,8 @@
         vDiff += uLampCol[i].rgb * (w * w / (r2 + 1.)) * clamp(dot(N, to * inversesqrt(r2 + 1e-4)) * .9 + .1, 0., 1.) * .35 * open;
       }
       vRim += (uSkyAmb.rgb * 4.2 + uMoonCol.rgb * 1.) * vec3(.56, .92, 1.24) * max(n.y + .15, 0.) * pow(1. - clamp(dot(n, V), 0., 1.), 3.) * open;
+      // a hair that points at the viewer is only a dot: it takes no edge of light, or he is strewn with snow
+      float across = 1. - pow(dot(along, V), 2.); vRim *= across * across; vGloss *= across;
       // the lamps lay a warm line on whatever edge of him turns to them; off the wet stones a little of it comes back from below
       vRim *= 1. + .8 * face;
       vDiff += vec3(.62, .40, .28) * (.45 + .55 * max(-n.y, 0.)) * smoothstep(1.15, .15, p.y) * (open * .6 + .4);
@@ -512,16 +516,23 @@
     }`;
   const LOCK_FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${FUR}
     uniform sampler2D uHair; uniform float uSoft;
-    in vec3 vP, vDiff, vRim, vGloss; in vec4 vM; in vec2 vUV; out vec4 o;
+    in vec3 vP, vDiff, vRim, vGloss; in vec4 vM; in vec2 vUV; flat in float vMany; out vec4 o;
     void main() {
       clipMirror(vP);
       vec4 h = texture(uHair, vUV);
-      float t = vM.x, tint = min(vM.y, 1.), low = step(.5, vUV.y), a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.);
+      float t = vM.x, tint = min(vM.y, 1.), low = step(.5, vUV.y);
+      /* Hairs finer than the picture's dots would break into specks and run into one flat tone: from afar a clump is
+       * a few wet strands, each with its own length and lightness, that part toward their points. */
+      float many = vMany, x = vUV.x * 8., k = abs(fract(x) * 2. - 1.), id = floor(x * many), sub = abs(fract(x * many) * 2. - 1.);
+      vec2 own = fract(sin(vec2(id * 12.9898, id * 78.233) + low * 3.1) * 43758.5453); float u = t / mix(.60, 1., own.x);
+      float far_ = smoothstep(1.5, 5., fwidth(vUV.x) * 1024.), whole = .40 + 1.3 * min(mix(.92, 1.02, low) * (1. - t * t * t) - k, 1.12 * (1. - pow(u, 1.8)) - sub * smoothstep(.05, .6, t));
+      h.r = mix(h.r, whole, far_); h.g = mix(h.g, mix(mix(.26, .12, min(many * .25, 1.)), mix(.50, .80, min(many * .25, 1.)), own.y * own.y) * (1. - .45 * sub), far_ * .85); h.b = mix(h.b, own.x, far_);
+      float a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.);
       if (a < (uSoft > .5 ? .1 : .5)) discard;
       // low: the short coat, duller, a ground for the locks; dark only at its very root, or it shows as flecks between the tufts
-      float ao = vM.w * mix(mix(mix(.35, .50, tint), .85, low), 1., smoothstep(0., mix(.60, .30, low), t)), wet = h.g * h.g;
-      vec3 c = furColour(smoothstep(mix(-.30, -1.2, low), .9, t), vM.y) * (.26 + 1.5 * h.g) * mix(.35 + 1.3 * vM.z, .55 + .95 * vM.z, max(tint, low)) * vDiff * ao;
-      c += vGloss * (1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.35, .95, t) * (.03 + .40 * wet) * mix(ao, 1., .35); // the edge of light is on the tips, so that the mane stays dark under it
+      float ao = vM.w * mix(mix(mix(.35, .66, tint), .55, low), 1., smoothstep(0., mix(.60, .30, low), t)), wet = h.g * h.g;
+      vec3 c = furColour(smoothstep(mix(mix(-.30, -.70, tint), -.75, low), .9, t), vM.y) * (.26 + 1.5 * h.g) * mix(.35 + 1.3 * vM.z, .55 + .95 * vM.z, max(tint, low)) * vDiff * ao;
+      c += vGloss * (1. - .6 * low) * wet * (.3 + 1.4 * h.b) * smoothstep(.08, .5, t) * ao + vRim * smoothstep(.35, .95, t) * (.05 + .50 * wet) * mix(ao, 1., .35); // the edge of light is on the tips, so that the mane stays dark under it
       if (uMoonDir.w > .5) c = haze(c, vP);
       o = vec4(c, a);
     }`;
@@ -616,7 +627,7 @@
         o = vec4(c, 1.); return;
       }
       vec3 albedo; float rough, f0, ao = 1.;
-      if (k == 4) { albedo = mix(vec3(.16, .085, .042), vec3(.50, .41, .27), smoothstep(.05, .75, t)) * (.7 + .5 * vnoise(vRest * 400.)); rough = .20; f0 = .045; ao = .45 + .55 * t; }
+      if (k == 4) { albedo = mix(vec3(.13, .066, .030), vec3(.50, .41, .27), smoothstep(.22, .80, t)) * (.7 + .5 * vnoise(vRest * 400.)); rough = .20; f0 = .045; ao = .45 + .55 * t; }
       else if (k == 5) { albedo = mix(vec3(.040, .028, .020), vec3(.010, .008, .008), t) * (.7 + .6 * vnoise(vRest * vec3(500., 60., 500.))); rough = .2; f0 = .045; }
       else { vec3 q = vRest * 620.; float bud = vnoise(q), spot = vnoise(vRest * 90.); albedo = mix(vec3(.125, .040, .037), vec3(.105, .050, .046), spot) * (.55 + .7 * bud) * (1. - .55 * exp(-pow((vT.y - .5) * 9., 2.))); rough = .42; f0 = .035; ao = .06 + .80 * smoothstep(.20, .85, t); N = normalize(N + (vec3(bud, vnoise(q + 31.), vnoise(q + 67.)) - .5) * .5); }
       // teeth catch what light there is; the tongue lies under the roof of the mouth, where neither moon nor sky reaches
@@ -667,7 +678,7 @@
     let total = 0;
     for (let t = 0; t < tris; t++) {
       const a = m.idx[t * 3], b = m.idx[t * 3 + 1], c = m.idx[t * 3 + 2], mean = (k) => (m.coat[a * 4 + k] + m.coat[b * 4 + k] + m.coat[c * 4 + k]) / 765;
-      const thick = long ? mean(1) * (0.45 + 0.55 * mean(2) * LOCK / 0.1) : head ? smooth(0.001, 0.006, mean(0) * 0.064) * Math.min(1.6, 0.010 / Math.max(0.004, mean(0) * 0.064)) : mean(0) * 0.064 < 0.0042 ? 0 : Math.min(1, (mean(0) * 0.064) / 0.012); // the shorter the hair of the face, the denser; and where the coat is close as velvet there must still be enough of it to hide the hide
+      const thick = long ? mean(1) * (0.45 + 0.55 * mean(2) * LOCK / 0.1) : head ? smooth(0.001, 0.006, mean(0) * 0.064) * clamp(0.010 / Math.max(0.004, mean(0) * 0.064), 0.85, 1.6) : mean(0) * 0.064 < 0.0042 ? 0 : Math.min(1, (mean(0) * 0.064) / 0.012); // the shorter the hair of the face, the denser; and where the coat is close as velvet there must still be enough of it to hide the hide
       if (thick < 0.02) continue;
       const p = V(m.pos, a), q = V(m.pos, b), r = V(m.pos, c);
       total += weight[t] = len(cross(sub(q, p), sub(r, p))) * 0.5 * thick;
@@ -698,24 +709,24 @@
       let L = leaderOf(root, nor, wide);
       if (!L) {
         const aside = part * (long ? 0.20 + 0.35 * wild : 0.22) * (head && !long ? 0.4 : 1) + (rnd() - 0.5) * (long ? 0.30 + 0.55 * wild : head ? 0.14 : 0.5), up = clamp(lift + (long ? (rnd() ** 2 - 0.16) * (0.16 + 0.36 * wild) * (head ? 0.6 : 1) : 0), 0, 0.80);
-        L = { p: root, n: nor, lift: up, d: goes(flow, nor, aside, up), l: usual * (long ? 0.62 + 0.62 * Math.pow(rnd(), 1.3) + (rnd() < 0.10 ? 0.25 : 0) : 0.8 + 0.4 * rnd()), tint: rnd() - 0.5, dark: rnd(), lean: rnd(), wave: rnd(), phase: rnd(), wet: rnd(), curl: (rnd() - 0.5) * (long ? 0.55 : 0.2) };
+        L = { p: root, n: nor, lift: up, d: goes(flow, nor, aside, up), l: usual * (long ? 0.62 + 0.62 * Math.pow(rnd(), 1.3) + (rnd() < 0.10 ? 0.25 : 0) : 0.8 + 0.4 * rnd()), tint: rnd() - 0.5, dark: rnd(), lean: rnd(), wave: rnd(), phase: rnd(), wet: rnd(), curl: (rnd() - 0.5) * (long ? 0.55 + 0.45 * wild : 0.2) };
         const h = bucket(Math.floor(x / CELL), Math.floor(y / CELL), Math.floor(z / CELL)); after.push(first[h]); first[h] = leaders.push(L) - 1;
       }
       // toward the leader's point, the wetter the clump the closer; a stray goes its own way, thin and long
-      const stray = long && rnd() < 0.10, own = L.l * (long ? 0.55 + 0.45 * Math.pow(rnd(), 0.6) : 0.8 + 0.4 * rnd()), spread = long ? 0.52 - 0.42 * L.wet : 0.55, miss = own * (long ? 0.07 : 0.12);
+      const stray = long && rnd() < 0.04, own = L.l * (long ? 0.55 + 0.45 * Math.pow(rnd(), 0.6) : 0.8 + 0.4 * rnd()), spread = long ? 0.40 - 0.32 * L.wet : 0.55, miss = own * (long ? 0.07 : 0.12);
       let d, length;
       if (stray) { d = goes(flow, nor, part * 0.3 + (rnd() - 0.5) * 1.1, clamp(lift + rnd() * (0.1 + 0.35 * wild), 0, 1)); length = usual * (0.8 + 0.5 * rnd()); }
       else { const to = [0, 1, 2].map((k) => L.p[k] + L.d[k] * own + (root[k] - L.p[k]) * spread + (rnd() - 0.5) * 2 * miss - root[k]); length = Math.min(len(to), own * 1.25); d = norm(to); if (dot(d, nor) < 0.02) d = norm(add(d, mul(nor, 0.02 - dot(d, nor)))); }
       const half = long ? (0.0032 + 0.0034 * rnd()) * (0.60 + 4.6 * length) * (head ? 0.88 : 1) * (stray ? 0.40 : 1) : (head ? 0.0007 + 0.055 * length : 0.0040) * (0.75 + 0.5 * rnd());
       // the mane is nearly black, the limbs a grey-brown, clump by clump and in larger patches; the head as its place says
       const dark = { neck: 0.10 + 0.50 * smooth(0.055, 0.11, Math.abs(x)), chest: 0.14, clav: 0.42, spine: 0.20 }[kind], patch = 0.16 * part;
-      const tint = head ? clamp(on(m.tone, 1, 0) / 255 * 2 + L.tint * (long ? 0.45 : 0.16) + (rnd() - 0.5) * (long ? 0.30 : 0.14), 0, 2) : clamp((dark === undefined ? (long ? 1.20 - 0.55 * smooth(0.060, 0.110, full) : 1.32) * (kind === 'shin' ? 0.86 : 1) : dark + 0.50 * smooth(0.10, 0.26, Math.abs(x))) + patch + L.tint * 0.42 + (rnd() - 0.5) * 0.20, 0, 1.75);
+      const tint = head ? clamp(on(m.tone, 1, 0) / 255 * 2 + L.tint * (long ? 0.45 : 0.16) + (rnd() - 0.5) * (long ? 0.30 : 0.14), 0, 2) : clamp((dark === undefined ? (long ? 1.20 - 0.55 * smooth(0.060, 0.110, full) : 1.32) * (kind === 'shin' ? 0.86 : 1) : dark + 0.26 * smooth(0.10, 0.26, Math.abs(x))) + patch + L.tint * (dark === undefined ? 0.42 : 0.24) + (rnd() - 0.5) * 0.20, 0, 1.75);
       o.pos.set(root, r * 3); o.nor.set(nor, r * 3);
       for (let k = 0; k < 4; k++) { o.bone[r * 4 + k] = m.bone[near * 4 + k]; o.wt[r * 4 + k] = m.wt[near * 4 + k]; }
       o.shape.set([length, L.lift, half, 0.60 * L.dark + 0.40 * rnd()], r * 4); o.flow.set([d[0], d[1], d[2], m.flow[near * 4 + 3]], r * 4);
       o.look.set([Math.floor(rnd() * 8) / 8, tint, L.curl + (rnd() - 0.5) * 0.12, long ? 1 : 0], r * 4);
-      const pale = long && (stray || L.tint > 0.22) ? 0.25 + 0.45 * rnd() : 0.10 * rnd();
-      o.more.set([L.lean, L.wave * (0.35 + 0.65 * (long ? smooth(0.03, 0.10, full) : 0)) + (stray ? 0.2 * rnd() : 0), frac(L.phase + (rnd() - 0.5) * 0.10), pale].map((q) => clamp(q, 0, 1) * 255), r * 4);
+      const pale = long && head && (stray || L.tint > 0.22) ? 0.25 + 0.45 * rnd() : 0.10 * rnd(); // only the ruff has light locks among the dark: on the limbs they are snow
+      o.more.set([L.lean, L.wave * (0.35 + 0.65 * (long ? smooth(0.03, 0.07, full) : 0)) + (stray ? 0.2 * rnd() : 0), frac(L.phase + (rnd() - 0.5) * 0.10), pale].map((q) => clamp(q, 0, 1) * 255), r * 4);
     }
     return o;
   }
@@ -778,6 +789,10 @@
     const names = rig.bones.map((b) => b.name);
     for (let i = 0; i < m.pos.length / 3; i++) {
       const bone = names[m.bone[i * 4]], e = inBreech([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], bone.replace(/[LR]$/, ''), bone.slice(-1));
+      if (bone === 'neck' || bone === 'head') { // the end of the body's neck lies bare inside the head's own: far enough in that it stays there however he bends it
+        const d = sub(rig.J.head, rig.J.neck), t = dot(sub([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], rig.J.neck), d) / dot(d, d), deep = 0.030 * smooth(0.46, 0.60, t);
+        for (let k = 0; k < 3; k++) m.pos[i * 3 + k] -= m.nor[i * 3 + k] * deep;
+      }
       if (e <= -0.01) continue;
       m.coat[i * 4] = 0; if (e > 0.03) m.coat[i * 4 + 1] = 0; // at the torn hem the locks come out over it
       for (let k = 0; k < 3; k++) m.pos[i * 3 + k] -= m.nor[i * 3 + k] * 0.0025 * smooth(0.01, 0.04, e);
@@ -975,6 +990,7 @@
       const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, f = ((d - rest) / d) * k;
       P[a] += dx * f * wa; P[a + 1] += dy * f * wa; P[a + 2] += dz * f * wa; P[b] -= dx * f * wb; P[b + 1] -= dy * f * wb; P[b + 2] -= dz * f * wb;
     };
+    const hangs = 0.72 * smooth(0.5, 1, state.upright) - 2 * (1 - smooth(0.5, 1, state.upright)); // on two legs every point hangs below the one before it: it lies over a lifted thigh, and never buckles outward or curls up
     for (let step = 0; step < steps; step++) {
       const keep = Math.pow(0.93, h * 60) * (h / C.h), hh = h * h; C.h = h;
       for (let k = 0; k < n * 2; k++) for (let i = 0; i < SN; i++) {
@@ -992,6 +1008,7 @@
         }
         for (let i = 1; i < SN; i++) {
           const a = L + i * 3, b = R + i * 3, first = i === 1 ? 0 : 0.5, wide = s.width * (1 - 0.18 * (i / (SN - 1)));
+          P[a + 1] = Math.min(P[a + 1], P[a - 2] - s.seg * hangs); P[b + 1] = Math.min(P[b + 1], P[b - 2] - s.seg * hangs);
           tie(a - 3, a, s.seg, 1, first, 1 - first); tie(b - 3, b, s.seg, 1, first, 1 - first); tie(a, b, wide, 0.6, 0.5, 0.5);
           const slant = Math.sqrt(s.seg * s.seg + wide * wide); tie(a - 3, b, slant, 0.12, first, 1 - first); tie(b - 3, a, slant, 0.12, first, 1 - first);
           if (i > 1) { const f = i === 2 ? 0 : 0.5; tie(a - 6, a, s.seg * 2, 0.06, f, 1 - f); tie(b - 6, b, s.seg * 2, 0.06, f, 1 - f); }

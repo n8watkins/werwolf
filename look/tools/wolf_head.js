@@ -59,9 +59,9 @@ function skullAndJaw(S) {
   ], 0.026, { e: 2.2, caps: [0.024, 0.018] });
   /* The muzzle: long, deep, square, its bridge one straight line from the stop to the nose. */
   const muzzle = along(S, 'head', J.head, flat, [
-    [0.050, 0.060, 0.076, -0.036, 0.016], [0.085, 0.0535, 0.0680, -0.032, 0.012], [0.112, 0.0470, 0.0600, -0.029, 0.008], [0.145, 0.0440, 0.0560, -0.031, 0.004], [0.178, 0.0420, 0.0500, -0.031, 0.002], [0.206, 0.0375, 0.0440, -0.030, 0.000], [0.224, 0.0295, 0.0375, -0.025, 0.001],
+    [0.050, 0.060, 0.076, -0.036, 0.016], [0.085, 0.0535, 0.0680, -0.032, 0.012], [0.112, 0.0470, 0.0600, -0.029, 0.008], [0.145, 0.0465, 0.0585, -0.034, 0.004], [0.178, 0.0450, 0.0550, -0.035, 0.002], [0.206, 0.0410, 0.0510, -0.034, 0.002], [0.226, 0.0330, 0.0455, -0.028, 0.004],
   ], 0.022, { e: 2.7, caps: [0.02, 0.012] });
-  S.cord('head', [h(0, 0.057, 0.098), h(0, 0.0480, 0.150), h(0, 0.0355, 0.212)], [0.0150, 0.0140, 0.0125], 0.016, {}); // the bone of the nose under it
+  S.cord('head', [h(0, 0.0565, 0.098), h(0, 0.0500, 0.150), h(0, 0.0420, 0.212)], [0.0150, 0.0145, 0.0135], 0.016, {}); // the bone of the nose under it
   // brow: the frown between the eyes, a furrow up the forehead, the crest of the skull behind it
   S.cord('head', [h(0, 0.076, 0.020), h(0, 0.084, -0.030), h(0, 0.068, -0.095)], [0.018, 0.017, 0.016], 0.034);
   S.cord('head', [h(0, 0.074, 0.106), h(0, 0.089, 0.074), h(0, 0.096, 0.030)], [0.0030, 0.0050, 0.0030], 0.022, { sub: true });
@@ -77,8 +77,8 @@ function skullAndJaw(S) {
     S.muscle('head', h(e * 0.074, 0.018, 0.022), h(e * 0.080, -0.026, 0.008), j(e * 0.056, -0.056, 0.026), 0.034, 0.024, { ends: 0.6 });
     S.muscle('head', h(e * 0.066, 0.000, -0.012), h(e * 0.074, -0.020, -0.050), h(e * 0.062, -0.030, -0.110), 0.045, 0.036, { ends: 0.65 });
     // the pad of the whiskers, that swells the front of the muzzle over the fang
-    S.blob('head', h(e * 0.0245, 0.000, 0.2060), [0.0165, 0.0210, 0.0300], F(0, 1, 0.1), 0.010);
-    S.cord('head', [h(e * 0.033, -0.006, 0.185), h(e * 0.0415, -0.004, 0.150), h(e * 0.050, -0.008, 0.112)], [0.0100, 0.0100, 0.0090], 0.012);
+    S.blob('head', h(e * 0.0275, 0.001, 0.2060), [0.0175, 0.0230, 0.0310], F(0, 1, 0.1), 0.010);
+    S.cord('head', [h(e * 0.036, -0.006, 0.185), h(e * 0.0440, -0.004, 0.150), h(e * 0.0505, -0.008, 0.112)], [0.0100, 0.0100, 0.0090], 0.012);
     // the snarl: folds drawn up along the muzzle from the lip toward the eye, with creases between them
     for (const [a, b, c, r] of [[-20, 2, -10, 0.0046], [-2, 20, 6, 0.0044], [15, 37, 22, 0.0042], [33, 53, 38, 0.0038]]) S.cord('head', [on(0.202, a, -0.0044), on(0.178, (a + b) / 2 + 4, -0.0026), on(0.150, b, -0.0024), on(0.122, c, -0.0046)], [r * 0.6, r, r, r * 0.6], 0.009);
     for (const [a, b, c] of [[-10, 11, -2], [7, 28, 14], [25, 45, 30]]) S.cord('head', [on(0.196, a, 0.0040), on(0.174, (a + b) / 2 + 4, 0.0030), on(0.146, (b * 3 + c) / 4, 0.0042)], [0.0005, 0.0013, 0.0004], 0.009, { sub: true });
@@ -87,13 +87,13 @@ function skullAndJaw(S) {
     // the bag under the eye
     S.cord('head', [h(e * 0.0300, 0.0360, 0.1070), h(e * 0.0480, 0.0345, 0.0970), h(e * 0.0650, 0.0420, 0.0760)], [0.0040, 0.0055, 0.0040], 0.007);
     // the flesh behind the lips, above and below, that hides the gums
-    S.cord('head', [h(e * 0.0385, -0.0150, 0.1650), h(e * 0.0445, -0.0175, 0.1300), h(e * 0.0520, -0.0220, 0.1020), h(e * 0.0600, -0.0300, 0.0800)], [0.0060, 0.0075, 0.0085, 0.0110], 0.010);
+    S.cord('head', [h(e * 0.0415, -0.0150, 0.1650), h(e * 0.0465, -0.0175, 0.1300), h(e * 0.0520, -0.0220, 0.1020), h(e * 0.0600, -0.0300, 0.0800)], [0.0060, 0.0075, 0.0085, 0.0110], 0.010);
     S.cord('jaw', [j(e * 0.0540, -0.0290, 0.0780), j(e * 0.0480, -0.0320, 0.0960), j(e * 0.0390, -0.0360, 0.1200), j(e * 0.0330, -0.0375, 0.1500), j(e * 0.0275, -0.0370, 0.1820)], [0.0110, 0.0080, 0.0072, 0.0068, 0.0060], 0.010);
     // the skin of the cheek behind the corner of the mouth, which closes it when the jaw drops
     S.blob('head', mix(h(e * 0.0555, -0.0400, 0.0780), j(e * 0.0555, -0.0220, 0.0780), 0.5), [0.0085, 0.0400, 0.0210], F(0, 1, 0.25), 0.014);
     // the lip, drawn up off the fang and hanging again behind it to the corner of the mouth
     S.tag = LIP;
-    S.cord('head', [h(e * 0.0060, -0.0175, 0.2330), h(e * 0.0240, -0.0175, 0.2250), h(e * 0.0375, -0.0135, 0.1990), h(e * 0.0425, -0.0170, 0.1700), h(e * 0.0455, -0.0230, 0.1380), h(e * 0.0500, -0.0270, 0.1180), h(e * 0.0550, -0.0325, 0.1040)], [0.0042, 0.0046, 0.0044, 0.0046, 0.0048, 0.0050, 0.0052], 0.0060);
+    S.cord('head', [h(e * 0.0060, -0.0180, 0.2350), h(e * 0.0265, -0.0185, 0.2260), h(e * 0.0405, -0.0145, 0.1990), h(e * 0.0455, -0.0180, 0.1700), h(e * 0.0478, -0.0235, 0.1380), h(e * 0.0508, -0.0272, 0.1180), h(e * 0.0550, -0.0325, 0.1040)], [0.0042, 0.0046, 0.0044, 0.0046, 0.0048, 0.0050, 0.0052], 0.0060);
     // its corner, one fold from the upper lip round to the lower
     S.cord('head', [h(e * 0.0545, -0.0320, 0.1060), h(e * 0.0580, -0.0390, 0.0940), mix(h(e * 0.0590, -0.0470, 0.0880), j(e * 0.0590, -0.0180, 0.0880), 0.5), j(e * 0.0550, -0.0210, 0.0960), j(e * 0.0480, -0.0225, 0.1110)], [0.0052, 0.0060, 0.0064, 0.0058, 0.0048], 0.0070);
     S.cord('jaw', [j(e * 0.0480, -0.0225, 0.1090), j(e * 0.0425, -0.0248, 0.1260), j(e * 0.0345, -0.0270, 0.1500), j(e * 0.0290, -0.0265, 0.1840), j(e * 0.0180, -0.0275, 0.2060), j(e * 0.0040, -0.0290, 0.2140)], [0.0047, 0.0045, 0.0044, 0.0044, 0.0044, 0.0042], 0.0055);
@@ -132,15 +132,17 @@ function lids(S) {
 
 /* The nose: a broad wet pad with wings, two nostrils that open forward and run out in a slit to the side, and the
  * groove down to the lip. */
+const NOSE_K = 1.12, noseAt = (r, u, f) => h(r * NOSE_K, 0.0275 + (u - 0.0185) * 1.05, 0.2335 + (f - 0.2300) * 1.05); // sculpted at one size, set a little bigger and proud of the bridge
 function nose(S) {
+  const h = noseAt, big = (r) => r.map((v) => v * NOSE_K);
   S.group('nose', 0.0055); S.tag = NOSE;
-  S.blob('head', h(0, 0.0185, 0.2300), [0.0220, 0.0175, 0.0235], F(0, 1, 0.22), 0.006);
-  S.blob('head', h(0, 0.0300, 0.2280), [0.0170, 0.0115, 0.0210], F(0, 1, -0.3), 0.008);
+  S.blob('head', h(0, 0.0185, 0.2300), big([0.0220, 0.0165, 0.0170]), F(0, 1, 0.22), 0.006);
+  S.blob('head', h(0, 0.0285, 0.2330), big([0.0165, 0.0100, 0.0125]), F(0, 1, -0.3), 0.008); // no farther back than a nose is: longer, and from the front it is a bear's
   for (const e of [-1, 1]) {
-    S.cord('head', [h(e * 0.0070, 0.0240, 0.2430), h(e * 0.0188, 0.0200, 0.2380), h(e * 0.0234, 0.0085, 0.2280)], [0.0048, 0.0058, 0.0046], 0.006); // the wing
-    S.cord('head', [h(e * 0.0055, 0.0055, 0.2465), h(e * 0.0125, 0.0008, 0.2430), h(e * 0.0195, 0.0005, 0.2320)], [0.0040, 0.0042, 0.0034], 0.005);
-    S.cone('head', h(e * 0.0100, 0.0128, 0.2540), 0.0062, h(e * 0.0142, 0.0105, 0.2310), 0.0034, 0.0030, { sub: true });
-    S.cord('head', [h(e * 0.0120, 0.0092, 0.2480), h(e * 0.0196, 0.0058, 0.2420), h(e * 0.0258, 0.0072, 0.2290)], [0.0034, 0.0025, 0.0016], 0.0022, { sub: true });
+    S.cord('head', [h(e * 0.0070, 0.0240, 0.2430), h(e * 0.0188, 0.0200, 0.2380), h(e * 0.0234, 0.0085, 0.2280)], big([0.0048, 0.0058, 0.0046]), 0.006); // the wing
+    S.cord('head', [h(e * 0.0055, 0.0055, 0.2465), h(e * 0.0125, 0.0008, 0.2430), h(e * 0.0195, 0.0005, 0.2320)], big([0.0040, 0.0042, 0.0034]), 0.005);
+    S.cone('head', h(e * 0.0100, 0.0128, 0.2540), 0.0074, h(e * 0.0142, 0.0105, 0.2310), 0.0041, 0.0030, { sub: true });
+    S.cord('head', [h(e * 0.0120, 0.0092, 0.2480), h(e * 0.0196, 0.0058, 0.2420), h(e * 0.0258, 0.0072, 0.2290)], big([0.0034, 0.0025, 0.0016]), 0.0022, { sub: true });
   }
   S.cord('head', [h(0, 0.0160, 0.2540), h(0, 0.0000, 0.2510), h(0, -0.0140, 0.2440), h(0, -0.0240, 0.2380)], [0.0012, 0.0019, 0.0021, 0.0018], 0.004, { sub: true });
 }
@@ -152,6 +154,9 @@ const UPPER = [[0.2275, 0.0048, 0.0120, 0.0038, 1, 0], [0.2240, 0.0132, 0.0145, 
   [0.1740, 0.0335, 0.0130, 0.0044, 1.35, 0.06], [0.1570, 0.0350, 0.0160, 0.0048, 1.45, 0.06], [0.1380, 0.0370, 0.0185, 0.0052, 1.5, 0.06], [0.1150, 0.0400, 0.0220, 0.0060, 1.6, 0.06], [0.0940, 0.0430, 0.0140, 0.0052, 1.4, 0.04]];
 const LOWER = [[0.2075, 0.0042, 0.0110, 0.0035, 1, 0], [0.2050, 0.0112, 0.0125, 0.0038, 1, 0.05], [0.2000, 0.0175, 0.0145, 0.0042, 1.05, 0.10], [0.1900, 0.0255, 0.0370, 0.0078, 1.12, 0.22],
   [0.1660, 0.0275, 0.0115, 0.0040, 1.35, 0.04], [0.1500, 0.0290, 0.0145, 0.0046, 1.45, 0.04], [0.1320, 0.0310, 0.0170, 0.0050, 1.5, 0.04], [0.1110, 0.0345, 0.0205, 0.0058, 1.6, 0.03], [0.0900, 0.0385, 0.0135, 0.0050, 1.4, 0]];
+/* No two are alike: each has its own length, lean and place, the left side's and the right side's apart. */
+const own = (e, i, k) => { const x = Math.sin((i + 1) * 12.9898 + (e + 2) * 78.233 + k * 37.719) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+const grown = (list, e, k) => list.map(([f, r, long, thick, broad, lean], i) => { const fang = long > 0.03, m = fang ? 0.2 : 1; return [f + 0.0015 * m * own(e, i, k), r + 0.0009 * m * own(e, i, k + 1), long * (1 + (fang ? 0.06 : 0.22) * own(e, i, k + 2)), thick * (1 + 0.10 * m * own(e, i, k + 3)), broad, lean + 0.08 * m * own(e, i, k + 4)]; });
 const GUMUP = -0.0205, GUMLOW = -0.0300;
 /* The horns of tools/wolf_bits.js: root, middle, point, thickness at the root; `flat`: across as a share of along. */
 function teeth() {
@@ -159,33 +164,35 @@ function teeth() {
     const fang = long > 0.03, back = fang ? 0.16 : 0.10, deep = fang ? 0.008 : 0.005; // the root lies in the gum
     out.push({ bone: B[bone], root: at(e * r, base - dir * deep, f), mid: at(e * (r + lean * long * (fang ? 0.75 : 0.5)), base + dir * long * 0.52, f + long * (fang ? 0.13 : 0.02)), tip: at(e * (r + lean * long * 0.7), base + dir * long, f - long * back), r: thick * broad, mat: 4, flat: 1 / broad, draws: false, fang });
   };
-  for (const e of [-1, 1]) { for (const t of UPPER) tooth('head', h, -1, t, e, GUMUP); for (const t of LOWER) tooth('jaw', j, 1, t, e, GUMLOW); }
+  for (const e of [-1, 1]) { for (const t of grown(UPPER, e, 0)) tooth('head', h, -1, t, e, GUMUP); for (const t of grown(LOWER, e, 7)) tooth('jaw', j, 1, t, e, GUMLOW); }
   return out;
 }
 function gums(S) {
   S.group('gums', 0.003); S.tag = GUM;
-  const row = (bone, at, list, u, r) => {
+  const row = (bone, at, all, u, r, k) => {
     for (const e of [-1, 1]) {
+      const list = grown(all, e, k);
       const pts = list.filter((_, i) => i !== 1).map((t) => at(e * (t[1] - 0.0008), u, t[0] - 0.0005));
       S.cord(bone, pts, pts.map(() => r), 0.004);
       for (const t of list) S.blob(bone, at(e * t[1], u + (u > -0.025 ? -0.0015 : 0.0015), t[0]), [t[3] * 1.18, 0.0058 + (t[2] > 0.03 ? 0.004 : 0), t[3] * t[4] * 1.12], F(0, 1, 0), 0.0025); // each tooth stands in a swelling
     }
   };
-  row('head', h, UPPER, GUMUP + 0.0015, 0.0060); row('jaw', j, LOWER, GUMLOW - 0.0015, 0.0056);
+  row('head', h, UPPER, GUMUP + 0.0015, 0.0060, 0); row('jaw', j, LOWER, GUMLOW - 0.0015, 0.0056, 7);
 }
 
 function sculptHead() { const S = Sculpt(); skullAndJaw(S); lids(S); nose(S); gums(S); for (const e of [-1, 1]) ear(S, e); return S.groups; }
 
 // ---- What a point of it is, and what carries it ------------------------------------------------------
 /* How far out the lips are, by the way forward: over the upper teeth, and round the lower ones as the jaw's own places. */
-const LIPUP = [[0.100, 0.0560], [0.118, 0.0500], [0.138, 0.0455], [0.170, 0.0425], [0.199, 0.0375], [0.225, 0.0240], [0.234, 0.0060]], LIPLOW = [[0.096, 0.0550], [0.111, 0.0480], [0.126, 0.0425], [0.150, 0.0345], [0.184, 0.0290], [0.206, 0.0180], [0.214, 0.0040]];
+const LIPUP = [[0.100, 0.0560], [0.118, 0.0508], [0.138, 0.0478], [0.170, 0.0455], [0.199, 0.0405], [0.226, 0.0265], [0.236, 0.0060]], LIPLOW = [[0.096, 0.0550], [0.111, 0.0480], [0.126, 0.0425], [0.150, 0.0345], [0.184, 0.0290], [0.206, 0.0180], [0.214, 0.0040]];
 /* Of what the form is made that makes the surface at p, whose normal is n; `groups` as field(...).near gives them. */
 function matter(groups, p, n) {
-  let best = 1e9, tag = HIDE;
+  let best = 1e9, tag = HIDE, wet = 1e9;
   for (const g of groups) for (const q of g.prims) {
     if (p[0] < q.lo[0] - 0.01 || p[0] > q.hi[0] + 0.01 || p[1] < q.lo[1] - 0.01 || p[1] > q.hi[1] + 0.01 || p[2] < q.lo[2] - 0.01 || p[2] > q.hi[2] + 0.01) continue;
-    const d = Math.abs(q.d(p[0], p[1], p[2])); if (d < best) { best = d; tag = q.tag || HIDE; }
+    const d = Math.abs(q.d(p[0], p[1], p[2])); if (d < best) { best = d; tag = q.tag || HIDE; } if (q.tag === NOSE && !q.sub) wet = Math.min(wet, d);
   }
+  if (tag !== NOSE && wet < 0.0022) tag = NOSE; // one clean edge: the bridge comes as near to its surface in places, and hair would grow there in spots
   if (tag === MOUTH || tag === GUM) { // only what lies behind the lips: where the wall of the mouth is thin, the hollow is as near from outside
     const r = Math.abs(p[0]), q = sub(p, J.jaw), c = Math.cos(GAPE), s = Math.sin(GAPE), f = J.head[2] - p[2], u = p[1] - J.head[1], fj = -q[2] * c - q[1] * s, uj = q[1] * c - q[2] * s;
     if ((r > table(LIPUP, f) - 0.001 && u > -0.030) || (fj > 0.08 && uj < -0.024 && r > table(LIPLOW, fj) - 0.001)) tag = HIDE;
@@ -193,7 +200,7 @@ function matter(groups, p, n) {
   if (tag === HIDE && n && n[0] * Math.sign(p[0]) < -0.2 && Math.abs(p[0]) > 0.012) { // the inner side of cheek and lip has no hair
     const q = sub(p, J.jaw), r = Math.hypot(q[1], q[2]), low = Math.atan2(-q[1], -q[2]); if (r > 0.03 && r < 0.21 && low > 0.04 && low < 0.72) tag = MOUTH;
   }
-  if (tag === HIDE && p[2] < J.head[2] - 0.222) { const q = sub(p, h(Math.sign(p[0]) * 0.0125, 0.0115, 0.2400)); if (Math.hypot(q[0], q[1]) < 0.0100) tag = NOSE; } // deep in the nostril
+  if (tag === HIDE && p[2] < J.head[2] - 0.222) { const q = sub(p, noseAt(Math.sign(p[0]) * 0.0125, 0.0115, 0.2400)); if (Math.hypot(q[0], q[1]) < 0.0120) tag = NOSE; } // deep in the nostril
   if (tag === EARIN) { // the hollow side of the leaf, a little in from its rim
     const E = earFrame(p[0] < 0 ? -1 : 1), [u, w, v] = E.at(p), k = clamp(w / E.wide(u), -1, 1), cup = 0.024 * smooth(1.05, 0.1, u);
     if (u < 0.03 || u > 0.985 || Math.abs(k) > 0.93 || v < -cup * (1 - k * k) + 0.006 * k * smooth(0.9, 0.2, u)) tag = HIDE;

@@ -35,6 +35,7 @@
       o = vec4(shade(s), 1.); }`;
   const SKY_VS = 'void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., .999999, 1.); }';
   const SKY_FS = () => `${L.FRAME} out vec4 o; void main() { o = vec4(mix(uHorizon.rgb, uZenith.rgb, clamp(gl_FragCoord.y * uRes.w, 0., 1.)), 1.); }`;
+  LOOK.folk = LOOK.folk || { fade() {} }; // nobody but him here
   LOOK.street = {
     lamps, center: () => 0, halfWidth: () => 30, ground: () => 0, collide: (x, z) => [x, z], wall: (x, z) => [x, z], eye: (x) => x, around: (x, z, move) => move, farEnd: -400, nearEnd: 400, start: { x: 0, z: 0, heading: 0 },
     init(ctx) { G = ctx.G; gl = ctx.gl; mesh = G.mesh({ attribs: [{ loc: 0, size: 3, data: new Float32Array([-60, 0, 60, 60, 0, 60, 60, 0, -120, -60, 0, 60, 60, 0, -120, -60, 0, -120]) }] }); lit = G.program('floor', VS(), FS()); sky = G.program('sky', SKY_VS, SKY_FS()); },
