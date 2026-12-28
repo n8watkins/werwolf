@@ -90,6 +90,8 @@
     moo: [1, (i, R) => throat(1.6, { f: [[0, 112], [0.2, 128], [0.6, 152], [0.8, 146], [1, 98]], a: [[0, 0], [0.18, 0.7], [0.6, 1], [1, 0]], v: ['m', 'u', 'o', 'u'], breath: 0.06, rough: 0.25, size: 1.5 }, R)],
     growl: [3, (i, R) => throat(0.95, { f: [[0, 57], [0.4, 72 + i * 5], [1, 52]], a: [[0, 0], [0.2, 1], [0.7, 0.8], [1, 0]], v: ['m', 'u', 'o'], breath: 0.6, rough: 1.5, size: 1.3, more: (v, q) => v * (0.6 + 0.4 * sin(TAU * (23 + i * 2) * q)) }, R)],
     whoa: [2, (i, R) => throat(0.62, { f: [[0, 130], [0.2, 160 + i * 8], [1, 86]], a: swell, v: ['u', 'o', 'o', 'a'], breath: 0.12 }, R)], order: [3, (i, R) => throat(0.46, { f: [[0, 150], [0.1, 206 + i * 9], [0.38, 184], [0.46, 150], [0.55, 202], [1, 116]], a: [[0, 0], [0.06, 1], [0.36, 0.8], [0.46, 0.15], [0.56, 1], [1, 0]], v: i & 1 ? ['e', 'a', 'o', 'a'] : ['a', 'o', 'e', 'a'], breath: 0.1, rough: 0.5 }, R)], muffle: [2, (i, R) => throat(0.42, { f: [[0, 210], [0.3, 300 + i * 24], [1, 165]], a: swell, v: ['m', 'm'], breath: 0.2, rough: 0.35, size: 1.15 }, R)], groan: [2, (i, R) => throat(1.1, { f: [[0, 118], [0.22, 138 + i * 8], [1, 60]], a: [[0, 0], [0.08, 1], [0.6, 0.6], [1, 0]], v: ['a', 'o', 'u'], breath: 0.4, rough: 0.9, size: 1.45 }, R)],
+    /* Wat's tune, always the same one, and it breaks off before its last note: hertz and seconds. */
+    whistle: [1, (i, R) => { const N = [[1175, 0.42], [1397, 0.21], [1319, 0.42], [1175, 0.21], [880, 0.42], [1047, 0.21], [1175, 0.66], [1175, 0.42], [1397, 0.21], [1568, 0.42], [1760, 0.21], [1568, 0.21], [1397, 0.21], [1319, 0.6]], b = band(); let k = 0, from = 0, ph = 0, f = N[0][0]; return draw(N.reduce((a, n) => a + n[1], 0) + 0.05, (t) => { while (k < N.length - 1 && t >= from + N[k][1]) from += N[k++][1]; const q = t - from, L = N[k][1], e = clamp(q / 0.035, 0, 1) * clamp((L - q) / 0.06, 0, 1); f += (N[k][0] - f) * (60 / SR); ph += (f * (1 + 0.007 * sin(TAU * 5.1 * t) * clamp((q - 0.15) / 0.2, 0, 1))) / SR; return e * (sin(TAU * ph) + 0.05 * sin(2 * TAU * ph)) + b(R() * 2 - 1, f, 7) * 0.09 * (0.3 + 0.7 * e); }); }],
     // ---- Wood, iron, cloth, stone
     latch: [2, (i, R) => { const b = band(); return draw(0.1, (t) => { const x = R() * 2 - 1, k = (d) => (t > d ? die(t - d, 0.007) : 0); return (sin(TAU * (1350 + i * 260) * t) * 0.7 + b(x, 2500, 2)) * (k(0) + 0.8 * k(0.034 + i * 0.012)); }); }],
     door: [3, (i, R) => { let p = 0, k = 0; const b = band(), c = band(), l = low(); return draw(0.62, (t, u) => { p += (92 + 74 * sin(u * 4 + i) + 34 * sin(u * 17 + i * 2)) * (0.8 + 0.4 * R()) / SR; if (p > 1) { p -= 1; k = 1; } k *= 0.985; const x = R() * 2 - 1; return (b(k * (R() < 0.6 ? 1 : 0.3), 820 + 380 * u + i * 90, 7) * 1.7 + c(k, 1900, 6) * 0.4) * line([[0, 0], [0.2, 1], [0.8, 0.7], [1, 0]], u) + l(x, 700) * 0.5 * die(t, 0.015); }); }],
@@ -207,11 +209,17 @@
   const sway = (n) => 0.5 + 0.3 * sin(now / (7.3 + n * 2.9) + n * 2.1) + 0.2 * sin(now / (17.9 + n * 5.3) + n);
   /* What is under your paws? */
   function under(p) {
-    const w = WW.geo && WW.geo.world; if (!w) return 'stone'; if (p.wet) return 'water'; WW.geo.floorAt(p.x, p.y, p.z + 2); const o = WW.geo.on;
-    if (o && o.kind) { if (o.soft || o.kind === 'hay') return 'thatch'; if (o.kind === 'house') { const h = w.houses && w.houses[o.h]; return o.roof === 'flat' ? 'stone' : h && h.tile ? 'stone' : 'thatch'; } if (/barn|shed|awning/.test(o.kind)) return o.roof ? 'thatch' : 'wood'; if (/cart|crate|jetty|ship|castle|mast|nest|stall|bench|fence|plank|scaffold|ladder|tree|log|board|beam|table|deck|pitwall|balcony|barrel/.test(o.kind)) return 'wood'; return 'stone'; }
-    return soil(p.x);
+    const w = WW.geo && WW.geo.world; if (!w) return 'stone'; if (p.wet) return 'water'; WW.geo.floorAt(p.x, p.y, p.z + 2); const o = WW.geo.on, r = WW.geo.room(p.x, p.y, p.z); if (r && r.floor > 30 && p.z < r.floor + 8) return 'wood'; // boards upstairs
+    if (o && o.kind) { if (o.soft || o.kind === 'hay' || o.kind === 'roomroof') return 'thatch'; if (o.kind === 'house') { const h = w.houses && w.houses[o.h]; return o.roof === 'flat' ? 'stone' : h && h.tile ? 'stone' : 'thatch'; } if (/barn|shed|awning/.test(o.kind)) return o.roof ? 'thatch' : 'wood'; if (/cart|crate|jetty|ship|castle|mast|nest|stall|bench|fence|plank|scaffold|ladder|tree|log|board|beam|table|deck|pitwall|balcony|barrel|landing|steps|counter|chest/.test(o.kind)) return 'wood'; return 'stone'; }
+    return soil(p.x, p.y, p.z);
   }
-  const soil = (x) => { const L = WW.LAND || { WEST: 6200 }; return x < L.WEST - 500 ? 'grass' : x < L.WEST ? 'dirt' : 'stone'; };
+  /* The ground itself: stone in the town, grass outside, and trodden earth in the village, on the roads out there and on the floor of every room at street level. */
+  let ways = null, waysOf = null;
+  function soil(x, y, z) {
+    const G = WW.geo, w = G.world, L = WW.LAND || { WEST: 6200 }; const r = G.room(x, y, z || 0); if (r) return r.floor > 30 ? 'wood' : 'dirt'; if (x >= L.WEST) return 'stone'; if (x > L.WEST - 500) return 'dirt';
+    if (waysOf !== w) { const N = w.streets.nodes, inn = (w.rooms || []).find((r) => r.id === 'tavern'); waysOf = w; ways = w.streets.edges.filter((e) => min(N[e.a].x, N[e.b].x) < L.WEST).map((e) => [N[e.a].x, N[e.a].y, N[e.b].x, N[e.b].y, e.w / 2 + (e.village ? 170 : 0)]); if (inn) ways.push([inn.x, inn.y, inn.x, inn.y, 300]); }
+    for (const [ax, ay, bx, by, r] of ways) { const dx = bx - ax, dy = by - ay, k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); if (hypot(x - ax - dx * k, y - ay - dy * k) < r) return 'dirt'; } return 'grass';
+  }
   const foot = (p, vol, rate) => { const g = under(p); one(g, vol * { stone: 0.34, wood: 0.42, thatch: 0.26, grass: 0.3, water: 0.5, dirt: 0.34 }[g], { rate: rate * (p.form === 'wolf' ? 0.92 : 1.12), p: 2, wet: 0.05, pan: (mood.step & 1 ? 0.07 : -0.07) }); };
   const wolf = (s) => s.player.form === 'wolf', WHO = (id) => 0.86 + (((+id || 1) * 37) % 29) / 100, none = [], find = (l, id) => (l ? l.find((o) => o.id === id) : null); // everybody has a pitch of their own
   /* Teeth in the same moment as a bite, a kill or a blow: the teeth are enough. */
@@ -255,7 +263,7 @@
     tear: (f, s) => { if (!again('tear', 0.09)) return; if (s.player.caught === 'trap') { one('jaws', 0.14, { p: 3, rate: 1.3 }); one('creak', 0.2, { p: 2, rate: 1.4 }); } else one('rip', 0.26, { p: 3, rate: 1 + Math.random() * 0.3 }); if (again('strain', 0.5)) one('effort', 0.22, MID); },
     net: () => { one('rope', 0.6, { p: 4 }); one('body', 0.4, { p: 3, late: 0.1 }); }, trap: (f) => { at('jaws', 0.8, f, { p: 4, front: 1 }); }, trip: () => { one('body', 0.5, { p: 3 }); one('skid', 0.3, { p: 3, late: 0.08 }); },
     // ---- They have lost you
-    lost: () => one('pant', 0.26, { p: 2, rate: 0.85 }),
+    gotaway: () => one('pant', 0.26, { p: 2, rate: 0.85 }),
     // ---- Guards
     spotted: (f) => call('shout', 0.62, f, 0.3), losing: (f) => call('lose', 0.5, f, 0.5), giveup: (f) => call('quit', 0.42, f, 0.4), lookup: (f) => call('wonder', 0.42, f, 0.6), order: (f) => call('order', 0.62, f, 0.1, f.what === 'now' ? 1.2 : 0.95), stairs: (f) => call('order', 0.4, f, 0.6), found: (f) => { at('gasp', 0.5, f, { p: 3, reach: 380, rate: WHO(f.id) * 0.9 }); call('shout', 0.56, f, 0.1, 0.86, 0.36); }, fetched: (f) => { if (again('fetched', 1.5)) call('shout', 0.4, f, 0.4, 1.3); },
     braced: (f) => { at('tock', 0.8, f, { p: 3, rate: 0.7 }); at('snap', 0.34, f, { p: 2, rate: 0.7, late: 0.02 }); at('grunt', 0.34, f, { p: 3, rate: WHO(f.id) * 0.9, late: 0.06 }); }, flanked: (f) => { at('mail', 0.4, f, { p: 3 }); at('grunt', 0.4, f, { p: 3, rate: WHO(f.id) * 1.15, late: 0.04 }); }, torn: (f) => { at('rip', 0.34, f, { p: 3, rate: 1.35 }); at('grunt', 0.4, f, { p: 3, rate: WHO(f.id) * 1.1, late: 0.1 }); at('hop', 0.3, f, { p: 2, late: 0.12 }); }, fetch: (f) => { if (again('fetch', 1.5)) call('order', 0.4, f, 0.4, 1.1); },
@@ -269,6 +277,7 @@
     phase: (f) => { delete mood.since.boss; one('drum', 0.6, { p: 4, wet: 0.4 }); at(f.kind === 'bear' ? 'roar' : 'groan', 0.75, f, { p: 4, reach: 600, rate: f.kind === 'bear' ? 0.86 : 1.25 }); if (f.kind === 'knight') at('clang', 0.4, f, { p: 3, rate: 0.5, late: 0.2 }); }, stagger: (f, s) => { const b = find(s.bosses, f.id), k = b ? b.kind : ''; if (!b) { at('grunt', 0.44, f, { p: 3, rate: WHO(f.id) * 0.86 }); at('mail', 0.3, f, { p: 2 }); at('boot', 0.3, f, { p: 2, late: 0.16 }); at('boot', 0.26, f, { p: 2, late: 0.34, rate: 0.9 }); return; } at('groan', 0.6, f, { p: 4, reach: 420, rate: k === 'bear' ? 0.72 : 1.05 }); at(k === 'knight' ? 'clang' : 'body', 0.5, f, { p: 3, rate: k === 'knight' ? 0.55 : 0.7, late: 0.18 }); }, tired: (f) => { for (let i = 0; i < 3; i++) at('pant', 0.5 - i * 0.08, f, { p: 3, reach: 420, rate: 0.62 + (i & 1) * 0.08, late: 0.15 + i * 0.48 }); at('mail', 0.2, f, { p: 2 }); },
     crash: (f) => { if (again('crash', 0.08)) at('crash', f.boss ? 0.8 : 0.66, f, { p: 3, reach: 420, rate: f.boss ? 0.8 : 1 }); },
     // ---- The street
+    whistle: (f) => { if (again('whistle', 6)) at('whistle', 0.2, f, { p: 2, reach: 240, true: 1 }); },
     scream: (f) => { if (again('scream', 0.12)) at('scream', 0.5, f, { p: 2, reach: 420, rate: 0.9 + Math.random() * 0.25 }); }, gasp: (f) => { if (again('gasp', 0.18)) at('gasp', 0.28, f, { p: 1, reach: 220, rate: WHO(f.id) * 1.1 }); },
     door: (f) => { if (!again('door', 0.12)) return; at('door', f.open ? 0.24 : 0.16, f, { p: 1, reach: 170, rate: f.open ? 1 : 1.2 }); at(f.open ? 'latch' : 'shut', f.open ? 0.14 : 0.24, f, { p: 1, reach: 190, late: f.open ? 0 : 0.34 }); }, shut: (f) => { if (!again('shut', 0.1)) return; at('shut', 0.44, f, { p: 1, reach: 230 }); at('shut', 0.3, f, { p: 1, reach: 230, rate: 1.16, late: 0.13 }); at('latch', 0.16, f, { p: 0, reach: 180, late: 0.4 }); },
     spill: (f) => { const k = f.kind || ''; if (/sack|bundle/.test(k)) at('body', 0.3, f, { p: 1, rate: 1.2 }); else if (/pail|mug/.test(k)) { at('clack', 0.26, f, { p: 1, rate: 0.6 }); at('water', 0.34, f, { p: 1, late: 0.05 }); } else at('spill', k === 'barrow' ? 0.5 : 0.36, f, { p: 1, rate: /basket|broom/.test(k) ? 1.25 : 1 }); }, bump: (f) => { if (!again('bump', 0.15)) return; at('body', 0.34, f, { p: 2, rate: 1.3 }); at('grunt', 0.24, f, { p: 1, rate: 0.9 + Math.random() * 0.4 }); },
@@ -325,7 +334,7 @@
     near4.length = 0; const add = (o, hot, k) => { if (o.hp <= 0 || !(o.speed > 18) || o.mode === 'gone' || o.held || o.air) return; const d = hypot(o.x - p.x, o.y - p.y, ((o.z || 0) - p.z) * 0.6); if (d > (hot ? 620 : 380)) return; let i = near4.length; while (i > 0 && near4[i - 1].d > d) i--; if (i < 4) { near4.splice(i, 0, { o, d, hot, k }); if (near4.length > 4) near4.length = 4; } };
     for (const o of s.guards || none) add(o, o.mode === 'chase' || o.mode === 'attack' || o.mode === 'search', o.kind); for (const o of s.bosses || none) if (o.mode !== 'idle') add(o, true, o.kind); for (const o of s.animals || none) if (o.own || (o.kind === 'boar' && o.mode === 'charge')) add(o, true, o.own ? 'hound' : 'boar');
     for (const { o, hot, k } of near4) {
-      const q = mood.feet[o.id] || (mood.feet[o.id] = { d: 0, n: 0 }), v = o.speed, dog = k === 'hound', big = k === 'bear' || k === 'boar'; q.d += v * 0.05; if (q.d < (dog ? 84 : big ? 46 + v * 0.3 : 32 + v * 0.13)) continue; q.d = 0; q.n++; const g = soil(o.x), r = hot ? 210 : 130, w = { p: hot ? 2 : 1, reach: r, rate: 0.9 * WHO(o.id) }, name = dog ? (g === 'stone' ? 'stone' : 'grass') : g === 'stone' ? 'boot' : g;
+      const q = mood.feet[o.id] || (mood.feet[o.id] = { d: 0, n: 0 }), v = o.speed, dog = k === 'hound', big = k === 'bear' || k === 'boar'; q.d += v * 0.05; if (q.d < (dog ? 84 : big ? 46 + v * 0.3 : 32 + v * 0.13)) continue; q.d = 0; q.n++; const g = soil(o.x, o.y, o.z), r = hot ? 210 : 130, w = { p: hot ? 2 : 1, reach: r, rate: 0.9 * WHO(o.id) }, name = dog ? (g === 'stone' ? 'stone' : 'grass') : g === 'stone' ? 'boot' : g;
       if (big) { at('thump', 0.44, o, { p: 3, reach: 300, rate: k === 'bear' ? 1 : 1.5 }); at(g, 0.4, o, { p: 2, reach: 260, rate: 0.7 }); } else if (dog) { at(name, 0.34, o, Object.assign(w, { rate: 1.35 })); at(name, 0.24, o, Object.assign({}, w, { rate: 1.5, late: 0.07 })); } else { at(name, k === 'knight' ? 0.6 : hot ? 0.42 : 0.26, o, k === 'knight' ? { p: 3, reach: 300, rate: 0.72 } : w); if (k === 'knight' || (k !== 'bow' && k !== 'lantern' && k !== 'hunter' && q.n & 1)) at('mail', k === 'knight' ? 0.22 : hot ? 0.11 : 0.06, o, { p: 1, reach: r, rate: k === 'knight' ? 0.7 : 1 }); }
     }
     // a hound's breath at your heels
@@ -365,9 +374,9 @@
     while (mood.tolls.length && mood.tolls[0][0] < now + 0.11) { const q = mood.tolls.shift(); toll(q[1], max(0, q[0] - now), q[2]); }
     alarm(s, p, live_); if (live_ && mood.hush < 0.3) far(s, p, night, wood, town, busy, storm, soon);
   }
-  /* The man of the lane: the wolf hears his heart from where he stands, faster when he is afraid (o.afraid 0..1, and all of it when he runs, cowers or is held). */
+  /* The man of the lane, and starving the one he is after: the wolf hears his heart from where he stands, faster when he is afraid (o.afraid 0..1, and all of it when he runs, cowers or is held). */
   function heart(s, p) {
-    const o = s.lane && s.lane.man && !mood.still && wolf(s) && !s.over ? find(s.people, s.lane.man) || find(s.guards, s.lane.man) : null; if (!o || o.hp <= 0 || o.mode === 'gone' || now < mood.his) return; const k = o.held || o.mode === 'flee' || o.mode === 'startle' ? 1 : clamp(o.afraid || 0, 0, 1), d = hypot(o.x - p.x, o.y - p.y);
+    const id = s.lane ? !mood.still && s.lane.man : p.rage && (p.rage.boss || p.rage.mark), o = id && wolf(s) && !s.over ? find(s.people, id) || find(s.guards, id) || find(s.bosses, id) || find(s.animals, id) || find(s.strays || none, id) : null; if (!o || o.hp <= 0 || o.mode === 'gone' || now < mood.his) return; const k = o.held || o.mode === 'flee' || o.mode === 'startle' ? 1 : clamp(o.afraid || 0, 0, 1), d = hypot(o.x - p.x, o.y - p.y);
     mood.his = now + 1.02 - 0.6 * k; at('beat', 0.34 + 0.26 * k, { x: o.x, y: o.y, z: (o.z || 0) + 50 }, { p: d < 400 ? 3 : 1, reach: 300, walls: false, wet: 0.3, rate: 1.1 + 0.2 * k, true: 1 });
   }
   /* The hurried bell, for as long as the watch rings it. Without a stop at first, then in bursts, further apart and quieter: you know. */
@@ -399,7 +408,7 @@
     if (mood.s !== s) { if (!mood.s || s.time < 1) { hush(); fresh(); } mood.s = s; mood.x = p.x; mood.y = p.y; mood.z = p.z; mood.guard = {}; mood.hour = -1; mood.alarm = null; mood.beat = mood.breath = mood.drum = 0; mood.tick = 0; mood.still = mood.his = 0; mood.hush = -1; }
     try {
       for (const f of s.fx) if (f.k === 'chomp') mood.chomp = now; for (const f of s.fx) { const k = ON[f.k]; if (k) try { k(f.x === undefined ? Object.assign({}, f, { x: p.x, y: p.y, z: p.z }) : f, s); } catch (e) { oops(e); } }
-      you(s, p); if (s.lane) heart(s, p); const n = mood.tick = (mood.tick + 1) % 120; if (n % 6 === 0) { open(); around(s, p); } if (n % 3 === 1 && !s.over) steps(s, p); if (n % 8 === 3 && !s.over) watch(s);
+      you(s, p); if (s.lane || p.rage) heart(s, p); const n = mood.tick = (mood.tick + 1) % 120; if (n % 6 === 0) { open(); around(s, p); } if (n % 3 === 1 && !s.over) steps(s, p); if (n % 8 === 3 && !s.over) watch(s);
     } catch (e) { oops(e); }
   }
   /* Off means off: all of it at once, and nothing waits behind the door. */

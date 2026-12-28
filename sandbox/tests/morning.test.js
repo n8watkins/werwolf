@@ -1,6 +1,6 @@
 /* Nobody counts points. Whoever dies stays dead and is written down by name, somebody finds him or he is missing, and whoever saw the wolf remembers it. */
 const test = require('node:test'), assert = require('node:assert');
-for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require('../js/' + f + '.js');
+for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood']) require('../js/' + f + '.js');
 const { sim, geo } = WW; if (!geo.world || !geo.world.houses) WW.buildWorld(7);
 const game = (n, o) => { const s = sim.newGame(n || 5, Object.assign({ form: 'wolf' }, o)); sim.step(s, {}); return s; }, line = (s, o) => s.dead.find((l) => l.id === o.id);
 /* The wolf far away from everybody, so that nobody dies or is seen but by what the test does. */
@@ -34,6 +34,10 @@ test('the morning says who is dead, who of them was found and by whom, and who i
   s = apart(game(4)); const [a, b, c] = s.people.filter((o) => o.mode !== 'in'), g = s.guards[1]; a.name = 'Alice Webb'; b.name = 'Martin Roper'; c.name = ''; for (const o of [a, b, c, g]) WW.hurt(s, o, 9999, { heavy: true }); s.time += 5; WW.foundDead(s, g, s.guards[3]); s.time += 5; WW.foundDead(s, a, s.guards[4]); WW.finish(s, 'dead'); s.over.by = 'bow'; WW.sum(s); M = WW.morning(s);
   assert.equal(M.head, 'They killed the wolf.'); assert.match(M.how, /^Killed by a crossbow, /); assert.equal(M.sum, 'Four died by your hand.'); assert.deepEqual(M.found.map((l) => l.name), [g.name, 'Alice Webb'], 'in the order they were found'); assert.ok(M.found[0].text.endsWith(' by ' + s.guards[3].name) && / found (in|by|at|on|under|outside) /.test(' ' + M.found[0].text), M.found[0].text); assert.equal(M.missing.length, 2); assert.equal(M.missing[0].name, 'Martin Roper'); assert.match(M.missing[0].text, /^an? /, 'his name, and what he was'); assert.match(M.missing[1].name, /^An? /, 'without a name only what he was'); assert.equal(M.missing[1].text, '');
   assert.ok(!/undefined|NaN|null|\[object/.test(JSON.stringify(M)));
+});
+test('the morning says in one line what he no longer knows of his boy, one thing more for everybody he has eaten from, and last his name', () => {
+  const s = apart(game(4)), say = (n) => { s.lost = n; return WW.morning(s).boy; }, L = ['tune', 'eyes', 'laugh', 'old', 'name']; WW.finish(s, 'dawn'); assert.equal(sim.newGame(5).lost, 0); assert.equal(sim.newGame(5, { lost: 3 }).lost, 3); assert.equal(say(0), '');
+  for (let n = 1; n < 9; n++) { const t = say(n); assert.match(t, /^You no longer know [^.]+\.$/, 'one plain line'); assert.ok(!/\d|Wat/.test(t)); L.forEach((w, i) => assert.equal(t.includes(w), i < n, n + ': ' + t)); } assert.equal(say(1), 'You no longer know the tune your boy whistles.'); assert.equal(say(9), 'You no longer know the tune your boy whistles, the colour of his eyes, his laugh, how old he is or his name.');
 });
 test('everybody who lives in the town, in the wood or on the wall has a word for the morning page', () => {
   for (let n = 1; n < 9; n++) { const s = game(n), some = [...s.people, ...s.guards, ...s.bosses]; assert.ok(s.people.some((o) => o.kind === 'burner')); for (const o of some) { const w = sim.who(o); assert.ok(w.name || /^an? |^one of/.test(w.what), o.kind + ' ' + JSON.stringify(w)); assert.ok(!/^one of the townspeople/.test(w.what), o.kind + ' has no word of his own'); } }

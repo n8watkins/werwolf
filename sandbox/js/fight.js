@@ -52,7 +52,7 @@
 
   /* Harm somebody. o: { down: knocked off the feet, heavy: breaks a guard, quiet, raw: exactly n, how: what he died of, if it was not the blow itself } */
   WW.hurt = function (s, t, n, o) {
-    const q = o || {}, p = s.player; if (t.hp <= 0) return; const g = t.group === 'guard', a = atan2(t.y - p.y, t.x - p.x), B = g && WW.GUARD ? WW.GUARD[t.kind] : null, un = blind(t), k = p.attack ? p.attack.k : '', raw = n; let broke = false, reel = false;
+    const q = o || {}, p = s.player; if (t.hp <= 0 || t.look === 'child') return; /* no child is ever hurt, whoever strikes */ const g = t.group === 'guard', a = atan2(t.y - p.y, t.x - p.x), B = g && WW.GUARD ? WW.GUARD[t.kind] : null, un = blind(t), k = p.attack ? p.attack.k : '', raw = n; let broke = false, reel = false;
     if (g && k === 'pounce' && planted(s, t)) { impale(s, t); return; }
     if (g) {
       if (!q.raw) { if (un) n *= 3; else if (t.mode === 'down') n *= 1.5; if (t.open > 0) n *= t.dazed > s.time ? N.dazed : N.wide; }
@@ -134,7 +134,8 @@
   /* So many pulls have given way after t seconds of a meal. */
   const given = (t) => floor(t / N.pull + 1 - N.gives + 1e-9);
   function tug(s, o, n) {
-    const of = pulls(o) || 1, l = s.dead.find((q) => q.id === o.id); if (n > of) return; o.eaten = n / of; o.done = n === of ? 1 : 0; o.tore = s.time; if (l) l.eaten = o.eaten; emit(s, 'tug', { x: o.x, y: o.y, z: o.z || 0, id: o.id, n: n - 1 });
+    const of = pulls(o) || 1, l = s.dead.find((q) => q.id === o.id), was = o.eaten || 0; if (n > of) return; o.eaten = n / of; o.done = n === of ? 1 : 0; o.tore = s.time; if (l) l.eaten = o.eaten; emit(s, 'tug', { x: o.x, y: o.y, z: o.z || 0, id: o.id, n: n - 1 });
+    if ((o.group === 'person' || o.group === 'guard') && was < 0.5 && o.eaten >= 0.5) emit(s, 'lost', { n: ++s.lost }); // half of somebody: that costs him a piece of what he knows of his son (night.js says which)
     if (!pulls(o)) { o.mode = 'gone'; o.t = 0; } WW.feed(s, WW.worth(o), 1 / of, o);
   }
 
@@ -145,10 +146,10 @@
     for (const g of all(s)) for (const o of g) {
       if (o.hurt > 0) o.hurt = max(0, o.hurt - DT); if (o.block > 0) { o.block = max(0, o.block - DT); if (o.set < 9) o.set += DT; } if (o.air) { fly(s, o); continue; }
       if (g === s.guards && !o.held) { o.un = blind(o); if (o.ripe > 0) o.ripe -= DT; if (o.poise > 0) o.poise = max(0, o.poise - N.tired * DT); }
-      if (o.kx || o.ky) { const q = geo.push(o.x + o.kx * DT, o.y + o.ky * DT, o.r, o.z || 0, 50); o.x = q.x; o.y = q.y; if (o.group !== 'animal' && o.z > 24 && o.z - geo.floorAt(o.x, o.y, o.z) > 24) { o.air = { vx: o.kx * 0.7, vy: o.ky * 0.7, vz: 40, from: o.z, own: 0 }; o.up = null; if (o.hp > 0) o.mode = 'down', (o.t = 0); } o.kx *= 0.86; o.ky *= 0.86; if (abs(o.kx) + abs(o.ky) < 5) o.kx = o.ky = 0; }
+      if (o.kx || o.ky) { const q = geo.push(o.x + o.kx * DT, o.y + o.ky * DT, o.r, o.z || 0, 50); o.x = q.x; o.y = q.y; if (o.group !== 'animal' && o.z > 24 && o.z - geo.floorAt(o.x, o.y, o.z) > 24) { o.air = { vx: o.kx * 0.7, vy: o.ky * 0.7, vz: 40, from: o.z, own: 0 }; o.up = null; if (o.hp > 0) o.mode = 'down', (o.t = 0); } else if (o.group !== 'animal' && !o.air) o.z = geo.floorAt(o.x, o.y, o.z || 0); /* down a stair with him */ o.kx *= 0.86; o.ky *= 0.86; if (abs(o.kx) + abs(o.ky) < 5) o.kx = o.ky = 0; }
     }
     if (s.player.eat && !s.player.hold) eating(s, inp);
   }
-  WW.fight = { all, up, byId, guardHot, blind, helpless, edible, food: lies, fallen, bite, meal, die }; // for moves.js
+  WW.fight = { all, up, byId, guardHot, blind, helpless, edible, food: lies, fallen, bite, meal, die, pulls }; // for moves.js and night.js
   WW.FN = N; WW.mod.fight = { step };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

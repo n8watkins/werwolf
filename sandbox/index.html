@@ -100,7 +100,7 @@
   .nights { flex-basis: 100%; width: 100%; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--page); background: rgba(0, 0, 0, .4); border: 1px solid rgba(236, 227, 205, .45); padding: 8px; resize: none; cursor: text; }
   .marks { grid-column: 1 / -1; font-size: .92em; margin: 8px 0 0; }
   .keys { columns: 2; column-gap: 40px; margin: 0; } .keys div { break-inside: avoid; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(236, 227, 205, .16); } .keys kbd { margin: 0 0 0 .3em; }
-  #end { background: rgba(10, 10, 14, .92); outline: 0; } #end > div > :first-child { position: sticky; top: 0; align-self: start; } #endhow { margin: 0 0 10px; opacity: .8; } #endsum { margin: 0; }
+  #end { background: rgba(10, 10, 14, .92); outline: 0; } #end > div > :first-child { position: sticky; top: 0; align-self: start; } #endhow { margin: 0 0 10px; opacity: .8; } #endsum { margin: 0; } #endboy { margin: 14px 0 0; }
   .names { list-style: none; margin: 0 0 18px; padding: 0; } .names li { padding: 3px 0; } .names b { font-weight: 400; font-size: 1.12em; color: #fff8e6; } .names li { color: rgba(236, 227, 205, .78); }
   #tools { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 2; --claude-color: #ece3cd; --claude-background: rgba(236, 227, 205, .12); --claude-radius: 0; }
   #debug { position: fixed; left: 12px; top: 52px; margin: 0; padding: 10px 12px; background: rgba(0, 0, 0, .78); color: #b8e0a0; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; white-space: pre-wrap; max-width: 460px; }
@@ -135,6 +135,7 @@
   @media (max-width: 620px) and (orientation: portrait) {
     .touch #top { top: calc(238px + env(safe-area-inset-top, 0px)); width: calc(100vw - 28px); } body.rage.touch #top { top: calc(122px + env(safe-area-inset-top, 0px)); } .touch #cue { width: calc(100vw - 40px); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
     .touch #word { left: 50%; max-width: calc(100vw - 28px); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk:not([hidden]) + #word { bottom: calc(306px + env(safe-area-inset-bottom, 0px)); } }
+  @media (max-height: 360px) and (orientation: landscape) { .touch #talk[hidden] + #word { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); } }
   @media (max-height: 520px) { .panel { font-size: 15px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } p { font-size: 16px; margin-bottom: 8px; } h2 { font-size: 27px; margin-bottom: 8px; } .starts { margin-top: 12px; gap: 8px; } .panel button { padding: 7px 13px; } .go { margin-top: 12px; font-size: 15px; } .set { gap: 6px; } .set button { padding: 2px 10px; } .keys { font-size: 14px; line-height: 1.3; } .keys div { padding: 1px 0; } }
   /* Less motion: nothing sways, shakes or beats. main.js sets the class, by itself when the system asks for it. */
   body.still.rage #stage, body.still.rage #tunnel, .still #rage strong i, .still #hunger.warn { animation: none; } body.still.rage #tunnel { opacity: .8; }
@@ -194,7 +195,7 @@
   <p class="marks">On the map: <b style="color:#c9a0ff">◆</b> something great to fight, <b style="color:#8fbf6a">▲</b> the wood, <b style="color:#ff5a3c">●</b> guards after you, <b style="color:#ffb43c">●</b> guards looking for you.</p>
 </div></section>
 <section id="end" class="panel" tabindex="-1" hidden><div>
-  <div><h2 id="endhead"></h2><p id="endhow"></p><p id="endsum"></p>
+  <div><h2 id="endhead"></h2><p id="endhow"></p><p id="endsum"></p><p id="endboy" hidden></p>
     <div class="starts"><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="nights">Copy my nights</button></div></div>
   <div><h3 id="endfoundh">Found dead</h3><ul class="names" id="endfound"></ul><h3 id="endmissingh">Missing</h3><ul class="names" id="endmissing"></ul><h3 id="endsawh">Saw you, and live</h3><ul class="names" id="endsaw"></ul></div>
 </div></section>
@@ -230,6 +231,7 @@
 <script src="js/guards.js"></script>
 <script src="js/boss.js"></script>
 <script src="js/animals.js"></script>
+<script src="js/tempt.js"></script>
 <script src="js/wood.js"></script>
 <script src="js/lane.js"></script>
 <script src="js/gfx.js"></script>
