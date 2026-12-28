@@ -4,6 +4,7 @@
   let view = null; const SEED = 7, PAD = { dead: 0.16, turn: 3.0, tip: 1.9 }; // the sticks: where they start, and how fast they turn the view
   WW.buildWorld(SEED);
   try { view = WW.makeView(canvas, $('over')); } catch (e) { console.error(e); }
+  if (view && WW.huntLook) WW.huntLook(view);
   if (!view) { for (const el of panelsAll) el.hidden = el.id !== 'nogl'; return; }
   const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf', lost: kept(), voice: WW.tempt ? WW.tempt.keep(s) : null }, o));
   /* Kept between visits when the browser allows it, and while the page is open when it does not. */
@@ -16,7 +17,7 @@
   let wanted = ''; const there = () => !view.F.body || view.F.body.ready; // what was chosen on the title before the wolf's body had come: it begins by itself once he is there
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
   // held: keys that count now. down: keys a finger is on, also while a panel is up. taps: pressed since the last step, so that a press shorter than a picture is not lost
-  const held = new Set(), down = new Set(), taps = { jump: false, use: false, drop: false, attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false, bite: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, bite: false, on: false };
+  const held = new Set(), down = new Set(), taps = { jump: false, use: false, drop: false, attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false, hunt: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false, bite: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, bite: false, on: false };
 
   function resize() { view.inset = null; view.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); }
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
@@ -73,7 +74,7 @@
       if (GO.includes(k)) { if (b === 'BUTTON' && k !== 'KeyE') return; e.preventDefault(); advance(); } return;
     }
     held.add(k); if (k === 'Space') taps.jump = true; if (k === 'KeyE') taps.use = true; if (k === 'KeyC') taps.drop = true;
-    if (k === 'KeyF') taps.howl = true; if (k === 'KeyR') taps.rush = true; if (k === 'KeyX') taps.stance = true; if (k === 'KeyQ') taps.dodge = true; if (k === 'KeyT') taps.change = true; if (k === 'KeyN') swap();
+    if (k === 'KeyF') taps.howl = true; if (k === 'KeyR') taps.rush = true; if (k === 'KeyX') taps.stance = true; if (k === 'KeyQ') taps.dodge = true; if (k === 'KeyT') taps.change = true; if (k === 'KeyG') taps.hunt = true; if (k === 'KeyN') swap();
   });
   addEventListener('keyup', (e) => { held.delete(e.code); down.delete(e.code); });
   const away = () => { letGo(); down.clear(); if (started && playing() && !paused) setPaused(true); };
@@ -92,7 +93,7 @@
     if (panelOpen()) { if (shown) $(shown).scrollTop += (ax(1) + ax(3)) * 700 * dt; if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && (shown === 'title' || shown === 'end')) advance('day'); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
     else {
       if (pad.block && !down(0)) pad.block = false; pad.x = ax(0); pad.y = ax(1); pad.jump = down(0) && !pad.block; pad.run = down(7); pad.drop = down(6); pad.use = down(5); pad.claw = down(2); pad.bite = down(3);
-      if (hit(1)) taps.dodge = true; if (hit(2)) taps.attack = true; if (hit(3)) taps.heavy = true; if (hit(10)) taps.stance = true; if (hit(11)) taps.howl = true; if (hit(15)) taps.rush = true; if (hit(12)) taps.change = true; if (hit(13)) swap(); if (hit(14)) DO.map(); if (hit(9)) setPaused(true); if (hit(8)) openKeys();
+      if (hit(1)) taps.dodge = true; if (hit(4)) taps.hunt = true; if (hit(2)) taps.attack = true; if (hit(3)) taps.heavy = true; if (hit(10)) taps.stance = true; if (hit(11)) taps.howl = true; if (hit(15)) taps.rush = true; if (hit(12)) taps.change = true; if (hit(13)) swap(); if (hit(14)) DO.map(); if (hit(9)) setPaused(true); if (hit(8)) openKeys();
       const lx = ax(2), ly = ax(3); look(lx * Math.abs(lx) * PAD.turn * dt, ly * Math.abs(ly) * PAD.tip * dt);
     }
     pad.was = q.buttons.map((b) => b.pressed || b.value > 0.4);
@@ -146,7 +147,7 @@
   WW.can = { stance: 1 }; // howl and rush join when they work
   const LIST = [ // what it does, the keys, the gamepad, the finger. The fifth is a name in WW.can: shown once that is true
     ['Walk', 'W A S D', 'Left stick', 'Left thumb'], ['Look round', 'Mouse or arrows', 'Right stick', 'Right thumb'], ['Sprint', 'Hold Shift', 'Hold RT', 'Run: stays on'], ['Short hop', 'Tap Space', 'Tap A', 'Tap Jump'], ['High leap', 'Hold Space', 'Hold A', 'Hold Jump'], ['Leap at small prey', 'Space, on gold', 'A, on gold', 'Jump, on gold'], ['Climb', 'Run at a wall', 'Run at a wall', 'Run at a wall'], ['Hanging: on up, or down', 'Space, or S', 'A, or stick back', 'Jump, or pull back'], ['Creep, let go of a wall', 'C', 'LT', 'Creep'],
-    ['Claw, three in a row', 'Click', 'X', 'Claw'], ['Charge: lunge, spin or slam', 'Hold click', 'Hold X', 'Hold Claw'], ['Bite and hold', 'Right click', 'Y', 'Bite'], ['Shake who you hold', 'Click', 'X', 'Claw'], ['Throw who you hold', 'Move and click', 'Move and X', 'Move and Claw'], ['Hop aside', 'Q and a direction', 'B', 'Dodge'], ['Eat what is down', 'E', 'RB', 'Eat'], ['Drag him by the leg', 'Hold E', 'Hold RB', 'Hold Eat'], ['Grab somebody', 'E', 'RB', 'Eat'], ['Shake who is in your jaws', 'Hold right click', 'Hold Y', 'Hold Bite'], ['Stand up or drop down', 'X', 'Press the left stick', '', 'stance'], ['Howl', 'F', 'Press the right stick', '', 'howl'], ['Blood rush', 'R', 'D-pad right', '', 'rush'], ['Change shape', 'T', 'D-pad up', 'Top right'], ['Day or night', 'N', 'D-pad down', 'Top right'], ['Map', 'V', 'D-pad left', 'Under Pause'], ['Sound', 'M', '', 'Under Pause'], ['Pause', 'Esc', 'Start', 'Pause'], ['These keys', 'H or Tab', 'Back', 'Under Pause'],
+    ['Claw, three in a row', 'Click', 'X', 'Claw'], ['Charge: lunge, spin or slam', 'Hold click', 'Hold X', 'Hold Claw'], ['Bite and hold', 'Right click', 'Y', 'Bite'], ['Shake who you hold', 'Click', 'X', 'Claw'], ['Throw who you hold', 'Move and click', 'Move and X', 'Move and Claw'], ['Hop aside', 'Q and a direction', 'B', 'Dodge'], ['Eat what is down', 'E', 'RB', 'Eat'], ['Drag him by the leg', 'Hold E', 'Hold RB', 'Hold Eat'], ['Grab somebody', 'E', 'RB', 'Eat'], ['Shake who is in your jaws', 'Hold right click', 'Hold Y', 'Hold Bite'], ['Stand up or drop down', 'X', 'Press the left stick', '', 'stance'], ['Howl', 'F', 'Press the right stick', '', 'howl'], ['Blood rush', 'R', 'D-pad right', '', 'rush'], ['Hunt, on and off', 'G', 'LB', 'Hunt'], ['Change shape', 'T', 'D-pad up', 'Top right'], ['Day or night', 'N', 'D-pad down', 'Top right'], ['Map', 'V', 'D-pad left', 'Under Pause'], ['Sound', 'M', '', 'Under Pause'], ['Pause', 'Esc', 'Start', 'Pause'], ['These keys', 'H or Tab', 'Back', 'Under Pause'],
   ];
   const node = (n, t, c) => Object.assign(document.createElement(n), { textContent: t, className: c || '' });
   function listKeys() { const i = { key: 1, pad: 2, touch: 3 }[view.device]; $('keylist').replaceChildren(...LIST.filter((l) => l[i] && (!l[4] || (WW.can && WW.can[l[4]]))).map((l) => { const d = node('div', ''), k = node('span', ''); k.append(node('kbd', l[i])); d.append(node('span', l[0]), k); return d; })); }
@@ -193,7 +194,7 @@
     if (bot) return bot(s); if (s.lane && ended()) return {}; // behind its last page he stands still
     let side = stick.dx + pad.x, ahead = -stick.dy - pad.y; for (const k of held) if (MOVE[k]) { side += MOVE[k][0]; ahead += MOVE[k][1]; }
     let [x, y] = cam.steer(side, ahead); const still = !side && !ahead, eat = !!s.player.eat; const push = Math.hypot(x, y); if (eat && chew < MEAL && !taps.dodge && !taps.jump) x = y = 0; else if (eat && push > 0.25 && push < 0.6) { x *= 0.6 / push; y *= 0.6 / push; } /* a stick pushed halfway means to go as well; a resting thumb does not */ chew = eat ? chew + sim.DT : 0; const h = (a, b) => held.has(a) || held.has(b);
-    return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run || pad.run, jump: h('Space') || hold.jump || pad.jump || taps.jump, use: h('KeyE') || hold.use || pad.use || taps.use, drop: h('KeyC') || hold.drop || pad.drop || taps.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge || (eat && taps.jump), change: taps.change && !s.lane, stance: taps.stance, howl: taps.howl, rush: taps.rush, claw: hold.claw || pad.claw, bite: hold.bite || pad.bite, aim: still ? cam.yaw : Math.atan2(y, x), look: looking() };
+    return { x, y, run: h('ShiftLeft', 'ShiftRight') || hold.run || pad.run, jump: h('Space') || hold.jump || pad.jump || taps.jump, use: h('KeyE') || hold.use || pad.use || taps.use, drop: h('KeyC') || hold.drop || pad.drop || taps.drop, attack: taps.attack, heavy: taps.heavy, dodge: taps.dodge || (eat && taps.jump), change: taps.change && !s.lane, stance: taps.stance, howl: taps.howl, rush: taps.rush, hunt: taps.hunt, claw: hold.claw || pad.claw, bite: hold.bite || pad.bite, aim: still ? cam.yaw : Math.atan2(y, x), look: looking() };
   }
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {
@@ -202,6 +203,8 @@
     audio.hear(s, cam.yaw); view.onFx(s.fx, s);
   }
 
+  /* The finger's button for the hunt: there for the wolf alone, and red while he hunts. */
+  const huntB = document.querySelector('#touch [data-k=hunt]'); function hunting() { huntB.classList.toggle('off', s.player.form !== 'wolf' || !!s.lane); huntB.classList.toggle('lock', !!(s.sense && s.sense.on)); }
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000 || 0, dt = Math.min(0.1, raw); last = now; if (pad.on) readPad(dt);
@@ -216,7 +219,7 @@
     }
     view.follow = !locked() || !!s.player.rage || !!bot;
     view.draw(s, run ? Math.min(1, acc / sim.DT) : 1, run ? dt : 0, raw, panelOpen());
-    panels(); drawDebug();
+    panels(); hunting(); drawDebug();
   }
 
   // ---- Debug: ?debug or Shift+F9 ------------------------------------------------

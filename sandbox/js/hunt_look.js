@@ -26,24 +26,40 @@
   const thud = (t) => (t <= 0 ? 0 : (t / 0.06) * exp(1 - t / 0.06)), beat = (phase, rate) => { const t = phase / max(0.2, rate); return min(1, thud(t) + 0.55 * thud(t - min(0.3, 0.36 / max(0.2, rate)))); };
   WW.heartBeat = beat;
 
+  // ---- The key, and the one time it is taught ------------------------------------------
+  if (WW.KEYS) { WW.KEYS.key.hunt = 'G'; WW.KEYS.pad.hunt = 'LB'; WW.KEYS.touch.hunt = 'Hunt'; }
+  /* The teacher of js/view.js with one more line: said when he is the wolf by night, nobody is after him, nothing else is being taught, and somebody is near enough to be heard. */
+  const make = WW.makeTeach; if (make) WW.makeTeach = (V) => {
+    const T = make(V), DT = WW.DT; let on = false, wait = 4, since = 0, good = 0; const quiet = (s) => { const p = s.player; return p.form === 'wolf' && s.mode === 'night' && !s.lane && !s.over && !p.hunted && !T.now && T.known.walk && !(s.tip && s.tip.text); };
+    return Object.create(T, {
+      step: { value(s, fx) {
+        T.step(s, fx); const S = s.sense; if (!S || T.known.scent) { good -= DT; if (good <= 0) on = false; return; }
+        if (S.on) { T.known.scent = 1; try { localStorage.setItem('werwolf-learnt', JSON.stringify(T.known)); } catch (e) { /* remembered while the page is open */ } if (on) good = 1.4; return; }
+        if (on) { since += DT; if (!quiet(s) || since > 25) { on = false; wait = since > 25 ? 90 : 6; } } else if (quiet(s)) { wait -= DT; if (wait <= 0) { on = WW.hunt.hearts(s).length > 0; since = 0; wait = 3; } }
+      } },
+      card: { value(s) { const c = T.card(s); return on && (!c || c.id === 'hello') ? { id: 'scent', parts: [{ do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'], good: good > 0, k: good > 0 ? 1 : 0 } : c; } },
+      reset: { value() { on = false; wait = 4; good = 0; T.reset(); } },
+    });
+  };
+
   // ---- The programs ------------------------------------------------------------------
   /* All of it stands in the picture after everything else. uPull: so far a heart is moved towards the eye before it is asked whether something stands before it, or its own ribs would hide it. */
-  const V_HEART = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; uniform vec3 uR, uU; uniform vec2 uSize; out vec2 vQ; flat out vec4 vB; flat out float vS; // iA: place, half a chest. iB: up in the body, beat. iC: strength, his left hand against the picture's right, pull, spare
-    void main() { vec3 c = iA.xyz, e = uEye.xyz - c; float d = length(e), r = max(iA.w, uSize.x * d); vec2 u = vec2(dot(iB.xyz, uR), dot(iB.xyz, uU)); float l = length(u); u = l > .25 ? u / l : vec2(0., 1.);
+  const V_HEART = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; uniform vec3 uR, uU; uniform vec2 uSize; uniform float uWall; out vec2 vQ; flat out vec4 vB; flat out float vS; // uWall: 1 what stands behind something, wider and softer. iA: place, half a chest. iB: up in the body, beat. iC: strength, his left hand against the picture's right, pull, spare
+    void main() { vec3 c = iA.xyz, e = uEye.xyz - c; float d = length(e), r = max(iA.w * (1. + 1.1 * uWall), uSize.x * (1. + 1.1 * uWall) * d); vec2 u = vec2(dot(iB.xyz, uR), dot(iB.xyz, uU)); float l = length(u); u = l > .25 ? u / l : vec2(0., 1.);
       vQ = aP * 1.7; vS = iA.w / (uSize.x * d); vB = vec4(iB.w, iC.x * smoothstep(30., 90., d), iC.y, 0.); vec2 q = (vec2(u.y, -u.x) * aP.x + u * aP.y) * r * 1.7; vec3 p = c + uR * q.x + uU * q.y; gl_Position = uVP * vec4(p, 1.);
       vec4 n = uVP * vec4(c + e / d * min(iC.z, d * .5), 1.); gl_Position.z = n.z / n.w * gl_Position.w; }`;
   const F_HEART = `in vec2 vQ; flat in vec4 vB; flat in float vS; uniform float uWall; out vec4 o;
     void main() {
       vec2 p = vQ; float B = vB.x, k = vB.y; vec2 off = vec2(.12 * vB.z, .02);
-      if (uWall > .5) { vec2 q = p - off; float e = dot(q, q); vec3 c = vec3(.60, .030, .022) * (exp(-e * 2.6) * (.10 + .55 * B) + exp(-e * 13.) * (.22 + .78 * B)) * .62 * k * smoothstep(1.7, 1.1, length(p)); o = vec4(c, c.r * .5); return; }
+      if (uWall > .5) { vec2 q = p - off; float e = dot(q, q); vec3 c = vec3(.66, .024, .018) * (exp(-e * 2.6) * (.12 + .40 * B) + exp(-e * 9.) * (.16 + .46 * B)) * .78 * k * smoothstep(1.7, 1.1, length(p)); o = vec4(c, c.r * .6); return; }
       // the fist: a blunt cone that leans to his left, with the root of the great vessels at its upper end
       vec2 c = p - off; c.x *= vB.z < 0. ? -1. : 1.; c = mat2(.84, .54, -.54, .84) * c / (1. + .13 * B); float a = length(c * vec2(1.22, .90) + vec2(0., .02)) - .31, b = length(c - vec2(-.10, .27)) - .16, h = clamp(.5 + .5 * (b - a) / .13, 0., 1.), d = mix(b, a, h) - .13 * h * (1. - h);
       float w = max(fwidth(d), .02), m = smoothstep(w, -w, d), near = smoothstep(2.2, 6., vS);
       // ribs before it, bent downwards at the sides, and the breastbone
       float side = abs(p.x), bar = smoothstep(.30, .72, .5 + .5 * cos((p.y + .34 * p.x * p.x) * 15.)) * smoothstep(.10, .24, side), bone = max(bar, smoothstep(.15, .07, side) * .8) * smoothstep(1.25, .9, length(p * vec2(1., .8))) * near;
       vec3 n = normalize(vec3(c * 2.6, .55)); float lamp = .35 + .65 * max(0., dot(n, normalize(vec3(-.4, .6, .7)))), wet = pow(max(0., dot(n, normalize(vec3(-.25, .42, .87)))), 26.) * near;
-      vec3 meat = (vec3(.20, .010, .008) + vec3(.62, .045, .022) * B) * lamp + vec3(.9, .5, .42) * wet * (.10 + .34 * B); float g = exp(-max(d, 0.) * 3.1) * (.05 + .50 * B) * smoothstep(1.45, .55, length(p * vec2(1.05, .85)));
-      vec3 air = vec3(.80, .060, .026) * g * (1. - .62 * bone); float A = m * .92 * k * (1. - .30 * bone); o = vec4(air * k * (1. - m * .7) + meat * A, max(A, g * .30 * k));
+      vec3 meat = (vec3(.19, .008, .008) + vec3(.55, .030, .018) * B) * lamp + vec3(.9, .5, .42) * wet * (.10 + .34 * B); float g = exp(-max(d, 0.) * 3.1) * (.05 + .46 * B) * smoothstep(1.16, .42, length(p * vec2(1.08, .84)));
+      vec3 air = vec3(.72, .036, .020) * g * (1. - .62 * bone); float A = m * .92 * k * (1. - .30 * bone); o = vec4(air * k * (1. - m * .7) + meat * A, max(A, g * .30 * k));
     }`;
   /* kind 0 scent, 1 blood in the air, 2 drops on the ground. */
   const V_AIR = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; uniform vec3 uR, uU; out vec2 vQ; out vec3 vW; flat out vec4 vK; // iA: place on the ground, half as wide. iB: strength, kind, a number of its own, half as high
@@ -58,7 +74,7 @@
       float a = exp(-dot(vQ, vQ) * 2.6) * smoothstep(1., .72, max(abs(vQ.x), abs(vQ.y))) * smoothstep(0., 7., vW.y) * vK.x; if (a < .003) discard;
       if (vK.y < .5) { a *= smoothstep(.40, .80, n); o = vec4(vec3(.62, .66, .60) * a, a * .55); } else { a *= smoothstep(.28, .72, n); o = vec4(vec3(.50, .016, .012) * a, a * .85); }
     }`;
-  const V_ALL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, 0., 1.); }', F_ALL = 'in vec2 vQ; uniform vec2 uK; out vec4 o; void main() { float e = length(vQ * vec2(.86, 1.)); o = vec4(mix(vec3(1.), vec3(.50, .68, .86) * (1. - .62 * smoothstep(.40, 1.40, e)), uK.x), 1.); }';
+  const V_ALL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, 0., 1.); }', F_ALL = 'in vec2 vQ; uniform vec2 uK; out vec4 o; void main() { float e = length(vQ * vec2(.86, 1.)); o = vec4(mix(vec3(1.), vec3(.47, .60, .72) * (1. - .62 * smoothstep(.40, 1.40, e)), uK.x), 1.); }';
 
   /* A small cloud that repeats without a seam, for the smoke. */
   function cloud(n) {
@@ -122,11 +138,14 @@
     start(); const draw0 = V.draw; V.hunt = { get stats() { return { hearts: look ? look.length : 0, drawn: drawn.size }; }, paint, trails, gather };
     V.draw = function (s, alpha, dt, raw, quiet) {
       if (made !== G.made && !gl.isContextLost()) start(); const S = s.sense, p = s.player; if (!S || !(S.k > 0) || p.form !== 'wolf') { if (was) { was = 0; left.clear(); drawn.clear(); } return draw0.call(V, s, alpha, dt, raw, quiet); } was = 1;
-      const k = ease(clamp(S.k, 0, 1)), night = s.mode === 'night', own = {}, body = F.body, show = body && body.show, G0 = { draw: G.draw, sprite: G.sprite }, parts = WW.parts, stray = parts && parts.animal; look = WW.hunt.hearts(s); const want = new Set(); for (const e of look) if (e.o) want.add(e.id); for (const [id] of left) want.add(id); drawn.clear();
+      const k = ease(clamp(S.k, 0, 1)), night = s.mode === 'night', own = {}, body = F.body, show = body && body.show, G0 = { draw: G.draw, sprite: G.sprite, cap: G.cap, box: G.box }, parts = WW.parts, stray = parts && parts.animal; look = WW.hunt.hearts(s); const want = new Set(); for (const e of look) if (e.o) want.add(e.id); for (const [id] of left) want.add(id); drawn.clear();
+      /* Clothes and hides lose their colour as well: nothing but blood is red. What shines by itself stays as it is, only dimmer. */
+      const T = [0, 0, 0], w = 0.78 * k, grey = (c) => { const v = c[0] * 0.32 + c[1] * 0.53 + c[2] * 0.15; T[0] = c[0] + (v - c[0]) * w; T[1] = c[1] + (v - c[1]) * w; T[2] = c[2] + (v - c[2]) * w; return T; };
+      G.cap = (ax, ay, az, bx, by, bz, ra, rb, c, em, mat, rim, fade) => G0.cap.call(G, ax, ay, az, bx, by, bz, ra, rb, em > 0 ? c : grey(c), em > 0 ? em * (1 - 0.4 * k) : em, mat, rim, fade); G.box = (x, h, y, X, Y, Z, c, em, mat, rim, fade) => G0.box.call(G, x, h, y, X, Y, Z, em > 0 ? c : grey(c), em > 0 ? em * (1 - 0.55 * k) : em, mat, rim, fade);
       const note = (f, beast) => (st, o, ...a) => { if (!want.has(o.id)) return f(st, o, ...a); const c = chestOf(G, beast, o, () => f(st, o, ...a)); if (c) drawn.set(o.id, c); };
       for (const n of ['person', 'guard', 'boss', 'animal']) { own[n] = F[n]; F[n] = note(own[n], n === 'animal'); } if (stray) parts.animal = note(stray, true);
       G.sprite = (x, y, z, size, c, a, kind, flat, through, width) => G0.sprite.call(G, x, y, z, size, c, !kind && c[0] > 0.9 && c[2] < 0.6 ? a * lerp(1, 0.34, k) : a, kind, flat, through, width); // the glow round a lamp
-      if (show) body.show = (R, d, o) => { if (k > 0.3) { o.red = true; o.shine = max(o.shine, 1.5 * k); } return show.call(body, R, d, o); };
+      if (show) body.show = (R, d, o) => { if (k > 0.3) { o.red = true; o.shine = max(o.shine, 1.5 * k); } o.rim *= 1 + 0.5 * k; return show.call(body, R, d, o); };
       G.draw = (L, c) => { dim(L, k, night); G0.draw.call(G, L, c); paint(s, alpha, dt, k); };
       try { return draw0.call(V, s, alpha, dt, raw, quiet); } finally { Object.assign(F, own); Object.assign(G, G0); if (stray) parts.animal = stray; if (show) body.show = show; }
     };
