@@ -861,7 +861,7 @@
   }
   /* His father has come home: he goes to him, stays a moment, and then goes along with him as far as the yard. */
   function toHim(s, o, dt, d) {
-    const p = s.player, N = T.his, H = plan().his; if (o.come === 2 && s.town.his.away) { s.town.his.away = 0; o.come = 1; o.t = 0; } /* he was away again in the meantime */ if (o.come === 1 && d < 48 && !s.talk) { o.come = 2; o.t = 0; tell(s, o, fresh(s, HIS.comes)); } if (o.t > (o.come === 1 ? 25 : N.with) || hypot(o.x - H.x, o.y - H.y) > N.off) { o.come = 0; o.path = null; o.t = 0; return; }
+    const p = s.player, N = T.his, H = plan().his; if (o.come === 1 && d < 48 && !s.talk) { o.come = 2; o.t = 0; tell(s, o, fresh(s, HIS.comes)); } if (o.t > (o.come === 1 ? 25 : N.with) || hypot(o.x - H.x, o.y - H.y) > N.off) { o.come = 0; o.path = null; o.t = 0; return; }
     if (d < (o.come === 1 ? 48 : 70)) { o.speed = 0; o.act = 'wait'; o.path = null; face(o, atan2(p.y - o.y, p.x - o.x), dt, 6); return; } if (!o.goal || hypot(o.goal[0] - p.x, o.goal[1] - p.y) > 40) o.goal = [p.x, p.y]; o.act = 'walk'; const r = go(s, o, o.goal[0], o.goal[1], o.come === 1 && d > 120 ? K.walk * 2 : K.walk * 1.3, dt, 44); if (r < 0) o.come = 0; else if (r > 0) o.goal = null; else jam(s, o, dt);
   }
   /* Nobody stays caught, and nobody is pushed over: whoever stands where he wants to go gives way a little. */
