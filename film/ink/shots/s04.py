@@ -7,7 +7,7 @@ from body import Figure, turn, v
 from plate import Look
 from riders import Rider
 from shape import grid, named, put
-from solid import Eye, Lamp, smooth, unit
+from solid import Eye, Lamp, keys, smooth, unit
 
 SECONDS, BOARD = 6, 4.4
 Z = (0, 0, 1)
@@ -21,22 +21,22 @@ def people(): return folk.osbert(), folk.gervase(), folk.friend()
 
 
 def steward(t):
-    """In his own space: he looks to +x."""
-    f = Figure(people()[0].b, (0, 0, 0), (1, 0), hips=0.90, lean=4); f.bend('spine', (0, 1, 0), 10); f.leg('L', (0.10, 0.12, 0.09), foot=(1, 0.3, 0)); f.leg('R', (-0.12, -0.12, 0.10), foot=(1, -0.35, 0))
-    f.bring('R', (0, 0, 0), (0.44, -0.20, 1.27), thumb=(0.6, 0.4), elbow=(0, -0.8, -0.6), hand=(1, 0.1, 0.1), palm=(0, 0, -1)); f.arm('L', (0.10, 0.36, 0.86), elbow=(-0.6, 0.6, -0.2), hand=(0.3, -0.1, -1), palm=(-0.3, -1, 0)).grip('L', 0.4)
-    return f.look((3, -0.3, 1.0), 0.8)
+    """In his own space: he looks to +x. When the door is open he lifts the light and looks who is there."""
+    up = smooth(3.0, 3.9, t); f = Figure(people()[0].b, (0, 0, 0), (1, 0), hips=0.90, lean=4); f.bend('spine', (0, 1, 0), 10); f.leg('L', (0.10, 0.12, 0.09), foot=(1, 0.3, 0)); f.leg('R', (-0.12, -0.12, 0.10), foot=(1, -0.35, 0))
+    f.bring('R', (0, 0, 0), (0.44, -0.20, 1.14 + 0.13 * up + 0.004 * np.sin(2.4 * t)), thumb=(0.6, 0.4), elbow=(0, -0.8, -0.6), hand=(1, 0.1, 0.1), palm=(0, 0, -1)); f.arm('L', (0.10, 0.36, 0.86), elbow=(-0.6, 0.6, -0.2), hand=(0.3, -0.1, -1), palm=(-0.3, -1, 0)).grip('L', 0.4)
+    return f.look((3, -0.3 + 1.1 * keys(t, (4.1, 0), (4.7, 1), (5.3, 0.2)), 0.8 + 0.2 * up), 0.8)
 
 
 def hawking(f, t):
-    """The friend's fist with the bird is up beside his head."""
-    s = f.spot('upperarm01.L'); f.arm('L', s + v(0.22, 0.26, -0.10), elbow=(-0.1, 0.5, -1), hand=(0.75, 0.10, 0.6), palm=(-0.3, -0.9, 0.2)).grip('L', 0.80); return f.look((3, 0.3, 1.5), 0.7)
+    """The friend's fist with the bird is up beside his head. He says something to Gervase and laughs."""
+    talk, laugh = keys(t, (3.0, 0), (3.5, 1), (5.2, 1), (5.8, 0.5)), smooth(4.65, 4.8, t) * (1 - smooth(5.3, 5.6, t)); f.bend('spine', (0, 1, 0), -3 * laugh + 1.6 * laugh * np.sin(t * 24));     s = f.spot('upperarm01.L'); f.arm('L', s + v(0.22, 0.26, -0.10), elbow=(-0.1, 0.5, -1), hand=(0.75, 0.10, 0.6), palm=(-0.3, -0.9, 0.2)).grip('L', 0.80); return f.look(v(3, 0.3, 1.5) + v(-2.0, 2.0, 0.2) * talk, 0.7)
 
 
-def idle(f, t): f.bend('spine', (1, 0, 0), 6); return f.look((0.8, -3, 2.0), 0.8)
+def idle(f, t): k = keys(t, (3.6, 0), (4.3, 1)); f.bend('spine', (1, 0, 0), 6 - 5 * k); return f.look(v(0.8, -3, 2.0) + v(1.4, 1.0, -0.3) * k, 0.8)
 
 
 @lru_cache(None)
-def cast(): a, b, c = people(); return folk.Play(a, steward, SECONDS), Rider(b, (0, 0, 0), 0, SECONDS, name='gervase horse', pose=idle, head=-0.45, look=-0.3, shade=0.32), Rider(c, (0, 0, 0), 0, SECONDS, name='friend horse', hawk=True, pose=hawking, head=0.8, look=-0.1, shade=0.32)
+def cast(): a, b, c = people(); return folk.Play(a, steward, SECONDS), Rider(b, (0, 0, 0), 0, SECONDS, name='gervase horse', pose=idle, head=-0.45, look=-0.3, shade=0.32), Rider(c, (0, 0, 0), 0, SECONDS, name='friend horse', hawk=True, pose=hawking, head=lambda t: 0.8 + 0.30 * keys(t, (3.2, 0), (3.5, 1), (3.8, -0.4), (4.2, 0.5), (4.8, 0)), look=lambda t: -0.1 + 0.22 * keys(t, (4.4, 0), (4.8, 1), (5.6, 1), (6.2, 0)), shade=0.32)
 
 
 @lru_cache(None)
@@ -69,9 +69,9 @@ def smoke(flame, much, steps=30):
 def scene(t):
     man, one, two = cast(); eye = Eye((1.45, -1.85, 0.46), (1.58, 0, 0.61), 82)
     at = v(2.10, 0.75, 0) + v(0.5, 0.7, 0) * (1 - smooth(1.7, 2.7, t)); R = turn(Z, -98); ring, _ = steward(t).hold('R'); lamp = at + R @ ring - things.LANTERN['ring']; flame = lamp + things.LANTERN['flame']; low = lambda x, y: v(x, y, -0.05); hole = lambda forms: [{**f, 'shade': 0.0, 'edge': False} if 'horse' not in f['name'] or 'spur' in f['name'] else f for f in forms]
-    door = [{**f, 'p': f['p'] * (WIDE, 1, HIGH) + (MID, 0, 0)} for f in named('way', things.door(open=98 * smooth(2.4, 3.2, t)))]; wagon = put(named('wagon', things.carriage()), turn(Z, 28), low(0.38, 3.08)); bird, _ = two.sit(t).hold('L'); hawk = put(beasts.hawk(look=0.4), turn(Z, -72), bird + (0, 0, 0.035))
+    door = [{**f, 'p': f['p'] * (WIDE, 1, HIGH) + (MID, 0, 0)} for f in named('way', things.door(open=98 * smooth(2.4, 3.2, t)))]; wagon = put(named('wagon', things.carriage()), turn(Z, 28), low(0.38, 3.08)); bird, _ = two.sit(t).hold('L'); hawk = put(beasts.hawk(look=0.4 + keys(t, (3.55, 0), (3.72, -0.9), (4.75, -0.9), (4.92, 0.3))), turn(Z, -72), bird + (0, 0, 0.035))
     fire = [{**f, **(dict(kind='straw', shade=1.0, line=0.8, long=22) if f['kind'] == 'flame' else {}), 'casts': False} for f in put(named('fire', things.hearth_fire(high=0.16, t=t)), at=places.SPOTS['home']['hearth'] + FIRE)]
     forms = house() + [mist()] + door + wagon + fire + put(man(t), R, at) + put(named('lantern', things.lantern(t=t)), at=lamp) + put(hole(one.forms(t)), turn(Z, -98), low(2.88, 2.0)) + put(hole(two.forms(t) + hawk), turn(Z, -102), low(1.52, 2.1))
-    near, shut, thin = smooth(0, 0.7, t), 1 - smooth(2.4, 3.0, t), 1 - smooth(2.38, 2.66, t); lamps = [dict(at=flame, power=1.0 + 3.0 * near * shut, size=0.02, open=((0, -0.62, -0.78), 60 + 90 * shut, 88 + 90 * shut)), dict(at=flame, power=0.09)]
+    near, shut, thin = smooth(0, 0.7, t), 1 - smooth(2.4, 3.0, t), 1 - smooth(1.55, 2.10, t); lamps = [dict(at=flame, power=1.0 + 3.0 * near * shut, size=0.02, open=((0, -0.62, -0.78), 60 + 90 * shut, 88 + 90 * shut)), dict(at=flame, power=0.09)]
     lamps += [dict(at=(1.15, 2.0, 2.6), power=2.8, size=0.04), dict(at=(2.1, 3.7, 3.3), power=9, size=0.05), dict(at=GLOW - (0, 1.6, 0), power=9, open=((0, 1, 0), 75, 88), rim=0)]                # on the dragon and the ground, from behind the riders, on the air
     return dict(forms=places.wet(forms, eye, [dict(at=GLOW)]), eye=eye, lamps=lamps + [dict(at=places.SPOTS['home']['hearth'] + FIRE + (-0.10, -0.30, 0.22), power=0.10, size=0.1, rim=0)], look=Look(even=0.8, fog=smoke(flame, 16 * near * thin) if thin > 0 else None))
