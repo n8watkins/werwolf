@@ -112,7 +112,7 @@
   /* The opening view, set to match the night picture of the cobbled lane: the eye low, beside and a little
    * behind him. One set for a wide screen, one for an upright one. */
   const HERO = {
-    wide: { wolf: { x: -0.55, z: 0.42, heading: 0.95 }, cam: { yaw: -0.14, pitch: 0, dist: 2.138, side: 0.719, lift: -0.13 } },
+    wide: { wolf: { x: -0.45, z: 0.4, heading: 0.95 }, cam: { yaw: -0.14, pitch: 0, dist: 2.144, side: 0.617, lift: -0.13 } },
     tall: { wolf: { x: -0.13, z: 0.35, heading: 1.35 }, cam: { yaw: -0.08, pitch: 0.06, dist: 2.35, side: 0, lift: -0.06 } },
   };
   const FOLLOW = { pitch: 0.05, dist: 3.4, side: 0.8, lift: 0.12 }; // behind him while he is driven

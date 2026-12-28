@@ -1059,7 +1059,7 @@
     // the open sky over the start of the lane: a thin cold light on whatever faces up there
     lamp(0.4, 2.7, -0.6, L.PAL.moon, 4.6, 5, 0, 0.0);
     lamp(0.55, 1.9, 1.5, L.lin('#948cb0'), 2.2, 4, 0, 0.0); // and a grey-violet of the same sky on the side of him that is looked at
-    lamp(1.15, 1.35, -0.75, L.PAL.window, 0.9, 3.4, 0.05, 0.0); // and the warm spill of the lane along his face and arm
+    lamp(1.15, 1.35, -0.75, L.PAL.window, 0.7, 3.4, 0.05, 0.0); // and the warm spill of the lane along his face and arm
     carriage(center(-27.5) + 2.0, -27.5, -0.32);
     // straw and grit along the walls
     for (let k = 0; k < 700; k++) { const zz = span(-22, 6), s = rnd() < 0.5 ? -1 : 1, x = center(zz) + (s > 0 ? span(1.5, 1.9) : -span(2.4, 3.3)), a = span(0, 6.28), l = span(0.03, 0.09); rod([x, 0.006, zz], [x + Math.cos(a) * l, 0.009, zz + Math.sin(a) * l], 0.0022, [0.05, 0.036, 0.018], MAT.cloth); }
