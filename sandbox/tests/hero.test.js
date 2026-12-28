@@ -1,5 +1,5 @@
 /* The wolf's real body on the bones of the rig, without a graphics card: in every posture the rules and the film tool know, his paws, hands and jaws are where the rig has them, no bone changes its length by more than a tenth, and every number is one. */
-const test = require('node:test'), assert = require('node:assert'), { WW, G, F, RIG, play, blows, meal, whips, drags, grab, resting, fours, REST, ACT, REAL } = require('./bodies_film.js'), { flesh } = require('./bodies_pic.js'), { hypot, max, min, abs } = Math;
+const test = require('node:test'), assert = require('node:assert'), { WW, G, F, RIG, play, blows, meal, whips, drags, grab, resting, fours, REST, ACT, REAL, man, dead } = require('./bodies_film.js'), { flesh } = require('./bodies_pic.js'), { hypot, max, min, abs } = Math;
 const BODY = flesh(F), K = BODY.K, J = K.J, U = WW.body.UNITS, gap = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), J3 = (a, i) => [a[i], a[i + 1], a[i + 2]];
 const CHAIN = [['pelvis', 'spine'], ['spine', 'chest'], ['chest', 'neck'], ['neck', 'head'], ...['L', 'R'].flatMap((s) => [['clav', 'upper'], ['upper', 'fore'], ['fore', 'hand'], ['hand', 'finger'], ['thigh', 'shin'], ['shin', 'foot'], ['foot', 'toe']].map((l) => l.map((n) => n + s)))];
 const SOLE = ['L', 'R'].map((s) => [J['ball' + s][0], 0, J['ball' + s][2]]), BITE = J.head.map((v, i) => v + WW.wolfBody.BITE[i]);
@@ -22,6 +22,22 @@ for (const k in TAKES) test('his body is where the rig is: ' + k, () => {
   assert.ok(v('paw') < 2, 'paws on the ground'); assert.ok(w.hand.v < 2, 'hands');
   // at the end of a push up a wall his foot leaves it a little sooner than the rig's, and stretched out in a leap his feet do not reach quite as far back
   assert.ok(v('paw on a wall') < 5 && w.late.v < 0.05, 'paws on a wall'); assert.ok(v('paw in the air') < 4, 'paws in the air'); assert.ok(w.jaws.v < 2, 'jaws'); assert.ok(w.longer.v <= 1.1 && w.shorter.v <= 1.1, 'no bone longer or shorter than a tenth'); assert.ok(w.apart.v < 2, 'his limbs hang together');
+});
+
+test('whoever he drags by the ankle hangs in his jaws: no air between them, backwards, round a corner, dead or alive', () => {
+  const gap3 = (c, g) => { const q = [g.x, g.z, g.y], d = [0, 1, 2].map((i) => c[i + 3] - c[i]), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1, t = max(0, min(1, d.reduce((s, v, i) => s + (q[i] - c[i]) * v, 0) / l)); return hypot(...d.map((v, i) => c[i] + v * t - q[i])) - (c[6] || 0) * (1 - t) - (c[7] || c[6] || 0) * t; };
+  for (const [who, foe] of [['dead', dead({ x: 2044, y: 2006, heading: 0 })], ['alive', man({ x: 2044, y: 2006, heading: 0, hp: 5, mode: 'down' })]]) {
+    let n = 0, air = -9, off = 0; play({ secs: 3, start(s) { s.people = [foe]; }, inp: (t) => ({ use: t > 0.2, ...(t < 0.6 ? {} : t < 1.6 ? { x: -1, y: 0 } : { x: -0.5, y: 0.9 }) }) }, (t, p, s, others) => {
+      const k = G.list.length; others(); if (!p.drag || p.drag.t < 0.5) return; n++; const g = foe.grip; air = max(air, min(...G.list.slice(k).map((c) => gap3(c, g)))); off = max(off, hypot(RIG.mouth[0] - g.x, RIG.mouth[1] - g.z, RIG.mouth[2] - g.y));
+    }); assert.ok(n > 60, who + ': he drags him'); assert.ok(off < 2, `${who}: jaws ${off.toFixed(1)} from the ankle`); assert.ok(air < 1, `${who}: ${air.toFixed(1)} of air between jaws and leg`);
+  }
+});
+
+test('dead he lies flat: every paw, the jaws and the belly on the ground, and he keeps still', () => {
+  let was = null, moved = 0, n = 0; play({ secs: 4, after(p, t, s) { if (t > 0.3 && !s.over) { p.hp = 0; s.over = { why: 'dead', t: 0 }; } } }, (t) => {
+    if (t < 2.5) return; n++; const at = [...RIG.J.flatMap((J) => [J[9], J[10], J[11]]), ...RIG.mouth]; for (let i = 1; i < 12; i += 3) assert.ok(abs(at[i]) < 4, `a paw ${at[i].toFixed(1)} above the ground`); assert.ok(RIG.mouth[1] < 12 && RIG.mouth[1] > 0, 'his head: ' + RIG.mouth[1].toFixed(1)); assert.ok(RIG.H[1] < 14 && RIG.C[1] < 22, `hips ${RIG.H[1].toFixed(0)}, chest ${RIG.C[1].toFixed(0)}`);
+    if (was) moved = max(moved, ...at.map((v, i) => abs(v - was[i]))); was = at;
+  }); assert.ok(n > 60 && moved < 0.05, 'he moves ' + moved.toFixed(2));
 });
 
 test('no call draws more corners than a card can take', () => {
