@@ -6,7 +6,7 @@
  * `paid` the husband of whom his wife was told that he has paid. */
 (function (root) {
   const WW = (root.WW = root.WW || {}), FIRST_ID = 100000; // far above the numbers a game counts up itself
-  /* As they were called in the 1200s, English and Norman. The names of the story (docs/WORLD.md) are nobody else's: no Tom, Agnes, Wat, Osbert, Gervase, Warin, Hawise, Perkin or Joan. */
+  /* As they were called in the 1200s, English and Norman. The names of the story (docs/WORLD.md) are nobody else's: no Tom, Agnes, Wat, Osbert, Gervase, Warin, Hawise, Perkin or Joan, and no Ingram, Edric or Colman. */
   const MEN = ('Adam Alan Aldred Alured Ansel Aubrey Baldwin Bartholomew Benedict Bernard Brice Clement Daniel Drew Edmund Edwin Elias Everard Fulk Gamel Geoffrey Gilbert Giles Godfrey Godwin Gregory Guy Hamo Harvey Henry Herbert Hob Hubert Hugh Ivo James Jordan Laurence Lambert Luke Martin Matthew Miles Nicholas Nigel Odo Oliver Orm Payn Peter Philip Piers Ralph Randal Reynold Richard Robert Robin Roger Roland Sampson Serlo Silvester Simon Stephen Theobald Thurstan Turold Vincent William Wulfric Wymund').split(' ');
   const WOMEN = ('Ada Adela Albreda Alditha Alice Amabel Amice Annora Aveline Avice Basilia Beatrice Cecily Christian Clarice Constance Denise Edith Ela Eleanor Ellen Emma Estrild Eva Felice Goda Gunnora Helewise Ida Idonea Isabel Isolda Juliana Katherine Lecia Lettice Lora Mabel Margaret Margery Matilda Maud Mary Muriel Nicola Osanna Parnell Philippa Richenda Rose Sabina Sarra Sibyl Swetyve Thea Wymark Ysolt').split(' ');
   /* By trade, by place, by what one looks like. None of the watch is called like this (guards.js has a list of its own), so no name is there twice. */
@@ -22,8 +22,12 @@
     osbert: { id: FIRST_ID - 8, name: 'Osbert', first: 'Osbert', sex: 'm', age: 38, kind: 'steward', look: 722, kin: [], as: [] },
     hawise: { id: FIRST_ID - 6, name: 'Hawise', first: 'Hawise', sex: 'f', age: 46, kind: 'wife', look: 1287, kin: [], as: [] },
     sticks: { id: FIRST_ID - 7, name: 'Diggory', first: 'Diggory', sex: 'm', age: 33, kind: 'carter', look: 337, kin: [], as: [] },
+    // Whom he follows by night, and who goes with them when they have been warned (marks.js)
+    clerk: { id: FIRST_ID - 11, name: 'Ingram', first: 'Ingram', sex: 'm', age: 41, kind: 'clerk', look: 1064, kin: [FIRST_ID - 12], as: ['brother'], village: false },
+    edric: { id: FIRST_ID - 12, name: 'Edric', first: 'Edric', sex: 'm', age: 36, kind: 'smith', look: 419, kin: [FIRST_ID - 11], as: ['brother'], village: false },
+    colman: { id: FIRST_ID - 13, name: 'Colman', first: 'Colman', sex: 'm', age: 29, kind: 'porter', look: 853, kin: [], as: [], village: false },
   };
-  for (const k in STORY) Object.assign(STORY[k], { job: k, home: null, house: -1, trade: 'story', village: true });
+  for (const k in STORY) STORY[k] = Object.assign({ job: k, home: null, house: -1, trade: 'story', village: true }, STORY[k]);
   const TOLD = Object.values(STORY);
 
   function make(seed, places) {

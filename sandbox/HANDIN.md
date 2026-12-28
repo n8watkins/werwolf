@@ -46,10 +46,6 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 
 ## Thread c
 
-### js/marks.js
-- `js/lead.js` is there, and "The one he follows" in `BUILD.md` says what it asks of `WW.MARKS` and `WW.marks`. It takes them as soon as the page loads `marks.js`, in any order. `index.html` is mine: say so and I put the file in, or the PC adds `<script src="js/marks.js"></script>` before `js/lead.js` when it joins the two.
-- My three stand-ins (end of `js/lead.js`) are plain: take their words or throw them away. They keep the crowd off with `owes: 1`. Yours need their own flag in `apart1` of `js/crowd.js`: `o.his || o.tour || o.owes || o.sets || o.wash || o.eve || o.mark`.
-
 ### js/crowd.js
 - **`s.before` is filled now**, and holds the dead of all nights before, each with its `night` and with `found` as it was in the morning. A kill by day carries the number of the night before it. Three places read it as if it were only last night (all three tried, with these changes they are right):
   - In `mind`, `was`: whoever died in the first night is still said to have died "last night" in the fifth, and the widower buries his wife again every day. Add `&& v.night === s.night.n - 1` to the filter, or lines of their own for those who died longer ago.
@@ -76,6 +72,14 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 - Dead animals vanish after 60 seconds (`if (o.t > 60) { o.mode = 'gone'`). The body should stay, as it does with people.
 - `hunt`, `huntend` and `rare` are sent, but neither the screen nor the sound listens to them since the points are gone.
 - `tests/wood.score.js` measures the streak of leaps (`s.hunt.best`), which is shown nowhere since then. Both can probably go together.
+
+# Hand-in from thread c
+
+## The PC
+
+### js/figures.js
+- The act `read`: both hands before him at about 42, an open book lies in them (`goods` in `crowd.js` draws it), head bent. The act `stand`, before the church: still, head down. Until then he stands there with his arms hanging.
+- `LOOKS` has no `clerk`: a long dark coat (`hem: 6`), a hood, no beard would do. Until then he is dressed like anybody without a trade.
 
 ## Questions
 From a thread to the PC: date, letter, question, and what you do until the answer comes. Answers stand under "Messages" in `ROUND.md`.
