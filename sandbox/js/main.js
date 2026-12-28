@@ -139,7 +139,7 @@
   function openKeys() { if (sub) return; from = !panelOpen() ? 'play' : 'panel'; if (from === 'play') setPaused(true); sub = 'keys'; }
   function closeKeys() { sub = ''; if (from === 'play' && paused) { paused = false; acc = 0; capture(); } }
   /* Day and night at any moment, with you where you are. */
-  function swap() { if (panelOpen() || s.player.rage || s.lane) return; diary('left'); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); n.player = Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading, might: p.might, growth: p.growth }); WW.become(n, p.form); s = n; view.fresh(true); }
+  function swap() { if (panelOpen() || s.lane) return; diary('left'); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); n.player = Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading, might: p.might, growth: p.growth }); WW.become(n, p.form); s = n; view.fresh(true); }
   for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights, #end > div > :last-child'))) return; advance(b ? b.dataset.start : undefined); });
   document.addEventListener('touchstart', () => { useTouch(); }, { passive: true, once: true });
   for (const [id, f] of [['change', () => { taps.change = true; }], ['swap', swap]]) { $(id).addEventListener('mousedown', (e) => e.preventDefault()); $(id).addEventListener('click', (e) => { e.stopPropagation(); audio.start(); f(); e.currentTarget.blur(); }); }
@@ -217,7 +217,7 @@
       if (freeze > 0) freeze -= dt;
       else { acc += dt * view.rate * (debug && held.has('Equal') ? 6 : 1); while (acc >= sim.DT) { acc -= sim.DT; tick(); if (freeze > 0) { acc = 0; break; } } }
     }
-    view.follow = !locked() || !!s.player.rage || !!bot;
+    view.follow = !locked() || !!bot;
     view.draw(s, run ? Math.min(1, acc / sim.DT) : 1, run ? dt : 0, raw, panelOpen());
     panels(); hunting(); drawDebug();
   }

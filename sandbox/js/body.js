@@ -11,10 +11,10 @@
   const least = (p) => (p.form === 'wolf' ? C.wolf.low : p.tall - 2); // and how low he can get
 
   function init(s) { const p = s.player; where(p); Object.assign(p, { stance: 0, low: p.form === 'wolf' ? 1 : 0, rear: 0, sprint: 0, burst: 0, arc: null, leap: null, grab: null, reach: null, hop: null, hopT: 0, chain: 0, foe: 0, strafe: 0, deaf: 0, slip: 0, glide: 0, graze: 0, gather: null, jumpT: 0, coyote: 0, dodgeT: 0, dodgeA: null }); }
-  /* A press that comes a moment too early is kept: a dodge until his paws are on the ground again, a jump until he lands or his claw or his hop is done. In a rage no dodge is kept.
+  /* A press that comes a moment too early is kept: a dodge until his paws are on the ground again, a jump until he lands or his claw or his hop is done.
    * A jump key that is still down has not had its jump yet, so it is kept for as long as it is down: only the leap itself, or the blow that Space is for, uses it up. */
   function remember(s, p, inp, m) {
-    if (p.rage) { p.dodgeT = 0; p.dodgeA = null; } else if (inp.dodge) { p.dodgeT = H.keep; p.dodgeA = m > 0.1 ? atan2(inp.y, inp.x) : null; } else p.dodgeT = max(0, p.dodgeT - DT);
+    if (inp.dodge) { p.dodgeT = H.keep; p.dodgeA = m > 0.1 ? atan2(inp.y, inp.x) : null; } else p.dodgeT = max(0, p.dodgeT - DT);
     const k = p.attack && p.attack.k; p.jumpT = k === 'uproot' ? 0 : inp.jump && !s.prev.jump ? J.early : k === 'claw' || p.state === 'dodge' ? p.jumpT : max(inp.jump && p.jumpT > 0 ? 1e-3 : 0, p.jumpT - DT);
   }
 
@@ -29,8 +29,8 @@
     if (inp.change) change(s); if (p.state === 'change') { p.sprint = 0; p.vx *= 0.9; p.vy *= 0.9; p.change = clamp(p.to === 'wolf' ? p.t / 1.3 : 1 - p.t / 1.3, 0, 1); if (p.t >= 1.3) { WW.become(s, p.to); p.state = 'free'; emit(s, 'changed', { to: p.to }); if (p.to === 'wolf') noise(s, p.x, p.y, 900, 'howl', 'player'); } gravity(s, p); return; }
     if (p.stun > 0) { p.stun -= DT; if (p.state !== 'free') fall(p, p.vx, p.vy); p.vx *= 0.88; p.vy *= 0.88; p.speed = hypot(p.vx, p.vy); p.charge = p.sprint = 0; p.arc = null; shift(s, p); gravity(s, p); return; }
     if (p.state === 'climb') { cling(s, p, inp, m); return; } if (p.state === 'hang') { hanging(s, p, inp, m); return; } if (p.state === 'pull') { pull(s, p, inp, m); return; }
-    if (p.state === 'dodge') { hopping(s, p, inp, m); return; }
-    if (dodge(s, p, inp, m)) return;
+    if (p.state === 'dodge') { hopping(s, p); return; }
+    if (dodge(s, p)) return;
     free(s, p, inp, m, wolf);
   }
 
@@ -47,7 +47,7 @@
     if (p.ground || !haste) p.sprint = near(p.sprint, !wolf || !haste ? 0 : run ? 1 : 0.4, DT * (run ? 2.6 : p.ground ? 3.5 : 1.2));
     p.crouch = near(p.crouch, inp.drop && p.ground ? 1 : 0, DT * 7); stand(p, wolf);
     if (p.ground) {
-      const foe = wolf && !haste && !still && p.foe && !p.rage ? find(s, p.foe) : null, fa = foe ? atan2(foe.y - p.y, foe.x - p.x) : 0, far = foe ? hypot(foe.x - p.x, foe.y - p.y) : 1e9, on = p.strafe ? 1.15 : 1, round = !p.charge && far < Q.circle * on && m > 0.1 && abs(wrap(ia - fa)) < 1.6 * on, eyes = far < Q.face ? fa : p.heading;
+      const foe = wolf && !haste && !still && p.foe ? find(s, p.foe) : null, fa = foe ? atan2(foe.y - p.y, foe.x - p.x) : 0, far = foe ? hypot(foe.x - p.x, foe.y - p.y) : 1e9, on = p.strafe ? 1.15 : 1, round = !p.charge && far < Q.circle * on && m > 0.1 && abs(wrap(ia - fa)) < 1.6 * on, eyes = far < Q.face ? fa : p.heading;
       if (p.drag) haul(p, ia, m);
       else if (round) circle(p, Q, ia, fa, top, v);
       else if (abs(p.strafe) > 0.12 && !still) circle(p, Q, m > 0.1 ? ia : atan2(p.vy, p.vx), m > 0.1 ? ia : eyes, top, v); // out of the sideways step without losing his speed: only the body turns
@@ -127,19 +127,19 @@
 
   // ---- Hops -----------------------------------------------------------------------
   /* Hops as soon as he stands, out of a blow or a meal too. Out of breath he cannot, and that is said out loud. True when he hops. */
-  function dodge(s, p, inp, m) {
-    if (!p.ground || !(p.rage ? inp.dodge && !p.eat : p.dodgeT > 0)) return false; const a = p.rage ? (m > 0.1 ? atan2(inp.y, inp.x) : null) : p.dodgeA; p.dodgeT = 0; p.dodgeA = null;
-    if (hop(s, p, a === null ? p.heading + PI : a)) return true; if (!p.rage) emit(s, 'spent', { x: p.x, y: p.y, z: p.z }); return false;
+  function dodge(s, p) {
+    if (!p.ground || !(p.dodgeT > 0)) return false; const a = p.dodgeA; p.dodgeT = 0; p.dodgeA = null;
+    if (hop(s, p, a === null ? p.heading + PI : a)) return true; emit(s, 'spent', { x: p.x, y: p.y, z: p.z }); return false;
   }
   /* A quick low hop. He keeps facing his foe. Each one in a row costs more, so that two or three empty him. */
   function hop(s, p, a) {
     const n = p.hopT > 0 ? p.chain + 1 : 1, cost = T.dodge + T.chain * (n - 1); if (p.stamina < (n > 1 ? cost : 8)) return false; const foe = p.foe ? find(s, p.foe) : null, b = foe ? atan2(foe.y - p.y, foe.x - p.x) : p.heading, off = wrap(a - b);
     spend(p, cost); p.chain = n; p.state = 'dodge'; p.t = 0; p.safe = max(p.safe, H.safe); p.attack = p.eat = null; p.charge = p.sprint = p.brake = 0; p.arc = p.gather = null; p.hop = { side: sin(off), ahead: cos(off), n, z: 0 }; p.vx = cos(a) * H.speed; p.vy = sin(a) * H.speed; p.speed = H.speed; emit(s, 'dodge'); emit(s, 'hop', { n, x: p.x, y: p.y, z: p.z }); return true;
   }
-  function hopping(s, p, inp, m) {
+  function hopping(s, p) {
     if (!p.hop) p.hop = { side: 0, ahead: 0, n: 1, z: 0 }; p.hopT = H.chain; p.safe = max(p.safe, 0.05); const foe = p.foe ? find(s, p.foe) : null; if (foe) p.heading = wrap(p.heading + clamp(wrap(atan2(foe.y - p.y, foe.x - p.x) - p.heading), -14 * DT, 14 * DT));
     const u = p.t / H.time; if (u >= 1) p.vx = p.vy = p.speed = 0; p.z -= p.hop.z; shift(s, p); gravity(s, p); if (!p.ground) { p.z += p.hop.z; p.state = 'free'; p.launch = H.speed * 0.6; return; } // hopped off an edge
-    p.hop.z = u < 1 ? 4 * H.high * u * (1 - u) : 0; p.z += p.hop.z; stand(p, p.form === 'wolf'); if (u >= 1 && dodge(s, p, inp, m)) return; // the next one starts where this one lands
+    p.hop.z = u < 1 ? 4 * H.high * u * (1 - u) : 0; p.z += p.hop.z; stand(p, p.form === 'wolf'); if (u >= 1 && dodge(s, p)) return; // the next one starts where this one lands
     if (p.t < H.time + H.rest) return; p.state = 'free'; p.hop = null;
   }
 
@@ -316,7 +316,7 @@
   function pull(s, p, inp, m) {
     const c = p.climb, g = p.grab, e = c && again(c); if (!e || !g) { fall(p, 0, 0); return; } const n = c.at.length - 1, t = min(p.t, c.at[n]); let i = 0; while (i < n - 1 && t >= c.at[i + 1]) i++; const ph = c.first + i, was = PHASE.indexOf(g.phase);
     if (inp.drop && ph < 3) { letGo(s, p, e); return; } g.phase = PHASE[ph]; g.t = clamp((t - c.at[i]) / (c.at[i + 1] - c.at[i]), 0, 1); g.x = e.x; g.y = e.y; g.z = e.z; g.nx = c.nx = e.nx; g.ny = c.ny = e.ny; p.brake = 0; if (p.form === 'wolf' && (!g.low || c.duck)) p.low = near(p.low, c.duck && ph > 1 ? 1 : ph < 4 || p.stance ? 0 : 1, DT * 5);
-    if (was < 2 && ph >= 2) { if (e.led || p.form === 'wolf' && !g.low && !p.rage && !(K.ledges && inp.jump && m < 0.1) && (m < 0.1 || -(inp.x * e.nx + inp.y * e.ny) / m < 0.3)) { hang(p, e); return; } emit(s, 'kick', { x: p.x, y: p.y, z: p.z }); } if (was < 3 && ph >= 3) emit(s, 'over', { x: e.x, y: e.y, z: e.z });
+    if (was < 2 && ph >= 2) { if (e.led || p.form === 'wolf' && !g.low && !(K.ledges && inp.jump && m < 0.1) && (m < 0.1 || -(inp.x * e.nx + inp.y * e.ny) / m < 0.3)) { hang(p, e); return; } emit(s, 'kick', { x: p.x, y: p.y, z: p.z }); } if (was < 3 && ph >= 3) emit(s, 'over', { x: e.x, y: e.y, z: e.z });
     const o = along(c, t, 0), a = along(c, t, 1), x0 = p.x, y0 = p.y, z0 = p.z; toward(p, e.x + e.nx * o - e.ny * a, e.y + e.ny * o + e.nx * a, e.z + along(c, t, 2), K.speed); if (ph < 2) p.z = max(p.z, min(geo.floorAt(p.x, p.y, p.z), z0 + 8));
     p.speed = hypot(p.x - x0, p.y - y0) / DT; if (!c.over) p.sprint = near(p.sprint, 0, DT * 3); face(p, e.nx, e.ny); if (p.t < c.at[n]) return;
     p.state = 'free'; p.climb = p.grab = null; p.speed = c.pace; p.vx = -e.nx * c.pace; p.vy = -e.ny * c.pace; p.vz = c.over ? -40 : 0; p.airFrom = p.z; p.launch = max(c.pace, 180); if (c.over) p.deaf = 0.15; else { const f = geo.floorAt(p.x, p.y, p.z + 4); if (abs(f - p.z) < 14) { p.ground = true; p.z = f; p.on = geo.on && geo.on.key ? geo.on.key : 0; } } emit(s, 'up');
@@ -461,6 +461,6 @@
     if (!b) return null; const q = geo.push(p.x + dx * 3, p.y + dy * 3, p.r - 1, p.z, p.tall * 0.8); return (q.x - p.x) * dx + (q.y - p.y) * dy > 0 ? b : null;
   }
 
-  function change(s) { const p = s.player; if (p.state === 'change' || p.eat || p.attack || p.rage || p.stun > 0) return; if (p.state === 'climb' || p.state === 'hang' || p.state === 'pull') fall(p, 0, 0); p.to = p.form === 'wolf' ? 'man' : 'wolf'; p.state = 'change'; p.t = 0; p.charge = 0; p.arc = null; p.low = 0; p.stance = 0; emit(s, 'change', { to: p.to }); }
+  function change(s) { const p = s.player; if (p.state === 'change' || p.eat || p.attack || p.stun > 0) return; if (p.state === 'climb' || p.state === 'hang' || p.state === 'pull') fall(p, 0, 0); p.to = p.form === 'wolf' ? 'man' : 'wolf'; p.state = 'change'; p.t = 0; p.charge = 0; p.arc = null; p.low = 0; p.stance = 0; emit(s, 'change', { to: p.to }); }
   WW.mod.body = { init, step, spend };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
