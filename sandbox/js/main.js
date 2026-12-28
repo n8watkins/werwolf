@@ -200,7 +200,7 @@
   /* The morning after: what he did, as WW.morning says it. Of those who only saw the wolf no more than a dozen are named. */
   function results() {
     diary();
-    const M = WW.morning(s), few = 12; $('endhead').textContent = M.head; $('endhow').textContent = M.how; $('endsum').textContent = M.sum; for (const k of ['missed', 'boy']) { $('end' + k).textContent = M[k]; $('end' + k).hidden = !M[k]; }
+    const M = WW.morning(s), few = 12; $('endhead').textContent = M.head; $('endhow').textContent = M.how; $('endsum').textContent = M.sum; for (const k of ['town', 'got', 'missed', 'boy']) { $('end' + k).textContent = M[k]; $('end' + k).hidden = !M[k]; }
     for (const k of ['found', 'missing', 'saw']) {
       const l = M[k], more = k === 'saw' ? l.length - Math.max(few, l.filter((o) => o.face).length) : 0; $('end' + k + 'h').hidden = !l.length;
       $('end' + k).replaceChildren(...(more > 0 ? l.slice(0, -more) : l).map((o) => { const n = node('li', ''); n.append(node('b', o.name), o.text ? ', ' + o.text : ''); return n; }), ...(more > 0 ? [node('li', 'and ' + more + (more === 1 ? ' other' : ' others'))] : []));
@@ -211,7 +211,7 @@
   function panels() {
     const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : WW.story.shows ? 'film' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
     if ((tall || view.lost) && started && !paused && playing()) setPaused(true);
-    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') apply(true); if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
+    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') { apply(true); const l = WW.lead ? WW.lead.says(s) : []; $('known').hidden = !l.length; $('known').replaceChildren(...l.map((t) => node('p', t))); } if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
 
   let chew = 0; // seconds since the meal began. A direction still held then counts for nothing for the first MEAL of them, so that running up to a body does not end the meal; after that it ends it, like one pressed anew

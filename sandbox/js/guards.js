@@ -155,11 +155,13 @@
     for (const [d, o] of l) { mark(o, x, y, z, 0, 0, s.time); o.aware = max(o.aware, 88); o.called = s.time + 4 + d / 150; begin(s, o, 1); } return l.map((q) => q[1]);
   }
   /* Whoever is held in a room is not heard far down the street. */
-  const muffled = (s, n) => { const o = s.people.find((q) => q.id === n.by); return !!o && !!o.held && !!geo.room(o.x, o.y, o.z || 0); };
+  const taken = (s, n) => s.people.find((q) => q.id === n.by && q.held), muffled = (s, n) => { const o = taken(s, n); return !!o && !!geo.room(o.x, o.y, o.z || 0); };
+  /* Was the street warned already? Somebody who is held and cries twice has not warned it against himself: that is one and the same scream. */
+  const uneasy = (s, w, n) => { const t = w.warned[street(n.x, n.y)]; return t !== undefined && !(taken(s, n) && s.time - t < N.same) ? 1 : 0; };
   /* A scream. One answer for each place, and none for those who only pass on what others have cried. */
   function screams(s, w) {
     for (const n of s.noises) {
-      if (n.kind !== 'scream' || n.gen > 1 || n.told) continue; n.told = 1; const had = w.warned[street(n.x, n.y)] !== undefined ? 1 : 0; warn(s, n.x, n.y); w.calls = w.calls.filter((c) => s.time - c[2] < N.same); if (w.calls.some((c) => hypot(c[0] - n.x, c[1] - n.y) < 600)) continue;
+      if (n.kind !== 'scream' || n.gen > 1 || n.told) continue; n.told = 1; const had = uneasy(s, w, n); warn(s, n.x, n.y); w.calls = w.calls.filter((c) => s.time - c[2] < N.same); if (w.calls.some((c) => hypot(c[0] - n.x, c[1] - n.y) < 600)) continue;
       const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : N.far[had]); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
     }
   }

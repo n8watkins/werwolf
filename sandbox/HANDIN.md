@@ -4,34 +4,12 @@ What is still open in files that belong to somebody else, checked against the co
 
 ## The PC
 
-Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figures.js` and `config.js` below. Still open: `lane.js` and `tests/screen.real.js`.
+Done and taken out: everything that stood here for `moves.js`, `body.js`, `camera.js`, `mood.js`, `figures.js` and `config.js`.
 
-### js/moves.js
-- **A body that is eaten empty takes E away from the living man beside it.** Tried: an empty body at 30 units, a man lying hurt at 37; the tip says "E to eat" and the wolf goes for the empty one. `lying(s)` asks `food(s)` first and lets `fallen(s)` win if he is nearer.
-  - in `lying`: `if (f && (!b || b.done || far(f) < far(b))) b = f;`, and the loop over the people ends with `(!b || b.done || far(o) < far(b))`
-  - in the step, where E is let go: `const f = lying(s), o = f && !f.done ? null : prey(s); if (f && !o) { if (inp.use && p.ask <= N.ask - N.tap && !apart(f)) seize(s, f); else stoop(s, f); return; } if (o) { p.ask = 0; take(s, o); return; }`
-  - in `teach`: `if (o && !o.stash && !(o.done && (p.learnt.drag || prey(s)))) { s.tip = o.done || (p.learnt.eat && !p.learnt.drag && !apart(o)) ? TIP.drag : TIP.eat; return; }`, so that a new player still learns to drag.
-- **What somebody died of.** Whoever is bitten to death stands in `s.dead` with `how: 'fall'`. Both places that do it are `harm(s, o, 9999, { fall: true }, MOVES.bite.fury)`, one at the end of the chomp and one in `unjaw`: add `how: 'bite'`.
-- **A held man on a sloping roof.** In `carry`, last line: `o.z = geo.floorAt(o.x, o.y, max(p.z, o.z || 0) + 4)` in place of `p.z + 4`. Otherwise he falls through the roof to the ground. `fight.js` lifts him back in the first step until then.
-- **Over an edge in one step.** `carry` and `unjaw` set a held man who hangs over an edge onto the floor far below at once. He should fall: `o.air`, as `release` does it.
-- **A drop from high up kills three men who are awake at one blow** (tried from 500 units). `ROUND.md` said one man goes down in one move from above. In `blow`: `drop && !j` where the damage is chosen, so that the others are only thrown over.
-- `o.t = min(o.t, 20)` in the dragging can go: the dead are not cleared away by time any more.
-- `target` and `prey` still choose a child (`look: 'child'`). `WW.hurt` does nothing to a child, whoever strikes, but the wolf should not even turn to him or take hold of him.
-
-### js/body.js
-- `bowl` still lets the wolf run into a child: it sends `bowl` and slows him. Pass over `look: 'child'`.
-
-### js/camera.js
-- **Line 61: a comment swallows the code behind it.** Since the slide came in, `if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8);` stands behind `//` in the same line and never runs. After a look up or down the camera no longer comes back to its usual height while he walks on. Put the comment between `/* */`, or the code on a line of its own.
-
-### js/mood.js
-- **There is no late light.** A part of the story is played under the midday sun, and it cannot ask for another. `MOOD.evening` is there already. First line of `light(s, k)`: `if (k >= 1) { const late = s.story && WW.story.parts[s.story.part].light === 'evening', to = late ? DIR.low : DIR.day; put(late ? MOOD.evening : MOOD.day); aim(to, to, 0); return; }`. The part then says `light: 'evening'`; `story.js` needs nothing. Tried: a low sun and lit windows for the whole part, everything else as before.
-
-### js/figures.js
-- **The goat of the evening has no shape.** A kind that is not in `FOUR` is drawn as a hound. She is on nobody's list.
-
-### js/config.js
-- The comment on `grow` still says "a person or a guard eaten is two". It should say: a deer, a cow or a boar eaten is two, people and the watch give none.
+### js/moves.js, holding somebody without biting
+- `js/lead.js` waits for `p.pin`: `{id, t}` while he holds them, null when he does not. It asks for nothing else, no event is needed. While held `o.held` has to be 1, because the crowd then leaves the person alone, and the watch hears them less through walls. He needs about ten seconds: one cry, then three lines.
+- Until then E does it already: `p.hold` without `bit` counts the same, and C lets go. When `p.pin` is there, take `|| p.hold` out of `holds` in `js/lead.js`, or tell me: otherwise somebody he only carries in his arms goes on talking.
+- **He should be able to go somewhere with them** when he holds them with `p.pin` too, as he can with `p.hold`. Where nobody hears them is the whole question, and it is seldom where he caught them.
 
 ### js/lane.js
 - The voice over the body still says `WORDS.cold` at the start and speaks at the first of the two swings. Both are on the PC's list already.
@@ -42,8 +20,42 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 
 ## Thread b
 
-Both points are done (28 December 2026). The squares beside the outdoor stairs are no longer free. The two ways that ended short had no wall in front of them: the squares of the way-finding only touch at their corners where an alley runs aslant. They may be crossed there now if the line from middle to middle is clear, so no house needed a gap.
+The squares by the stairs and the two ways that ended short are done and joined.
 
+### js/draw.js
+- **A barred house does not look barred.** `s.town.shut[h] > s.time` says that house `h` has its shutters closed. `crowd.js` sets it after a fright, `lead.js` for a whole night when somebody has got away twice. One hears it fall shut, but the shutters are part of the fixed picture and stay open. Closed boards over the front windows of such a house, drawn like the lanterns that `WW.lanterns` hangs out, would do.
+
+<<<<<<< HEAD
+=======
+## Thread c
+
+### js/marks.js
+- Ingram works with everything `js/lead.js` does (`tests/follow.test.js`, `tests/answer.test.js`). What the next two need so that it all fits: `trade` with its article ("a carter"), `carries.line` that can be read by itself, because the morning page says "You looked through what the carter carried." before it, and a last place in `walk` whose nearest door can be barred or have a man standing at it.
+- In `talks` the last two lines are read again on the morning page and on the pause page. They have to make sense without the first.
+- As soon as the carter and the man of the kitchen are in, the stand-ins at the end of `js/lead.js` go. That is mine to do.
+
+### js/crowd.js
+- **What a part lets Agnes say is cut off in one line out of three**, because her own counting speaks over it (15 to 21 of 49 lines of four seconds). That hits "It was never that many." Three places, tried together:
+  - `hisDay`: `if (s.time - G.met > T.his.turn && d < 90 && !s.said.some((v) => v.id === o.id)) {`
+  - `hisDay`: `if (!wat && near && s.time > o.next && !c && !s.said.some((v) => v.id === o.id)) {`
+  - `his`: `s.said.length > 2 || A.lines || W.come` becomes `s.said.length > 2 || s.said.some((v) => v.id === A.id || v.id === W.id) || A.lines || W.come`
+- **On the last quiet evening the street already speaks of bad nights**, barred shutters and more guards: six to ten such lines in seven minutes. Tried, with this none is left:
+  - above `fresh`: `const UNEASY = /roof last night|whole sheep|It’s the nights|dogs wouldn’t stop|Twice the guards|before dark|bar the shutters|hour’s sleep|walk when it’s light|if you’re afraid/;`
+  - at the start of `fresh(s, l)`: `if (s.story && s.story.part === 'evening') { const c = l.filter((q) => !UNEASY.test(typeof q === 'string' ? q : q.join(' '))); if (c.length) l = c; }`
+  - in `mind`, before the last `return [t, q]`: `if (s.story && s.story.part === 'evening') t.push('quiet');`
+  - `js/talks.js`: `quiet` into `TAGS`, and `!quiet` to the tags of `dogs-cart`, `keeper-ale` and `day-sleep`.
+- **The night watchman passes the tavern.** The watch turns round before it by night now, out of earshot. The watchman among the people (`job: 'watch'`) does not: looked at again today, with seed 8 he comes to 323 units from its door and is within 480 for 19 of 150 seconds. If he counts as the watch, he should turn round as well.
+- **A friend between two carts.** With seed 5 by day somebody hurt on the bridge is pulled towards door 163. A cart stops at (10801, 10591) and a closed carriage at (11035, 10590), almost nose to tail. He goes to and fro before the gap until his 40 seconds are over, and lets go. `round` in `crowd.js` should go round the end of the two, or wait for longer.
+- **Trotting openly down a street still ends in a scream after about 12 seconds** in 17 of 20 games. The first seconds are quiet now. Somebody he follows has to be followed from the roofs or in the dark: see whether that is enough for your three.
+- **The stalls of the market are full of goods at midnight**, and the shutters of the houses stand open after the bell (`js/draw.js`, whoever has the look of the town).
+- **Bearers at the well.** With seed 6 a body at (10942, 7363) is lifted three times, set down each time at (10942, 7378), and stays there. Fifteen other tries (seeds 1 to 8, there and at the market) end well or find no bearers in time. It looks as if one of the two is stopped by what stands beside him.
+
+### js/animals.js
+- **A bird to leap at is marked while he holds somebody**, often in the middle of the picture, while the clerk talks. In the line that begins `if (p.form !== 'wolf' || p.eat || s.over || p.stun > 0`, `s.over ||` becomes `s.over || p.hold ||` (and `p.pin` when it is there). Tried: both the sign and the glow are gone, `animals.test.js` and `hunt.test.js` pass.
+- `hunt`, `huntend` and `rare` are sent, but neither the screen nor the sound listens to them since the points are gone.
+- `tests/wood.score.js` measures the streak of leaps (`s.hunt.best`), which is shown nowhere since then. Both can probably go together.
+
+>>>>>>> origin/claude/third-person
 # Hand-in from thread c
 
 ## Thread b
@@ -65,7 +77,11 @@ Both points are done (28 December 2026). The squares beside the outdoor stairs a
 ## Questions
 From a thread to the PC: date, letter, question, and what you do until the answer comes. Answers stand under "Messages" in `ROUND.md`.
 
+<<<<<<< HEAD
 28 December 2026, c:
 - **Trotting openly down a street behind somebody ends in a scream after about 12 seconds**, and I have left it so. Whoever is followed looks round every 9 to 15 seconds, the watch is about, and the roofs and the dark sides of the streets are there for it. A wolf who simply trots 400 behind him in the middle of the street was dead within a minute in eight games out of eight. If that is too hard once the pin is there, the numbers are `T.look` and `T.see` in `marks.js`.
 - The carter leads the horse on foot, at her head, and does not sit on the board: so the wolf can take hold of him, and the slow pace is good to follow. His way goes along the lanes of the carts from the west gate to behind the steward's house. When the stable of thread b is there, its place can be the first of his `walk`.
 - I have named him who comes after the last one only by where he lives: "the child next door to Agnes". The child has no name and is not shown.
+=======
+- 28 December 2026, a: **Whoever only ever plays nights never hears of the clerk**, because a lead begins with a talk by day. The pause page says "You have heard of nobody yet. People talk by day." and nothing else does. Is that enough, or should the first night begin with a lead already known? Until then it stays as it is: `ROUND.md` says that he finds it by day.
+>>>>>>> origin/claude/third-person
