@@ -45,6 +45,8 @@
     noise(s, p.x, p.y, 800, 'howl', 'player'); if (k > 1) for (const g of s.guards) if (g.hp > 0 && abs(g.x - p.x) + abs(g.y - p.y) < 180 && g.mode !== 'gone') { g.stagger = 1.8; g.mode = 'down'; g.t = 0; }
   };
 
+  /* The two numbers everybody else reads, both 0..1. hunger: 0 he has just eaten his fill, 1 he starves. starving: 0 until then, and 1 when it has gone on for a while. Eating ends it at once. */
+  WW.hunger = (p) => clamp((p.hunger || 0) / 100, 0, 1); WW.starving = (p) => ((p.hunger || 0) < 100 ? 0 : clamp((p.starve || 0) / (H.deep || 60), 0.01, 1));
   /* Points of hunger a second, for the strength you have now. */
   WW.hungerRate = (p) => H.rate * NEED[min(p.might, NEED.length - 1)];
 
