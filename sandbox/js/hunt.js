@@ -12,7 +12,7 @@
     every: 12, step: 74, drop: 36,      // each of them is looked at every so many steps, and leaves something after this way: scent, blood
     scent: 30, stain: 240,              // how long it hangs in the air, how long blood lasts
     air: 320, red: 220,                 // the most of each that is kept
-    follow: 120, quick: 0.2, gain: 6, lose: 1.6, // this near a red trail he is on it; so much faster he gets, after so long, and how soon that is gone
+    follow: 120, quick: 0.2, gain: 3.4, lose: 2.4, // this near a red trail he is on it; so much faster he gets, after so long, and how soon that is gone
     kin: [330, 620], home: [420, 760],  // near his own, and near their door, it goes out: gone, and not yet touched
   };
   const small = (n) => { const v = (n * 0.6180339887) % 1; return v < 0 ? v + 1 : v; }, ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
