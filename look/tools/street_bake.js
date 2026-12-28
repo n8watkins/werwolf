@@ -13,7 +13,7 @@ const { add, sub, mul, dot, len, norm, mix, lerp, smooth, smin, smax, noise, rod
 
 /* How many triangles each part gets, near and far. */
 const NEAR = { head: 1300, hand: 620, feet: 380, body: 1950, props: 900, tube: 1550, mantle: 1300, veil: 650, panel: 420 };
-const FAR = { head: 170, hand: 40, feet: 80, body: 270, props: 210, tube: 300, mantle: 260, veil: 130, panel: 70 };
+const FAR = { head: 440, hand: 100, feet: 76, body: 245, props: 190, tube: 230, mantle: 210, veil: 120, panel: 60 }; // hats, beards and fingers first: what one tells people by
 const CELL = { head: 0.0048, handL: 0.0036, handR: 0.0036, feet: 0.0068, body: 0.0092, props: 0.0066 };
 
 /* nets: the two nets that all heads share, near and far, from `template` in folk_head.js. */

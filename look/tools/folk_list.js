@@ -146,7 +146,7 @@ const put = (o) => PEOPLE.push(Object.assign(o, { face: Object.assign({}, o.face
 }
 { // a nun: black over white, hands in her sleeves
   const H = 1.70, k = H / 1.72;
-  woman({ id: 'nun', H, age: 0.60, wide: 0.95, nod: 0.12, face: { w: 0.95, thin: 0.6, nose: [1.06, 0.88, 0.1], lips: 0.85 }, wear: ['wimple'], veil: { wide: 0.98, long: 0.86, front: 0.0, mat: MAT.over, y: 0.074 }, top: { bell: 0.075, sleeve: [0.024, 0.030, 0.030], ease: 0.018 },
+  woman({ id: 'nun', H, age: 0.60, wide: 0.95, nod: 0.12, face: { w: 0.95, thin: 0.6, nose: [1.06, 0.88, 0.1], lips: 0.85 }, wear: ['wimple'], veil: { wide: 0.98, long: 0.86, front: 0.0, mat: MAT.over, y: 0.074, off: 0.014 }, top: { bell: 0.075, sleeve: [0.024, 0.030, 0.030], ease: 0.018 },
     skirt: { hem: 0.020, width: 2.55, gather: 1.15, seed: 27 }, seed: 27, feet: { L: [0.070, 0.03, 0.10], R: [-0.070, 0.0, -0.10] },
     hands: { L: { at: [-0.055, 1.085 * k, 0.190], dir: [-0.98, 0.0, 0.10], palm: [0, 0.1, -1], curl: 0.4, pole: [0.8, -0.6, -0.1], hidden: true }, R: { at: [0.055, 1.080 * k, 0.215], dir: [0.98, 0.0, 0.05], palm: [0, 0.1, -1], curl: 0.4, pole: [-0.8, -0.6, -0.1], hidden: true } },
     dyes: dyes('pale', 'grey', { 1: WOOL.black, 2: [0.026, 0.025, 0.028] }) });
@@ -213,7 +213,7 @@ const put = (o) => PEOPLE.push(Object.assign(o, { face: Object.assign({}, o.face
 { // an old man, white beard to the breast, a staff taller than his shoulder, a long gown under a short mantle
   const H = 1.67, k = H / 1.72, at = [-0.300, 1.080 * k, 0.345];
   man({ id: 'elder', H, age: 1.0, stoop: 0.34, wide: 0.96, sag: 1, nod: 0.08, face: { w: 0.96, thin: 0.9, nose: [1.08, 1.02, 0.25], brow: 1.0, lips: 0.8 }, hair: 'bald', beard: 'long', wear: [], top: { sleeve: [0.018, 0.018, 0.020] }, belt: { h: 0.014 },
-    skirt: { hem: 0.090, width: 2.25, gather: 1.2, seed: 51 }, mantle: { length: 0.78, turn: 3.0, open: 0.55, r: 0.10, y: 1.395, seed: 52 }, seed: 51, feet: { L: [0.085, 0.05, 0.20], R: [-0.090, 0.0, -0.22] },
+    skirt: { hem: 0.090, width: 2.25, gather: 1.2, seed: 51 }, mantle: { length: 0.78, turn: 3.0, open: 0.55, r: 0.10, y: 1.395, seed: 52, off: 0.018 }, seed: 51, feet: { L: [0.085, 0.05, 0.20], R: [-0.090, 0.0, -0.22] },
     hands: { R: { at, dir: [0.20, 0.10, 0.96], palm: [0.96, 0, -0.2], curl: 0.95, pole: [-0.6, -0.8, -0.3] }, L: hang(1, k, -0.01, 0.10) },
     props: (p) => things.stick(p, [at[0] - 0.030, 0.012, at[2] + 0.080], [at[0] + 0.020, 1.560, at[2] - 0.035], 0.0155, BONE.foreR, { knots: 0.005, thin: 1.15 }),
     dyes: dyes('grey', 'white', { 1: WOOL.grey, 2: WOOL.brown }) });

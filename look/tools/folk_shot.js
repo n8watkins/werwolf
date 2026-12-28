@@ -10,6 +10,7 @@
  *   stand:a+b      whole, from the front; side:a+b, back:a+b, walk:a+b
  * time             milliseconds a picture of the opening view, for comparing two versions on the same machine (--look <folder>)
  * people           the same for the people alone, by pass
+ * check            nobody stands in anybody for 90 seconds; the picture after a lost context
  * --card draws with the graphics card instead (then run it through gpu-run). Needs Playwright (NODE_PATH). */
 'use strict';
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process'), { pathToFileURL } = require('url'), { chromium } = require('playwright');
@@ -44,10 +45,17 @@ const EYE = { at: { off: 2.0, up: 1.32, side: 0 }, by: { off: 2.0, up: 1.36, sid
       }, { ids: who.split('+'), kind });
       console.log(name, r.error ? 'GL ERROR ' + r.error : 'no GL error', save(name, r.url), Math.round((Date.now() - t0) / 100) / 10 + ' s'); continue;
     }
-    const man = !['open', 'time', 'people'].includes(kind), page = await open(man ? 'man' : 'wolf', pathToFileURL(path.join(root, 'index.html')).href + '?q=' + q + (man ? '#man' : ''), size[0], size[1]);
+    const man = !['open', 'time', 'people', 'check'].includes(kind), page = await open(man ? 'man' : 'wolf', pathToFileURL(path.join(root, 'index.html')).href + '?q=' + q + (man ? '#man' : ''), size[0], size[1]);
     await page.waitForFunction(() => window.LOOK && (LOOK.app || !document.getElementById('error').hidden), null, { timeout: 90000 });
     const said = await page.evaluate(() => { if (!LOOK.app) return document.getElementById('error').textContent; LOOK.app.pause(); return ''; }); if (said) throw new Error(said);
     if (man) await page.waitForFunction(() => LOOK.man.ready(), null, { timeout: 60000 }); await page.waitForFunction(() => !LOOK.folk.ready || LOOK.folk.ready(), null, { timeout: 60000 });
+    if (kind === 'check') {
+      const c = await page.evaluate(async () => {
+        const a = LOOK.app, gl = document.getElementById('view').getContext('webgl2'), bad = [], wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); a.reset(); bad.push(...LOOK.folk.crowded()); for (let i = 0; i < 9; i++) { a.advance(10, {}); bad.push(...LOOK.folk.crowded()); }
+        a.reset(); a.advance(2, {}); a.draw(); const one = a.levels(), x = gl.getExtension('WEBGL_lose_context'); x.loseContext(); await wait(300); x.restoreContext(); const t = performance.now(); while (gl.isContextLost() || !LOOK.folk.ready()) await wait(50); await wait(1500); a.pause(); a.reset(); a.advance(2, {}); a.draw(); a.draw(); return { bad, one, two: a.levels(), error: a.info().error, ms: performance.now() - t };
+      });
+      console.log('too close to somebody or something in 90 s:', c.bad.length ? JSON.stringify(c.bad.slice(0, 6)) : 'nobody', '| after a lost context:', c.error ? 'GL ERROR ' + c.error : 'no GL error', 'brightness', JSON.stringify(c.one), 'then', JSON.stringify(c.two)); save('check', await page.evaluate(() => { LOOK.app.draw(); return document.getElementById('view').toDataURL('image/png'); })); continue;
+    }
     const r = await page.evaluate(({ kind, who, E }) => {
       const a = LOOK.app, man = LOOK.man, view = document.getElementById('view'), shot = (o) => { a.draw(); return Object.assign({ url: view.toDataURL('image/png'), error: a.info().error }, o); };
       a.reset(); if (kind === 'open') { a.advance(2, {}); return shot(); }
@@ -56,7 +64,7 @@ const EYE = { at: { off: 2.0, up: 1.32, side: 0 }, by: { off: 2.0, up: 1.36, sid
         const gl = view.getContext('webgl2'), f = LOOK.folk, draw = f.draw, least = {}, px = new Uint8Array(4), one = gl.createFramebuffer(), dot = gl.createRenderbuffer(); a.advance(2, {}); a.draw();
         gl.bindRenderbuffer(gl.RENDERBUFFER, dot); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, 1, 1); gl.bindFramebuffer(gl.FRAMEBUFFER, one); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, dot);
         const done = () => { const was = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, one); gl.clear(gl.COLOR_BUFFER_BIT); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, was); }; // one pixel read back waits for everything before it
-        f.draw = (pass, frame) => { done(); const t = performance.now(); draw(pass, frame); done(); const ms = performance.now() - t; least[pass] = Math.min(least[pass] || 1e9, ms); }; for (let i = 0; i < 6; i++) { a.advance(1 / 60, {}); a.draw(); } f.draw = draw; return { parts: least };
+        f.draw = (pass, frame) => { done(); const t = performance.now(); draw(pass, frame); done(); const ms = performance.now() - t; least[pass] = Math.min(least[pass] || 1e9, ms); }; for (let i = 0; i < 12; i++) { a.advance(1 / 60, {}); a.draw(); } f.draw = draw; return { parts: least };
       }
       a.advance(2, {}); const w = kind === 'man' ? null : LOOK.folk.near.find((p) => p.p.is === who), keep = { draw: man.draw, air: man.drawAir, focus: man.focus };
       // the eye stands before that one, on the side the light comes from, and he looks past it

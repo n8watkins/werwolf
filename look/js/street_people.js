@@ -346,15 +346,16 @@
       /* c colour, N the way it faces, Ns the same without what is fine, open: how much of the sky it sees, soak: how far light creeps
        * round its edge, by colour, S: which way hair runs (nothing: not hair). */
       struct Stuff { vec3 c, N, Ns, own, soak, S; float rough, f0, fuzz, ao, open, a; };
+      vec3 unit(vec3 a, vec3 b) { float l = dot(a, a); return l > 1e-8 ? a * inversesqrt(l) : b; } // between two points that look opposite ways nothing is left of a direction
       /* The head. Its pictures hold what the net cannot: the fine form, the lines of age, blood, shade, beard, brow and lips. */
       void face(inout Stuff s) {
         float man = uFace.x, age = uFace.y; vec4 f = vec4(.5), k = vec4(.4, .9, 0., .5); if (uMapped > .5) { f = texture(uForm, vUV); k = texture(uSkin, vUV); }
-        vec3 T = normalize(vT), B = cross(s.N, T); vec2 d = (f.xy * 2. - 1.) + (f.zw * 2. - 1.) * smoothstep(.15, 1., age) * 1.15; s.N = normalize(s.N + T * d.x + B * d.y);
-        vec4 n = texture(uNoise, vH.xy * 5. + vH.z * 3. + uFace.w), pore = texture(uNoise, vec2(vH.x + vH.z * .7, vH.y) * 34.); vec3 base = s.c;
+        vec3 T = unit(vT, vec3(0.)), B = cross(s.N, T); vec2 d = (f.xy * 2. - 1.) + (f.zw * 2. - 1.) * smoothstep(.15, 1., age) * 1.15; s.N = normalize(s.N + T * d.x + B * d.y);
+        float wide = length(fwidth(vH)), bit = max(log2(wide * 8700.), 0.); bool fine = wide < .0045; vec4 n = texture(uNoise, vH.xy * 5. + vH.z * 3. + uFace.w), pore = fine ? textureLod(uNoise, vec2(vH.x + vH.z * .7, vH.y) * 34., bit) : vec4(.5); vec3 base = s.c;
         s.c *= .80; s.c *= vec3(1.) + (k.r - .40 + (n.r - .5) * .22) * vec3(.02, -.36, -.42); s.c *= .92 + .32 * (n.g - .5) + .22 * (pore.r - .5) + .08; s.c *= mix(vec3(.72, .52, .46), vec3(1.), smoothstep(.15, .80, k.g)); // blood shines through where little sky gets in
-        float hairs = texture(uNoise, vec2(vH.x * 34. - abs(vH.x) / max(vH.x, 1e-4) * vH.y * 40., vH.y * 8. + abs(vH.x) * 4.)).g, stub = smoothstep(.06, .75, k.b) * uFace.z; s.c = mix(s.c, s.c * .34 + uHair * .22, clamp(stub * (.50 + .75 * (pore.g - .25)), 0., .92));
+        float hairs = fine ? textureLod(uNoise, vec2(vH.x * 34. - abs(vH.x) / max(vH.x, 1e-4) * vH.y * 40., vH.y * 8. + abs(vH.x) * 4.), bit).g : .5, stub = smoothstep(.06, .75, k.b) * uFace.z; s.c = mix(s.c, s.c * .34 + uHair * .22, clamp(stub * (.50 + .75 * (pore.g - .25)), 0., .92));
         float lip = smoothstep(.42, .16, k.a), brow = smoothstep(mix(.74, .56, man), mix(1.02, .94, man), k.a + (hairs - .5) * .75 * step(.53, k.a)); s.c = mix(s.c, base * mix(vec3(.96, .44, .40), vec3(.86, .52, .46), man) * (.9 + .4 * (n.b - .5)), lip * mix(.62, .50, man) * (1. - .35 * age)); s.c = mix(s.c, uHair * .62 + base * .04, brow * mix(.72, .88, man));
-        s.rough = mix(.42, .56, pore.b); s.rough = mix(s.rough, .36, max(lip * .8, smoothstep(.50, .66, k.r) * .45)); s.f0 = .028; s.fuzz = .06; s.open = k.g; s.soak = vec3(.28, .20, .165);
+        s.rough = mix(.42, .56, pore.b); s.rough = mix(s.rough, .36, max(lip * .8, smoothstep(.50, .66, k.r) * .45) * (1. - stub)); s.f0 = .028; s.fuzz = .06; s.open = k.g; s.soak = vec3(.28, .20, .165);
         s.N = normalize(s.N + (pore.rgb - .5) * .10);
       }
       /* The ball between the lids, seen from its middle: the pupil, a ring round the iris, shade under the upper lid. Sometimes the lid comes down. */
@@ -376,7 +377,7 @@
         float hem = smoothstep(.50, .02, vP.y - .16 * (big.b - .3)), wet = clamp(hem + smoothstep(.45, .95, s.Ns.y) * .75, 0., 1.); s.c *= mix(1., .50, wet) * mix(vec3(1.), vec3(.86, .78, .68), hem * .7); s.rough = mix(.86, .68, wet); s.f0 = mix(.012, .020, wet); s.open = s.ao * (1. - .35 * steep); s.ao *= 1. - .30 * smoothstep(.05, .6, steep); s.soak = vec3(.14);
       }
       Stuff stuff() {
-        Stuff s; vec3 N = normalize(vN); s.ao = vAo; s.own = vec3(0.); s.S = vec3(0.); s.a = 1.; if (!gl_FrontFacing) { N = -N; s.ao *= .42; } // the inner side of cloth lies in its own shade
+        Stuff s; vec3 N = unit(vN, vec3(0., 1., 0.)); s.ao = vAo; s.own = vec3(0.); s.S = vec3(0.); s.a = 1.; if (!gl_FrontFacing) { N = -N; s.ao *= .42; } // the inner side of cloth lies in its own shade
         int mat = vMat & 31; s.N = s.Ns = N; s.rough = .78; s.f0 = .020; s.fuzz = .30; s.c = vC; s.open = s.ao; s.soak = vec3(.30);
         if (mat == ${SKIN}) { face(s); return s; }
         if (mat == ${EYE}) { eye(s); return s; }
@@ -388,7 +389,7 @@
         }
         if (mat == ${LOCK}) { // a lock: a strip with hairs drawn on it, fewer toward its end
           float id = floor(vUV.x * 64.), side = fract(vUV.x * 64.), along = vUV.y, hair = texture(uNoise, vec2(side * .42 + id * .137, along * .07 + id * .371)).r; s.a = smoothstep(-.04, .07, hair - mix(.34, .60, along * along)) * smoothstep(.0, .10, side) * smoothstep(1., .90, side);
-          vec3 S = normalize(vT); s.c *= (.35 + 1.45 * hair) * mix(.70, 1.08, along) * (.86 + .28 * fract(id * .618)); s.N = normalize(N + cross(S, N) * (side - .5) * 1.1 + cross(S, N) * (hair - .5) * 1.2); s.S = S; s.ao *= mix(.55, 1., along); s.rough = .5; s.f0 = .035; s.fuzz = .12; return s;
+          vec3 S = unit(vT, vec3(0., -1., 0.)); s.c *= (.35 + 1.45 * hair) * mix(.70, 1.08, along) * (.86 + .28 * fract(id * .618)); s.N = normalize(N + cross(S, N) * (side - .5) * 1.1 + cross(S, N) * (hair - .5) * 1.2); s.S = S; s.ao *= mix(.55, 1., along); s.rough = .5; s.f0 = .035; s.fuzz = .12; return s;
         }
         if (mat == 7) { // hair: strands that fall from the parting, darker where it parts and between the locks
           float top = smoothstep(.02, .09, vH.y), across = mix(atan(vH.x, vH.z + .012) * .085, vH.z, top * .85), lock = texture(uNoise, vec2(across * 9., vH.y * .8 + vH.x * .5)).r - .5, hair = texture(uNoise, vec2(across * 62., vH.y * 1.6 + abs(vH.x) * 1.5)).g + texture(uNoise, vec2(across * 23., vH.y * 1.1 + abs(vH.x))).b - 1., part = exp(-vH.x * vH.x / .000010) * smoothstep(.06, .09, vH.y) * (1. - uFace.x);
@@ -405,7 +406,7 @@
       /* What comes back of light from Ld: red creeps farther round an edge than blue, what lies deep is lit only from before it, and hair shines across its strands. */
       vec3 back(Stuff s, vec3 V, vec3 Ld, float most) {
         float l = dot(s.N, Ld), ls = dot(s.Ns, Ld), hide = clamp(max(ls, 0.) + 2.2 * s.open * s.open - .55, .06, 1.); vec3 w = clamp((vec3(mix(l, ls, .65), mix(l, ls, .35), l) + s.soak) / (1. + s.soak), 0., 1.); w *= mix(w, vec3(1.), .25);
-        float shine; if (dot(s.S, s.S) > .5) { float a = dot(s.S, Ld), b = dot(s.S, V), k = max(sqrt(max(1. - a * a, 0.)) * sqrt(max(1. - b * b, 0.)) - a * b, 0.); shine = (pow(k, 60.) * .030 + pow(k, 12.) * .25 * s.c.g) * clamp(l * 1.4 + .4, 0., 1.); } else shine = l > 0. ? min(ggx(s.N, V, Ld, s.rough, s.f0), most) : 0.;
+        float shine; if (dot(s.S, s.S) > .5) { float a = dot(s.S, Ld), b = dot(s.S, V), k = max(sqrt(max(1. - a * a, 0.)) * sqrt(max(1. - b * b, 0.)) - a * b, 0.); shine = (pow(k, 60.) * .030 + pow(k, 12.) * .25 * s.c.g) * clamp(l * 1.4 + .4, 0., 1.); } else shine = l > 0. && s.rough < .84 ? min(ggx(s.N, V, Ld, s.rough, s.f0), most) : 0.; // dry wool has none
         return (s.c * w + shine) * hide;
       }`;
     const FS = () => `${L.FRAME} ${L.NOISE} ${L.SURFACE} ${STUFF}
@@ -423,7 +424,7 @@
         float nv = clamp(dot(N, V), 0., 1.), edge = pow(1. - nv, 3.), deep = s.ao * mix(.62, 1., smoothstep(0., 1.1, vP.y)) * mix(.35, 1., s.open);
         vec3 c = s.c * mix(uGndAmb.rgb, uSkyAmb.rgb, N.y * .5 + .5) * deep + s.own;
         c += s.c * uRest * (.55 + .30 * N.y) * deep; // all the light that comes from too many places to count
-        float nl = dot(N, uMoonDir.xyz); if (nl > 0.) { float sh = moonShadow(vP, N); c += uMoonCol.rgb * sh * (s.c * nl + min(ggx(N, V, uMoonDir.xyz, s.rough, s.f0), .5) * s.ao); }
+        float nl = dot(N, uMoonDir.xyz); if (nl > 0.) { float sh = moonShadow(vP, N); c += uMoonCol.rgb * sh * (s.c * nl + min(ggx(N, V, uMoonDir.xyz, s.rough, s.f0), .5) * s.ao * s.open); }
         for (int i = 0; i < uCount; i++) {
           vec3 d = uBy[i].xyz - vP; float r2 = dot(d, d), x = r2 / (uBy[i].w * uBy[i].w + 1e-3), w = clamp(1. - x * x, 0., 1.); if (w <= 0. || uBy[i].w <= 0.) continue;
           vec3 Ld = d * inversesqrt(max(r2, 1e-4)), E = uGlow[i].rgb * (w * w / (r2 + 1.)); if (i == 0 && uNear) E *= mix(1., past(vP, Ld), .88 * uGlow[0].w);
@@ -431,6 +432,7 @@
         }
         float e = pow(1. - nv, 4.); c += .045 * e * (uMoonCol.rgb * max(dot(-V, uMoonDir.xyz), 0.) + uSkyAmb.rgb * .5) * s.ao; // the sky along his edge
         if (uMoonDir.w > .5) c = haze(c, vP);
+        if (!(dot(c, c) < 1e6)) c = vec3(0.); // one false number would grow to a white star in the passes after this
         o = vec4(c, uSoft > .5 ? s.a : 1.);
       }`;
     /* The drinkers: by candle, lamp and hearth, the same lights that are painted on the room. */
@@ -484,7 +486,7 @@
       const p = use(prog.folk, pass); gl.uniform1f(p.u.uSoft, 0);
       for (const w of list) {
         if (!w.shown || w.gone >= 1) continue; gl.uniform4fv(p.u.uBy, w.light); gl.uniform4fv(p.u.uGlow, w.glow); gl.uniform3fv(p.u.uRest, w.rest); gl.uniform1f(p.u.uGone, w.gone);
-        const near = pass === 'scene' && w.off < sharp; gl.uniform1i(p.u.uCount, pass === 'mirror' ? 2 : near ? LIGHTS : LIGHTS - 1); gl.uniform1i(p.u.uNear, w.off < sharp * 0.6 && near ? 1 : 0); if (near) gl.uniform4fv(p.u.uRod, w.rods); one(p, w, near ? shapes[w.p.is].near : shapes[w.p.is].far, pass, near && w.off < sharp * 0.5 && shapes[w.p.is].locks, soft);
+        const near = pass === 'scene' && w.off < sharp; gl.uniform1i(p.u.uCount, pass === 'mirror' ? 2 : near ? LIGHTS : LIGHTS - 1); gl.uniform1i(p.u.uNear, w.off < sharp * 0.7 && near ? 1 : 0); if (near) gl.uniform4fv(p.u.uRod, w.rods); one(p, w, near ? shapes[w.p.is].near : shapes[w.p.is].far, pass, near && w.off < sharp * 0.6 && shapes[w.p.is].locks, soft);
       }
     }
     return LOOK.folk = { // also for the tools
@@ -498,11 +500,11 @@
       update: move,
       /* pass: 'shadow', 'mirror' or 'scene'. Culling is off while this is called. */
       draw(pass, frame) {
-        const f = frame.focus, eye = frame.camera.eye, vp = frame.camera.viewProj, time = frame.time, sharp = frame.quality.name === 'low' ? 6.5 : 11; wolfAt[0] = f[0]; wolfAt[2] = f[2];
+        const f = frame.focus, eye = frame.camera.eye, vp = frame.camera.viewProj, time = frame.time, sharp = frame.quality.name === 'low' ? 5.5 : 9; wolfAt[0] = f[0]; wolfAt[2] = f[2];
         const flat = (x, z) => Math.hypot(x - eye[0], z - eye[2]);
         if (pass === 'shadow') { // once a picture, before the first pass
           for (const w of walkers) {
-            w.now = time; w.off = flat(w.at[0], w.at[2]); w.shown = seen(vp, w.at[0], w.at[2], 1.9 * Math.max(frame.camera.proj[0], 0.5)); if (w.shown) { light(w, time); w.turnAt = w.at[3]; for (let c = 12; c < 15; c++) w.glow[c] *= smooth(sharp, sharp - 2, w.off); if (w.off < sharp * 0.6) rods(w); }
+            w.now = time; w.off = flat(w.at[0], w.at[2]); w.shown = seen(vp, w.at[0], w.at[2], 1.9 * Math.max(frame.camera.proj[0], 0.5)); if (w.shown) { light(w, time); w.turnAt = w.at[3]; for (let c = 12; c < 15; c++) w.glow[c] *= smooth(sharp, sharp - 2, w.off); if (w.off < sharp * 0.7) rods(w); }
             const ax = f[0] - eye[0], az = f[2] - eye[2], tx = w.at[0] - eye[0], tz = w.at[2] - eye[2], u = clamp((tx * ax + tz * az) / Math.max(ax * ax + az * az, 1e-3), 0, 1), off = Math.hypot(tx - ax * u, tz - az * u);
             w.gone = Math.max(1 - smooth(1.2, 1.7, w.off), (1 - smooth(0.80, 1.15, off)) * (1 - smooth(0.85, 0.97, u))); // whoever stands between the wolf and the eye fades out
           }
@@ -511,7 +513,7 @@
           return;
         }
         paint(walkers, pass, sharp, frame.quality.samples > 0);
-        use(prog.room, pass); for (const w of drinkers) if (w.shown) one(prog.room, w, pass === 'scene' && w.off < sharp * 0.7 ? shapes[w.p.is].near : shapes[w.p.is].far, pass);
+        use(prog.room, pass); for (const w of drinkers) if (w.shown) one(prog.room, w, pass === 'scene' && w.off < sharp * 0.86 ? shapes[w.p.is].near : shapes[w.p.is].far, pass);
       },
       /* For tools/people_stage.html: one figure put somewhere, and a list of them drawn with whatever light they were given. */
       stand(q) {
