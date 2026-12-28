@@ -16,7 +16,7 @@
       stand: 4.5, bump: 0.7,               // how fast it gets up or down (1 = a second), and the speed kept after running somebody over
       hp: [100, 130, 165, 215], grow: [0, 2, 6, 14], great: 4, // four steps of strength (p.might), by growth points: a deer, a cow or a boar gives two, smaller prey one or a half (night.js), and somebody great this many. People and the watch give none. He never gets any bigger
     },
-    /* What each of the four steps of strength is worth: the first night, and what he can earn. WW.strength(p) gives the numbers of `wolf` together with those of his step, and everybody asks there. Out of his mind with hunger he has all of the last one. */
+    /* What each of the four steps of strength is worth: the first night, and what he can earn. WW.strength(p) gives the numbers of `wolf` together with those of his step, and everybody asks there. */
     steps: {
       run: [320, 360, 400, 440], tired: [245, 265, 285, 300], // flat out with Shift (a guard runs 262, a man 215), and what is left of that when he is out of breath
       accel: [330, 345, 365, 380], burst: [560, 590, 615, 640], // building speed, and off the hind legs into a sprint: a body of his weight takes most of a second to get going

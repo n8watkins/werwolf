@@ -77,10 +77,13 @@ Joined on `claude/feel` on 28 December 2026: everything from threads a, b and c 
 What each piece does is in `BUILD.md`. The old lists are in the history of this file.
 Merge `claude/feel` before you begin.
 
-**Two large changes are still on their way from the PC.**
-- Hunger never takes the controls away any more, and the wolf gets a sense for hunting: hearts through walls, scent, blood trails (`js/hunt.js`, `js/hunt_look.js`, and lines in `night.js`, `crowd.js`, `fight.js`, `guards.js`, `view.js`, `main.js`, `tempt.js`).
-- The first night: a slower and weaker wolf, taller houses, few guards who are good, empty streets after the curfew (`config.js`, `city.js`, `crowd.js`, `guards.js`, `night.js`, `main.js`).
-So begin with what lies in new files of your own. In the files named here change only the lines you need, and merge `claude/feel` often.
+**Two large changes from the PC are in now.** Look at them before you go on, they change what your part stands on:
+- **Hunger and the hunt.** Hunger never takes the controls away. Starving he strikes harder, but his breath comes back at half the speed and his wounds do not close. G shows hearts through walls, scent and blood (`js/hunt.js`, `js/hunt_look.js`).
+- **The first night.** The wolf is slower and weaker, and earns his strength. The houses are taller. After the curfew there are about 35 people, 4 carts and 14 guards (20 later in the night).
+  - Ask `WW.strength(p)` how fast, how high and how far he can, and `WW.running(p)` whether he runs. Never write a speed as a number.
+  - What he wins in a night is his at dawn, through `WW.keep`. A night that kills him takes it back.
+  - A scream calls the watch from 22 m, and from 65 m in a street that is already warned.
+- The tests of the town are ten files now (`tests/crowd*.test.js`), and what they share is in `tests/crowd.sim.js`.
 
 ## How a night plays
 The owner has decided it. This is what the game is, and everything in this round serves it.

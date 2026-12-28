@@ -20,8 +20,8 @@ const TAKES = { ...Object.fromEntries(Object.entries(REAL).map(([k, f]) => [k, f
 for (const k in TAKES) test('his body is where the rig is: ' + k, () => {
   const w = worst(TAKES[k]); console.log('# ' + k + ': ' + Object.entries(w).map(([n, o]) => `${n} ${o.v.toFixed(2)} (${o.at.trim()})`).join(', ')); const v = (n) => (w[n] ? w[n].v : 0); assert.ok(w.jaws, 'he was there');
   assert.ok(v('paw') < 2, 'paws on the ground'); assert.ok(w.hand.v < 2, 'hands');
-  // at the end of a push up a wall his foot leaves it a little sooner than the rig's, and stretched out in a leap his feet do not reach quite as far back
-  assert.ok(v('paw on a wall') < 5 && w.late.v < 0.05, 'paws on a wall'); assert.ok(v('paw in the air') < 4, 'paws in the air'); assert.ok(w.jaws.v < 2, 'jaws'); assert.ok(w.longer.v <= 1.1 && w.shorter.v <= 1.1, 'no bone longer or shorter than a tenth'); assert.ok(w.apart.v < 2, 'his limbs hang together');
+  // at the end of a push up a wall, and the weak wolf pushes longer, his foot leaves it a little sooner than the rig's, and stretched out in a leap his feet do not reach quite as far back
+  assert.ok(v('paw on a wall') < 5 && w.late.v < 0.06, 'paws on a wall'); assert.ok(v('paw in the air') < 4, 'paws in the air'); assert.ok(w.jaws.v < 2, 'jaws'); assert.ok(w.longer.v <= 1.1 && w.shorter.v <= 1.1, 'no bone longer or shorter than a tenth'); assert.ok(w.apart.v < 2, 'his limbs hang together');
 });
 
 test('whoever he drags by the ankle hangs in his jaws: no air between them, backwards, round a corner, dead or alive', () => {

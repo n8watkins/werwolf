@@ -52,8 +52,8 @@
   /* One step of it. Runs before body.js, which gives him his breath: starving, part of that is taken again here. */
   function hunger(s, p) {
     const m = WW.maxHp(p); p.hunger = min(100, p.hunger + WW.hungerRate(p) * DT); p.raw = max(0, (p.raw || 0) - DT);
-    if (p.hunger < 100) { p.starve = 0; if (p.might > 0 && p.wait <= 0) p.stamina = min(100, p.stamina + 9 * DT); if (p.raw <= 0) p.hp = min(m, p.hp + m * H.mend * (1 - WW.hunger(p)) * DT); }
-    else { p.starve += DT; s.tally.starved += DT; if (p.wait <= DT) p.stamina = max(0, p.stamina - C.stamina.back * (1 - H.breath) * DT); if (p.starve > H.deep && p.hp > m * H.least) p.hp = max(m * H.least, p.hp - m * H.sink * DT); }
+    if (p.hunger < 100) { p.starve = 0; if (p.raw <= 0) p.hp = min(m, p.hp + m * H.mend * (1 - WW.hunger(p)) * DT); }
+    else { p.starve += DT; s.tally.starved += DT; if (p.wait <= DT) p.stamina = max(0, p.stamina - WW.strength(p).back * (1 - H.breath) * DT); if (p.starve > H.deep && p.hp > m * H.least) p.hp = max(m * H.least, p.hp - m * H.sink * DT); }
     if (s.frame % 15 === 0) { const o = p.hunger < 100 || p.form !== 'wolf' ? null : WW.heart(s, p, WW.fight.byId(s, p.heart)); p.heart = o && way(p, o) < H.hears ? o.id : 0; }
     const l = level(p); if (l > (p.hungry || 0)) emit(s, 'hungry', { level: l, text: WARN[l - 1] }); p.hungry = l; if (l > 1 && s.frame % (l > 2 ? 600 : 900) === 0) emit(s, 'growl', { level: l, x: p.x, y: p.y, z: p.z + 50 });
   }
