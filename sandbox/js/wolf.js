@@ -77,8 +77,8 @@
       P.wolf = w0 > 0; P.man = w0 < 1; if (w0 === 1) { claws(dt, p, me, fade); scratch(dt, p.ground && P.speed > 60 && (RIG.gli ? RIG.gd > 0.6 : RIG.sit >= 0.3)); } else scratch(dt, false); return P;
     }
     function showWolf(p, me, dt, fade, flash, dead, w0) {
-      const red = !!(p.rage || p.rush > 0), snap = RIG.snap, S = SHOW; S.a = P.a; S.fast = clamp((P.speed - 90) / 150, 0, 1); S.floor = p.ground ? me.z : min(me.z, floorAt(me.x, me.y)); /* on a wall and in the air his rags hang past his feet */ S.dead = !!dead; S.angry = dead ? 0 : p.attack || p.hold || red || w0 < 1 ? 1 : p.charge > 0.05 ? 0.8 : p.hunted > 0 ? 0.4 : 0; S.red = red; S.fade = fade || 0; S.hurt[3] = flash;
-      S.rim = 0.9 + 1.3 * snap * snap; S.shine = 3 * RIG.full + 5 * snap; /* the sign of a full charge: a glint runs over his back and his eyes light up */ BODY.show(RIG, dt, S);
+      const red = !!(p.rage || p.rush > 0), snap = RIG.snap, S = SHOW; S.a = P.a; S.fast = clamp((P.speed - 90) / 150, 0, 1); const f = p.state === 'pull' ? me.z - 60 : p.ground ? me.z : min(me.z, floorAt(me.x, me.y)), up = f - S.floor; S.floor = up > 0 && up < 80 ? min(f, S.floor + (90 + 1.5 * P.speed) * dt) : f; /* on a wall, over an edge and in the air his rags hang past his feet, and new ground under him lifts them softly */ S.dead = !!dead; S.angry = dead ? 0 : p.attack || p.hold || red || w0 < 1 ? 1 : p.charge > 0.05 ? 0.8 : p.hunted > 0 ? 0.4 : 0; S.red = red; S.fade = fade || 0; S.hurt[3] = flash;
+      S.rim = 2.6 + 1.3 * snap * snap; /* fur takes little of it, and it alone parts him from a dark street */ S.shine = 3 * RIG.full + 5 * snap; /* the sign of a full charge: a glint runs over his back and his eyes light up */ BODY.show(RIG, dt, S);
     }
     /* Tom's own body on the cones that man() has just filled. */
     const HOLD = [0, 1].map(() => ({ at: [0, 0, 0], dir: [1, 0, 0], back: [0, 1, 0], w: 0 })), STEPS = [0, 1].map(() => ({ at: [0, 0, 0], dir: [1, 0, 0], up: [0, 1, 0], pitch: 0, wall: 0, w: 0 })), REACH = 24 /* from his shoulder to the middle of a palm that lies somewhere */, SEE = [0, 0, 0];

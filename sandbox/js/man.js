@@ -167,15 +167,15 @@
         }
         vec3 Ng = N, d = vec3(1., .2, .5), c = k == 0 ? vec3(.40, .22, .14) : k == 1 ? vec3(.42, .34, .22) : vec3(.05, .036, .026);
         if (uMapped > .5) { vec3 nb = normalize(normalize(vNb) + (texture(uNormalMap, vUV).xyz * 2. - 1.) * 1.05), x = normalize(vRx), y = normalize(vRy - x * dot(vRy, x)); N = normalize(x * nb.x + y * nb.y + cross(x, y) * nb.z); d = texture(uDetailMap, vUV).xyz; c = texture(uColourMap, vUV).rgb; c *= c; }
-        vec2 m = vUV / uTexels; float wide = length(fwidth(m)), fine = smoothstep(.0011, .00035, wide), grain = 0., gl = d.y; s.ao = d.x * d.x * .55 + d.x * .45;
+        vec2 m = vUV / uTexels; float wide = length(fwidth(m)), fine = smoothstep(.0011, .00035, wide), grain = 0., gl = d.y, noon = smoothstep(.9, 1.8, uSunC.g); s.ao = d.x * d.x * .55 + d.x * .45; // noon: by day the bright ground throws light back at him, into folds and hollows and on the side away from the sun; without it his dark clothes run together into one black shape
         if (k == 1) { float near = smoothstep(.00046, .00020, wide); vec2 t = sin(m * 5712.) * .5 + .5; grain = (t.x * t.y - .25) * near + .35 * (vnoise(vec3(m * 420., 1.)) - .5) * fine; c *= 1. + grain * .55; }
-        else if (k == 2) { grain = (vnoise(vec3(m * vec2(1900., 1100.), 2.)) + sin((m.x + m.y) * 3700.) * .25 - .5) * fine; c *= 1. + grain * .8; }
+        else if (k == 2) { grain = (vnoise(vec3(m * vec2(1900., 1100.), 2.)) + sin((m.x + m.y) * 3700.) * .25 - .5) * fine; c *= 2. + grain * 1.5; s.ao = mix(s.ao, 1., .35 * noon) * (1. + 1.1 * noon); }
         else if (k == 0) { float p = vnoise(vec3(m * 1050., 3.)), q = vnoise(vec3(m * 2100., 5.)), old = vnoise(vec3(m * 260., 8.)) * .6 + vnoise(vec3(m * 560., 6.)) * .4; grain = ((p - .5) * 1.5 + (q - .5)) * fine; c *= 1. + vec3(.12, .20, .23) * grain - .30 * smoothstep(.66, .90, p) * fine; c *= 1. + vec3(.24, .33, .36) * (old - .5); grain += (old - .5) * .9 * fine; } // skin that has seen weather
-        else { grain = (vnoise(vec3(m * 1300., 3.)) - .5) * fine; c *= 1. + grain * .35; }
+        else { grain = (vnoise(vec3(m * 1300., 3.)) - .5) * fine; c *= (k == 3 ? 1.8 : 1.) + grain * .5; s.ao = mix(s.ao, 1., .35 * noon) * (1. + .7 * noon); }
         N = normalize(N + (vRx * grain + vRy * (vnoise(vec3(m * (k == 0 ? 1050. : 1500.), 7.)) - .5) * fine) * (k == 0 ? .42 : .22));
         float rain = max(uWet.x, uWet.y); // how wet it is tonight: a dry day leaves him dry
         if (k == 0) { // light goes into skin, red farthest: red sees the broad form, blue every pore
-          float beads = rain * smoothstep(.62, .80, vnoise(vRest * vec3(210., 120., 210.))) * smoothstep(-.3, .5, N.y) * fine; gl = clamp(max(gl * (.55 + .9 * vnoise(vec3(m * 420., 9.))), beads), 0., 1.); s.rough = mix(mix(.60, .33, gl), .17, beads * .8); s.f0 = .028; s.gloss = .35 + .65 * gl; gSoak = vec3(.225, .175, .155); gBroad = Ng; gVeil = faceShade(vP - uFrom + Ng * .04, uSun.xyz);
+          float beads = rain * smoothstep(.62, .80, vnoise(vRest * vec3(210., 120., 210.))) * smoothstep(-.3, .5, N.y) * fine; gl = clamp(max(gl * (.55 + .9 * vnoise(vec3(m * 420., 9.))), beads), 0., 1.); s.rough = mix(mix(.60, .33, gl), .17, beads * .8); s.f0 = .028; s.gloss = .35 + .65 * gl; gSoak = vec3(.225, .175, .155); gBroad = Ng; gVeil = mix(faceShade(vP - uFrom + Ng * .04, uSun.xyz), 1., .35 * noon); s.ao = mix(s.ao, 1., .35 * noon) * (1. + .45 * noon);
         } else if (k == 1) { float damp = mix(.12, 1., rain) * smoothstep(-.10, .62, Ng.y + (vnoise(vRest * 21.) - .5)) * smoothstep(1.18, 1.40, vRest.y); c *= mix(vec3(.92), vec3(.52, .45, .40), damp); s.rough = mix(.85, .42, damp); s.f0 = .02 + .015 * damp; s.gloss = .15 + .6 * damp; } // rain has soaked his shoulders
         else if (k == 2) { s.rough = .9; s.f0 = .02; s.gloss = .12; } else if (k == 3) { s.rough = mix(.72, .36, gl); s.f0 = .04; s.gloss = .3 + .6 * gl; } else if (k == 4) { s.rough = mix(.6, .28, gl); s.f0 = .45; s.gloss = .5 + .5 * gl; c *= .35; } else { s.rough = .55; s.f0 = .04; s.gloss = .5; }
         s.c = c;
@@ -196,17 +196,17 @@
         if (k == 0) { vec3 mid = place(uMid, b), q = p + uSway.xyz * t * t - mid; p = mid + q * max(1., length(p - mid) / max(length(q), .01)); } // it swings, and never into his head
         vec3 V = uEye.xyz - uFrom - p; float D = length(V); V /= D; vec3 S = normalize(cross(T, V) + 1e-6); float wide = at.w * 40. * (k == 0 ? uWide : sqrt(uWide)), least = D * uPixel * .5; p += S * aK.y * max(wide, least); // never thinner than a dot, but fainter
         vP = uFrom + p; gl_Position = uVP * vec4(vP, 1.); vK = vec3(aK.y, t, min(wide / least, 1.)); vL = vec4(aLook.x, float(k), aLook.z, aLook.w);
-        vec3 N = normalize((k > 4 ? V + vec3(0., .4, 0.) : normalize(from)) + V * .25), L = uSun.xyz; float o = among(p, N) * mix(.55, 1., smoothstep(0., .4, t)) * (1. - .72 * aLook.w), tl = dot(T, L), tv = dot(T, V), sl = sqrt(max(1. - tl * tl, 0.)), sv = sqrt(max(1. - tv * tv, 0.)), e = pow(1. - clamp(dot(N, V), 0., 1.), 2.6), su = sqrt(max(1. - T.y * T.y, 0.)); findRoom(vP);
-        vec3 sun = uSunC.rgb * (clamp(dot(N, L) * .6 + .4, 0., 1.) * o); vSun = sun * sl; vGloss = sun * pow(max(sl * sv - tl * tv, 0.), 60.); vSoft = sun * pow(max(sl * sv - (tl + .12) * tv, 0.), 14.); vec3 l = lamps(vP, N) * mix(.4, 1., o);
+        vec3 N = normalize((k > 4 ? V + vec3(0., .4, 0.) : normalize(from)) + V * .25), L = uSun.xyz; float o = among(p, N) * mix(.55, 1., smoothstep(0., .4, t)) * (1. - .72 * aLook.w) * (1. + .9 * smoothstep(.9, 1.8, uSunC.g)), tl = dot(T, L), tv = dot(T, V), sl = sqrt(max(1. - tl * tl, 0.)), sv = sqrt(max(1. - tv * tv, 0.)), e = pow(1. - clamp(dot(N, V), 0., 1.), 2.6), su = sqrt(max(1. - T.y * T.y, 0.)); findRoom(vP);
+        vec3 sun = uSunC.rgb * (clamp(dot(N, L) * .6 + .4, 0., 1.) * min(o, 1.)); vSun = sun * sl; vGloss = sun * pow(max(sl * sv - tl * tv, 0.), 60.); vSoft = sun * pow(max(sl * sv - (tl + .12) * tv, 0.), 14.); vec3 l = lamps(vP, N) * mix(.4, 1., o);
         if (gRoom > 0.) { vDiff = within(vP, N) * .9 * o + l; vSheen = l * .10 + within(vP, N) * .03 * o; vRim = uRim.rgb * uLook.x * e * .05; }
-        else { vec2 q = open(vP, vec2(0.)); vDiff = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-D / 420.)) * o + l + spill(vP, N); su *= su; su *= su; vSheen = l * .10 + uSky.rgb * (su * su * smoothstep(-.1, .9, N.y) * .09 * q.x * o); vSun *= mix(.3, 1., q.y); vRim = uRim.rgb * uLook.x * e * (.10 + .90 * max(N.y, 0.)) * mix(.4, 1., o); }
+        else { vec2 q = open(vP, vec2(0.)); vDiff = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-D / 420.)) * o + l + spill(vP, N); su *= su; su *= su; vSheen = l * .10 + uSky.rgb * (su * su * smoothstep(-.1, .9, N.y) * .09 * q.x * min(o, 1.) * (1. - .5 * smoothstep(.9, 1.8, uSunC.g))); vSun *= mix(.3, 1., q.y); vRim = uRim.rgb * uLook.x * e * (.10 + .90 * max(N.y, 0.)) * mix(.4, 1., o); }
       }`,
     dot: `uniform sampler2D uHair; uniform float uSoft; uniform vec4 uLook, uHurt; in vec3 vP, vDiff, vSun, vGloss, vSoft, vSheen, vRim, vK; flat in vec4 vL; out vec4 o;
       void main() {
         float edge = melt(vP); if (edge < 0. || uLook.y > 0. && uLook.y > ign(gl_FragCoord.xy)) discard;
         float t = vK.y; int k = int(vL.y + .5); vec2 uv = vec2((vL.z + (k > 0 ? 4. : 0.) + clamp(vK.x * .5 + .5, .02, .98)) * .125, clamp(t * .96 + .02, .02, .98)), far = fwidth(uv * vec2(1024., 256.)); vec4 q = texture(uHair, uv); float lod = log2(max(max(far.x, far.y), 1.)), tone = vL.x; // small pictures of hair are thin: made up for
         bool one = k > 2; /* a single hair, not a lock */ float a = k > 4 ? .50 - .28 * t : one ? 1. : q.a * (1. + lod * .22) * smoothstep(0., k == 0 ? .09 : .16, t); if (uSoft > .5) { a *= vK.z; if (a < .06) discard; } else if (a < .42) discard;
-        vec3 c = mix(vec3(.0040, .0032, .0028), vec3(.0150, .0108, .0086), tone * .55 + q.r * .5) * mix(.45, 1.1, smoothstep(0., .45, t)); if (k == 1) c = mix(vec3(.0066, .0050, .0040), vec3(.0240, .0176, .0134), tone * tone * .75 + q.r * .3) * mix(.6, 1.15, t); if (k == 2) c = mix(vec3(.0070, .0052, .0042), vec3(.018, .0125, .0092), tone); if (one) c = k > 4 ? vec3(.042, .027, .018) : vec3(.0060, .0045, .0038);
+        vec3 c = mix(vec3(.0060, .0046, .0037), vec3(.0205, .0146, .0112), tone * .55 + q.r * .5) * mix(.45, 1.1, smoothstep(0., .45, t)); if (k == 1) c = mix(vec3(.0100, .0072, .0054), vec3(.0430, .0290, .0200), tone * tone * .75 + q.r * .3) * mix(.6, 1.15, t); if (k == 2) c = mix(vec3(.0070, .0052, .0042), vec3(.018, .0125, .0092), tone); if (one) c = k > 4 ? vec3(.042, .027, .018) : vec3(.0060, .0045, .0038);
         c = mix(c, uHurt.rgb, uHurt.a); vec3 z = (uSM * vec4(vP + uSun.xyz * 1.2, 1.)).xyz; vec2 g = abs(z.xy - .5); float s = max(g.x, g.y) < .49 ? soft(uShadow, z, uMap.z) : 1.;
         c = c * (vDiff + vSun * (1.4 * s)) + (vGloss * .05 + c * vSoft * 2.) * ((.2 + q.r) * s) + vSheen * (.10 + .55 * q.r) * (k == 0 ? 1. : .4); c = c * dim(edge) + vRim * (.35 + .8 * q.r) * .5;
         vec3 v = vP - uEye.xyz; float d = length(v); findRoom(vP); o = show(gRoom > 0. ? c : air(c, vP, v / d, d)); o.a = uSoft > .5 ? smoothstep(.10, .62, a) : 1.;
@@ -223,15 +223,33 @@
     return { px, w: W, h: H };
   }
   const POINTS = 7;
+  /* Where his beard ends on the cheek it does not end like a carpet. For the tufts there: how close to the edge each one is, 0 to 1, and where beyond it a thin one or two stand alone, as ways from the tuft along the skin (net). */
+  function* cheeks(n, look, spot, net) {
+    const R = 0.008, cells = new Map(), key = (p) => floor(p[0] / R) * 1e6 + floor(p[1] / R) * 1e3 + floor(p[2] / R), all = [], out = new Map(); for (let i = 0; i < n; i++) if (look[i * 4 + 1] === 1) { const p = spot(i, 0), k = key(p); all.push([i, p]); if (cells.has(k)) cells.get(k).push(p); else cells.set(k, [p]); } if (!all.length) return null; yield;
+    const skin = []; for (let v = 0; v < net.n; v++) { const x = net.pos[v * 3], y = net.pos[v * 3 + 1], z = net.pos[v * 3 + 2]; if (net.bone[v * 4 + 3] === 0 && y > 1.60 && y < 1.72 && abs(x) > 0.028 && z < 0.01) skin.push(v); } yield; let done = 0;
+    for (const [i, p] of all) {
+      if (!(++done & 127)) yield; if (abs(p[0]) < 0.034) continue; let m = 0, c = [0, 0, 0]; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let d = -1; d < 2; d++) for (const q of cells.get(key([p[0] + a * R, p[1] + b * R, p[2] + d * R])) || []) { const w = sub(q, p); if (len(w) < R) { m++; c = add(c, w); } }
+      const off = mul(c, -1 / (m * R)), edge = smooth(0.10, 0.36, len(off)); if (edge < 0.05 || off[1] < 0.25 * len(off)) continue; const way = norm(off), stray = []; // the middle of its neighbours lies away from the edge
+      for (let k = 0; k < 2; k++) { if (rnd() > 0.55 * edge) continue; const to = add(add(p, mul(way, 0.0015 + 0.0075 * rnd() * rnd())), [0, (rnd() - 0.5) * 0.004, (rnd() - 0.5) * 0.004]); let best = 1, at = -1; for (const v of skin) { const d = hypot(net.pos[v * 3] - to[0], net.pos[v * 3 + 1] - to[1], net.pos[v * 3 + 2] - to[2]); if (d < best) { best = d; at = v; } } if (best > 0.008) continue; const N = [net.nor[at * 3], net.nor[at * 3 + 1], net.nor[at * 3 + 2]], h = dot(sub(to, [net.pos[at * 3], net.pos[at * 3 + 1], net.pos[at * 3 + 2]]), N); stray.push(sub(sub(to, mul(N, h - 0.0002)), p)); }
+      out.set(i, { edge, stray });
+    }
+    return out;
+  }
   /* The locks of one part of him, one row of numbers each, shuffled: any first part of them is an even share. They are packed as places from `at`, forward positive, each less than the two before it lead one to expect. */
-  function* locks(h, at) {
+  function* locks(h, at, net) {
     const r = h.rows, unit = h.unit, P = yield* numbers(Int16Array, h.data, h.strips * r, 4), look = yield* numbers(Uint8Array, h.look, h.strips, 4), first = P.slice(0, 4); at = h.at || at;
     for (let v = 1, i = 4; v < h.strips * r; v++) for (let c = 0; c < 4; c++, i++) P[i] = P[i - 4] + P[i] - first[c]; yield; seed = 11;
-    const order = Array.from({ length: h.strips }, (_, i) => i).filter((i) => look[i * 4 + 1] !== 2 || abs(at[0] + P[i * r * 4] * unit) < 0.045 + 0.006 * rnd()) /* his brows end where the bone does, not at the temples */, n = order.length, at7 = Array.from({ length: POINTS }, () => new Float32Array(n * 4)), L = new Float32Array(n * 4); for (let i = n - 1; i > 0; i--) { const j = floor(rnd() * (i + 1)), o = order[i]; order[i] = order[j]; order[j] = o; }
+    const spot = (i, j) => { const o = (i * r + j) * 4; return [at[0] + P[o] * unit, at[1] + P[o + 1] * unit, at[2] - P[o + 2] * unit]; }, order = []; // of each lock to be: which one it is made of, how broad, how long, how much lighter, where to, how far it leaves its place at root and tip
+    const thin = yield* cheeks(h.strips, look, spot, net); for (let i = 0; i < h.strips; i++) {
+      const kind = look[i * 4 + 1], p = spot(i, 0), tip = spot(i, r - 1); if (kind === 2 && abs(p[0]) >= 0.045 + 0.006 * rnd()) continue; // his brows end where the bone does, not at the temples
+      if (kind === 0 && tip[2] < -0.080 && tip[1] < 1.772) { const e = norm([-(p[2] + 0.03), 0, p[0]]), w = abs(P[(i * r + (r >> 1)) * 4 + 3]) * unit; for (let j = -1; j < 2; j++) order.push({ i, wide: 0.34 + 0.12 * rnd(), long: 0.72 + 0.28 * rnd(), light: 0.04 + 0.16 * rnd(), way: e, root: w * 0.6 * j, tip: w * (1.5 * j + 1.6 * (rnd() - 0.5)) }); continue; } // over his forehead each lock parts into three thin ones
+      const t = thin && thin.get(i); if (!t) { order.push({ i, wide: 1, long: 1, light: 0 }); continue; } if (rnd() > 0.6 * t.edge) order.push({ i, wide: 1 - 0.45 * t.edge, long: 1 - 0.35 * t.edge, light: 0.2 * t.edge }); for (const s of t.stray) order.push({ i, wide: 0.45 + 0.15 * rnd(), long: 0.5 + 0.3 * rnd(), light: 0.3, way: s, root: 1, tip: 1 });
+    }
+    const n = order.length, at7 = Array.from({ length: POINTS }, () => new Float32Array(n * 4)), L = new Float32Array(n * 4); for (let i = n - 1; i > 0; i--) { const j = floor(rnd() * (i + 1)), o = order[i]; order[i] = order[j]; order[j] = o; }
     for (let i = 0; i < n; i++) {
-      if (!(i & 255)) yield; const s = order[i] * r, g = (j, c) => P[(s + clamp(j, 0, r - 1)) * 4 + c];
-      for (let q = 0; q < POINTS; q++) { const x = (q / (POINTS - 1)) * (r - 1), j = min(r - 2, floor(x)), f = x - j, p = [0, 1, 2, 3].map((c) => { const a = g(j - 1, c), b = g(j, c), d = g(j + 1, c), e = g(j + 2, c); return 0.5 * (2 * b + (d - a + (2 * a - 5 * b + 4 * d - e + (3 * b - a - 3 * d + e) * f) * f) * f) * unit; }); at7[q].set([at[0] + p[0], at[1] + p[1], at[2] - p[2], max(0, p[3])], i * 4); }
-      const o = order[i] * 4; L.set([look[o] / 255, look[o + 1], look[o + 2] >> 6, look[o + 3] / 255], i * 4);
+      if (!(i & 255)) yield; const O = order[i], s = O.i * r, g = (j, c) => P[(s + clamp(j, 0, r - 1)) * 4 + c];
+      for (let q = 0; q < POINTS; q++) { const u = q / (POINTS - 1), x = u * (r - 1) * O.long, off = O.way ? mul(O.way, lerp(O.root, O.tip, u)) : [0, 0, 0], j = min(r - 2, floor(x)), f = x - j, p = [0, 1, 2, 3].map((c) => { const a = g(j - 1, c), b = g(j, c), d = g(j + 1, c), e = g(j + 2, c); return 0.5 * (2 * b + (d - a + (2 * a - 5 * b + 4 * d - e + (3 * b - a - 3 * d + e) * f) * f) * f) * unit; }); at7[q].set([at[0] + p[0] + off[0], at[1] + p[1] + off[1], at[2] - p[2] + off[2], max(0, p[3]) * O.wide], i * 4); }
+      const o = O.i * 4; L.set([min(1, look[o] / 255 + O.light), look[o + 1], look[o + 2] >> 6, look[o + 3] / 255], i * 4);
     }
     return { n, r, at: at7, look: L };
   }
@@ -244,7 +262,7 @@
     for (let i = 0; i < n; i++) { if (!(i & 8191)) yield; for (let c = 0; c < 3; c++) { near.pos[i * 3 + c] = m.lo[c] + (P[i * 4 + c] / 65535) * m.size; near.nor[i * 3 + c] = N[i * 4 + c] / 127; } near.bone[i * 4 + 3] = P[i * 4 + 3]; near.wt[i * 4 + 3] = 255; }
     const idx = yield* numbers(Uint16Array, m.far.idx, m.far.tri, 3), to = new Int32Array(n).fill(-1), keep = []; for (let i = 0; i < idx.length; i++) { const v = idx[i]; if (to[v] < 0) to[v] = keep.push(v) - 1; idx[i] = to[v]; } yield; // the coarse net has its own, shorter list of corners
     const far = { n: keep.length, idx }; for (const [k, size] of [['pos', 3], ['nor', 3], ['bone', 4], ['wt', 4], ['uv', 2]]) { const a = near[k], b = (far[k] = new a.constructor(keep.length * size)); keep.forEach((v, i) => { for (let c = 0; c < size; c++) b[i * size + c] = a[v * size + c]; }); yield; }
-    const rods = yield* thick(K, RODS, [near]), hair = []; for (const h of m.hair.sets) hair.push(yield* locks(h, m.hair.at)); return { K, near, far, rods, hair, mid: [0, m.hair.at[1] + 0.012, m.hair.at[2] - 0.012], at: m.hair.at, texels: m.texels, picture: yield* hairPicture() };
+    const rods = yield* thick(K, RODS, [near]), hair = []; for (const h of m.hair.sets) hair.push(yield* locks(h, m.hair.at, near)); return { K, near, far, rods, hair, mid: [0, m.hair.at[1] + 0.012, m.hair.at[2] - 0.012], at: m.hair.at, texels: m.texels, picture: yield* hairPicture() };
   }
 
   // ---- All of him ------------------------------------------------------------------------------------------
@@ -288,6 +306,7 @@
       if (u.uHeld) gl.uniform1iv(u.uHeld, ['head', 'head', 'head', 'lidR', 'lidL', 'foreR', 'foreL'].map((n) => d.K.index[n])); if (u.uPixel) gl.uniform1f(u.uPixel, (2 * G.tan) / G.h); return p;
     }
     const whole = () => { if (!(W.ready || cold) || gl.isContextLost()) return false; if (card.made !== G.made) { W.ready = cold = false; wait(); return false; } return true; };
+    W.again = () => { whole(); }; // the card is back: he is made anew at once, also when he is not to be seen just now
     W.cast = (to) => { if (!whole()) return; const p = use('body depth'); gl.uniformMatrix4fv(p.u.uTo, false, to); card.far.draw(); };
     W.draw = (lamps) => paint(lamps, (G.h * 40) / (G.tan * max(hypot(box.cx - G.eye[0], box.cy - G.eye[1], box.cz - G.eye[2]), 20)));
     /* px: how tall 80 units are in the picture where he stands. */

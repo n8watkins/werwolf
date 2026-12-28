@@ -341,8 +341,8 @@ WW.BeastPose = BeastPose; WW.BEAST = { JOINT, TOE };
   const ROWS = {
     up: row({ hip: 36.5, hx: -7, p0: 1.26, p1: 0.86, p2: 0.42, p3: -0.14, kn: 0.3 }),
     upRun: row({ hip: 34, hx: -11, p0: 1.02, p1: 0.64, p2: 0.22, p3: -0.10, kn: 0.25, ear: 0.3, tail: -0.35, hr: 5, hu: -30, hf: 8 }),
-    low: row({ hip: 30.5, hx: -14, p0: 0.45, p1: 0.18, p2: -0.36, p3: -0.24, kn: 0.32, el: 0.8, tail: -0.7 }),
-    lowRun: row({ hip: 28, hx: -14, p0: 0.36, p1: 0.10, p2: -0.20, p3: -0.14, jaw: 0.16, ear: 0.9, kn: 0.25, el: 0.6, tail: -0.12 }),
+    low: row({ hip: 30.5, hx: -14, p0: 0.42, p1: 0.25, p2: 0.70, p3: -0.14, kn: 0.32, el: 0.8, tail: -0.7 }), // whoever plays him sees him from behind and above: his ears must stand clear of the hump
+    lowRun: row({ hip: 28, hx: -14, p0: 0.33, p1: 0.17, p2: 0.46, p3: -0.08, jaw: 0.16, ear: 0.6, kn: 0.25, el: 0.6, tail: -0.12 }),
     sneak: row({ hip: 24, hx: -13, p0: 0.72, p1: 0.32, p2: 0.06, p3: -0.14, kn: 0.6, hr: 6, hu: -22, hf: 16, tail: -0.5 }),
     gather: row({ hip: 17, hx: -13, p0: 0.26, p1: 0.16, p2: 0.10, p3: 0.06, ear: 0.7, kn: 0.95, el: 0.9, tail: -0.15 }),
     coil: row({ hip: 12.5, hx: -26, p0: 0.26, p1: 0.13, p2: 0.12, p3: 0.06, ear: 1, kn: 0.42, el: 0.8, tail: -0.02 }), // before a leap: haunches loaded, chest low, eyes ahead
