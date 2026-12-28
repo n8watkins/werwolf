@@ -98,7 +98,7 @@
     for (let i = 0, n = 0; i < 500 && n < 14; i++) { const x = R(350, 5200), y = R(350, L.QUAY - 450); if (wet(x, y, 120) || offRoad(x, y) < 90 || offTrail(x, y) < 60 || hypot(x - C.x, y - C.y) < 420 || !W.burrows.every((b) => hypot(b[0] - x, b[1] - y) > 750)) continue; for (let j = 0; j < 3; j++) { const a = j * 2.1 + R(0, 1), bx = x + cos(a) * R(90, 200), by = y + sin(a) * R(90, 200); W.burrows.push([bx, by]); open(bx, by, 40); } n++; }
 
     /* Where the map ends there is rock, not thin air. Sheer: nothing can get a claw into it. */
-    const edge = (x0, y0, x1, y1) => { const D = hypot(x1 - x0, y1 - y0), a = atan2(y1 - y0, x1 - x0), n = Math.round(D / 230); for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k), y = lerp(y0, y1, k), z = min(G(clamp(x, 60, 15900), clamp(y, 60, 11900)), 0); add({ kind: 'crag', x, y, hw: D / n / 2 + 12, hd: R(48, 92), a: a + R(-0.07, 0.07), base: z - 60, top: G(clamp(x, 60, 15900), clamp(y, 60, 11900)) + R(330, 520), climb: false }); } };
+    const edge = (x0, y0, x1, y1) => { const D = hypot(x1 - x0, y1 - y0), a = atan2(y1 - y0, x1 - x0), n = Math.round(D / 230); for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k), y = lerp(y0, y1, k), z = min(G(clamp(x, 60, 15900), clamp(y, 60, 11900)), 0); add({ kind: 'crag', /* far higher than the hill drawn over it: nobody leaps out of a tree on to it and stands in the air */ x, y, hw: D / n / 2 + 12, hd: R(48, 92), a: a + R(-0.07, 0.07), base: z - 60, top: G(clamp(x, 60, 15900), clamp(y, 60, 11900)) + R(330, 520) + 600, climb: false }); } };
     edge(24, 0, 24, 11990); edge(0, 24, SIDE, 24); edge(0, 11975, 6880, 11975);
 
     // ---- Clear trees, rocks and bushes out of the way, and set the rest down on the new ground

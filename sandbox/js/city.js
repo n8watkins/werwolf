@@ -279,7 +279,7 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return yards(alley(steward(hiding(w))));
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return washing(yards(alley(steward(hiding(w)))));
   };
 
   // ---- Rooms
@@ -358,6 +358,18 @@
     for (const [x, y] of Q.barrels) add({ kind: 'barrel', x, y, hw: 13, round: true, top: 32, low: true }); add({ kind: 'trestle', x: Q.table[0], y: Q.table[1], hw: 27, hd: 13, top: 30, low: true }); add({ kind: 'stool', x: Q.stool[0], y: Q.stool[1], hw: 8, round: true, top: 17, low: true });
     const way = (l, k) => ({ x: l[k][0], y: l[k][1], a: atan2(l[k + 1][1] - l[k][1], l[k + 1][0] - l[k][0]), way: l }); w.spots.tanners = spot(Q.gate); for (const k in Q.places) w.spots.tanners[k] = spot(Q.places[k]); w.spots.tanners.ways = [way(Q.out, 7), way(Q.wet, 1)];
     for (const y of [9930, 10300, 10660]) w.places.push({ name: 'in the tanners’ yards', x: 6440, y, r: 230 }); geo.use(w); const next = [...w.houses, ...w.wings].filter((h) => h.x < 6900 && h.y > 9500 && h.y < 10500); for (const h of next) for (const p of h.solid) delete p.ledges; ledges(w, next); return w;
+  }
+
+  /* The washing place, on the bank below the end of the west wall: steps worn hollow, two planks at the edge of the water, a line between two posts, a bush and an old willow. The path under the wall is led on to the steps, and a short cut from it comes out just before the west gate.
+   * steps: from y to y and how high, down into the water. Post, line and bush are only drawn, because crowd.js still keeps this ground for its own. */
+  const WASH = { seed: 7, x: 5820, y: 10750, edge: 10896, willow: [5590, 10836, 15, 124, 92], stair: [5660, 26], steps: [[10800, 10822, 2], [10822, 10844, -3.5], [10844, 10866, -9], [10866, 10888, -15], [10888, 10908, -25], [10908, 10930, -36], [10930, 10952, -50], [10952, 10974, -64], [10974, 10996, -77], [10996, 11018, -90]], planks: [5750, 5842],
+    paths: [['the way to the washing place', [[5665, 10610], [5652, 10690], [5654, 10755], [5660, 10806]]], ['the short cut to the west gate', [[6040, 6060], [6034, 6240], [5985, 6420], [5900, 6600], [5826.7, 6745]]]] };
+  function washing(w) {
+    const Q = WASH; if (w.seed !== Q.seed) return w; const add = (o) => w.parts.push(geo.part(o)), { x, y, edge } = Q, [tx, ty, r, h, crown] = Q.willow, tz = w.ground(tx, ty), top = w.ground(x - 70, edge) + 30;
+    add({ kind: 'tree', x: tx, y: ty, hw: r, round: true, base: tz - 20, top: tz + h, climb: true }); w.trees.push({ x: tx, y: ty, r, h, crown, kind: 'willow', z: tz });
+    for (const [a, b, t] of Q.steps) add({ kind: 'washstep', x: Q.stair[0], y: (a + b) / 2, hw: Q.stair[1], hd: (b - a) / 2, base: -120, top: t, low: true, climb: false }); for (const u of Q.planks) add({ kind: 'washplank', x: u, y: edge, hw: 27.5, hd: 8.5, base: -80, top, low: true, climb: false });
+    const S = (w.spots.wash = { x, y, a: 0, edge, scrub: [x - 70, edge - 24, PI / 2], wring: [x - 70, edge - 40, PI], hang: [x - 70, y + 16, -PI / 2], line: [x - 130, y, x + 118, y - 8], clothes: [x + 84, y + 8], bush: [x + 160, y - 4], wake: [x + 206, y - 14, PI], top }), [ax, ay, bx, by] = S.line;
+    w.dress.push({ k: 'line', x: (ax + bx) / 2, y: (ay + by) / 2, a: atan2(by - ay, bx - ax), hw: hypot(bx - ax, by - ay) / 2 }, { k: 'bush', x: S.bush[0], y: S.bush[1], a: 0 }); w.places.push({ name: 'at the washing place', x, y: y + 60, r: 260 }); if (w.wood) for (const [name, l] of Q.paths) w.wood.trails.push({ name, w: 44, l }); geo.use(w); return w;
   }
 
   // ---- The village outside the walls
