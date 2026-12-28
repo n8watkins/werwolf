@@ -174,6 +174,7 @@
   function buildNav() {
     nw = floor(W.W / N); nh = floor(W.H / N); nav = new Uint8Array(nw * nh); cost = new Float32Array(nw * nh); came = new Int32Array(nw * nh); mark = new Uint32Array(nw * nh); run = 0;
     for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const x = (i + 0.5) * N, y = (j + 0.5) * N, w = W.water(x, y); if ((w === null || w === undefined || w < W.ground(x, y)) && !room(x, y, undefined, WALL) && clear(x, y, 13, W.ground(x, y), 60)) nav[j * nw + i] = 1; } for (const r of W.rooms || []) r.nav = null;
+    for (const q of W.holes || []) for (let j = max(0, floor((q.y - q.hd) / N) - 1); j <= min(nh - 1, floor((q.y + q.hd) / N) + 1); j++) for (let i = max(0, floor((q.x - q.hw) / N) - 1); i <= min(nw - 1, floor((q.x + q.hw) / N) + 1); i++) if (abs((i + 0.5) * N - q.x) < q.hw + 9 && abs((j + 0.5) * N - q.y) < q.hd + 9) nav[j * nw + i] = 0; // nobody is led into a pit
   }
   const free = (x, y, R) => { const r = R || (W.rooms && room(x, y, undefined, WALL)); if (r) return over(r, x, y, WALL) && clear(x, y, 13, r.floor, 60); const i = floor(x / N), j = floor(y / N); return i >= 0 && j >= 0 && i < nw && j < nh && nav[j * nw + i] === 1; };
   function nearest(x, y) { // the closest free square

@@ -279,7 +279,7 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return alley(steward(hiding(w)));
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return neighbour(evening(washing(yards(alley(steward(hiding(w)))))));
   };
 
   // ---- Rooms
@@ -327,6 +327,81 @@
     for (const [x, y] of [[8860, 6936], [9280, 6884]]) w.places.push({ name: 'in Lantern Alley', x, y, r: 240 }); geo.use(w); return w;
   }
 
+  /* Holes in level ground: { x, y, hw, hd, deep, level, ramp }, level is where the water in it stands, ramp how far its bottom slopes down from the end with the smaller y. The ground and the water know them,
+   * nobody finds a way through them, and w.plain is the land as it lies without them. */
+  function dig(w, holes) {
+    const { ground, water } = w, x0 = min(...holes.map((q) => q.x - q.hw)), x1 = max(...holes.map((q) => q.x + q.hw)), y0 = min(...holes.map((q) => q.y - q.hd)), y1 = max(...holes.map((q) => q.y + q.hd));
+    const at = (x, y) => { if (x > x0 && x < x1 && y > y0 && y < y1) for (const q of holes) if (abs(x - q.x) < q.hw && abs(y - q.y) < q.hd) return q; return null; };
+    w.holes = holes; w.plain = { ground, water }; w.water = (x, y) => { const q = at(x, y); return q ? q.level : water(x, y); }; w.ground = (x, y) => { const q = at(x, y), z = ground(x, y); return q ? min(z, -q.deep * (q.ramp ? clamp((y - q.y + q.hd) / q.ramp, 0, 1) : 1)) : z; };
+  }
+  /* The tanners’ yards, in the corner between the west wall, the river and the backs of the houses in Westwall, where nothing stood: a gate on the quay side, where whoever watches the yard has to stand, six pits with boards over them,
+   * hides laced into frames, a shed that shuts the yard off in the north, and between it and the pits a heap of rubbish to lie behind. The ditch begins beside the heap, runs down along the wall and out under the quay into the river: a grown man in it is under the ground up to his eyes, and out of sight when he crouches.
+   * The pits are no deeper than a step, or whoever steps in while he hunts somebody would never get out again; under the liquor nobody sees that. A kerb of beams along the ditch keeps people from walking into it. Its north end lies open, that is the way in and out.
+   * The table by the gate is where the hides are counted. In front of it is free ground for whoever is laid there. */
+  const TANNERS = {
+    seed: 7, ditch: { x: 6318, y0: 9860, y1: 10882, hw: 28, deep: 60, level: -34, ramp: 130, kerb: 17, river: 10800 }, pits: { x: [6436, 6536], y: [10080, 10190, 10300], hw: 34, hd: 38, deep: 12, level: -6 }, heap: [6432, 9950, 88, 38, 0.03], bark: [6690, 9768, 34, 40, 0.06], shed: [6405, 9716, 85, 30],
+    palings: [[6278, 9700, 40, 0], [6634, 10465, 40, PI / 2], [6634, 10750, 130, PI / 2], [6607, 10502, 27, 0], [6607, 10623, 27, 0]], posts: [[6634, 10504], [6634, 10621]],
+    frames: [[6402, 10406, 0.05], [6498, 10408, -0.06], [6374, 10492, 1.52], [6374, 10668, 1.62], [6556, 9792, 0.12], [6536, 9750, 0.02]], barrels: [[6646, 9986], [6640, 10020], [6664, 10048], [6470, 9772]], table: [6500, 10672], stool: [6500, 10697],
+    places: { wake: [6440, 9872, 1.32], watch: [6598, 10590, -2.6], clerk: [6500, 10697, -PI / 2], sheet: [6446, 10578, 0.2] }, gate: [6700, 10562, PI], out: [[6440, 9872], [6552, 9880], [6552, 10010], [6604, 10070], [6604, 10380], [6560, 10470], [6584, 10540], [6634, 10556], [6700, 10562]], wet: [[6440, 9872], [6318, 9852], [6318, 10900], [6270, 10930], [6110, 10930], [6080, 10830]],
+  };
+  function yards(w) {
+    const Q = TANNERS; if (w.seed !== Q.seed) return w; const add = (o) => { const p = geo.part(o); w.parts.push(p); return p; }, spot = ([x, y, a]) => ({ x, y, a }), D = Q.ditch, P = Q.pits, pits = P.y.flatMap((y) => P.x.map((x) => ({ x, y, hw: P.hw, hd: P.hd, deep: P.deep, level: P.level })));
+    dig(w, [{ x: D.x, y: (D.y0 + D.y1) / 2, hw: D.hw, hd: (D.y1 - D.y0) / 2, deep: D.deep, level: D.level, ramp: D.ramp }, ...pits]);
+    // The ditch goes out through the quay wall, and the paving begins outside the yard
+    const quay = w.parts.find((p) => p.kind === 'quaywall' && abs(p.x - D.x) < p.hw), west = quay.x - quay.hw, east = quay.x + quay.hw, gap = D.hw + 4; quay.hw = (east - D.x - gap) / 2; quay.x = east - quay.hw; quay.open = 'e'; geo.turn(quay); add({ ...quay, x: (west + D.x - gap) / 2, hw: (D.x - gap - west) / 2, open: 'w' });
+    const paved = w.dress.find((d) => d.k === 'paving' && d.hd === 62), end = paved.x + paved.hw; paved.hw = (end - 6640) / 2; paved.x = end - paved.hw; w.mud = [{ x: 6430, y: 10250, hw: 230, hd: 600, k: 0.8 }, { x: 6600, y: 9760, hw: 130, hd: 80, k: 0.7 }];
+    for (let y = D.y0; y < D.y1 - 1; ) { const to = y < D.y0 + D.ramp ? D.y0 + D.ramp : min(D.y1, y + 270), hd = (to - y) / 2, z = (t) => -D.deep * min(1, (t - D.y0) / D.ramp); for (const k of [-1, 1]) add({ kind: 'lining', x: D.x + k * (D.hw + 2), y: y + hd, hw: 2, hd, base: -D.deep - 2, top: D.kerb, climb: true, side: -k }); w.dress.push({ k: 'ditch', x: D.x, y: y + hd, hw: D.hw, hd, z0: z(y), z1: z(to), level: D.level, end: min(to, D.river) - y - hd }); y = to; }
+    pits.forEach((q, i) => { for (const k of [-1, 1]) { add({ kind: 'lining', x: q.x + k * (q.hw + 2), y: q.y, hw: 2, hd: q.hd + 4, base: -q.deep - 2, top: 2, climb: true, side: -k }); add({ kind: 'lining', x: q.x, y: q.y + k * (q.hd + 2), hw: 2, hd: q.hw, a: PI / 2, base: -q.deep - 2, top: 2, climb: true, side: -k }); } w.dress.push({ k: 'liquor', x: q.x, y: q.y, hw: q.hw, hd: q.hd, level: q.level, n: i }); });
+    P.y.forEach((y, i) => { for (const [k, x, hw] of [[-1, 6486, 96], [1, i % 2 ? 6536 : 6436, 46]]) for (const e of i === 2 && k > 0 ? [0, 1] : [0]) add({ kind: 'board', x, y: y + k * 15 + e * 16, hw, hd: 7, a: 0.02 * k * (i + 1) - e * 0.03, base: -1, top: 2, climb: true }); });
+    const box = (kind, [x, y, hw, hd, a], o) => add({ kind, x, y, hw, hd, a: a || 0, climb: true, ...o }); box('heap', Q.heap, { top: 34, roof: 'hip', rise: 18, soft: true }); box('heap', Q.bark, { top: 40, roof: 'hip', rise: 16, soft: true, bark: true }); box('shed', [...Q.shed, PI], { top: 60, roof: 'lean', rise: 26 });
+    for (const [x, y, hw, a] of Q.palings) add({ kind: 'palings', x, y, hw, hd: 2.5, a, top: 82, climb: true, thin: true }); for (const [x, y] of Q.posts) add({ kind: 'post', x, y, hw: 5, round: true, top: 104, climb: true }); for (const [x, y, a] of Q.frames) add({ kind: 'frame', x, y, a, hw: 40, hd: 3, top: 90, climb: true, thin: true });
+    for (const [x, y] of Q.barrels) add({ kind: 'barrel', x, y, hw: 13, round: true, top: 32, low: true }); add({ kind: 'trestle', x: Q.table[0], y: Q.table[1], hw: 27, hd: 13, top: 30, low: true }); add({ kind: 'stool', x: Q.stool[0], y: Q.stool[1], hw: 8, round: true, top: 17, low: true });
+    const way = (l, k) => ({ x: l[k][0], y: l[k][1], a: atan2(l[k + 1][1] - l[k][1], l[k + 1][0] - l[k][0]), way: l }); w.spots.tanners = spot(Q.gate); for (const k in Q.places) w.spots.tanners[k] = spot(Q.places[k]); w.spots.tanners.ways = [way(Q.out, 7), way(Q.wet, 1)];
+    for (const y of [9930, 10300, 10660]) w.places.push({ name: 'in the tanners’ yards', x: 6440, y, r: 230 }); geo.use(w); const next = [...w.houses, ...w.wings].filter((h) => h.x < 6900 && h.y > 9500 && h.y < 10500); for (const h of next) for (const p of h.solid) delete p.ledges; ledges(w, next); return w;
+  }
+
+  /* The washing place, on the bank below the end of the west wall: steps worn hollow, two planks at the edge of the water, a line between two posts, a bush and an old willow. The path under the wall is led on to the steps, and a short cut from it comes out just before the west gate.
+   * steps: from y to y and how high, down into the water. Post, line and bush are only drawn, because crowd.js still keeps this ground for its own. */
+  const WASH = { seed: 7, x: 5820, y: 10750, edge: 10896, willow: [5590, 10836, 15, 124, 92], stair: [5660, 26], steps: [[10800, 10822, 2], [10822, 10844, -3.5], [10844, 10866, -9], [10866, 10888, -15], [10888, 10908, -25], [10908, 10930, -36], [10930, 10952, -50], [10952, 10974, -64], [10974, 10996, -77], [10996, 11018, -90]], planks: [5750, 5842],
+    paths: [['the way to the washing place', [[5665, 10610], [5652, 10690], [5654, 10755], [5660, 10806]]], ['the short cut to the west gate', [[6040, 6060], [6034, 6240], [5985, 6420], [5900, 6600], [5826.7, 6745]]]] };
+  function washing(w) {
+    const Q = WASH; if (w.seed !== Q.seed) return w; const add = (o) => w.parts.push(geo.part(o)), { x, y, edge } = Q, [tx, ty, r, h, crown] = Q.willow, tz = w.ground(tx, ty), top = w.ground(x - 70, edge) + 30;
+    add({ kind: 'tree', x: tx, y: ty, hw: r, round: true, base: tz - 20, top: tz + h, climb: true }); w.trees.push({ x: tx, y: ty, r, h, crown, kind: 'willow', z: tz });
+    for (const [a, b, t] of Q.steps) add({ kind: 'washstep', x: Q.stair[0], y: (a + b) / 2, hw: Q.stair[1], hd: (b - a) / 2, base: -120, top: t, low: true, climb: false }); for (const u of Q.planks) add({ kind: 'washplank', x: u, y: edge, hw: 27.5, hd: 8.5, base: -80, top, low: true, climb: false });
+    const S = (w.spots.wash = { x, y, a: 0, edge, scrub: [x - 70, edge - 24, PI / 2], wring: [x - 70, edge - 40, PI], hang: [x - 70, y + 16, -PI / 2], line: [x - 130, y, x + 118, y - 8], clothes: [x + 84, y + 8], bush: [x + 160, y - 4], wake: [x + 206, y - 14, PI], top }), [ax, ay, bx, by] = S.line;
+    w.dress.push({ k: 'line', x: (ax + bx) / 2, y: (ay + by) / 2, a: atan2(by - ay, bx - ax), hw: hypot(bx - ax, by - ay) / 2 }, { k: 'bush', x: S.bush[0], y: S.bush[1], a: 0 }); w.places.push({ name: 'at the washing place', x, y: y + 60, r: 260 }); if (w.wood) for (const [name, l] of Q.paths) w.wood.trails.push({ name, w: 44, l }); geo.use(w); return w;
+  }
+
+  // ---- His home in the evening
+  /* What the last quiet evening needs round his house: a pen for the goat, the fence where she stands when she has got out, a stool so that three can sit, a nail for the sticks, and room for whoever comes.
+   * Everything is in the measures of the house: u runs along its front to the north, v out to the street. The places are tried out, and a few units matter: a rail between two squares of the way-finding would be walked through, and nearer to the back door the pen gets into the picture.
+   * boards: the door from its hinge on, with the cracks between them. way: where the horse of the closed carriage goes, past the door, round on the open ground by the chapel, because before the house there is no room to turn, and back. */
+  const EVENING = { seed: 7, rails: [[-170, -130, 47, 1], [-103.5, -174, 69.5, 0], [-48, -97, 8, 1], [-48, -168.5, 8.5, 1], [-144.5, -86, 25.5, 0]], pen: [-109, -131, 61, 43], gate: [-48, -132.5], trough: [-112, -163, 17, 5], fence: [-114, 235, 22], goat: [-114, 207], beside: [-92, 204], stool: [54, 64, 7], nail: [104.5, -8, 54], under: [88, -8], seats: [[94, 36], [72, 36], [49, 64]], hearth: [64, -49],
+    door: [-25, 82], boards: [[0, 10.6], [11.8, 22.2], [23.9, 34.4], [35.5, 46], [47.3, 58]], torch: [-71.2, 121, 72], riders: [[-110, 120], [110, 120]], coach: [-60, 186], step: [-60, 148], way: [[5478, 8380], [5489, 8507], [5431, 8905], [5436, 9115], [5225, 9257], [5257, 9412], [5401, 9446], [5490, 9347], [5467, 9156], [5455, 9054], [5446, 8951], [5443, 8907], [5445, 8846], [5457, 8744], [5477, 8602]] };
+  /* A bent line through some points, eight pieces from one to the next. */
+  const bent = (l) => l.flatMap((b, i) => { const c = l[i + 1]; if (!c) return [b]; const a = l[i - 1] || b, d = l[i + 2] || c; return Array.from({ length: 8 }, (_, k) => [0, 1].map((j) => { const t = k / 8; return 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); })); });
+  function evening(w) {
+    const E = EVENING; if (w.seed !== E.seed) return w; const h = w.houses[w.village.home], add = (o) => { const p = geo.part(o); w.parts.push(p); return p; }, at = (u, v) => geo.at(h, u, v), spot = ([u, v], a, o) => { const [x, y] = at(u, v); return { x, y, a: WW.m.wrap(h.a + a), ...o }; }, rail = ([u, v, hw, across]) => add({ kind: 'fence', ...spot([u, v], across ? PI / 2 : 0), hw, hd: 3, top: 38, low: true }), N = 0, S = PI, OUT = PI / 2;
+    E.rails.forEach(rail); rail(E.fence); add({ kind: 'trough', ...spot(E.trough, 0), hw: E.trough[2], hd: E.trough[3], top: 9, low: true, climb: false }); add({ kind: 'stool', ...spot(E.stool, 0), hw: E.stool[2], round: true, top: 17, low: true, room: 'home' });
+    const table = w.parts.find((p) => p.room === 'home' && p.kind === 'table'), [x, y, z] = [...at(E.torch[0], E.torch[1]), E.torch[2]]; table.piece = 'table'; h.leaf = true; w.dress.push({ k: 'pen', ...spot(E.pen, 0), hw: E.pen[2], hd: E.pen[3] }, { k: 'sticks', ...spot(E.nail, 0), z: E.nail[2] }, { k: 'leaf', ...spot(E.door, 0), room: 'home', piece: 'door', boards: E.boards });
+    Object.assign(w.spots.home, { pen: spot(E.pen, N, { hw: E.pen[2], hd: E.pen[3], gate: spot(E.gate, S) }), fence: spot(E.goat, OUT, { beside: spot(E.beside, S) }), nail: spot(E.nail, N, { z: E.nail[2], under: spot(E.under, N) }), table: { x: table.x, y: table.y, a: table.a, key: 'table', part: w.parts.indexOf(table) }, seats: E.seats.map((q, i) => spot(q, i < 2 ? OUT : N, { z: i < 2 ? 18 : 17 })), hearth: spot(E.hearth, N),
+      crack: spot(E.door, OUT, { w: 60, h: HEAD, boards: E.boards, torch: [x, y, z] }), riders: E.riders.map((q, i) => spot(q, i ? S : N)), carriage: spot(E.coach, N, { step: spot(E.step, OUT + PI), way: bent(E.way) }) });
+    geo.use(w); return w;
+  }
+
+  // ---- The neighbour's door
+  /* The end of it: a cottage across the street from his own, where children still live. Its back has a second door on to the green under the town wall, the only wide and level ground near his home; no door that anybody uses is touched.
+   * door, toys: in the measures of the house, along its back wall and out from it. The two things are 74 and 78 high on purpose: whoever is thrown from the ground flies over anything lower. A few units matter: between the wagon and the well a deer must not get stuck, and no way may lead through a corner of the tun. */
+  const COTTER = { seed: 7, house: 1180, door: -38, stand: 42, child: 19.5, between: 92, fight: [5800, 8230, 390], from: [5980, 7780, 2.02], things: [['wagon', 5712, 8188, 60, 28, 0.12 + PI / 2, 78], ['tun', 5776, 8440, 20, 20, 0, 74]],
+    toys: [['shoes', -15, 6, 0.3], ['horse', 4, 29, 0.9], ['hoop', 17, 2, 0], ['doll', -62, 4, 0.2], ['cart', -68, 40, 2.2], ['sword', 32, 2, 0]] };
+  function neighbour(w) {
+    const Q = COTTER; if (w.seed !== Q.seed) return w; const h = w.houses[Q.house], a = atan2(-h.out[1], -h.out[0]), at = (u, out, turn) => { const [x, y] = geo.at(h, u, -h.hd - out); return { x, y, a: WW.m.wrap(a + (turn || 0)) }; };
+    const things = Q.things.map(([kind, x, y, hw, hd, A, top]) => { const p = geo.part({ kind, x, y, hw, hd, a: A, top, round: hw === hd, climb: true }); p.piece = kind; w.parts.push(p); return { kind, x, y, a: A, hw, hd, top, key: kind, part: w.parts.length - 1 }; });
+    w.dress.push({ k: 'backdoor', x: h.x, y: h.y, a: h.a, house: Q.house, u: Q.door }, ...Q.toys.map(([toy, u, out, turn]) => ({ k: 'toy', toy, ...at(u, out, turn) })));
+    w.spots.neighbour = { ...at(Q.door, Q.stand), house: Q.house, door: at(Q.door, 0), child: at(Q.door, Q.child), between: at(Q.door, Q.between), fight: { x: Q.fight[0], y: Q.fight[1], r: Q.fight[2] }, from: { x: Q.from[0], y: Q.from[1], a: Q.from[2] }, things };
+    geo.use(w); return w;
+  }
+
   // ---- The village outside the walls
   /* A place `t` along a line of points, `side` to the left of it: [x, y, the way it runs]. */
   const along = (l, t, side) => { for (let i = 1; ; i++) { const [a, b] = l[i - 1], [c, d] = l[i], L = hypot(c - a, d - b); if (t > L && i < l.length - 1) { t -= L; continue; } const u = (c - a) / L, v = (d - b) / L; return [a + u * t + v * side, b + v * t - u * side, atan2(v, u)]; } };
@@ -366,10 +441,10 @@
     const [wx, wy] = along(V.ways[0], 1700, 118); add({ kind: 'well', x: wx, y: wy, hw: 26, round: true, top: 32, low: true });
     { const x = 5662, y = 9172; add({ kind: 'chapel', x, y, hw: 112, hd: 58, a: 0.02, top: 118, roof: 'gable', rise: 78, climb: true }); add({ kind: 'bellcote', x: x - 88, y: y - 2, hw: 10, hd: 17, a: 0.02, base: 168, top: 236, roof: 'gable', rise: 14, climb: true }); for (let i = 0; i < 9; i++) add({ kind: 'grave', x: x - 96 + i * 26 + R(-7, 7), y: y + (i % 2 ? 104 : -100) + R(-12, 12), hw: 9, hd: 3, a: PI / 2 + R(-0.25, 0.25), top: R(16, 26), low: true }); }
     const rail = (x, y, hw, a) => add({ kind: 'fence', x, y, a, hw, hd: 3, top: 38, low: true });
-    for (const [i, u, o, hw, hd] of [[2, 6, 74, 78, 56], [9, -4, 72, 74, 54]]) { const h = C[i], [x, y] = back(h, u, o), c = h.c, s = h.s; for (const k of [-1, 1]) rail(x + c * hw * k, y + s * hw * k, hd, h.a + PI / 2); rail(x + s * hd, y - c * hd, hw, h.a); rail(x - s * hd - c * 30, y + c * hd - s * 30, hw - 30, h.a); dress('mire', { x, y, a: h.a, hw: hw - 4, hd: hd - 4 }); add({ kind: 'shed', x: x + s * (hd - 24) + c * (hw - 42), y: y - c * (hd - 24) + s * (hw - 42), a: h.a + PI, hw: 32, hd: 18, top: 34, roof: 'lean', rise: 14, climb: true }); } // two pens, open at one corner
+    for (const [i, u, o, hw, hd] of [[2, 6, 74, 78, 56], [9, -3, 72, 68, 52]]) { const h = C[i], [x, y] = back(h, u, o), c = h.c, s = h.s; for (const k of [-1, 1]) rail(x + c * hw * k, y + s * hw * k, hd, h.a + PI / 2); rail(x + s * hd, y - c * hd, hw, h.a); rail(x - s * hd - c * 30, y + c * hd - s * 30, hw - 30, h.a); dress('mire', { x, y, a: h.a, hw: hw - 4, hd: hd - 4 }); add({ kind: 'shed', x: x + s * (hd - 24) + c * (hw - 42), y: y - c * (hd - 24) + s * (hw - 42), a: h.a + PI, hw: 32, hd: 18, top: 34, roof: 'lean', rise: 14, climb: true }); } // two pens, open at one corner
     for (const i of [4, 5, 8]) { const h = C[i], [x, y] = back(h, (i % 2 ? 1 : -1) * h.wide * 0.18, 17); add({ kind: 'logs', x, y, a: h.a, hw: 34, hd: 14, top: 28, low: true }); }
-    for (const [i, u] of [[10, -20], [6, -30], [0, 36]]) { const h = C[i], [x, y] = back(h, u, 44), p = add({ kind: 'hay', x, y, a: h.a, hw: 40, hd: 32, top: R(44, 52), soft: true, low: true, old: true }); hides.push([p, { x, y, r: 54, kind: 'hay' }]); }
-    for (const [x, y, h, crown] of [[5212, 8036, 128, 66], [5752, 8330, 140, 70], [5298, 9138, 120, 62]]) { add({ kind: 'tree', x, y, hw: 9, round: true, base: -20, top: h, climb: true }); w.trees.push({ x, y, r: 9, h, crown, kind: 'fruit', z: 0 }); }
+    for (const [i, u, o] of [[10, -20, 44], [8, 0, 96], [0, 36, 44]]) { const h = C[i], [x, y] = back(h, u, o), p = add({ kind: 'hay', x, y, a: h.a, hw: 40, hd: 32, top: R(44, 52), soft: true, low: true, old: true }); hides.push([p, { x, y, r: 54, kind: 'hay' }]); }
+    for (const [x, y, h, crown] of [[5212, 8036, 128, 66], [5740, 8560, 140, 70], [5298, 9138, 120, 62]]) { add({ kind: 'tree', x, y, hw: 9, round: true, base: -20, top: h, climb: true }); w.trees.push({ x, y, r: 9, h, crown, kind: 'fruit', z: 0 }); }
     dress('field', { ...field, a: 0, n: 15, m: 3, poor: true }); dress('field', { x: 6032, y: 7820, hw: 86, hd: 470, a: 0, n: 18, m: 1, poor: true });
     w.parts.push(...made); for (const [p, h] of hides) { h.part = w.parts.indexOf(p); w.hides.push(h); }
     for (const [i, r] of [[V.mill, 230], [6, 220]]) { const h = C[i]; w.lamps.push({ x: h.door[0] + h.out[1] * 30, y: h.door[1] - h.out[0] * 30, z: 60, r }); } w.places.unshift({ name: 'by the chapel', x: 5640, y: 9170, r: 260 }); w.places.push({ name: 'in the village', x: 5480, y: 7760, r: 690 }, { name: 'in the village', x: 5400, y: 8760, r: 780 }, { name: 'on the west road', x: 5790, y: 6300, r: 390 });

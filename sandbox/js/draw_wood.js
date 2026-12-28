@@ -71,6 +71,27 @@
     if (n % 5 < 2) { f.frame(x, y, 0, n); for (let j = 0; j < 2; j++) f.trunk(0, 0, z + h * (0.1 + j * 0.38), h * (0.36 - j * 0.12), z + h * (0.66 + j * 0.44), 0, PINE, 7, 3); f.frame(0, 0, 0, 0); return; }
     for (let i = 0; i < 3; i++) { const a = i * 2.1 + n, c = cos(a), s = sin(a), w = h * 0.2, X = x + c * h * 0.2, Y = y + s * h * 0.2, Z = z + h * 0.35; f.tri([X - s * w, Z, Y + c * w], [X + s * w, Z, Y - c * w], [X + c * w * 0.5, Z + h * 0.52, Y + s * w * 0.5], [dim(g, 0.75), dim(g, 0.8), g], 7, [c, 0.6, s]); }
   }
+  /* Where the map ends: a wooded hill over a foot of rock. One skin runs on from piece to piece, because its height depends only on how far along the edge a place lies, so nothing gapes. The rock stands where the parts are, in the wood higher than the wolf leaps from the ground; everything above it lies further out, there only a little, for from a tree he gets higher.
+   * t runs along the edge, v is how far in from the middle of it. The one in the south comes down to the river at its east end. */
+  const SLOPE = hex('#4c5230'), SCREE = hex('#6d6a5a'), HILL = mixc(ROCK, MOSS, 0.3), RIMS = { west: 1000, south: 2000, north: 3000 };
+  function rim(m, p, far) {
+    const H = geo.world.H, side = p.x === 24 ? 'west' : p.y > H / 2 ? 'south' : 'north', W = side === 'west', S = side === 'south', id = RIMS[side], mid = W ? p.x : p.y, L = p.hw - 12, t0 = W ? p.y : p.x, w = (t, a, b) => sin(t * a + b), G = geo.world.ground, inward = W ? [1, 0, 0] : [0, 0, S ? -1 : 1];
+    const X = ([t, v, z]) => (W ? [mid + v, z, t] : [t, z, mid + (S ? -v : v)]), mate = (d) => { const [x, , y] = X([t0 + 2 * d * L, 0, 0]); return geo.near(x, y, 5).find((q) => q.kind === 'crag' && abs(q.x - x) < 2 && abs(q.y - y) < 2) || p; };
+    const ridge = (t, d) => { const z = max(-60, W ? G(130, clamp(t, 60, H - 150)) : G(clamp(t, 60, 6900), S ? H - 120 : 130)), h = d ? (mate(d).hd + p.hd) / 2 : p.hd, e = S ? clamp((6900 - t) / 700, 0.35, 1) : 1, a = S ? 110 + 30 * w(t, 0.021, id) : 215 + 20 * w(t, 0.021, id), b = a + (120 + 55 * w(t, 0.0052, id) + 30 * w(t, 0.017, id + 1)) * e, c = b + (190 + 110 * w(t, 0.0021, id + 2) + 40 * w(t, 0.0063, id)) * e;
+      return [[t, h, S ? -150 : -90], [t, h - 12 - 6 * w(t, 0.05, 1), z + a], [t, h - (S ? 130 : 70), z + b], [t, h - 640, z + c * (S ? 1 : 0.9)]]; };
+    const R = (far ? [-1, 1] : [-1, 0, 1]).map((d) => ridge(t0 + d * L, d)), tone = (i, j) => (j === 0 ? dim(HILL, 0.95 + 0.1 * sin(t0 + i)) : j === 1 ? mixc(SLOPE, SCREE, 0.25 + 0.2 * sin(t0 * 3 + i)) : dim(SLOPE, 0.92)), up = (j) => [inward[0] * (j ? 0.7 : 1), j ? 1 : 0.1, inward[2] * (j ? 0.7 : 1)];
+    for (let i = 1; i < R.length; i++) for (let j = 0; j < 3; j++) m.quad(X(R[i - 1][j]), X(R[i][j]), X(R[i][j + 1]), X(R[i - 1][j + 1]), tone(i - 1, j), 1, up(j));
+    if (!W && t0 > (S ? 6700 : 5950)) { // its east end, steep and bare, no further out than the solid rock, with blocks that broke off it
+      const E = R[R.length - 1], foot = (q) => [q[0], q[1], -150]; for (let j = 0; j < 3; j++) m.quad(X(E[j]), X(E[j + 1]), X(foot(E[j + 1])), X(foot(E[j])), dim(HILL, [0.95, 0.84, 0.9][j]), 1, [1, 0, 0]);
+      for (const [v, r, h] of far ? [] : [[-75, 30, 0.5], [-125, 52, 0.8], [-200, 42, 0.6], [-330, 60, 0.7]]) { const [x, z, y] = X([E[0][0] + r * 0.4, v, S ? -40 : 0]); rocky(m, x, y, z - 60, z + r * h, r, dim(ROCK, 0.9), 7, v); } }
+    /* What grows on it: two rows on the near slope, one behind on the ridge. From far off every second one, a little wider. */
+    const line = (r, v) => { if (v > r[1][1]) return r[1][2]; for (let j = 1; j < 3; j++) if (v >= r[j + 1][1]) return lerp(r[j][2], r[j + 1][2], (r[j][1] - v) / (r[j][1] - r[j + 1][1])); return r[3][2]; }, high = (t, v) => { const k = clamp((t - t0 + L) / (2 * L), 0, 1) * (R.length - 1), i = min(R.length - 2, k | 0); return lerp(line(R[i], v), line(R[i + 1], v), k - i); };
+    const n = S ? 9 : 5, cone = (c, z, r, b, h, k, a, lo, hi) => { for (let j = 0; j < k; j++) { const d = a + (j / k) * TAU, e = a + ((j + 1) / k) * TAU; m.tri([c[0] + cos(d) * r, z + b, c[2] + sin(d) * r], [c[0] + cos(e) * r, z + b, c[2] + sin(e) * r], [c[0], z + h, c[2]], [lo, lo, hi], 7, [cos((d + e) / 2), 0.5, sin((d + e) / 2)]); } };
+    for (let i = 0; i < n; i += far ? 2 : 1) {
+      const q = (i * 0.618 + ((t0 * 0.137) % 1)) % 1, row = i % 3, t = t0 - L + ((i + 0.5) / n) * 2 * L, v = p.hd - [45, 115, 380][row] - 25 * q, z = high(t, v), big = row === 2 ? 1.5 : 1, pine = ((t0 * 7 + i * 13) | 0) % 5 < 3, C = CROWN[pine ? 'pine' : i % 2 ? 'oak' : 'birch'], g = mixc(C[0], C[1], q), c = X([t, v, z]);
+      if (pine) cone(c, z, (46 + 22 * q) * big * (far ? 1.25 : 1), -12, (150 + 90 * q) * big, far ? 3 : 4, q * 6, C[2], g); else { const r = (58 + 26 * q) * big; if (far) cone(c, z, r * 1.06, r * 0.3, r * 1.5, 3, q * 6, C[2], g); else { m.frame(c[0], c[2], 0, q * 6); m.tuft(0, z + r * 0.5, 0, r, r * 0.95, r, g, 5, 7, C[2]); m.frame(0, 0, 0, 0); } }
+    }
+  }
   function solid(m, p, at) {
     const c = cos(p.a), s = sin(p.a), W = (u, h, v) => [p.x + c * u - s * v, h, p.y + s * u + c * v], box = (u0, h0, v0, u1, h1, v1, col, mat) => { m.frame(p.x, p.y, 0, p.a); m.box(u0, h0, v0, u1, h1, v1, col, mat, 0, ''); m.frame(0, 0, 0, 0); };
     switch (p.kind) {
@@ -87,16 +108,13 @@
       case 'stone': case 'slab': case 'menhir': { m.frame(p.x, p.y, 0, p.a); const u = p.hw, v = p.hd, k = p.kind === 'slab' || p.base > 60 + p.top - 90 ? 0.97 : 0.86; m.taper([-u, -v, u, v], p.base, [-u * k, -v * k, u * k, v * k], p.top, dim(ROCK, 1.08), 1); m.frame(0, 0, 0, 0); return; }
       case 'stage': for (let i = 0; i < 9; i++) { const u = lerp(-p.hw, p.hw, i / 9); box(u + 1, p.top - 5, -p.hd, u + p.hw * 0.21, p.top - (i % 3) * 0.5, p.hd, dim(OLD, 0.95 + (i % 3) * 0.07), 10); } for (const u of [-0.9, 0, 0.9]) for (const v of [-1, 1]) beam(m, W(u * p.hw, -90, v * p.hd), W(u * p.hw, p.top + 14, v * p.hd), 4, 3.6, BARK, 8, 5); return;
       case 'leanto': { m.frame(p.x, p.y, 0, p.a); const a = p.top, b = p.top + p.rise, U = p.hw, V = p.hd; m.quad([-U, a, -V], [U, a, -V], [U, b, V], [-U, b, V], mixc(MOSS, EARTH, 0.5), 7, [0, 1, -0.6]); m.quad([-U, p.base, V - 1], [U, p.base, V - 1], [U, b, V - 1], [-U, b, V - 1], dim(OLD, 0.7), 10, [0, 0, 1]); for (const k of [-1, 1]) m.tri([k * U, a, -V], [k * U, p.base, V], [k * U, b, V], dim(OLD, 0.6), 10, [k, 0, 0]); m.frame(0, 0, 0, 0); for (let i = 0; i < 5; i++) { const u = lerp(-U, U, i / 4); beam(m, W(u, a - 6, -V - 8), W(u, b + 6, V + 4), 3, 2.4, BARK, 8, 4); } return; }
-      case 'crag': { // three uneven faces of rock, leaning out a little at the top so that nobody wonders why it cannot be climbed
-        const n = 4, edge = min(p.x, p.y, geo.world.H - p.y) < 260, out = edge ? (-(3000 - p.x) * s + (6000 - p.y) * c > 0 ? -1 : 1) : 0, hill = (i) => (i < 0 || i >= n ? 0 : p.top - (0.5 + 0.5 * sin((i + 9) * 5.1 + p.x * 0.7 + p.y * 1.3)) * 90), z0 = p.base, z1 = p.top; for (let i = 0; i < n; i++) { const u0 = lerp(-p.hw, p.hw, i / n), u1 = lerp(-p.hw, p.hw, (i + 1) / n), j = (k) => 0.5 + 0.5 * sin(k * 5.1 + p.x * 0.7 + p.y * 1.3), d = p.hd - 4 + j(i) * 12, h = z1 - j(i + 9) * 90, col = mixc(ROCK, MOSS, 0.12 + 0.2 * j(i + 4)), v = p.hd, e = d + 14, mid = lerp(z0, h, 0.55);
-          m.frame(p.x, p.y, 0, p.a); for (const k of [-1, 1]) { if (k === out) continue; m.quad([u0, z0, k * d], [u1, z0, k * d], [u1, mid, k * (d - 6)], [u0, mid, k * (d - 6)], dim(col, 0.9), 1, [0, 0, k]); m.quad([u0, mid, k * (d - 6)], [u1, mid, k * (d - 6)], [u1, h, k * e], [u0, h, k * e], col, 1, [0, 0, k]); } m.quad([u0, h, -e], [u1, h, -e], [u1, h, e], [u0, h, e], mixc(MOSS, ROCK, 0.3), 1, [0, 1, 0]); for (const k of [-1, 1]) { const low = hill(i + k); if (low < h) m.quad([k < 0 ? u0 : u1, max(z0, low - 40), -d], [k < 0 ? u0 : u1, max(z0, low - 40), d], [k < 0 ? u0 : u1, h, e], [k < 0 ? u0 : u1, h, -e], dim(col, 0.8), 1, [k, 0, 0]); } m.frame(0, 0, 0, 0); }
-        return; }
+      case 'crag': rim(m, p); return;
       default: box(-p.hw, p.base, -p.hd, p.hw, p.top, p.hd, ROCK, 1);
     }
   }
   /* A part of the wood from far off. Whatever is lower than a wolf and no wider is left out. */
   function farSolid(f, p) {
-    if (['oak', 'oakstem', 'limb', 'leaner', 'step', 'stage', 'cords', 'block'].includes(p.kind)) return; if (p.kind === 'crag' || p.kind === 'hut' || p.kind === 'leanto' || p.kind === 'menhir' || p.kind === 'slab') { solid(f, p); return; } const c = cos(p.a), s = sin(p.a);
+    if (['oak', 'oakstem', 'limb', 'leaner', 'step', 'stage', 'cords', 'block'].includes(p.kind)) return; if (p.kind === 'crag') { rim(f, p, true); return; } if (p.kind === 'hut' || p.kind === 'leanto' || p.kind === 'menhir' || p.kind === 'slab') { solid(f, p); return; } const c = cos(p.a), s = sin(p.a);
     if (p.kind === 'log') beam(f, [p.x - c * p.hw, p.top - p.hd, p.y - s * p.hw], [p.x + c * p.hw, p.top - p.hd, p.y + s * p.hw], p.hd, p.hd, OLD, 8, 4); else if (p.top - p.base > 50 || p.hw > 40) pebble(f, p.x, p.y, p.base, p.top, p.hw * 1.05, p.kind.startsWith('clamp') ? EARTH : ROCK, p.x);
   }
   /* The floor of the wood: paths, ferns, saplings, tufts, toadstools, stones by the brook, lilies. Nothing here is solid. */
