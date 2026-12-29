@@ -7,6 +7,10 @@
 <meta name="claude:search" content="A playable third-person 3D browser game in plain blocks. You are a werewolf in a walled quarter of London in 1247: run on all fours, climb houses, leap roofs, fight and eat the watch, hunt a wood full of animals, and last until dawn. Also known as: werewolf game, open-world sandbox prototype, greybox.">
 <link rel="icon" href="data:,">
 <style>
+  /* The letters of the game: art/fonts/README.md. Nothing waits for them. */
+  @font-face { font-family: "Grenze"; font-weight: 400 600; font-display: swap; src: url(art/fonts/grenze.woff2) format("woff2"); }
+  @font-face { font-family: "Grenze"; font-weight: 400; font-style: italic; font-display: swap; src: url(art/fonts/grenze-italic.woff2) format("woff2"); }
+  @font-face { font-family: "Grenze Gotisch"; font-weight: 400 500; font-display: swap; src: url(art/fonts/grenze-gotisch.woff2) format("woff2"); }
   /* --u is the size of everything on the screen; view.js sets it from the window. The --in- values keep clear of notches and bars. */
   :root { --ink: #2a241a; --page: #ece3cd; --pale: #f4eedd; --warm: #ffb070; --red: #d6503c; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; --u: 1;
     --in-t: calc(14px * var(--u) + env(safe-area-inset-top, 0px)); --in-r: calc(16px * var(--u) + env(safe-area-inset-right, 0px)); --in-b: calc(16px * var(--u) + env(safe-area-inset-bottom, 0px)); --in-l: calc(16px * var(--u) + env(safe-area-inset-left, 0px)); }
