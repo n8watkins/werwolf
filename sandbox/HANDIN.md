@@ -25,12 +25,14 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 ### tests/screen.real.js
 - `sizes` and `phone` need a real graphics card. They have not been run since the words of the talks, the wolf's voice and the lower word on low phones came in.
 
-## Thread b
+# Hand-in from thread b
 
-The squares by the stairs and the two ways that ended short are done and joined.
+## Thread a
 
-### js/draw.js
-- **A barred house does not look barred.** `s.town.shut[h] > s.time` says that house `h` has its shutters closed. `crowd.js` sets it after a fright, `lead.js` for a whole night when somebody has got away twice. One hears it fall shut, but the shutters are part of the fixed picture and stay open. Closed boards over the front windows of such a house, drawn like the lanterns that `WW.lanterns` hangs out, would do.
+### js/view.js, the boards of a barred house
+- `WW.boards(G, s, see)` in `draw.js` closes the front of every house in `s.town.shut`: two leaves over each window and shop, a bar across them, and a bar across the door. Nothing calls it yet. In `draw` (line 44), right behind `L.lamps = lamps;`:
+  `L.lamps = lamps; WW.boards(G, s, see); // hung out at the doors of a street that has seen something`
+  Tried in a copy with exactly this line, by night, in the town and in the village. The dearest house takes 46 boxes, and a fright bars five at the most.
 
 # Hand-in from thread c
 
