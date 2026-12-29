@@ -34,7 +34,7 @@ The squares by the stairs and the two ways that ended short are done and joined.
 
 # Hand-in from thread c
 
-## Thread a
+## Thread b
 
 ### js/city.js, the stool under the table
 - `EVENING`, where the stool is added: `add({ kind: 'stool', ... }).piece = 'stool';`, so that it can be taken out of the picture (see "The PC", `gfx.js`).
