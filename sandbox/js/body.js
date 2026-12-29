@@ -255,6 +255,7 @@
   function again(c) { const h = c.key ? geo.moving.find((o) => o.key === c.key && o.kind === c.kind) : geo.world.parts[c.id]; return h ? place({ h, led: c.led || 0, u: c.u, v: c.v, nu: c.nu, nv: c.nv, wide: 99, deep: 2 * (h.round || c.nu ? h.hw : h.hd) }) : null; }
   /* Where he comes to stand when he goes over an edge, or null when there is no room. Narrow low things are gone over and not stood on. */
   function ends(p, e, fast) {
+    const lid = geo.room(p.x, p.y, p.z + 5); if (lid && e.z > lid.ceil - 4) return null; // nobody pulls himself up through a ceiling
     const thin = e.deep < 2 * p.r, at = (d) => [e.x - e.nx * d, e.y - e.ny * d];
     if (e.h.low && !e.h.soft && (thin || (fast && e.deep <= 70))) { const d = e.deep + p.r * 1.1, [x, y] = at(d), [mx, my] = at(e.deep / 2); if (geo.clear(mx, my, p.r * 0.7, e.z + 2, least(p)) && geo.clear(x, y, p.r * 0.8, max(e.z - 34, geo.world.ground(x, y)), 60)) return { d, z: e.z + 3, over: true }; if (thin) return null; }
     for (const d of e.perch ? [1] : [min(p.r + 6, e.deep / 2), p.r * 0.65]) { const [x, y] = at(d), top = geo.topOf(e.h, x, y), z = geo.floorAt(x, y, top + 4); if (z > top - 6 && geo.clear(x, y, p.r * 0.7, z + 2, least(p))) return { d, z, over: false }; } return null; // well in from the edge, or just on it

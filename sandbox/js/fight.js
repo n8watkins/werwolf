@@ -18,7 +18,7 @@
     thrown: 34, bowl: 3, land: 20, wall: 32, stout: 2.6, high: 250, // a man thrown: what he does to whoever he hits, how many, what landing and a wall do to him, how much more all of that is for a man in mail, and the fall that kills
   };
   /* How many pulls there are in somebody. Whoever is not in this list (a bird, a squirrel, a rat, a mouse) he swallows whole. */
-  const PULLS = { person: 8, guard: 8, boss: 10, deer: 6, cow: 6, boar: 6, hound: 4, dog: 4, fox: 3, hare: 2, cat: 2 }, pulls = (o) => PULLS[o.breed || WW.worth(o)] || 0;
+  const PULLS = { person: 8, guard: 8, boss: 10, deer: 6, cow: 6, horse: 8, boar: 6, hound: 4, dog: 4, fox: 3, hare: 2, cat: 2 }, pulls = (o) => PULLS[o.breed || WW.worth(o)] || 0;
   const all = (s) => [s.guards, s.bosses, s.people, s.animals, s.strays || []], up = (o) => o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone';
   const byId = (s, id) => { if (!id) return null; for (const g of all(s)) for (const o of g) if (o.id === id) return o; return null; };
   const guardHot = (o) => o.mode === 'chase' || o.mode === 'attack';

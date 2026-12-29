@@ -74,7 +74,7 @@
   /* Slowly, and only a little. */
   const flicker = (t, i) => (WW.still ? 1 : 1 + 0.06 * sin(t * 2.3 + i * 7) * sin(t * 1.1 + i * 3) + 0.025 * sin(t * 6.1 + i * 5));
   function houses(s, k) {
-    const p = s.player, all = (WW.geo && WW.geo.world && WW.geo.world.rooms) || [], near = all.map((r) => [Math.hypot(r.x - p.x, r.y - p.y), r]).filter((q) => q[0] < FAR).sort((a, b) => a[0] - b[0]).slice(0, ROOMS), night = 1 - k;
+    const p = s.player, all = (WW.geo && WW.geo.world && [...(WW.geo.world.rooms || []), ...(WW.geo.world.cellars || [])]) || [], near = all.map((r) => [Math.hypot(r.x - p.x, r.y - p.y), r]).filter((q) => q[0] < FAR).sort((a, b) => a[0] - b[0]).slice(0, ROOMS), night = 1 - k;
     for (let i = 0; i < 3; i++) L.open[i] = L.sky[i] * 1.3 + L.gnd[i] * 0.6 + L.sunC[i] * 0.16; // what comes in at an open door: the day, or the moon
     L.rooms = near.map(([, r]) => {
       // the fire burns by day too, but beside the day it is not much

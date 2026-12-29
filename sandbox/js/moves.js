@@ -357,7 +357,7 @@
   }
 
   // ---- Whoever lies there: eaten, or dragged off by the leg ------------------------
-  const apart = (o) => o.group === 'boss' || (o.group === 'animal' && o.r < 8); // too heavy to drag, or only a mouthful
+  const apart = (o) => o.group === 'boss' || o.kind === 'horse' || (o.group === 'animal' && o.r < 8); // too heavy to drag, or only a mouthful
   /* The nearest who lies within reach, dead or alive. */
   function lying(s) {
     const p = s.player, far = (o) => hypot(o.x - p.x, o.y - p.y) - o.r, f = fallen(s), near = N.lies; let b = food(s); if (f && (!b || b.done || far(f) < far(b))) b = f;
