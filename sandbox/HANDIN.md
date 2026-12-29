@@ -36,9 +36,6 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 
 ## Thread b
 
-### js/city.js, the stool under the table
-- `EVENING`, where the stool is added: `add({ kind: 'stool', ... }).piece = 'stool';`, so that it can be taken out of the picture (see "The PC", `gfx.js`).
-
 ### tests/wood.score.js
 - It measures the streak of leaps (`s.hunt.best`), which is shown nowhere since the points are gone, and it is no test. It can go. `s.hunt.best` stays as long as `tests/wood.test.js` counts with it. The event `huntend` is gone, `rare` is still sent for that test.
 
