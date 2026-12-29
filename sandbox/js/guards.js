@@ -124,7 +124,7 @@
     const range = (s.mode === 'day' ? K.day : K.night) * (h ? 1.25 : 1) * (o.kind === 'lantern' ? 1.15 : 1), dz = p.z - o.z; if (hypot(d, dz * 0.7) > range) return 0;
     if (p.form !== 'wolf' && crowd >= 4 && d > 150) return 0; // one man among many
     const off = abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)); if (d > 70 && off > (h || o.mode === 'search' ? 1.5 : K.half)) return 0; if (!h && off > 1.7 && p.crouch > 0.5) return 0; // crouched behind his back
-    if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low || p.crouch > 0.5 ? 28 : 58))) return 0; let v = clamp(1 - d / range, 0.07, 1) ** 1.2; if (off > 1.7 && !h && !WW.running(p)) v *= 0.25; else if (off > K.half * 0.6) v *= 0.6; // behind him he only senses you
+    if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low || p.crouch > 0.5 ? 28 : 58))) return 0; let v = clamp(1 - d / range, 0.07, 1) ** 1.2; if (off > 1.7 && !h && !WW.running(p)) v *= 0.25 * WW.knack(s, 'paws', C.instincts.paws.watch, 1); else if (off > K.half * 0.6) v *= 0.6; // behind him he only senses you
     if (dz > 80 && !h) v *= o.gaze || (o.last && o.last.z > 60 && o.mode === 'search') ? 0.9 : N.high; return v; // nobody looks up without a reason
   }
   function fill(s, o, p, v, dt) { const busy = p.eat || p.attack || p.hold; let k = N.fill * v * (p.lit || 1) * (o.d < 120 ? 2.5 : 1); k *= busy ? 1.4 : WW.running(p) ? N.run : p.speed < 20 ? N.still : 1; if (p.crouch > 0.5 || p.state === 'hang') k *= N.crouch; if (p.form !== 'wolf' && crowd >= 2) k *= N.crowd; if (s.watch.alarm > 0) k *= 1.25; o.aware = min(100, o.aware + k * dt); }
