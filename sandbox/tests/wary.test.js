@@ -24,7 +24,15 @@ test('a bite on somebody who saw him has to be held: he pulls out, bleeding, or 
   assert.equal(bite({ seen: 0 }, 0).v.hp, 0, 'whoever never saw him dies in one bite'); assert.equal(bite({ might: 3 }, 0).v.hp, 0, 'and at his strongest hardly anybody gets out');
 });
 test('in his paws somebody who saw him kicks himself free after a while, unhurt', () => {
-  const { s, p, v } = meet({ gap: 34 }); let at = 0; for (let i = 0; i < 360; i++) { sim.step(s, { use: i === 2, aim: 0 }); if (!at && s.fx.some((f) => f.k === 'loose')) at = i / 60; if (i === 30) assert.ok(p.hold, 'he has him'); } assert.ok(at > 1.8 && at < 3.4, 'after ' + at); assert.equal(v.hp, HP);
+  const { s, p, v } = meet({ gap: 34 }); let at = 0; for (let i = 0; i < 360; i++) { sim.step(s, { use: i === 2, aim: 0, y: i > 5 ? (i % 120 < 60 ? 1 : -1) : 0 }); if (!at && s.fx.some((f) => f.k === 'loose')) at = i / 60; if (i === 30) assert.ok(p.hold, 'he has him'); } assert.ok(at > 1.8 && at < 3.4, 'after ' + at); assert.equal(v.hp, HP);
+});
+test('standing still he presses them down: nobody kicks free of that, and going on he has them in his arms again', () => {
+  const { s, p, v } = meet({ gap: 34 }), said = []; const go = (n, inp) => { for (let i = 0; i < n; i++) { sim.step(s, Object.assign({ aim: 0 }, inp && inp(i))); for (const f of s.fx) if (f.k === 'pin' || f.k === 'unpin' || f.k === 'loose') said.push(f.k + (f.how ? ' ' + f.how : '')); s.guards = []; } };
+  go(60, (i) => ({ use: i === 2 })); assert.equal(p.pin && p.pin.id, v.id); assert.ok(p.pin.t > 0.2); assert.ok(p.hold && v.held && !v.bitten); go(360); assert.ok(p.pin && p.pin.t > 6, 'nobody gets out from under him'); assert.equal(v.hp, HP, 'and nobody is hurt by it'); assert.ok(Math.abs((v.z || 0) - p.z) < 3, 'on the ground');
+  go(20, () => ({ y: 1 })); assert.equal(p.pin, null); assert.ok(p.hold, 'taken up again'); go(60); assert.ok(p.pin); go(1, () => ({ drop: 1 })); assert.equal(p.pin, null); assert.equal(p.hold, null); assert.equal(v.held, 0); assert.deepEqual(said, ['pin', 'unpin lift', 'pin', 'unpin let']);
+});
+test('from under his paws he is thrown or eaten like anybody he holds', () => {
+  for (const [inp, how] of [[{ attack: 1 }, 'let'], [{ use: 1 }, 'bite']]) { const { s, p } = meet({ gap: 34 }), l = []; for (let i = 0; i < 90; i++) { sim.step(s, Object.assign({ aim: 0, use: i === 2 }, i === 70 ? inp : null)); s.guards = []; for (const f of s.fx) if (f.k === 'unpin') l.push(f.how); if (i === 69) assert.ok(p.pin); } assert.deepEqual(l, [how]); assert.equal(p.pin, null); assert.equal(p.hold, null); }
 });
 test('while he is weak a pounce on somebody who saw it coming fells him and does not kill', () => {
   const leap = (o) => { const { s, p, v } = meet({ gap: 110, ...o }); p.attack = { k: 'pounce' }; WW.hurt(s, v, 45, { down: true, heavy: true }); return v; }; assert.ok(leap({}).maim && leap({}).hp > 0); assert.equal(leap({ seen: 0 }).hp, 0); assert.equal(leap({ might: 2 }).hp, 0);

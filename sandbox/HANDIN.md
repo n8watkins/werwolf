@@ -6,11 +6,6 @@ What is still open in files that belong to somebody else, checked against the co
 
 Done and taken out: everything that stood here for `moves.js`, `body.js`, `camera.js`, `mood.js`, `figures.js` and `config.js`.
 
-### js/moves.js, holding somebody without biting
-- `js/lead.js` waits for `p.pin`: `{id, t}` while he holds them, null when he does not. It asks for nothing else, no event is needed. While held `o.held` has to be 1, because the crowd then leaves the person alone, and the watch hears them less through walls. He needs about ten seconds: one cry, then three lines.
-- Until then E does it already: `p.hold` without `bit` counts the same, and C lets go. When `p.pin` is there, take `|| p.hold` out of `holds` in `js/lead.js`, or tell me: otherwise somebody he only carries in his arms goes on talking.
-- **He should be able to go somewhere with them** when he holds them with `p.pin` too, as he can with `p.hold`. Where nobody hears them is the whole question, and it is seldom where he caught them.
-
 ### js/body.js
 
 ### js/camera.js

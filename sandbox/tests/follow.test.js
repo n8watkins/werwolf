@@ -29,5 +29,5 @@ test('who has seen the wolf and got away is warned the next night, and has someb
 });
 test('never followed, nothing has changed the next day', () => { const { s, far } = night(keep.after(told())); run(s, 200, far); const q = dawn(s); assert.deepEqual([q.lead.mark, q.lead.state, q.lead.warned], ['clerk', 'known', 0]); });
 test('carried off and set down again he runs home', () => {
-  const { s, o, far } = night(keep.after(told())), p = s.player; put(p, o.x - Math.cos(o.heading) * 34, o.y - Math.sin(o.heading) * 34); p.hold = { id: o.id, t: 0 }; o.held = 1; o.mode = 'down'; run(s, 1, () => alone(s)); assert.ok(p.hold); assert.equal(o.mark.held, 1); assert.match(s.tip.text, /C to let go/); p.hold = null; o.held = 0; o.t = 0; o.stagger = 0.8; far(); run(s, 6, far); assert.equal(o.mark.leg, 'home'); run(s, 60, far); assert.equal(WW.marks.where(s), null);
+  const { s, o, far } = night(keep.after(told())), p = s.player; put(p, o.x - Math.cos(o.heading) * 34, o.y - Math.sin(o.heading) * 34); p.hold = { id: o.id, t: 0 }; o.held = 1; o.mode = 'down'; run(s, 1, () => alone(s)); assert.ok(p.hold); assert.equal(o.mark.held, 1); assert.match(s.tip.text, /C to let go/); p.hold = p.pin = null; o.held = 0; o.t = 0; o.stagger = 0.8; far(); run(s, 6, far); assert.equal(o.mark.leg, 'home'); run(s, 60, far); assert.equal(WW.marks.where(s), null);
 });

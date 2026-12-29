@@ -147,7 +147,7 @@ They follow the order in which the player finds things out in `docs/WORLD.md`.
 `at` is the name of a place in `spots` or `rooms`. `WW.marks.put(s, key, warned)` sets him out on his way and gives his id, `WW.marks.where(s)` gives the person or null.
 A night lasts 420 seconds. He sets out between second 50 and 90, is on his way for 150 to 220 seconds and stops three or four times.
 
-**Held and not bitten.** `p.pin` is null or `{id, t}`: the wolf holds a living person down and does not bite. The PC builds it in `moves.js` and sends `pin {id}` and `unpin {id, how}`: `how` is `let`, `bite` or `torn`.
+**Held and not bitten.** `p.pin` is null or `{id, t}`: the wolf holds a living person down and does not bite. It is built (`moves.js`, see BUILD.md) and sends `pin {id}` and `unpin {id, how}`: `how` is `lift`, `let`, `bite` or `torn`. Carried unbitten they are held too, and go on talking.
 Until it is there, set it yourself in your tests.
 
 **Hiding in a crown.** An entry in `geo.world.hides` of the kind `crown` is `{x, y, r, z, h, kind, tree}`: between `z` and `z + h` nobody sees him from below as long as he lies still. The PC makes `p.hidden` ask for the height.

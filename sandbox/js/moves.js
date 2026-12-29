@@ -29,6 +29,7 @@
     drop: 90, kill: 999, leap: 80,     // falling on somebody from this high kills; from a high leap it hurts this much
     over: 44,                          // held over an edge deeper than this somebody falls, and is not set down there
     grab: 34, throwV: 540, throwUp: 250, // reach of a grab, and how hard a man is thrown
+    press: 0.3, still: 40,             // whoever he holds and does not bite he presses to the ground when he has stood still this long, slower than this
     hold: 3.2,                         // a guard tears himself loose after this long
     full: 1.3, levels: [0.25, 0.6, 1], creep: 120, slow: 1900, cost: 22, brew: 0.15, // charging: seconds to full, where the three levels are, how fast he walks (body.js adds a little), how hard he slows to it, stamina a second, and how long the button is down after a claw before it begins
     pace: 0.8, dash: 0.62, ebb: 2600, gain: 14000, turn: 16, // clawing on the move: this share of his walk or trot, this share of his sprint when he came sprinting, how softly he slows down to that, how quickly a blow may change his speed, and how quickly it turns him
@@ -340,22 +341,29 @@
 
   // ---- Holding and throwing -----------------------------------------------------
   function take(s, o) { const p = s.player, un = blind(o); p.hold = { id: o.id, t: 0 }; if (WW.wary && WW.wary.saw(s, o)) p.hold.arms = WW.wary.W.arms[p.might] / (WW.wary.stout(o) ? WW.wary.W.stout : 1); p.attack = null; stopCharge(p); o.held = 1; o.mode = 'down'; o.t = 0; o.path = null; o.up = null; o.kx = o.ky = 0; o.stagger = 0.3; o.door = null; emit(s, 'grabbed', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id, who: o.group, quiet: un }); if (o.group === 'person') noise(s, o.x, o.y, 240, 'scream', o.id); else if (!un) noise(s, o.x, o.y, 380, 'fight', 'player'); }
-  function release(s) { const p = s.player; letgo(s); if (!p.hold) return; const o = byId(s, p.hold.id); p.hold = null; if (!o) return; o.held = 0; o.bitten = 0; o.t = 0; if (o.hp > 0) o.stagger = 0.8; o.air = { vx: 0, vy: 0, vz: 0, from: o.z, own: 0 }; }
+  function release(s) { const p = s.player; letgo(s); if (!p.hold) return; if (p.pin) unpin(s, p.stun > 0 ? 'torn' : 'let'); const o = byId(s, p.hold.id); p.hold = null; if (!o) return; o.held = 0; o.bitten = 0; o.t = 0; if (o.hp > 0) o.stagger = 0.8; o.air = { vx: 0, vy: 0, vz: 0, from: o.z, own: 0 }; }
+  /* Somebody held and not bitten (p.pin, {id, t}): standing still he presses them to the ground under his paws, where nobody kicks himself free. As soon as he goes on he takes them up again. */
+  function press1(s, inp, p, h, o) {
+    const can = !h.bit && o.group === 'person' && p.ground && p.state === 'free' && !p.attack; h.still = can && hypot(inp.x || 0, inp.y || 0) < 0.2 && p.speed < N.still ? (h.still || 0) + DT : 0;
+    if (p.pin) { p.pin.t += DT; if (!h.still) unpin(s, 'lift'); } else if (h.still > N.press && room(p, p.r + 6, o.r + 8)) { p.pin = { id: o.id, t: 0 }; emit(s, 'pin', { x: o.x, y: o.y, z: o.z || 0, id: o.id }); }
+  }
+  /* how: let, bite, torn (he got away), or lift: he still has them, and goes on. */
+  function unpin(s, how) { const p = s.player, id = p.pin.id, o = byId(s, id) || p; p.pin = null; emit(s, 'unpin', { x: o.x, y: o.y, z: o.z || 0, id, how }); }
   function carry(s, inp, press) {
     const p = s.player, h = p.hold, o = byId(s, h.id); h.t += DT; if (!o || o.hp <= 0 || !o.held) { release(s); return; } /* shaken to death he drops out of the jaws */ if (p.form !== 'wolf' || p.state === 'change' || p.state === 'dodge' || p.stun > 0 || inp.drop && p.ground || (o.group === 'guard' && h.t > N.hold)) { release(s); return; }
-    if (h.arms && h.t > h.arms && !p.attack) { release(s); o.air = null; WW.wary.loose(s, o); return; }
+    press1(s, inp, p, h, o); if (h.arms && !p.pin && (h.kicks = (h.kicks || 0) + DT) > h.arms && !p.attack) { release(s); o.air = null; WW.wary.loose(s, o); return; }
     const f = p.r + 9;
-    bring(p, o, h.bit ? p.r + 6 : f, h.bit ? 0 : 34, p.z + (p.low > 0.5 ? 26 : 44)); o.heading = wrap(p.heading - PI / 2); o.mode = 'down'; o.t = 0; o.speed = 0; o.stagger = 0.3; o.aware = 0; o.kx = o.ky = 0;
+    if (p.pin) bring(p, o, p.r + 6, 0, p.z); else bring(p, o, h.bit ? p.r + 6 : f, h.bit ? 0 : 34, p.z + (p.low > 0.5 ? 26 : 44)); o.heading = wrap(p.heading - PI / 2); o.mode = 'down'; o.t = 0; o.speed = 0; o.stagger = 0.3; o.aware = 0; o.kx = o.ky = 0;
     const a = p.attack; if (a) {
       if (a.k !== 'shake') { attacking(s, inp); return; } a.t += DT; along(p, 0); const u = min(1.999, (2 * a.t) / a.end), n = u | 0, w = a.whip || (a.whip = { side: a.id % 2 ? 1 : -1, n: 0, t: 0 }); if (n > w.n) { w.n = n; w.side = -w.side; } w.t = u - n; if (w.t >= N.lands && (a.lash || 0) <= n) { a.lash = n + 1; lash(s, p, a, o, w, false); } // once to each side
       if (a.t >= a.wind && a.t <= a.over && !a.hit) { a.hit = true; harm(s, o, MOVES.shake.dmg * harder(p), { heavy: true }); o.kx = o.ky = 0; emit(s, 'shake', { x: o.x, y: o.y, z: o.z, id: o.id }); } if (a.t >= a.end) p.attack = null; return; }
     if (p.buffer > 0) {
       if (p.state !== 'free') { release(s); return; } const m = hypot(inp.x, inp.y) > 0.2, g = m ? atan2(inp.y, inp.x) : inp.aim === undefined ? p.heading : inp.aim; p.buffer = 0;
       if (h.bit && !m) { start(s, 'shake', { id: o.id }); return; }
-      p.hold = null; p.heading = g; o.held = 0; o.bitten = 0; const to = atan2(p.y + sin(g) * 200 - o.y, p.x + cos(g) * 200 - o.x); // he flies from where he is, across the line you aimed along
+      if (p.pin) unpin(s, 'let'); p.hold = null; p.heading = g; o.held = 0; o.bitten = 0; const to = atan2(p.y + sin(g) * 200 - o.y, p.x + cos(g) * 200 - o.x); // he flies from where he is, across the line you aimed along
       o.air = { vx: cos(to) * N.throwV, vy: sin(to) * N.throwV, vz: N.throwUp, from: p.z, own: 1 }; start(s, 'throw', { hit: true, id: o.id }); emit(s, 'throw', { x: o.x, y: o.y, z: o.z, id: o.id, who: o.group, by: 'player' }); return;
     }
-    if (press && h.t > 0.2 && p.ground) { const z = geo.floorAt(o.x, o.y, max(p.z, o.z || 0) + 4); /* on a slope what he holds may lie higher than his own feet */ if (p.z - z > N.over) { release(s); return; } if (o.un) o.ripe = 1; p.hold = null; o.held = 0; o.bitten = 0; o.z = z; stoop(s, o); }
+    if (press && h.t > 0.2 && p.ground) { const z = geo.floorAt(o.x, o.y, max(p.z, o.z || 0) + 4); /* on a slope what he holds may lie higher than his own feet */ if (p.z - z > N.over) { release(s); return; } if (o.un) o.ripe = 1; if (p.pin) unpin(s, 'bite'); p.hold = null; o.held = 0; o.bitten = 0; o.z = z; stoop(s, o); }
   }
 
   // ---- Whoever lies there: eaten, or dragged off by the leg ------------------------
@@ -451,7 +459,7 @@
     if (t && hypot(t.x - p.x, t.y - p.y) < 130 && t.group !== 'animal') s.tip = t.group === 'guard' && edible(t) ? TIP.finish : (t.wear > 0 && t.block > 0) || (t.kind === 'captain' && guardHot(t)) ? TIP.breaks : TIP.claw;
   }
   function init(s) {
-    const p = s.player, fields = { attack: null, hold: null, buffer: 0, combo: 0, comboT: 0, fury: 0, next: null, known: ['shred'], power: 0, level: 0, charging: 0, aside: 0, lungeT: 0, jumped: 0, way: 1, last: 0, jaws: 0, rear: 0, sprint: 0, hop: null, swipe: 3, brew: 0, idle: 9, drag: null, pick: null, ask: 0, tuck: null, cap: 9999 };
+    const p = s.player, fields = { attack: null, hold: null, pin: null, buffer: 0, combo: 0, comboT: 0, fury: 0, next: null, known: ['shred'], power: 0, level: 0, charging: 0, aside: 0, lungeT: 0, jumped: 0, way: 1, last: 0, jaws: 0, rear: 0, sprint: 0, hop: null, swipe: 3, brew: 0, idle: 9, drag: null, pick: null, ask: 0, tuck: null, cap: 9999 };
     for (const k in fields) if (p[k] === undefined) p[k] = fields[k]; if (!p.learnt) p.learnt = { eat: 0, drag: 0, shake: 0 }; p.hpWas = p.hp; // learnt: what he has done or been told, so that the hint goes on to the next thing
   }
   WW.moves = { release }; WW.mod.moves = { init, step };
