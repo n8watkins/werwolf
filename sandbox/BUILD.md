@@ -57,6 +57,8 @@ Look at him with `tests/man.look.js`: everything he does as film strips, by the 
 So the heights can be changed and no house, door, lamp or number of a house moves. The rooms, doors and everything one can stand in keep their size.
 Holds follow the storeys: the first at most 132 up, then at most 118 from one to the next.
 
+**A house that is barred.** While `s.town.shut[number of the house]` lies ahead of `s.time`, `WW.boards(G, s, see)` in `draw.js` draws closed leaves over every window and shop of its front, with a bar across them and one across the door, by day and by night. What there is to close is written down while the houses are drawn (`fronts`), so a new kind of front only has to add its windows there. The houses with a room upstairs get the bar at the street door alone: the wolf's window stays open. `tests/shutters.test.js` looks at every front.
+
 **Rooms.** `geo.world.rooms[]` is `{id, kind, name, x, y, a, hw, hd, floor, ceil, doors, lamps, ways}`: the inside of a house one can walk into, `doors[]` `{x, y, a, w, open}` with `a` pointing out, `lamps[]` `{x, y, z, r}`, `ways[]` `{x, y, z, a, w, h, kind}` with every opening, windows too: `door` or `shutter`.
 `geo.room(x, y, z, wide)` gives the room a point is in, or null, `wide` counts that much of the walls in. `geo.door(x, y, r, z)` gives the nearest door within r.
 `geo.route` finds the way in and out through the doors by itself. A room's walls, lid and furniture are ordinary parts with `room` set to its id. Its squares are 40 wide; two that touch only at a corner are joined where the straight line between their middles is clear (`slip`), and a square beside the foot of an outdoor stair is never free (`flight`), so nobody climbs one by mistake.
