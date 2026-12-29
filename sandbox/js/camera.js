@@ -34,10 +34,12 @@
   }
 
   WW.makeCamera = function () {
-    const K = C.camera, c = { yaw: 0, pitch: K.pitch, dist: K.man, room: K.man, h: K.manHeight, fov: K.fov, x: 0, y: 0, z: 0, quiet: 9, over: 0, rise: 0, back: 0, lift: 0, shake: 0, eye: [0, 0, 0], at: [0, 0, 0], ready: false, near: 0, inn: 0, door: 0, side: 0, swing: 0, aim: 0, held: null, under: 0 };
+    const K = C.camera, c = { yaw: 0, pitch: K.pitch, dist: K.man, room: K.man, h: K.manHeight, fov: K.fov, x: 0, y: 0, z: 0, quiet: 9, over: 0, rise: 0, back: 0, lift: 0, shake: 0, eye: [0, 0, 0], at: [0, 0, 0], ready: false, near: 0, inn: 0, door: 0, side: 0, swing: 0, aim: 0, held: null, under: 0, to: null };
     /* Mouse, finger or arrow keys, in radians. */
-    c.look = (dx, dy) => { if (!dx && !dy) return; c.yaw = wrap(c.yaw + dx); c.pitch = clamp(c.pitch + dy, -K.up, 0.95); c.quiet = 0; };
+    c.look = (dx, dy) => { if (!dx && !dy) return; c.to = null; c.yaw = wrap(c.yaw + dx); c.pitch = clamp(c.pitch + dy, -K.up, 0.95); c.quiet = 0; };
     c.snap = (s) => { c.yaw = s.player.heading; c.pitch = K.pitch; c.ready = false; c.quiet = 9; };
+    /* It comes round behind him by itself, this once: nobody was there to lock on to. */
+    c.turn = (yaw) => { c.to = yaw; };
     c.kick = (v) => { c.shake = Math.max(c.shake, v); };
     /* World direction for keys pressed: ahead is where the camera points, also when it has gone round him in the street. */
     c.steer = (side, ahead) => { const q = c.yaw + c.swing * (1 - c.inn), a = cos(q), b = sin(q), x = a * ahead - b * side, y = b * ahead + a * side, m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; };
@@ -56,7 +58,9 @@
       // Sideways it keeps up; upward it is a little late, so that a jump reads as a jump
       c.x += (me.x - c.x) * e(26); c.y += (me.y - c.y) * e(26); const top = p.state === 'pull' && p.grab ? Math.max(me.z, p.grab.z) : me.z; c.z += (top - c.z) * e(p.ground || wall ? 9 : 6.5); // while he pulls himself up it is over the edge before he is
       c.h += (H0 - c.h) * e(3 + 4 * c.inn); c.dist += (D0 - c.dist) * e(2.2 + 4 * c.inn);
-      c.quiet += dt;
+      c.quiet += dt; const goal = p.lock && w > 0.5 ? s.guards.find((o) => o.id === p.lock) || s.bosses.find((o) => o.id === p.lock) : null;
+      if (goal) { const dx = goal.x - me.x, dy = goal.y - me.y, d = Math.hypot(dx, dy), t = Math.atan2(dy, dx); c.to = null; c.quiet = 0; if (d > 26) c.yaw = wrap(c.yaw + clamp(wrap(t - c.yaw) * e(7), -5 * dt, 5 * dt)); c.pitch += (clamp(K.pitch + 0.10 * smooth(300, 60, d) - Math.atan2((goal.z || 0) - me.z, Math.max(d, 60)) * 0.6, -0.3, 0.7) - c.pitch) * e(2.4); } // locked on: he and his enemy in one line, the enemy beyond him
+      else if (c.to !== null) { const d = wrap(c.to - c.yaw); c.yaw = wrap(c.yaw + d * e(9)); if (Math.abs(d) < 0.02) c.to = null; c.quiet = 0; }
       if (follow && c.quiet > 0.9 && speed > 40 && !wall) { // swings in behind, unless you are coming toward it
         const d = wrap((p.glide ? Math.atan2(p.vy, p.vx) : p.heading) - c.yaw); if (Math.abs(d) < 2.2) c.yaw = wrap(c.yaw + d * e(K.follow * clamp(speed / 160, 0.3, 1.3) * (p.glide ? 0.5 : 1))); /* sliding round a corner he is seen a little from the side: it goes the way he goes, not the way he looks */
         if (c.quiet > 1.6) c.pitch += (K.pitch - c.pitch) * e(0.8); // and it levels out again

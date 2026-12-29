@@ -139,7 +139,7 @@
   function unhop(p) { if (p.state !== 'dodge') return; p.state = 'free'; if (p.hop) { p.z -= p.hop.z; p.hop.z = 0; } }
   /* The way a blow goes: where he is pushed, or where he looks. Whoever stands within its reach anyway is met a little better than that, and nobody else is looked for. */
   function aimed(s, inp, M, far) {
-    const p = s.player, m = hypot(inp.x, inp.y) > 0.2, aim = m ? atan2(inp.y, inp.x) : inp.aim === undefined ? p.heading : inp.aim, t = target(s, p.r + M.reach + (far || 0), aim, N.half); if (!t) return { m, aim, t };
+    const p = s.player, on = p.lock ? byId(s, p.lock) : null; if (on && up(on)) { const a = atan2(on.y - p.y, on.x - p.x); return { m: false, aim: a, t: hypot(on.x - p.x, on.y - p.y) - on.r < p.r + M.reach + (far || 0) ? on : null }; } const m = hypot(inp.x, inp.y) > 0.2, aim = m ? atan2(inp.y, inp.x) : inp.aim === undefined ? p.heading : inp.aim, t = target(s, p.r + M.reach + (far || 0), aim, N.half); if (!t) return { m, aim, t };
     return { m, t, aim: wrap(aim + clamp(wrap(atan2(t.y - p.y, t.x - p.x) - aim), -N.help, N.help)) };
   }
   /* Start a blow at whoever is meant. */

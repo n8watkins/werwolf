@@ -10,7 +10,7 @@
   const height = (p) => (p.form === 'wolf' ? lerp(p.tall, C.wolf.low, p.low) : p.tall);
   const least = (p) => (p.form === 'wolf' ? C.wolf.low : p.tall - 2); // and how low he can get
 
-  function init(s) { const p = s.player; where(p); Object.assign(p, { stance: 0, low: p.form === 'wolf' ? 1 : 0, rear: 0, sprint: 0, burst: 0, arc: null, leap: null, grab: null, reach: null, hop: null, hopT: 0, chain: 0, foe: 0, strafe: 0, deaf: 0, slip: 0, glide: 0, graze: 0, gather: null, jumpT: 0, coyote: 0, dodgeT: 0, dodgeA: null }); }
+  function init(s) { const p = s.player; where(p); Object.assign(p, { stance: 0, low: p.form === 'wolf' ? 1 : 0, rear: 0, sprint: 0, burst: 0, arc: null, leap: null, grab: null, reach: null, hop: null, hopT: 0, chain: 0, foe: 0, strafe: 0, deaf: 0, slip: 0, glide: 0, graze: 0, gather: null, jumpT: 0, coyote: 0, dodgeT: 0, dodgeA: null, lock: 0, blind: 0, howl: 0 }); }
   /* A press that comes a moment too early is kept: a dodge until his paws are on the ground again, a jump until he lands or his claw or his hop is done.
    * A jump key that is still down has not had its jump yet, so it is kept for as long as it is down: only the leap itself, or the blow that Space is for, uses it up. */
   function remember(s, p, inp, m) {
@@ -25,7 +25,7 @@
     const p = s.player, wolf = p.form === 'wolf', m = hypot(inp.x, inp.y); if (p.stance === undefined) init(s); p.t += DT; p.hurt = max(0, p.hurt - DT); p.safe = max(0, p.safe - DT); p.deaf = max(0, p.deaf - DT); p.hopT = max(0, p.hopT - DT);
     p.wait -= DT; if (p.wait <= 0) p.stamina = min(T.max, p.stamina + (wolf ? WW.strength(p).back : T.back) * DT); if (p.stamina > T.tired) p.tired = false;
     if (p.state !== 'pull' && p.state !== 'hang') p.grab = null; if (p.state !== 'free' || !p.charge) p.arc = p.gather = null; if (p.state !== 'free') p.strafe = 0; if (p.state !== 'free' && p.state !== 'climb') p.reach = null; if (p.state !== 'dodge') p.hop = null; remember(s, p, inp, m);
-    if (inp.stance && wolf && !p.sub && p.state !== 'change') { p.stance = p.stance ? 0 : 1; emit(s, 'stance', { to: p.stance }); } if (s.frame % 6 === 0) watch(s, p, wolf);
+    if (inp.stance && wolf && !p.sub && p.state !== 'change') { p.stance = p.stance ? 0 : 1; emit(s, 'stance', { to: p.stance }); } if (inp.lock) lock(s, p, inp, wolf); else if (inp.swap && p.lock) other(s, p, inp.swap); if (inp.howl) howl(s, p, wolf); p.howl = max(0, (p.howl || 0) - DT); if (s.frame % 6 === 0) { held(s, p, wolf); watch(s, p, wolf); }
     if (inp.change && !p.sub) change(s); if (p.state === 'change') { p.sprint = 0; p.vx *= 0.9; p.vy *= 0.9; p.change = clamp(p.to === 'wolf' ? p.t / 1.3 : 1 - p.t / 1.3, 0, 1); if (p.t >= 1.3) { WW.become(s, p.to); p.state = 'free'; emit(s, 'changed', { to: p.to }); if (p.to === 'wolf') noise(s, p.x, p.y, 900, 'howl', 'player'); } gravity(s, p); return; }
     if (p.stun > 0) { p.stun -= DT; if (p.state !== 'free') fall(p, p.vx, p.vy); p.vx *= 0.88; p.vy *= 0.88; p.speed = hypot(p.vx, p.vy); p.charge = p.sprint = 0; p.arc = null; if (!p.ground) { p.deaf = 0.35; if (p.vz > 0) p.vz *= 0.88; } /* hurt in the air he falls, and takes hold of nothing on the way */ shift(s, p); gravity(s, p); return; }
     if (p.state === 'climb') { cling(s, p, inp, m); return; } if (p.state === 'hang') { hanging(s, p, inp, m); return; } if (p.state === 'pull') { pull(s, p, inp, m); return; }
@@ -50,7 +50,7 @@
     if (p.ground || !haste) p.sprint = near(p.sprint, !wolf || !haste ? 0 : run ? 1 : 0.4, DT * (run ? 2.6 : p.ground ? 3.5 : 1.2));
     p.crouch = near(p.crouch, inp.drop && p.ground ? 1 : 0, DT * 7); stand(p, wolf);
     if (p.ground) {
-      const foe = wolf && !haste && !still && p.foe ? find(s, p.foe) : null, fa = foe ? atan2(foe.y - p.y, foe.x - p.x) : 0, far = foe ? hypot(foe.x - p.x, foe.y - p.y) : 1e9, on = p.strafe ? 1.15 : 1, round = !p.charge && far < Q.circle * on && m > 0.1 && abs(wrap(ia - fa)) < 1.6 * on, eyes = far < Q.face ? fa : p.heading;
+      const foe = wolf && !haste && !still && p.foe ? find(s, p.foe) : null, fa = foe ? atan2(foe.y - p.y, foe.x - p.x) : 0, far = foe ? hypot(foe.x - p.x, foe.y - p.y) : 1e9, on = p.strafe ? 1.15 : 1, on1 = foe && p.lock, round = !p.charge && far < (on1 ? 520 : Q.circle * on) && m > 0.1 && (on1 || abs(wrap(ia - fa)) < 1.6 * on), eyes = far < Q.face || on1 ? fa : p.heading; // locked on, he goes backwards too with his face to him
       if (hauling(p)) haul(p, ia, m);
       else if (round) circle(p, Q, ia, fa, top, v);
       else if (abs(p.strafe) > 0.12 && !still) circle(p, Q, m > 0.1 ? ia : atan2(p.vy, p.vx), m > 0.1 ? ia : eyes, top, v); // out of the sideways step without losing his speed: only the body turns
@@ -105,11 +105,34 @@
   const hostile = (o) => o.hp > 0 && (o.group === 'boss' ? o.mode !== 'idle' && o.mode !== 'dead' : o.mode === 'chase' || o.mode === 'attack');
   /* The one enemy he keeps his eyes on: the nearest one who is after him, and he does not change his mind for a small difference. */
   function watch(s, p, wolf) {
-    let best = null, bd = C.wolf.notice; if (wolf) for (const l of [s.guards, s.bosses]) for (const o of l) { const mine = o.id === p.foe, d = hypot(o.x - p.x, o.y - p.y) - (mine ? 80 : 0); if (d < bd && abs((o.z || 0) - p.z) < 90 && (hostile(o) || mine && o.hp > 0 && o.mode === 'down')) { bd = d; best = o; } } p.foe = best ? best.id : 0;
+    if (p.lock) { p.foe = p.lock; return; } let best = null, bd = C.wolf.notice; if (wolf) for (const l of [s.guards, s.bosses]) for (const o of l) { const mine = o.id === p.foe, d = hypot(o.x - p.x, o.y - p.y) - (mine ? 80 : 0); if (d < bd && abs((o.z || 0) - p.z) < 90 && (hostile(o) || mine && o.hp > 0 && o.mode === 'down')) { bd = d; best = o; } } p.foe = best ? best.id : 0;
   }
+  /* Locked on (the middle mouse button): he keeps his eyes on one enemy, and the camera with him, until the button is pressed again, the enemy is dead, or he has not been seen for a while.
+   * LOCK: from how near one can be picked, how far off he is lost, how far to the side of the view he may stand, how long he may be out of sight, and how near the next one must be who takes the place of the dead. */
+  const LOCK = { near: 760, far: 1000, wide: 0.95, blind: 2.5, next: 420 };
+  const seen = (p, o) => geo.sees(p.x, p.y, p.z + 45, o.x, o.y, (o.z || 0) + 45), fights = (o) => o.hp > 0 && o.mode !== 'gone' && o.mode !== 'in' && !o.held;
+  function lockable(s, p, far) { const l = []; for (const g of [s.guards, s.bosses]) for (const o of g) { const d = hypot(o.x - p.x, o.y - p.y); if (fights(o) && d < far && abs((o.z || 0) - p.z) < 260 && seen(p, o)) l.push({ o, d, a: atan2(o.y - p.y, o.x - p.x) }); } return l; }
+  function lock(s, p, inp, wolf) {
+    if (p.lock) { p.lock = 0; p.foe = 0; emit(s, 'lock', { id: 0 }); return; } const yaw = inp.look ? inp.look.yaw : p.heading; let b = null, bv = 1e9;
+    if (wolf) for (const q of lockable(s, p, LOCK.near)) { const off = abs(wrap(q.a - yaw)); if (off > LOCK.wide && q.d > 120) continue; const v = q.d * (1 + 1.8 * off) * (hostile(q.o) ? 0.7 : 1); if (v < bv) { bv = v; b = q.o; } }
+    if (b) take(s, p, b); else emit(s, 'nolock');
+  }
+  function take(s, p, o) { p.lock = p.foe = o.id; p.blind = 0; emit(s, 'lock', { id: o.id }); }
+  /* The next one to the right (1) or to the left (-1) of the one he is locked on to, as he sees them. */
+  function other(s, p, way) {
+    const now = find(s, p.lock); if (!now) return; const a = atan2(now.y - p.y, now.x - p.x); let b = null, bv = 9; for (const q of lockable(s, p, LOCK.near)) { if (q.o === now) continue; const v = wrap(q.a - a) * way; if (v > 0 && v < bv) { bv = v; b = q.o; } } if (b) take(s, p, b);
+  }
+  function held(s, p, wolf) {
+    if (!p.lock) return; const o = find(s, p.lock), d = o ? hypot(o.x - p.x, o.y - p.y) : 1e9; if (wolf && o && fights(o) && d < LOCK.far) { p.blind = seen(p, o) ? 0 : p.blind + 6 * DT; if (p.blind < LOCK.blind) return; }
+    const dead = wolf && o && !(o.hp > 0); let b = null, bd = LOCK.next; if (dead) for (const q of lockable(s, p, LOCK.next)) if (hostile(q.o) && q.d < bd) { bd = q.d; b = q.o; } p.lock = p.foe = 0; if (b) take(s, p, b); else emit(s, 'lock', { id: 0 });
+  }
+  /* He howls (F): the head goes back, and half the town hears it. Who hears it does what: guards.js, crowd.js. */
+  const HOWL = { secs: 2.6, rest: 5, far: 1500 };
+  function howl(s, p, wolf) { if (!wolf || p.sub || !p.ground || p.attack || p.eat || p.hold || p.drag || p.state !== 'free' || s.time < (p.called || 0)) return; p.howl = HOWL.secs; p.called = s.time + HOWL.rest; emit(s, 'howl', { x: p.x, y: p.y, z: p.z + 60 }); noise(s, p.x, p.y, HOWL.far, 'howl', 'player'); }
+
   /* Round a foe: the paws step sideways and the head stays on him. */
   function circle(p, Q, ia, fa, top, v) {
-    const t = Q.turn * DT; p.heading = wrap(p.heading + clamp(wrap(fa - p.heading), -t, t)); const off = wrap(ia - p.heading), side = sin(off), goal = min(top, lerp(top, Q.side, abs(side))), dx = cos(ia) * goal - p.vx, dy = sin(ia) * goal - p.vy, k = min(1, (Q.step * DT) / (hypot(dx, dy) || 1));
+    const t = Q.turn * DT; p.heading = wrap(p.heading + clamp(wrap(fa - p.heading), -t, t)); const off = wrap(ia - p.heading), side = sin(off), goal = min(top, lerp(top, Q.side, max(abs(side), -cos(off)))), dx = cos(ia) * goal - p.vx, dy = sin(ia) * goal - p.vy, k = min(1, (Q.step * DT) / (hypot(dx, dy) || 1));
     p.brake = near(p.brake, 0, DT * 6); p.glide = p.slip = 0; p.vx += dx * k; p.vy += dy * k; p.speed = hypot(p.vx, p.vy); p.strafe = near(p.strafe, side * min(1, p.speed / Q.side), DT * 8);
   }
   /* A leg in his jaws and a body on it: slow, and backwards with his face to it. Only when he is sent past the body does he turn round and pull it along behind him.
@@ -128,16 +151,16 @@
     }
   }
 
-  // ---- Hops -----------------------------------------------------------------------
-  /* Hops as soon as he stands, out of a blow or a meal too. Out of breath he cannot, and that is said out loud. True when he hops. */
+  // ---- The dash ---------------------------------------------------------------------
+  /* Where he is pushed, or where he looks. Straight at an enemy too: nothing hits him on the way, and he comes out behind him. As soon as he stands, out of a blow or a meal too. Out of breath he cannot, and that is said out loud. True when he hops. */
   function dodge(s, p) {
     if (!p.ground || !(p.dodgeT > 0)) return false; const a = p.dodgeA; p.dodgeT = 0; p.dodgeA = null;
-    if (hop(s, p, a === null ? p.heading + PI : a)) return true; emit(s, 'spent', { x: p.x, y: p.y, z: p.z }); return false;
+    if (hop(s, p, a === null ? p.heading : a)) return true; emit(s, 'spent', { x: p.x, y: p.y, z: p.z }); return false;
   }
-  /* A quick low hop. He keeps facing his foe. Each one in a row costs more, so that two or three empty him. */
+  /* Quick and low. He keeps facing his foe. Each one in a row costs more, so that two or three empty him. */
   function hop(s, p, a) {
-    const n = p.hopT > 0 ? p.chain + 1 : 1, cost = T.dodge + T.chain * (n - 1); if (p.stamina < (n > 1 ? cost : 8)) return false; const foe = p.foe ? find(s, p.foe) : null, b = foe ? atan2(foe.y - p.y, foe.x - p.x) : p.heading, off = wrap(a - b);
-    spend(p, cost); p.chain = n; p.state = 'dodge'; p.t = 0; p.safe = max(p.safe, H.safe); p.attack = p.eat = null; p.charge = p.sprint = p.brake = 0; p.arc = p.gather = null; p.hop = { side: sin(off), ahead: cos(off), n, z: 0 }; p.vx = cos(a) * H.speed; p.vy = sin(a) * H.speed; p.speed = H.speed; emit(s, 'dodge'); emit(s, 'hop', { n, x: p.x, y: p.y, z: p.z }); return true;
+    const n = p.hopT > 0 ? p.chain + 1 : 1, cost = T.dodge + T.chain * (n - 1); if (p.stamina < (n > 1 ? cost : 8)) return false; const foe = p.foe ? find(s, p.foe) : null, b = foe ? atan2(foe.y - p.y, foe.x - p.x) : a, off = wrap(a - b), v = cos(off) > 0.5 ? H.ahead : H.speed; if (!foe) p.heading = a; // nobody to keep an eye on: he turns the way he goes
+    spend(p, cost); p.chain = n; p.state = 'dodge'; p.t = 0; p.safe = max(p.safe, H.safe); p.attack = p.eat = null; p.charge = p.sprint = p.brake = 0; p.arc = p.gather = null; p.hop = { side: sin(off), ahead: cos(off), n, z: 0 }; p.vx = cos(a) * v; p.vy = sin(a) * v; p.speed = v; emit(s, 'dodge'); emit(s, 'hop', { n, x: p.x, y: p.y, z: p.z }); return true;
   }
   function hopping(s, p) {
     if (!p.hop) p.hop = { side: 0, ahead: 0, n: 1, z: 0 }; p.hopT = H.chain; p.safe = max(p.safe, 0.05); const foe = p.foe ? find(s, p.foe) : null; if (foe) p.heading = wrap(p.heading + clamp(wrap(atan2(foe.y - p.y, foe.x - p.x) - p.heading), -14 * DT, 14 * DT));

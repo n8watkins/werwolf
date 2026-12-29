@@ -18,7 +18,7 @@ const charged = (s, hold, secs, more) => { run(s, hold, (i) => Object.assign({ c
 const events = (s, k) => s.log.filter((f) => f.k === k), hits = (s, o) => s.log.filter((f) => f.k === 'hit' && (!o || f.id === o.id));
 const inTime = (f, k) => { const m = k === 'both' ? M.claw.both : M[k]; assert.ok(f.at >= m.wind - 1e-9 && f.at <= m.over + 0.02, k + ' landed at ' + f.at + ', not between ' + m.wind + ' and ' + m.over); };
 const done = (s, k) => { assert.ok(s.seen.has(k), k + ' never started: ' + [...s.seen]); assert.equal(s.player.attack, null, k + ' did not end'); assert.ok(s.far <= 800 / 60 + 0.01, k + ' moved ' + s.far * 60 + ' a second'); };
-/* A real hop, by Q and a direction (none hops back), run on until a blow can come out of it. */
+/* A real hop, by Q and a direction (none goes straight ahead), run on until a blow can come out of it. */
 const hop = (s, x, y, secs) => { run(s, 1 / 60, { dodge: true, x: x || 0, y: y || 0 }); return run(s, secs === undefined ? 0.1 : secs, {}); };
 /* Two claws that land, so that a finisher is open. */
 const two = (s) => { tap(s, 0.47); tap(s, 0.47); assert.equal(s.player.combo, 2); return s; };
@@ -200,7 +200,7 @@ test('claw, claw, Q aside, click reaps at every moment after the second hit', ()
 });
 test('a claw is counted once, however its recovery goes', () => { const s = flat(), g = guard(s, 55); tap(s, 0.6); assert.equal(s.player.combo, 1); assert.ok(g.hp < g.max); });
 test('a perfect dodge back leaves a finisher open', () => {
-  const s = flat(), p = s.player, g = guard(s, 60); run(s, 0.2, {}); Object.assign(g, { mode: 'attack', move: 'stab', wind: 0.1 }); hop(s, 0, 0, 0.4); assert.equal(events(s, 'perfect').length, 1); assert.ok(p.x < 1950, 'hopped back'); assert.equal(p.combo, 2); assert.ok(p.next, 'a button to show');
+  const s = flat(), p = s.player, g = guard(s, 60); run(s, 0.2, {}); Object.assign(g, { mode: 'attack', move: 'stab', wind: 0.1 }); hop(s, -1, 0, 0.4); assert.equal(events(s, 'perfect').length, 1); assert.ok(p.x < 1950, 'hopped back'); assert.equal(p.combo, 2); assert.ok(p.next, 'a button to show');
   p.fury = 80; tap(s, 0.75); assert.ok(s.seen.has('lunge'), 'back in'); assert.equal(p.combo, 2, 'still open'); run(s, 1 / 60, { attack: true, claw: true }); run(s, 1.5, { claw: true }); assert.ok(s.seen.has('shred'), [...s.seen].join()); assert.ok(g.hp < g.max);
 });
 test('no attack goes through a wall', () => {

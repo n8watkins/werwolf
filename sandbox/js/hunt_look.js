@@ -96,15 +96,15 @@
   const STEPS = 8, V_WAY = `layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; layout(location=7) in vec4 iD; uniform float uTime, uWall; out vec4 vQ; out vec3 vW; out float vK; flat out float vM;
     void main() { float t = float(gl_VertexID / 2) / ${STEPS}., side = float(gl_VertexID % 2) * 2. - 1., t2 = t * t, t3 = t2 * t; vec3 a = iA.xyz, b = iB.xyz, c = iC.xyz, d = iD.xyz;
       vec3 p = .5 * (2. * b + (c - a) * t + (2. * a - 5. * b + 4. * c - d) * t2 + (3. * b - a - 3. * c + d) * t3), v = .5 * ((c - a) + 2. * (2. * a - 5. * b + 4. * c - d) * t + 3. * (3. * b - a - 3. * c + d) * t2) + vec3(1e-3, 0., 0.);
-      float n = iD.w + t, heat = min(iA.w, 1.), mark = step(1.5, iA.w); if (mark > .5) heat = fract(iA.w * .5) * 2.; vM = mark; p.y += 4. * sin(n * 1.7 + uTime * .9) + 2.5 * sin(n * 4.1 - uTime * 1.3); vec3 e = uEye.xyz - p; float l = length(e); vec3 s = normalize(cross(normalize(v), e / l)); float w = mix(24., 34., max(heat, mark)) * smoothstep(4., 74., length(v));
+      float n = iD.w + t, heat = min(iA.w, 1.), mark = step(1.5, iA.w); if (mark > .5) heat = fract(iA.w * .5) * 2.; vM = mark; p.y += 3. * sin(n * .9 + uTime * .35); vec3 e = uEye.xyz - p; float l = length(e); vec3 s = normalize(cross(normalize(v), e / l)); float w = mix(13., 18., max(heat, mark)) * smoothstep(4., 74., length(v));
       p += s * side * w; vQ = vec4(side, n, heat, 0.); vW = p; vK = mix(iB.w, iC.w, t) * smoothstep(70., 340., l); gl_Position = uVP * vec4(p, 1.); }`;
   const F_WAY = `in vec4 vQ; in vec3 vW; in float vK; flat in float vM; uniform sampler2D uPuff; uniform float uTime, uWall; out vec4 o;
     void main() {
-      float v = vQ.x, n = vQ.y, heat = vQ.z, a = 0.; vec2 u = vec2(n * .21 - uTime * (.10 + .16 * heat), v * .16 + vW.y * .002); float smoke = texture(uPuff, u).r, fine = texture(uPuff, u * vec2(2.3, 3.1) + .37).r;
-      for (float i = 0.; i < 3.; i++) { float c = .52 * sin(n * (.61 + .17 * i) + i * 2.1 - uTime * (.5 + .2 * i)) + (fine - .5) * .5, w = mix(.075, .10, heat); a += exp(-(v - c) * (v - c) / (w * w)) * (.55 + .45 * sin(n * 1.3 + i * 1.9)); }
-      float run = pow(.5 + .5 * sin(n * 1.05 - uTime * mix(3.2, 7.5, heat)), 10.), body = exp(-v * v * 3.4) * smoothstep(.30, .72, smoke), edge = smoothstep(1., .55, abs(v));
-      vec3 cold = vec3(.40, .74, .70), warm = vec3(.94, .62, .28), gold = vec3(1.10, .84, .34), c = mix(mix(cold, gold, vM), mix(warm, gold, vM), heat);
-      float s = (body * .75 + a * (.70 + .35 * heat) + run * exp(-v * v * 5.) * (1.1 + .9 * heat)) * edge * vK * mix(1., .30 + .25 * max(heat, vM), uWall); if (s < .003) discard; s *= 1. - .38 * heat; o = vec4(c * s, s * .45);
+      float v = vQ.x, n = vQ.y, heat = vQ.z, a = 0.; vec2 u = vec2(n * .17 - uTime * (.03 + .05 * heat), v * .13 + vW.y * .002); float smoke = texture(uPuff, u).r, fine = texture(uPuff, u * vec2(2.3, 3.1) + .37).r;
+      { float c = .30 * sin(n * .61 - uTime * .22) + (fine - .5) * .7, w = mix(.13, .17, heat); a = exp(-(v - c) * (v - c) / (w * w)) * (.35 + .65 * smoothstep(.25, .7, smoke)); }
+      float body = exp(-v * v * 3.4) * smoothstep(.30, .72, smoke), edge = smoothstep(1., .55, abs(v));
+      vec3 cold = vec3(.50, .036, .026), warm = vec3(.60, .040, .026), mark = vec3(.62, .044, .028), c = mix(mix(cold, mark, vM), warm, heat);
+      float s = (body * (.62 + .10 * heat) + a * (.52 + .12 * heat)) * edge * vK * mix(1., .16 + .22 * max(heat, vM), uWall); if (s < .003) discard; o = vec4(c * s, s * .55);
     }`;
   const V_ALL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, 0., 1.); }', F_ALL = 'in vec2 vQ; uniform vec2 uK; out vec4 o; void main() { float e = length(vQ * vec2(.86, 1.)); o = vec4(mix(vec3(1.), vec3(.44, .58, .72) * (1. - (.66 + .20 * uK.y) * smoothstep(.45 - .16 * uK.y, 1.45 - .22 * uK.y, e)), uK.x), 1.); }';
 
@@ -117,6 +117,7 @@
 
   // ---- Around the view ---------------------------------------------------------------
   const MOST = { low: [130, 60], mid: [300, 140], high: [520, 220] }; // so many pieces of scent and stains of blood are drawn, the nearest to him first
+  const FEW = 5; // so many ways hang in the air besides the one he follows and the one of the night: more than that is a tangle nobody can read
   const WAVE = 1150, RING = 28; // when he begins, what there is comes up from him outwards, this fast, with a ring of light running before it
   WW.huntLook = function (V) {
     const G = V.G, F = V.F, gl = G.gl, hearts = new Float32Array(80 * 12), air = new Float32Array((2 * 220 + 2) * 8), ways = new Float32Array((520 + RING) * 16), heats = new Map(), drawn = new Map(), left = new Map(); let P = null, made = -1, was = 0, look = null;
@@ -157,8 +158,9 @@
       const S = s.sense, p = s.player, r = WW.hunt.reach(p), N = WW.hunt.N, most = (MOST[G.quality] || MOST.mid)[0], E = G.eye, by = new Map(), age = s.time - (S.since || 0), front = age * WAVE, mark = s.lead && s.lead.id, l = []; let n = 0;
       for (const q of S.scent) { let a = by.get(q[0]); if (!a) by.set(q[0], (a = [])); a.push(q); }
       for (const g of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (g) for (const o of g) { const a = by.get(o.id); if (!a || o.hp <= 0 || o.held || o.mode === 'in' || o.mode === 'gone') continue; const q = a[a.length - 1], x = lerp(o.px === undefined ? o.x : o.px, o.x, alpha), y = lerp(o.py === undefined ? o.y : o.py, o.y, alpha), d = hypot(x - q[1], y - q[2]); a.beast = o.group === 'animal'; if (d > 8 && d < 200) a.push([o.id, x, y, o.z || 0, s.time, q[5] + min(1, d / N.step)]); }
+      const close = [...by].map(([id, a]) => [id === mark || S.trail === id ? -1 : min(...a.map((q) => hypot(q[1] - p.x, q[2] - p.y))), id]).sort((u, v) => u[0] - v[0]); let few = FEW; const show = new Set(); for (const [d, id] of close) if (d < 0 || few-- > 0) show.add(id);
       for (const [id, a] of by) {
-        let h = heats.get(id) || 0; h = clamp(h + ((S.trail === id ? 0.35 + 0.65 * S.chase : 0) - h) * (1 - exp(-4 * dt)), 0, 1); if (h > 0.01) heats.set(id, h); else heats.delete(id);
+        if (!show.has(id) && !heats.has(id)) continue; let h = heats.get(id) || 0; h = clamp(h + ((S.trail === id ? 0.35 + 0.65 * S.chase : 0) - h) * (1 - exp(-4 * dt)), 0, 1); if (h > 0.01) heats.set(id, h); else heats.delete(id);
         for (let i = 0; i + 1 < a.length; i++) { const b = a[i], c = a[i + 1]; if (c[5] - b[5] > 1.01 || hypot(c[1] - b[1], c[2] - b[2]) > 230) continue; const x = (b[1] + c[1]) / 2, y = (b[2] + c[2]) / 2, d = hypot(x - p.x, y - p.y); if (d > r || (x - E[0]) * G.fwd[0] + (y - E[2]) * G.fwd[2] < -90) continue; l.push([d - (h > 0 || id === mark ? 1e4 : 0), a, i, h]); }
       }
       for (const id of heats.keys()) if (!by.has(id)) heats.delete(id); l.sort((u, v) => u[0] - v[0]); if (l.length > most) l.length = most;

@@ -297,13 +297,16 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       o = vec4(s.x / s.z, m.g - (in_ ? .5 : 0.), m.b, s.y / s.z);
     }`;
   const V_FULL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, .99999, 1.); }';
-  const F_SKY = `uniform vec3 uF, uR, uU; uniform vec4 uZen, uEast; uniform vec3 uCloud, uBall; uniform float uDiscR; uniform sampler2DArray uTex; in vec2 vQ; out vec4 o; AIRHERE
+  const F_SKY = `uniform vec3 uF, uR, uU; uniform vec4 uZen, uEast; uniform vec3 uCloud, uBall, uMoon; uniform float uDiscR; uniform sampler2DArray uTex; in vec2 vQ; out vec4 o; AIRHERE
     float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
     void main() {
-      vec3 d = normalize(uF + uR * vQ.x + uU * vQ.y); float h = clamp(d.y, 0., 1.), a = dot(d, uSun.xyz), up = smoothstep(.0, .10, d.y); vec3 c = mix(haze(d), uZen.rgb, pow(h, .42));
+      vec3 d = normalize(uF + uR * vQ.x + uU * vQ.y); float h = clamp(d.y, 0., 1.), a = dot(d, uMoon), up = smoothstep(.0, .10, d.y); vec3 c = mix(haze(d), uZen.rgb, pow(h, .42));
       c += uEast.rgb * pow(max(dot(normalize(d.xz + 1e-4), vec2(.95, -.31)), 0.), 2.) * exp(-max(d.y, 0.) * uEast.w);
       if (uZen.w > 0.) { vec3 q = d * 120., g = floor(q); float r = h3(g); c += uZen.w * step(.986, r) * smoothstep(.02, .30, d.y) * smoothstep(.17, .03, length(fract(q) - .5)) * (.2 + 1.0 * h3(g + 7.)) * (.8 + .2 * sin(uEye.w * 3. + r * 900.)); }
-      vec3 m = uBall * smoothstep(uDiscR, uDiscR + (1. - uDiscR) * .18, a); if (uDiscR < .9993) m *= mix(.20, .42, smoothstep(.34, .60, texture(uTex, vec3(dot(d, vec3(2.6, 1.1, 0.)), dot(d, vec3(0., 2.4, 1.9)), 11.)).g));
+      vec3 m = uBall * smoothstep(uDiscR, uDiscR + (1. - uDiscR) * .18, a); if (uDiscR < .9993 && a > uDiscR) { // the full moon: a ball with dark seas on it, bright towards the middle, its face always the same way up
+        vec3 r = normalize(cross(uMoon, vec3(0., 1., 0.))), w = cross(r, uMoon); vec2 q = vec2(dot(d, r), dot(d, w)) / sqrt(1. - uDiscR * uDiscR); float e = min(dot(q, q), 1.), z = sqrt(1. - e); vec2 g = q / (1. + z);
+        float sea = smoothstep(.42, .62, textureLod(uTex, vec3(g * .16 + vec2(.31, .47), 11.), 0.).r * .62 + textureLod(uTex, vec3(g * .47 + vec2(.13, .71), 11.), 0.).g * .38), fine = textureLod(uTex, vec3(g * 1.3 + .27, 11.), 0.).g;
+        m *= mix(.46, .15, sea) * (.78 + .44 * fine) * mix(.50, 1., pow(z, .55)); }
       c += uDisc.rgb * (1.5 * pow(max(a, 0.), 220.) + .40 * pow(max(a, 0.), 20.));
       // clouds, and now and then one of them over the moon
       vec2 q = d.xz / (max(d.y, 0.) + .16); float far = clamp(2. - d.y * 9., 0., 2.), n = textureLod(uTex, vec3(q * .055 + uEye.w * vec2(.0011, .0004), 11.), far * .5).r * .68 + textureLod(uTex, vec3(q * .19 + uEye.w * vec2(.0019, .0011), 11.), far).g * .32;
@@ -540,7 +543,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
 
     /* Over everything that is still empty. up: -1 as it lies in the mirror. */
     function sky(L, up) {
-      const p = P.sky; gl.useProgram(p.p); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(skyVao); const t = G.tan, a = G.tan * G.asp, u = p.u; gl.uniform3f(u.uF, G.fwd[0], G.fwd[1] * up, G.fwd[2]); gl.uniform3f(u.uR, G.right[0] * a, G.right[1] * a * up, G.right[2] * a); gl.uniform3f(u.uU, G.up[0] * t, G.up[1] * t * up, G.up[2] * t); gl.uniform4f(u.uZen, L.zen[0], L.zen[1], L.zen[2], L.stars[0]); const e = L.east || [0, 0, 0]; gl.uniform4f(u.uEast, e[0], e[1], e[2], 7); const q = L.cloud || L.fog; gl.uniform3f(u.uCloud, q[0], q[1], q[2]); gl.uniform3f(u.uBall, L.disc[0], L.disc[1], L.disc[2]); gl.uniform1f(u.uDiscR, L.discR[0]); gl.drawArrays(gl.TRIANGLES, 0, 3); stats.calls++;
+      const p = P.sky; gl.useProgram(p.p); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(skyVao); const t = G.tan, a = G.tan * G.asp, u = p.u; gl.uniform3f(u.uF, G.fwd[0], G.fwd[1] * up, G.fwd[2]); gl.uniform3f(u.uR, G.right[0] * a, G.right[1] * a * up, G.right[2] * a); gl.uniform3f(u.uU, G.up[0] * t, G.up[1] * t * up, G.up[2] * t); gl.uniform4f(u.uZen, L.zen[0], L.zen[1], L.zen[2], L.stars[0]); const e = L.east || [0, 0, 0]; gl.uniform4f(u.uEast, e[0], e[1], e[2], 7); const q = L.cloud || L.fog; gl.uniform3f(u.uCloud, q[0], q[1], q[2]); gl.uniform3f(u.uBall, L.disc[0], L.disc[1], L.disc[2]); gl.uniform1f(u.uDiscR, L.discR[0]); const mo = L.moon || L.sun; gl.uniform3f(u.uMoon, mo[0], mo[1], mo[2]); gl.drawArrays(gl.TRIANGLES, 0, 3); stats.calls++;
     }
     /* The new look's mirror: what stands over the wet street, seen from as far below it. Fewer houses and plainer programs, for it shows only broken and drawn out. */
     function mirror(L) {

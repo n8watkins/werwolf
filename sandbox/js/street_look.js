@@ -13,10 +13,10 @@
   const QUALITY = { low: { glass: 0, seen: 0, bodies: false, blur: 4, stone: 512 }, mid: { glass: 0.4, seen: 1900, bodies: true, blur: 5, stone: 1024 }, high: { glass: 0.5, seen: 2800, bodies: true, blur: 6, stone: 1024 } };
   /* What the night is made of, in the words of js/mood.js. Few warm lights against blue-black: little moon, for the houses stand in its way, and hardly anything from below. */
   const MOODS = {
-    dusk: { sunC: [0.15, 0.21, 0.36], sky: [0.066, 0.090, 0.180], gnd: [0.018, 0.017, 0.022], fog: [0.040, 0.044, 0.078], zen: [0.010, 0.015, 0.040], halo: [0.030, 0.044, 0.080], cloud: [0.050, 0.052, 0.090], near: [0.30], dull: [0.35], stars: [0.3] },
-    night: { sunC: [0.17, 0.24, 0.41], sky: [0.046, 0.074, 0.158], gnd: [0.012, 0.012, 0.018], fog: [0.017, 0.026, 0.050], zen: [0.0040, 0.0070, 0.0180], halo: [0.022, 0.036, 0.070], cloud: [0.016, 0.024, 0.044], near: [2.2], dull: [0.40], stars: [0.7] },
+    dusk: { sunC: [0.15, 0.21, 0.36], sky: [0.066, 0.090, 0.180], gnd: [0.018, 0.017, 0.022], fog: [0.040, 0.044, 0.078], zen: [0.010, 0.015, 0.040], halo: [0.030, 0.044, 0.080], cloud: [0.050, 0.052, 0.090], near: [0.30], dull: [0.35], stars: [0.3], discR: [0.9974] },
+    night: { sunC: [0.17, 0.24, 0.41], sky: [0.046, 0.074, 0.158], gnd: [0.012, 0.012, 0.018], fog: [0.017, 0.026, 0.050], zen: [0.0040, 0.0070, 0.0180], halo: [0.022, 0.036, 0.070], cloud: [0.016, 0.024, 0.044], near: [2.2], dull: [0.40], stars: [0.7], discR: [0.9974] },
   };
-  const RAIN = { to: [0.019, 0.028, 0.050], moon: 0.28, disc: 0.12, glow: 0.45, cover: 0.9 };
+  const RAIN = { to: [0.019, 0.028, 0.050], moon: 0.28, disc: 0.42, glow: 0.45, cover: 0.5 }; // the full moon still stands behind the rain
   const DAMP = 0.62; // the streets of this look are never quite dry by night
 
   // ---- Shaders ------------------------------------------------------------------------------
