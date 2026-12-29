@@ -199,7 +199,6 @@
     torn: ['! One dead $!'],
     hurt: ['! One hurt $!'],
   };
-  /* Somebody hurt: with the wolf there, alone, and dragged by it. Then those who see him, and the friend who comes. */
   /* What people say who have the wolf before them, by the moment, and some of it by who they are (of). js/wary.js asks for it; the lines above are for a whole street that runs. */
   const VICTIM = {
     seen: ['God, no.', 'What is that?', 'Don’t run. Don’t... run!', 'It’s real. It’s real.', 'Its eyes. Look at its eyes.', 'Mother...'],
@@ -211,8 +210,9 @@
     sob: ['I want to go home.', 'I can’t stop shaking.', 'It looked right at me.', 'I couldn’t move. I couldn’t.'],
     hammer: ['Open up! Please, open up!', 'I know you’re in there!', 'It’s behind me! Open!', 'For pity’s sake, the door!'], locked: ['They won’t open. They won’t.', 'You’d leave me out here?'],
     pulls: ['Up! Come on, up!', 'Give me your hand. Now!', 'Don’t look at it. Run with me.', 'I’m not leaving you here!'], witness: ['It’s got somebody!', 'Let them go! Let them go!', 'Do something! Somebody!', 'It’s dragging them off!'],
-    of: { wife: ['I have a daughter.', 'My children are asleep. Please.'], old: ['Not at my age. Not like this.', 'I’m old. I’m no use to you.'], smith: ['I’ll break your jaw! Let go!', 'I have a wife. Let go of me!'], porter: ['My brother’s right behind me!', 'I’ve carried worse than you. Let go!'], carter: ['My horse is waiting. Please.', 'The cart’s yours. Take it all.'], merchant: ['I can pay. Anything. I can pay.', 'There’s silver on my belt. Take it!'], baker: ['The oven’s lit. They’ll look for me.', 'My boy can’t run the shop alone.'], fishwife: ['Get your teeth off me!', 'Who’ll feed them? Who’ll feed them?'], monk: ['Not yet. Please, not yet.', 'I am not ready.'], beggar: ['There’s nothing on me. Nothing!', 'Nobody will even ask for me.'], clerk: ['I only write things down!', 'I never hurt anybody.'], drunk: ['This isn’t real. Wake up.', 'I’ll never drink again. Never.'] },
+    of: { wife: ['Who’ll look after my mother?','My children are asleep. Please.'], old: ['Not at my age. Not like this.', 'I’m old. I’m no use to you.'], smith: ['I’ll break your jaw! Let go!', 'I have a wife. Let go of me!'], porter: ['My brother’s right behind me!', 'I’ve carried worse than you. Let go!'], carter: ['My horse is waiting. Please.', 'The cart’s yours. Take it all.'], merchant: ['I can pay. Anything. I can pay.', 'There’s silver on my belt. Take it!'], baker: ['The oven’s lit. They’ll look for me.', 'My boy can’t run the shop alone.'], fishwife: ['Get your teeth off me!', 'Who’ll feed them? Who’ll feed them?'], monk: ['Not yet. Please, not yet.', 'I am not ready.'], beggar: ['There’s nothing on me. Nothing!', 'Nobody will even ask for me.'], clerk: ['I only write things down!', 'I never hurt anybody.'], drunk: ['This isn’t real. Wake up.', 'I’ll never drink again. Never.'] },
   };
+  /* Somebody hurt: with the wolf there, alone, and dragged by it. Then those who see him, and the friend who comes. */
   const HURT = { near: ['No, no...', 'Get it away from me!', 'Help me!', 'Somebody! Please!', 'It’s still here!'], alone: ['Help...', 'I can’t get up.', 'Is anybody there?', 'I’m down here...', 'Don’t leave me here.', 'I can’t feel my leg.', 'Just to the door. Just to the door.', 'I’m all right. I’m all right. Oh God.'], drag: ['Let go!', 'It’s got my leg!', 'No! No!', 'Help! Help me!'], see: ['Somebody’s hurt!', 'Help them! Quick!', 'Fetch the watch!', 'It got somebody!'], come: ['I’m coming!', 'Hold on!', 'I see you. Stay still.'], lift: ['I’ve got you. I’ve got you.', 'Give me your arms.', 'Hold on to me. Don’t let go.'], haul: ['Push with your good leg. Push!', 'God, you’re heavy. Come on.', 'Don’t look at it. Look at me.', 'Nearly there. Nearly at the door.', 'I’m not leaving you. Stop it.', 'You’re not dying. Come on.'], left: ['It’s back!', 'Forgive me!', 'I can’t hold you!'] };
   const rnd = WW.rnd, pick = (s, l) => l[(rnd(s) * l.length) | 0], between = (s, a, b) => a + (b - a) * rnd(s), alive = (o) => o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone' && o.mode !== 'dead', reach = (o, p) => max(abs(o.x - p.x), abs(o.y - p.y));
 
@@ -366,6 +366,7 @@
     const E = P.edges[n], q = lat(E, o.x, o.y); o.edge = n; o.to = E.a === o.to ? E.b : E.a; o.off = (abs(q) < 10 ? (rnd(s) < 0.5 ? 1 : -1) : sign(q)) * drift(s, E); if (o.carry === 'barrow') o.off = sign(o.off) * max(20, E.side - 14);
   }
   function street(s, o, speed, dt, flee) {
+    if (o.edge === undefined) onStreet(s, o, flee ? o.from : null); /* he was sitting or talking, and has torn loose from the wolf: he had no street of his own yet */
     const P = plan(), E = P.edges[o.edge], dir = o.to === E.b ? 1 : -1, t = (o.x - E.ax) * E.ux + (o.y - E.ay) * E.uy, left = dir > 0 ? E.L - t : t, l = lat(E, o.x, o.y);
     if (o.back || abs(l) > E.w / 2 + 45) { // off the street: find the way back to it first
       if (!o.back) { const u = clamp(t + dir * 60, 40, E.L - 40); o.back = [E.ax + E.ux * u + E.nx * o.off, E.ay + E.uy * u + E.ny * o.off]; }
@@ -508,7 +509,7 @@
   function human(s, o, dt) {
     o.t += dt; if (o.seat && (o.held || o.air || o.dragged || o.maim > 0 || o.mode === 'down')) o.seat = null; if (o.mode === 'dead' || o.mode === 'gone' || o.mode === 'in' || (o.held && !o.dragged) || o.air) return; const p = s.player, d = hypot(p.x - o.x, p.y - o.y), close = dt < 0.02;
     if (o.dragged) { o.mode = o.act = 'down'; o.t = o.speed = 0; if (!(s.lead && s.lead.id === o.id && o.spoke > s.time)) call(s, o, true, WW.wary && WW.wary.sound(o) ? DRAGGED : HURT.drag); return; } if (o.maim > 0) { crawl(s, o, dt, d); return; }
-    if (o.mode === 'down') { o.speed = 0; o.act = 'down'; o.stagger = 0; if (o.t > 1.8) { o.mode = 'walk'; o.act = 'walk'; if (o.fell || o.cut) { o.fell = 0; o.mode = 'flee'; o.act = 'run'; o.t = 0; } else if (o.bumped) { o.bumped = false; o.plan = 'street'; onStreet(s, o); } else fright(s, o, 0, p.x, p.y); } return; }
+    if (o.mode === 'down') { o.speed = 0; o.act = 'down'; o.stagger = 0; if (o.freed && o.t > 0.4) { fright(s, o, 0, p.x, p.y); o.stay = 0; return; } /* let go: he does not get up first, he crawls */ if (o.t > 1.8) { o.mode = 'walk'; o.act = 'walk'; if (o.fell || o.cut) { o.fell = 0; o.mode = 'flee'; o.act = 'run'; o.t = 0; } else if (o.bumped) { o.bumped = false; o.plan = 'street'; onStreet(s, o); } else fright(s, o, 0, p.x, p.y); } return; }
     if (close && rammed(s, o, d)) return; if (o.stagger > 0) { o.stagger -= dt; o.speed = 0; if (o.stagger <= 0) { o.mode = 'walk'; fright(s, o, 0, p.x, p.y); } return; }
     if (o.seat && rise(o, dt)) return; if (o.plan === 'help' && o.mode === 'walk') { help(s, o, dt); return; }
     if (!o.wash) { if ((s.frame + o.id) % 5 === 0 && close) perceive(s, o, d); else if (!close && s.noises.length) hear(s, o); }

@@ -139,5 +139,5 @@
     if (o.t > o.beat) { if (!o.beat) line(list('hammer'), 1); o.beat = o.t + A.every * (0.85 + 0.3 * odd(o, (o.t * 9) | 0)); emit(s, 'hammer', { x: o.slab[0], y: o.slab[1], z: 50, id: o.id }); if (((o.t / A.every) | 0) % 3 === 0) noise(s, o.x, o.y, A.heard, 'crash', o.id); }
     if (o.t < o.lasts) return true; if (odd(o, 9) < A.bars) { line(list('locked'), 1); off(o); o.seek = 4; return false; } o.fear = 'run'; X.goIn(s, o); return true;
   }
-  WW.wary = { W, D, A, saw, stout, duck, fights, wrest, loose, busy, comes, stand, sound, hush, carries, pull, tame, begs, trait, still, creep, feel, barred };
+  WW.wary = { W, D, A, TRAITS, saw, stout, duck, fights, wrest, loose, busy, comes, stand, sound, hush, carries, pull, tame, begs, trait, still, creep, feel, barred };
 })(typeof window === 'undefined' ? globalThis : window);
