@@ -314,3 +314,9 @@ test('a drop from high up kills the one under him and not everybody round about'
 test('let go of over an edge he falls, and is not at the bottom at once', () => {
   const s = flat([{ x: 1900, y: 2000, hw: 120, hd: 200, top: 200 }]), p = s.player, o = person(s, 60); p.x = p.px = 2010; p.z = p.pz = 200; o.z = o.pz = 200; o.x = o.px = 2035; run(s, 0.1, {}); assert.ok(p.z > 190, 'he stands up there: ' + p.z); let most = 0, z = o.z; run(s, 3, (i) => { most = Math.max(most, z - o.z); z = o.z; return { heavy: i === 0 }; }); assert.ok(most < 30, 'at most so much in one step: ' + most);
 });
+test('the one he follows does not die by accident: neither under his landing nor by the E that would hold them', () => {
+  for (const mine of [true, false]) {
+    const s = flat(), p = s.player, o = person(s, 22); if (mine) s.lead = { id: o.id }; p.z = p.airFrom = 200; p.ground = false; run(s, 1.2, {}); assert.equal(o.hp > 0, mine, 'landed beside them: ' + o.hp);
+    const q = flat(), l = person(q, 34); Object.assign(l, { mode: 'down', t: 0 }); if (mine) q.lead = { id: l.id }; run(q, 0.4, (i) => ({ use: i < 2 })); assert.equal(!!q.player.hold || !!q.player.pin, mine, 'E at one who lies there: ' + JSON.stringify([q.player.hold, q.player.eat])); if (mine) assert.ok(l.hp > 0);
+  }
+});

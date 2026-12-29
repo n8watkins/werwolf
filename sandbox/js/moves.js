@@ -277,8 +277,10 @@
     if (held && a.third && has(p, 'shred') && finisher(s, 'shred')) return; if (a.n === 2) p.combo = p.comboT = 0; // both paws end the chain, hit or miss: the next claw is a quick one again
     if (held) p.brew = N.brew;
   }
+  /* The one he follows tonight: they die only when he means it. */
+  const his = (s, o) => !!s.lead && s.lead.id === o.id;
   /* Coming down on somebody without meaning to still knocks him flat. */
-  function landed(s, p) { if (!s.fx.some((f) => f.k === 'land' && f.v > 330)) return; for (const o of WW.around(s, p.x, p.y, p.r, (q) => (q.group === 'guard' || q.group === 'person') && abs((q.z || 0) - p.z) < 60)) WW.hurt(s, o, 18, { down: true, heavy: true }); }
+  function landed(s, p) { if (!s.fx.some((f) => f.k === 'land' && f.v > 330)) return; for (const o of WW.around(s, p.x, p.y, p.r, (q) => (q.group === 'guard' || q.group === 'person') && abs((q.z || 0) - p.z) < 60)) WW.hurt(s, o, his(s, o) ? 1 : 18, { down: true, heavy: !his(s, o) }); }
   /* The dodge began just before a blow landed: he stumbles past and stands open. */
   function dodged(s, p) {
     for (const l of [s.guards, s.bosses]) for (const o of l) {
@@ -371,7 +373,7 @@
   /* The nearest who lies within reach, dead or alive. */
   function lying(s) {
     const p = s.player, far = (o) => hypot(o.x - p.x, o.y - p.y) - o.r, f = fallen(s), near = N.lies; let b = food(s); if (f && (!b || b.done || far(f) < far(b))) b = f;
-    for (const o of s.people) if (o.hp > 0 && (o.mode === 'down' || o.mode === 'crawl') && !o.held && !o.air && abs(o.x - p.x) < 90 && abs(o.y - p.y) < 90 && abs((o.z || 0) - p.z) < 50 && far(o) < near && (!b || b.done || far(o) < far(b))) b = o; return b;
+    for (const o of s.people) if (o.hp > 0 && (o.mode === 'down' && (o.maim || !his(s, o)) || o.mode === 'crawl') && !o.held && !o.air && abs(o.x - p.x) < 90 && abs(o.y - p.y) < 90 && abs((o.z || 0) - p.z) < 50 && far(o) < near && (!b || b.done || far(o) < far(b))) b = o; return b;
   }
   /* E pressed: he is on him at once, so that a tap feels like one. Letting go soon means eat; whoever still holds it wants to drag him. */
   function stoop(s, o) {
