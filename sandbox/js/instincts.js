@@ -11,7 +11,7 @@
     { id: 'tom', name: 'Tom', line: 'For whoever wants to stay a man.' },
   ];
   const LIST = [
-    { id: 'wind', path: 'body', name: 'Second wind', line: 'A dodge at the last moment gives breath back.' },
+    { id: 'wind', path: 'body', name: 'Second wind', line: 'A dash at the last moment gives breath back.' },
     { id: 'hide', path: 'body', name: 'Thick hide', line: 'The first blow of a fight does not make him stagger.' },
     { id: 'shield', path: 'body', name: 'Shield breaker', line: 'A heavy blow opens a shield sooner.' },
     { id: 'jaws', path: 'body', name: 'Iron jaws', line: 'Whoever he holds needs longer to tear loose.' },

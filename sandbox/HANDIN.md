@@ -25,6 +25,22 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 
 ## The PC
 
+### js/city.js (from b, message 9 point 5: light in the market)
+The drawing is ready (`basket` and `hangs` in `js/draw.js`), only the lights themselves are missing. In `buildWorld`, in the place of the line `geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));`:
+```js
+    /* Light in the market, where the watch wants to see who comes: an iron basket with a fire in it beside the first stall on the side of the west gate, another in the middle, at the stall next to the cross, and a lantern at a post of the weigh house, over against the stalls. */
+    const row = w.stalls.filter((q) => abs(q.y - (sq.y - 160)) < 60).sort((p, q) => p.x - q.x), next = row.find((q) => q.x > sq.x), fires = [[row[0].x - 58, row[0].y], [next.x + 58, next.y]].map(([x, y]) => { add({ kind: 'basket', x, y, hw: 9, round: true, top: 52, low: true }); return { x, y, z: 50, r: 520, fire: true }; }).concat({ x: mh.x - 172, y: mh.y - 76 - 22, z: 82, r: 340, on: [mh.x - 172, mh.y - 76 - 8] });
+    geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80)).concat(fires);
+```
+`sq` is the market and `mh` the weigh house, both are known there. It asks for the stalls and not for fixed places, so it holds when stalls move. Not at the market cross: there the clerk runs for the light and stands still for a moment, and "runs for a light" in `tests/marks.test.js` fails. With these lines on the town as it was on 29 December `marks`, `guards`, `lamps`, `market` and `wood.draw` pass; everything else has to be run again with the new alleys. `tests/market.test.js` sees by itself that the lights are there.
+
+### The picture budget
+- Town and wood stand at 49.78 of 50 MB, 49.81 with the lights in the market. New alleys and backyards have about 2,600 triangles left before `tests/wood.draw.test.js` says no. Fewer posts on sides and backs (`seen / 140` to `seen / 230` in `js/draw.js`) give only 0.12 MB back. Houses that become narrower help more: with all of them narrower by about a fifth on average the whole was 45.73 MB.
+
+### docs/ART-DIRECTION.md
+- Line 37 under "Not there yet" (house fronts too flat, a lamp a bare block): it can go once you have seen the new shapes on the card.
+- To look at on the card, because it cannot be judged here: how bright the two fire baskets are (reach `r: 520`, a street lamp has 300), and whether the kerb stones shine too much in the rain.
+
 # Hand-in from thread c
 
 ## Thread b
