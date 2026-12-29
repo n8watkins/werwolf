@@ -30,15 +30,32 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 
 ### js/view.js, the boards of a barred house
 
+### js/view.js, day or night
+- In `draw` (line 39), between `G.clear();` and `const L`: `G.when = night ? 'night' : 'day';`. It tells `gfx.js` which of the shutters and stalls to draw. Without the lines below it does nothing.
+
+## Thread c
+
+### js/crowd.js, who sells at night
+- The stalls are empty after the bell, once the PC has put in what stands below. About every fifth seller still stands behind his at night (line 258, `night: 0.22`) and calls out goods that are not there. Either `night: 0`, or let him pack up and say so.
+
+## The PC
+
+### js/gfx.js, shutters and stalls after the bell
+`WW.buildMeshes` gives squares with `when: 'day'` in its list and those with `when: 'night'` in `list.night`. Until this is in, the town looks by night as it does by day. All of it tried together in a copy, in the old and the new look, by day and by night, without a graphics card:
+- `setWorld`: `source = list.concat(list.night || []); upload();`
+- Behind `halo = null,` in the line of `let P = {}, chunks = []`: `shone,`.
+- `upload`: `const glow = [];` goes from the end of its first line. In the second line the function begins `const glow = [], m = shape(q.data, q.when === 'night' ? null : glow), h = ...`, the chunk ends `d: 0, when: q.when, glow };`, and the line ends `order = chunks.slice(); corners(); shine();` and with it `upload`. The rest, the halos and `look.warm`, becomes a function of its own, without its `corners();`:
+  `const there = (q) => !q.when || q.when === (G.when || 'day');`
+  `function shine() { shone = G.when; farAt = null; const glow = chunks.flatMap((q) => (there(q) ? q.glow : [])); /* the halos and look.warm as they are */ }`
+- `draw`, right behind the question for `isContextLost`: `if (shone !== G.when) shine();`
+- Three times a square that is not there now is passed over. `mirror`: `if (q.cy + q.hy < 8 || !there(q) || !inPicture(q)) continue;`. `world`: `q.d = there(q) && inPicture(q) ? ...`. `cast`: `if (!there(q)) continue;` first thing in the loop over `chunks`.
+
 # Hand-in from thread c
 
 ## Thread b
 
 ### js/city.js, the stool under the table
 - `EVENING`, where the stool is added: `add({ kind: 'stool', ... }).piece = 'stool';`, so that it can be taken out of the picture (see "The PC", `gfx.js`).
-
-### js/draw.js
-- **The stalls of the market are full of goods at midnight**, and the shutters of the houses stand open after the bell. Handed on from thread a: it is about the look of the town, not its people.
 
 ### tests/wood.score.js
 - It measures the streak of leaps (`s.hunt.best`), which is shown nowhere since the points are gone, and it is no test. It can go. `s.hunt.best` stays as long as `tests/wood.test.js` counts with it. The event `huntend` is gone, `rare` is still sent for that test.
