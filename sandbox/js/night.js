@@ -146,9 +146,9 @@
   const strength = (s) => (s.player.growth <= s.had ? '' : (s.over || {}).why === 'dead' ? ' The strength this night gave you is gone.' : WW.mightOf(s.player.growth) > WW.mightOf(s.had) ? ' You are stronger than you were last night.' : '');
   /* What he did, as plain data for the page: who is dead and was found, who is only missing, and who saw him and lives. Every line is a name and what there is to say after it. boy is what he no longer knows of his son, missed what there is to say of the nights before, or ''. */
   WW.morning = function (s) {
-    if (s.lane && !s.over) return { head: 'Lantern Alley', how: '', sum: '', missed: '', boy: '', town: '', got: '', found: [], missing: [], saw: [] }; // that morning has been walked through already
+    if (s.lane && !s.over) return { head: 'Lantern Alley', how: '', sum: '', missed: '', boy: '', town: '', got: '', last: '', found: [], missing: [], saw: [] }; // that morning has been walked through already
     const O = s.over || {}, D = s.dead, gone = new Set(D.map((o) => o.id)), line = (o, ...say) => ({ name: o.name || cap(o.what), text: [o.name ? o.what : '', ...say].filter(Boolean).join(', ') });
-    return { head: O.why === 'dead' ? 'They killed the wolf.' : 'Morning.', how: O.how || '', sum: (COUNT[D.length] || D.length) + ' died by your hand.' + strength(s), missed: missed(s.before), boy: forgot(s.lost), ...(WW.lead ? WW.lead.morning(s) : { town: '', got: '' }), /* the one he followed */
+    return { head: O.why === 'dead' ? 'They killed the wolf.' : 'Morning.', how: O.how || '', sum: (COUNT[D.length] || D.length) + ' died by your hand.' + strength(s), missed: missed(s.before), boy: forgot(s.lost), ...(WW.lead ? WW.lead.morning(s) : { town: '', got: '', last: '' }), /* the one he followed */
       found: D.filter((o) => o.found !== null).sort((a, b) => a.found - b.found).map((o) => line(o, 'found ' + geo.placeName(o.x, o.y) + (o.by ? ' by ' + o.by : ''))),
       missing: D.filter((o) => o.found === null).map((o) => line(o)),
       saw: s.saw.filter((o) => !gone.has(o.id)).sort((a, b) => b.face - a.face || a.t - b.t).map((o) => Object.assign(line(o, o.face ? 'saw you change' : ''), { face: o.face })) };

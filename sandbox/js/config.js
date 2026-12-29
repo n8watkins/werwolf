@@ -27,13 +27,14 @@
       heave: [1.5, 1.3, 1.12, 1], rest: [0.34, 0.22, 0.13, 0.07], cost: [14, 12, 10, 8], // from hold to hold: how much longer it takes him to pull himself over an edge, how long he hangs before he goes on by himself, and what each spring takes. A fresh press goes on at once
     },
     stamina: { max: 100, burst: 4, runMan: 13, climb: 6, leap: 38, dodge: 18, chain: 8, back: 26, wait: 0.55, tired: 22 }, // back: a man's
-    jump: { gravity: 1000, hop: 330, manHop: 235, manHigh: 330, charge: 0.75, tap: 0.13, air: 520,
+    jump: { gravity: 1000, hop: 330, manHop: 235, manHigh: 330, charge: 0.75, laden: 0.6, tap: 0.13, air: 520,
       early: 0.15, coyote: 0.15,           // seconds: a press this long before he lands counts, and one this long after he ran off an edge
       ahead: 150, manAhead: [110, 180],    // how fast a leap from standing goes forward: a tap, and for a man a full charge
       swing: 0.6,                          // radians: how far beside his run the stick can point a leap
       help: 0.3, drop: 120,                // from this charge on a leap bends toward an edge, and how far below his feet that edge may be
     },
     climb: {
+      laden: 0.5,               // seconds he hangs at a ledge before the next leap, with somebody in his jaws
       side: 90, down: 190,                 // speeds in a wall
       step: 62, manStep: 40,               // climbed over straight from the ground: fences, carts
       reach: 82, manReach: 62, hang: 62,   // how far above the feet the paws get hold of an edge, and how far the feet hang below it
@@ -45,7 +46,7 @@
       ledges: 0, spring: 510,              // 1: from hold to hold, and claws only for trees and masts. 0: claws take any wall. How hard he springs from one hold to the next
     },
     hop: { time: 0.26, rest: 0.07, speed: 500, high: 9, safe: 0.24, chain: 0.5, keep: 0.25 }, // a quick hop: in the air, on the ground after it, how soon the next one counts as the same chain, and how long a press is remembered
-    fight: { claw: [18, 18, 30], wind: 0.05, hit: 0.08, rest: [0.09, 0.09, 0.2], reach: 46, arc: 1.25, seek: 190, heavy: 60, heavyWind: 0.32, pounce: 45, dodge: 0.3, dodgeSpeed: 560, drag: 120 }, // one claw is enough for a bystander, whose life is people.hp; drag: how fast he goes with somebody by the leg
+    fight: { claw: [26, 26, 44], wind: 0.15, hit: 0.1, rest: [0.2, 0.2, 0.38], reach: 38, arc: 0.95, heavy: 60, heavyWind: 0.32, pounce: 45, dodge: 0.3, dodgeSpeed: 560, drag: 120 }, // one claw is enough for a bystander, whose life is people.hp; drag: how fast he goes with somebody by the leg
     eat: { person: 45, guard: 55, boss: 100, cow: 40, deer: 40, boar: 45, hare: 16, bird: 14, squirrel: 9, owl: 18, time: 3 },
     hunger: { start: 32, rate: 0.25, heal: 1.2, // of 100, where he starves: how hungry a night begins, and how much is added a second. So nothing eaten is starving after four and a half minutes, and one person is enough for three. heal: the health in one point of food, so a whole person gives back about half of a full one
       mend: 0.004, raw: 10,                // the share of his health that closes by itself in a second with a full belly, none of it when he starves, and the seconds after a blow in which nothing does

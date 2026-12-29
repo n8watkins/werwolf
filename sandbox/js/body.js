@@ -35,6 +35,8 @@
     free(s, p, inp, m, wolf);
   }
 
+  /* Somebody by the leg and going backwards with him. While he leaps and climbs with him (d.borne, moves.js) his own legs are free. */
+  const hauling = (p) => !!p.drag && !p.drag.borne;
   /* Up or down on the legs. A sprint is always on all fours, a blow may rise (p.rear), and under a low roof he stays down. */
   function stand(p, wolf) {
     let want = !wolf ? 0 : p.sprint > 0.05 || p.drag ? 1 : p.stance ? 0 : 1; if (wolf) want = min(want, 1 - (p.rear || 0));
@@ -43,13 +45,13 @@
 
   function free(s, p, inp, m, wolf) {
     const Q = wolf ? WW.strength(p) : C.man, still = p.attack || p.eat, haste = m > 0.1 && inp.run && !still && !p.drag, run = haste && !p.tired, walk = wolf ? lerp(Q.walk, p.foe ? Q.fight : Q.trot, p.low) : Q.walk, slow = p.wet || p.crouch ? 0.5 : 1, v = p.speed, was = p.heading, ia = m > 0.1 ? atan2(inp.y, inp.x) : 0;
-    const top = still || (p.gather && p.gather.still) ? 0 : m * (run ? Q.run * (wolf && WW.hunt ? WW.hunt.speed(s) : 1) : haste ? Q.tired : walk) * slow; // on a red trail he runs faster (hunt.js); out of breath he still lopes, and gets it back meanwhile
+    const top = still || (p.gather && p.gather.still) ? 0 : m * (run ? Q.run : haste ? Q.tired : walk) * (wolf && WW.hunt ? WW.hunt.speed(s) : 1) * slow; // on a trail he is faster (hunt.js); out of breath he still lopes, and gets it back meanwhile
     if (run && p.ground) { if (wolf && p.sprint < 0.05 && !p.burst) { p.burst = 0.35; spend(p, T.burst); emit(s, 'sprint'); } spend(p, (wolf ? Q.spend * (WW.hunt ? WW.hunt.effort(s) : 1) : T.runMan) * DT); } if (run) p.wait = max(p.wait, 0.2); p.burst = run ? max(1e-3, p.burst - DT) : 0;
     if (p.ground || !haste) p.sprint = near(p.sprint, !wolf || !haste ? 0 : run ? 1 : 0.4, DT * (run ? 2.6 : p.ground ? 3.5 : 1.2));
     p.crouch = near(p.crouch, inp.drop && p.ground ? 1 : 0, DT * 7); stand(p, wolf);
     if (p.ground) {
       const foe = wolf && !haste && !still && p.foe ? find(s, p.foe) : null, fa = foe ? atan2(foe.y - p.y, foe.x - p.x) : 0, far = foe ? hypot(foe.x - p.x, foe.y - p.y) : 1e9, on = p.strafe ? 1.15 : 1, round = !p.charge && far < Q.circle * on && m > 0.1 && abs(wrap(ia - fa)) < 1.6 * on, eyes = far < Q.face ? fa : p.heading;
-      if (p.drag) haul(p, ia, m);
+      if (hauling(p)) haul(p, ia, m);
       else if (round) circle(p, Q, ia, fa, top, v);
       else if (abs(p.strafe) > 0.12 && !still) circle(p, Q, m > 0.1 ? ia : atan2(p.vy, p.vx), m > 0.1 ? ia : eyes, top, v); // out of the sideways step without losing his speed: only the body turns
       else {
@@ -74,7 +76,7 @@
     jumping(s, p, inp, m, wolf, still);
     if (p.ground && haste && wolf && v > 240 && !p.charge && !p.hold) spring(s, p, ia);
     const wall = shift(s, p), hits = wall.hits.slice(); p.graze = hits.length ? 1 : 0; if (p.glide && p.graze && m > 0.1 && inp.x * wall.nx + inp.y * wall.ny < (p.speed < 140 ? -0.2 : -0.75) * m) p.glide = p.slip = 0; gravity(s, p); // he slid to the very wall he wants to go at: there he has his feet again
-    const paws = !p.drag && !p.gather /* while he gathers the stick only aims: he does not climb what he leans on or runs past, and what is right in his way makes him leap */ && (!still || (!p.ground && !p.eat && loose(s, p.attack))); if (p.ground) { p.leap = null; p.reach = null; } else if (paws && air(s, p, inp, m)) { p.attack = null; return; }
+    const paws = !hauling(p) && !p.gather /* while he gathers the stick only aims: he does not climb what he leans on or runs past, and what is right in his way makes him leap */ && (!still || (!p.ground && !p.eat && loose(s, p.attack))); if (p.ground) { p.leap = null; p.reach = null; } else if (paws && air(s, p, inp, m)) { p.attack = null; return; }
     const way = !paws || !hits.length || p.glide /* a wall he slides into only bumps him */ ? null : p.leap && p.speed > 40 ? { x: p.vx / p.speed, y: p.vy / p.speed } : m > 0.1 ? { x: inp.x / m, y: inp.y / m } : null; // on a leap he takes the wall he flies at
     if (way) { meet(s, p, hits, way, haste, wolf, inp, m); if (p.state !== 'free') { p.attack = null; return; } if (p.ground) sidle(s, p, hits, way); } else p.press = 0;
     const w = geo.world.water(p.x, p.y), wet = w !== null && w !== undefined && p.z < w - 22; if (wet && !p.wet) emit(s, 'splash', { x: p.x, y: p.y }); p.wet = wet; if (wet && p.z < w - DEEP) { p.z = w - DEEP; p.vz = max(0, p.vz); p.ground = true; } if (p.charge > 0 && p.gather) mark(p, wolf);
@@ -181,11 +183,11 @@
   /* A tap hops. Holding crouches and puts stamina into a high leap, and shows from the first moment where it would land; letting go springs.
    * With the ground gone from under him, or with something in his way, he springs with what he has: a leap half ready is never thrown away. */
   function jumping(s, p, inp, m, wolf, still) {
-    p.coyote = p.ground ? J.coyote : still ? 0 : max(0, p.coyote - DT); const wait = p.struck && rips(p); p.struck = !!still; if (still || p.drag) { p.charge = 0; p.arc = p.gather = null; return; }
+    p.coyote = p.ground ? J.coyote : still ? 0 : max(0, p.coyote - DT); const wait = p.struck && rips(p); p.struck = !!still; if (still || hauling(p)) { p.charge = 0; p.arc = p.gather = null; return; }
     if (!(p.charge > 0)) { if (!(p.jumpT > 0) || !(p.ground || p.coyote > 0) || wait) return; p.charge = 1e-4; p.held = 0; gather(p, inp, m); } else swing(p, inp, m);
     if (!p.ground) { if (p.z - geo.floorAt(p.x, p.y, p.z) < 45 ? inp.jump || p.coyote <= 0 : false) return; leap(s, p, m, inp, wolf); return; } // only a step down: he goes on gathering when he is down it
     const stop = inp.jump ? blocked(p, wolf) : ''; if (stop === 'wall' && p.charge < 0.2) p.gather.still = true; else if (!inp.jump || stop) { leap(s, p, m, inp, wolf); return; } // little gathered yet and already at the wall: he gathers on at the foot of it
-    p.held += DT; p.wait = max(p.wait, 0.2); const was = p.charge, want = clamp((p.held - J.tap) / J.charge, 1e-4, 1), cost = (want - was) * T.leap; if (cost > 0 && p.stamina >= cost) { p.charge = want; p.stamina -= cost; } if (was < 0.02 && p.charge >= 0.02) emit(s, 'charge');
+    p.held += DT; p.wait = max(p.wait, 0.2); const was = p.charge, want = clamp((p.held - J.tap) / J.charge, 1e-4, p.drag ? J.laden : 1), cost = (want - was) * T.leap; if (cost > 0 && p.stamina >= cost) { p.charge = want; p.stamina -= cost; } if (was < 0.02 && p.charge >= 0.02) emit(s, 'charge');
   }
   /* The leap as it would be from here, made when the step is over: letting go makes this very leap, so that he lands on the mark that was shown.
    * from is where it ended a step ago, for the pictures in between. */
@@ -375,12 +377,12 @@
   }
   /* Up to it. p.leap.n is the wall he keeps his face to, z and top the lowest and the highest hold he will take on the way. True when he went. */
   function scale(s, p, inp, m, nx, ny, from) {
-    const t = higher(p, nx, ny, from); if (!t) return false; if (!t.e.led && p.state === 'hang' && t.e.z - p.z < grasp(p) && hypot(t.e.x + t.e.nx * p.r - p.x, t.e.y + t.e.ny * p.r - p.y) < 20) { grab(s, p, t.e, 0); return true; } /* the roof is in reach from here */ ease(p); fall(p, t.vx, t.vy); duck(p); p.vz = t.vz; p.launch = max(300, hypot(t.vx, t.vy)); p.charge = p.press = 0; p.arc = p.gather = null; p.leap = { z: t.e.z, top: 1e9, a: m > 0.1 ? atan2(inp.y, inp.x) : null, off: 0, n: [nx, ny] }; spend(p, WW.strength(p).cost); emit(s, 'jump', { high: 0.2 }); return true;
+    const t = higher(p, nx, ny, from); if (!t) return false; if (!t.e.led && p.state === 'hang' && t.e.z - p.z < grasp(p) && hypot(t.e.x + t.e.nx * p.r - p.x, t.e.y + t.e.ny * p.r - p.y) < 20) { grab(s, p, t.e, 0); return true; } /* the roof is in reach from here */ ease(p); fall(p, t.vx, t.vy); duck(p); p.vz = t.vz; p.launch = max(300, hypot(t.vx, t.vy)); p.charge = p.press = 0; p.arc = p.gather = null; p.leap = { z: t.e.z, top: 1e9, a: m > 0.1 ? atan2(inp.y, inp.x) : null, off: 0, n: [nx, ny] }; spend(p, WW.strength(p).cost * (p.drag ? 1.5 : 1)); emit(s, 'jump', { high: 0.2 }); return true;
   }
   /* Hanging from a wall that claws do not take. Space, or a sprint, goes on up to the next hold, back lets him down to the one below, Space with a way to the side or
    * back pushes him off. Out of breath he hangs there until he has some. True when he did any of it. */
   function onward(s, p, inp, m, c, e, up, side) {
-    const S = WW.strength(p), fresh = inp.jump && !s.prev.jump, on = p.t > S.rest && (inp.jump || inp.run) && up > 0.3, { nx, ny } = e; if (fresh && (up < -0.3 || (abs(side) > 0.55 && up < 0.3))) { if (!kickOff(s, p, inp, c, up, side, true)) return false; if (up >= -0.3) p.leap = { z: -1e9, top: 1e9, a: atan2(inp.y, inp.x), off: 0, n: [nx, ny] }; return true; }
+    const S = WW.strength(p), rest = p.drag ? K.laden : S.rest, fresh = inp.jump && !s.prev.jump && !(p.drag && p.t < rest), on = p.t > rest && (inp.jump || inp.run) && up > 0.3, { nx, ny } = e; if (fresh && (up < -0.3 || (abs(side) > 0.55 && up < 0.3))) { if (!kickOff(s, p, inp, c, up, side, true)) return false; if (up >= -0.3) p.leap = { z: -1e9, top: 1e9, a: atan2(inp.y, inp.x), off: 0, n: [nx, ny] }; return true; }
     if (fresh || on) { const g = e.led ? null : room(p, e, 80, c.way); if (g) { if (m < 0.1 && hypot(g.x - e.x, g.y - e.y) < 12) { grab(s, p, g, 2); return true; } } else if (p.stamina <= S.cost) { if (fresh) emit(s, 'spent', { x: p.x, y: p.y, z: p.z }); } else if (scale(s, p, inp, m, nx, ny, e.z)) return true; }
     if (up < -0.4 && p.t > 0.15) { if (p.z <= geo.floorAt(p.x, p.y, p.z) + 2) { stood(p, p.z); return true; } const q = geo.ledges(p.x, p.y, e.z - 160, p.r + 30, 160 - 2 * geo.STEP).find((o) => o.nx * nx + o.ny * ny > 0.7); if (!q) { letGo(s, p, c); return true; } fall(p, 0, 0); duck(p); p.leap = { z: q.z, top: e.z - geo.STEP, a: atan2(inp.y, inp.x), off: 0, n: [nx, ny] }; emit(s, 'drop'); return true; }
     return false;
@@ -446,7 +448,7 @@
   function cling(s, p, inp, m) {
     const c = p.climb; if (!c) { fall(p, 0, 0); return; } const sx = -c.ny, sy = c.nx, up = m ? -(inp.x * c.nx + inp.y * c.ny) : 0, side = m ? inp.x * sx + inp.y * sy : 0, over = K.hang; p.brake = p.sprint = p.charge = 0; p.low = near(p.low, 0, DT * 6);
     if (inp.drop || p.stamina <= 0) { letGo(s, p, c); return; } if (kickOff(s, p, inp, c, up, side, false)) return;
-    const go = abs(up) + abs(side) > 0.2, beat = clawing(p, c, go); spend(p, T.climb * DT * (go ? 1 : 0.4)); p.vz = near(p.vz, up > 0.25 ? WW.strength(p).up * up * beat : up < -0.25 ? K.down * up : 0, 1100 * DT); if (p.vz > 0 && jetty(s, p, c)) return; p.z += p.vz * DT;
+    const go = abs(up) + abs(side) > 0.2, beat = clawing(p, c, go); spend(p, T.climb * DT * (go ? 1 : 0.4) * (p.drag ? 1.4 : 1)); p.vz = near(p.vz, up > 0.25 ? WW.strength(p).up * up * beat * (p.drag ? 0.7 : 1) : up < -0.25 ? K.down * up : 0, 1100 * DT); if (p.vz > 0 && jetty(s, p, c)) return; p.z += p.vz * DT;
     const w = m > 0.1 ? { x: inp.x / m, y: inp.y / m } : null, at = (q, alike) => hold(p, p.x + sx * q * DT - c.nx * 3, p.y + sy * q * DT - c.ny * 3, c, c.far || 0, w, alike), mid = (b) => sign((b.x - b.h.x) * b.f.ny - (b.y - b.h.y) * b.f.nx); // mid: which way along the wall is its middle
     let v = abs(side) > 0.3 ? side * K.side * beat : 0, b = at(v, 0.35); if (v && (!b || (b.f.past > -2 && mid(b) * v < 0))) { v = 0; b = at(0, 0.35); } if (!b) b = at(0, -0.1); // the end of the wall stops him; right on a corner the other side will do
     if (!b) { fall(p, 0, 0); if (up <= 0) duck(p); return; } const f = b.f, gap = f.past > 0 ? p.r - f.d : min(0, p.r - f.d), in0 = f.past > -8 && !v ? mid(b) * K.side * DT : 0, x = b.x + f.nx * gap, y = b.y + f.ny * gap, fits = in0 && !lid(p, x - f.ny * in0, y + f.nx * in0, p.z + 8) && !geo.push(x - f.ny * in0, y + f.nx * in0, p.r - 1, p.z, p.tall * 0.8).hits.length, q = geo.push(fits ? x - f.ny * in0 : x, fits ? y + f.nx * in0 : y, p.r, p.z, p.tall * 0.8);

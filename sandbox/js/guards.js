@@ -97,6 +97,14 @@
     const dice = s.rng, count = s.next; s.next = 1.1e6; const S = geo.world.streets, i = street(x, y), e = S.edges[max(0, i)], A = S.nodes[e.a], B0 = S.nodes[e.b], a = atan2(B0.y - A.y, B0.x - A.x); for (let k = 0; k < n; k++) { const q = geo.push(x + cos(a) * (k ? -60 : 60), y + sin(a) * (k ? -60 : 60), 11, 0, 70), o = recruit(s, k ? 'lantern' : 'bill', q.x, q.y, k ? a + PI : a); o.mode = 'post'; o.post = [o.x, o.y, o.heading]; s.guards.push(o); }
     s.rng = dice; s.next = count;
   };
+  /* The change of the watch. Whoever stands guard within `near` of x, y goes and stands at another corner, as far as he can from the way to X, Y; with back he returns to where he stood. Only who has nothing better to do, and it costs no dice: he knows where he is going. */
+  const RELIEF = { near: 420, from: 1000, to: 1900 };
+  WW.relieve = function (s, x, y, X, Y, back) {
+    for (const o of s.guards) {
+      if (!o.post || o.hp <= 0) continue; if (back) { if (!o.stood) continue; o.post = o.stood; o.stood = null; if (o.mode === 'post') home(s, o); continue; } if (o.stood || o.mode !== 'post' || hypot(o.post[0] - x, o.post[1] - y) > RELIEF.near) continue;
+      let b = null, bd = 0; for (const n of geo.world.streets.nodes) { const d = hypot(n.x - x, n.y - y); if (d < RELIEF.from || d > RELIEF.to || !rounds(s, n)) continue; const e = hypot(n.x - X, n.y - Y); if (e > bd) { bd = e; b = n; } } if (b) { o.stood = o.post; o.post = [b.x + cos(o.id) * 40, b.y + sin(o.id) * 40, atan2(y - b.y, x - b.x)]; home(s, o); }
+    }
+  };
   /* One man at each post, and all the others go their rounds two and two (o.with: the number of the one he walks beside). Whoever would stand near the player, or down the street where a wolf could see him, begins somewhere else. */
   function spread(s, g, posts, i) {
     const p = s.player, near = (q) => { const d = hypot(q.x - p.x, q.y - p.y); return p.form !== 'wolf' ? d < 900 : d < 960 || (d < 1300 && geo.sees(p.x, p.y, p.z + 62, q.x, q.y, 62)); }; let to = (WW.rnd(s) * 42) | 0, stand = i < posts.length, n = stand ? posts[i] : g.nodes[to % g.nodes.length]; const a = WW.rnd(s) * 6, mate = (i - posts.length) % 2 === 1 ? s.guards[s.guards.length - 1] : null;

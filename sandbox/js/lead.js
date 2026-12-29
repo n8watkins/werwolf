@@ -9,8 +9,8 @@
  * Who they are and which way they go is WW.MARKS and WW.marks (marks.js). */
 (function (root) {
   const WW = root.WW, S = WW.sim, geo = WW.geo, DT = WW.DT, { hypot, max, min, atan2, cos, sin } = Math, { emit, say } = S, FIRST = 'clerk';
-  /* out: between these seconds of the night they set out. hold: held for so long they begin to talk, and caught again after `again`. cry: the first cry for help after so long, and one more every `cries` as long as somebody of the watch is close enough to hear it: then they hope, and say nothing. heard: how far a cry carries, in the open and through the walls of a room. near: so close, for `after` seconds, is following somebody. half: eaten so far counts as eaten. beside: so far from somebody he begins a day (meet). */
-  const T = { out: [50, 90], hold: 3, again: 1, cry: 1, cries: 4, heard: [480, 220], near: 700, after: 8, half: 0.5, beside: 52 };
+  /* out: between these seconds of the night they set out. hold: held for so long they begin to talk, and caught again after `again`. cry: the first cry for help after so long, and one more every `cries` as long as somebody of the watch is close enough to hear it: then they hope, and say nothing. heard: how far a cry carries, in the open and through the walls of a room. near: so close, for `after` seconds, is following somebody. half: eaten so far counts as eaten. beside: so far from somebody he begins a day (meet). relief: at this second of the night whoever keeps watch at the door they set out from goes to another corner, and so long after they are gone he comes back. */
+  const T = { out: [50, 90], hold: 3, again: 1, cry: 1, cries: 4, heard: [480, 220], near: 700, after: 8, half: 0.5, beside: 52, relief: [22, 75] };
   const of = (L) => WW.MARKS[L.mark];
   const night0 = { id: null, said: 0, told: 0, wait: 0, fear: 0, cries: 0, near: 0, set: 0, door: null }, fresh = (mark, warned, knows, last, answer) => ({ mark, state: 'known', t: 0, end: null, warned, knows, last: last || null, answer: answer || [] });
   /* How long a line stands: as long as it takes to read it. */
@@ -69,13 +69,17 @@
   /* The bar falls once, when he is close enough to hear it. */
   function barred(s) { const L = s.lead, p = s.player, d = WW.mod.crowd.plan().doors[L.door]; if (hypot(d.dx - p.x, d.dy - p.y) > bar) return; L.door = null; emit(s, 'shut', { x: d.dx, y: d.dy, z: 60, h: d.h }); }
 
+  /* The door they set out from is not watched at that hour: the watch changes. L.set: 1 the town has answered, 2 he has been relieved, 3 he is on his way back. */
+  function relief(s, L) {
+    if (L.set === 2 ? L.state !== 'out' || L.t < T.relief[1] : L.set !== 1 || L.state !== 'known' || s.night.t < T.relief[0]) return; const W = of(L).walk, a = place(W[0]), b = place(W[1]); if (a && b) WW.relieve(s, a.x, a.y, b.x, b.y, L.set === 2); L.set++;
+  }
   WW.mod.lead = {
     init(s) {
       let L = s.lead; if (!L || !WW.MARKS[L.mark]) { s.lead = null; return; } if (L.state === 'over' && L.id === undefined && L.last && L.last.mark === L.mark && L.last.end !== 'away') L = onward(L.last) || L; // kept while there was no next one yet
       s.lead = Object.assign({ answer: [] }, night0, L);
     },
     step(s) {
-      if (s.mode === 'day') { listen(s); return; } const L = s.lead, p = s.player; if (!L) return; L.t += DT; if (L.state === 'known' && !L.set) answers(s); if (L.door !== null && p.form === 'wolf') barred(s);
+      if (s.mode === 'day') { listen(s); return; } const L = s.lead, p = s.player; if (!L) return; L.t += DT; if (L.state === 'known' && !L.set) answers(s); relief(s, L); if (L.door !== null && p.form === 'wolf') barred(s);
       if (L.state === 'known') { if (s.night.t >= sets(s)) { L.id = WW.marks.put(s, L.mark, L.warned); turn(s, 'out'); } return; } if (L.id === null) return;
       const end = dead(s); if (end) { if (end !== L.end) { s.said = s.said.filter((q) => q.id !== L.id); turn(s, 'over', end); } return; } if (L.state === 'over') return;
       const o = WW.marks.where(s); if (!o || o.mode === 'in' || o.mode === 'gone') { turn(s, 'over', L.told ? 'talked' : 'away'); return; }
@@ -99,19 +103,21 @@
   const the = (M) => M.trade.replace(/^an? /, 'the '), whole1 = (M) => M.name + ', ' + the(M) + ',', cap = (t) => t[0].toUpperCase() + t.slice(1), before = (L) => Object.values(WW.MARKS).find((M) => M.next === L.mark);
   /* What he has out of this one: the end of what was said, or what the dead one carried. */
   const out1 = (M, told) => (told ? cap(the(M)) + ' said: “' + M.talks.slice(-2).join(' ') + '”' : 'You looked through what ' + the(M) + ' carried. ' + M.carries.line);
+  /* After the last of them nobody else comes. That is said in one line, and then it is quiet: the next days and nights are ordinary ones. */
+  const leads = (M, told) => (M.next ? '' : 'What ' + M.name + (told ? ' said' : ' carried') + ' leads to your own village.');
   const NOBODY = 'You have heard of nobody yet. People talk by day.';
-  /* The morning after, a line each. town: what is known of it. got: what he has got out of it. Both are empty when he let them be. Whoever has heard of nobody is told where one hears of somebody. */
+  /* The morning after, a line each. town: what is known of it. got: what he has got out of it. last: where the last of them leads to, or ''. All are empty when he let them be. Whoever has heard of nobody is told where one hears of somebody. */
   function morning(s) {
-    const L = s.lead, none = { town: '', got: '' }; if (s.mode === 'day' || s.story || s.lane) return none; if (!L) return { town: '', got: NOBODY }; if (L.state === 'known' || L.id === null) return none; const M = of(L), body = s.dead.find((q) => q.id === L.id), N = whole1(M);
-    if (body) return { town: body.found === null ? N + ' did not come home. Nobody knows why.' : (body.eaten >= T.half ? 'They have found what is left of ' : 'They have found ') + N.slice(0, -1) + ', ' + geo.placeName(body.x, body.y) + '. The watch will look harder now.', got: out1(M, L.told) };
-    if (L.told) return { town: N + ' lives, and has told everybody what it was.', got: out1(M, 1) }; if (L.near < T.after) return none;
-    return { town: N + (L.near === 99 ? ' got away, and has told them what was there.' : ' got home, and says that something walked behind.'), got: 'You have learnt nothing from ' + the(M) + '.' };
+    const L = s.lead, none = { town: '', got: '', last: '' }; if (s.mode === 'day' || s.story || s.lane) return none; if (!L) return { town: '', got: NOBODY, last: '' }; if (L.state === 'known' || L.id === null) return none; const M = of(L), body = s.dead.find((q) => q.id === L.id), N = whole1(M);
+    if (body) return { town: body.found === null ? N + ' did not come home. Nobody knows why.' : (body.eaten >= T.half ? 'They have found what is left of ' : 'They have found ') + N.slice(0, -1) + ', ' + geo.placeName(body.x, body.y) + '. The watch will look harder now.', got: out1(M, L.told), last: leads(M, L.told) };
+    if (L.told) return { town: N + ' lives, and has told everybody what it was.', got: out1(M, 1), last: leads(M, 1) }; if (L.near < T.after) return none;
+    return { town: N + (L.near === 99 ? ' got away, and has told them what was there.' : ' got home, and says that something walked behind.'), got: 'You have learnt nothing from ' + the(M) + '.', last: '' };
   }
   /* What he knows now, for the pause page: two lines at most, and never what to do. */
   function says(s) {
     const L = s.lead; if (s.story || s.lane) return []; if (!L) return [NOBODY]; const M = of(L), B = before(L);
-    if (L.state === 'over') { const told = L.id === null ? L.last && L.last.told : L.told, end = L.end; return end === 'away' ? ['You have learnt nothing from ' + the(M) + '.'] : [out1(M, told)]; }
-    if (L.told) return [out1(M, 1)]; if (L.knows === 'place' && B) return [out1(B, 0), 'Who it is, and when, you do not know.'];
+    if (L.state === 'over') { const told = L.id === null ? L.last && L.last.told : L.told, end = L.end; return end === 'away' ? ['You have learnt nothing from ' + the(M) + '.'] : [out1(M, told), leads(M, told)].filter(Boolean); }
+    if (L.told) return [out1(M, 1), leads(M, 1)].filter(Boolean); if (L.knows === 'place' && B) return [out1(B, 0), 'Who it is, and when, you do not know.'];
     return L.last && L.last.told && B && L.last.mark === B.key ? [out1(B, 1)] : [M.hint.lines[0], ...M.hint.lines.slice(1).slice(-1)] /* who, and where and when */.map((l) => '“' + l + '”');
   }
 

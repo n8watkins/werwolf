@@ -1,4 +1,4 @@
-/* What the hunt looks like. The rules are in js/hunt.js; here the world goes dark and cold, every living heart shows inside its chest, and what they left behind hangs over the ground.
+/* What the hunt looks like. The rules are in js/hunt.js; here the world goes dark and cold, every living heart shows inside its chest, and the way each of them went hangs in the air behind them as a band of scent.
  * It hangs itself around the drawing of the view (js/view.js) only while he hunts: with the sense off nothing here costs anything. Drawing uses x, height, y.
  * A heart sits where the figure's chest really is: while somebody is drawn, the cone that is his chest is noted. Whoever is not drawn, because he is behind a wall or asleep in a house, gets the place the rules give him. */
 (function (root) {
@@ -53,7 +53,7 @@
         if (S.on) { T.known.scent = 1; try { localStorage.setItem('werwolf-learnt', JSON.stringify(T.known)); } catch (e) { /* remembered while the page is open */ } if (on) good = 1.4; return; }
         const ok = may(s); if (T.known.walk) owed += DT; if (on) { since += DT; if (!ok || since > 20 || (since > READ && !quiet(s))) { on = false; wait = since > READ ? 45 : 1; } } else if (ok && (quiet(s) || owed > LONG)) { wait -= DT; if (wait <= 0) { on = WW.hunt.hearts(s).length > 0; since = 0; wait = 1; } }
       } },
-      card: { value(s) { const c = T.card(s); return on ? { id: 'scent', parts: V.device === 'touch' ? ['Tap ', { do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'] : [{ do: 'hunt' }, 'to hunt: hearts through walls, and the trail of blood.'], good: good > 0, k: good > 0 ? 1 : 0 } : c; } },
+      card: { value(s) { const c = T.card(s); return on ? { id: 'scent', parts: V.device === 'touch' ? ['Tap ', { do: 'hunt' }, 'to hunt: hearts, and the scent they leave. Run along it: you get faster.'] : [{ do: 'hunt' }, 'to hunt: hearts, and the scent they leave. Run along it: you get faster.'], good: good > 0, k: good > 0 ? 1 : 0 } : c; } },
       reset: { value() { on = false; wait = FIRST; good = owed = 0; T.reset(); } },
     });
   };
@@ -91,7 +91,22 @@
       float a = exp(-dot(vQ, vQ) * 2.6) * smoothstep(1., .72, max(abs(vQ.x), abs(vQ.y))) * smoothstep(0., 7., vW.y) * vK.x; if (a < .003) discard;
       if (vK.y < .5) { a *= smoothstep(.40, .80, n); o = vec4(vec3(.62, .66, .60) * a, a * .55); } else { a *= smoothstep(.28, .72, n); o = vec4(vec3(.50, .016, .012) * a, a * .85); }
     }`;
-  const V_ALL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, 0., 1.); }', F_ALL = 'in vec2 vQ; uniform vec2 uK; out vec4 o; void main() { float e = length(vQ * vec2(.86, 1.)); o = vec4(mix(vec3(1.), vec3(.47, .60, .72) * (1. - .52 * smoothstep(.45, 1.45, e)), uK.x), 1.); }';
+  /* A way through the air: a band of smoke hung from one thing somebody left behind to the next, bent through four of them so that it never has a corner. It lies towards the eye, and light runs along it the way they went.
+   * iA, iB, iC, iD: the four places, the band goes from the second to the third. iA.w how much he is after this one (0..1, 2 and more for the one of the night), iB.w and iC.w how strong it is at either end, iD.w the number of the second. uWall: 1 what lies behind something. */
+  const STEPS = 8, V_WAY = `layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; layout(location=7) in vec4 iD; uniform float uTime, uWall; out vec4 vQ; out vec3 vW; out float vK; flat out float vM;
+    void main() { float t = float(gl_VertexID / 2) / ${STEPS}., side = float(gl_VertexID % 2) * 2. - 1., t2 = t * t, t3 = t2 * t; vec3 a = iA.xyz, b = iB.xyz, c = iC.xyz, d = iD.xyz;
+      vec3 p = .5 * (2. * b + (c - a) * t + (2. * a - 5. * b + 4. * c - d) * t2 + (3. * b - a - 3. * c + d) * t3), v = .5 * ((c - a) + 2. * (2. * a - 5. * b + 4. * c - d) * t + 3. * (3. * b - a - 3. * c + d) * t2) + vec3(1e-3, 0., 0.);
+      float n = iD.w + t, heat = min(iA.w, 1.), mark = step(1.5, iA.w); if (mark > .5) heat = fract(iA.w * .5) * 2.; vM = mark; p.y += 4. * sin(n * 1.7 + uTime * .9) + 2.5 * sin(n * 4.1 - uTime * 1.3); vec3 e = uEye.xyz - p; float l = length(e); vec3 s = normalize(cross(normalize(v), e / l)); float w = mix(24., 34., max(heat, mark)) * smoothstep(4., 74., length(v));
+      p += s * side * w; vQ = vec4(side, n, heat, 0.); vW = p; vK = mix(iB.w, iC.w, t) * smoothstep(70., 340., l); gl_Position = uVP * vec4(p, 1.); }`;
+  const F_WAY = `in vec4 vQ; in vec3 vW; in float vK; flat in float vM; uniform sampler2D uPuff; uniform float uTime, uWall; out vec4 o;
+    void main() {
+      float v = vQ.x, n = vQ.y, heat = vQ.z, a = 0.; vec2 u = vec2(n * .21 - uTime * (.10 + .16 * heat), v * .16 + vW.y * .002); float smoke = texture(uPuff, u).r, fine = texture(uPuff, u * vec2(2.3, 3.1) + .37).r;
+      for (float i = 0.; i < 3.; i++) { float c = .52 * sin(n * (.61 + .17 * i) + i * 2.1 - uTime * (.5 + .2 * i)) + (fine - .5) * .5, w = mix(.075, .10, heat); a += exp(-(v - c) * (v - c) / (w * w)) * (.55 + .45 * sin(n * 1.3 + i * 1.9)); }
+      float run = pow(.5 + .5 * sin(n * 1.05 - uTime * mix(3.2, 7.5, heat)), 10.), body = exp(-v * v * 3.4) * smoothstep(.30, .72, smoke), edge = smoothstep(1., .55, abs(v));
+      vec3 cold = vec3(.40, .74, .70), warm = vec3(.94, .62, .28), gold = vec3(1.10, .84, .34), c = mix(mix(cold, gold, vM), mix(warm, gold, vM), heat);
+      float s = (body * .75 + a * (.70 + .35 * heat) + run * exp(-v * v * 5.) * (1.1 + .9 * heat)) * edge * vK * mix(1., .30 + .25 * max(heat, vM), uWall); if (s < .003) discard; s *= 1. - .38 * heat; o = vec4(c * s, s * .45);
+    }`;
+  const V_ALL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, 0., 1.); }', F_ALL = 'in vec2 vQ; uniform vec2 uK; out vec4 o; void main() { float e = length(vQ * vec2(.86, 1.)); o = vec4(mix(vec3(1.), vec3(.44, .58, .72) * (1. - (.66 + .20 * uK.y) * smoothstep(.45 - .16 * uK.y, 1.45 - .22 * uK.y, e)), uK.x), 1.); }';
 
   /* A small cloud that repeats without a seam, for the smoke. */
   function cloud(n) {
@@ -101,25 +116,26 @@
   }
 
   // ---- Around the view ---------------------------------------------------------------
-  const MOST = { low: [70, 60], mid: [170, 140], high: [320, 220] }; // so many clouds of scent and stains of blood are drawn, the nearest to him first
+  const MOST = { low: [130, 60], mid: [300, 140], high: [520, 220] }; // so many pieces of scent and stains of blood are drawn, the nearest to him first
+  const WAVE = 1150, RING = 28; // when he begins, what there is comes up from him outwards, this fast, with a ring of light running before it
   WW.huntLook = function (V) {
-    const G = V.G, F = V.F, gl = G.gl, hearts = new Float32Array(80 * 12), air = new Float32Array((320 + 2 * 220 + 2) * 8), drawn = new Map(), left = new Map(); let P = null, made = -1, was = 0, look = null;
+    const G = V.G, F = V.F, gl = G.gl, hearts = new Float32Array(80 * 12), air = new Float32Array((2 * 220 + 2) * 8), ways = new Float32Array((520 + RING) * 16), heats = new Map(), drawn = new Map(), left = new Map(); let P = null, made = -1, was = 0, look = null;
 
-    function start() { made = G.made; P = { heart: G.begin(V_HEART, F_HEART), air: G.begin(V_AIR, F_AIR), all: G.begin(V_ALL, F_ALL), ready: false }; }
+    function start() { made = G.made; P = { heart: G.begin(V_HEART, F_HEART), air: G.begin(V_AIR, F_AIR), way: G.begin(V_WAY, F_WAY), all: G.begin(V_ALL, F_ALL), ready: false }; }
     function ready() {
-      if (P.ready) return; for (const k of ['heart', 'air', 'all']) P[k] = G.finish(P[k]); P.ready = true;
+      if (P.ready) return; for (const k of ['heart', 'air', 'way', 'all']) P[k] = G.finish(P[k]); P.ready = true;
       const buf = (d, use) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, use); return b; }, quad = buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      const set = (data, n) => { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); const b = buf(data.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < n; i++) { gl.enableVertexAttribArray(4 + i); gl.vertexAttribDivisor(4 + i, 1); } return { vao, b, n, size: n * 16 }; };
-      P.hearts = set(hearts, 3); P.puffs = set(air, 2); P.none = gl.createVertexArray(); gl.bindVertexArray(null);
+      const set = (data, n, bare) => { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); if (!bare) { gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); } const b = buf(data.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < n; i++) { gl.enableVertexAttribArray(4 + i); gl.vertexAttribDivisor(4 + i, 1); } return { vao, b, n, size: n * 16 }; };
+      P.hearts = set(hearts, 3); P.puffs = set(air, 2); P.ways = set(ways, 4, true); P.none = gl.createVertexArray(); gl.bindVertexArray(null);
       P.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, P.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 128, 128, 0, gl.RED, gl.UNSIGNED_BYTE, cloud(128)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.activeTexture(gl.TEXTURE0);
     }
-    const from = (q, first) => { gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, q.b); for (let i = 0; i < q.n; i++) gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, q.size, first * q.size + i * 16); }, send = (q, d, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, q.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, n * q.n * 4); }, some = (n) => { if (n > 0) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); };
+    const from = (q, first) => { gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, q.b); for (let i = 0; i < q.n; i++) gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, q.size, first * q.size + i * 16); }, send = (q, d, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, q.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, n * q.n * 4); }, some = (n, v) => { if (n > 0) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, v || 4, n); };
 
     /* The world through his eyes: lamps small, no colour, and far off nothing. L is filled in anew for every picture.
      * Fog and storm have taken most of the light already, and a small screen shows less of it: there he keeps more, or he would not see his own paws. */
     function dim(L, k, night, W) {
       const thick = night && W && W.kind === 'fog' ? W.k : 0, murk = max(thick, night && W && W.kind === 'storm' ? W.k : 0, G.quality === 'low' ? 1 : 0);
-      const f = (a, v) => { for (let i = 0; i < a.length; i++) a[i] *= lerp(1, v, k); }; L.exposure *= lerp(1, night ? lerp(0.80, 0.98, murk) : 0.34, k); L.dull[0] = lerp(L.dull[0], 1, k * 0.92); f(L.glow, 0.34); f(L.fog, 0.32); f(L.halo, 0.45); f(L.disc, 0.5); f(L.stars, 0.3); f(L.fogD, lerp(2.2, 1.2, thick)); f(L.mist, 0.25); if (!night) { f(L.sunC, 0.45); f(L.zen, 0.35); f(L.cloud, 0.4); }
+      const f = (a, v) => { for (let i = 0; i < a.length; i++) a[i] *= lerp(1, v, k); }; L.exposure *= lerp(1, night ? lerp(0.70, 0.94, murk) : 0.34, k); L.dull[0] = lerp(L.dull[0], 1, k * 0.92); f(L.glow, 0.34); f(L.fog, 0.32); f(L.halo, 0.45); f(L.disc, 0.5); f(L.stars, 0.3); f(L.fogD, lerp(2.2, 1.2, thick)); f(L.mist, 0.25); if (!night) { f(L.sunC, 0.45); f(L.zen, 0.35); f(L.cloud, 0.4); }
       L.near[0] = lerp(L.near[0], 0.95, k); if (L.lamps) for (const q of L.lamps) q.r *= lerp(1, 0.62, k);
     }
 
@@ -136,32 +152,47 @@
       for (const [id, q] of left) { if (now.has(id)) continue; q.t += dt; if (q.o.hp > 0 || q.t > 2.2) { left.delete(id); continue; } put(drawn.get(id) || q.c, q.e, 0, q.v * k * (1 - ease(q.t / 2.2)), q.o.group === 'animal'); }
       return n;
     }
-    /* What hangs in the air and lies on the ground: scent, then blood in the air, then its drops, and last his own eyes. Returns how many of each. */
+    /* The ways: every two things somebody left one after the other are joined, and the last of them to where that somebody is now. Returns how many pieces. */
+    function scents(s, k, alpha, dt) {
+      const S = s.sense, p = s.player, r = WW.hunt.reach(p), N = WW.hunt.N, most = (MOST[G.quality] || MOST.mid)[0], E = G.eye, by = new Map(), age = s.time - (S.since || 0), front = age * WAVE, mark = s.lead && s.lead.id, l = []; let n = 0;
+      for (const q of S.scent) { let a = by.get(q[0]); if (!a) by.set(q[0], (a = [])); a.push(q); }
+      for (const g of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (g) for (const o of g) { const a = by.get(o.id); if (!a || o.hp <= 0 || o.held || o.mode === 'in' || o.mode === 'gone') continue; const q = a[a.length - 1], x = lerp(o.px === undefined ? o.x : o.px, o.x, alpha), y = lerp(o.py === undefined ? o.y : o.py, o.y, alpha), d = hypot(x - q[1], y - q[2]); a.beast = o.group === 'animal'; if (d > 8 && d < 200) a.push([o.id, x, y, o.z || 0, s.time, q[5] + min(1, d / N.step)]); }
+      for (const [id, a] of by) {
+        let h = heats.get(id) || 0; h = clamp(h + ((S.trail === id ? 0.35 + 0.65 * S.chase : 0) - h) * (1 - exp(-4 * dt)), 0, 1); if (h > 0.01) heats.set(id, h); else heats.delete(id);
+        for (let i = 0; i + 1 < a.length; i++) { const b = a[i], c = a[i + 1]; if (c[5] - b[5] > 1.01 || hypot(c[1] - b[1], c[2] - b[2]) > 230) continue; const x = (b[1] + c[1]) / 2, y = (b[2] + c[2]) / 2, d = hypot(x - p.x, y - p.y); if (d > r || (x - E[0]) * G.fwd[0] + (y - E[2]) * G.fwd[2] < -90) continue; l.push([d - (h > 0 || id === mark ? 1e4 : 0), a, i, h]); }
+      }
+      for (const id of heats.keys()) if (!by.has(id)) heats.delete(id); l.sort((u, v) => u[0] - v[0]); if (l.length > most) l.length = most;
+      const high = 24, hold = (q) => { const t = s.time - q[4], d = hypot(q[1] - p.x, q[2] - p.y), lit = clamp((front - d) / 160, 0, 1) + (age < 2 ? 1.6 * exp(-(((front - d) / 150) ** 2)) : 0); return (1 - (t / N.scent) ** 1.6) * clamp((r - d) / (r * 0.3), 0, 1) * lit * k; }, put = (o, q, w) => { ways[o] = q[1]; ways[o + 1] = q[3] + high; ways[o + 2] = q[2]; ways[o + 3] = w; };
+      for (const [, a, i, h] of l) { const o = n++ * 16, b = a[i], c = a[i + 1], A = a[i - 1] && b[5] - a[i - 1][5] < 1.01 ? a[i - 1] : b, D = a[i + 2] && a[i + 2][5] - c[5] < 1.01 ? a[i + 2] : c, own = a.beast ? 0.5 : 1, v = own * (1 + 0.9 * h), bend = (A, B, C) => { const x = B[1] - A[1], y = B[2] - A[2], u = C[1] - B[1], w = C[2] - B[2], l = hypot(x, y) * hypot(u, w); return l < 30 ? 0 : clamp(0.35 + 0.8 * (x * u + y * w) / l, 0, 1); }; /* where somebody turned on his heel the band thins out: it cannot be folded */ put(o, A, a[0][0] === mark ? 2 + min(h, 0.98) : min(h, 1)); put(o + 4, b, max(0, hold(b)) * v * (A !== b ? bend(A, b, c) : 0)); put(o + 8, c, max(0, hold(c)) * v * (D !== c ? bend(b, c, D) : 0)); put(o + 12, D, b[5]); }
+      if (age < 1.3 && !WW.still) { const v = (1 - age / 1.3) ** 1.2 * 1.6 * k, at = (i) => { const a = (i / RING) * 2 * PI; return [0, p.x + cos(a) * front, p.y + sin(a) * front, p.z, 0, i]; }; for (let i = 0; i < RING; i++) { const o = n++ * 16; put(o, at(i - 1), 0); put(o + 4, at(i), v); put(o + 8, at(i + 1), v); put(o + 12, at(i + 2), i); } }
+      return n;
+    }
+    /* What bled hangs in the air and lies on the ground: blood in the air, then its drops, and last his own eyes. Returns how many of each. */
     function trails(s, k) {
       const S = s.sense, p = s.player, r = WW.hunt.reach(p), N = WW.hunt.N, most = MOST[G.quality] || MOST.mid, E = G.eye, seen = (q) => { const x = q[1] - E[0], y = q[2] - E[2]; return x * G.fwd[0] + y * G.fwd[2] > -90; }; let n = 0;
       const pick = (l, R, m) => { const a = []; for (const q of l) { const d = hypot(q[1] - p.x, q[2] - p.y); if (d < R && seen(q)) a.push([d, q]); } if (a.length > m) { a.sort((u, v) => u[0] - v[0]); a.length = m; } return a; }, put = (x, h, y, w, v, kind, own, high) => { const o = n++ * 8; air[o] = x; air[o + 1] = h; air[o + 2] = y; air[o + 3] = w; air[o + 4] = v; air[o + 5] = kind; air[o + 6] = own; air[o + 7] = high; };
-      for (const [d, q] of pick(S.scent, r, most[0])) { const t = s.time - q[4], own = small(q[0] * 3.1 + q[4]), a = own * 2 * PI, go = t * 1.6, f = min(1, t / 1.2) * (1 - t / N.scent) * clamp((r - d) / (r * 0.35), 0, 1); if (f > 0) put(q[1] + cos(a) * go + t * 0.9, q[3], q[2] + sin(a) * go, 56 + t * 1.6, 0.50 * f * k, 0, own, 18 + t * 0.5); }
-      const one = n, R = r * N.blood, l = pick(S.blood, R, most[1]); for (const [d, q] of l) { const t = s.time - q[4], own = small(q[0] * 1.7 + q[4]), f = (1 - 0.7 * min(1, t / 100)) * min(1, (N.stain - t) / 30) * clamp((R - d) / (R * 0.3), 0, 1); if (f > 0) put(q[1] + sin(own * 9 + s.time * 0.21) * 5, q[3], q[2], 34 + min(18, t * 0.4), 0.90 * f * k, 1, own, 13 + own * 6); }
+      const R = r * N.blood, l = pick(S.blood, R, most[1]); for (const [d, q] of l) { const t = s.time - q[4], own = small(q[0] * 1.7 + q[4]), f = (1 - 0.7 * min(1, t / 100)) * min(1, (N.stain - t) / 30) * clamp((R - d) / (R * 0.3), 0, 1); if (f > 0) put(q[1] + sin(own * 9 + s.time * 0.21) * 5, q[3], q[2], 34 + min(18, t * 0.4), 0.90 * f * k, 1, own, 13 + own * 6); }
       const two = n; for (const [, q] of l) { const t = s.time - q[4], own = small(q[0] * 1.7 + q[4]); put(q[1], q[3] + 0.9, q[2], 11 + 7 * own, min(1, (N.stain - t) / 30) * k, 2, own * 6 + q[4] % 1, 0); }
       const three = n, D = F.beast && F.beast.D; if (D && p.hp > 0 && !(V.cam.near > 0.3)) for (let i = -1; i < 2; i += 2) { // his eyes: seen from before him, as a night animal's are
         const x = D[0] + D[3] * 2.45 * i + D[6] * 2.85 + D[9] * 9.9, h = D[1] + D[4] * 2.45 * i + D[7] * 2.85 + D[10] * 9.9, y = D[2] + D[5] * 2.45 * i + D[8] * 2.85 + D[11] * 9.9, d = hypot(E[0] - x, E[1] - h, E[2] - y) || 1, see = ((E[0] - x) * (D[9] + D[3] * i * 0.5) + (E[1] - h) * (D[10] + D[4] * i * 0.5) + (E[2] - y) * (D[11] + D[5] * i * 0.5)) / d, open = 1 - (F.body && F.body.face && F.body.face.blink || 0);
         if (see > 0.05) put(x, h, y, max(1.9, d * 0.007), ease(clamp((see - 0.05) / 0.6, 0, 1)) * open * 0.85 * k, 3, i, 0);
       }
-      return [one, two - one, three - two, n - three];
+      return [0, two, three - two, n - three];
     }
 
     function paint(s, alpha, dt, k) {
-      if (gl.isContextLost()) return; ready(); const high = G.quality !== 'low', n = gather(s, alpha, dt, k), [a, b, c, e] = trails(s, k), eye = (p) => { gl.useProgram(p.p); gl.uniform3f(p.u.uR, G.right[0], G.right[1], G.right[2]); gl.uniform3f(p.u.uU, G.up[0], G.up[1], G.up[2]); };
-      gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.useProgram(P.all.p); gl.uniform2f(P.all.u.uK, k, 0); gl.bindVertexArray(P.none); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (gl.isContextLost()) return; ready(); const high = G.quality !== 'low', n = gather(s, alpha, dt, k), [a, b, c, e] = trails(s, k), w = scents(s, k, alpha, dt), eye = (p) => { gl.useProgram(p.p); gl.uniform3f(p.u.uR, G.right[0], G.right[1], G.right[2]); gl.uniform3f(p.u.uU, G.up[0], G.up[1], G.up[2]); };
+      gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.useProgram(P.all.p); gl.uniform2f(P.all.u.uK, k, ease(clamp(s.sense.chase, 0, 1))); gl.bindVertexArray(P.none); gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST);
+      if (w) { gl.useProgram(P.way.p); send(P.ways, ways, w); from(P.ways, 0); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, P.tex); gl.uniform1i(P.way.u.uPuff, 7); gl.uniform1f(P.way.u.uTime, s.time % 1000); if (high) { gl.uniform1f(P.way.u.uWall, 1); gl.depthFunc(gl.GREATER); some(w, 2 * STEPS + 2); gl.depthFunc(gl.LEQUAL); } gl.uniform1f(P.way.u.uWall, 0); some(w, 2 * STEPS + 2); gl.activeTexture(gl.TEXTURE0); }
       if (a + b + c + e) { eye(P.air); send(P.puffs, air, a + b + c + e); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, P.tex); gl.uniform1i(P.air.u.uPuff, 7); gl.uniform1f(P.air.u.uTime, s.time % 1000); from(P.puffs, a + b); some(c); from(P.puffs, 0); some(a + b); if (e) { from(P.puffs, a + b + c); some(e); } gl.activeTexture(gl.TEXTURE0); }
       if (n) { eye(P.heart); send(P.hearts, hearts, n); from(P.hearts, 0); gl.uniform2f(P.heart.u.uSize, (2 * G.tan * (high ? 4.6 : 4)) / G.h, 0); gl.uniform1f(P.heart.u.uWall, 1); gl.depthFunc(gl.GREATER); some(n); gl.uniform1f(P.heart.u.uWall, 0); gl.depthFunc(gl.LEQUAL); some(n); }
       gl.depthMask(true); gl.bindVertexArray(null);
     }
 
-    start(); const draw0 = V.draw; V.hunt = { get stats() { return { hearts: look ? look.length : 0, drawn: drawn.size }; }, numbers: hearts, paint, trails, gather };
+    start(); const draw0 = V.draw; V.hunt = { get stats() { return { hearts: look ? look.length : 0, drawn: drawn.size }; }, numbers: hearts, paint, trails, scents, ways, gather };
     V.draw = function (s, alpha, dt, raw, quiet) {
-      if (made !== G.made && !gl.isContextLost()) start(); const S = s.sense, p = s.player; if (!S || !(S.k > 0) || p.form !== 'wolf') { if (was) { was = 0; left.clear(); drawn.clear(); } return draw0.call(V, s, alpha, dt, raw, quiet); } was = 1;
+      if (made !== G.made && !gl.isContextLost()) start(); const S = s.sense, p = s.player; if (!S || !(S.k > 0) || p.form !== 'wolf') { if (was) { was = 0; left.clear(); drawn.clear(); heats.clear(); } return draw0.call(V, s, alpha, dt, raw, quiet); } was = 1;
       const k = ease(clamp(S.k, 0, 1)), night = s.mode === 'night', own = {}, body = F.body, show = body && body.show, G0 = { draw: G.draw, sprite: G.sprite, cap: G.cap, box: G.box }, parts = WW.parts, stray = parts && parts.animal; look = WW.hunt.heard(s); const want = new Set(); for (const e of look) if (e.o) want.add(e.id); for (const [id] of left) want.add(id); drawn.clear();
       /* Clothes and hides lose their colour as well: nothing but blood is red. What shines by itself stays as it is, only dimmer. */
       const T = [0, 0, 0], w = 0.78 * k, low = 1 - 0.3 * k, grey = (c) => { const v = c[0] * 0.32 + c[1] * 0.53 + c[2] * 0.15; T[0] = (c[0] + (v - c[0]) * w) * low; T[1] = (c[1] + (v - c[1]) * w) * low; T[2] = (c[2] + (v - c[2]) * w) * low; return T; };
@@ -171,7 +202,8 @@
       G.sprite = (x, y, z, size, c, a, kind, flat, through, width) => G0.sprite.call(G, x, y, z, size, c, !kind && c[0] > 0.9 && c[2] < 0.6 ? a * lerp(1, 0.34, k) : a, kind, flat, through, width); // the glow round a lamp
       if (F.folk) F.folk.grey = k; if (show) body.show = (R, d, o) => { if (k > 0.3) o.red = true; o.rim *= 1 + 0.5 * k; return show.call(body, R, d, o); };
       G.draw = (L, c) => { dim(L, k, night, s.night.weather); G0.draw.call(G, L, c); paint(s, alpha, dt, k); };
-      try { return draw0.call(V, s, alpha, dt, raw, quiet); } finally { Object.assign(F, own); Object.assign(G, G0); if (stray) parts.animal = stray; if (show) body.show = show; if (F.folk) F.folk.grey = 0; }
+      const fov = V.cam.fov; V.cam.fov += (WW.still ? 0 : 7) * ease(clamp(S.chase, 0, 1)) * k; // on a trail the street opens before him
+      try { return draw0.call(V, s, alpha, dt, raw, quiet); } finally { V.cam.fov = fov; Object.assign(F, own); Object.assign(G, G0); if (stray) parts.animal = stray; if (show) body.show = show; if (F.folk) F.folk.grey = 0; }
     };
     return V;
   };

@@ -15,7 +15,7 @@ test('G, LB and the button on the glass each switch it on and off again', () => 
 /* Plays on until the line about the hunt stands on the card, or for so many seconds. Returns when, or null. */
 const told = (P, s, secs, each) => { for (let i = 0; i < secs * 60; i++) { if (each) each(s, i); P.frames(1); const c = P.view.teach.card(s); if (c && c.id === 'scent') return i / 60; } return null; };
 test('it is taught as soon as he can walk, also while the gold mark waits for him, and once', () => {
-  const P = page({ box: { 'werwolf-learnt': '{"walk":1}' } }), s = scene(), at = told(P, s, 5); assert.ok(at !== null && at < 2.5, 'told after ' + at); const c = P.view.teach.card(s); assert.deepEqual(c.parts[0], { do: 'hunt' }); assert.match(c.parts[1], /hearts through walls/);
+  const P = page({ box: { 'werwolf-learnt': '{"walk":1}' } }), s = scene(), at = told(P, s, 5); assert.ok(at !== null && at < 2.5, 'told after ' + at); const c = P.view.teach.card(s); assert.deepEqual(c.parts[0], { do: 'hunt' }); assert.match(c.parts[1], /hearts, and the scent they leave/);
   P.press('KeyG'); P.frames(3); P.release('KeyG'); assert.ok(s.sense.on); assert.equal(P.view.teach.card(s).good, true, 'it says that he has it'); P.frames(150); const d = P.view.teach.card(s); assert.ok(!d || d.id !== 'scent'); assert.equal(JSON.parse(P.box['werwolf-learnt']).scent, 1); assert.equal(told(P, scene(), 8), null, 'and not again');
 });
 test('before he can walk it is not said, nor with nobody to hear, nor to the man', () => {
@@ -41,7 +41,7 @@ test('no heart shines through the Black Knight: whoever stands behind him is not
   H.step(s, {}); const v = look(s); v.draw(); const behind = v.hearts(); put(B, p.x + 160, p.y + 120); H.step(s, {}); v.draw(); assert.equal(v.hearts() - behind, 1); assert.equal(own, H.hearts);
 });
 test('after the card was lost its programs are made again, once, and nothing is made while it is gone', () => {
-  const s = hunts(), v = look(s); person(s, s.player.x + 200, s.player.y); v.draw(); const n = v.C.n; assert.equal(n, 3); v.draw(); assert.equal(v.C.n, n); v.C.lost = true; v.G.made = 2; v.draw(); assert.equal(v.C.n, n); v.C.lost = false; v.draw(); assert.equal(v.C.n, 2 * n); v.draw(); assert.equal(v.C.n, 2 * n);
+  const s = hunts(), v = look(s); person(s, s.player.x + 200, s.player.y); v.draw(); const n = v.C.n; assert.equal(n, 4); v.draw(); assert.equal(v.C.n, n); v.C.lost = true; v.G.made = 2; v.draw(); assert.equal(v.C.n, n); v.C.lost = false; v.draw(); assert.equal(v.C.n, 2 * n); v.draw(); assert.equal(v.C.n, 2 * n);
 });
 test('when the night is over it goes out within a second, and the morning is seen as it is', () => {
   const s = hunts(), v = look(s); person(s, s.player.x + 200, s.player.y); H.step(s, {}); v.draw(); assert.ok(v.C.drawn > 0 && v.C.L.exposure < 0.9, 'dark while he hunts'); s.people = []; s.night.t = s.night.length - 0.01; for (let i = 0; i < 60 && !s.over; i++) sim.step(s, {}); assert.equal(s.over && s.over.why, 'dawn'); assert.ok(s.sense.k > 0.9);
