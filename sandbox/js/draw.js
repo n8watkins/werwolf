@@ -3,7 +3,7 @@
  * Nothing here is solid: whatever can be touched is a part in city.js, and these shapes stay inside or right on it. */
 (function (root) {
   const WW = root.WW, geo = WW.geo, hex = WW.hex, mixc = WW.mixc, dim = WW.dim, { clamp, lerp } = WW.m, { max, min, hypot, abs, cos, sin, atan2, round, ceil, sign, PI } = Math, SIZE = 800, H = (l) => l.map(hex);
-  const STONE = hex('#8f8a80'), PALE = hex('#a59f92'), DARK = hex('#6f6b65'), OAK = hex('#4d3c2c'), PLANK = hex('#7a6046'), WORN = hex('#8d7657'), HAY = hex('#c8a84c'), LEAD = hex('#5f6a72'), PANE = hex('#2b2a2c'), LIT = hex('#ffbe62'), FIRE = hex('#ff7a2c'), IRON = hex('#33323a'), POT = hex('#9a5a40'), BRICK = hex('#7d6a5c');
+  const STONE = hex('#8f8a80'), PALE = hex('#a59f92'), DARK = hex('#6f6b65'), OAK = hex('#4d3c2c'), PLANK = hex('#7a6046'), WORN = hex('#8d7657'), HAY = hex('#c8a84c'), LEAD = hex('#5f6a72'), PANE = hex('#2b2a2c'), LIT = hex('#ffbe62'), FIRE = hex('#ff7a2c'), IRON = hex('#33323a'), POT = hex('#9a5a40'), HORN = hex('#b39a68'), BRICK = hex('#7d6a5c');
   const TILES = H(['#8c4a34', '#7d4231', '#99553a', '#74463a', '#6f5148']), THATCH = H(['#a98d55', '#9a8150', '#b0965f', '#8d7a52', '#a5894a']), CLOTH = H(['#8a3a2c', '#2f5560', '#7a6a2e', '#5a3f5e', '#86512a', '#3f5a3a']), LINEN = H(['#d8cfb8', '#c9bda0', '#9fb0b5', '#b98a72', '#c7a75c']), DOORS = H(['#3a2c20', '#4f2f22', '#2f4038', '#45392c', '#31404c']);
   const WALL = { plaster: hex('#cfc3a4'), lime: hex('#ddd6c0'), ochre: hex('#c29a58'), rose: hex('#b98a72'), red: hex('#96503c'), sage: hex('#9ba07e'), grey: hex('#a8a498'), board: hex('#7a5f45'), brown: hex('#6a4c38'), stone: hex('#938d82') };
   const MAT = { stone: 4, board: 10, brown: 10 }, GRASS = hex('#5f6b40');
@@ -19,7 +19,8 @@
     const solid = (m, f, p) => { if (p.room && p.base > 0) { m.frame(p.x, p.y, p.base, p.a); p = { ...p, base: 0, top: p.top - p.base, peak: p.peak - p.base, low: true }; } /* what stands upstairs */ (SHAPE[p.kind] || block)(m, p); if (!p.low && !p.thin && p.peak - max(0, p.base) > 60 && max(p.hw, p.hd) > 20) farPart(f, p); }; for (const p of w.parts) if (p.kind !== 'house' && p.kind !== 'tree' && !HOUSED[p.kind]) put(p.x, p.y, p.a, p.peak + 20, p.base, solid, p);
     for (const t of w.trees) put(t.x, t.y, t.x, t.z + t.h + t.crown, t.z - 20, wood, t);
     for (const d of w.dress) { if (d.k === 'paving') cut(d, at, COB, 4, 1.4); else if (d.k === 'green') cut(d, at, GRASS, 1, 0.4); else if (DRESS[d.k]) put(d.x, d.y, d.a || 0, (d.z || 0) + (d.h || 0), 0, (m, f, o) => DRESS[o.k](m, o, w, f), d); }
-    const m = WW.mesh(24000), f = WW.mesh(6000), all = [m, f, (m.day = WW.mesh()), (f.day = WW.mesh()), (m.night = WW.mesh())], day = [], night = []; m.late = (h) => shuts(w, h);
+    const lit = new Map(); for (const l of w.lamps) { const q = hangs(w, l); if (q.h) lit.set(q.h, q.t); put(l.x, l.y, q.a, l.z + 60, 0, lamp, { ...q, z: l.z, low: w.ground(l.x, l.y) }); }
+    const m = WW.mesh(24000), f = WW.mesh(6000), all = [m, f, (m.day = WW.mesh()), (f.day = WW.mesh()), (m.night = WW.mesh())], day = [], night = []; m.late = (h) => shuts(w, h); m.lamp = (h) => lit.get(h);
     const list = [...grid.values()].map((c) => {
       for (const q of all) q.clear(); for (const j of c.jobs) { for (const q of all) q.frame(j.x, j.y, 0, j.a); j.make(m, f, j.o); } const box = { x: c.x, y: (c.top + c.low) / 2, z: c.y, r: hypot(SIZE * 0.72 + 120, (c.top - c.low) / 2) }, one = (q, far, o) => { const d = q.done(); return { data: d.data, n: d.n, far: far.done(), ...o, ...box }; };
       if (m.day.count) day.push(one(m.day, some(f.day, c), { when: 'day' })); if (m.night.count) { f.day.clear(); night.push(one(m.night, some(f.day, c), { when: 'night' })); } return one(m, f, { piece: c.piece });
@@ -106,8 +107,8 @@
     // Roof
     if (h.roof === 'flat') merlons(m, h, wall, h.eave, 22, 9);
     else pitch(m, h, wall, mat, trim, wing);
-    /* A flat piece of a wall, unless another building stands less than a foot in front of all of it: no eye fits in there. A house that leans does so by its own height, never more than a hand. */
-    const tip = (F >= 0 && h.lean) || 0, bare = (k, out, a, b, z0, z1) => { const o = (k ^ F) > 1 ? 0 : k === F ? tip : -tip, t = o ? 0 : tip; return !covered(h, k, out + 12 + min(o * z0, o * z1), a + min(0, t * z1), b + max(0, t * z1), z0, z1); }, pane = (k, out, a, b, z0, z1, col, mat, em, to) => { if (bare(k, out, a, b, z0, z1)) (to || m).pane(k, out, a, b, z0, z1, col, mat, em); };
+    /* A flat piece of a wall, unless another building stands less than a stride in front of all of it: nobody fits in there. A house that leans does so by its own height, never more than a hand. */
+    const tip = (F >= 0 && h.lean) || 0, bare = (k, out, a, b, z0, z1) => { const o = (k ^ F) > 1 ? 0 : k === F ? tip : -tip, t = o ? 0 : tip; return !covered(h, k, out + 30 + min(o * z0, o * z1), a + min(0, t * z1), b + max(0, t * z1), z0, z1); }, pane = (k, out, a, b, z0, z1, col, mat, em, to) => { if (bare(k, out, a, b, z0, z1)) (to || m).pane(k, out, a, b, z0, z1, col, mat, em); };
     // The four walls: frame, windows, door
     for (let k = 0; k < 4; k++) {
       const flat = k < 2, half = flat ? h.hw : h.hd, face = flat ? h.hd : h.hw, hid = h.hid[k], front = k === F, back = F >= 0 && k === (F ^ 1), gable = !flat && h.roof === 'gable'; if (wing && k === 3) continue; if (hid >= h.eave && !gable) continue;
@@ -137,7 +138,7 @@
     if (F >= 0) {
       const d = (F === 0 ? h.hd : h.hw) - h.lev[0].cut, half = h.wide / 2, u = h.doorT, D = DOORS[h.seed % 5]; if (!h.gap || h.leg > 40) { street.push([d + 2.6, u - 21, u + 21]); m.pane(F, d + 1.3, u - 17, u + 17, 0, 63, trim, 10); m.pane(F, d + 1.7, u - 13, u + 13, 0, 58, D, 10); m.beam(F, d, d + 7, u - 15, u + 15, 0, 4, STONE, 4); const P = (a, z) => (F === 0 ? [a, z, d + 2.5] : [d + 2.5, z, a]); m.tri(P(u + 6.5, 27), P(u + 9.5, 27), P(u + 8, 32), IRON, 0, F === 0 ? [0, 0, 1] : [1, 0, 0]); }
       if (h.shop) for (const s of [-1, 1]) { const a = s < 0 ? -half + 12 : u + 24, b = s < 0 ? u - 24 : half - 12; if (b - a < 44) continue; street.push([d + 11.2, a, b, 34, 68]); /* before the wares, on the board they lie on */ const lit = h.forge || rnd() < 0.5; (late ? day : m).pane(F, d + 1.6, a, b, 34, 68, lit ? (h.forge ? FIRE : LIT) : PANE, lit ? 5 : 0, lit ? (h.forge ? 3.2 : 1.8) : 0); if (late) { night.pane(F, d + 1.4, a, b, 34, 68, shut, 10); if (lit) night.pane(F, d + 2.8, a + 3, b - 3, 66, 67.2, LIT, 5, 1.8); } m.beam(F, d, d + 13, a, b, 28, 34, WORN, 10, true); for (let i = 0, c = max(2, round((b - a) / 34)); i < c; i++) { const x = lerp(a + 10, b - 10, i / (c - 1)); day.beam(F, d + 2, d + 11, x - 8, x + 8, 34, 39 + (i % 3) * 3, CLOTH[(h.seed + i * 5) % 6], 0, false, 'b'); } m.pane(F, d + 2, (a + b) / 2 - 1.5, (a + b) / 2 + 1.5, 34, 68, trim, 10);
-        const P = (t, z, o) => (F === 0 ? [t, z, o] : [o, z, t]), col = CLOTH[(h.seed >> 2) % 6]; m.quad(P(a - 4, 82, d), P(b + 4, 82, d), P(b + 4, 70, d + 20), P(a - 4, 70, d + 20), [col, col, dim(col, 1.25), dim(col, 1.25)], 0, [0, 1, 0]); }
+        const P = (t, z, o) => (F === 0 ? [t, z, o] : [o, z, t]), col = CLOTH[(h.seed >> 2) % 6], L = m.lamp(h), a1 = L > u && s > 0 ? max(a - 4, L + 10) : a - 4, b1 = L < u && s < 0 ? min(b + 4, L - 10) : b + 4; m.quad(P(a1, 82, d), P(b1, 82, d), P(b1, 70, d + 20), P(a1, 70, d + 20), [col, col, dim(col, 1.25), dim(col, 1.25)], 0, [0, 1, 0]); } // it leaves room for the lamp
       if ((h.shop || h.inn || h.seed % 7 === 0) && !h.gap && h.wide > 120) { const t = u + (u > 0 ? -34 : 34), z = h.floors > 1 ? h.g + 26 : 78, o = d + (h.floors > 1 ? h.lev[0].cut - (h.lev[1] ? h.lev[1].cut : 0) : 0), c = CLOTH[(h.seed >> 3) % 6]; m.beam(F, o, o + 25, t - 1, t + 1, z + 9, z + 11, IRON, 0, true); m.beam(F, o + 6, o + 24, t - 1.4, t + 1.4, z - 9, z + 7, c, 10, true); for (const s of [-1, 1]) { const P = (a, y) => (F === 0 ? [t + s * 1.9, y, a] : [a, y, t + s * 1.9]); m.quad(P(o + 11, z - 5), P(o + 19, z - 5), P(o + 19, z + 3), P(o + 11, z + 3), HAY, 0, F === 0 ? [s, 0, 0] : [0, 0, s]); } }
       if (h.hoist) { const z = h.eave + min(h.rise * 0.5, 70); m.beam(F, d, d + 34, -3.5, 3.5, z, z + 8, OAK, 10, true); m.beam(F, d + 28, d + 29.2, -0.6, 0.6, z - 46, z, HAY, 0); m.beam(F, d + 24, d + 33, -5, 5, z - 58, z - 46, CLOTH[2], 0, true); for (let f = 1; f < n; f++) { const z1 = h.g + (f - 1) * h.fh; m.pane(F, d + 2.6, -17, 17, z1 + 6, z1 + 58, D, 10); m.pane(F, d + 3.4, -1, 1, z1 + 6, z1 + 58, IRON, 0); } }
     }
@@ -153,6 +154,28 @@
     }
   };
   function farHouse(f, h, late) { const c = WALL[h.sty], mat = MAT[h.sty] || 2, z = h.gap ? h.g : 0; f.box(-h.hw, z, -h.hd, h.hw, h.eave, h.hd, c, mat, 0, (h.lap === undefined ? '' : 'w') + (h.gap ? '' : unseen(h, z, h.eave)) + (h.roof === 'flat' ? 'b' : 'bt')); if (h.roof === 'gable') { const r = h.tile ? TILES[h.seed % 5] : THATCH[h.seed % 5]; f.gable(h.hw, h.hd, h.eave, h.rise, LIP, r, h.tile ? 4 : 3, c, mat, undefined, h.hid.map((z, k) => z >= h.eave + h.rise || (h.lap !== undefined && k === 3))); } if (h.gap) f.box(-h.hw, 0, -h.hd, h.front ? h.hw : -h.gap, h.g, h.front ? -h.gap : h.hd, c, mat, 0, 'bt'); if (h.front >= 0) for (let i = 0; i < min(3, h.floors); i++) { if ((h.seed >> i) % 3 === 0) continue; const F = i === 1 ? h.front ^ 1 : h.front, d = (F < 2 ? h.hd : h.hw) + 1.5, u = ((h.seed >> (3 + i)) % 3) * 30 - 30, y = h.eave - 46 - i * h.fh; if (y > 20 && h.hid[F] < y) (late ? f.day : f).pane(F, d, u - 9, u + 9, y, y + 26, LIT, 5, 2.6); } }
+
+  // ---- Lamps ---------------------------------------------------------------------------
+  /* What holds a lamp of the world: the house at whose door it hangs (h, and t along its front), how far behind the lamp the wall is, and whether that is the upper floor, standing out above it (jut).
+   * Without a wall behind it (in the village, by the mill, past the end of a front) it stands on a post. a: the frame of its picture, u out into the street. */
+  function hangs(w, l) {
+    const h = w.houses.find((q) => q.front >= 0 && hypot(q.door[0] - l.x, q.door[1] - l.y) < 36); if (!h) return { a: 0 }; const a = atan2(h.out[1], h.out[0]); if (h.village) return { a };
+    const [u, v] = geo.local(h, l.x, l.y), t = h.front === 2 ? v : u, face = (z) => h.deep / 2 - h.lev.find((q) => z < q.z1 - 1).cut, out = h.front === 2 ? u : v, jut = h.floors > 1 && (!!h.gap || h.lev[0].cut > h.lev[h.lev.length - 1].cut); if (abs(t) > h.wide / 2 - 4) return { a };
+    return { a, h, t, jut, g: h.g, back: out - (jut ? face(h.g + 9) : face(l.z)), seed: h.seed };
+  }
+  /* A lantern round the flame that view.js draws at the height z, seven wide and nine high: a plate, four bars, a little roof with a knob. By day one sees the horn in its sides, by night the flame. It hangs from a hook on an arm, or it stands on a post with a foot. */
+  function lamp(m, f, l) {
+    const z = l.z, wood = (l.seed || 0) % 3 === 0, r = 5, top = z + 12; m.box(-r - 0.8, z - 6.4, -r - 0.8, r + 0.8, z - 5, r + 0.8, IRON); for (const u of [-1, 1]) for (const v of [-1, 1]) m.trunk(u * r, v * r, z - 5, 0.75, z + 5.6, 0.75, IRON, 0, 3);
+    m.taper([-r - 1.8, -r - 1.8, r + 1.8, r + 1.8], z + 5.4, [-1.2, -1.2, 1.2, 1.2], top, IRON, 0, false); m.quad([-r - 1.8, z + 5.4, -r - 1.8], [r + 1.8, z + 5.4, -r - 1.8], [r + 1.8, z + 5.4, r + 1.8], [-r - 1.8, z + 5.4, r + 1.8], IRON, 0, [0, -1, 0]); m.trunk(0, 0, top - 0.6, 1.9, top + 2.6, 0, IRON, 0, 4);
+    m.day.taper([-r + 0.4, -r + 0.4, r - 0.4, r - 0.4], z - 5, [-r + 0.4, -r + 0.4, r - 0.4, r - 0.4], z + 5.4, HORN, 0, false);
+    if (!l.h) { const g = l.low; m.box(-2.6, g, -2.6, 2.6, z - 6.4, 2.6, OAK, 10, 0, 'tb'); for (const k of [0, 1]) m.box(k ? -2.8 : -13, g - 3, k ? -13 : -2.8, k ? 2.8 : 13, g + 4.5, k ? 13 : 2.8, OAK, 10, 0, 'b'); for (const s of [-1, 1]) m.limb([s * 11, g + 4, 0], [s * 2, g + 17, 0], 1.3, 1.3, OAK, 10, 3); return; }
+    const arm = l.jut ? l.g - 13 : z + 21, w = l.back + 4; m.box(-w, arm, wood ? -1.8 : -1, 3, arm + (wood ? 4 : 2), wood ? 1.8 : 1, wood ? OAK : IRON, wood ? 10 : 0, 0, 'w'); m.limb([0, top + 1.6, 0], [0, arm, 0], 0.7, 0.7, IRON, 0, 3); if (!l.jut) m.limb([-w + 3.6, arm - 15, 0], [-3, arm + 0.6, 0], wood ? 1.6 : 0.9, wood ? 1.6 : 0.9, wood ? OAK : IRON, wood ? 10 : 0, 3); // a brace where there is wall below the arm
+  }
+  /* The lantern somebody hangs out at his door for a while, l as in WW.lanterns: the same thing smaller. view.js draws its flame, 4 wide and 6 high. */
+  WW.lantern = function (G, l) {
+    const { x, y, z } = l, d = hex('#2d2620'); G.box(x, z - 4, y, [7, 0, 0], [0, 1, 0], [0, 0, 7], d); for (const u of [-3, 3]) for (const v of [-3, 3]) G.box(x + u, z, y + v, [0.9, 0, 0], [0, 8, 0], [0, 0, 0.9], d);
+    G.box(x, z + 4.4, y, [8.4, 0, 0], [0, 1, 0], [0, 0, 8.4], d); G.box(x, z + 5.8, y, [5.2, 0, 0], [0, 2, 0], [0, 0, 5.2], d); G.cap(x, z + 6, y, x, z + 15, y, 0.8, 0.8, d); G.cap(x, z + 15, y, l.wall[0], z + 15, l.wall[1], 1, 1, d); G.cap(lerp(x, l.wall[0], 0.3), z + 15, lerp(y, l.wall[1], 0.3), l.wall[0], z + 6, l.wall[1], 0.7, 0.7, d);
+  };
 
   // ---- The village: mud on sticks, old thatch, holes for windows. Everything darker and lower than inside the walls -------
   const DAUB = H(['#6b5f4b', '#625745', '#70644e', '#5b5142']), STRAW = H(['#544b38', '#5b513e', '#4d4535', '#5f5440']), PLOT = hex('#4c5230'), NEWHAY = HAY, OLDHAY = hex('#7d6c42'), GAP = hex('#15110d'), DULL = hex('#d9893c');

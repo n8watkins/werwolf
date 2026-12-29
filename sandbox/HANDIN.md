@@ -6,15 +6,6 @@ What is still open in files that belong to somebody else, checked against the co
 
 Done and taken out: everything that stood here for `moves.js`, `body.js`, `camera.js`, `mood.js`, `figures.js` and `config.js`.
 
-### js/moves.js
-- **He kills the one he follows without meaning to** (found by the scripted chains: all 13 deaths of the two players who want to let them live). Tried in a copy as written here: nobody dies that way any more, and `tests/moves.test.js`, `fight` and `lead` pass.
-  - Ten times by landing on them. Jumping down from a roof beside somebody is 18 of harm, and a townsman has 18. Line 281, in `landed`: `WW.hurt(s, o, 18, { down: true, heavy: true })` becomes `WW.hurt(s, o, his(s, o) ? 1 : 18, { down: true, heavy: !his(s, o) })`.
-  - Three times by E. Whoever runs up to somebody often knocks them over, and then the key that would hold them bites them dead. One tap at 34 units, twelve times each: standing 12 held, lying 12 dead. Line 374, in `lying`: `(o.mode === 'down' || o.mode === 'crawl')` becomes `(o.mode === 'down' && (o.maim || !his(s, o)) || o.mode === 'crawl')`. Then lying 12 held, and a second tap still eats.
-  - Before `lying`: `const his = (s, o) => !!s.lead && s.lead.id === o.id;`
-
-### js/body.js
-- **He sticks at the corner of a house.** Whoever runs straight at a corner neither climbs it nor slides past it: he stands there running, and tires. In 80 straight runs of six seconds through the empty town it happened 5 times, for longer than a second. For example `sim.newGame(3, {mode: 'night', form: 'wolf'})`, at (8505, 3102) with heading 4.77, or at (6841, 10256) with 1.8. `sides` (line 247) gives two sides there; when he has hardly moved for a fifth of a second, take the one whose `past` is smaller and let him climb or slide along that one.
-
 ### js/camera.js
 - **Through the hatch of the salt store** (from b): upright or running out through it aslant, the eye jumps by up to 27 units in one picture, because it still hangs outside the door across the room when he is already in the hatch. `doorway` looks only at `doors`; the hatches stand in `ways` (`kind: 'hatch'`).
 - **The salt store is tight for the camera**: as a wolf it comes closer than 55 to him in 10 of 72 places there, in the other rooms in about one of twenty.
