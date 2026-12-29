@@ -15,7 +15,8 @@
       if (n < 3) { const q = cone[G.low && !beast ? 2 : n]; if (n === 0) plain = G.low; if (!plain || beast || max(ra, rb) > thick) { thick = max(ra, rb); q[0] = ax; q[1] = ay; q[2] = az; q[3] = bx; q[4] = by; q[5] = bz; q[6] = ra; q[7] = rb; } n++; }
       cap.call(G, ax, ay, az, bx, by, bz, ra, rb, c, em, mat, rim, fade);
     };
-    try { draw(); } finally { G.cap = cap; } if (!n) return null;
+    G.note = (b) => { const { I } = WW.parts; [I.pelvis, I.belly, I.ribs].forEach((k, i) => { [0, 1, 2, 4, 5, 6, 3, 7].forEach((from, j) => { cone[i][j] = b[k * 8 + from]; }); }); n = 3; plain = false; }; // somebody sculpted (js/folk.js) draws no cones, but stands on them
+    try { draw(); } finally { G.cap = cap; G.note = null; } if (!n) return null;
     // near: hips, belly, ribs. Far off, drawn with a few shapes: the thickest of them is the body
     const q = beast ? cone[!plain && !lump(o) && n > 1 ? 1 : 0] : n > 2 || plain ? cone[2] : cone[0], x = q[3] - q[0], h = q[4] - q[1], y = q[5] - q[2], l = hypot(x, h, y) || 1, far = plain && !beast, r = far ? 7.4 : max(q[6], q[7]), t = beast ? (plain ? 0.72 : 0.55) : far ? (abs(h) > abs(x) + abs(y) ? max(0.4, 1 - 8 / l) : 0.62) : 0.6;
     return { x: q[0] + x * t, h: q[1] + h * t - (beast && !lump(o) ? r * 0.25 : 0), y: q[2] + y * t, u: [x / l, h / l, y / l], r };
@@ -168,9 +169,9 @@
       const note = (f, beast) => (st, o, ...a) => { if (!want.has(o.id)) return f(st, o, ...a); const c = chestOf(G, beast, o, () => f(st, o, ...a)); if (c) drawn.set(o.id, c); };
       for (const n of ['person', 'guard', 'boss', 'animal']) { own[n] = F[n]; F[n] = note(own[n], n === 'animal'); } if (stray) parts.animal = note(stray, true);
       G.sprite = (x, y, z, size, c, a, kind, flat, through, width) => G0.sprite.call(G, x, y, z, size, c, !kind && c[0] > 0.9 && c[2] < 0.6 ? a * lerp(1, 0.34, k) : a, kind, flat, through, width); // the glow round a lamp
-      if (show) body.show = (R, d, o) => { if (k > 0.3) o.red = true; o.rim *= 1 + 0.5 * k; return show.call(body, R, d, o); };
+      if (F.folk) F.folk.grey = k; if (show) body.show = (R, d, o) => { if (k > 0.3) o.red = true; o.rim *= 1 + 0.5 * k; return show.call(body, R, d, o); };
       G.draw = (L, c) => { dim(L, k, night, s.night.weather); G0.draw.call(G, L, c); paint(s, alpha, dt, k); };
-      try { return draw0.call(V, s, alpha, dt, raw, quiet); } finally { Object.assign(F, own); Object.assign(G, G0); if (stray) parts.animal = stray; if (show) body.show = show; }
+      try { return draw0.call(V, s, alpha, dt, raw, quiet); } finally { Object.assign(F, own); Object.assign(G, G0); if (stray) parts.animal = stray; if (show) body.show = show; if (F.folk) F.folk.grey = 0; }
     };
     return V;
   };

@@ -6,8 +6,6 @@ What is still open in files that belong to somebody else, checked against the co
 
 Done and taken out: everything that stood here for `moves.js`, `body.js`, `camera.js`, `mood.js`, `figures.js` and `config.js`.
 
-### js/body.js
-
 ### js/camera.js
 - **Through the hatch of the salt store** (from b): upright or running out through it aslant, the eye jumps by up to 27 units in one picture, because it still hangs outside the door across the room when he is already in the hatch. `doorway` looks only at `doors`; the hatches stand in `ways` (`kind: 'hatch'`).
 - **The salt store is tight for the camera**: as a wolf it comes closer than 55 to him in 10 of 72 places there, in the other rooms in about one of twenty.
@@ -22,10 +20,6 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 # Hand-in from thread b
 
 ## Thread a
-
-### js/view.js
-- Line 43, the fixed lamps: take out `G.cap(l.x, 0, l.y, l.x, l.z - 8, l.y, 2, 1.6, hex('#4d3c2c')); `. The lamps now hang from an arm on the wall or stand on a post of their own (`lamp` in `draw.js`), and until that is out every hanging lamp has a pole under it by night. The sprite, the bright box and the light stay as they are.
-- Line 44, the lanterns hung out in a warned street: put `WW.lantern(G, l);` in the place of the two calls `G.cap(l.x, l.z + 7, ...); G.cap(l.x, l.z + 15, ...);`. It draws plate, bars, cap, hook and arm round the flame. The sprite, the bright box and the light stay.
 
 ## Thread c
 
@@ -56,4 +50,4 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 
 ## Questions
 
-None open. The last ones are answered in messages 4 to 6.
+- **29 December 2026, a: how long should somebody need who lets them live?** The scripted player who kills needs 3 to 12 nights for the three, those who want to hear them out 9 to more than 20 (table in `BUILD.md`, "The one he follows"). A person plays better than a script, so I have changed no number. If it is too long for you too, the first thing to turn is `T.heard` in `js/lead.js` (480 in the street): as long as one of the watch is within it, whoever is held only cries, and 51 of 182 lost nights ended that way.
