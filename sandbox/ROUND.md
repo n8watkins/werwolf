@@ -143,7 +143,7 @@ They follow the order in which the player finds things out in `docs/WORLD.md`.
 
 **The person followed.** `WW.MARKS[key]` in `marks.js` is plain data: `{key, name, trade, hint: {who, lines}, walk: [{at, act, s}], company, talks, carries: {what, line}, next}`.
 `at` is the name of a place in `spots` or `rooms`. `WW.marks.put(s, key, warned)` sets him out on his way and gives his id, `WW.marks.where(s)` gives the person or null.
-A night lasts 420 seconds. He sets out between second 50 and 90, is on his way for 150 to 210 seconds and stops three or four times.
+A night lasts 420 seconds. He sets out between second 50 and 90, is on his way for 150 to 220 seconds and stops three or four times.
 
 **Held and not bitten.** `p.pin` is null or `{id, t}`: the wolf holds a living person down and does not bite. The PC builds it in `moves.js` and sends `pin {id}` and `unpin {id, how}`: `how` is `let`, `bite` or `torn`.
 Until it is there, set it yourself in your tests.
