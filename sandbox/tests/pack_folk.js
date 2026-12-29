@@ -78,6 +78,23 @@ function pack(a, stride) {
   for (let c = 0; c < stride; c++) for (let v = 0; v < per; v++, at++) { const d = v ? a[v * stride + c] - a[(v - 1) * stride + c] : a[c], w = B === 2 ? (d << 16) >> 16 : (d << 24) >> 24, z = B === 2 ? ((w << 1) ^ (w >> 15)) & 0xffff : ((w << 1) ^ (w >> 7)) & 0xff; o[at] = z & 255; if (B === 2) o[n + at] = z >> 8; }
   return zlib.deflateRawSync(o, { level: 9, memLevel: 9 }).toString('base64');
 }
+/* The watchman was sculpted standing. His coat is cut narrow and he walks and fights in it: the coat gets more room below the belt, and the thigh under it is thinner, or it comes through.
+ * And his arms move: of a sleeve or a mitten whatever lies past the elbow goes with the forearm, not with the upper arm. */
+function room(u, d) {
+  const J = d.joints, hem = d.hem / 1000, M = (k) => J[k].map((q) => q / 1000), to = (p, a, b) => { const e = sub(b, a), t = clamp(dot(sub(p, a), e) / dot(e, e), 0, 1); return [t, len(sub(p, a.map((q, i) => q + e[i] * t))), len(e)]; };
+  for (let v = 0; v < u.pos.length / 4; v++) {
+    const n = u.pos[v * 4 + 3] & 31, a = u.key[v * 4], e = u.key[v * 4 + 1], w = u.key[v * 4 + 2]; if ((n === 1 || n === 3) && [a, e].every((q, i) => (q >= 3 && q <= 6) || w === (i ? 0 : 63))) {
+      const main = w > 31 ? e : a, s = main < 5 ? 'L' : 'R', p = [0, 1, 2].map((i) => u.pos[v * 4 + i] / 2000), up = to(p, M('shoulder' + s), M('elbow' + s)), low = to(p, M('elbow' + s), M('wrist' + s)), at = low[1] < up[1] ? low[0] * low[2] : (up[0] - 1) * up[2]; // so far past the elbow
+      u.key[v * 4] = s === 'L' ? 3 : 5; u.key[v * 4 + 1] = s === 'L' ? 4 : 6; u.key[v * 4 + 2] = Math.round(63 * smooth(-0.05, 0.05, at));
+    }
+  }
+  for (let v = 0; v < u.pos.length / 4; v++) {
+    const m = u.pos[v * 4 + 3] & 31, y = u.pos[v * 4 + 1] / 2000, b = u.key[v * 4 + 2] > 31 ? u.key[v * 4 + 1] : u.key[v * 4];
+    if (m === 1 && y < 0.98 && (b === 0 || b > 12)) { const k = 1 + 0.17 * smooth(0.98, hem + 0.06, y); u.pos[v * 4] = Math.round(u.pos[v * 4] * k); u.pos[v * 4 + 2] = Math.round(u.pos[v * 4 + 2] * k); }
+    if (m === 5 && (b === 7 || b === 10)) { const s = b === 7 ? 'L' : 'R', h = J['hip' + s], n = J['knee' + s], t = clamp((y * 1000 - n[1]) / (h[1] - n[1]), 0, 1), k = 0.34 * smooth(hem - 0.03, hem + 0.07, y); for (const c of [0, 2]) { const at = (n[c] + (h[c] - n[c]) * t) * 2; u.pos[v * 4 + c] = Math.round(u.pos[v * 4 + c] + (at - u.pos[v * 4 + c]) * k); } }
+  }
+  return u;
+}
 /* One net or two: the body and what it carries. u: as unpack() gives it. */
 function split(id, u, d) {
   const n = u.pos.length / 4, knee = (d.joints.kneeL[1] + d.joints.kneeR[1]) / 2000, bone = new Uint8Array(n * 4), wt = new Uint8Array(n * 4), load = new Uint8Array(n);
@@ -99,7 +116,7 @@ function split(id, u, d) {
 }
 const nets = { near: unpackNet(folkHead.near), far: unpackNet(folkHead.far) }, figures = {}, turn = (p, k) => [-p[0] / k, p[1] / k, -p[2] / k].map((v) => +v.toFixed(5));
 for (const id in folkData) {
-  if (LEFT.includes(id)) continue; const d = folkData[id], [near, load] = split(id, unpack(d.near, d, nets.near), d), [far, farLoad] = split(id, unpack(d.far, d, nets.far), d), J = {}; for (const k in d.joints) J[k] = turn(d.joints[k], 1000);
+  if (LEFT.includes(id)) continue; const d = folkData[id], own = (u) => (id === 'watchman' ? room(u, d) : u), [near, load] = split(id, own(unpack(d.near, d, nets.near)), d), [far, farLoad] = split(id, own(unpack(d.far, d, nets.far)), d), J = {}; for (const k in d.joints) J[k] = turn(d.joints[k], 1000);
   figures[id] = {
     tall: d.H / 1000, hem: d.hem === null ? null : d.hem / 1000, joints: J, free: [d.free.L, d.free.R], swing: ['swingA', 'swingB'].map((k) => (d.swing[k] ? turn(d.swing[k], 1000) : null)), dyes: d.dyes,
     face: { at: turn(d.face.at, 1000), k: d.face.k, u: turn(d.face.u, 1), v: turn(d.face.v, 1), w: turn(d.face.w, 1), man: d.face.man, age: d.face.age, stubble: d.face.stubble, back: d.face.back || 0 }, near, far, load, farLoad,

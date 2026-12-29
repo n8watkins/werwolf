@@ -24,8 +24,11 @@
   const CARRIES = { washer: 'basket', cloaked: 'basket', maid: 'pails', alewife: 'jug', market: 'pannier', crone: 'staff', elder: 'staff', beggar: 'staff', porter: 'sack', carter: 'whip', smith: 'hammer', fishwife: 'creel', baker: 'tray', lady: 'lantern', watchman: 'spear' };
   /* Those who have a place in the story look the same in every town. */
   const KNOWN = { Agnes: 'wife', Hawise: 'alewife', Wilkin: 'carter', Alwin: 'baker' };
+  /* The watch: one figure in an iron hat and a quilted coat, and each kind of man in colours of his own. Coats and hose, one of each for everybody. */
+  const WATCH = { bill: [[[0.175, 0.145, 0.105], [0.130, 0.118, 0.100], [0.150, 0.110, 0.070]], [[0.190, 0.040, 0.026], [0.075, 0.046, 0.028], [0.040, 0.034, 0.030]]], bow: [[[0.068, 0.082, 0.032], [0.048, 0.072, 0.040]], [[0.075, 0.046, 0.028], [0.040, 0.034, 0.030]]], lantern: [[[0.105, 0.066, 0.038], [0.085, 0.052, 0.034]], [[0.040, 0.034, 0.030]]], captain: [[[0.020, 0.040, 0.105]], [[0.030, 0.030, 0.034]]] };
   /* o: somebody of the town with kind, look and name; age: years, if they are known. Gives { is: the figure, dye: other colours, carry } or null: he stays cones. */
   function fit(o, age) {
+    if (WATCH[o.kind]) { const n = (o.look >>> 0) + (typeof o.id === 'number' ? o.id : 0), [coat, hose] = WATCH[o.kind]; return { is: 'watchman', dye: { 0: SKIN[n % SKIN.length], 1: coat[n % coat.length], 5: hose[floor(n / 3) % hose.length], 7: HAIR[floor(n / 5) % HAIR.length] }, carry: 'arms' }; }
     if (o.look === 'child' || !TRADE[o.kind]) return null; const n = o.look >>> 0, L = TRADE[o.kind], list = L[1] && age > 56 ? L[1] : L[0], is = KNOWN[(o.name || '').split(' ')[0]] || list[(n * 7 + 3) % 97 % list.length], dye = {}, one = (l, k) => l[floor(n / k) % l.length];
     if (is !== 'friar' && n % 4) { dye[1] = one(WOOL, 3); dye[2] = WOOL[one(DULL, 5)]; if (n % 3) dye[5] = one(HOSE, 11); } if (o.kind === 'clerk') { dye[1] = [0.030, 0.029, 0.032]; dye[2] = [0.022, 0.021, 0.024]; } if (o.kind === 'steward') { dye[1] = [0.052, 0.022, 0.026]; dye[2] = [0.030, 0.026, 0.026]; }
     if (!(age > 50) && !['crone', 'elder', 'beggar'].includes(is)) dye[7] = one(HAIR, 13); dye[0] = one(SKIN, 17); return { is, dye, carry: o.kind === 'drunk' ? 'mug' : CARRIES[is] };
