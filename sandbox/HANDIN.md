@@ -28,27 +28,9 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 
 ## Thread a
 
-### js/view.js, the boards of a barred house
-
-### js/view.js, day or night
-- In `draw` (line 39), between `G.clear();` and `const L`: `G.when = night ? 'night' : 'day';`. It tells `gfx.js` which of the shutters and stalls to draw. Without the lines below it does nothing.
-
 ## Thread c
 
-### js/crowd.js, who sells at night
-- The stalls are empty after the bell, once the PC has put in what stands below. About every fifth seller still stands behind his at night (line 258, `night: 0.22`) and calls out goods that are not there. Either `night: 0`, or let him pack up and say so.
-
 ## The PC
-
-### js/gfx.js, shutters and stalls after the bell
-`WW.buildMeshes` gives squares with `when: 'day'` in its list and those with `when: 'night'` in `list.night`. Until this is in, the town looks by night as it does by day. All of it tried together in a copy, in the old and the new look, by day and by night, without a graphics card:
-- `setWorld`: `source = list.concat(list.night || []); upload();`
-- Behind `halo = null,` in the line of `let P = {}, chunks = []`: `shone,`.
-- `upload`: `const glow = [];` goes from the end of its first line. In the second line the function begins `const glow = [], m = shape(q.data, q.when === 'night' ? null : glow), h = ...`, the chunk ends `d: 0, when: q.when, glow };`, and the line ends `order = chunks.slice(); corners(); shine();` and with it `upload`. The rest, the halos and `look.warm`, becomes a function of its own, without its `corners();`:
-  `const there = (q) => !q.when || q.when === (G.when || 'day');`
-  `function shine() { shone = G.when; farAt = null; const glow = chunks.flatMap((q) => (there(q) ? q.glow : [])); /* the halos and look.warm as they are */ }`
-- `draw`, right behind the question for `isContextLost`: `if (shone !== G.when) shine();`
-- Three times a square that is not there now is passed over. `mirror`: `if (q.cy + q.hy < 8 || !there(q) || !inPicture(q)) continue;`. `world`: `q.d = there(q) && inPicture(q) ? ...`. `cast`: `if (!there(q)) continue;` first thing in the loop over `chunks`.
 
 # Hand-in from thread c
 
@@ -64,9 +46,6 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 
 ### js/moves.js
 - A horse is taken like a deer for now: one bite and she is dead after a second. How he brings her down is yours. While `o.held` is set the cart stands and she rears and screams (`nags` in `crowd.js`).
-
-### js/gfx.js and js/view.js
-- **Two stools at supper.** When Agnes sits down `evening.js` draws the one she has pulled out, but the one of the town still stands under the table. Nothing reads `piece` yet. In `upload` keep `piece: q.piece` in the chunk, and pass over a chunk whose `piece` is in `G.gone` wherever chunks are drawn, for the shadows too. In `draw` of `view.js`, before the first of it: `G.gone = s.evening && s.evening.stool > 0 ? ['stool'] : [];`. Not tried, both files are not mine.
 
 ### js/audio.js
 - `neigh` with `hurt: 1` is a scream of pain, heard for 45 m. It has the sound of a frightened horse for now, at the same loudness.
