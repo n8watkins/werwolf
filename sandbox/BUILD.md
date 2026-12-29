@@ -245,6 +245,24 @@ As soon as he goes on he takes them up again, so he can carry them to where nobo
 Events: `pin {id}` and `unpin {id, how}` with `how` `lift` (he goes on and still has them), `let` (let go or thrown), `bite` (eaten) or `torn` (somebody made him let go).
 Animals, guards and the great are only held, never pressed down.
 
+**Somebody alive, dragged along** (`along1` and `dragging` in `js/moves.js`, `pull`, `tame` and `hush` and the numbers `WW.wary.D` in `js/wary.js`).
+E still held since he took them, and he goes on: they come along by the leg, always backwards and his eyes on them.
+He stands still or lets go of E: they are in his paws again (`p.hold`), and then pressed down.
+`p.drag` has besides `will`, 1..0, what is left of his hold; `calm`, seconds they hang still; and `jerk`, seconds of the shake.
+At `will` 0 they are loose (`loose`), sooner when he is out of breath or they are strong.
+A click shakes them and a right click strikes them (event `yank {id, hard}`): they hang still, it hurts, and it never kills.
+`hush(s, o)` says how much of a cry gets out: 0.4 in a hiding place, 0.55 in a dark narrow way, 1 anywhere else.
+`carries(s, o, r)` is how far it goes then.
+In those places somebody held also talks sooner (`T.on` and `T.hidden` in `js/lead.js`).
+Children, guards, the maimed and the bleeding are left out (`sound`).
+
+**What fear does to people** (`feel` in `js/wary.js`, numbers `WW.wary.A`, words `VICTIM` in `js/crowd.js`, poses `fears` in `js/figures.js`).
+Everybody has one way of being afraid, by his id and without dice (`trait`): `runs falls begs stiff pulls hammers`.
+`o.fear` knows besides the old ones `back` (away from him on hands and heels), `plead`, `sob`, `hammer` (at a barred door) and `towed` (`o.tow` pulls him along and has `o.pulls`).
+One leads to the next, and `o.did` keeps what he has been through on this flight.
+Let go of by the wolf's own will (`o.freed`), he crawls away first and then runs.
+Events: `plea`, `sob`, `hammer`; the voices are `mouth` in `js/audio.js`, a woman's or a man's by the names of the town, and a kill cuts them off (`shut`).
+
 **Claw combos.** `p.fury` 0..100 is the meter, `p.combo` the presses so far, `p.next` null or `{key, text}` for the button to show next, `p.known` the finishers learned.
 
 **Abilities.** `p.howl` and `p.rush` count down in seconds; `inp.howl` is F, `inp.rush` is R. `p.sprint` 0..1 is how far into a sprint; `p.stalk` 0..1 is C.
