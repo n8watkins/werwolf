@@ -46,6 +46,9 @@ Done on 28 December 2026: `moves.js`, `body.js`, `camera.js`, `mood.js`, `figure
 
 ## Thread b
 
+### js/camera.js
+- **Through the hatch of the salt store** (from b): upright or running out through it aslant, the eye jumps by up to 27 units in one picture, because it still hangs outside the door across the room when he is already in the hatch. `doorway` looks only at `doors`; the hatches stand in `ways` (`kind: 'hatch'`).
+
 ### js/mood.js
 - **Light in the cellar** (from b): the steward's cellar is in `geo.world.cellars`, not in `rooms`. In `houses`, line 75: `all = (WW.geo && WW.geo.world && [...(WW.geo.world.rooms || []), ...(WW.geo.world.cellars || [])]) || []`. Without it the lamp down there is drawn but gives no light.
 

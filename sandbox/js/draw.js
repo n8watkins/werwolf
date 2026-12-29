@@ -194,7 +194,7 @@
   /* The salt store: a heap of salt against the wall, a shovel in it, sides of meat on hooks, and one hook that is empty. */
   function salt(m, A, B, E) {
     const c = dim(SALT, 0.93), meat = hex('#6e3a30'), fat = hex('#b9a58a'); m.blob(-34, 0, 12 - B, 22, 16, 18, c, 8, 4, 0, dim(c, 0.75)); m.limb([-30, 6, 14 - B], [-20, 58, 5 - B], 1.3, 1.2, OAK, 10, 4);
-    for (const [i, [u, v]] of [[-46, -10], [-22, -24], [4, -14], [14, 40]].entries()) { m.limb([u, E - 9, v], [u, E - 17, v], 0.7, 0.7, IRON, 0, 3); if (i === 2) continue; m.blob(u, E - 34, v, 5.5, 17, 7.5, meat, 6, 5, 0, fat); m.limb([u, E - 17, v], [u, E - 22, v], 1, 1, IRON, 0, 3); }
+    for (const [i, [u, v]] of [[-46, -10], [-22, -24], [4, -14], [40, -44]].entries()) { m.limb([u, E - 9, v], [u, E - 17, v], 0.7, 0.7, IRON, 0, 3); if (i === 2) continue; m.blob(u, E - 34, v, 5.5, 17, 7.5, meat, 6, 5, 0, fat); m.limb([u, E - 17, v], [u, E - 22, v], 1, 1, IRON, 0, 3); }
   }
   /* What hangs in the cold kitchen: empty hooks, two spits put by, and on a nail a belt that is known in the village. */
   function larder(m, A, B, E) {

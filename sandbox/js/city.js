@@ -19,7 +19,7 @@
   };
   /* The houses one can walk into. hw, hd: half of the room inside. doors: [how far along the long side, 1 the front and -1 the back, width]. put: what stands in it, [kind, u, v, hw, hd, height].
    * lamps: the hearth first, then candles, [u, v, z, r]. The wolf has to get round in there on all fours and upright: nowhere less than 52 between two things, the doors 92 high, the lid at 114. */
-  /* The rooms one can walk into, in their own measures. doors: how far along, in front (1) or behind (-1), how wide, and the sill if it is a window. put: kind, u, v, hw, hd, top. */
+  /* The rooms one can walk into, in their own measures. doors: how far along, in front (1) or behind (-1), how wide, the sill if it is a window, and 'hatch' if it is only for goods and no way for people. put: kind, u, v, hw, hd, top. */
   const THICK = 14, LID = 114, HEAD = 92, OVER = 10, INSIDE = {
     home: { name: 'his home', hw: 105, hd: 75, rise: 112, doors: [[-25, 1, 60], [20, -1, 56]], lamps: [[72, -49, 26, 260], [92, 66, 40, 90]], put: [['hearth', 91, -49, 14, 26, LID], ['bed', -65, -56, 40, 19, 22], ['chest', -85, 64, 20, 11, 24], ['table', 79, 60, 26, 15, 30], ['bench', 79, 36, 24, 7, 18]] },
     tavern: { name: 'the tavern', hw: 115, hd: 105, rise: 145, doors: [[0, 1, 60], [-10, -1, 56]], lamps: [[-82, 0, 26, 330], [-87, -75, 40, 130], [-87, 75, 40, 130], [87, 75, 40, 130], [49, -90, 44, 120]], put: [['hearth', -101, 0, 14, 30, LID], ...[[-87, -75], [-87, 75], [87, 75]].flatMap(([u, v]) => [['table', u, v, 28, 14, 30], ['bench', u, v - 21, 26, 7, 18], ['bench', u, v + 21, 26, 7, 18]]), ['counter', 49, -60, 10, 45, 34], ['barrel', 74, -93, 11, 11, 34], ['barrel', 99, -93, 11, 11, 34]] },
@@ -31,7 +31,7 @@
     widow: { name: 'the widow’s room', doors: [[-24, -1, 52], [-38, 1, 60, 12]], lamps: [[60, 24, 33, 74]], put: [['press', 14, -57, 5, 26, 52], ['bed', 32, 63, 40, 19, 22], ['stool', 60, 24, 9, 9, 23]], dark: [46, -56], cover: [-4, -64], seat: [62, 52] },
     carder: { name: 'the wool carder’s room', doors: [[98, -1, 52], [-16, 1, 60, 12]], lamps: [[111, 66, 40, 135]], put: [['press', 30, -60, 7, 26, 52], ['table', 98, 60, 26, 14, 30], ['bench', 98, 38, 24, 7, 18], ['bed', -86, 67, 40, 19, 22], ['crates', -53, -70, 17, 17, 38], ['chest', -108, 14, 18, 11, 24]], dark: [-102, -52], cover: [8, -64], seat: [98, 38] },
     kitchen: { name: 'the cold kitchen', hw: 72, hd: 58, rise: 78, doors: [[42, 1, 56]], lamps: [[66, 14, 60, 110]], put: [['hearth', -58, 0, 14, 32, LID], ['barrel', 0, -43, 13, 13, 34], ['barrel', 29, -44, 13, 13, 34], ['barrel', 57, -42, 13, 13, 34], ['table', -14, 42, 24, 13, 30]] },
-    store: { name: 'the salt store', hw: 76, hd: 62, rise: 74, doors: [[44, 1, 56], [30, -1, 60, 12]], lamps: [[70, -4, 40, 100]], put: [['press', -16, 34, 7, 28, 52], ['table', 62, -14, 13, 18, 30], ['barrel', 63, -49, 12, 12, 34]], dark: [-50, 38], cover: [-38, 22], seat: [34, 0] },
+    store: { name: 'the salt store', hw: 76, hd: 62, rise: 74, doors: [[44, 1, 56], [30, -1, 60, 12, 'hatch']], lamps: [[-64, -50, 40, 80]], put: [['press', -16, 34, 7, 28, 52], ['table', -63, -50, 13, 12, 30], ['barrel', 63, -49, 12, 12, 34]], dark: [-50, 38], cover: [-38, 22], seat: [34, 0] },
   };
   /* What gets built where. floors: how likely one, two, three... storeys are. */
   const KIND = {
@@ -303,7 +303,7 @@
     const F = I.floor || 0, O = I.over === undefined ? OVER : I.over, T = THICK / 2, at = (u, v) => geo.at(h, u, v), part = (kind, u, v, hw, hd, base, top, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, hw, hd, a: h.a, base: F + base, top: F + top, room: id }, o)); }, doors = [], ways = [];
     for (const k of [1, -1]) {
       const v = k * (I.hd + T), d = I.doors.find((q) => q[1] === k); if (!d) { h.solid.push(part('roomwall', 0, v, I.hw, T, 0, LID)); continue; }
-      const [u, , wide, sill] = d, l = u - wide / 2, r = u + wide / 2, [x, y] = at(u, v), door = { x, y, a: atan2(k * h.c, -k * h.s), w: wide, open: true }; h.solid.push(part('roomwall', (l - I.hw) / 2, v, (l + I.hw) / 2, T, 0, LID), part('roomwall', (r + I.hw) / 2, v, (I.hw - r) / 2, T, 0, LID)); part('roomlintel', u, v, wide / 2, T, HEAD + (sill || 0), LID, { thin: true }); if (sill) { part('roomsill', u, v, wide / 2, T, 0, sill, { low: true, thin: true }); door.window = true; } doors.push(door); ways.push({ x, y, z: F + (sill || 0), a: door.a, w: wide, h: HEAD, kind: sill ? 'shutter' : 'door' });
+      const [u, , wide, sill, kind] = d, l = u - wide / 2, r = u + wide / 2, [x, y] = at(u, v), door = { x, y, a: atan2(k * h.c, -k * h.s), w: wide, open: true }; h.solid.push(part('roomwall', (l - I.hw) / 2, v, (l + I.hw) / 2, T, 0, LID), part('roomwall', (r + I.hw) / 2, v, (I.hw - r) / 2, T, 0, LID)); part('roomlintel', u, v, wide / 2, T, HEAD + (sill || 0), LID, { thin: true }); if (sill) { part('roomsill', u, v, wide / 2, T, 0, sill, { low: true, thin: true }); door.window = true; } if (!kind) doors.push(door); ways.push({ x, y, z: F + (sill || 0), a: door.a, w: wide, h: HEAD, kind: kind || (sill ? 'shutter' : 'door') });
     }
     for (const k of [-1, 1]) h.solid.push(part('roomwall', k * (I.hw + T), 0, T, I.hd + THICK, 0, LID)); h.solid.push(part('roomroof', 0, 0, h.hw + O, h.hd + O, LID, LID + 8, { roof: 'gable', rise: I.rise, lid: true, h: h.h }));
     for (const [kind, u, v, hw, hd, top] of I.put) part(kind, u, v, hw, hd, 0, top, { low: top < 40, soft: kind === 'bed', round: kind === 'barrel' || kind === 'stool', face: -sign(u) });
@@ -312,8 +312,8 @@
   /* Takes parts out of the town and puts others in at the end. Whatever remembers a part by its number (`part`) gets its new one. */
   const swap = (w, gone, made) => { const { home, neighbour } = w.spots, who = [...w.hides, home && home.table, ...((neighbour && neighbour.things) || [])].filter((q) => q && q.part !== undefined), kept = who.map((q) => w.parts[q.part]); w.parts = w.parts.filter((p) => !gone.has(p)).concat(made); who.forEach((q, i) => { q.part = w.parts.indexOf(kept[i]); }); geo.use(w); };
   /* A room of its own in the yard behind a house, on the ground, with mud walls, u and v measured from that house. */
-  function hut(w, add, h, id, ku, kv) {
-    const at = (u, v) => geo.at(h, u, v), [x, y] = at(ku, kv), K = INSIDE[id], hw = K.hw + THICK, hd = K.hd + THICK, du = K.doors[0][0], k = { h: w.houses.length, x, y, a: h.a, hw, hd, c: h.c, s: h.s, r: hypot(hw, hd), end: false, floors: 1, g: LID, fh: 80, eave: LID, rise: K.rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: LID, cut: 0 }], sty: 'mud', tile: false, door: at(ku + du, kv + hd + 16), doorT: du, out: h.out, front: 0, wide: 2 * hw, deep: 2 * hd, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: 1, seed: h.seed + (id === 'kitchen' ? 1 : 2), solid: [], gallery: false, hid: [0, 0, 0, 0], held: [0, 0, 0, 0], room: id }; w.houses.push(k); enclose(w, add, k, id); return k;
+  function hut(w, add, h, id, ku, kv, list) { // list: houses, or wings for a shed that nobody lives in or perches on
+    const at = (u, v) => geo.at(h, u, v), [x, y] = at(ku, kv), K = INSIDE[id], hw = K.hw + THICK, hd = K.hd + THICK, du = K.doors[0][0], k = { h: w.houses.length, x, y, a: h.a, hw, hd, c: h.c, s: h.s, r: hypot(hw, hd), end: false, floors: 1, g: LID, fh: 80, eave: LID, rise: K.rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: LID, cut: 0 }], sty: 'mud', tile: false, door: at(ku + du, kv + hd + 16), doorT: du, out: h.out, front: 0, wide: 2 * hw, deep: 2 * hd, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: 1, seed: h.seed + (id === 'kitchen' ? 1 : 2), solid: [], gallery: false, hid: [0, 0, 0, 0], held: [0, 0, 0, 0], room: id }; (list || w.houses).push(k); enclose(w, add, k, id); return k;
   }
   /* The steward's house in Fish Street, two houses' lengths from the end of Lantern Alley: below, the store with the blue hoods, which stays shut; above it their room, with a broad window on the street
    * and a stair down into the yard; and across the yard the cold kitchen. It takes the place of a house that stands in the one town the game is played in, runs after everything else and throws no dice, so nothing else moves. */
@@ -385,15 +385,15 @@
     geo.use(w); return w;
   }
 
-  /* The last two places of the people the wolf follows (seed 7). Beside the cold kitchen, over the yard, the store where the salt lies: a door toward the kitchen and a broad window at the back.
+  /* The last two places of the people the wolf follows (seed 7). Beside the cold kitchen, over the yard, the store where the salt lies: a door toward the kitchen and at the back a broad hatch for the sacks.
    * And the big barn of the farm outside the west gate is the carter's stable now. It is as big and as high as before, but one goes in: a door for the carriage in the east end, room for the carriage behind it, two stalls at the far end with a stack of hay beside them, and over them a loft with a hatch in the gable. Two broad treads on posts lead up to it.
    * u runs from the far end to the door, v across it. bay: where the closed carriage stands, its front to the door. Whoever stands outside sees neither behind the one hay nor behind the other; one pace in at the door he sees all but the nook at the far end. A truss of hay lies on the edge of the loft. */
   const TRADE = {
-    seed: 7, store: [-108, -530], stable: { x: 5540, y: 5120, hw: 230, hd: 110, top: 130, rise: 130, wall: 8, strips: 10 }, door: { w: 120, h: 118 }, hatch: { w: 56, z: 134, h: 92 }, loft: { from: -222, to: -40, base: 112, top: 118 },
+    seed: 7, store: [-112, -604], stable: { x: 5540, y: 5120, hw: 230, hd: 110, top: 130, rise: 130, wall: 8, strips: 10 }, door: { w: 120, h: 118 }, hatch: { w: 56, z: 134, h: 92 }, loft: { from: -222, to: -40, base: 112, top: 118 },
     stalls: [75, 17], walls: [46, -11.5], stall: [-160, 45, 52], manger: [-212, 10, 34], bay: [100, -4, 0], treads: [[40, 40], [-13, 79]], tread: [46, 26, 12], hays: [[-134, -84.5, 12, 17.5, 78], [172, -73, 16, 20, 64]], truss: [-60, -8, 14, 26, 158], put: [['table', 172, 84, 26, 13, 30], ['bench', 172, 60, 24, 7, 18], ['barrel', 20, -88, 13, 13, 34]], lamp: [172, 84, 40, 240], dark: [-174, -76], cover: [-170, -80], seat: [172, 60],
   };
   function trade(w) {
-    const Q = TRADE; if (w.seed !== Q.seed) return w; const made = [], add = (o) => { const p = geo.part(o); made.push(p); return p; }, near = w.houses[STEWARD.house], [su, sv] = Q.store, shop = hut(w, add, near, 'store', su, sv); curtain(add, made, 'store');
+    const Q = TRADE; if (w.seed !== Q.seed) return w; const made = [], add = (o) => { const p = geo.part(o); made.push(p); return p; }, near = w.houses[STEWARD.house], [su, sv] = Q.store, shop = hut(w, add, near, 'store', su, sv, w.wings); curtain(add, made, 'store');
     { const du = INSIDE.store.doors[0][0], [x, y] = geo.at(near, su + du + 10, sv + shop.hd + 42); w.spots.store = { x, y, a: atan2(-near.out[1], -near.out[0]) }; }
 
     const B = Q.stable, { hw: U, hd: V, top: E, rise: R, wall } = B, T = wall / 2, D = Q.door, H = Q.hatch, L = Q.loft, barn = w.parts.find((p) => p.kind === 'barn' && p.x === B.x && p.y === B.y), slope = (v) => E + R * (1 - abs(v) / V), at = (u, v) => [B.x + u, B.y + v], put = (kind, u, v, hw, hd, base, top, o) => { const [x, y] = at(u, v); return add({ kind, x, y, hw, hd, base, top, room: 'stable', ...o }); };
@@ -408,7 +408,7 @@
     const spot = ([u, v], z, a) => { const [x, y] = at(u, v); return { x, y, z: z || 0, ...(a === undefined ? {} : { a }) }; }, gate = { ...spot([U - T, 0], 0, 0), w: D.w }, [lu, lv, lz, lr] = Q.lamp;
     w.rooms.push({ id: 'stable', kind: 'stable', name: 'the carter’s stable', x: B.x, y: B.y, a: 0, hw: U - wall, hd: V - wall, floor: 0, ceil: E + R - 6, doors: [{ x: gate.x, y: gate.y, a: 0, w: D.w, open: true }], ways: [{ ...gate, h: D.h, kind: 'door' }, { ...spot([T - U, 0], H.z, PI), w: H.w, h: H.h, kind: 'hatch' }], lamps: [{ ...spot([lu, lv], lz), r: lr }], dark: spot(Q.dark), cover: spot(Q.cover), seat: spot(Q.seat) });
     w.spots.stable = { ...spot([U + 60, 0], 0, PI), bay: spot(Q.bay, 0, 0), stalls: Q.stalls.map((v) => spot([wu, v], 0, PI)), loft: spot([(L.from + L.to) / 2, 0], L.top) }; w.dress.push({ k: 'stable', x: B.x, y: B.y, a: 0, h: E + R, ...B, door: D, hatch: H, loft: L, stalls: Q.stalls, lamp: Q.lamp });
-    w.places.push({ name: 'at the carter’s stable', x: B.x, y: B.y, r: 260 }, { name: 'behind the cold kitchen', x: shop.x, y: shop.y, r: 110 }); swap(w, new Set([barn]), made); return w;
+    for (const r of w.rooms) if (r.id === 'store' || r.id === 'stable') r.apart = true; w.places.push({ name: 'at the carter’s stable', x: B.x, y: B.y, r: 260 }, { name: 'behind the cold kitchen', x: shop.x, y: shop.y, r: 110 }); swap(w, new Set([barn]), made); return w;
   }
 
   /* Water deep enough to dive in (seed 7): what lies on the ground of the river and the pond, posts to hide between, and three ways into the town under water, all in `spots.waters`: { name, x, y, a, z, to, way }.

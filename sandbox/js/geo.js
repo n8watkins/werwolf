@@ -261,5 +261,7 @@
   /* "by the well", for what people say and for the map. The smallest named place wins. */
   function placeName(x, y) { let best = null, r = 1e9; for (const p of W.places) if (p.r < r && hypot(x - p.x, y - p.y) < p.r) { best = p.name; r = p.r; } return best || (x < 5400 ? 'in the wood' : 'in the back lanes'); }
 
-  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, solid, free, route, walkable, indoors, level, room, door, placeName, ledges });
+  /* What the others ask as geo.free: may somebody be set down here, or stroll here? A room that is `apart` is no place for that. Who has business in there is sent by a route, and that leads in. */
+  const byChance = (x, y, R) => { if (!R) for (const r of W.rooms || []) if (r.apart && over(r, x, y, WALL)) return false; return free(x, y, R); };
+  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, solid, free: byChance, route, walkable, indoors, level, room, door, placeName, ledges });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
