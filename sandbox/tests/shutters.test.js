@@ -1,4 +1,4 @@
-// What is shut toward the street: the boards of a barred house. No card is needed, the boxes are written down. node --test tests/shutters.test.js
+// What is shut toward the street: the boards of a barred house, and the shutters and stalls after the bell. No card is needed, the boxes and faces are read. node --test tests/shutters.test.js
 const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'mesh', 'city', 'draw']) require('../js/' + f + '.js'); const WW = globalThis.WW, { geo } = WW, { hypot, abs, min, max } = Math;
 const w = WW.buildWorld(7), M = WW.buildMeshes(w); geo.use(w);
 /* Every box WW.boards draws for these houses, its middle and half its measures (G.box is given the whole ones). away: a place in the frame of the house, [along the front, out]. */
@@ -26,3 +26,28 @@ test('the window the wolf climbs in by is never boarded up', () => { const l = w
 test('every door that a fright or the lead can bar belongs to the house of that number, and one sees it there', () => {
   for (const f of ['sim', 'night', 'body', 'fight', 'moves', 'names', 'talks', 'crowd']) require('../js/' + f + '.js'); let n = 0; for (const d of WW.mod.crowd.plan().doors) { const h = w.houses[d.h]; assert.ok(hypot(h.door[0] - d.dx, h.door[1] - d.dy) < 1); assert.ok(boards({ [d.h]: 1e9 }).some((b) => hypot(b.x - h.door[0], b.y - h.door[1]) < 60), 'nothing to see at house ' + d.h); n++; } assert.ok(n > 1000);
 });
+
+/* The faces of a list of squares as [middle, half its size, which way, surface, glow, colour, house], those of two triangles as one. */
+const faces = (list) => { const l = []; for (const m of list) { const f = new Float32Array(m.data), b = new Uint8Array(m.data), g = new Int8Array(m.data); for (let i = 0; i + 5 < m.n; i += 3) { if ([0, 1, 2].some((k) => f[i * 6 + k] !== f[(i + 3) * 6 + k] || f[(i + 2) * 6 + k] !== f[(i + 4) * 6 + k])) continue; const c = (k) => (f[i * 6 + k] + f[(i + 2) * 6 + k]) / 2, e = (k) => abs(f[i * 6 + k] - f[(i + 2) * 6 + k]) / 2, o = i * 24; l.push({ x: c(0), z: c(1), y: c(2), wide: hypot(e(0), e(2)), up: e(1), n: [g[o + 12] / 127, g[o + 14] / 127], mat: b[o + 15], em: b[o + 19] / 64 }); i += 3; } } return l; };
+const day = M.filter((m) => m.when === 'day'), always = M.filter((m) => !m.when), over = (a, q) => hypot(a.x - q.x, a.y - q.y) < 7 && abs(a.z - q.z) < 1.5 && a.n[0] * q.n[0] + a.n[1] * q.n[1] > 0.97;
+const byPlace = (l) => { const g = new Map(), key = (x, y) => ((x / 60) | 0) * 1000 + ((y / 60) | 0); for (const q of l) { const k = key(q.x, q.y); if (!g.has(k)) g.set(k, []); g.get(k).push(q); } return (x, y) => { const r = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) r.push(...(g.get(key(x + i * 60, y + j * 60)) || [])); return r; }; };
+/* On a wall of this house: a step back from the face one is in it. */
+const on = (h, q) => { const [u, v] = geo.local(h, q.x - q.n[0] * 16, q.y - q.n[1] * 16); return abs(u) < h.hw && abs(v) < h.hd; };
+
+test('what is there only by night stands in a list of its own, so that a picture that does not know of it shows the day', () => {
+  assert.ok(day.length > 50 && M.night.length > 50); assert.ok(M.every((m) => m.when === undefined || m.when === 'day')); assert.ok(M.night.every((m) => m.when === 'night')); for (const m of [...day, ...M.night]) { assert.ok(m.n > 0 && m.far.n > 0, 'without a far version it would be drawn whole a mile off'); assert.ok(!m.piece); }
+});
+test('the stalls of the market have goods on them by day and are empty after the bell', () => {
+  const height = (list, s) => { let top = 0; for (const m of list) { if (hypot(m.x - s.x, m.z - s.y) > 1200) continue; const f = new Float32Array(m.data); for (let i = 0; i < f.length; i += 6) { const [u, v] = geo.local(s, f[i], f[i + 2]); if (abs(u) < 44 && abs(v) < 21 && f[i + 1] < 70) top = max(top, f[i + 1]); } } return top; }; let n = 0;
+  for (const p of w.parts.filter((q) => q.kind === 'stall' && !q.room)) { assert.ok(height(day, p) > p.top + 5, 'nothing for sale at stall ' + p.n); assert.equal(height(M.night, p), 0); const bare = always.filter((m) => hypot(m.x - p.x, m.z - p.y) < 1200); let goods = 0; for (const q of faces(bare)) { const [u, v] = geo.local(p, q.x, q.y); if (abs(u) < 36 && abs(v) < 20 && q.z > p.top + 1 && q.z < 70) goods++; } assert.equal(goods, 0, 'something left on stall ' + p.n); n++; } assert.equal(n, w.stalls.length);
+});
+test('after the bell most houses are shut, light comes through their cracks, and enough windows stay lit for the night', () => {
+  const D = byPlace(faces(day)), A = byPlace(faces(always)), N = byPlace(faces(M.night)); let shut = 0, all = 0, lit = 0, left = 0, dark = 0; for (const h of plain) {
+    const F = end(h) ? h.hw : h.hd, out = end(h) ? [h.c, h.s] : [-h.s, h.c], mine = (at) => { const r = []; for (let t = -(end(h) ? h.hd : h.hw); t <= (end(h) ? h.hd : h.hw) + 60; t += 60) { const [x, y] = geo.at(h, end(h) ? F : t, end(h) ? t : F); for (const q of at(x, y)) if (!r.includes(q)) r.push(q); } return r.filter((q) => q.n[0] * out[0] + q.n[1] * out[1] > 0.97 && on(h, q) && away(h, q.x, q.y)[1] > F - 46); };
+    const was = mine(D).filter((q) => q.mat === 5 && q.wide > 6), stay = mine(A).filter((q) => q.mat === 5 && q.wide > 6 && q.z < h.eave - 8), now = mine(N), boards = now.filter((q) => q.mat === 10), slits = now.filter((q) => q.mat === 5); all++; if (boards.length) shut++;
+    for (const q of was) { const b = boards.find((a) => over(a, q)); assert.ok(b && b.wide > q.wide - 0.1 && b.up > q.up - 0.1, 'a lit window that is neither open nor shut at house ' + w.houses.indexOf(h)); assert.ok(slits.some((a) => hypot(a.x - q.x, a.y - q.y) < 9 && abs(a.z - q.z) < 18 && a.wide * a.up < q.wide * q.up * 0.2), 'no light in the cracks at house ' + w.houses.indexOf(h)); }
+    lit += was.length + stay.length; left += stay.length; dark += boards.length - was.length; if (h.inn || h.forge) assert.equal(now.length, 0, 'an inn or a smithy is shut');
+  }
+  console.log(`# ${shut} of ${all} houses shut, ${left} of ${lit} lit windows and shops in the fronts stay open, ${dark} dark ones are shut`); assert.ok(shut > all * 0.55 && shut < all * 0.75); assert.ok(left > lit * 0.35 && left < lit * 0.6); assert.ok(dark > 1000);
+});
+test('the rooms, the windows the wolf climbs in by and Perkin\'s front are the same by night', () => { const N = faces(M.night); for (const h of [...w.houses.filter((q) => q.room || q.upper), w.houses[w.spots.perkin.house]]) assert.ok(!N.some((q) => on(h, q)), 'house ' + w.houses.indexOf(h)); });
