@@ -137,6 +137,19 @@
     return best;
   }
   const sees = (x0, y0, z0, x1, y1, z1) => ray(x0, y0, z0, x1, y1, z1) === 1;
+  /* How hidden a place is, 0 to 1: 0 on a street, under a lamp or in plain sight of a street close by, 1 where no street and no lamp sees him and walls stand round him; above 0.6 one is out of sight there with somebody. z: his feet. Remembered for every square of 12, so it may be asked at every step. */
+  function dark(x, y, z) {
+    if (z === undefined) z = W.ground(x, y); const m = W.darks || (W.darks = new Map()), key = ((x / 12) | 0) * 4e6 + ((y / 12) | 0) * 4e2 + ((z / 40) | 0) + 50, was = m.get(key); if (was !== undefined) return was;
+    const kept = geo.moving; geo.moving = NONE; let v = 1; if (room(x, y, z)) v = 0.9; else {
+      for (const l of W.lamps) { const d = hypot(l.x - x, l.y - y); if (d < l.r && sees(l.x, l.y, l.z, x, y, z + 40)) v = min(v, d / l.r); }
+      const N = W.streets.nodes; for (const e of W.streets.edges) {
+        const a = N[e.a], b = N[e.b], L = hypot(b.x - a.x, b.y - a.y), c = (b.x - a.x) / L, s = (b.y - a.y) / L, t = clamp((x - a.x) * c + (y - a.y) * s, 0, L), d = hypot(x - a.x - c * t, y - a.y - s * t); if (d > 700 || !v) continue; if (d < e.w / 2) { v = 0; break; }
+        for (let k = -8; k <= 8; k++) { const q = t + k * 70, X = a.x + c * q, Y = a.y + s * q, far = hypot(X - x, Y - y); if (q < 0 || q > L || far > 700 || far / 700 >= v) continue; if (sees(X, Y, W.ground(X, Y) + 64, x, y, z + 40)) v = far / 700; }
+      }
+      let n = 0; for (let k = 0; k < 8 && v; k++) if (!sees(x, y, z + 45, x + cos((k * PI) / 4) * 130, y + sin((k * PI) / 4) * 130, z + 45)) n++; v *= 0.4 + 0.1 * min(6, n);
+    }
+    geo.moving = kept; m.set(key, v); return v;
+  }
   /* Is this point inside something? For the camera. Trees do not count: it looks through them. */
   function solid(x, y, z, pad) {
     if (z < W.ground(x, y) + pad) return true;
@@ -263,5 +276,5 @@
 
   /* What the others ask as geo.free: may somebody be set down here, or stroll here? A room that is `apart` is no place for that. Who has business in there is sent by a route, and that leads in. */
   const byChance = (x, y, R) => { if (!R) for (const r of W.rooms || []) if (r.apart && over(r, x, y, WALL)) return false; return free(x, y, R); };
-  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, solid, free: byChance, route, walkable, indoors, level, room, door, placeName, ledges });
+  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, dark, solid, free: byChance, route, walkable, indoors, level, room, door, placeName, ledges });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
