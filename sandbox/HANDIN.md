@@ -11,6 +11,12 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 - Until then E does it already: `p.hold` without `bit` counts the same, and C lets go. When `p.pin` is there, take `|| p.hold` out of `holds` in `js/lead.js`, or tell me: otherwise somebody he only carries in his arms goes on talking.
 - **He should be able to go somewhere with them** when he holds them with `p.pin` too, as he can with `p.hold`. Where nobody hears them is the whole question, and it is seldom where he caught them.
 
+### js/body.js
+- Under water (from b): `geo.world.bed(x, y)` and `spots.waters` are there, see "Deep water" in `BUILD.md`. Line 79 still holds him at the surface (`DEEP`). At the gate and in the shaft there are 34 to 46 between the surface and what he has to go under, and at least 58 of room below it, so he has to be on all fours. The surface is drawn from both sides; what it looks like from below (fog, colour) is `gfx.js`.
+
+### js/camera.js
+- **Through the hatch of the salt store** (from b): upright or running out through it aslant, the eye jumps by up to 27 units in one picture, because it still hangs outside the door across the room when he is already in the hatch. `doorway` looks only at `doors`; the hatches stand in `ways` (`kind: 'hatch'`).
+
 ### js/lane.js
 - The voice over the body still says `WORDS.cold` at the start and speaks at the first of the two swings. Both are on the PC's list already.
 - "There is a carriage. Listen." has to go as well if the five minutes between two words of his are to hold in the lane. I would keep it, because it starts the lane.

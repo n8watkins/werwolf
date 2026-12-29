@@ -19,11 +19,11 @@
   };
   /* The houses one can walk into. hw, hd: half of the room inside. doors: [how far along the long side, 1 the front and -1 the back, width]. put: what stands in it, [kind, u, v, hw, hd, height].
    * lamps: the hearth first, then candles, [u, v, z, r]. The wolf has to get round in there on all fours and upright: nowhere less than 52 between two things, the doors 92 high, the lid at 114. */
-  /* The rooms one can walk into, in their own measures. doors: how far along, in front (1) or behind (-1), how wide, and the sill if it is a window. put: kind, u, v, hw, hd, top. */
+  /* The rooms one can walk into, in their own measures. doors: how far along, in front (1) or behind (-1), how wide, the sill if it is a window, and 'hatch' if it is only for goods and no way for people. put: kind, u, v, hw, hd, top. */
   const THICK = 14, LID = 114, HEAD = 92, OVER = 10, INSIDE = {
     home: { name: 'his home', hw: 105, hd: 75, rise: 112, doors: [[-25, 1, 60], [20, -1, 56]], lamps: [[72, -49, 26, 260], [92, 66, 40, 90]], put: [['hearth', 91, -49, 14, 26, LID], ['bed', -65, -56, 40, 19, 22], ['chest', -85, 64, 20, 11, 24], ['table', 79, 60, 26, 15, 30], ['bench', 79, 36, 24, 7, 18]] },
     tavern: { name: 'the tavern', hw: 115, hd: 105, rise: 145, doors: [[0, 1, 60], [-10, -1, 56]], lamps: [[-82, 0, 26, 330], [-87, -75, 40, 130], [-87, 75, 40, 130], [87, 75, 40, 130], [49, -90, 44, 120]], put: [['hearth', -101, 0, 14, 30, LID], ...[[-87, -75], [-87, 75], [87, 75]].flatMap(([u, v]) => [['table', u, v, 28, 14, 30], ['bench', u, v - 21, 26, 7, 18], ['bench', u, v + 21, 26, 7, 18]]), ['counter', 49, -60, 10, 45, 34], ['barrel', 74, -93, 11, 11, 34], ['barrel', 99, -93, 11, 11, 34]] },
-    steward: { name: 'the steward’s room', floor: 84, over: 0, hw: 73.7, hd: 77.6, rise: 66, doors: [[36, 1, 60, 12], [-46, -1, 52]], lamps: [[-30, 26, 40, 170], [66, -10, 78, 110]], put: [['table', -44, 28, 28, 15, 30], ['bench', -44, 54, 24, 7, 18], ['chest', 50, -64, 20, 11, 24]] },
+    steward: { name: 'the steward’s room', floor: 84, over: 0, hw: 73.7, hd: 77.6, rise: 66, doors: [[36, 1, 60, 12], [-46, -1, 52]], lamps: [[-30, 26, 40, 170], [66, -10, 78, 110]], put: [['table', -44, 28, 28, 15, 30], ['bench', -44, 54, 24, 7, 18], ['chest', -64, -1, 9, 13, 24]] },
     // Upstairs, over what is there already (LOFTS): how wide, how deep and how high they lie comes from their houses. The press stands out from the wall, and behind it nobody sees him from the door
     clerk: { name: 'the clerk’s room', doors: [[52, -1, 52], [-46, 1, 60, 12]], lamps: [[-60, -32, 40, 130]], put: [['press', 51, 22, 26, 7, 52], ['table', -61, -48, 14, 28, 30], ['bench', -38, -48, 7, 22, 18], ['chest', -4, -70, 17, 11, 24]], dark: [48, 56], cover: [58, 43], seat: [-38, -48] },
     weaver: { name: 'the weaver’s room', doors: [[-67, -1, 52], [-62, 1, 60, 12]], lamps: [[84, 51, 40, 92]], put: [['press', 20, -52, 7, 21, 52], ['table', 72.5, 45, 24, 14, 30], ['bench', 80, 24, 16, 7, 18], ['bed', 10, 53, 38, 19, 22]], dark: [62, -46], cover: [0, -60], seat: [80, 24] },
@@ -31,6 +31,7 @@
     widow: { name: 'the widow’s room', doors: [[-24, -1, 52], [-38, 1, 60, 12]], lamps: [[60, 24, 33, 74]], put: [['press', 14, -57, 5, 26, 52], ['bed', 32, 63, 40, 19, 22], ['stool', 60, 24, 9, 9, 23]], dark: [46, -56], cover: [-4, -64], seat: [62, 52] },
     carder: { name: 'the wool carder’s room', doors: [[98, -1, 52], [-16, 1, 60, 12]], lamps: [[111, 66, 40, 135]], put: [['press', 30, -60, 7, 26, 52], ['table', 98, 60, 26, 14, 30], ['bench', 98, 38, 24, 7, 18], ['bed', -86, 67, 40, 19, 22], ['crates', -53, -70, 17, 17, 38], ['chest', -108, 14, 18, 11, 24]], dark: [-102, -52], cover: [8, -64], seat: [98, 38] },
     kitchen: { name: 'the cold kitchen', hw: 72, hd: 58, rise: 78, doors: [[42, 1, 56]], lamps: [[66, 14, 60, 110]], put: [['hearth', -58, 0, 14, 32, LID], ['barrel', 0, -43, 13, 13, 34], ['barrel', 29, -44, 13, 13, 34], ['barrel', 57, -42, 13, 13, 34], ['table', -14, 42, 24, 13, 30]] },
+    store: { name: 'the salt store', hw: 76, hd: 62, rise: 74, doors: [[44, 1, 56], [30, -1, 60, 12, 'hatch']], lamps: [[-64, -50, 40, 80]], put: [['press', -16, 34, 7, 28, 52], ['table', -63, -50, 13, 12, 30], ['barrel', 63, -49, 12, 12, 34]], dark: [-50, 38], cover: [-38, 22], seat: [34, 0] },
   };
   /* What gets built where. floors: how likely one, two, three... storeys are. */
   const KIND = {
@@ -51,12 +52,13 @@
     // ---- The lie of the land: flat in town, hills, a stream and a pond in the wood
     const streamX = (y) => 3350 + 420 * sin(y / 1300 + 0.6) + 130 * sin(y / 470), POND = { x: 1450, y: 3300, r: 430 }, CLEAR = { x: 1900, y: 7300, r: 620 }, V = VILLAGE;
     const flat = (x, y) => min(smooth(130, 520, abs(x - streamX(y))), smooth(POND.r, POND.r + 420, hypot(x - POND.x, y - POND.y)), 0.25 + 0.75 * smooth(CLEAR.r, CLEAR.r + 500, hypot(x - CLEAR.x, y - CLEAR.y)), smooth(0, 380, hypot(max(0, V.x0 - x), max(0, V.y0 - y, y - V.y1))), smooth(V.tavern.r, V.tavern.r + 260, hypot(x - V.tavern.x, y - V.tavern.y)));
+    const level = (x, y) => smooth(100, 300, hypot(max(0, abs(x - 5540) - 230), max(0, abs(y - 5120) - 110))); // one walks into the big barn of the farm
     w.fords = [2350, 6890, 9400];
     w.ground = (x, y) => {
-      if (y > QUAY) return -100 * (x > WEST ? smooth(QUAY, QUAY + 22, y) : smooth(QUAY, QUAY + 70, y));
+      if (y > QUAY) return -100 * (x > WEST ? smooth(QUAY, QUAY + 22, y) : smooth(QUAY, QUAY + 70, y)) - 94 * smooth(QUAY + 150, QUAY + 400, y) * smooth(QUAY + 720, QUAY + 520, y); // a step deep at the quay, four metres in the middle
       if (x > 5700) return 0;
-      const h = smooth(5700, 4300, x) * (72 + 62 * sin(x / 640 + 1) * cos(y / 830) + 40 * sin(x / 290 + y / 430)) * smooth(QUAY, QUAY - 700, y) * flat(x, y), d = abs(x - streamX(y)), q = hypot(x - POND.x, y - POND.y); let ford = 1; for (const f of w.fords) ford = min(ford, smooth(60, 150, abs(y - f)));
-      return h - 46 * smooth(95, 40, d) * ford - 70 * smooth(POND.r, POND.r - 190, q);
+      const h = smooth(5700, 4300, x) * (72 + 62 * sin(x / 640 + 1) * cos(y / 830) + 40 * sin(x / 290 + y / 430)) * smooth(QUAY, QUAY - 700, y) * flat(x, y) * level(x, y), d = abs(x - streamX(y)), q = hypot(x - POND.x, y - POND.y); let ford = 1; for (const f of w.fords) ford = min(ford, smooth(60, 150, abs(y - f)));
+      return h - 46 * smooth(95, 40, d) * ford - 116 * smooth(POND.r, POND.r - 190, q);
     };
     w.water = (x, y) => (y > QUAY ? -34 : x < 5700 && (abs(x - streamX(y)) < 95 || hypot(x - POND.x, y - POND.y) < POND.r) ? -16 : null);
     Object.assign(w, { streamX, POND, CLEAR });
@@ -233,7 +235,7 @@
     MOOR.forEach((x, i) => { const s = x + 190; add({ kind: 'jetty', x, y: 11075, hw: 200, hd: 44, a: PI / 2, base: -30, top: 3 }); add({ kind: 'ship', x: s, y: 11130, hw: 175, hd: 74, a: PI / 2, base: -70, top: 26, climb: true }); add({ kind: 'bow', x: s, y: 10935, hw: 24, hd: 40, a: PI / 2, base: -60, top: 40, climb: true }); add({ kind: 'castle', x: s, y: 11300, hw: 56, hd: 70, a: PI / 2, base: -60, top: 84, climb: true }); add({ kind: 'mast', x: s, y: 11110, hw: 9, round: true, base: 26, top: 470, climb: true }); add({ kind: 'nest', x: s, y: 11110, hw: 30, round: true, base: 380, top: 392, climb: true, thin: true }); add({ kind: 'beam', x: s, y: 11110, hw: 130, hd: 7, base: 300, top: 312, low: true, thin: true, climb: true, yard: true }); dress('rigging', { x: s, y: 11110, i });
       if (i % 2 === 0) { const cx = x - 130; add({ kind: 'crane', x: cx, y: 10770, hw: 34, hd: 34, top: 190, climb: true }); add({ kind: 'beam', x: cx + 6, y: 10838, hw: 118, hd: 9, a: PI / 2, base: 190, top: 206, low: true, thin: true, climb: true }); dress('crane', { x: cx, y: 10770, i }); }
       for (let j = 0; j < 7; j++) { const px = x + R(-330, 420), py = R(10710, 10790), v = rnd(); if (abs(px - x + 130) < 80 || abs(px - bx) < 260 || px < WEST + 90) continue; if (v < 0.4) small({ kind: 'barrel', x: px, y: py, hw: 14, round: true, top: 34, low: true }, 8, 24); else if (v < 0.8) { const p = small({ kind: 'crates', x: px, y: py, a: R(-0.2, 0.2), hw: 24, hd: 22, top: 40, low: true }, 8, 24); if (p && rnd() < 0.6) add({ kind: 'crates', x: px + 3, y: py, a: 0.2, hw: 17, hd: 16, base: 40, top: 72 }); } else small({ kind: 'sacks', x: px, y: py, a: R(0, 3), hw: 30, hd: 20, top: 26, low: true, soft: true }, 8, 24); } });
-    add({ kind: 'bridge', x: bx, y: 11438, hw: 572, hd: 132, a: PI / 2, base: -30, top: 4 }); for (let i = 0; i < 4; i++) add({ kind: 'pier', x: bx, y: 11000 + i * 280, hw: 176, hd: 40, base: -100, top: -26 });
+    add({ kind: 'bridge', x: bx, y: 11438, hw: 572, hd: 132, a: PI / 2, base: -30, top: 4 }); for (let i = 0; i < 4; i++) add({ kind: 'pier', x: bx, y: 11000 + i * 280, hw: 176, hd: 40, base: -196, top: -26 });
     for (const [y, fl, dp] of [[11080, 3, 190], [11460, 4, 230]]) { const q = raise({ x: bx, y, out: [0, -1], wide: 300, deep: dp, k: KIND.rich, floors: fl, sty: fl > 3 ? 'red' : 'plaster', end: false, gap: 82, quiet: true }); q.tile = true; }
     for (const [y0, y1] of [[10872, 10984], [11176, 11344], [11576, 11690]]) for (const k of [-1, 1]) add({ kind: 'rail', x: bx + k * 126, y: (y0 + y1) / 2, hw: (y1 - y0) / 2, hd: 6, a: PI / 2, base: 4, top: 40, low: true });
     for (const k of [-1, 1]) add({ kind: 'gatetower', x: bx + k * 105, y: 11760, hw: 52, hd: 66, top: 420, climb: true }); add({ kind: 'lintel', x: bx, y: 11760, hw: 54, hd: 44, base: 0, top: 330, climb: true, shut: true }); place('on the bridge', bx, 11400, 420); place('on the quay', 8000, 10800, 1500); place('on the quay', 13500, 10800, 1700); place('by the tanneries', 8300, 9900, 900); place('in Cheap Street', 7600, 6000, 700); place('in Cheap Street', 14000, 6000, 900); place('at the west gate', WEST, G.y, 420); place('at the north gate', N.x, NORTH, 420);
@@ -292,7 +294,7 @@
     w.spots.start = { x: nodes[id(1, 3)].x, y: nodes[id(1, 3)].y, a: 0 }; w.spots.gate = { x: G.x, y: G.y }; w.spots.north = { x: N.x, y: N.y };
     if (WW.dressWood) WW.dressWood(w); village(w);
     geo.use(w); w.lamps = w.lamps.filter((l) => geo.clear(l.x, l.y, 3, 0, 80));
-    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return crowns(lofts(neighbour(evening(washing(yards(alley(steward(hiding(w)))))))));
+    const bars = ledges(w); if (bars.size) { const was = w.parts; w.parts = was.filter((p) => !bars.has(p)); for (const h of w.hides) if (h.part !== undefined) h.part = w.parts.indexOf(was[h.part]); for (const p of w.parts) delete p.ledges; geo.use(w); ledges(w); } return deep(trade(crowns(lofts(neighbour(evening(washing(yards(alley(steward(hiding(w)))))))))));
   };
 
   // ---- Rooms
@@ -301,7 +303,7 @@
     const F = I.floor || 0, O = I.over === undefined ? OVER : I.over, T = THICK / 2, at = (u, v) => geo.at(h, u, v), part = (kind, u, v, hw, hd, base, top, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, hw, hd, a: h.a, base: F + base, top: F + top, room: id }, o)); }, doors = [], ways = [];
     for (const k of [1, -1]) {
       const v = k * (I.hd + T), d = I.doors.find((q) => q[1] === k); if (!d) { h.solid.push(part('roomwall', 0, v, I.hw, T, 0, LID)); continue; }
-      const [u, , wide, sill] = d, l = u - wide / 2, r = u + wide / 2, [x, y] = at(u, v), door = { x, y, a: atan2(k * h.c, -k * h.s), w: wide, open: true }; h.solid.push(part('roomwall', (l - I.hw) / 2, v, (l + I.hw) / 2, T, 0, LID), part('roomwall', (r + I.hw) / 2, v, (I.hw - r) / 2, T, 0, LID)); part('roomlintel', u, v, wide / 2, T, HEAD + (sill || 0), LID, { thin: true }); if (sill) { part('roomsill', u, v, wide / 2, T, 0, sill, { low: true, thin: true }); door.window = true; } doors.push(door); ways.push({ x, y, z: F + (sill || 0), a: door.a, w: wide, h: HEAD, kind: sill ? 'shutter' : 'door' });
+      const [u, , wide, sill, kind] = d, l = u - wide / 2, r = u + wide / 2, [x, y] = at(u, v), door = { x, y, a: atan2(k * h.c, -k * h.s), w: wide, open: true }; h.solid.push(part('roomwall', (l - I.hw) / 2, v, (l + I.hw) / 2, T, 0, LID), part('roomwall', (r + I.hw) / 2, v, (I.hw - r) / 2, T, 0, LID)); part('roomlintel', u, v, wide / 2, T, HEAD + (sill || 0), LID, { thin: true }); if (sill) { part('roomsill', u, v, wide / 2, T, 0, sill, { low: true, thin: true }); door.window = true; } if (!kind) doors.push(door); ways.push({ x, y, z: F + (sill || 0), a: door.a, w: wide, h: HEAD, kind: kind || (sill ? 'shutter' : 'door') });
     }
     for (const k of [-1, 1]) h.solid.push(part('roomwall', k * (I.hw + T), 0, T, I.hd + THICK, 0, LID)); h.solid.push(part('roomroof', 0, 0, h.hw + O, h.hd + O, LID, LID + 8, { roof: 'gable', rise: I.rise, lid: true, h: h.h }));
     for (const [kind, u, v, hw, hd, top] of I.put) part(kind, u, v, hw, hd, 0, top, { low: top < 40, soft: kind === 'bed', round: kind === 'barrel' || kind === 'stool', face: -sign(u) });
@@ -309,6 +311,10 @@
   }
   /* Takes parts out of the town and puts others in at the end. Whatever remembers a part by its number (`part`) gets its new one. */
   const swap = (w, gone, made) => { const { home, neighbour } = w.spots, who = [...w.hides, home && home.table, ...((neighbour && neighbour.things) || [])].filter((q) => q && q.part !== undefined), kept = who.map((q) => w.parts[q.part]); w.parts = w.parts.filter((p) => !gone.has(p)).concat(made); who.forEach((q, i) => { q.part = w.parts.indexOf(kept[i]); }); geo.use(w); };
+  /* A room of its own in the yard behind a house, on the ground, with mud walls, u and v measured from that house. */
+  function hut(w, add, h, id, ku, kv, list) { // list: houses, or wings for a shed that nobody lives in or perches on
+    const at = (u, v) => geo.at(h, u, v), [x, y] = at(ku, kv), K = INSIDE[id], hw = K.hw + THICK, hd = K.hd + THICK, du = K.doors[0][0], k = { h: w.houses.length, x, y, a: h.a, hw, hd, c: h.c, s: h.s, r: hypot(hw, hd), end: false, floors: 1, g: LID, fh: 80, eave: LID, rise: K.rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: LID, cut: 0 }], sty: 'mud', tile: false, door: at(ku + du, kv + hd + 16), doorT: du, out: h.out, front: 0, wide: 2 * hw, deep: 2 * hd, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: 1, seed: h.seed + (id === 'kitchen' ? 1 : 2), solid: [], gallery: false, hid: [0, 0, 0, 0], held: [0, 0, 0, 0], room: id }; (list || w.houses).push(k); enclose(w, add, k, id); return k;
+  }
   /* The steward's house in Fish Street, two houses' lengths from the end of Lantern Alley: below, the store with the blue hoods, which stays shut; above it their room, with a broad window on the street
    * and a stair down into the yard; and across the yard the cold kitchen. It takes the place of a house that stands in the one town the game is played in, runs after everything else and throws no dice, so nothing else moves. */
   const STEWARD = { seed: 7, house: 845, kitchen: [-108, -304], stair: 72, wide: 26, landing: [-46, 30] };
@@ -325,7 +331,7 @@
     const own = (p, s, z) => { const [u, v] = geo.local(h, ...geo.at(p, 0, s * p.hd)); return abs(u) < h.hw + 4 && abs(v) < h.hd + 4 && abs(z - was) < 8 ? v : 0; };
     for (const p of w.parts) if (p.kind === 'chimney' && own(p, 1, p.base)) { p.base = h.eave; p.top += h.eave - was; geo.turn(p); } else if (p.kind === 'plank') { const low = own(p, -1, p.top), high = own(p, 1, p.top + p.rise), here = h.eave + 1.5, there = p.top + (low ? p.rise : 0); if (low + high < 0) gone.add(p); if (low + high <= 0) continue; if (here > there === low > 0) p.a += PI; Object.assign(p, { top: min(here, there), base: min(here, there) - 5.5, rise: abs(here - there), roof: 'lean' }); geo.turn(p); }
     // The kitchen stands by itself, for fear of fire
-    const [ku, kv] = Q.kitchen, [x, y] = at(ku, kv), K = INSIDE.kitchen, hw = K.hw + THICK, hd = K.hd + THICK, du = K.doors[0][0], k = { h: w.houses.length, x, y, a: h.a, hw, hd, c: h.c, s: h.s, r: hypot(hw, hd), end: false, floors: 1, g: LID, fh: 80, eave: LID, rise: K.rise, roof: 'gable', jet: 0, lev: [{ z0: 0, z1: LID, cut: 0 }], sty: 'mud', tile: false, door: at(ku + du, kv + hd + 16), doorT: du, out: h.out, front: 0, wide: 2 * hw, deep: 2 * hd, gap: 0, leg: 0, shop: false, forge: false, hoist: false, lean: 0, lit: 1, seed: h.seed + 1, solid: [], gallery: false, hid: [0, 0, 0, 0], held: [0, 0, 0, 0], room: 'kitchen' }; w.houses.push(k); enclose(w, add, k, 'kitchen');
+    const [ku, kv] = Q.kitchen, { hd } = hut(w, add, h, 'kitchen', ku, kv), du = INSIDE.kitchen.doors[0][0];
     const spot = (u, v) => { const [x, y] = at(u, v); return { x, y, a: atan2(-h.out[1], -h.out[0]) }; }; w.spots.steward = spot(INSIDE.steward.doors[0][0], h.hd + 62); w.spots.kitchen = spot(ku + du + 10, kv + hd + 50); w.places.push({ name: 'at the steward’s house', x: h.x, y: h.y, r: 190 });
     swap(w, gone, made);
     const next = [...w.houses, ...w.wings].filter((q) => q !== h && !q.room && hypot(q.x - h.x, q.y - h.y) < 420); for (const q of next) for (const p of q.solid) delete p.ledges; ledges(w, next); return w; // the neighbours have other room to climb now
@@ -333,6 +339,8 @@
 
   /* The clerk's room over the way into an alley, and four ordinary houses that lie between the places of the chain. Each is the upper floor of a house of two storeys that stands there anyway; below, whoever lives there goes on living behind a shut door, so nobody's door or name changes.
    * The roof stays as high as it was, the floor lies so far under it that the room fits. A door at the back with a stair down into the yard, and a broad window on the street, where the wolf gets in. stair: where the landing lies along the back wall, half its length, which way the stair goes down (1 or -1 along the wall, 0 straight out), and how steep it is if the yard is short. shut: what stood in the way of it. */
+  /* Over the cupboard a cloth hangs from a rod: nobody at the door looks into the corner behind it. Thin, and not of the room, so that the camera is not held up by it as by a wall. */
+  const curtain = (add, made, id) => { const box = made.find((p) => p.kind === 'press' && p.room === id), flat = box.hw > box.hd; add({ kind: 'curtain', x: box.x, y: box.y, a: box.a, hw: flat ? box.hw : 1.5, hd: flat ? 1.5 : box.hd, base: box.top, top: box.base + 88, thin: true }); };
   const LOFTS = { seed: 7, slope: 0.58, wide: 26, clerk: { house: 6, stair: [61, 37, 1], shut: 'shed' }, weaver: { house: 507, stair: [-67, 26, 0, 0.7] }, cooper: { house: 719, stair: [-42, 26, 0] }, widow: { house: 704, stair: [-24, 26, 0, 0.7], shut: 'shed' }, carder: { house: 1162, stair: [98, 26, -1, 0.72], shut: 'shed' } };
   function lofts(w) {
     const Q = LOFTS; if (w.seed !== Q.seed) return w; const made = [], gone = new Set(), add = (o) => { const p = geo.part(o); made.push(p); return p; }, done = [];
@@ -344,8 +352,7 @@
       h.solid = [...under, add({ kind: 'house', h: h.h, x: h.x, y: h.y, a: h.a, hw: h.hw, hd: h.hd, base: F - 10, top: F, climb: true, level: 1 })]; const from = h.solid.length, room = enclose(w, add, h, id, { ...INSIDE[id], floor: F, over: 0, hw: h.hw - THICK, hd: h.hd - THICK, rise: h.rise });
       for (const p of h.solid.slice(from)) if (p.kind === 'roomwall') { const [u, v] = geo.local(h, p.x, p.y), f = abs(v) > h.hd - THICK ? (v > 0 ? 2 : 3) : u > 0 ? 0 : 1; if (f !== 3) p.ledges = [F + 16, h.eave - 6].map((z) => ({ f, z, a: f < 2 ? -p.hd : -p.hw, b: f < 2 ? p.hd : p.hw, out: 5 })); }
       const put = (kind, u, v, o) => { const [x, y] = at(u, v); return add(Object.assign({ kind, x, y, a: h.a }, o)); }, su = lu + along * (lw + half), sv = along ? B : B - Q.wide - half; put('landing', lu, B, { hw: lw, hd: Q.wide, base: h.gap ? F - 8 : 0, top: F, climb: true }); put('steps', su, sv, { hw: Q.wide, hd: half, a: h.a + (along * PI) / 2, top: 0, roof: 'lean', rise: F, climb: true });
-      // Over the cupboard a cloth hangs from a rod: nobody at the door looks into the corner behind it. Thin, and not of the room, so that the camera is not held up by it as by a wall
-      const box = made.find((p) => p.kind === 'press' && p.room === id), flat = box.hw > box.hd; put('curtain', ...geo.local(h, box.x, box.y), { hw: flat ? box.hw : 1.5, hd: flat ? 1.5 : box.hd, base: box.top, top: F + 88, climb: false, thin: true });
+      curtain(add, made, id);
       const out = half + 40; room.doors.find((d) => !d.window).way = [along ? at(su + along * out, sv) : at(su, sv - out), at(lu, B)];
       if (q.shut) for (const p of w.parts) if (p.kind === q.shut || p.kind === 'crates') { const [u, v] = geo.local(h, p.x, p.y); if (abs(u - su) < p.hw + (along ? half : Q.wide) + 34 && abs(v - sv) < p.hd + (along ? Q.wide : half) + 34) gone.add(p); }
       w.places.push({ name: 'at ' + INSIDE[id].name.replace('room', 'house'), x: h.x, y: h.y, r: 150 }); done.push(h);
@@ -378,6 +385,82 @@
     geo.use(w); return w;
   }
 
+  /* The last two places of the people the wolf follows (seed 7). Beside the cold kitchen, over the yard, the store where the salt lies: a door toward the kitchen and at the back a broad hatch for the sacks.
+   * And the big barn of the farm outside the west gate is the carter's stable now. It is as big and as high as before, but one goes in: a door for the carriage in the east end, room for the carriage behind it, two stalls at the far end with a stack of hay beside them, and over them a loft with a hatch in the gable. Two broad treads on posts lead up to it.
+   * u runs from the far end to the door, v across it. bay: where the closed carriage stands, its front to the door. Whoever stands outside sees neither behind the one hay nor behind the other; one pace in at the door he sees all but the nook at the far end. A truss of hay lies on the edge of the loft. */
+  const TRADE = {
+    seed: 7, store: [-112, -612], stable: { x: 5540, y: 5120, hw: 230, hd: 110, top: 130, rise: 130, wall: 8, strips: 10 }, door: { w: 120, h: 118 }, hatch: { w: 56, z: 134, h: 92 }, loft: { from: -222, to: -40, base: 112, top: 118 },
+    stalls: [75, 17], walls: [46, -11.5], stall: [-160, 45, 52], manger: [-212, 10, 34], bay: [100, -4, 0], treads: [[40, 40], [-13, 79]], tread: [46, 26, 12], hays: [[-134, -84.5, 12, 17.5, 64], [172, -73, 16, 20, 64]], truss: [-60, -8, 14, 26, 158], put: [['table', 172, 84, 26, 13, 30], ['bench', 172, 60, 24, 7, 18], ['barrel', 20, -88, 13, 13, 34]], lamp: [172, 84, 40, 240], dark: [-174, -76], cover: [-170, -80], seat: [172, 60],
+  };
+  function trade(w) {
+    const Q = TRADE; if (w.seed !== Q.seed) return w; const made = [], add = (o) => { const p = geo.part(o); made.push(p); return p; }, near = w.houses[STEWARD.house], [su, sv] = Q.store, shop = hut(w, add, near, 'store', su, sv, w.wings); curtain(add, made, 'store');
+    { const du = INSIDE.store.doors[0][0], [x, y] = geo.at(near, su + du + 10, sv + shop.hd + 42); w.spots.store = { x, y, a: atan2(-near.out[1], -near.out[0]) }; }
+
+    const B = Q.stable, { hw: U, hd: V, top: E, rise: R, wall } = B, T = wall / 2, D = Q.door, H = Q.hatch, L = Q.loft, barn = w.parts.find((p) => p.kind === 'barn' && p.x === B.x && p.y === B.y), slope = (v) => E + R * (1 - abs(v) / V), at = (u, v) => [B.x + u, B.y + v], put = (kind, u, v, hw, hd, base, top, o) => { const [x, y] = at(u, v); return add({ kind, x, y, hw, hd, base, top, room: 'stable', ...o }); };
+    for (const k of [-1, 1]) {
+      put('stablewall', 0, k * (V - T), U, T, 0, E, { climb: true });
+      for (let i = 0, d = V / B.strips; i < B.strips; i++) put('stableroof', 0, k * (V - (i + 0.5) * d) - (i === B.strips - 1 ? k : 0), U, d / 2 + (i === B.strips - 1 ? 1 : 0), E + (i * R) / B.strips - 6, E + (i * R) / B.strips, { a: k > 0 ? PI : 0, roof: 'lean', rise: R / B.strips, climb: true }); // boards and thatch in strips, hollow below
+      // The gable ends, with the big door in one and the hatch in the other
+      for (const [u, w2] of [[U - T, D.w / 2], [T - U, H.w / 2]]) { const m = (V + w2) / 2; put('stablewall', u, k * m, T, V - m, 0, E, { a: k > 0 ? PI : 0, roof: 'lean', rise: slope(w2) - E, climb: true }); }
+    }
+    put('stablewall', U - T, 0, T, D.w / 2, D.h, slope(D.w / 2), { roof: 'gable', rise: E + R - slope(D.w / 2), climb: true, a: PI / 2 }); put('stablewall', T - U, 0, T, H.w / 2, 0, H.z, { climb: true }); put('stablewall', T - U, 0, T, H.w / 2, H.z + H.h, slope(H.w / 2), { climb: true });
+    put('loft', (L.from + L.to) / 2, 0, (L.to - L.from) / 2, V - wall, L.base, L.top, { climb: true }); const [mu, mw, mt] = Q.manger, [wu, ww, wt] = Q.stall; put('manger', mu, 0, mw, V - wall, 0, mt, { low: true }); for (const v of Q.walls) put('stall', wu, v, ww, 2.5, 0, wt, { climb: true }); for (const [u, z] of Q.treads) put('tread', u, Q.tread[0], Q.tread[1], Q.tread[2], z - 6, z, { climb: true }); for (const [u, v, hw, hd, z] of Q.hays) put('hay', u, v, hw, hd, 0, z, { soft: true, climb: false }); { const [u, v, hw, hd, z] = Q.truss; put('truss', u, v, hw, hd, L.top, z, { soft: true, climb: true }); } for (const [kind, u, v, hw, hd, top] of Q.put) put(kind, u, v, hw, hd, 0, top, { low: true, round: kind === 'barrel' });
+    const spot = ([u, v], z, a) => { const [x, y] = at(u, v); return { x, y, z: z || 0, ...(a === undefined ? {} : { a }) }; }, gate = { ...spot([U - T, 0], 0, 0), w: D.w }, [lu, lv, lz, lr] = Q.lamp;
+    w.rooms.push({ id: 'stable', kind: 'stable', name: 'the carter’s stable', x: B.x, y: B.y, a: 0, hw: U - wall, hd: V - wall, floor: 0, ceil: E + R - 6, doors: [{ x: gate.x, y: gate.y, a: 0, w: D.w, open: true }], ways: [{ ...gate, h: D.h, kind: 'door' }, { ...spot([T - U, 0], H.z, PI), w: H.w, h: H.h, kind: 'hatch' }], lamps: [{ ...spot([lu, lv], lz), r: lr }], dark: spot(Q.dark), cover: spot(Q.cover), seat: spot(Q.seat) });
+    w.spots.stable = { ...spot([U + 60, 0], 0, PI), bay: spot(Q.bay, 0, 0), stalls: Q.stalls.map((v) => spot([wu, v], 0, PI)), loft: spot([(L.from + L.to) / 2, 0], L.top) }; w.dress.push({ k: 'stable', x: B.x, y: B.y, a: 0, h: E + R, ...B, door: D, hatch: H, loft: L, stalls: Q.stalls, lamp: Q.lamp });
+    for (const r of w.rooms) if (r.id === 'store' || r.id === 'stable') r.apart = true; w.places.push({ name: 'at the carter’s stable', x: B.x, y: B.y, r: 260 }, { name: 'behind the cold kitchen', x: shop.x, y: shop.y, r: 110 }); swap(w, new Set([barn]), made); return w;
+  }
+
+  /* Water deep enough to dive in (seed 7): what lies on the ground of the river and the pond, posts to hide between, and three ways into the town under water, all in `spots.waters`: { name, x, y, a, z, to, way }.
+   * x, y, a, z is where one goes under and which way, `to` where one comes up, `way` every corner between them, `room` the room it ends in.
+   * The ditch of the tanners is only deep enough now to be under water in it. In the east wall there is a water gate: a cut from the river along the foot of the wall, and a small dock behind it. The bars go down to the ground, one is missing, and a beam lies at the surface, so nobody gets through who does not dive.
+   * The third begins in the shaft where the steward's people draw water. From there it goes under the back wall into the cellar, and from the cellar through a hatch into their room. */
+  const DEEP = {
+    seed: 7, piles: [-180, -108, -36, 36, 108, 180], wharf: { x: 11400, y: 10914, hw: 300, hd: 32 }, wreck: [11620, 11330, 0.35], stones: 46, weeds: 120, level: -34, deep: 110,
+    gate: { x: 15750, y: 10600, hw: 44, gap: 26, beam: -46 }, holes: { cut: [15816, 10556, 15884, 10884], way: [15694, 10556, 15816, 10644], dock: [15580, 10532, 15694, 10668] },
+    steps: [[15590, 10600, 10, 60, -36], [15874, 10800, 10, 34, -36], [9822, 7395, 5, 21, -50]],
+    cellar: { box: [9776, 7492, 9900, 7634], floor: -40, level: -50, deep: 142, lid: -84, shaft: [9817, 7374, 9863, 7416], pool: 7545, hatch: [46, -38, 24], barrels: [[9792, 7618], [9792, 7590], [9819, 7618]], crates: [9880, 7612, 18, 18, 30] },
+  };
+  function deep(w) {
+    w.bed = (x, y) => { const l = w.water(x, y), g = w.ground(x, y); return l === null || g >= l ? null : g; };
+    const Q = DEEP; if (w.seed !== Q.seed) return w; const made = [], gone = new Set(), rnd = WW.dice(w.seed * 101 + 9), R = (a, b) => a + (b - a) * rnd(), add = (o) => { const p = geo.part(o); made.push(p); return p; }, hole = ([x0, y0, x1, y1], deep, level) => ({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: (x1 - x0) / 2, hd: (y1 - y0) / 2, deep, level });
+    // side: which way the boards are seen from. They keep whoever is in the water off the ground beside it
+    const line = (x0, y0, x1, y1, side, base, top, o) => add({ kind: 'lining', x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: x0 === x1 ? 2 : (x1 - x0) / 2, hd: x0 === x1 ? (y1 - y0) / 2 : 2, base, top, climb: true, side, ...o });
+    const wet = ([x0, y0, x1, y1], deep, level, o) => w.dress.push({ k: 'dock', x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: (x1 - x0) / 2, hd: (y1 - y0) / 2, z0: -deep, level, ...o });
+
+    // ---- The water gate
+    const H = Q.holes, G = Q.gate, C = Q.cellar, B = -Q.deep - 2, [cx0, cy0, cx1, cy1] = C.box, [sx0, sy0, sx1, sy1] = C.shaft, pool = [sx0, cy0, sx1, C.pool], under = [sx0, sy1, sx1, cy0];
+    dig(w, Object.values(H).map((q) => hole(q, Q.deep, Q.level))); dig(w, [...[C.shaft, under, pool].map((q) => hole(q, C.deep, C.level)), hole(C.box, -C.floor, null)]); for (const k in H) wet(H[k], Q.deep, Q.level);
+    { const [a0, b0, a1, b1] = H.cut, [p0, q0, p1, q1] = H.way, [d0, e0, d1, e1] = H.dock, K = TANNERS.ditch.kerb; for (const l of [[a1 + 2, b0, a1 + 2, b1, -1], [a0 - 2, q1, a0 - 2, b1, 1], [a0, b0 - 2, a1, b0 - 2, 1], [p0, q0 - 2, p1, q0 - 2, 1], [p0, q1 + 2, p1, q1 + 2, -1], [d0 - 2, e0, d0 - 2, e1, 1], [d0, e0 - 2, d1, e0 - 2, 1], [d0, e1 + 2, d1, e1 + 2, -1], [d1 + 2, e0, d1 + 2, q0, -1], [d1 + 2, q1, d1 + 2, e1, -1]]) line(...l, B, K); }
+    for (const k of [-1, 1]) add({ kind: 'grille', x: G.x, y: G.y + (k * (G.hw + G.gap)) / 2, hw: 3, hd: (G.hw - G.gap) / 2, base: B, top: 0 }); add({ kind: 'grille', x: G.x, y: G.y, hw: 4, hd: G.hw, base: G.beam, top: 0, beam: true });
+
+    // Whoever is no wolf gets out over a step that hangs at the surface
+    for (const [x, y, hw, hd, l] of Q.steps) add({ kind: 'staging', x, y, hw, hd, base: l - 18, top: l, climb: true });
+
+    // ---- The steward's cellar: his shut store is hollow now. The walls of the house stay, inside them stand walls of stone
+    const h = w.houses[STEWARD.house], [store, slab] = h.solid, [hu, hv, hr] = C.hatch, T = 4, cell = (x0, y0, x1, y1, side, base, top = store.top) => line(x0, y0, x1, y1, side, base, top, { kind: 'cellarwall', climb: false }), D = -C.deep - 2, room = w.rooms.find((r) => r.id === 'steward'), at = (u, v) => geo.at(h, u, v);
+    const piece = (p, u, v, hw, hd) => { const [x, y] = geo.at(p, u, v), q = { ...p, x, y, hw, hd }; delete q.ledges; return add(q); }, shell = [[0, store.hd - T, store.hw, T], [0, T - store.hd, store.hw, T], [store.hw - T, 0, T, store.hd - 2 * T], [T - store.hw, 0, T, store.hd - 2 * T]].map((q) => piece(store, ...q));
+    const U = slab.hw, V = slab.hd, floor = [[(hu - hr - U) / 2, 0, (hu - hr + U) / 2, V], [(hu + hr + U) / 2, 0, (U - hu - hr) / 2, V], [hu, (hv - hr - V) / 2, hr, (hv - hr + V) / 2], [hu, (hv + hr + V) / 2, hr, (V - hv - hr) / 2]].map((q) => piece(slab, ...q)); for (const p of [store, slab]) gone.add(p); h.solid.splice(0, 2, ...shell, ...floor); h.inside.hatch = C.hatch;
+    line(sx0, sy0 - 2, sx1, sy0 - 2, 1, D, TANNERS.ditch.kerb); for (const [x, k] of [[sx0 - 2, 1], [sx1 + 2, -1]]) { line(x, sy0, x, sy1, k, D, TANNERS.ditch.kerb); line(x, sy1, x, cy0, k, D, C.lid); } line(sx0, sy1 + 2, sx1, sy1 + 2, -1, 0, TANNERS.ditch.kerb);
+    add({ kind: 'vault', x: (sx0 + sx1) / 2, y: (sy1 + cy0) / 2, hw: (sx1 - sx0) / 2 + T, hd: (cy0 - sy1) / 2, base: C.lid, top: 0, climb: true });
+    cell(cx0 - 2, cy0, cx0 - 2, cy1, 1, C.floor - 2); cell(cx1 + 2, cy0, cx1 + 2, cy1, -1, C.floor - 2); cell(cx0, cy1 + 2, cx1, cy1 + 2, -1, C.floor - 2); cell(cx0, cy0 - 2, sx0, cy0 - 2, 1, C.floor - 2); cell(sx0, cy0 - 2, sx1, cy0 - 2, 1, C.lid); cell(sx1, cy0 - 2, cx1, cy0 - 2, 1, C.floor - 2);
+    line(sx0 - 2, cy0, sx0 - 2, C.pool, 1, D, C.floor + 2); line(sx1 + 2, cy0, sx1 + 2, C.pool, -1, D, C.floor + 2); line(sx0, C.pool + 2, sx1, C.pool + 2, -1, D, C.floor + 2); wet(C.shaft, C.deep, C.level); wet(under, C.deep, null); wet(pool, C.deep, C.level); w.dress.push({ k: 'cellar', x: (cx0 + cx1) / 2, y: (cy0 + cy1) / 2, hw: (cx1 - cx0) / 2, hd: (cy1 - cy0) / 2, floor: C.floor, top: store.top, pool, hatch: [...at(hu, hv), hr, h.a], h: store.top });
+    const [kx, ky] = at(hu, hv), things = { room: 'cellar', base: C.floor }; for (const [x, y] of C.barrels) add({ kind: 'cask', x, y, hw: 13, round: true, ...things, top: C.floor + 34, low: true }); { const [x, y, hw, hd, up] = C.crates; add({ kind: 'bale', x, y, hw, hd, ...things, top: C.floor + up, low: true }); }
+    const lid = { x: kx, y: ky, a: h.a, w: 2 * hr, h: 2 * hr, kind: 'hatch' }; room.ways.push({ ...lid, z: room.floor }); room.open = { x: kx, y: ky, c: h.c, s: h.s, r: hr }; w.cellars = [{ house: h, shell: [...shell, ...made.filter((p) => p.kind === 'cellarwall')], solid: store, id: 'cellar', kind: 'cellar', name: 'the steward’s cellar', x: (cx0 + cx1) / 2, y: (cy0 + cy1) / 2, a: 0, hw: (cx1 - cx0) / 2, hd: (cy1 - cy0) / 2, floor: C.floor, ceil: store.top, doors: [], ways: [{ x: (sx0 + sx1) / 2, y: cy0, z: -C.deep, a: PI / 2, w: sx1 - sx0, h: C.deep + C.lid, kind: 'water' }, { ...lid, z: store.top }], lamps: [{ x: cx1 - 12, y: cy1 - 40, z: C.floor + 56, r: 130 }], dark: { x: 9800, y: 7560, z: C.floor } }];
+
+    // ---- What lies on the ground, and the posts
+    for (const j of w.parts.filter((p) => p.kind === 'jetty')) for (const u of Q.piles) for (const s of [-1, 1]) { const [x, y] = geo.at(j, u, s * (j.hd - 6)); add({ kind: 'pile', x, y, hw: 6, round: true, base: w.ground(x, y) - 4, top: j.top - 9 }); }
+    { const { x, y, hw, hd } = Q.wharf; add({ kind: 'wharf', x, y, hw, hd, base: -8, top: 3, climb: true }); for (let u = -hw + 14; u <= hw; u += 52) for (const s of [-1, 1]) add({ kind: 'pile', x: x + u, y: y + s * (hd - 7), hw: 6, round: true, base: w.ground(x + u, y + s * (hd - 7)) - 4, top: -8 }); }
+    { const [x, y, a] = Q.wreck, z = w.ground(x, y); for (const k of [-1, 1]) { const [px, py] = geo.at({ x, y, c: cos(a), s: sin(a) }, 0, k * 27); add({ kind: 'strake', x: px, y: py, a, hw: 84, hd: 5, base: z - 3, top: z + 38, climb: true, side: k }); } }
+    const P = w.POND, open = (x, y, r) => w.bed(x, y) !== null && !w.parts.concat(made).some((p) => p.base < -20 && hypot(p.x - x, p.y - y) < r + max(p.hw, p.hd)), pick = (i) => { if (i % 5 === 0) { const a = R(0, 2 * PI), d = R(0.1, 0.72) * P.r; return [P.x + cos(a) * d, P.y + sin(a) * d]; } return [R(300, w.W - 200), R(11040, 11540)]; };
+    for (let i = 0, n = 0; n < Q.stones && i < 900; i++) { const [x, y] = pick(i), r = R(16, 34); if (!open(x, y, r + 30)) continue; const z = w.ground(x, y); add({ kind: 'sunk', x, y, a: R(0, 6), hw: r, round: true, base: z - 6, top: z + r * R(0.9, 1.3) }); n++; }
+    for (let i = 0, n = 0; n < Q.weeds && i < 900; i++) { const [x, y] = pick(i); if (!open(x, y, 12)) continue; w.dress.push({ k: 'weed', x, y, z: w.ground(x, y), h: min(-Q.level + 60, (w.water(x, y) - w.ground(x, y)) * 0.8), n: i }); n++; }
+
+    const way = (name, l, z, o) => ({ name, x: l[0][0], y: l[0][1], a: atan2(l[1][1] - l[0][1], l[1][0] - l[0][0]), z, to: { x: l[l.length - 1][0], y: l[l.length - 1][1], z: o.up }, way: l, room: o.room || null }), S = TANNERS.ditch, mx = sx1 - 18, dock = H.dock;
+    w.spots.waters = [way('tanners', [[S.x, S.y1 + 38], [S.x, S.low.y + S.low.ramp]], -S.low.deep, { up: -S.deep }), way('gate', [[(H.cut[0] + H.cut[2]) / 2, G.y + 100], [(H.cut[0] + H.cut[2]) / 2, G.y], [G.x, G.y], [(dock[0] + dock[2]) / 2, G.y]], -Q.deep, { up: 0 }), way('cellar', [[mx, (sy0 + sy1) / 2], [mx, (cy0 + C.pool) / 2]], -C.deep, { up: C.floor, room: 'cellar' })];
+    w.places.push({ name: 'at the water gate', x: (dock[0] + dock[2]) / 2, y: G.y, r: 200 }); swap(w, gone, made); return w;
+  }
+
   /* Lantern Alley, by LANE.md, in the same town: Perkin the lantern mender lives in the low house halfway along it. In front of it a step of two stones, beside the door a shutter that is never opened, and a low bench under it, no deeper than what people walking by leave free: a wider one narrows the whole alley for them.
    * The far end stays empty, a closed carriage waits there. u is how far out from the middle of his house, v along its front with the east at -v. */
   const PERKIN = { seed: 7, house: 876, step: [[16.5, 20, 5], [9.5, 17, 10]], bench: [-39, 14], shutter: [-38, 12, 34, 62], stand: [91, 6], carriage: [9560, 6830, -0.186] };
@@ -389,30 +472,30 @@
     for (const [x, y] of [[8860, 6936], [9280, 6884]]) w.places.push({ name: 'in Lantern Alley', x, y, r: 240 }); geo.use(w); return w;
   }
 
-  /* Holes in level ground: { x, y, hw, hd, deep, level, ramp }, level is where the water in it stands, ramp how far its bottom slopes down from the end with the smaller y. The ground and the water know them,
+  /* Holes in level ground: { x, y, hw, hd, deep, level, ramp }, level is where the water in it stands (null: it is dry), ramp how far its bottom slopes down from the end with the smaller y, where it is `from` deep. The ground and the water know them,
    * nobody finds a way through them, and w.plain is the land as it lies without them. */
   function dig(w, holes) {
-    const { ground, water } = w, x0 = min(...holes.map((q) => q.x - q.hw)), x1 = max(...holes.map((q) => q.x + q.hw)), y0 = min(...holes.map((q) => q.y - q.hd)), y1 = max(...holes.map((q) => q.y + q.hd));
-    const at = (x, y) => { if (x > x0 && x < x1 && y > y0 && y < y1) for (const q of holes) if (abs(x - q.x) < q.hw && abs(y - q.y) < q.hd) return q; return null; };
-    w.holes = holes; w.plain = { ground, water }; w.water = (x, y) => { const q = at(x, y); return q ? q.level : water(x, y); }; w.ground = (x, y) => { const q = at(x, y), z = ground(x, y); return q ? min(z, -q.deep * (q.ramp ? clamp((y - q.y + q.hd) / q.ramp, 0, 1) : 1)) : z; };
+    const { ground, water } = w, slope = (q, y) => (q.ramp ? lerp(q.from || 0, q.deep, clamp((y - q.y + q.hd) / q.ramp, 0, 1)) : q.deep), x0 = min(...holes.map((q) => q.x - q.hw)), x1 = max(...holes.map((q) => q.x + q.hw)), y0 = min(...holes.map((q) => q.y - q.hd)), y1 = max(...holes.map((q) => q.y + q.hd));
+    const at = (x, y) => { if (x >= x0 && x <= x1 && y >= y0 && y <= y1) for (const q of holes) if (abs(x - q.x) <= q.hw && abs(y - q.y) <= q.hd) return q; return null; };
+    w.holes = (w.holes || []).concat(holes); w.plain = w.plain || { ground, water }; w.water = (x, y) => { const q = at(x, y); return q ? q.level : water(x, y); }; w.ground = (x, y) => { const q = at(x, y), z = ground(x, y); return q ? min(z, -slope(q, y)) : z; };
   }
   /* The tanners’ yards, in the corner between the west wall, the river and the backs of the houses in Westwall, where nothing stood: a gate on the quay side, where whoever watches the yard has to stand, six pits with boards over them,
    * hides laced into frames, a shed that shuts the yard off in the north, and between it and the pits a heap of rubbish to lie behind. The ditch begins beside the heap, runs down along the wall and out under the quay into the river: a grown man in it is under the ground up to his eyes, and out of sight when he crouches.
    * The pits are no deeper than a step, or whoever steps in while he hunts somebody would never get out again; under the liquor nobody sees that. A kerb of beams along the ditch keeps people from walking into it. Its north end lies open, that is the way in and out.
    * The table by the gate is where the hides are counted. In front of it is free ground for whoever is laid there. */
   const TANNERS = {
-    seed: 7, ditch: { x: 6318, y0: 9860, y1: 10882, hw: 28, deep: 60, level: -34, ramp: 130, kerb: 17, river: 10800 }, pits: { x: [6436, 6536], y: [10080, 10190, 10300], hw: 34, hd: 38, deep: 12, level: -6 }, heap: [6432, 9950, 88, 38, 0.03], bark: [6690, 9768, 34, 40, 0.06], shed: [6405, 9716, 85, 30],
+    seed: 7, ditch: { x: 6318, y0: 9860, y1: 10882, hw: 28, deep: 60, level: -34, ramp: 130, kerb: 17, river: 10800, low: { y: 10640, deep: 110, ramp: 60 } }, pits: { x: [6436, 6536], y: [10080, 10190, 10300], hw: 34, hd: 38, deep: 12, level: -6 }, heap: [6432, 9950, 88, 38, 0.03], bark: [6690, 9768, 34, 40, 0.06], shed: [6405, 9716, 85, 30],
     palings: [[6278, 9700, 40, 0], [6634, 10465, 40, PI / 2], [6634, 10750, 130, PI / 2], [6607, 10502, 27, 0], [6607, 10623, 27, 0]], posts: [[6634, 10504], [6634, 10621]],
     frames: [[6402, 10406, 0.05], [6498, 10408, -0.06], [6374, 10492, 1.52], [6374, 10668, 1.62], [6556, 9792, 0.12], [6536, 9750, 0.02]], barrels: [[6646, 9986], [6640, 10020], [6664, 10048], [6470, 9772]], table: [6500, 10672], stool: [6500, 10697],
     places: { wake: [6440, 9872, 1.32], watch: [6598, 10590, -2.6], clerk: [6500, 10697, -PI / 2], sheet: [6446, 10578, 0.2] }, gate: [6700, 10562, PI], out: [[6440, 9872], [6552, 9880], [6552, 10010], [6604, 10070], [6604, 10380], [6560, 10470], [6584, 10540], [6634, 10556], [6700, 10562]], wet: [[6440, 9872], [6318, 9852], [6318, 10900], [6270, 10930], [6110, 10930], [6080, 10830]],
   };
   function yards(w) {
     const Q = TANNERS; if (w.seed !== Q.seed) return w; const add = (o) => { const p = geo.part(o); w.parts.push(p); return p; }, spot = ([x, y, a]) => ({ x, y, a }), D = Q.ditch, P = Q.pits, pits = P.y.flatMap((y) => P.x.map((x) => ({ x, y, hw: P.hw, hd: P.hd, deep: P.deep, level: P.level })));
-    dig(w, [{ x: D.x, y: (D.y0 + D.y1) / 2, hw: D.hw, hd: (D.y1 - D.y0) / 2, deep: D.deep, level: D.level, ramp: D.ramp }, ...pits]);
+    dig(w, [{ x: D.x, y: (D.y0 + D.low.y) / 2, hw: D.hw, hd: (D.low.y - D.y0) / 2, deep: D.deep, level: D.level, ramp: D.ramp }, { x: D.x, y: (D.low.y + D.y1) / 2, hw: D.hw, hd: (D.y1 - D.low.y) / 2, from: D.deep, deep: D.low.deep, level: D.level, ramp: D.low.ramp }, ...pits]);
     // The ditch goes out through the quay wall, and the paving begins outside the yard
     const quay = w.parts.find((p) => p.kind === 'quaywall' && abs(p.x - D.x) < p.hw), west = quay.x - quay.hw, east = quay.x + quay.hw, gap = D.hw + 4; quay.hw = (east - D.x - gap) / 2; quay.x = east - quay.hw; quay.open = 'e'; geo.turn(quay); add({ ...quay, x: (west + D.x - gap) / 2, hw: (D.x - gap - west) / 2, open: 'w' });
     const paved = w.dress.find((d) => d.k === 'paving' && d.hd === 62), end = paved.x + paved.hw; paved.hw = (end - 6640) / 2; paved.x = end - paved.hw; w.mud = [{ x: 6430, y: 10250, hw: 230, hd: 600, k: 0.8 }, { x: 6600, y: 9760, hw: 130, hd: 80, k: 0.7 }];
-    for (let y = D.y0; y < D.y1 - 1; ) { const to = y < D.y0 + D.ramp ? D.y0 + D.ramp : min(D.y1, y + 270), hd = (to - y) / 2, z = (t) => -D.deep * min(1, (t - D.y0) / D.ramp); for (const k of [-1, 1]) add({ kind: 'lining', x: D.x + k * (D.hw + 2), y: y + hd, hw: 2, hd, base: -D.deep - 2, top: D.kerb, climb: true, side: -k }); w.dress.push({ k: 'ditch', x: D.x, y: y + hd, hw: D.hw, hd, z0: z(y), z1: z(to), level: D.level, end: min(to, D.river) - y - hd }); y = to; }
+    for (let y = D.y0; y < D.y1 - 1; ) { const to = [D.y0 + D.ramp, D.low.y, D.low.y + D.low.ramp, D.y1].map((t) => (t > y ? t : 1e9)).reduce((a, b) => min(a, b), y + 270), hd = (to - y) / 2, z = (t) => -D.deep * min(1, (t - D.y0) / D.ramp) - (D.low.deep - D.deep) * clamp((t - D.low.y) / D.low.ramp, 0, 1); for (const k of [-1, 1]) add({ kind: 'lining', x: D.x + k * (D.hw + 2), y: y + hd, hw: 2, hd, base: min(-D.deep, z(to)) - 2, top: D.kerb, climb: true, side: -k }); w.dress.push({ k: 'ditch', x: D.x, y: y + hd, hw: D.hw, hd, z0: z(y), z1: z(to), level: D.level, end: min(to, D.river) - y - hd }); y = to; }
     pits.forEach((q, i) => { for (const k of [-1, 1]) { add({ kind: 'lining', x: q.x + k * (q.hw + 2), y: q.y, hw: 2, hd: q.hd + 4, base: -q.deep - 2, top: 2, climb: true, side: -k }); add({ kind: 'lining', x: q.x, y: q.y + k * (q.hd + 2), hw: 2, hd: q.hw, a: PI / 2, base: -q.deep - 2, top: 2, climb: true, side: -k }); } w.dress.push({ k: 'liquor', x: q.x, y: q.y, hw: q.hw, hd: q.hd, level: q.level, n: i }); });
     P.y.forEach((y, i) => { for (const [k, x, hw] of [[-1, 6486, 96], [1, i % 2 ? 6536 : 6436, 46]]) for (const e of i === 2 && k > 0 ? [0, 1] : [0]) add({ kind: 'board', x, y: y + k * 15 + e * 16, hw, hd: 7, a: 0.02 * k * (i + 1) - e * 0.03, base: -1, top: 2, climb: true }); });
     const box = (kind, [x, y, hw, hd, a], o) => add({ kind, x, y, hw, hd, a: a || 0, climb: true, ...o }); box('heap', Q.heap, { top: 34, roof: 'hip', rise: 18, soft: true }); box('heap', Q.bark, { top: 40, roof: 'hip', rise: 16, soft: true, bark: true }); box('shed', [...Q.shed, PI], { top: 60, roof: 'lean', rise: 26 });

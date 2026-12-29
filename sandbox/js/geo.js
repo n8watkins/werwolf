@@ -78,10 +78,12 @@
     return best;
   }
 
+  /* The house over a cellar is hollow, but whoever stands in the street (z is 0) finds it as solid as any other. */
+  const hollow = (x, y) => { if (W.cellars) for (const { house: h } of W.cellars) { const [u, v] = local(h, x, y); if (abs(u) < h.hw && abs(v) < h.hd) return h; } return null; };
   /* Push an upright cylinder (radius r, feet at z, this tall) out of everything. The answer is used again by the next call. */
   const out = { x: 0, y: 0, nx: 0, ny: 0, hit: null, hits: [] };
   function push(x, y, r, z, tall) {
-    const list = near(x, y, r + 60); out.hits.length = 0; out.hit = null; out.nx = out.ny = 0;
+    let list = near(x, y, r + 60); if (z === 0 && W.cellars) for (const { shell, solid } of W.cellars) if (list.some((p) => shell.includes(p))) list = [solid, ...list.filter((p) => !shell.includes(p))]; out.hits.length = 0; out.hit = null; out.nx = out.ny = 0;
     for (let pass = 0; pass < 6; pass++) {
       let moved = false;
       for (const p of list) {
@@ -102,7 +104,7 @@
   }
   /* Is there room to stand here? */
   function clear(x, y, r, z, tall) {
-    if (x < r || y < r || x > W.W - r || y > W.H - r) return false;
+    if (x < r || y < r || x > W.W - r || y > W.H - r || (z === 0 && hollow(x, y))) return false;
     for (const p of near(x, y, r)) {
       if (p.base >= z + tall || p.peak <= z + STEP) continue; const dx = x - p.x, dy = y - p.y, u = dx * p.c + dy * p.s, v = dy * p.c - dx * p.s;
       if (p.round) { if (hypot(u, v) < r + p.hw && p.top > z + STEP) return false; continue; }
@@ -164,7 +166,7 @@
   }
 
   /* The room a point is in, or null. With `wide` its walls and doorways count too. Without a height only rooms on the ground count: under one upstairs there is a house. */
-  function room(x, y, z, wide) { for (const r of W.rooms || []) if ((z === undefined ? r.floor < STEP : z > r.floor - STEP && z < r.ceil) && over(r, x, y, wide || 0)) return r; return null; }
+  function room(x, y, z, wide) { for (const r of W.rooms || []) if ((z === undefined ? r.floor < STEP : z > r.floor - STEP && z < r.ceil) && over(r, x, y, wide || 0)) return r; if (z < 80 && W.cellars) for (const r of W.cellars) if (z > r.floor - STEP && z < r.ceil && over(r, x, y, wide || 0)) return r; return null; }
   const over = (r, x, y, e) => { const dx = x - r.x, dy = y - r.y, c = cos(r.a), s = sin(r.a); return abs(dx * c + dy * s) < r.hw + e && abs(dy * c - dx * s) < r.hd + e; };
   /* The open door of a room whose middle is within r of a point, or null. Without a height only doors on the ground count. */
   function door(x, y, r, z) { for (const q of W.rooms || []) if (z === undefined ? q.floor < STEP : abs(z - q.floor) < 60) for (const d of q.doors) if (d.open && abs(d.x - x) < r && abs(d.y - y) < r && hypot(d.x - x, d.y - y) < r) return d; return null; }
@@ -181,7 +183,9 @@
   const flight = (x, y) => near(x, y, 14).some((p) => { if (p.kind !== 'ramp' || p.base >= W.ground(x, y)) return false; const [u, v] = local(p, x, y); return abs(u) < p.hw + 14 && abs(v) < p.hd + 14; });
   /* A narrow alley that runs aslant can lie so that two squares of it touch only at a corner (slip, at the square below and right of it). There one gets through if the line from middle to middle is clear. */
   const lane = (i, j, s) => { for (let k = -4; k <= 4; k++) { const x = i * N + k * 5, y = j * N + k * 5 * s; if (!clear(x, y, 13, W.ground(x, y), 60)) return 0; } return 1; };
-  const free = (x, y, R) => { const r = R || (W.rooms && room(x, y, undefined, WALL)); if (r) return over(r, x, y, WALL) && clear(x, y, 13, r.floor, 60); const i = floor(x / N), j = floor(y / N); return i >= 0 && j >= 0 && i < nw && j < nh && nav[j * nw + i] === 1; };
+  /* An open hatch in the floor of a room, { x, y, c, s, r }: nobody is led over it. */
+  const gapes = (r, x, y) => { const q = r.open; if (!q) return false; const [u, v] = local(q, x, y); return max(abs(u), abs(v)) < q.r + 8; };
+  const free = (x, y, R) => { const r = R || (W.rooms && room(x, y, undefined, WALL)); if (r) return over(r, x, y, WALL) && clear(x, y, 13, r.floor, 60) && !gapes(r, x, y); const i = floor(x / N), j = floor(y / N); return i >= 0 && j >= 0 && i < nw && j < nh && nav[j * nw + i] === 1; };
   function nearest(x, y) { // the closest free square
     const ci = floor(x / N), cj = floor(y / N);
     for (let r = 0; r < 14; r++) { let best = -1, bd = 1e9; for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) { if (max(abs(i - ci), abs(j - cj)) !== r || i < 0 || j < 0 || i >= nw || j >= nh || !nav[j * nw + i]) continue; const d = hypot((i + 0.5) * N - x, (j + 0.5) * N - y); if (d < bd) { bd = d; best = j * nw + i; } } if (best >= 0) return best; }
@@ -229,7 +233,7 @@
   const M = 20;
   function within(r, ax, ay, bx, by) {
     if (straight(ax, ay, bx, by, r)) return [[bx, by]]; const R = r.rn || (r.rn = { c: cos(r.a), s: sin(r.a), n: 2 * floor((r.hw - 13) / M) + 1, m: 2 * floor((r.hd - 13) / M) + 1 }), { c, s, n, m } = R, pt = (k) => { const u = (k % n - (n - 1) / 2) * M, v = (((k / n) | 0) - (m - 1) / 2) * M; return [r.x + u * c - v * s, r.y + u * s + v * c]; };
-    if (!r.nav) { r.nav = new Uint8Array(n * m); for (let k = 0; k < n * m; k++) { const p = pt(k); r.nav[k] = clear(p[0], p[1], 13, r.floor, 60) ? 1 : 0; } }
+    if (!r.nav) { r.nav = new Uint8Array(n * m); for (let k = 0; k < n * m; k++) { const p = pt(k); r.nav[k] = clear(p[0], p[1], 13, r.floor, 60) && !gapes(r, p[0], p[1]) ? 1 : 0; } }
     const close = (x, y) => { let b = -1, bd = 1e9; for (let k = 0; k < n * m; k++) if (r.nav[k]) { const p = pt(k), d = hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = k; } } return b; }, from = close(ax, ay), to = close(bx, by); if (from < 0) return null;
     const came = new Int32Array(n * m).fill(-2), list = [from]; came[from] = -1; for (let h = 0; h < list.length && came[to] === -2; h++) { const k = list[h], i = k % n, j = (k / n) | 0; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = i + di, y = j + dj, q = y * n + x; if (x < 0 || y < 0 || x >= n || y >= m || !r.nav[q] || came[q] !== -2 || (di && dj && (!r.nav[j * n + x] || !r.nav[y * n + i]))) continue; came[q] = k; list.push(q); } }
     if (came[to] === -2) return null; const line = []; for (let k = to; k >= 0; k = came[k]) line.push(pt(k)); line.reverse(); if (free(bx, by, r)) line.push([bx, by]);
@@ -257,5 +261,7 @@
   /* "by the well", for what people say and for the map. The smallest named place wins. */
   function placeName(x, y) { let best = null, r = 1e9; for (const p of W.places) if (p.r < r && hypot(x - p.x, y - p.y) < p.r) { best = p.name; r = p.r; } return best || (x < 5400 ? 'in the wood' : 'in the back lanes'); }
 
-  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, solid, free, route, walkable, indoors, level, room, door, placeName, ledges });
+  /* What the others ask as geo.free: may somebody be set down here, or stroll here? A room that is `apart` is no place for that. Who has business in there is sent by a route, and that leads in. */
+  const byChance = (x, y, R) => { if (!R) for (const r of W.rooms || []) if (r.apart && over(r, x, y, WALL)) return false; return free(x, y, R); };
+  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, solid, free: byChance, route, walkable, indoors, level, room, door, placeName, ledges });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
