@@ -52,4 +52,4 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 
 ## Questions
 
-None open. The last ones are answered in messages 4 to 6.
+- **29 December 2026, a: how long should somebody need who lets them live?** The scripted player who kills needs 3 to 12 nights for the three, those who want to hear them out 9 to more than 20 (table in `BUILD.md`, "The one he follows"). A person plays better than a script, so I have changed no number. If it is too long for you too, the first thing to turn is `T.heard` in `js/lead.js` (480 in the street): as long as one of the watch is within it, whoever is held only cries, and 51 of 182 lost nights ended that way.
