@@ -161,7 +161,7 @@ function page(q) {
   P.frames(20); P.tap('Enter'); P.frames(10); assert.ok(WW.game.started); return P;
 }
 test('the page: a pick is asked once, kept at once, and he has it in the next night', () => {
-  const P = page(got({ got: ['bear'] })); P.dawn(); assert.equal(P.all.learn.hidden, false); assert.equal(P.cards().length, 12); assert.ok(P.cards().every((c) => c.tagName === 'BUTTON')); const c = P.card('wind'), line = 'Second wind. A dodge at the last moment gives breath back.'; assert.equal(P.word(c), line);
+  const P = page(got({ got: ['bear'] })); P.dawn(); assert.equal(P.all.learn.hidden, false); assert.equal(P.cards().length, 12); assert.ok(P.cards().every((c) => c.tagName === 'BUTTON')); const c = P.card('wind'), line = 'Second wind. A dash at the last moment gives breath back.'; assert.equal(P.word(c), line);
   P.click(c); assert.match(P.word(c), /For good/); assert.deepEqual(has(P).has, []); P.click(c); assert.deepEqual(has(P).has, [], 'not by hammering'); P.frames(50); const d = P.card('hide'); P.click(d); assert.match(P.word(d), /For good/); assert.equal(P.word(c), line, 'only one asks'); P.frames(50); P.click(d);
   assert.deepEqual(has(P).has, ['hide']); assert.match(P.all.learnhead.textContent, /^Thick hide is learnt/); assert.ok(P.cards().every((e) => e.tagName === 'DIV'), 'nothing more to press'); assert.ok(P.s.over, 'still on the page');
   P.tap('Enter'); P.frames(10); assert.ok(!P.s.over); assert.equal(P.s.night.n, 4); assert.deepEqual(P.s.instincts.has, ['hide']); P.dawn(); assert.equal(P.all.learn.hidden, true, 'nothing is open'); assert.deepEqual(has(P).has, ['hide']);
