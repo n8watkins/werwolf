@@ -92,7 +92,7 @@
   };
   /* o: { push, stun, light: a stone, which does not knock you off a wall } */
   WW.hurtPlayer = function (s, n, from, o) {
-    const p = s.player, q = o || {}; if (p.safe > 0 || s.over || p.state === 'change') { emit(s, 'miss', { x: p.x, y: p.y, z: p.z + 40 }); return false; } p.hp -= n; p.hurt = 0.4; p.safe = 0.25; if (!q.light) { if (p.attack && p.attack.k === 'claw' && !p.attack.hit) p.attack = null; p.eat = null; WW.moves.release(s); } if (q.stun) { p.stun = q.stun; p.attack = null; }
+    const p = s.player, q = o || {}; if (p.safe > 0 || s.over || p.state === 'change') { emit(s, 'miss', { x: p.x, y: p.y, z: p.z + 40 }); return false; } p.hp -= n; p.hurt = 0.4; p.safe = 0.25; if (!q.light) { if (p.attack && p.attack.k === 'claw' && !p.attack.hit) p.attack = null; p.eat = null; const h = q.small && (p.hold && !p.hold.bit ? p.hold : p.drag && p.drag.will !== undefined ? p.drag : null); if (h) { h.shook = (h.shook || 0) + q.small; if (h.arms) h.kicks = (h.kicks || 0) + h.arms * q.small; } if (!h || h.shook >= 1) WW.moves.release(s); } /* small: a stone or a staff only loosens his hold on somebody alive, by so much */ if (q.stun) { p.stun = q.stun; p.attack = null; }
     if ((p.state === 'climb' || p.state === 'hang') && !q.light) { p.state = 'free'; p.climb = null; p.airFrom = p.z; } if (from && !q.light) { const a = atan2(p.y - from.y, p.x - from.x), k = q.push || 120; p.vx = cos(a) * k; p.vy = sin(a) * k; if (q.stun) p.speed = 0; }
     emit(s, 'hurt', { n, ax: from ? from.x : undefined, ay: from ? from.y : undefined, x: from ? from.x : p.x, y: from ? from.y : p.y, z: p.z + 40 }); if (p.hp <= 0) { p.hp = 0; WW.finish(s, 'dead'); s.over.by = from ? (from.group === 'guard' ? from.kind : from.name || from.kind) : ''; } return true;
   };

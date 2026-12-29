@@ -405,11 +405,11 @@
   }
   /* From the scruff to the leg: E is still held, and he goes. What is left of his hold goes with them. */
   function along1(s, p, h, o) {
-    if (p.pin) unpin(s, 'lift'); p.learnt.along = (p.learnt.along || 0) + 1; const will = h.will === undefined ? 1 : h.will; p.hold = null; seize(s, o); Object.assign(p.drag, { will: h.arms ? min(will, 1 - (h.kicks || 0) / h.arms) : will, arms: h.arms || 0 });
+    if (p.pin) unpin(s, 'lift'); p.learnt.along = (p.learnt.along || 0) + 1; const will = h.will === undefined ? 1 : h.will; p.hold = null; seize(s, o); Object.assign(p.drag, { shook: h.shook || 0,will: h.arms ? min(will, 1 - (h.kicks || 0) / h.arms) : will, arms: h.arms || 0 });
   }
   /* And back: he stops, or lets go of the leg, and stands over them. From here on it is as if he had just taken hold of them: still, he presses them down. */
   function stands(s, p, d, o, inp) {
-    const will = d.will === undefined ? 1 : d.will; p.drag = null; o.dragged = 0; o.grip = null; o.held = 1; o.z = max(o.z || 0, geo.floorAt(o.x, o.y, o.z || 0)); p.hold = { id: o.id, t: 0, along: inp.use ? 1 : 0, eased: 1, will, still: d.still || 0 };
+    const will = d.will === undefined ? 1 : d.will; p.drag = null; o.dragged = 0; o.grip = null; o.held = 1; o.z = max(o.z || 0, geo.floorAt(o.x, o.y, o.z || 0)); p.hold = { id: o.id, t: 0, along: inp.use ? 1 : 0, eased: 1, will, shook: d.shook || 0,still: d.still || 0 };
     if (d.arms) { p.hold.arms = d.arms; p.hold.kicks = d.arms * (1 - will); } emit(s, 'letgo', { x: o.x, y: o.y, z: o.z, id: o.id, kept: 1 });
   }
   const leg = (o) => (o.group === 'animal' ? o.r * 1.6 + 8 : N.leg);

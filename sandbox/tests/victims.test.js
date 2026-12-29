@@ -43,6 +43,13 @@ test('whichever way he goes with somebody alive he goes backwards, his eyes on t
 test('whoever never takes fright gets up again all the same when he is let go', () => {
   const q = go(meet({ more: { wash: 1 } }), 0.9, { use: true }); assert.ok(q.p.hold); go(q, 0.1, { drop: true }); let up = 0; go(q, 6, {}, () => { if (!up && q.v.mode !== 'down') up = q.n / 60; }); assert.ok(up, 'he lies there for good');
 });
+test('a stone or a staff only loosens his hold on somebody alive, held or dragged; the third blow of a staff, which takes two men, or one of the watch ends it', () => {
+  const blow = (q, n, small) => { q.p.safe = 0; WW.hurtPlayer(q.s, n, { x: q.p.x + 60, y: q.p.y }, { push: 50, small }); };
+  for (const drag of [false, true]) {
+    const q = drag ? taken() : go(meet(), 0.9, { use: true }), has1 = () => !!(q.p.hold || q.p.drag); blow(q, 3, 0.2); assert.ok(has1(), 'a stone'); q.p[q.p.drag ? 'drag' : 'hold'].shook = 0; blow(q, 8, 0.34); assert.ok(has1(), 'the first blow'); go(q, 0.5, { use: true, x: drag ? 0 : 1, y: 0 }); assert.ok(has1()); blow(q, 8, 0.34); assert.ok(has1(), 'the second'); go(q, 0.5, { use: true, x: drag ? 1 : 0, y: 0 }); assert.ok(has1(), 'and they are not forgotten when he takes them another way'); blow(q, 8, 0.34); assert.ok(!has1(), 'the third');
+    const w = drag ? taken() : go(meet(), 0.9, { use: true }); blow(w, 16); assert.ok(!w.p.hold && !w.p.drag, 'a blow of the watch');
+  }
+});
 test('nobody drags a child, and none of this happens to one', () => {
   const q = go(meet({ more: { look: 'child', gen: 0 } }), 3, (i) => ({ use: true, x: i > 25 ? 1 : 0, y: 0 })); assert.ok(!(q.p.drag && q.p.drag.id === q.v.id) || !WW.wary.sound(q.v)); assert.equal(q.v.hp, HP); assert.equal(WW.wary.feel(q.s, q.v, 1 / 60, 50, true, {}), false);
 });

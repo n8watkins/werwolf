@@ -48,7 +48,7 @@
     const p = s.player; o.alone = busy(s) ? 0 : (o.alone || 0) + dt; if (o.swing === undefined) o.swing = -1;
     if (o.swing < 0) { if (o.blows >= W.blows || o.alone > W.waits || o.t > W.long || d > W.near * 1.5 || abs((o.z || 0) - p.z) > 50) { o.stood = s.time; o.swing = undefined; return false; } if (d > p.r + o.r + W.reach) { o.act = 'run'; go(C.people.run); return true; } o.swing = 0; }
     o.speed = 0; const was = o.swing; o.swing += dt; o.act = o.swing < W.wind ? 'aim' : 'throw';
-    if (was < W.wind && o.swing >= W.wind) { o.blows = (o.blows || 0) + 1; if (d < p.r + o.r + W.reach + 24 && WW.hurtPlayer(s, W.hit, o, { push: 110 })) noise(s, o.x, o.y, 420, 'fight', o.id); } if (o.swing > W.over) o.swing = -1; return true;
+    if (was < W.wind && o.swing >= W.wind) { o.blows = (o.blows || 0) + 1; if (d < p.r + o.r + W.reach + 24 && WW.hurtPlayer(s, W.hit, o, { push: 110, small: 0.34 /* the third blow frees somebody he only holds: one man strikes twice at most, so it takes two */ })) noise(s, o.x, o.y, 420, 'fight', o.id); } if (o.swing > W.over) o.swing = -1; return true;
   }
 
   // ---- Dragged off alive --------------------------------------------------------------

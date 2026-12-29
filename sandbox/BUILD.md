@@ -253,7 +253,11 @@ At `will` 0 they are loose (`loose`), sooner when he is out of breath or they ar
 A click shakes them and a right click strikes them (event `yank {id, hard}`): they hang still, it hurts, and it never kills.
 `hush(s, o)` says how much of a cry gets out: 0.4 in a hiding place, 0.55 in a dark narrow way, 1 anywhere else.
 `carries(s, o, r)` is how far it goes then.
+The watch comes from that much less far as well (`screams` in `js/guards.js`).
 In those places somebody held also talks sooner (`T.on` and `T.hidden` in `js/lead.js`).
+What he has said one night he has said (`s.lead.last.said`): if he gets away, he only owes the rest the next night.
+A thrown stone or a staff only loosens his hold on somebody alive (`small` in `WW.hurtPlayer`, added up in `shook`): at 1 they are free.
+A man with a staff takes 0.34 each time and strikes twice at most, so it takes two of them; one blow of the watch is enough.
 Children, guards, the maimed and the bleeding are left out (`sound`).
 
 **What fear does to people** (`feel` in `js/wary.js`, numbers `WW.wary.A`, words `VICTIM` in `js/crowd.js`, poses `fears` in `js/figures.js`).

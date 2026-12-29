@@ -52,7 +52,7 @@
   }
   function talk(s, o) {
     const L = s.lead, l = of(L).talks, quiet = geo.room(o.x, o.y, o.z || 0) ? 0 : WW.wary ? WW.wary.hush(s, o) : 1, far = quiet ? T.heard[0] * quiet : T.heard[1], hope = s.guards.some((g) => g.hp > 0 && g.mode !== 'gone' && !g.held && hypot(g.x - o.x, g.y - o.y) < far);
-    L.wait -= DT; if (along(s.player, o.id)) { if (!hope) L.fear += DT * T.on; return; } /* dragged along: he cries by himself (moves.js), and it wears him down */ if (L.said < l.length && L.t >= L.cries && (hope || L.cries === T.cry)) begs(s, o, far, quiet < 1 && !hope ? 0.9 : 1.8); if (hope) return; L.fear += DT * (quiet < 1 ? T.hidden : 1); if (L.fear < (L.said ? T.again : T.hold) || L.wait > 0 || L.said >= l.length) return;
+    L.wait -= DT; if (along(s.player, o.id)) { if (!hope) L.fear += DT * T.on; return; } /* dragged along: he cries by himself (moves.js), and it wears him down */ if (L.said < l.length && L.t >= L.cries && (hope || L.cries === T.cry)) begs(s, o, far, quiet < 1 && !hope ? 0.9 : 1.8); if (hope) return; L.fear += DT * (quiet < 1 ? T.hidden : 1); if (L.cries === T.cry /* the first cry comes before the first word */ || L.fear < (L.said ? T.again : T.hold) || L.wait > 0 || L.said >= l.length) return;
     const line = l[L.said++]; L.wait = long(line); say(s, o, line, L.wait); if (L.said === l.length) L.told = 1;
   }
   // ---- The town answers ----------------------------------------------------------
@@ -77,7 +77,7 @@
   WW.mod.lead = {
     init(s) {
       let L = s.lead; if (!L || !WW.MARKS[L.mark]) { s.lead = null; return; } if (L.state === 'over' && L.id === undefined && L.last && L.last.mark === L.mark && L.last.end !== 'away') L = onward(L.last) || L; // kept while there was no next one yet
-      s.lead = Object.assign({ answer: [] }, night0, L);
+      s.lead = Object.assign({ answer: [] }, night0, L); if (s.mode !== 'day' && L.said === undefined && L.last && L.last.mark === L.mark && L.last.said) s.lead.said = L.last.said; // what he has said another night he has said: he only owes the rest
     },
     step(s) {
       if (s.mode === 'day') { listen(s); return; } const L = s.lead, p = s.player; if (!L) return; L.t += DT; if (L.state === 'known' && !L.set) answers(s); relief(s, L); if (L.door !== null && p.form === 'wolf') barred(s);
@@ -97,7 +97,7 @@
   function keep(s) {
     const L = s.lead; if (!L) return null; const bare = (o) => ({ mark: o.mark, state: o.state, t: 0, end: o.end, warned: o.warned, knows: o.knows, last: o.last, answer: o.answer }); if (s.mode === 'day' || s.story || L.state === 'known' || L.id === null) return bare(L);
     const end = dead(s) || (L.told ? 'talked' : 'away'), body = s.dead.find((q) => q.id === L.id), found = !!body && body.found !== null, last = { mark: L.mark, end, told: L.told, found, night: s.night.n };
-    if (end === 'away') { if (L.near < T.after) return fresh(L.mark, L.warned, L.knows, L.last, L.answer); const n = min(2, L.warned + 1); return fresh(L.mark, n, L.knows, last, n > 1 ? ['company', 'shutter'] : ['company']); }
+    if (end === 'away' && L.said) last.said = L.said; if (end === 'away') { if (L.near < T.after) return fresh(L.mark, L.warned, L.knows, L.last, L.answer); const n = min(2, L.warned + 1); return fresh(L.mark, n, L.knows, last, n > 1 ? ['company', 'shutter'] : ['company']); }
     return onward(last) || Object.assign(bare(L), { state: 'over', end, last, answer: [] });
   }
   // ---- In words --------------------------------------------------------------------
@@ -112,7 +112,7 @@
     const L = s.lead, none = { town: '', got: '', last: '' }; if (s.mode === 'day' || s.story || s.lane) return none; if (!L) return { town: '', got: NOBODY, last: '' }; if (L.state === 'known' || L.id === null) return none; const M = of(L), body = s.dead.find((q) => q.id === L.id), N = whole1(M);
     if (body) return { town: body.found === null ? N + ' did not come home. Nobody knows why.' : (body.eaten >= T.half ? 'They have found what is left of ' : 'They have found ') + N.slice(0, -1) + ', ' + geo.placeName(body.x, body.y) + '. The watch will look harder now.', got: out1(M, L.told), last: leads(M, L.told) };
     if (L.told) return { town: N + ' lives, and has told everybody what it was.', got: out1(M, 1), last: leads(M, 1) }; if (L.near < T.after) return none;
-    return { town: N + (L.near === 99 ? ' got away, and has told them what was there.' : ' got home, and says that something walked behind.'), got: 'You have learnt nothing from ' + the(M) + '.', last: '' };
+    return { town: N + (L.near === 99 ? ' got away, and has told them what was there.' : ' got home, and says that something walked behind.'), got: L.said ? cap(the(M)) + ' said: “' + M.talks[L.said - 1] + '” There is more he has not told.' : 'You have learnt nothing from ' + the(M) + '.', last: '' };
   }
   /* What he knows now, for the pause page: two lines at most, and never what to do. */
   function says(s) {
@@ -125,7 +125,7 @@
   /* Is what the browser has kept a lead? */
   const ENDS = ['talked', 'killed', 'eaten', 'away'], whole = (v, a, b) => typeof v === 'number' && v % 1 === 0 && v >= a && v <= b;
   const good = (L) => typeof L.mark === 'string' && (L.state === 'known' && L.end === null || L.state === 'over' && ENDS.includes(L.end)) && Number.isFinite(L.t) && whole(L.warned, 0, 2) && ['all', 'place'].includes(L.knows) && [L.answer || []].every((l) => Array.isArray(l) && l.length <= 2 && l.every((k) => ANSWER.includes(k)))
-    && (L.last === null || !!L.last && typeof L.last.mark === 'string' && ENDS.includes(L.last.end) && whole(L.last.told, 0, 1) && typeof L.last.found === 'boolean' && whole(L.last.night, 1, 1e6));
+    && (L.last === null || !!L.last && typeof L.last.mark === 'string' && ENDS.includes(L.last.end) && whole(L.last.told, 0, 1) && typeof L.last.found === 'boolean' && whole(L.last.said || 0, 0, 9) && whole(L.last.night, 1, 1e6));
 
   WW.lead = { TUNE: T, ANSWER, FIRST, goal, meet, morning, says, keep, good, long };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
