@@ -13,7 +13,7 @@ const has = (q, k) => q.log.filter((e) => e[1] === k), circle = (i) => ({ use: t
 const taken = (o) => { const q = go(meet(o), 0.9, (i) => ({ use: true, x: i > 25 ? 1 : 0, y: 0 })); assert.ok(q.p.drag && q.p.drag.id === q.v.id, 'he has them by the leg'); return q; };
 
 test('E held on somebody alive: still, he presses them down; as he goes on they come along; let go, they are in his paws', () => {
-  const q = go(meet(), 0.9, { use: true }); assert.ok(q.p.pin && q.p.hold && !q.p.drag, 'still: pressed down'); const x = q.p.x; go(q, 1, { use: true, x: 1, y: 0 }); assert.ok(q.p.drag && !q.p.hold && !q.p.pin, 'going on: dragged'); assert.ok(q.p.x > x + 30, 'and they get on'); assert.equal(q.v.mode, 'down'); assert.ok(hypot(q.v.x - q.p.x, q.v.y - q.p.y) < 90);
+  const q = go(meet(), 0.9, { use: true }); assert.ok(q.p.pin && q.p.hold && !q.p.drag, 'still: pressed down'); const x = q.p.x; go(q, 1.6, { use: true, x: 1, y: 0 }); assert.ok(q.p.drag && !q.p.hold && !q.p.pin, 'going on: dragged'); assert.ok(q.p.x > x + 30, 'and they get on'); assert.equal(q.v.mode, 'down'); assert.ok(hypot(q.v.x - q.p.x, q.v.y - q.p.y) < 90);
   go(q, 0.8, { use: true }); assert.ok(q.p.pin && q.p.hold && !q.p.drag, 'he stops: pressed down again'); go(q, 0.6, { use: true, x: 1, y: 0 }); assert.ok(q.p.drag); go(q, 0.3, { x: 1, y: 0 }); assert.ok(q.p.hold && !q.p.drag, 'E let go: he keeps them'); assert.equal(q.v.hp, HP, 'and nothing of this hurts'); JSON.parse(JSON.stringify(q.s.player));
 });
 test('they struggle and tear loose: later the stronger he is, sooner once he is out of breath, and then they run', () => {
@@ -36,6 +36,12 @@ test('everybody near hears them, and in a hiding place or a dark narrow way far 
 });
 test('let go of by his own will they crawl away backwards, get up, and run', () => {
   const q = taken(); go(q, 0.4, { x: 1, y: 0 }); assert.ok(q.p.hold); const d0 = hypot(q.v.x - q.p.x, q.v.y - q.p.y), saw = []; go(q, 0.1, { drop: true }); go(q, 9, {}, () => { const k = q.v.mode === 'flee' ? q.v.fear : q.v.mode; if (saw[saw.length - 1] !== k) saw.push(k); }); console.log('# let go: ' + saw.join(', ')); const b = saw.indexOf('back'); assert.ok(b >= 0 && b < 4, 'he crawls'); assert.ok(!saw.slice(0, b).includes('walk')); assert.ok(saw.slice(b).some((k) => k === 'run' || k === 'in'), 'and runs'); assert.equal(q.v.hp, HP); assert.ok(q.v.mode === 'in' || hypot(q.v.x - q.p.x, q.v.y - q.p.y) > d0 + 60);
+});
+test('whichever way he goes with somebody alive he goes backwards, his eyes on them', () => {
+  for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, q = go(meet(), 0.9, { use: true }), x = q.p.x, y = q.p.y; let worst = 9; go(q, 2, { use: true, x: Math.cos(a), y: Math.sin(a) }, (i) => { if (!q.p.drag) return; assert.ok(q.p.drag.back > 0.5, 'he turns his back, way ' + k); if (i > 80) worst = Math.min(worst, Math.cos(Math.atan2(q.v.y - q.p.y, q.v.x - q.p.x) - q.p.heading)); }); assert.ok(worst > 0.7, 'they lie before him, way ' + k + ': ' + worst.toFixed(2)); assert.ok((q.p.x - x) * Math.cos(a) + (q.p.y - y) * Math.sin(a) > 60, 'way ' + k); }
+});
+test('whoever never takes fright gets up again all the same when he is let go', () => {
+  const q = go(meet({ more: { wash: 1 } }), 0.9, { use: true }); assert.ok(q.p.hold); go(q, 0.1, { drop: true }); let up = 0; go(q, 6, {}, () => { if (!up && q.v.mode !== 'down') up = q.n / 60; }); assert.ok(up, 'he lies there for good');
 });
 test('nobody drags a child, and none of this happens to one', () => {
   const q = go(meet({ more: { look: 'child', gen: 0 } }), 3, (i) => ({ use: true, x: i > 25 ? 1 : 0, y: 0 })); assert.ok(!(q.p.drag && q.p.drag.id === q.v.id) || !WW.wary.sound(q.v)); assert.equal(q.v.hp, HP); assert.equal(WW.wary.feel(q.s, q.v, 1 / 60, 50, true, {}), false);

@@ -170,7 +170,7 @@
   function screams(s, w) {
     for (const n of s.noises) {
       if (n.kind !== 'scream' || n.gen > 1 || n.told) continue; n.told = 1; const had = uneasy(s, w, n); warn(s, n.x, n.y); w.calls = w.calls.filter((c) => s.time - c[2] < N.same); if (w.calls.some((c) => hypot(c[0] - n.x, c[1] - n.y) < 600)) continue;
-      const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : N.far[had]); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
+      const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : N.far[had] * (WW.wary ? WW.wary.hush(s, { x: n.x, y: n.y, z: geo.floorAt(n.x, n.y, 40) }) : 1) /* out of a hiding place or a dark narrow way less gets out */); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
     }
   }
   /* Two and two: the streets warned last each get two men, one of them with a lantern if one is free. When one of the two is gone, another takes his place. Not the streets of the village, whose two men go on with their rounds, nor those by the tavern. */

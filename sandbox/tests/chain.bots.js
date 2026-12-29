@@ -66,13 +66,21 @@ function shun(s, B, g) {
   const p = s.player; if (!(B.dark > s.time)) { B.dark = s.time + 1.5; B.off = null; for (const r of [80, 150, 230]) for (let i = 0; i < 12 && !B.off; i++) { const x = p.x + cos(i / 6 * PI) * r, y = p.y + sin(i / 6 * PI) * r; if (geo.free(x, y) && geo.walkable(p.x, p.y, x, y) && !geo.sees(g.x, g.y, 62, x, y, 40)) B.off = [x, y]; } }
   B.l = null; return B.off && hypot(B.off[0] - p.x, B.off[1] - p.y) > 14 ? to(p, B.off[0], B.off[1]) : { drop: true };
 }
+/* He has the one he follows, and keeps E held: where somebody of the watch could hear them he drags them to the nearest place out of which little is heard, and there he stands still over them until all is said. */
+function haul(s, B) {
+  const p = s.player, D = p.drag, H = WW.wary, from = (x, y) => Math.min(1e9, ...s.guards.filter((g) => g.hp > 0 && g.mode !== 'gone').map((g) => hypot(g.x - x, g.y - y))), heard = (x, y) => 480 * H.hush(s, { x, y, z: p.z }) + 60;
+  if (!(B.look2 > s.time)) { B.look2 = s.time + 1.2; B.den = null; if (from(p.x, p.y) < heard(p.x, p.y)) { let bv = 1e9; for (let r = 60; r <= 420; r += 60) for (let i = 0; i < 12; i++) { const x = p.x + cos(i / 6 * PI) * r, y = p.y + sin(i / 6 * PI) * r, v = r + Math.max(0, heard(x, y) - from(x, y)) * 3; if (v < bv && geo.free(x, y) && geo.clear(x, y, 20, p.z, 60) && geo.walkable(p.x, p.y, x, y)) { bv = v; B.den = [x, y]; } } } }
+  const shake = !!D && (D.will === undefined ? 1 : D.will) < 0.35 && !(D.calm > 0) && s.frame % 30 === 0; return B.den && hypot(B.den[0] - p.x, B.den[1] - p.y) > 24 ? to(p, B.den[0], B.den[1], { use: true, attack: shake }) : { use: true };
+}
 /* One night with the one he follows, until his end or his own. */
 function night(s, how, k) {
   const p = s.player, B = {}, W = WW.MARKS[s.lead.mark].walk, wait = corner(s, place(W[0].at)), trail = [], r = { mark: s.lead.mark, warned: s.lead.warned, knows: s.lead.knows, held: 0, let: 0, cries: 0, chased: 0, saw: 0, said: 0, secs: 0, at: 0 }; let flee = 0, let1 = 0, back = 0, still = 0; runner.m = {};
   for (let t = 0; t < 60 * 430 && !s.over; t++) {
     const L = s.lead, o = L.id ? WW.marks.where(s) : null; let inp = {}; if (L.state === 'over' && !(L.end === 'killed' && how === 'killer' && k % 2 && !flee)) break; if (o && !r.at) r.at = s.night.t; const foes = hunters(s, 700); if (foes.length) { r.chased += 1 / 60; if (how !== 'killer' || foes.length > 1 || p.hp < WW.maxHp(p) * 0.7) flee = s.time + 4; }
     if (o && (!trail.length || hypot(o.x - trail[trail.length - 1][0], o.y - trail[trail.length - 1][1]) > 30)) trail.push([o.x, o.y]); if (o && o.mark) r.saw = o.mark.saw || r.saw;
-    if (p.hold) {
+    if (how === 'careful' && (p.hold || p.drag) && (p.hold || p.drag).id === L.id && !L.told && !(foes.some((g) => dist(g, p) < 200) && (B.hard = (B.hard || 0) + 1 / 60) > 3)) { stop(B); inp = haul(s, B); }
+    else if (p.drag) { inp = {}; }
+    else if (p.hold) {
       stop(B); const mine = p.hold.id === L.id, near = foes.some((g) => dist(g, p) < 200); if (!mine || L.told || near && (how !== 'careful' || p.hp < WW.maxHp(p) * 0.6 || (B.hard = (B.hard || 0) + 1 / 60) > 3) || how === 'clumsy' && k % 3 === 0 && L.said > 0 && !let1) { inp = { drop: true }; B.hard = 0; let1 = how === 'clumsy' || L.told ? 1 : 0; back = s.time + 2; r.let++; }
       else if (how === 'careful') { const g = s.guards.filter((q) => q.hp > 0 && dist(q, p) < 560).sort((a, b) => dist(a, p) - dist(b, p))[0]; if (g && p.hold.t < 0.9) { const a = atan2(p.y - g.y, p.x - g.x), l = [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8].find((d) => geo.clear(p.x + cos(a + d) * 60, p.y + sin(a + d) * 60, 20, p.z, 60)); if (l !== undefined) inp = { x: cos(a + l), y: sin(a + l) }; } } // a little away from whoever could hear them, and then still, or they kick themselves free
     } else if (p.eat) { inp = {}; }
@@ -81,7 +89,7 @@ function night(s, how, k) {
     else if (!o || let1 && (L.told || how === 'clumsy' && s.time < back)) { // he waits where they set out, or gets away from here
       const q = let1 ? null : wait; if (!q) inp = eyes(s, null) ? runner(s) : {}; else if (hypot(q[0] - p.x, q[1] - p.y) > (p.z > 60 ? 400 : 40)) { const e = how === 'careful' && !(B.wary > s.time) && eyes(s, null); if (e) { B.hold = (B.hold || 0) + 1 / 60; if (B.hold > 6) { B.hold = 0; B.wary = s.time + 5; } inp = shun(s, B, e); } else inp = how === 'careful' && dist(p, { x: q[0], y: q[1] }) > 500 ? over(s, B, q[0], q[1]) : go(s, B, q[0], q[1], {}); } else { stop(B); inp = how === 'careful' && !(p.z > 60 && p.ground) ? runner(s) : { drop: true }; } // the careful one waits on a roof
     } else {
-      const d = dist(o, p), M = o.mark, last = M && M.i >= W.length - 1, heard = s.guards.some((g) => g.hp > 0 && dist(g, o) < 900) || s.people.some((q) => q !== o && alive(q) && !q.mark && !geo.room(q.x, q.y, q.z) && dist(q, o) < 420), looks = abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < 1.5 && geo.sees(o.x, o.y, o.z + 62, p.x, p.y, 28);
+      const d = dist(o, p), M = o.mark, last = M && M.i >= W.length - 1, heard = s.guards.some((g) => g.hp > 0 && dist(g, o) < (how === 'careful' ? 450 : 900)) || s.people.some((q) => q !== o && alive(q) && !q.mark && !geo.room(q.x, q.y, q.z) && dist(q, o) < (how === 'careful' ? 220 : 420)) /* the careful one can drag them off into the dark, so only who is close by matters to him */, looks = abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < 1.5 && geo.sees(o.x, o.y, o.z + 62, p.x, p.y, 28);
       if (o.act === 'run') B.now = s.time + 20; if (how === 'killer') inp = d > 62 || abs(o.z - p.z) > 40 ? go(s, B, o.x, o.y, { run: d < 700 }) : to(p, o.x, o.y, { attack: t % 14 === 0 });
       else if (d < 58 && abs(o.z - p.z) < 30) inp = to(p, o.x, o.y, { use: p.ground && p.state === 'free' && !s.prev.use }); // from above it would be his end
       else if (how === 'clumsy' || B.now > s.time || (!heard || last) && d < 520 && (!looks || last)) { if (how === 'careful' && !(B.now > s.time)) B.now = s.time + 8; inp = d < 130 && geo.sees(p.x, p.y, 40, o.x, o.y, 40) ? to(p, o.x, o.y, { run: how === 'careful' || o.act === 'run' }) : go(s, B, o.x, o.y, { run: how === 'careful' || d > 500 || o.act === 'run' }); }

@@ -47,12 +47,12 @@
   /* Held and not bitten. First they cry for help, and who hears it comes: guards.js and crowd.js listen for that. As long as somebody of the watch is close they hope, and only cry again. Where nobody comes fear is
    * stronger, and they begin to talk by themselves. Let go too early they still owe the rest, and go on with it when they are caught again. */
   const CRY = ['Help! The watch! Here!', 'Here! It’s got me!', 'Somebody! Help me!'];
-  function begs(s, o, r) {
-    const L = s.lead; say(s, o, CRY[(s.seed + (L.t | 0)) % CRY.length], 1.8); S.noise(s, o.x, o.y, r, 'scream', o.id); emit(s, 'scream', { x: o.x, y: o.y, z: (o.z || 0) + 60, id: o.id }); L.cries = L.t + T.cries; L.wait = max(L.wait, 1.8);
+  function begs(s, o, r, long1) { // long1: so long it takes before he says anything else. Where nobody hears it he breaks off
+    const L = s.lead; say(s, o, CRY[(s.seed + (L.t | 0)) % CRY.length], long1); S.noise(s, o.x, o.y, r, 'scream', o.id); emit(s, 'scream', { x: o.x, y: o.y, z: (o.z || 0) + 60, id: o.id }); L.cries = L.t + T.cries; L.wait = max(L.wait, long1);
   }
   function talk(s, o) {
     const L = s.lead, l = of(L).talks, quiet = geo.room(o.x, o.y, o.z || 0) ? 0 : WW.wary ? WW.wary.hush(s, o) : 1, far = quiet ? T.heard[0] * quiet : T.heard[1], hope = s.guards.some((g) => g.hp > 0 && g.mode !== 'gone' && !g.held && hypot(g.x - o.x, g.y - o.y) < far);
-    L.wait -= DT; if (along(s.player, o.id)) { if (!hope) L.fear += DT * T.on; return; } /* dragged along: he cries by himself (moves.js), and it wears him down */ if (L.said < l.length && L.t >= L.cries && (hope || L.cries === T.cry)) begs(s, o, far); if (hope) return; L.fear += DT * (quiet < 1 ? T.hidden : 1); if (L.fear < (L.said ? T.again : T.hold) || L.wait > 0 || L.said >= l.length) return;
+    L.wait -= DT; if (along(s.player, o.id)) { if (!hope) L.fear += DT * T.on; return; } /* dragged along: he cries by himself (moves.js), and it wears him down */ if (L.said < l.length && L.t >= L.cries && (hope || L.cries === T.cry)) begs(s, o, far, quiet < 1 && !hope ? 0.9 : 1.8); if (hope) return; L.fear += DT * (quiet < 1 ? T.hidden : 1); if (L.fear < (L.said ? T.again : T.hold) || L.wait > 0 || L.said >= l.length) return;
     const line = l[L.said++]; L.wait = long(line); say(s, o, line, L.wait); if (L.said === l.length) L.told = 1;
   }
   // ---- The town answers ----------------------------------------------------------
