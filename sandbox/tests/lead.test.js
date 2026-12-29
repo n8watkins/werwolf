@@ -104,6 +104,14 @@ test('whoever has heard of nobody reads in the morning that people talk by day, 
   const end = (s) => { WW.finish(s, 'dawn'); const m = WW.morning(s); return [m.town, m.got]; }; assert.deepEqual(end(night(keep.blank())), ['', 'You have heard of nobody yet. People talk by day.']); assert.deepEqual(end(night(known())), ['', '']);
   const l = night(keep.blank()); l.lane = { phase: 'end' }; assert.deepEqual(end(l), ['', '']); const q = WW.story.begin('evening', { seed: 7 }); assert.deepEqual(end(q), ['', '']);
 });
+test('after the third one it ends quietly: one line says that it leads to his own village, and nobody comes after him', () => {
+  const K = WW.MARKS.kitchen, line = (how) => 'What Alwin ' + how + ' leads to your own village.', page = (q, f) => { const s = out(q), o = mark(s); f(s, o); run(s, 0.1); WW.finish(s, 'dawn'); return [WW.morning(s), s]; }, last = known({ mark: 'kitchen' });
+  const all = [['said', (s) => { s.lead.told = 1; }], ['carried', (s, o) => WW.fight.die(s, o, 'claw')], ['said', (s, o) => { s.lead.told = 1; WW.fight.die(s, o, 'claw'); }]]; for (const [how, f] of all) {
+    const [m, s] = page(last, f); assert.equal(m.last, line(how)); assert.ok(m.got.includes(how === 'said' ? K.talks[2] : K.carries.line)); assert.deepEqual(lead.says(s).slice(1), [line(how)]); let q = keep.after(s); assert.equal(q.lead.state, 'over'); assert.ok(lead.good(q.lead)); const was = copy(q.lead);
+    const d = day(q); assert.equal(WW.marks.hint(d), ''); const o = someone(d); talk(d, o); WW.mod.lead.step(d); assert.equal(d.talk.lines.length, 2, 'nobody tells of anybody'); assert.deepEqual(lead.says(d).slice(1), [line(how)]); const n = night(keep.after(d)); off(n); n.night.t = 91; run(n, 1); assert.ok(!n.people.some((v) => v.mark)); WW.finish(n, 'dawn'); const e = WW.morning(n); assert.deepEqual([e.town, e.got, e.last], ['', '', ''], 'said once'); assert.deepEqual(copy(keep.after(n).lead), was);
+  }
+  assert.equal(page(last, (s) => { s.lead.near = 99; })[0].last, '', 'he got away: tomorrow again'); for (const m of ['clerk', 'carter']) assert.equal(page(known({ mark: m }), all[0][1])[0].last, '');
+});
 test('in the list of the dead the clerk is a clerk', () => { const s = out(), o = mark(s); WW.fight.die(s, o, 'claw'); assert.equal(s.dead.find((q) => q.id === o.id).what, 'a clerk'); });
 test('the pause page: what he knows, two lines at most, at every point of the way, and nothing about what to do', () => {
   const L = (o) => lead.says(night(known(o))), last = (end, told) => ({ mark: 'clerk', end, told, found: false, night: 1 }), C = WW.MARKS.clerk; assert.deepEqual(lead.says(night(keep.blank())), ['You have heard of nobody yet. People talk by day.']); const heard = L(); assert.equal(heard.length, 2); assert.ok(heard[0].includes(C.hint.lines[0]));

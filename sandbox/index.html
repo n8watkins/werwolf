@@ -83,7 +83,7 @@
   .nights { flex-basis: 100%; width: 100%; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--page); background: rgba(0, 0, 0, .4); border: 1px solid rgba(236, 227, 205, .45); padding: 8px; resize: none; cursor: text; }
   .marks { grid-column: 1 / -1; font-size: .92em; margin: 8px 0 0; }
   .keys { columns: 2; column-gap: 40px; margin: 0; } .keys div { break-inside: avoid; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(236, 227, 205, .16); } .keys kbd { margin: 0 0 0 .3em; }
-  #end { background: rgba(10, 10, 14, .92); outline: 0; } #end > div > :first-child { position: sticky; top: 0; align-self: start; } #endhow { margin: 0 0 10px; opacity: .8; } #endtown { margin: 10px 0 0; } #endgot { margin: 6px 0 0; } #known { margin: 0 0 16px; max-width: 30rem; } #known p { margin: 0 0 6px; } #endsum { margin: 0; } #endmissed { margin: 4px 0 0; } #endboy { margin: 14px 0 0; }
+  #end { background: rgba(10, 10, 14, .92); outline: 0; } #end > div > :first-child { position: sticky; top: 0; align-self: start; } #endhow { margin: 0 0 10px; opacity: .8; } #endtown { margin: 10px 0 0; } #endgot, #endlast { margin: 6px 0 0; } #known { margin: 0 0 16px; max-width: 30rem; } #known p { margin: 0 0 6px; } #endsum { margin: 0; } #endmissed { margin: 4px 0 0; } #endboy { margin: 14px 0 0; }
   .names { list-style: none; margin: 0 0 18px; padding: 0; } .names li { padding: 3px 0; } .names b { font-weight: 400; font-size: 1.12em; color: #fff8e6; } .names li { color: rgba(236, 227, 205, .78); }
   #film { background: #060607; } #film > div { width: auto; } #film h1 { margin: 0; animation: comes 2.4s 1.2s both; } @keyframes comes { from { opacity: 0; } }
   #tools { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 2; --claude-color: #ece3cd; --claude-background: rgba(236, 227, 205, .12); --claude-radius: 0; }
@@ -178,7 +178,7 @@
   <p class="marks">On the map: <b style="color:#c9a0ff">◆</b> something great to fight, <b style="color:#8fbf6a">▲</b> the wood, <b style="color:#ff5a3c">●</b> guards after you, <b style="color:#ffb43c">●</b> guards looking for you.</p>
 </div></section>
 <section id="end" class="panel" tabindex="-1" hidden><div>
-  <div><h2 id="endhead"></h2><p id="endhow"></p><p id="endsum"></p><p id="endtown" hidden></p><p id="endgot" hidden></p><p id="endmissed" hidden></p><p id="endboy" hidden></p>
+  <div><h2 id="endhead"></h2><p id="endhow"></p><p id="endsum"></p><p id="endtown" hidden></p><p id="endgot" hidden></p><p id="endlast" hidden></p><p id="endmissed" hidden></p><p id="endboy" hidden></p>
     <div class="starts"><button data-start="on" hidden>Go on</button><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-do="again" hidden><span id="endanew">Begin again</span><kbd>B</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="nights">Copy my nights</button></div></div>
   <div><h3 id="endfoundh">Found dead</h3><ul class="names" id="endfound"></ul><h3 id="endmissingh">Missing</h3><ul class="names" id="endmissing"></ul><h3 id="endsawh">Saw you, and live</h3><ul class="names" id="endsaw"></ul></div>
 </div></section>
