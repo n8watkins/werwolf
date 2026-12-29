@@ -27,13 +27,14 @@
       heave: [1.5, 1.3, 1.12, 1], rest: [0.34, 0.22, 0.13, 0.07], cost: [14, 12, 10, 8], // from hold to hold: how much longer it takes him to pull himself over an edge, how long he hangs before he goes on by himself, and what each spring takes. A fresh press goes on at once
     },
     stamina: { max: 100, burst: 4, runMan: 13, climb: 6, leap: 38, dodge: 18, chain: 8, back: 26, wait: 0.55, tired: 22 }, // back: a man's
-    jump: { gravity: 1000, hop: 330, manHop: 235, manHigh: 330, charge: 0.75, tap: 0.13, air: 520,
+    jump: { gravity: 1000, hop: 330, manHop: 235, manHigh: 330, charge: 0.75, laden: 0.6, tap: 0.13, air: 520,
       early: 0.15, coyote: 0.15,           // seconds: a press this long before he lands counts, and one this long after he ran off an edge
       ahead: 150, manAhead: [110, 180],    // how fast a leap from standing goes forward: a tap, and for a man a full charge
       swing: 0.6,                          // radians: how far beside his run the stick can point a leap
       help: 0.3, drop: 120,                // from this charge on a leap bends toward an edge, and how far below his feet that edge may be
     },
     climb: {
+      laden: 0.5,               // seconds he hangs at a ledge before the next leap, with somebody in his jaws
       side: 90, down: 190,                 // speeds in a wall
       step: 62, manStep: 40,               // climbed over straight from the ground: fences, carts
       reach: 82, manReach: 62, hang: 62,   // how far above the feet the paws get hold of an edge, and how far the feet hang below it
