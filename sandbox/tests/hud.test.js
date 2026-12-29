@@ -1,0 +1,67 @@
+/* What is on the screen while he plays (js/hud.js) and on the pause page (js/pause.js): when a bar comes and goes, that hunger speaks once, that only true things are said, and that no key stands there but where one key matters. Without a browser: the drawing itself is looked at in pictures. */
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+globalThis.window = globalThis; /* view.js wants one */ for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood', 'instincts', 'story', 'lead', 'forge', 'hud', 'pause', 'view']) require('../js/' + f + '.js');
+const { sim, geo } = WW; if (!geo.world || !geo.world.houses) WW.buildWorld(7);
+const DT = 1 / 60, K = { attack: 'LMB', use: 'E' }, read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+/* A quiet night: nobody about, only what the test puts there. */
+const quiet = (o) => { const s = sim.newGame(5, Object.assign({ mode: 'night', form: 'wolf' }, o)); s.guards = []; s.bosses = []; s.animals = []; s.strays = []; s.carts = []; s.people = []; s.player.hunger = 20; return s; };
+/* The signs with the bars that belong to them, as makeHud runs them. go(secs, f) steps the picture and not the game. */
+function screen(s) { const signs = WW.makeSigns(), bars = WW.makeBars(), H = { signs, st: null, go(secs, f) { for (let i = 0; i < secs * 60; i++) { if (f) f(i); H.st = signs.step(s, DT, bars(s, DT, false), { K, thumb: false, inset: [0, 0, 0, 0], bare: false, map: null, place: null }); } return H.st; } }; return H; }
+
+test('a bar comes when it matters and goes again, and walking about unseen shows none', () => {
+  const s = quiet(), p = s.player, H = screen(s); let st = H.go(9); assert.deepEqual([st.M.hp, st.M.br, st.belly.a, st.moon, st.boss, st.choice, st.prompt, st.scent, st.inst], [0, 0, 0, 0, null, null, null, null, null]);
+  p.stamina = 40; st = H.go(0.5); assert.deepEqual([st.M.hp, st.M.br], [0, 1], 'only his breath'); p.stamina = 100; st = H.go(1); assert.equal(st.M.br, 1, 'it stays a moment'); st = H.go(2); assert.equal(st.M.br, 0);
+  p.hp *= 0.9; st = H.go(0.5); assert.equal(st.M.hp, 1); assert.ok(st.was.hp > p.hp / WW.maxHp(p) + 0.05, 'the pale end shows what was there'); st = H.go(2); assert.ok(Math.abs(st.was.hp - p.hp / WW.maxHp(p)) < 0.01, 'and follows'); st = H.go(4); assert.equal(st.M.hp, 0);
+  p.hp = WW.maxHp(p) * 0.4; st = H.go(12); assert.equal(st.M.hp, 1, 'badly hurt it does not go');
+});
+test('hunger speaks once when it gets worse, and is then only a picture', () => {
+  const s = quiet(), p = s.player, H = screen(s); H.go(9); let said = 0, was = 0; const count = () => { const v = H.st && H.st.belly.say > 0; if (v && !was) said++; was = v; };
+  p.hunger = 60; s.player.starve = 0; for (let i = 0; i < 60; i++) { sim.step(s, {}); for (const f of s.fx) H.signs.hear(f, s); H.go(DT, count); } assert.equal(H.st.belly.name, 'Hungry'); assert.ok(H.st.belly.say > 0.9 && H.st.belly.a > 0.9);
+  H.go(20, count); assert.equal(said, 1, 'once'); assert.deepEqual([H.st.belly.say, H.st.belly.a], [0, 0], 'then nothing'); H.go(60, count); assert.equal(said, 1, 'and not again');
+  p.hunger = 100; p.starve = 0.5; for (let i = 0; i < 10; i++) { sim.step(s, {}); for (const f of s.fx) H.signs.hear(f, s); H.go(DT, count); } H.go(1, count); assert.equal(H.st.belly.name, 'Starving'); assert.equal(said, 2); H.go(20, count); assert.equal(H.st.belly.say, 0); assert.equal(H.st.belly.a, 1, 'starving the picture stays'); assert.ok(H.st.starve);
+});
+test('the moon shows itself at the start and at every full minute, and stays from the warning on', () => {
+  const s = quiet(), H = screen(s); assert.ok(H.go(2).moon > 0.9); assert.equal(H.go(10).moon, 0); s.night.t = Math.ceil(s.night.t / 60 + 1) * 60 + 0.1; assert.ok(H.go(1).moon > 0.9); assert.equal(H.go(8).moon, 0);
+  s.night.t = s.night.length - WW.CONFIG.night.warn + 1; assert.ok(H.go(20).moon > 0.9 && H.st.soon);
+});
+test('the bar of a great one is there while he fights and falls to nothing when he does', () => {
+  const s = quiet(), H = screen(s), b = sim.newGame(5, { form: 'wolf' }).bosses[0]; s.bosses = [b]; assert.equal(H.go(9).boss, null); b.mode = 'fight'; assert.equal(H.go(1).boss.name, b.name); b.hp = 0; b.mode = 'dead'; assert.equal(H.go(0.2).boss.hp, 0); assert.equal(H.go(4).boss, null);
+});
+test('whoever is in his jaws: three things to do with one of the town, two with a guard, and the line says how long he can be held', () => {
+  const s = quiet(), p = s.player, all = sim.newGame(5, { form: 'wolf' }), o = all.people.find((q) => !q.wild && q.look !== 'child'), g = all.guards.find((q) => q.kind === 'bill'), H = screen(s);
+  s.people = [o]; p.hold = { id: o.id, t: 0, arms: 4, kicks: 1 }; let c = H.go(0.5).choice; assert.equal(c.list.length, 3); assert.deepEqual(c.list.map((l) => l[0]), ['Still', K.attack, K.use]); assert.equal(c.left, 0.75); assert.equal(c.i, -1);
+  s.lead = { id: o.id, state: 'out', mark: 'clerk' }; assert.match(H.go(0.1).choice.list[0][1], /talk$/); s.lead = null; p.pin = { id: o.id }; assert.equal(H.go(0.1).choice.i, 0); p.pin = null;
+  p.hold = null; assert.equal(H.go(1).choice, null); g.un = g.held = 1; s.guards = [g]; p.hold = { id: g.id, t: 1.6 }; c = H.go(0.5).choice; assert.deepEqual(c.list.map((l) => l[0]), [K.attack, K.use]); assert.ok(Math.abs(c.left - 0.5) < 0.01, 'half of the time he can be held');
+  p.hold.bit = 1; assert.equal(H.go(1).choice, null, 'he has chosen');
+});
+test('a guard tears himself loose exactly when the line on the screen is empty, whether he saw the wolf come or not', () => {
+  for (const [un, from, to] of [[1, 180, 200], [0, 30, 60]]) {
+    const s = quiet(), p = s.player, all = sim.newGame(5, { form: 'wolf' }), g = all.guards.find((q) => q.kind === 'bill'), H = screen(s); s.guards = [g]; Object.assign(g, { x: p.x + 30, y: p.y, z: p.z, mode: 'down', t: 0, path: null, stagger: 0.3, held: 1, un }); p.hold = { id: g.id, t: 0 };
+    let left = 1, n = 0; while (p.hold && n++ < 600) { const c = H.go(DT).choice; if (c) left = c.left; sim.step(s, {}); } assert.ok(n > from && n < to, 'he gets loose after ' + n); assert.ok(left < 0.05, 'left ' + left);
+  }
+});
+test('in a scene of the story and in the lane neither moon nor map is there, and after the end only the end', () => {
+  const s = quiet(), signs = WW.makeSigns(), o = { K, bare: true, map: () => ({}), place: null, inset: [0, 0, 0, 0] }; s.sense = Object.assign(s.sense || {}, { on: true }); let st; for (let i = 0; i < 60; i++) st = signs.step(s, DT, { health: false, breath: false }, o); assert.deepEqual([st.moon, st.map], [0, null]);
+  o.bare = false; for (let i = 0; i < 60; i++) st = signs.step(s, DT, { health: true, breath: true }, o); assert.ok(st.map && st.moon > 0.9 && st.M.hp > 0.9); s.over = { why: 'dead', how: 'Killed by the watch.', t: 2 }; for (let i = 0; i < 90; i++) st = signs.step(s, DT, { health: true, breath: true }, o); assert.deepEqual([st.end.kind, st.end.sub, st.M.hp, st.M.br, st.moon], ['death', 'Killed by the watch.', 0, 0, 0]);
+});
+test('the pause page says what is true, and only that', () => {
+  const P = WW.pause, names = (s) => P.holds(s).map((h) => h.name), s = quiet(), p = s.player; p.hp = WW.maxHp(p); assert.deepEqual(names(s), [], 'nothing: one calm line'); assert.ok(P.WELL.length > 10);
+  p.hunted = 1; assert.deepEqual(names(s), ['Hunted']); p.hunted = 0; p.tired = true; assert.deepEqual(names(s), ['Winded']); p.tired = false; p.hunger = 60; assert.deepEqual(names(s), ['Hungry']); p.hunger = 85; assert.deepEqual(names(s), ['Very hungry']); p.hunger = 100; p.starve = 0.5; assert.deepEqual(names(s), ['Starving']); p.hunger = 20; p.starve = 0;
+  s.strays = [{ kind: 'dog', mode: 'idle' }, { kind: 'cat', mode: 'kin' }]; assert.deepEqual(names(s), []); s.strays[0].mode = 'kin'; assert.deepEqual(names(s), ['Dogs follow him']); s.strays = []; p.hp *= 0.4; assert.deepEqual(names(s), ['Hurt']);
+  s.mode = 'day'; p.hunger = 90; p.hp = WW.maxHp(p); assert.deepEqual(names(s), [], 'hunger is of the night'); assert.equal(P.until(s), 'By day'); s.mode = 'night'; s.night.t = s.night.length - 65; assert.equal(P.until(s), '1:05 to dawn');
+  s.lane = {}; assert.deepEqual(names(s), []); assert.equal(P.until(s), '');
+});
+test('every sign the page and the screen ask for is drawn somewhere', () => {
+  const have = WW.forge.SIGNS, src = read('js/pause.js') + read('js/hud.js'); for (const q of WW.instincts.LIST) assert.ok(have[q.id], q.id); for (const m of src.matchAll(/put\('(\w+)'/g)) if (m[1] !== 'belly') assert.ok(have[m[1]], m[1]);
+});
+test('no key stands on the screen but for the three choices, for dragging somebody down and for the bell', () => {
+  const html = read('index.html'), at = html.indexOf('<div id="hud"'), hud = html.slice(at, html.indexOf('<section', at)); assert.ok(at > 0); assert.ok(!/<kbd/.test(hud), 'none in what stands there always'); assert.ok(!/\bchip\(/.test(read('js/view.js')), 'and none drawn over the picture');
+  const s = quiet(), H = screen(s); s.tip = { key: 'E', text: 'Hold to climb', act: 'use' }; assert.equal(H.go(0.5).prompt, null); s.tip = { key: 'E', text: 'Hold to grab him', act: 'use' }; assert.deepEqual([H.go(0.5).prompt.key, H.st.prompt.word], ['E', 'Drag him down']); s.tip = null; assert.equal(H.go(1).prompt, null);
+});
+test('each lesson and each line about what helps goes for good once it has been read', () => {
+  const T = WW.makeTeach({ device: 'key' }); T.again(); assert.equal(T.told('~x', 2, 6), false); assert.equal(T.told('~x', 2, 6), false); assert.equal(T.told('~x', 2, 6), true); assert.equal(T.told('~x', 0, 6), true); assert.equal(T.told('~y', 0), false); T.again(); assert.equal(T.told('~x', 0, 6), false, 'until he asks to be taught again');
+});
+test('the game asks nobody else for anything: letters and pictures lie in the repository', () => {
+  const css = read('index.html'); for (const m of css.matchAll(/url\(["']?([^"')]+)/g)) { assert.ok(!/^(https?:)?\/\//.test(m[1]), m[1]); if (!/^(data:|#)/.test(m[1])) assert.ok(fs.existsSync(path.join(__dirname, '..', m[1])), m[1]); } assert.ok(!/<link[^>]+https?:/.test(css) && !/<script[^>]+https?:/.test(css));
+  for (const q of WW.instincts.LIST) for (const f of ['.jpg', '-s.jpg']) assert.ok(fs.existsSync(path.join(__dirname, '../art/instincts', q.id + f)), q.id + f);
+});
