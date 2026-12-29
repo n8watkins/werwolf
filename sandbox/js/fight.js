@@ -29,7 +29,7 @@
   /* On the ground and not yet getting up: E eats him where he lies. */
   const maimed = (o) => o.group === 'person' && o.hp > 0 && o.maim > 0 && (o.mode === 'down' || o.mode === 'crawl') && !o.air && !o.held;
   /* Already running when the first claw reaches him: about every second one keeps his feet. Who that is lies in his number, not in the dice. */
-  const fleet = (o) => o.group === 'person' && o.mode === 'flee' && ['run', 'hurry', 'fetch'].includes(o.fear) && !o.maim && !o.cut && !o.wild && !o.his && o.hp >= C.people.hp && (o.id * 0.618034) % 1 < 0.5;
+  const fleet = (o, might) => o.group === 'person' && o.mode === 'flee' && ['run', 'hurry', 'fetch'].includes(o.fear) && !o.maim && !o.cut && !o.wild && !o.his && o.hp >= C.people.hp && (o.id * 0.618034) % 1 < (WW.wary ? WW.wary.W.runs[might] : 0.5);
   const helpless = (o) => maimed(o) || o.group === 'guard' && o.hp > 0 && (o.mode === 'down' && o.stagger > 0.25 && !o.air) && edible(o);
   /* Everything alive within r of a point, nearest first. */
   WW.around = function (s, x, y, r, ok) { const l = []; for (const g of all(s)) for (const o of g) { if (!up(o) || abs(o.x - x) > r + 40 || abs(o.y - y) > r + 40) continue; const d = hypot(o.x - x, o.y - y) - o.r; if (d < r && (!ok || ok(o))) l.push([d, o]); } return l.sort((a, b) => a[0] - b[0]).map((q) => q[1]); };
@@ -70,11 +70,11 @@
     }
     if (t.group === 'boss' && t.block > 0 && !q.heavy && abs(wrap(a + PI - t.heading)) < 1.3) { t.block = 0.25; emit(s, 'clang', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); return; } // the knight's guard: go round him, or bite
     if (B && B.poise && !un && !q.down && !q.raw && !broke && !(t.open > 0) && t.mode !== 'down') { t.poise = (t.poise || 0) + raw; if (t.poise >= (B.poise[p.might] || B.poise)) reel = true; } // harm adds up until he stumbles
-    if (k === 'claw' && !q.heavy && !q.down && !q.fall && !q.quiet && !q.raw && !s.lane && fleet(t)) { // torn, but he keeps his feet and runs on, and bleeds: crowd.js says how far he gets. The next claw fells him
+    if (k === 'claw' && !q.heavy && !q.down && !q.fall && !q.quiet && !q.raw && !s.lane && fleet(t, p.might)) { // torn, but he keeps his feet and runs on, and bleeds: crowd.js says how far he gets. The next claw fells him
       t.hp = N.left; t.cut = max(s.time, 0.01); t.hurt = 0.25; t.kx = cos(a) * 170; t.ky = sin(a) * 170; t.path = null; s.stains.push({ x: t.x, y: t.y, z: t.z || 0, r: 7, t: 60 });
       emit(s, 'hit', { x: t.x, y: t.y, z: (t.z || 0) + 45, n, who: 'person', heavy: false, down: false, id: t.id }); emit(s, 'scream', { x: t.x, y: t.y, z: (t.z || 0) + 60, id: t.id }); noise(s, t.x, t.y, 620, 'scream', t.id); return;
     }
-    if (t.group === 'person' && !t.maim && t.mode !== 'down' && !q.heavy && !q.fall && !q.quiet && k !== 'bite' && t.hp - n <= 0) { // the first claw never kills one of the townspeople who still stands: he goes down, and crawls. Whoever lies there already is finished by it. Whatever would have thrown him flat kills him at once
+    if (t.group === 'person' && !t.maim && t.mode !== 'down' && (!q.heavy || p.might < 2 && (k === 'pounce' || k === 'lunge') && WW.wary && WW.wary.saw(s, t)) && !q.fall && !q.quiet && k !== 'bite' && t.hp - n <= 0) { // the first claw never kills one of the townspeople who still stands: he goes down, and crawls. Whoever lies there already is finished by it. Whatever would have thrown him flat kills him at once, but not while the wolf is weak and he saw the leap coming
       t.maim = 1; t.hp = 1; t.hurt = 0.25; if (t.cut) t.cut = t.ran = 0; t.kx = cos(a) * 200; t.ky = sin(a) * 200; t.wind = t.stagger = 0; t.path = null; t.mode = 'down'; t.t = 0; s.stains.push({ x: t.x, y: t.y, z: t.z || 0, r: 9, t: 60 });
       emit(s, 'hit', { x: t.x, y: t.y, z: (t.z || 0) + 45, n, who: 'person', heavy: false, down: true, id: t.id }); emit(s, 'down', { x: t.x, y: t.y, z: t.z || 0, id: t.id, who: 'person' }); emit(s, 'maim', { x: t.x, y: t.y, z: (t.z || 0) + 20, id: t.id }); noise(s, t.x, t.y, 620, 'scream', t.id); return;
     }

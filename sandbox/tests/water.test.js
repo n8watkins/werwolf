@@ -1,6 +1,6 @@
 /* Water deep enough to dive in: how deep, what stands on the ground, the three ways into the town under water, and the steward's cellar. Diving itself is body.js; here a wolf-sized body is led along the ways. */
 const { test } = require('node:test'), assert = require('node:assert/strict');
-for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
 const { WW } = globalThis, { geo, sim } = WW, { cos, sin, hypot, abs, atan2, max, PI } = Math, w = WW.buildWorld(7), S = w.spots, [ditch, gate, cellar] = S.waters, room = (id) => w.rooms.concat(w.cellars).find((r) => r.id === id); geo.use(w);
 const R = 17, LOW = 46, deep = (x, y) => (w.bed(x, y) === null ? 0 : w.water(x, y) - w.bed(x, y));
 const alone = (form, x, y, z) => { const s = sim.newGame(5, { form, mode: 'night' }), p = s.player; for (const k of ['people', 'guards', 'animals', 'bosses', 'strays', 'carts']) s[k] = []; p.might = 0; p.x = p.px = x; p.y = p.py = y; p.z = p.pz = p.airFrom = z; return s; };

@@ -1,6 +1,6 @@
 /* The wolf under water (js/dive.js): down for as long as C is held, up by himself, the three ways into the town, his air, and that nobody sees him there. */
 const { test } = require('node:test'), assert = require('node:assert/strict');
-for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'hunt', 'dive', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'hunt', 'dive', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
 const { WW } = globalThis, { geo, sim, dive } = WW, { cos, sin, hypot, atan2, max, min } = Math, w = WW.buildWorld(7), [ditch, gate, cellar] = w.spots.waters, D = dive.D, BEAM = [15750, 10600]; geo.use(w);
 const alone = (form, x, y) => { const s = sim.newGame(5, { form, mode: 'night' }), p = s.player; for (const k of ['people', 'guards', 'animals', 'bosses', 'strays', 'carts']) s[k] = []; p.might = 0; p.x = p.px = x; p.y = p.py = y; p.z = p.pz = p.airFrom = w.water(x, y) - D.float; return s; };
 const run = (s, n, o) => { for (let i = 0; i < n; i++) sim.step(s, typeof o === 'function' ? o(i) : o || {}); return s.player; };

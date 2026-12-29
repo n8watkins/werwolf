@@ -1,5 +1,5 @@
 /* The hunt on the page, without a browser: the key, the pad and the finger that begin it, when it is taught, and what reaches the picture (js/hunt_look.js with a stand-in for the card). */
-const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'hunt', 'body', 'fight', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood']) require('../js/' + f + '.js');
+const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'hunt', 'body', 'fight', 'wary', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood']) require('../js/' + f + '.js');
 const WW = globalThis.WW, { sim, hunt: H } = WW; WW.buildWorld(7);
 const put = (o, x, y, a) => { o.x = o.px = x; o.y = o.py = y; o.z = o.pz = 0; if (a !== undefined) o.heading = a; return o; };
 /* The hunt's own part of the page has to be there before main.js makes the view, as in index.html. */

@@ -1,5 +1,5 @@
 /* Everybody in the town: a name of his own, a home, and people who are his. */
-const test = require('node:test'), assert = require('node:assert/strict'); for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'names']) require('../js/' + f + '.js');
+const test = require('node:test'), assert = require('node:assert/strict'); for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'names']) require('../js/' + f + '.js');
 const { WW } = globalThis, N = WW.names, fs = require('fs'), path = require('path'), homes = []; for (let i = 0; i < 1100; i++) homes.push({ door: i, village: i > 1088 }); const make = (seed) => N.make(seed, { homes, stalls: 21 }), T = make(7), F = T.folk, SEEDS = [1, 2, 3, 7, 5, 99, 4711].map((k) => [k, make(k)]);
 
 test('the same seed gives the same people, another one gives others', () => { assert.deepEqual(make(7).folk, F); assert.notDeepEqual(make(8).folk.map((f) => f.name), F.map((f) => f.name)); });

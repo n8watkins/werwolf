@@ -12,7 +12,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 | PC, movement | `js/body.js`, `js/dive.js`, `tests/dive.test.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
 | PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hide.test.js`, `tests/hero.look.js`, `tests/bodies_film.js`, `tests/air.test.js`, `tests/air.look.js` |
 | PC, Tom | `js/man.js`, `js/man_mesh.js`, the man in `js/wolf.js`, `tests/man.test.js`, `tests/man.look.js`, `tests/pack_man.js`, `tests/bodies_card.js` |
-| PC, attacks | `js/moves.js`, `tests/moves.test.js` |
+| PC, attacks | `js/moves.js`, `js/wary.js`, `tests/moves.test.js`, `tests/wary.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
 | Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js`, `js/figures.js`, their tests |
 | Cloud, screen and sound | `js/view.js`, `js/main.js`, `index.html`, `js/gfx.js`, `js/mood.js`, `js/audio.js` |
@@ -25,7 +25,7 @@ They meet by pull request at the end of a round.
 
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
-- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
+- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
 - `street_look.js` the new look of the night, only with `?look=new` in the address (see "The new look: how a street gets it"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 - `evening.js` is the first part of the story, after `story.js`. It adds nothing to `WW.mod`: `crowd.js` calls it.
 
@@ -207,6 +207,17 @@ It takes 2 s for a person and 0.9 s for an animal.
 The victim has `bitten: 1` and `held: 1` and hangs from the jaws; the event `chomp {x, y, z, id, beat}` comes with each beat.
 In `shake` he whips him from side to side: `p.attack.whip` is `{side, n, t}`, `t` from 0 to 1, and each one is the event `whip {x, y, z, id, side}`. Steering left or right drives the side, and `inp.bite` held keeps it going up to 1.5 s longer.
 
+**Strangers who have seen him** (`js/wary.js`, numbers in `WW.wary.W`, lists by his strength).
+Whoever has not seen him dies as easily as before: that is what stalking is for.
+Whoever has, and still has his legs and his wits (`WW.wary.saw`), saves himself in three ways, most of all on the first night:
+- He throws himself aside once from a claw, a bite or a pounce (`o.ducked` is when, `o.aside` 1 if it worked; event `dodge` with his id).
+- In the jaws he pulls: `p.attack.fight` is how fast, `p.attack.grip` 1..0 what is left of the hold. Each press bites down again and takes breath. At 0 he is out, bleeding like one clawed as he ran (event `loose {id, bitten}`). From the beat `rip` on he pulls no more. Held in the paws he kicks himself free after `p.hold.arms` seconds.
+- A pounce fells him and does not kill him, until the third step of strength.
+
+A smith, a porter or a carter with some nerve who sees somebody in the jaws comes with a staff (`o.fear` is `stand`), strikes twice at most, 8 each time, which breaks a chomp or a meal, and runs.
+Never more than two at once, and nobody any more at his strongest.
+Marks, Agnes and Wat, the people of the wood and the lane are left out of all this.
+
 **Claw combos.** `p.fury` 0..100 is the meter, `p.combo` the presses so far, `p.next` null or `{key, text}` for the button to show next, `p.known` the finishers learned.
 
 **Abilities.** `p.howl` and `p.rush` count down in seconds; `inp.howl` is F, `inp.rush` is R. `p.sprint` 0..1 is how far into a sprint; `p.stalk` 0..1 is C.
@@ -261,7 +272,7 @@ Read it through two numbers, both 0..1: `WW.hunger(p)` (1 is starving) and `WW.s
 - On a red trail he gets faster (`speed`) and the running costs him half the breath (`effort`).
 - What it costs: no colour, small lamps, no far sight, and the marks over a man who only begins to notice him, or who searches, are pale. The red mark of one who attacks stays as it is. In fog, in a storm and on low quality the picture is darkened less.
 - When the night is over `sim.step` still runs the hunt until `k` is 0, so that the morning is seen as it is.
-- Clawed while he already runs, about every second of the townspeople keeps his feet (`fleet` in fight.js: a number out of his id, no dice). `o.cut` is when that was. He bleeds and runs slower and slower, thinks of a door only after ten seconds, and after 15 to 22 goes down and is one of the maimed (`torn` and `T.cut` in crowd.js). The next blow fells him at once. In the lane it does not happen.
+- Clawed while he already runs, four in five of the townspeople keep their feet on the first night, two in five at his strongest (`fleet` in fight.js: a number out of the id, no dice; `W.runs` in wary.js). `o.cut` is when that was. He bleeds and runs slower and slower, thinks of a door only after ten seconds, and after 15 to 22 goes down and is one of the maimed (`torn` and `T.cut` in crowd.js). The next blow fells him at once. In the lane it does not happen.
 - It is told once, as soon as he can walk (`scent` among the things learnt). Whoever is hunted without a pause is told after half a minute.
 - Pictures and times: `node tests/hunt.look.js <folder>`.
 

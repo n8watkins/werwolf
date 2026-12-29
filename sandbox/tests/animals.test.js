@@ -1,5 +1,5 @@
 /* The village's own animals: a cow to a pen, cats on the thatch, rats and birds, and nothing big out of the wood. */
-const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require('../js/' + f + '.js');
+const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require('../js/' + f + '.js');
 const WW = globalThis.WW, { geo, sim } = WW, { hypot } = Math; WW.buildWorld(7); const w = geo.world, V = w.spots.village, pens = w.dress.filter((d) => d.k === 'mire');
 const game = (mode, x, y, form) => { const s = sim.newGame(5, { mode, form: form || 'man' }), p = s.player; p.x = p.px = x; p.y = p.py = y; s.animals = []; WW.mod.animals.init(s); return s; }, run = (s, secs, each) => { for (let i = 0; i < secs * 60; i++) { sim.step(s, {}); s.guards = []; s.bosses = []; s.player.hunger = 0; s.player.hp = 100; if (each) each(i); } };
 /* The night begins where he stands. */

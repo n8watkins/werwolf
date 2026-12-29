@@ -2,7 +2,7 @@
  * node tests/start.bots.js body|roofs|watch|fights|cross [strength 0..3] [games]
  * body: how fast, how high, how far. roofs: how many houses a leap reaches and how long the way up takes. watch: who is out at night.
  * fights: how long a careless, a careful and a skilled player live. cross: from one end of the town to the other, by the streets, by dark lanes, over the roofs. */
-if (!globalThis.WW || !WW.mod || !WW.mod.guards) for (const f of ['config', 'geo', 'mesh', 'city', 'wood', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals']) require('../js/' + f + '.js');
+if (!globalThis.WW || !WW.mod || !WW.mod.guards) for (const f of ['config', 'geo', 'mesh', 'city', 'wood', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals']) require('../js/' + f + '.js');
 WW.CONFIG.climb.ledges = 1; // as on the page
 const { geo, sim } = WW, { hypot, atan2, cos, sin, max, min, abs, PI } = Math, town = WW.buildWorld(7), B = require('./guards.bots.js'), M = 40; geo.use(town);
 const middle = (l) => l.slice().sort((a, b) => a - b)[l.length >> 1] || 0, mean = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1), pc = (n, of) => Math.round((100 * n) / (of || 1)) + '%', wrap = WW.m.wrap;

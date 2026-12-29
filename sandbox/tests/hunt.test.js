@@ -1,5 +1,5 @@
 /* The hunt (js/hunt.js): whose heart he hears and how it beats, what they leave behind, and how a red trail draws him on. */
-const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'hunt', 'body', 'fight', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood']) require('../js/' + f + '.js');
+const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'hunt', 'body', 'fight', 'wary', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood']) require('../js/' + f + '.js');
 const WW = globalThis.WW, { geo, sim, hunt: H } = WW, { hypot, abs, max, min } = Math; WW.buildWorld(7);
 const OTHERS = ['crowd', 'guards', 'animals', 'boss', 'tempt'], X = 8601, Y = 6005, put = (o, x, y, a) => { o.x = o.px = x; o.y = o.py = y; o.z = o.pz = 0; if (a !== undefined) o.heading = a; return o; };
 /* A street with nobody in it but those the test puts there, who do nothing by themselves. */

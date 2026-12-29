@@ -1,6 +1,6 @@
 /* Lantern Alley, where LANE.md plays: Perkin's step, his shutter and his bench, the ground he walks up and down on, the way over the low roofs behind his back, and the room for the closed carriage. */
 const { test } = require('node:test'), assert = require('node:assert/strict');
-for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require(`../js/${f}.js`);
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require(`../js/${f}.js`);
 const { WW } = globalThis, { geo, sim } = WW, { cos, sin, hypot, abs, atan2, min, max, PI } = Math, w = WW.buildWorld(7), Q = w.spots.perkin, h = w.houses[Q.house]; geo.use(w);
 /* The places LANE.md names. */
 const WEST = [8720, 6937], STEP = [9160, 6895], BEAT = [[9200, 6899], [9330, 6874]], CARRIAGE = [9560, 6830], far = (a, x, y) => hypot(a.x - x, a.y - y), wall = (o) => geo.local(h, o.x, o.y)[0] - h.hw;

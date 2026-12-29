@@ -1,5 +1,5 @@
 // Trees to hide in: he gets up into every crown, leaps from a roof into one and on to the next roof, and cannot be seen in there from the street. node --test tests/crowns.test.js
-const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'mesh', 'city', 'draw', 'wood', 'draw_wood', 'sim', 'night', 'body', 'fight', 'moves']) require('../js/' + f + '.js'); const WW = globalThis.WW, { geo, sim } = WW, { hypot, min, max, abs, cos, sin, atan2, PI } = Math;
+const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'mesh', 'city', 'draw', 'wood', 'draw_wood', 'sim', 'night', 'body', 'fight', 'wary', 'moves']) require('../js/' + f + '.js'); const WW = globalThis.WW, { geo, sim } = WW, { hypot, min, max, abs, cos, sin, atan2, PI } = Math;
 const w = WW.buildWorld(7), T = w.trees.filter((t) => t.boughs), H = w.hides.filter((h) => h.kind === 'crown'), top = (t) => t.z + t.h;
 /* A wolf on his first night, alone. */
 geo.use(w); const FIRST = sim.newGame(1, { form: 'wolf' }); Object.assign(FIRST, { people: [], guards: [], animals: [], carts: [], bosses: [], strays: [] }); const plain = JSON.stringify(FIRST);

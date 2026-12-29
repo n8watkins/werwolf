@@ -1,5 +1,5 @@
 // Places to hide a body: near every alley, in nobody's way, and each of them can be used. node --test tests/hides.test.js
-const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves']) require('../js/' + f + '.js'); const WW = globalThis.WW, { geo, sim } = WW, { hypot, floor, max, min, abs, sin, cos, atan2 } = Math;
+const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves']) require('../js/' + f + '.js'); const WW = globalThis.WW, { geo, sim } = WW, { hypot, floor, max, min, abs, sin, cos, atan2 } = Math;
 const N = 20, KINDS = ['hatch', 'barrels', 'cart', 'hay', 'bush'], mine = (w) => w.hides.filter((h) => h.a !== undefined), inTown = (e) => !/wood|west road|the bridge/.test(e.name);
 /* How far it is on foot from every free square to the nearest hiding place, in rings of 20. */
 function walk(w) {
