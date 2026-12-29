@@ -232,12 +232,12 @@
       const fa = (atan2(lx, lz) / TAU + 1) * HA, fy = ((ly - u.lo) / (u.hi - u.lo)) * (HL - 1), a0 = floor(fa), y0 = min(HL - 2, floor(fy)), ta = fa - a0, ty = fy - y0, c0 = a0 % HA, c1 = (a0 + 1) % HA, T = u.R, need = (T[y0 * HA + c0] * (1 - ta) + T[y0 * HA + c1] * ta) * (1 - ty) + (T[(y0 + 1) * HA + c0] * (1 - ta) + T[(y0 + 1) * HA + c1] * ta) * ty + thickness; if (r >= need) return false;
       const g = (need - r) / r; for (let c = 0; c < 3; c++) { laid[c] = M[c] * lx * g + M[6 + c] * lz * g; arr[o + c] += laid[c]; } return true;
     }
-    /* floor: how high the ground lies, seen from his hips, metres. */
-    step(dt, floorAt) {
+    /* floor: how high the ground lies, seen from his hips, metres. swim: 0 to 1, under water; then the cloth weighs next to nothing and streams back along his legs, a: the way he looks. */
+    step(dt, floorAt, swim = 0, a = 0) {
       const C = this, K = C.K, P = C.p, Q = C.q, F = K.from, n = C.strips.length, here = (p) => mul(sub(p, F), 1 / UNITS), pelvis = K.bone('pelvis'), tops = [], lies = [], winds = []; C.t += dt;
       for (const h of C.hulls) { const t = qmul(h.b.skin, h.b.q); h.o = here(h.b.at); for (let i = 0; i < 3; i++) h.m.set(qrot(t, ONE[i]), i * 3); } C.swell();
       // they go with his hips; the wind of his way and his starts and stops pull at them
-      let wind = [0, 0, 0]; if (C.at && !C.fresh && dt > 0) { const go = mul(sub(F, C.at), 1 / UNITS), far = len(go) > 0.9, v = far ? [0, 0, 0] : mul(go, 1 / max(dt, 1e-3)); if (!far) { const fast = len(v), force = sub(mul(v, -(0.20 + 0.026 * fast)), mul(sub(v, C.v), 0.20 / max(dt, 1e-3))), l = len(force); wind = mul(force, min(1, 24 / (l || 1))); } C.v = v; } if (dt > 0 || !C.at) C.at = F;
+      let wind = [0, 0, 0]; if (C.at && !C.fresh && dt > 0) { const go = mul(sub(F, C.at), 1 / UNITS), far = len(go) > 0.9, v = far ? [0, 0, 0] : mul(go, 1 / max(dt, 1e-3)); if (!far) { const fast = len(v), force = sub(mul(v, -(0.20 + 0.026 * fast)), mul(sub(v, C.v), 0.20 / max(dt, 1e-3))), l = len(force); wind = mul(force, min(1, 24 / (l || 1))); } C.v = v; } if (swim > 0) wind = add(mul(wind, 1 - swim), [-cos(a) * 11 * swim, 1.5 * swim, -sin(a) * 11 * swim]); if (dt > 0 || !C.at) C.at = F; const heavy = 9.8 * (1 - 0.88 * swim);
       for (const s of C.strips) for (let e = 0; e < 2; e++) {
         const h = s.hold[e]; let p = [0, 0, 0]; for (let k = 0; k < 3; k++) if (h.wt[k] > 0) p = add(p, mul(sub(K.carry(h.bone[k], h.p), F), h.wt[k] / UNITS)); tops.push(p); lies.push(qrot(pelvis.skin, s.lie[e]));
         // what presses a strip against him is mostly borne by him: it stays on that side of him and is not driven through between his legs
@@ -248,7 +248,7 @@
       for (let step = 0; step < steps; step++) {
         const keep = Math.pow(0.93, h * 60) * (h / C.h), hh = h * h; C.h = h;
         for (let k = 0; k < n * 2; k++) for (let i = 0; i < SN; i++) {
-          const o = (k * SN + i) * 3; if (!i) { for (let c = 0; c < 3; c++) Q[o + c] = P[o + c] = tops[k][c]; continue; } const flap = sin(C.t * 2.3 + k * 1.7 + i * 0.4) * gust, a0 = winds[k][0] + flap * 0.6, a1 = winds[k][1] * 0.6 - 9.8, a2 = winds[k][2] + flap * 0.4;
+          const o = (k * SN + i) * 3; if (!i) { for (let c = 0; c < 3; c++) Q[o + c] = P[o + c] = tops[k][c]; continue; } const flap = sin(C.t * 2.3 + k * 1.7 + i * 0.4) * gust, a0 = winds[k][0] + flap * 0.6, a1 = winds[k][1] * 0.6 - heavy, a2 = winds[k][2] + flap * 0.4;
           let x = P[o]; P[o] += (x - Q[o]) * keep + a0 * hh; Q[o] = x; x = P[o + 1]; P[o + 1] += (x - Q[o + 1]) * keep + a1 * hh; Q[o + 1] = x; x = P[o + 2]; P[o + 2] += (x - Q[o + 2]) * keep + a2 * hh; Q[o + 2] = x;
         }
         for (let round = 0; round < 3; round++) for (let k = 0; k < n; k++) C.settle(C.strips[k], k, tops, lies, floorAt);
@@ -403,7 +403,7 @@
     /* Once a picture, after R.solve(). o: { a, fast: 0 to 1, floor: height of the ground under him, angry, red: 0 to 1, rim, fade, hurt: [r, g, b, how much], shine: how strongly his eyes do of themselves, over what the night gives }. */
     function show(R, dt, o) {
       if (!W.data) return; const d = W.data, K = d.K, F = W.face, still = fresh; F.step(still ? 1 : dt, { jaw: R.jaw * 0.95, ear: clamp(R.ear, 0, 1), angry: o.angry, fast: o.fast }); const curl = [2, 3].map((i, k) => (R.feet[i].free ? (R.tab && R.tab.hands ? 0.26 : 0.62) : 0)); const grip = [2, 3].map((i) => (R.feet[i].grab || (R.wasG && R.feet[i].on && !R.feet[i].free) ? 1 : 0)), late = (was, to, k) => (was && !still ? was.map((v, i) => v + (to[i] - v) * (1 - exp(-k * dt))) : to); now.curl = late(now.curl, curl, 10); now.grip = late(now.grip, grip, 18);
-      pose(K, R, { a: o.a, open: F.open, ears: F.ears, turned: F.turned, curl: now.curl, grip: now.grip, low: o.dead ? o.floor : -1e9 }); placeRods(K, RODS, d.rods, look.rods); trail.step(dt, still); d.cloth.fresh = d.cloth.fresh || still; d.cloth.step(dt, (o.floor - K.from[1]) / UNITS); fresh = false;
+      pose(K, R, { a: o.a, open: F.open, ears: F.ears, turned: F.turned, curl: now.curl, grip: now.grip, low: o.dead ? o.floor : -1e9 }); placeRods(K, RODS, d.rods, look.rods); trail.step(dt, still); d.cloth.fresh = d.cloth.fresh || still; d.cloth.step(dt, (o.floor - K.from[1]) / UNITS, o.swim, o.a); fresh = false;
       look.breath = F.breath; look.rim = o.rim; look.fade = E ? max(o.fade, 1 - (performance.now() - came) / 400) : o.fade; for (let i = 0; i < 4; i++) look.hurt[i] = o.hurt[i]; now.red += ((o.red ? 1 : 0) - now.red) * (still ? 1 : 1 - exp(-12 * dt)); now.shine = o.shine; now.claw += ((R.low > 0.5 && !R.tab ? 0 : 0.3 * (R.tab ? 0 : 1)) - now.claw) * (still ? 1 : 1 - exp(-14 * dt));
       box.cx = K.from[0]; box.cy = K.from[1]; box.cz = K.from[2]; if (E) G.bodies.push(W);
     }

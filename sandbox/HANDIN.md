@@ -12,7 +12,6 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 - **He should be able to go somewhere with them** when he holds them with `p.pin` too, as he can with `p.hold`. Where nobody hears them is the whole question, and it is seldom where he caught them.
 
 ### js/body.js
-- Under water (from b): `geo.world.bed(x, y)` and `spots.waters` are there, see "Deep water" in `BUILD.md`. Line 79 still holds him at the surface (`DEEP`). At the gate and in the shaft there are 34 to 46 between the surface and what he has to go under, and at least 58 of room below it, so he has to be on all fours. The surface is drawn from both sides; what it looks like from below (fog, colour) is `gfx.js`.
 
 ### js/camera.js
 - **Through the hatch of the salt store** (from b): upright or running out through it aslant, the eye jumps by up to 27 units in one picture, because it still hangs outside the door across the room when he is already in the hatch. `doorway` looks only at `doors`; the hatches stand in `ways` (`kind: 'hatch'`).
@@ -30,9 +29,6 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 ## Thread a
 
 ### js/view.js, the boards of a barred house
-- `WW.boards(G, s, see)` in `draw.js` closes the front of every house in `s.town.shut`: two leaves over each window and shop, a bar across them, and a bar across the door. Nothing calls it yet. In `draw` (line 44), right behind `L.lamps = lamps;`:
-  `L.lamps = lamps; WW.boards(G, s, see); // hung out at the doors of a street that has seen something`
-  Tried in a copy with exactly this line, by night, in the town and in the village. The dearest house takes 46 boxes, and a fright bars five at the most.
 
 # Hand-in from thread c
 

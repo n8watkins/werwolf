@@ -87,8 +87,8 @@
   }
 
   /* s.mode is 'day' or 'night'; the last part of the night turns to dawn. alpha: how far the picture is between two steps of the rules, 0..1. */
-  WW.moodOf = function (s, alpha) {
-    const k = turn(s); L.cover[0] = 0; L.lamps = []; feet(s, alpha === undefined ? 1 : alpha); light(s, k); houses(s, k < 1 ? k : 1 - 0.85 * Math.max(0, late(s))); return L;
+  WW.moodOf = function (s, alpha, eye) {
+    const k = turn(s); L.cover[0] = 0; L.lamps = []; feet(s, alpha === undefined ? 1 : alpha); light(s, k); houses(s, k < 1 ? k : 1 - 0.85 * Math.max(0, late(s))); if (eye && WW.dive) { const l = WW.geo.world.water(eye[0], eye[2]); if (l !== null && l !== undefined && eye[1] < l) WW.dive.murk(L, l - eye[1], k < 0.5); } return L;
   };
   /* How late it is in a part of the story that is played in the evening: 0 a low sun, 0.9 dusk. -1 in every other. */
   const late = (s) => { const part = s.story && WW.story && WW.story.parts[s.story.part]; return part && part.light === 'evening' ? clamp((s.evening && s.evening.dusk) || 0, 0, 0.9) : -1; };

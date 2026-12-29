@@ -9,7 +9,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 
 | Owner | Files |
 |---|---|
-| PC, movement | `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
+| PC, movement | `js/body.js`, `js/dive.js`, `tests/dive.test.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
 | PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hide.test.js`, `tests/hero.look.js`, `tests/bodies_film.js`, `tests/air.test.js`, `tests/air.look.js` |
 | PC, Tom | `js/man.js`, `js/man_mesh.js`, the man in `js/wolf.js`, `tests/man.test.js`, `tests/man.look.js`, `tests/pack_man.js`, `tests/bodies_card.js` |
 | PC, attacks | `js/moves.js`, `tests/moves.test.js` |
@@ -84,6 +84,16 @@ The boughs lie 8 above the top of the trunk. Any lower, and he knocks his head o
 Both rooms are `apart: true`: `geo.free(x, y)` says no in there, so that no cow and no stroller is set down inside by chance. `geo.route` leads in as into any room, and `geo.clear` says where there is space.
 **Deep water** (seed 7, `DEEP` in `city.js`). `geo.world.bed(x, y)` is the height of the ground under the water, or null where there is none. The river is 1.6 m deep at the quay and 4 m from about y 11250 to 11380, the pond 2.5 m. `tests/water.test.js` measures it and leads a body as big as the wolf along everything named here.
 On the ground lie stones (`sunk`), weed (`dress` of kind `weed`) and a sunken boat (`strake`, two sides). Posts (`pile`) stand under the five jetties and under a new timber quay (`wharf`, at 11400): under that one he can put his head out and nobody on the quay sees it.
+**Diving** (`js/dive.js`, numbers in `WW.dive.D`). The wolf goes down for as long as C is held in water deep enough, and comes up by himself when it is let go, faster with Space.
+His air is his breath: 18 seconds for a full bar, half of that when he swims hard.
+Without air he rises whatever is held, and only while something over him keeps him down does it cost him health.
+From under a narrow thing he slides out by himself, under a wide one he has to swim.
+`p.sub` is 1 while he is under, `p.dive` 0..1 how far, `p.breath` 0..1 how much air is left, `p.over` 1 while something is right over him.
+`p.hidden` is true from half way down: nobody sees or smells him.
+He cannot strike, take hold or change there.
+Events: `dive` and `surface` (`gasp: 1` when he had little air left).
+`WW.dive.murk` makes the light for an eye below the surface; the camera is always wholly above or wholly below it.
+
 `spots.waters[]` are the three ways in under water: `{ name, x, y, a, z, to: {x, y, z}, way: [[x, y], ...], room }`. `x, y, a, z` is where he goes under and which way, `to` where he comes up, `way` every corner between, `room` the room it ends in or null.
 - `tanners`, 5.5 m: the old ditch, from y 10640 on deep enough to be under water in it. It stays open above, as before.
 - `gate`, 7.8 m: a cut along the foot of the east wall, bars under the wall, a small dock behind it. One bar is missing, and a beam lies at the surface: whoever does not dive does not get in.

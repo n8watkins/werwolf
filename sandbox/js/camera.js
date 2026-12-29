@@ -34,7 +34,7 @@
   }
 
   WW.makeCamera = function () {
-    const K = C.camera, c = { yaw: 0, pitch: K.pitch, dist: K.man, room: K.man, h: K.manHeight, fov: K.fov, x: 0, y: 0, z: 0, quiet: 9, over: 0, rise: 0, back: 0, lift: 0, shake: 0, eye: [0, 0, 0], at: [0, 0, 0], ready: false, near: 0, inn: 0, door: 0, side: 0, swing: 0, aim: 0, held: null };
+    const K = C.camera, c = { yaw: 0, pitch: K.pitch, dist: K.man, room: K.man, h: K.manHeight, fov: K.fov, x: 0, y: 0, z: 0, quiet: 9, over: 0, rise: 0, back: 0, lift: 0, shake: 0, eye: [0, 0, 0], at: [0, 0, 0], ready: false, near: 0, inn: 0, door: 0, side: 0, swing: 0, aim: 0, held: null, under: 0 };
     /* Mouse, finger or arrow keys, in radians. */
     c.look = (dx, dy) => { if (!dx && !dy) return; c.yaw = wrap(c.yaw + dx); c.pitch = clamp(c.pitch + dy, -K.up, 0.95); c.quiet = 0; };
     c.snap = (s) => { c.yaw = s.player.heading; c.pitch = K.pitch; c.ready = false; c.quiet = 9; };
@@ -47,7 +47,7 @@
       const wantH = lerp(K.manHeight, K.wolfHeight * lerp(1, 0.8, p.low), w) + K.peek * lerp(0.6, 1, w) * clamp(p.charge * 3, 0, 1) /* while he gathers it rises a little: over his back you see where he will land. Not for a tap */ - (p.eat ? 9 : 0) /* at a meal it comes down behind his back */, wantD = lerp(K.man, lerp(K.wolf, K.run, sprint), w) * (p.eat ? 0.66 : 1) * (1 - 0.12 * p.charge);
       // In a house it comes closer and lower and a little to one side, and near a door it lines up with the doorway and stays under the board over it
       const inn = room ? 1 : gate, first = !c.ready; c.inn += (inn - c.inn) * (first ? 1 : e(4)); c.door += (gate - c.door) * (first ? 1 : e(6)); if (c.inn < 1e-3) c.inn = 0;
-      const lowH = lerp(60, lerp(66, 58, p.low), w), inD = lerp(120, lerp(135, 160, sprint), w), H0 = lerp(wantH, Math.min(wantH, lowH), c.inn), D0 = lerp(wantD, Math.min(wantD, inD), c.inn);
+      const lowH = lerp(60, lerp(66, 58, p.low), w), inD = lerp(120, lerp(135, 160, sprint), w), sub = p.sub ? 1 : 0, tight = sub && [0, 45, 90, 135].some((d) => solid(me.x - cos(c.yaw) * d, me.y - sin(c.yaw) * d, me.z + 68, 8)), H0 = sub ? (tight ? 34 : 62) : lerp(wantH, Math.min(wantH, lowH), c.inn), D0 = sub ? 165 : lerp(wantD, Math.min(wantD, inD), c.inn); // under water it is close behind him
       if (first) {
         c.x = me.x; c.y = me.y; c.z = me.z; c.h = H0; c.dist = c.room = D0; c.side = c.swing = 0; c.held = null; c.ready = true;
         // the first picture: he stands outside a house with his back to it. It does not look out of the dark inside, it goes round to the side, the way with more to see
@@ -92,6 +92,7 @@
       if (was && c.inn > 0.01) { const gx = ex - was.x - (me.x - was.mx), gy = ey - was.y - (me.y - was.my), gh = eh - was.h - (me.z - was.mz), gap = Math.hypot(gx, gy, gh), most2 = 420 * dt; if (gap > most2) { const k = most2 / gap, x = ex - gx * (1 - k), y = ey - gy * (1 - k), h = eh - gh * (1 - k); if (!solid(x, y, h, 5) && geo.ray(x, y, h, me.x, me.y, me.z + 30) === 1) { ex = x; ey = y; eh = h; } } }
       c.held = { yaw: c.yaw, x: ex, y: ey, h: eh, mx: me.x, my: me.y, mz: me.z };
       c.shake *= exp(-9 * dt); const j = c.shake > 0.05 ? c.shake * 0.35 : 0, r = () => (Math.random() - 0.5) * j;
+      c.under += ((p.dive > 0.3 ? 1 : 0) - c.under) * e(9); const wave = geo.world.water(ex, ey); if (wave !== null && wave !== undefined) { if (p.sub && c.under > 0.01) eh = Math.min(eh, lerp(eh, wave - 9, c.under)); else if (eh < wave + 5) eh = wave + 5; } // never half in and half out
       c.eye = [ex + r(), Math.max(geo.world.ground(ex, ey) + 5, eh + r()), ey + r()]; c.at = [ex - dx * L, eh - lift * 0.6 - dy * L, ey - dz * L];
       return c;
     };
