@@ -8,7 +8,7 @@
   const move = (wind, over, end, dmg, reach, arc, hits, down, heavy, body, more) => Object.assign({ wind, over, end, dmg, reach, arc, hits, down, heavy, body }, more);
   const claw = (n) => move(F.wind, F.wind + F.hit, +(F.wind + F.hit + F.rest[n]).toFixed(2), F.claw[n], F.reach, F.arc, n === 2 ? 3 : 1, n === 2, false, 'one step the way he aims, and on where he is pushed');
   const MOVES = (WW.MOVES = {
-    claw: Object.assign(claw(0), { both: claw(2), rake: { dmg: 30, arc: 1.6 }, fury: 15 }), // n 2 is both paws; rake is the swipe out of a side hop
+    claw: Object.assign(claw(0), { both: claw(2), rake: { dmg: 40, arc: 1.6 }, fury: 15 }), // n 2 is both paws; rake is the swipe out of a side hop
     bite: move(0.3, 0.42, 0.8, F.heavy, 30, 0.7, 1, true, true, 'a step in with the jaws', { fury: 10 }),
     shake: move(0.2, 0.62, 0.8, 22, 0, PI, 1, true, true, 'stands and shakes what he holds'),
     throw: move(0, F.hit, 0.42, 0, 0, PI, 0, false, false, 'stands'),
@@ -24,7 +24,7 @@
   });
   /* The numbers of this file. */
   const N = {
-    help: 0.3, half: 0.75, step: [150, 130], air: 430, nudge: 260, bend: 2.5, // a blow goes where he aims. Whoever is within its reach anyway, and no further aside than half, it is turned to by this much at most; how fast the one step of a claw and of a bite is; from how high he looks for somebody under him, how much he can bend a leap in the air, and how fast the stick turns a blow under way
+    help: 0.3, half: 0.75, step: [150, 130, 230], air: 430, nudge: 260, bend: 2.5, // a blow goes where he aims. Whoever is within its reach anyway, and no further aside than half, it is turned to by this much at most; how fast the one step of a claw, of a bite and of both paws is; from how high he looks for somebody under him, how much he can bend a leap in the air, and how fast the stick turns a blow under way
     miss: { claw: 0.14, both: 0.26, bite: 0.34, lunge: 0.38, pounce: 0.45 }, // a blow that met nobody: so much longer until he can do the next thing
     breath: { claw: 5, both: 8, bite: 13, lunge: 9, pounce: 11 }, faint: 0.55, // what a blow costs of his breath, and what it is worth when he has none left
     ahead: { shred: 46, reap: 120, uproot: 46 }, // so near somebody has to be for a finisher. The one out of a hop aside goes back over the way of that hop, and no further
@@ -38,7 +38,7 @@
     pace: 0.6, dash: 0.5, ebb: 1500, gain: 14000, turn: 16, // clawing on the move: this share of his walk or trot, this share of his sprint when he came sprinting, how softly he slows down to that, how quickly a blow may change his speed, and how quickly it turns him
     fresh: 0.35,                       // a press at a sprint leaps when the last blow is this long ago; before that it claws on the run
     hard: 8,                           // losing this much at once ends a charge or a chomp
-    chomp: 2, snack: 0.9, weak: 0.3, reel: 0.25, // a chomp on a person and on an animal, how little health counts as nearly dead, and how long he must still be reeling: more than a claw does
+    chomp: 1.9, snack: 0.8, weak: 0.3, reel: 0.25, // a chomp on a person and on an animal, from when the teeth close, how little health counts as nearly dead, and how long he must still be reeling: more than a claw does
     whip: 0.46, more: 1.5, shaken: 0.3, rip: 0.72, small: [0.25, 0.72], // one throw of the shaking, how much longer holding the button keeps it going, the parts of a chomp after which he shakes and after which he rips, and both for an animal, whose chomp is short
     lands: 0.62,                       // the part of a throw at which the body gets to the other side
     tap: 0.18, ask: 0.25, lies: 54,    // E held this long drags instead of eating; a press of E is remembered this long; how near somebody lies
@@ -216,7 +216,7 @@
     const m = min(1, hypot(inp.x, inp.y)), push = m > 0.2, go = atan2(inp.y, inp.x), W = WW.strength(p), o = wall(s, p); p.strafe = 0;
     if (push && inp.run && !p.tired) { p.sprint = a.dash = min(1, a.dash + 2 * DT); WW.mod.body.spend(p, W.spend * DT); } else a.dash = p.sprint;
     if (!p.ground) return; if (a.t <= a.over) { if (push) a.aim = wrap(a.aim + clamp(wrap(go - a.aim), -N.bend * DT, N.bend * DT)); veer(p, a.aim); } else if (push && !o) veer(p, go);
-    const run = hypot(p.vx, p.vy) - N.ebb * DT, pace = push ? m * lerp(N.pace * lerp(W.walk, W.trot, p.low), N.dash * W.run, p.sprint) * max(0.25, cos(wrap(go - p.heading))) : 0, v = max(run, pace, a.t < a.over ? N.step[0] : 0); let x = cos(p.heading) * v, y = sin(p.heading) * v;
+    const run = hypot(p.vx, p.vy) - N.ebb * DT, pace = push ? m * lerp(N.pace * lerp(W.walk, W.trot, p.low), N.dash * W.run, p.sprint) * max(0.25, cos(wrap(go - p.heading))) : 0, v = max(run, pace, a.t < a.over ? N.step[a.n === 2 ? 2 : 0] : 0); let x = cos(p.heading) * v, y = sin(p.heading) * v;
     if (o) { const to = atan2(o.y - p.y, o.x - p.x), side = push ? m * N.pace * W.trot : 0; x = cos(go) * side; y = sin(go) * side; const into = x * cos(to) + y * sin(to); if (into > 0) { x -= cos(to) * into; y -= sin(to) * into; } p.strafe = side ? (y * cos(p.heading) - x * sin(p.heading)) / side : 0; } // round him, or back from him, with sidesteps
     ease(p, x, y);
   }
@@ -240,7 +240,7 @@
       default: along(p, 0);
     }
     if (p.attack !== a || a.chomp) return;
-    if (!a.hit && !a.miss && (air ? p.ground && a.t > 0.12 : a.t > a.over) && N.miss[a.k]) { a.miss = 1; if (air) { a.over = a.t; a.end = a.t; } a.end += N.miss[a.k === 'claw' && a.n === 2 ? 'both' : a.k]; emit(s, 'miss', { kind: a.k, x: p.x, y: p.y, z: p.z }); } // it met nobody: he has to catch himself
+    if (!a.hit && !a.miss && (air ? p.ground && a.t > 0.12 : a.t > a.over) && N.miss[a.k]) { a.miss = 1; if (air) { a.over = a.t; a.end = a.t; } a.end += N.miss[a.k === 'claw' && a.n === 2 ? 'both' : a.k]; emit(s, 'whiff', { kind: a.k, x: p.x, y: p.y, z: p.z }); } // it met nobody: he has to catch himself
     if (a.t >= a.end || (air && p.ground && a.t > 0.12 && !a.miss) || (a.k === 'uproot' && a.slammed && p.ground && a.t > a.over)) finish(s, p, a, inp);
   }
   /* One blow, landing once: everybody it reaches, up to as many as it can. */
@@ -306,7 +306,7 @@
     const g = o.group === 'guard', un = blind(o), easy = o.group === 'person' || o.group === 'animal' || g && (o.mode === 'down' || o.stagger > N.reel || o.open > 0 || un || o.hp <= o.max * N.weak); p.last = o.id; a.id = o.id;
     if (o.group === 'boss') { harm(s, o, M.dmg * harder(p), { down: true, heavy: true }, M.fury); return; }
     if (easy) {
-      a.chomp = true; a.beat = 'clamp'; a.at = a.t; a.end = o.group === 'animal' ? N.snack : N.chomp; a.was = un ? o.mode : ''; a.left = o.hp; a.full = o.max || o.hp; a.more = a.asked = 0; a.whip = null; a.fight = WW.wary ? WW.wary.fights(s, o) : 0; a.grip = 1; p.jaws = o.id; grip(o);
+      a.chomp = true; a.beat = 'clamp'; a.at = a.t; a.end = a.t + (o.group === 'animal' ? N.snack : N.chomp); a.was = un ? o.mode : ''; a.left = o.hp; a.full = o.max || o.hp; a.more = a.asked = 0; a.whip = null; a.fight = WW.wary ? WW.wary.fights(s, o) : 0; a.grip = 1; p.jaws = o.id; grip(o);
       emit(s, 'chomp', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id, beat: 'clamp' }); if (o.group === 'person') noise(s, o.x, o.y, 300, 'scream', o.id); else if (g && !un) noise(s, o.x, o.y, 380, 'fight', 'player'); return;
     }
     harm(s, o, M.dmg * harder(p), { down: true, heavy: true }, M.fury); if (o.hp > 0) { grip(o); o.stagger = 0.3; o.open = 0; p.hold = { id: o.id, t: 0, bit: 1 }; emit(s, 'grabbed', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id, who: o.group, quiet: false }); }

@@ -4,7 +4,7 @@
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, wrap } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, round, floor, PI } = Math, F = C.fight, G = C.jump.gravity, { emit, noise, who } = WW.sim;
   /* The numbers of this file. */
   const N = {
-    flinch: 0.12, firm: 2, down: 1.9, broken: 1.3, reel: 1, // seconds: stopped by a claw, how long after that no claw stops his blow, knocked down, guard broken, stumbling back
+    flinch: 0.32, firm: 2, down: 1.9, broken: 1.3, reel: 1, // seconds: stopped by a claw, how long after that no claw stops his blow, knocked down, guard broken, stumbling back
     set: [0.5, 0.52, 0.55, 0.6],      // this close to landing, a claw no longer stops his blow; against a strong wolf they stand firmer
     raise: 0.2, front: 1.15, stay: 0.45, // a guard stops nothing before it has been up and seen this long; how far round it covers him; how long it stays up after a parry
     wide: 1.8, dazed: 1.25,            // how much harder it hits a man whose guard is broken or whose blow you dodged, and one who only stumbles
@@ -64,7 +64,7 @@
       if (ready && (t.block > 0 ? !(t.set < N.raise) : off < N.front && B.block > 0 && WW.rnd(s) < B.block)) { // B.block: some may parry without raising a guard first. The watch never does
         if (off < N.front) {
           if (!q.heavy) { t.block = max(t.block || 0, N.stay); t.parried = 1; t.wear = (t.wear || 0) + B.wear; t.kx = cos(a) * 90; t.ky = sin(a) * 90; if (t.wear < 100) { t.firm = 1.2; emit(s, 'clang', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); noise(s, t.x, t.y, 420, 'fight', 'player'); return; } n *= 0.5; }
-          broke = true; t.wear = 0; t.block = 0; t.open = N.broken; t.ripe = N.ripe; emit(s, 'broken', { x: t.x, y: t.y, z: t.z + 50, id: t.id });
+          broke = true; t.wear = 0; t.block = 0; t.open = N.broken; if (!q.heavy) t.ripe = N.ripe; /* worn down by claws he is done for; one bite through his guard only leaves him open */ emit(s, 'broken', { x: t.x, y: t.y, z: t.z + 50, id: t.id });
         } else { reel = true; emit(s, 'flanked', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); } // round his guard: it is no use to him, and he stands open
       }
     }

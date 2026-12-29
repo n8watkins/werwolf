@@ -10,8 +10,8 @@ function duel(kind, seed, o) { const s = sim.newGame(seed, { form: 'wolf' }), rn
     if (s.tip && s.tip.key === 'any') { inp.attack = i % 9 === 0; }
     else if (soon < 0.2 && will < skill && p.stamina > 9 && p.state === 'free') { const u = h && h.due < b.soon ? atan2(h.y - p.y, h.x - p.x) : a; /* aside from whoever is coming */ inp.dodge = true; inp.x = cos(u + turn * 1.9); inp.y = sin(u + turn * 1.9); turn = -turn; will = 2; }
     else if (b.act === 'guard' && d < 120 && rnd() < 0.7) { inp.x = cos(a + turn * 1.1); inp.y = sin(a + turn * 1.1); inp.run = p.stamina > 40; if (i % 40 === 0) inp.heavy = true; }
-    else if (d > p.r + b.r + 45) { const foe = h && hypot(h.x - p.x, h.y - p.y) < 80 ? h : null; if (foe && i % 12 === 0) { inp.attack = true; inp.aim = atan2(foe.y - p.y, foe.x - p.x); } inp.x = cos(a); inp.y = sin(a); inp.run = d > 170 && p.stamina > 25; }
-    else if (soon > 0.45) { if (b.open && i % 30 === 0) inp.heavy = true; else if (i % 10 === 0) inp.attack = true; }
+    else if (d > p.r + b.r + 28) { const foe = h && hypot(h.x - p.x, h.y - p.y) < 80 ? h : null; if (foe && i % 12 === 0) { inp.attack = true; inp.aim = atan2(foe.y - p.y, foe.x - p.x); } inp.x = cos(a); inp.y = sin(a); inp.run = d > 170 && p.stamina > 25; }
+    else if (soon > 0.45 && p.stamina > 16) { if (b.open && i % 30 === 0) inp.heavy = true; else if (i % 10 === 0) inp.attack = true; }
     sim.step(s, inp); for (const f of s.fx) marks[f.k] = (marks[f.k] || 0) + 1; }
   return { won: b.hp <= 0, t: s.time, hp: p.hp, left: b.hp / b.max, by: s.over && s.over.by, marks, out: hypot(b.x - b.home[0], b.y - b.home[1]) }; }
 module.exports = { duel, put, hush };
