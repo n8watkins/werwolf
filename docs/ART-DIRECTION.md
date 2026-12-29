@@ -35,5 +35,5 @@ Children are never shown hurt.
 
 ## Not there yet
 - House fronts are still too flat and too straight, and a lamp is a bare glowing block when he stands next to it.
-- The people of the town still look like simple dolls.
+- Children, the watch and the bosses are still drawn with simple shapes; the grown people of the town have sculpted bodies, clothes and faces.
 - From the roofs there is too little light to see by.

@@ -12,6 +12,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 | PC, movement | `js/body.js`, `js/dive.js`, `tests/dive.test.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
 | PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hide.test.js`, `tests/hero.look.js`, `tests/bodies_film.js`, `tests/air.test.js`, `tests/air.look.js` |
 | PC, Tom | `js/man.js`, `js/man_mesh.js`, the man in `js/wolf.js`, `tests/man.test.js`, `tests/man.look.js`, `tests/pack_man.js`, `tests/bodies_card.js` |
+| PC, townspeople | `js/folk.js`, `js/folk_mesh.js`, `tests/folk.test.js`, `tests/pack_folk.js` |
 | PC, attacks | `js/moves.js`, `js/wary.js`, `tests/moves.test.js`, `tests/wary.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
 | Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js`, `js/figures.js`, their tests |
@@ -48,6 +49,14 @@ Anybody else with a net of the same kind is one call: `WW.makePerson(G, name of 
 In the change both bodies stand in one place, the man on his knees, and `K.melt` lets one come and the other go in dark clumps from between the shoulder blades.
 The card finishes a program only at its first use, which takes a good part of a second: so he is drawn once unseen behind the title (`warm()`), and counts as ready only after that.
 Look at him with `tests/man.look.js`: everything he does as film strips, by the real rules, by day, at night, in a room, in rain, fog and at dawn.
+
+**The townspeople.** `person()` in `figures.js` still says how each of them moves, by the same cones, and `js/folk.js` hangs one of 21 sculpted figures on them.
+`fit()` chooses the figure by trade, age and number, dyes its clothes, and says what it carries; Agnes, Hawise, Wilkin and Alwin always look the same.
+The arms keep the hold they were sculpted with as long as they carry their own goods or have nothing to do, and follow the cones for everything else.
+What is carried is a net of its own, which is not drawn once it has been dropped or put down.
+A new gesture therefore needs nothing here: say it with `arm()` as before, and name its act in `AWAY` when it takes both hands.
+Whoever has no figure (children, the watch, the bosses) and everybody whose data is not there yet is drawn with cones.
+`folk_mesh.js` (3 MB) is packed by `tests/pack_folk.js` from the art test's people (branch `claude/look`) and never edited by hand.
 
 ## The world (`geo.world`, also `WW.world`)
 `parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name, village}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing, home, village, tavern, steward, kitchen, perkin}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null). `WW.onMap(w)` (view.js) is the list of what stands on the round map: every house, however low, with the ways through under it open, and whatever else is tall.

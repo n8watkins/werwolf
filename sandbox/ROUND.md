@@ -51,7 +51,7 @@ The first scene that has to hurt is in `sandbox/LANE.md`.
 
 | Who | Files |
 |---|---|
-| PC | `js/lane.js`, `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `js/moves.js`, `js/beast.js`, `js/wolf.js`, `js/figures.js`, `js/man.js`, `js/man_mesh.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `js/mood.js`, `js/gfx.js`, `tools/voices/` and their tests (`lane`, `body`, `moves`, `chomp`, `hides`, `ledges`, `bodies`, `wolf`, `figures`, `gfx`), and `look/` on `claude/look` |
+| PC | `js/lane.js`, `js/body.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `js/moves.js`, `js/beast.js`, `js/wolf.js`, `js/figures.js`, `js/man.js`, `js/man_mesh.js`, `js/folk.js`, `js/folk_mesh.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `js/mood.js`, `js/gfx.js`, `tools/voices/` and their tests (`lane`, `body`, `moves`, `chomp`, `hides`, `ledges`, `bodies`, `wolf`, `figures`, `gfx`), and `look/` on `claude/look` |
 | Thread a, rules (`claude/third-person`) | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, `js/view.js`, `js/main.js`, `index.html`, `js/audio.js`, `js/tempt.js`, `js/story.js`, `js/lead.js` (new) and their tests (`guards`, `boss`, `fight`, `night`, `morning`, `play`, `senses`, `screen`, `talk`, `tempt`, `story`, `lead`) |
 | Thread b, places (`claude/world`) | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/wood.js`, `js/draw_wood.js` and their tests (`city`, `geo`, `rooms`, `indoors`, `alley`, `wood`, `wood.draw`, `home`, `neighbour`, `tanners`, `wash`) |
 | Thread c, people (`claude/people`) | `js/names.js`, `js/talks.js`, `js/crowd.js`, `js/animals.js`, `js/evening.js`, `js/marks.js` (new) and their tests (`names`, `talks`, `crowd`, `animals`, `evening`, `marks`) |
