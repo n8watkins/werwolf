@@ -40,7 +40,7 @@
     if (o.maim > 0 && !o.held) { const u = clamp(((o.cries || 0) + (o.mode === 'crawl' ? 1 : 0)) / 7, 0, 1); return (o.dragged ? 2.8 : lerp(2.7, 0.85, ease(u))) * own; } // it races, and then it has less and less to drive
     if (o.held || o.dragged || o.air) return 2.9 * own; if (o.asleep || o.act === 'sleep') return 0.82 * own;
     if (o.group === 'guard' || o.group === 'boss') { const hot = { chase: 2.5, attack: 2.75, fight: 2.3, strike: 2.6, search: 1.8, wary: 1.65, down: 2.4 }[o.mode] || 1.15; return max(hot, 1.1 + clamp((o.aware || 0) / 100, 0, 1) * 0.7, 1.1 + (o.speed || 0) / 260) * (o.kind === 'captain' ? 0.88 : 1) * (o.hp < whole(o) * 0.4 ? 1.1 : 1) * own; }
-    if (o.mode === 'startle') return 2.9 * own; if (o.mode === 'flee') return (o.fear === 'hurry' ? 2.1 : o.fear === 'cower' || o.fear === 'freeze' ? 2.65 : 2.95) * own; if (o.mode === 'down') return 2.4 * own;
+    if (o.mode === 'startle') return 2.9 * own; if (o.mode === 'flee') return (o.fear === 'hurry' ? 2.1 : o.fear === 'cower' || o.fear === 'freeze' || o.fear === 'plead' || o.fear === 'sob' ? 2.65 : 2.95) * own; if (o.mode === 'down') return 2.4 * own;
     return (1.12 + min(0.5, (o.speed || 0) / 260) + (o.carry === 'barrow' || o.carry === 'sack' || o.carry === 'barrel' ? 0.3 : 0) + (o.nervy > s.time || o.knows > s.time ? 0.5 : 0)) * own;
   }
 

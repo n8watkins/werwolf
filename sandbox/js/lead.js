@@ -9,8 +9,8 @@
  * Who they are and which way they go is WW.MARKS and WW.marks (marks.js). */
 (function (root) {
   const WW = root.WW, S = WW.sim, geo = WW.geo, DT = WW.DT, { hypot, max, min, atan2, cos, sin } = Math, { emit, say } = S, FIRST = 'clerk';
-  /* out: between these seconds of the night they set out. hold: held for so long they begin to talk, and caught again after `again`. cry: the first cry for help after so long, and one more every `cries` as long as somebody of the watch is close enough to hear it: then they hope, and say nothing. heard: how far a cry carries, in the open and through the walls of a room. near: so close, for `after` seconds, is following somebody. half: eaten so far counts as eaten. beside: so far from somebody he begins a day (meet). relief: at this second of the night whoever keeps watch at the door they set out from goes to another corner, and so long after they are gone he comes back. */
-  const T = { out: [50, 90], hold: 3, again: 1, cry: 1, cries: 4, heard: [480, 220], near: 700, after: 8, half: 0.5, beside: 52, relief: [22, 75] };
+  /* out: between these seconds of the night they set out. hold: held for so long they begin to talk, and caught again after `again`. cry: the first cry for help after so long, and one more every `cries` as long as somebody of the watch is close enough to hear it: then they hope, and say nothing. on: how much of that counts while they are dragged along, hidden: and in a place where little of it is heard (WW.wary.hush). heard: how far a cry carries, in the open and through the walls of a room. near: so close, for `after` seconds, is following somebody. half: eaten so far counts as eaten. beside: so far from somebody he begins a day (meet). relief: at this second of the night whoever keeps watch at the door they set out from goes to another corner, and so long after they are gone he comes back. */
+  const T = { out: [50, 90], hold: 3, again: 1, on: 0.5, hidden: 1.8, cry: 1, cries: 4, heard: [480, 220], near: 700, after: 8, half: 0.5, beside: 52, relief: [22, 75] };
   const of = (L) => WW.MARKS[L.mark];
   const night0 = { id: null, said: 0, told: 0, wait: 0, fear: 0, cries: 0, near: 0, set: 0, door: null }, fresh = (mark, warned, knows, last, answer) => ({ mark, state: 'known', t: 0, end: null, warned, knows, last: last || null, answer: answer || [] });
   /* How long a line stands: as long as it takes to read it. */
@@ -41,7 +41,8 @@
   /* When they set out. No throw of the dice: the night is the same with them and without them until then. */
   const sets = (s) => T.out[0] + (T.out[1] - T.out[0]) * WW.dice(s.seed * 31 + s.night.n)();
   /* Has he got them, without having bitten? p.pin is somebody pressed to the ground; whoever he carries in his arms counts the same, he may take them where nobody hears them. */
-  const holds = (p, id) => (p.pin ? p.pin.id === id : !!p.hold && p.hold.id === id && !p.hold.bit);
+  const along = (p, id) => !!p.drag && p.drag.id === id;
+  const holds = (p, id) => along(p, id) || (p.pin ? p.pin.id === id : !!p.hold && p.hold.id === id && !p.hold.bit);
   const dead = (s) => { const L = s.lead, l = L.id === null ? null : s.dead.find((q) => q.id === L.id); return l ? (l.eaten >= T.half ? 'eaten' : 'killed') : null; };
   /* Held and not bitten. First they cry for help, and who hears it comes: guards.js and crowd.js listen for that. As long as somebody of the watch is close they hope, and only cry again. Where nobody comes fear is
    * stronger, and they begin to talk by themselves. Let go too early they still owe the rest, and go on with it when they are caught again. */
@@ -50,8 +51,8 @@
     const L = s.lead; say(s, o, CRY[(s.seed + (L.t | 0)) % CRY.length], 1.8); S.noise(s, o.x, o.y, r, 'scream', o.id); emit(s, 'scream', { x: o.x, y: o.y, z: (o.z || 0) + 60, id: o.id }); L.cries = L.t + T.cries; L.wait = max(L.wait, 1.8);
   }
   function talk(s, o) {
-    const L = s.lead, l = of(L).talks, far = T.heard[geo.room(o.x, o.y, o.z || 0) ? 1 : 0], hope = s.guards.some((g) => g.hp > 0 && g.mode !== 'gone' && !g.held && hypot(g.x - o.x, g.y - o.y) < far);
-    L.wait -= DT; if (L.said < l.length && L.t >= L.cries && (hope || L.cries === T.cry)) begs(s, o, far); if (hope) return; L.fear += DT; if (L.fear < (L.said ? T.again : T.hold) || L.wait > 0 || L.said >= l.length) return;
+    const L = s.lead, l = of(L).talks, quiet = geo.room(o.x, o.y, o.z || 0) ? 0 : WW.wary ? WW.wary.hush(s, o) : 1, far = quiet ? T.heard[0] * quiet : T.heard[1], hope = s.guards.some((g) => g.hp > 0 && g.mode !== 'gone' && !g.held && hypot(g.x - o.x, g.y - o.y) < far);
+    L.wait -= DT; if (along(s.player, o.id)) { if (!hope) L.fear += DT * T.on; return; } /* dragged along: he cries by himself (moves.js), and it wears him down */ if (L.said < l.length && L.t >= L.cries && (hope || L.cries === T.cry)) begs(s, o, far); if (hope) return; L.fear += DT * (quiet < 1 ? T.hidden : 1); if (L.fear < (L.said ? T.again : T.hold) || L.wait > 0 || L.said >= l.length) return;
     const line = l[L.said++]; L.wait = long(line); say(s, o, line, L.wait); if (L.said === l.length) L.told = 1;
   }
   // ---- The town answers ----------------------------------------------------------

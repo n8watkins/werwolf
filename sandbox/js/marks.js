@@ -134,9 +134,9 @@
   // ==== What he does ==============================================================
   function person(s, o, dt) {
     const m = o.mark, p = s.player, pinned = !!p.pin && p.pin.id === o.id; if (m.of) { beside(s, o, m, dt); return; }
-    if (p.hold && p.hold.id === o.id) m.held = 1; // carried in the wolf's arms: when he is let go, he has had enough as well
+    if (p.hold && p.hold.id === o.id || p.drag && p.drag.id === o.id && !o.maim) m.held = 1; // carried in the wolf's arms: when he is let go, he has had enough as well
     if (pinned) { m.held = 1; o.speed = 0; o.act = 'down'; o.talk = 0; m.l = null; return; }
-    if (m.held && o.hp > 0 && !o.held && !o.maim && !o.cut) { m.held = 0; o.mode = 'walk'; o.act = 'run'; m.leg = 'home'; m.t = s.time; m.turn = 0; for (const id of m.with) { const q = byId(s, id); if (q && q.mark) loose(s, q); } m.with = []; }
+    if (m.held && o.hp > 0 && !o.held && !o.dragged && !o.maim && !o.cut) { m.held = 0; o.mode = 'walk'; o.act = 'run'; m.leg = 'home'; m.t = s.time; m.turn = 0; for (const id of m.with) { const q = byId(s, id); if (q && q.mark) loose(s, q); } m.with = []; }
     if (o.mode !== 'walk' || o.held || o.air || o.dragged || o.maim > 0 || o.cut || o.stagger > 0) { m.l = null; if (o.mode !== 'in') kit.human(s, o, dt); return; } // struck, thrown, dragged: like anybody else
     o.t += dt; if (dt < 0.02 && (kit.rammed(s, o, hypot(p.x - o.x, p.y - o.y)) || (!cartOf(s, o, m) && kit.aside(s, o, dt)))) return; if (o.plan !== 'mark') { kit.clean(o); o.plan = 'mark'; } o.talk = o.spoke > s.time ? 1 : 0;
     const M = MARKS[m.key]; if (m.leg === 'home') { home(s, o, m, dt, M); return; } if ((s.frame + o.id) % 5 === 0 || dt > 0.02) { if (sees(s, o)) seen(s, o, m, o); else if (m.leg !== 'light') hears(s, o, m); }
