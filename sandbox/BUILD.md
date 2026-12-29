@@ -28,6 +28,7 @@ They meet by pull request at the end of a round.
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
 - `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `instincts.js` is what he can learn (see "The twelve instincts"). It comes after `marks.js` and before `story.js`, and adds nothing to `WW.mod`.
 - `evening.js` is the first part of the story, after `story.js`. It adds nothing to `WW.mod`: `crowd.js` calls it.
 
 **Bodies with a skin.** The player is a sculpted net with hair and cloth, as the wolf and as Tom; everybody else is round-ended cones.
@@ -507,7 +508,7 @@ WW.story.part('evening', {
 
 ## One night follows from the last (`WW.keep` in `story.js`)
 `s.before[]` holds everybody he has killed in the nights before, as they stood in `s.dead`, each with the number of the `night`. The day after a night belongs to that night. `s.night.n` is the number of this night; in a day, of the night that comes.
-`WW.keep.after(s)` says what goes with him: `{v, n, day, before, lost, might, growth, hunger, voice, lead, story}`. `sim.newGame(seed, WW.keep.opt(that))` begins the next night with it. `WW.keep.read(text)` reads it back and gives `{run, bad}`; whatever is damaged or of another version is `bad`, and `run` is then a new beginning. Change the shape of it, and `VERSION` in `story.js` goes up by one. `lead` came later without that: where it is missing he has heard of nobody.
+`WW.keep.after(s)` says what goes with him: `{v, n, day, before, lost, might, growth, hunger, voice, lead, instincts, story}`. `sim.newGame(seed, WW.keep.opt(that))` begins the next night with it. `WW.keep.read(text)` reads it back and gives `{run, bad}`; whatever is damaged or of another version is `bad`, and `run` is then a new beginning. Change the shape of it, and `VERSION` in `story.js` goes up by one. `lead` came later without that: where it is missing he has heard of nobody.
 - A night counts however it ends, at dawn or with his death: whoever he killed stays dead. A night he leaves in the middle does not count, only what he has lost of his son is kept at once.
 - The dead of the town are missing by their number (`lostTo` in `crowd.js`), those in the wood by their face (`look`), the great ones by their name (`boss.js`). A man of the watch is replaced by another with another name, as long as there are names left.
 - He goes into a night no hungrier than 55, so that he has a minute.
@@ -515,6 +516,21 @@ WW.story.part('evening', {
 - The first part of the story lies before the first night: nothing of the nights goes into it or comes out of it. Every other part begins with all of it, and at its end it counts like a night or a day. If he dies in a part he goes back to the step, and only what he did in it is undone. Dawn in a part that needs the night counts like any other: `done` is asked once more, and if it is not done he stands at the same step in the next night. A part with neither `step` nor `done` is not kept.
 - In the middle of the story the first page and the end page offer only to go on there, or to begin again. Begin again asks once, and the answer counts only when no button was pressed for 0.7 s before it.
 - Perkin's lane takes nothing from it and adds nothing.
+
+## The twelve instincts (`instincts.js`)
+Beside the four steps of strength he learns instincts, one at a time, on the page of the morning after, and what is learnt stays.
+`s.instincts` is `{has, got, shut, more}`: the ids he has, what has earned him one, what is closed (`{id, night, who, had}`), and the lead he has heard one thing more about.
+It is `null` in a night that was begun without it, and it goes from night to night in `WW.keep`.
+- **Asking.** A rule asks `WW.knack(s, id, withIt, without)` (`sim.js`), in the line where the thing happens. Never look into `s.instincts` yourself. The numbers are together in `CONFIG.instincts`.
+- **The list** is `WW.instincts.LIST`: id, path, name and the line the page shows. The paths are `body`, `hunter` and `tom`.
+- **Earned.** `earned(run)` reads it off what is kept, so an old save gets what it has done: the strength of steps two, three and four that he sees the morning with, the three great ones, and each of the three marks who has talked and is not among the dead. The last three are only for Tom's path. So at most nine of the twelve.
+- **Closed.** `eaten(s, o)` is called in `fight.js` where eating costs him a piece of his son: people and the watch, at half of a body, never animals or the great ones. One of Tom's four goes, in the order of the list: first those he has not learnt, then those he has. `next(q)` says which one is next. What is closed is kept in that same step, and `join` keeps it closed when a second page is open. The pick for one that is lost does not come back.
+- **Picking.** `open(q)` gives `{any, tom}`, `can(q, id)` and `pick(q, id)` do the rest and change nothing they are given. `page(q, s)` is the whole page as plain data.
+- **The rules of more than one line** are in the second half of the file: `blow` (Thick hide), `calm` (Hold him back), `passes` (Quiet hands) and `hears` (Good listener).
+- **New without any instinct:** the first time in a night that he comes through a shutter or a hatch it creaks, and that is a noise of 300 (`s.ajar`). Quiet hands takes it away.
+- **What the Good listener hears** (`MORE`) has to be true of the walks in `marks.js`. A test compares them, so change both.
+- **The page.** `learn`, `choose` and `roam` in `main.js`. While a pick is open the end page is one column with the paths on top. Arrows and the D-pad go from button to button, Enter, E and A press one, a card asks once, and a click beside the cards does nothing. Going on without picking leaves it open.
+- **Pictures** are `art/instincts/<id>-s.jpg` for the cards and `body.jpg`, `hunter.jpg` and `tom.jpg` for the paths. One that is missing is left out.
 
 ## The one he follows (`lead.js`)
 `s.lead` is what `ROUND.md` names, `{mark, state, t, end, warned}`, and the head of the file says what else is in it. Only `lead.js` writes it. The event `lead {mark, state, end}` comes at every change, and nothing on the screen or in the sound answers to it: nothing points the way.

@@ -296,7 +296,7 @@
   function dodged(s, p) {
     for (const l of [s.guards, s.bosses]) for (const o of l) {
       if (o.hp <= 0 || !(o.wind > 0) || o.wind > N.late || (o.mode !== 'attack' && o.mode !== 'strike') || hypot(o.x - p.x, o.y - p.y) > (o.move === 'shot' || o.move === 'stone' ? 700 : 150)) continue;
-      if (o.group === 'guard' && o.move !== 'shot' && o.move !== 'stone') { o.mode = 'chase'; o.wind = 0; o.stagger = o.open = N.open; o.wear = 0; } p.safe = max(p.safe, 0.4); p.stamina = min(100, p.stamina + 20); p.combo = 2; p.comboT = 1; p.last = o.id; emit(s, 'perfect', { x: o.x, y: o.y, z: (o.z || 0) + 60, id: o.id });
+      if (o.group === 'guard' && o.move !== 'shot' && o.move !== 'stone') { o.mode = 'chase'; o.wind = 0; o.stagger = o.open = N.open; o.wear = 0; } p.safe = max(p.safe, 0.4); p.stamina = min(100, p.stamina + WW.knack(s, 'wind', C.instincts.wind.breath, 20)); p.combo = 2; p.comboT = 1; p.last = o.id; emit(s, 'perfect', { x: o.x, y: o.y, z: (o.z || 0) + 60, id: o.id });
     }
   }
 
@@ -329,7 +329,7 @@
     if (a.beat === 'shake') { if (whipping(s, inp, p, a, o)) return; a.whip = null; a.torn = a.t; say('rip'); }
     if (a.t < a.end) return;
     const quiet = a.was; o.spent = 0; unjaw(s); o.stagger = 0; o.mode = quiet || 'down'; p.attack = null; harm(s, o, 9999, { fall: true, how: 'bite' }, MOVES.bite.fury); o.kx = o.ky = 0;
-    if (!p.ground || o.air || !(inp.use || a.fed)) return; if (inp.use && a.asked >= N.tap && !apart(o)) seize(s, o); else { stoop(s, o); if (!inp.use) deciding(s, inp); } // E pressed meanwhile: he eats, or drags him off at once
+    if (!p.ground || o.air || !(inp.use || a.fed && WW.knack(s, 'back', 0, 1))) return; if (inp.use && a.asked >= N.tap && !apart(o)) seize(s, o); else { stoop(s, o); if (!inp.use) deciding(s, inp); } // E pressed meanwhile: he eats, or drags him off at once
   }
   /* Which way he is pushed across his body: -1 left, 1 right, 0 neither. */
   const across = (p, inp) => { const v = inp.y * cos(p.heading) - inp.x * sin(p.heading); return abs(v) > 0.35 ? sign(v) : 0; };
@@ -353,7 +353,7 @@
   function unjaw(s) { const p = s.player, o = byId(s, p.jaws); p.jaws = 0; if (!o) return; o.held = 0; o.bitten = 0; o.t = 0; if (o.hp > 0) o.stagger = 0.8; const z = geo.floorAt(o.x, o.y, o.z); if (p.z - z > N.deep) o.air = { vx: 0, vy: 0, vz: 0, from: o.z, own: 0 }; /* over an edge he falls */ else o.z = z; if (o.spent) { o.spent = 0; if (o.hp > 0) { harm(s, o, 9999, { fall: true, how: 'bite' }, MOVES.bite.fury); o.kx = o.ky = 0; } } }
 
   // ---- Holding and throwing -----------------------------------------------------
-  function take(s, o) { const p = s.player, un = blind(o); p.hold = { id: o.id, t: 0 }; if (WW.wary && WW.wary.saw(s, o)) p.hold.arms = WW.wary.W.arms[p.might] / (WW.wary.stout(o) ? WW.wary.W.stout : 1); p.attack = null; stopCharge(p); o.held = 1; o.mode = 'down'; o.t = 0; o.path = null; o.up = null; o.kx = o.ky = 0; o.stagger = 0.3; o.door = null; emit(s, 'grabbed', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id, who: o.group, quiet: un }); if (o.group === 'person') noise(s, o.x, o.y, 240, 'scream', o.id); else if (!un) noise(s, o.x, o.y, 380, 'fight', 'player'); }
+  function take(s, o) { const p = s.player, un = blind(o); p.hold = { id: o.id, t: 0 }; if (WW.wary && WW.wary.saw(s, o)) p.hold.arms = WW.knack(s, 'jaws', C.instincts.jaws.held, 1) * WW.wary.W.arms[p.might] / (WW.wary.stout(o) ? WW.wary.W.stout : 1); p.attack = null; stopCharge(p); o.held = 1; o.mode = 'down'; o.t = 0; o.path = null; o.up = null; o.kx = o.ky = 0; o.stagger = 0.3; o.door = null; emit(s, 'grabbed', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id, who: o.group, quiet: un }); if (o.group === 'person') noise(s, o.x, o.y, 240, 'scream', o.id); else if (!un) noise(s, o.x, o.y, 380, 'fight', 'player'); }
   function release(s) { const p = s.player; letgo(s); if (!p.hold) return; if (p.pin) unpin(s, p.stun > 0 ? 'torn' : 'let'); const o = byId(s, p.hold.id); p.hold = null; if (!o) return; o.held = 0; o.bitten = 0; o.t = 0; if (o.hp > 0) o.stagger = 0.8; o.air = { vx: 0, vy: 0, vz: 0, from: o.z, own: 0 }; }
   /* Somebody held and not bitten (p.pin, {id, t}): standing still he presses them to the ground under his paws, where nobody kicks himself free. As soon as he goes on he takes them up again. */
   function press1(s, inp, p, h, o) {
@@ -363,7 +363,7 @@
   /* how: let, bite, torn (he got away), or lift: he still has them, and goes on. */
   function unpin(s, how) { const p = s.player, id = p.pin.id, o = byId(s, id) || p; p.pin = null; emit(s, 'unpin', { x: o.x, y: o.y, z: o.z || 0, id, how }); }
   function carry(s, inp, press) {
-    const p = s.player, h = p.hold, o = byId(s, h.id); h.t += DT; if (!o || o.hp <= 0 || !o.held) { release(s); return; } /* shaken to death he drops out of the jaws */ if (p.form !== 'wolf' || p.state === 'change' || p.state === 'dodge' || p.stun > 0 || inp.drop && p.ground || (o.group === 'guard' && h.t > N.hold)) { release(s); return; }
+    const p = s.player, h = p.hold, o = byId(s, h.id); h.t += DT; if (!o || o.hp <= 0 || !o.held) { release(s); return; } /* shaken to death he drops out of the jaws */ if (p.form !== 'wolf' || p.state === 'change' || p.state === 'dodge' || p.stun > 0 || inp.drop && p.ground || (o.group === 'guard' && h.t > N.hold * WW.knack(s, 'jaws', C.instincts.jaws.held, 1))) { release(s); return; }
     press1(s, inp, p, h, o); if (h.arms && !p.pin && (h.kicks = (h.kicks || 0) + DT) > h.arms && !p.attack) { release(s); o.air = null; WW.wary.loose(s, o); return; }
     const f = p.r + 9;
     if (p.pin) bring(p, o, p.r + 6, 0, p.z); else bring(p, o, h.bit ? p.r + 6 : f, h.bit ? 0 : 34, p.z + (p.low > 0.5 ? 26 : 44), h.bit ? N.top : min(N.top, N.draw[0] + h.t * N.draw[1])); o.heading = wrap(p.heading - PI / 2); o.mode = 'down'; o.t = 0; o.speed = 0; o.stagger = 0.3; o.aware = 0; o.kx = o.ky = 0;
@@ -413,7 +413,7 @@
     const p = s.player, d = p.drag, o = byId(s, d.id); if (!o || !o.dragged || o.mode === 'gone') { p.drag = null; return; } const live = o.hp > 0, g = o.group === 'guard'; d.t += DT; d.air = p.ground ? 0 : d.air + DT; d.up = p.ground && o.z - p.z > N.high ? (d.up || 0) + DT : 0; // he came down, the body still lies up on the edge
     if (d.borne || p.jumpT > 0 && p.ground && !d.sling && inp.use && light(o)) { bearing(s, inp, p, d, o); return; }
     const made = p.state !== 'free' || d.air > N.over || d.up > N.over || p.form !== 'wolf' || p.stun > 0; if (d.sling && !made) { slinging(s, p, d, o); return; }
-    if (made || !inp.use || p.buffer > 0 || d.tight > 45 || (live && g && d.t > N.loose)) { if (made || inp.use || !sling(p, d, o)) letgo(s, !made && !inp.use); return; } if (d.t > 0.8) p.learnt.drag = 1;
+    if (made || !inp.use || p.buffer > 0 || d.tight > 45 || (live && g && d.t > N.loose * WW.knack(s, 'jaws', C.instincts.jaws.held, 1))) { if (made || inp.use || !sling(p, d, o)) letgo(s, !made && !inp.use); return; } if (d.t > 0.8) p.learnt.drag = 1;
     const b = d.bend[0] || o, off = p.vx * (b.x - p.x) + p.vy * (b.y - p.y) < 0; slow(p, F.drag * (g ? 0.88 : 1) * (live ? 0.82 + 0.18 * sin(d.t * 8.5) : 1) * (off ? clamp(1.5 - d.tight / 10, 0, 1) : 1));
     reach(p, d, o); trail(p, d, o); o.kx = o.ky = 0; o.speed = 0;
     if (live) { o.mode = 'down'; o.t = 0; o.stagger = 0.8; o.aware = 0; if ((d.cry -= DT) <= 0) { d.n++; d.cry = 1 + 0.6 * ((d.n * 0.618) % 1); noise(s, o.x, o.y, g ? 380 : 460, g ? 'fight' : 'scream', g ? 'player' : o.id); emit(s, 'scream', { x: o.x, y: o.y, z: o.z + 10, id: o.id }); } }

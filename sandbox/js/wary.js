@@ -24,7 +24,7 @@
     o.aside = 1; o.kx = cos(to) * W.side; o.ky = sin(to) * W.side; o.path = null; emit(s, 'dodge', { x: o.x, y: o.y, z: (o.z || 0) + 30, id: o.id }); return true;
   }
   /* How hard somebody will pull when the jaws close on him; 0: not at all. */
-  const fights = (s, o) => (saw(s, o) ? W.grip[s.player.might] * (stout(o) ? W.stout : 1) : 0);
+  const fights = (s, o) => (saw(s, o) ? W.grip[s.player.might] * (stout(o) ? W.stout : 1) / WW.knack(s, 'jaws', C.instincts.jaws.held, 1) : 0);
   /* One step of that. a.grip is what is left of his hold, 1 to 0; every press bites down again. True: he is out. */
   function wrest(s, a, inp) {
     const p = s.player; a.grip -= a.fight * DT; if (inp.attack || inp.heavy) { a.grip = min(1, a.grip + W.bite * (p.stamina > W.breath ? 1 : W.spent)); WW.mod.body.spend(p, W.breath); } return a.grip <= 0;

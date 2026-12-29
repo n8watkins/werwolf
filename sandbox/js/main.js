@@ -13,8 +13,8 @@
   if (less.addEventListener) less.addEventListener('change', () => apply(true));
   /* One night follows from the last (WW.keep, story.js). run is what goes with him, kept by itself at the end of every night and at every step of the story. What he has lost of his son is kept at once, and never
    * comes back, not from a second page left open either: only "Begin again" gives it back (anew). Perkin's lane is a scene of its own, to be played more than once: nothing of it is kept. */
-  const K = WW.keep, RUN = 'werwolf-kept', OLD = 'werwolf-lost' /* all that was kept before there was RUN: it is an older entry like any other */, kept = () => { let t = null; try { t = localStorage.getItem(RUN) || localStorage.getItem(OLD); } catch (e) { /* not allowed here */ } return K.read(t); };
-  let { run, bad } = kept(); const keep = (q, anew) => { if (anew) try { localStorage.removeItem(RUN); localStorage.removeItem(OLD); } catch (e) { /* not allowed here. Where it is only full, there is room now */ } run = Object.assign({}, q, { lost: anew ? 0 : Math.max(q.lost, run.lost, kept().run.lost) }); store.set(RUN, run); };
+  const I = WW.instincts, K = WW.keep, RUN = 'werwolf-kept', OLD = 'werwolf-lost' /* all that was kept before there was RUN: it is an older entry like any other */, kept = () => { let t = null; try { t = localStorage.getItem(RUN) || localStorage.getItem(OLD); } catch (e) { /* not allowed here */ } return K.read(t); };
+  let { run, bad } = kept(); const keep = (q, anew) => { if (anew) try { localStorage.removeItem(RUN); localStorage.removeItem(OLD); } catch (e) { /* not allowed here. Where it is only full, there is room now */ } run = Object.assign({}, q, { lost: anew ? 0 : Math.max(q.lost, run.lost, kept().run.lost) }, I && !anew ? { instincts: [run, kept().run].reduce((v, o) => I.join(v, o.instincts), q.instincts || I.blank()) } : null); store.set(RUN, run); };
   let s = null; s = fresh();
   let wanted = ''; const bodies = () => [view.F.body, view.F.man].filter(Boolean), there = () => bodies().every((b) => b.ready) && (!view.F.folk || view.F.folk.ready); // what was chosen before the wolf and the man had their bodies, on the title or ('back') on the pause page after a lost picture: it begins by itself once they are there
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
@@ -69,6 +69,7 @@
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const open = panelOpen(), k = e.code, b = e.target && e.target.tagName; down.add(k);
     if (!open && (k in MOVE || k in LOOK || GO.includes(k) || k === 'Tab')) e.preventDefault();
+    if (open && k in LOOK && picking() && !sub) { e.preventDefault(); device('key'); roam(LOOK[k]); return; }
     if (e.repeat && !(open && shown === 'pause')) return;
     audio.start(); if (!touchOn) device('key');
     if (k === 'F9' && e.shiftKey) { debug = !debug; return; }
@@ -79,6 +80,7 @@
     if (open) {
       if (shown === 'pause') { if (k === 'BracketLeft') change.speed(-1); if (k === 'BracketRight') change.speed(1); if (k === 'Minus') change.fov(-1); if (k === 'Equal') change.fov(1); if (k === 'KeyI') { DO.invert(); return; } if (k === 'KeyL') { DO.teach(); return; } if (k === 'KeyO') { DO.still(); return; } if (k === 'KeyK') { DO.ledges(); return; } apply(); }
       if (k === 'KeyN' && canDay()) { advance('day'); return; } if (k === 'KeyB' && canAnew()) { DO.again(); return; }
+      if (k === 'KeyE' && b === 'BUTTON' && e.target.dataset.learn) { choose(e.target); return; }
       if (GO.includes(k)) { if (b === 'BUTTON' && k !== 'KeyE') return; e.preventDefault(); advance(); } return;
     }
     held.add(k); if (k === 'Space') taps.jump = true; if (k === 'KeyE') taps.use = true; if (k === 'KeyC') taps.drop = true;
@@ -99,7 +101,7 @@
     let q = null; try { for (const o of navigator.getGamepads()) if (o && o.connected && (!q || o.timestamp > q.timestamp)) q = o; } catch (e) { pad.on = false; return; } if (!q) { pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; return; }
     const ax = (i) => { const v = q.axes[i] || 0, a = Math.abs(v); return a < PAD.dead ? 0 : Math.sign(v) * (a - PAD.dead) / (1 - PAD.dead); }, down = (i) => { const b = q.buttons[i]; return !!b && (b.pressed || b.value > 0.4); }, hit = (i) => down(i) && !pad.was[i];
     const any = q.buttons.some((b) => b.pressed) || [0, 1, 2, 3].some((i) => Math.abs(ax(i)) > 0.2); if (any) { device('pad'); if (q.buttons.some((b) => b.pressed)) audio.start(); }
-    if (panelOpen()) { if (shown) $(shown).scrollTop += (ax(1) + ax(3)) * 700 * dt; if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && canDay()) advance('day'); else if (hit(4) && canAnew()) DO.again(); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
+    if (panelOpen()) { if (shown) $(shown).scrollTop += (ax(1) + ax(3)) * 700 * dt; const way = picking() && !sub && [[12, 0, -1], [13, 0, 1], [14, -1, 0], [15, 1, 0]].find((q) => hit(q[0])), on = hit(0) && picking() && !sub && document.activeElement; if (way) roam([way[1], way[2]]); else if (on && on.tagName === 'BUTTON') on.click(); else if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && canDay()) advance('day'); else if (hit(4) && canAnew()) DO.again(); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
     else {
       if (pad.block && !down(0)) pad.block = false; pad.x = ax(0); pad.y = ax(1); pad.jump = down(0) && !pad.block; pad.run = down(7); pad.drop = down(6); pad.use = down(5); pad.claw = down(2); pad.bite = down(3);
       if (hit(1)) taps.dodge = true; if (hit(11)) taps.lock = true; if (hit(4)) taps.hunt = true; if (hit(2)) taps.attack = true; if (hit(3)) taps.heavy = true; if (hit(10)) taps.stance = true; if (hit(15)) taps.howl = true; if (hit(12)) taps.change = true; if (hit(13)) swap(); if (hit(14)) DO.map(); if (hit(9)) setPaused(true); if (hit(8)) openKeys();
@@ -155,7 +157,7 @@
     acc = 0; capture();
   }
   function begin(where, part) {
-    if (where === 'anew') { keep(K.blank(), true); where = 'night'; } else if (where !== 'lane') { const q = kept().run; if (q.n > run.n || q.n === run.n && q.before.length > run.before.length) run = Object.assign(q, { lost: Math.max(q.lost, run.lost) }); } /* he has gone on in a second page */ const on = where === 'on', T = run.story; if (on) where = T ? 'story' : run.day ? 'day' : 'night'; sure = false;
+    if (where === 'anew') { keep(K.blank(), true); where = 'night'; } else if (where !== 'lane') { const q = kept().run; if (q.n > run.n || q.n === run.n && (q.before.length > run.before.length || I && q.instincts.has.length > run.instincts.has.length)) run = Object.assign(q, { lost: Math.max(q.lost, run.lost) }); } /* he has gone on in a second page */ const on = where === 'on', T = run.story; if (on) where = T ? 'story' : run.day ? 'day' : 'night'; sure = false;
     if (where === 'lane') s = WW.lane.start(SEED); else if (where === 'story') { const name = on ? T.part : part || PART || WW.story.ORDER[0]; s = WW.story.begin(name, Object.assign({ seed: SEED }, opens(name) ? null : K.opt(run), on ? { step: T.step, seen: T.seen } : { step: part ? '' : ask.get('step') })); mark(); } else { keep(Object.assign({}, run, { day: where === 'day' ? 1 : 0, story: null })); const V = s.lane && Object.assign({ last: '', n: {} }, run.voice, { wait: WW.tempt.REST }); /* the voice has just spoken in the lane */ const asks = where === 'day' && !!WW.lead && !run.lead && run.n > 1; /* he has played a night and heard of nobody */ s = fresh(Object.assign(where === 'day' ? { mode: 'day', form: 'man', at: asks ? 'market' : 'home' } : {}, V ? { voice: V } : null)); if (asks) WW.lead.meet(s); }
     view.F.reset(); view.fresh(); cam.snap(s);
   }
@@ -170,7 +172,7 @@
   function closeKeys() { sub = ''; if (from === 'play' && paused) resume(); }
   /* Day and night at any moment, with you where you are. */
   function swap() { if (panelOpen() || s.lane || s.story) return; diary('left'); keep(Object.assign(K.after(s), { day: s.mode === 'day' ? 0 : 1 })); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading }); WW.become(n, p.form); s = n; view.fresh(true); }
-  for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights, #end > div > :last-child'))) return; advance(b ? b.dataset.start : undefined); });
+  for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.learn) { choose(b); return; } if (!b && el.id === 'end' && picking()) return; /* a click beside the cards does not pass them by */ if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights, #learn, #end > div > :last-child'))) return; advance(b ? b.dataset.start : undefined); });
   document.addEventListener('touchstart', () => { useTouch(); }, { passive: true, once: true });
   for (const [id, f] of [['change', () => { taps.change = true; }], ['swap', swap]]) { $(id).addEventListener('mousedown', (e) => e.preventDefault()); $(id).addEventListener('click', (e) => { e.stopPropagation(); audio.start(); f(); e.currentTarget.blur(); }); }
 
@@ -199,9 +201,33 @@
     try { Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 900))]).then(() => say('Copied'), old); } catch (e) { old(); }
   }
 
+  /* What he can learn that morning, as WW.instincts.page says it. A card asks once, and the second press comes at least CALM ms after the first; then it is kept at once and stays. Whoever goes on without picking finds it open on
+   * the next morning. laid: the paths are on the page, and stay there when nothing is left to pick. The pictures are in art/instincts; without them the cards are only smaller. */
+  let laid = false, asks = null; const picking = () => shown === 'end' && laid && I.page(run.instincts, s).open;
+  const picture = (file, c) => { const e = Object.assign(document.createElement('img'), { alt: '', className: c || '', hidden: true }); e.onload = () => { e.hidden = false; }; e.onerror = () => e.remove(); e.src = 'art/instincts/' + file + '.jpg'; return e; };
+  function learn(id) {
+    const P = I && !s.lane ? I.page(run.instincts, s) : { news: [] }, got = id && I.LIST.find((o) => o.id === id); asks = null; $('endshut').textContent = P.news.join(' '); $('endshut').hidden = !P.news.length; laid = laid || !!P.open; $('learn').hidden = !laid; $('end').classList.toggle('learning', laid); if (!laid) return;
+    $('learnhow').textContent = got ? '' : P.how.join(' '); $('learnhead').textContent = (got ? got.name + ' is learnt. ' : '') + (!P.open ? 'It stays with him.' : (got ? 'There is another: pick ' : 'Pick ') + (P.only ? 'one of Tom’s four.' : 'one.') + ' It stays with him for good.');
+    $('learnhelp').textContent = P.open ? { key: 'Click one, or use the arrows and Enter.', pad: 'The D-pad and A.', touch: 'Tap one.' }[view.device] + ' Or leave it for another morning.' : '';
+    $('paths').replaceChildren(...P.paths.map((q) => {
+      const d = node('div', ''); d.append(picture(q.id, 'path'), node('h3', q.name), node('p', q.line), ...q.list.map((o, i) => { const c = node(o.state === 'can' ? 'button' : 'div', '', 'card ' + o.state), t = node('span', ''); c.style.gridRow = 4 + i; if (o.state === 'can') { c.type = 'button'; c.dataset.learn = o.id; } t.append(node('b', o.name), node('i', o.why || (o.state === 'has' ? 'Learnt. ' : '') + o.line)); c.append(picture(o.id + '-s'), t); return c; }));
+      if (q.id === 'tom' && P.next) d.append(node('p', P.next, 'next')); return d;
+    }));
+  }
+  function choose(b) {
+    const now = performance.now(), id = b.dataset.learn, calm = now - asked > CALM; asked = now; if (asks !== b) { if (asks) { asks.classList.remove('asks'); asks.querySelector('i').textContent = I.LIST.find((o) => o.id === asks.dataset.learn).line; } asks = b; b.style.minHeight = b.offsetHeight + 'px'; b.classList.add('asks'); b.querySelector('i').textContent = touchOn ? 'For good? Tap again.' : 'For good? Press again.'; b.focus({ preventScroll: true }); return; }
+    if (!calm || !I.can(run.instincts, id)) return; keep(Object.assign({}, run, { instincts: I.pick(run.instincts, id) })); if (s.instincts) s.instincts = Object.assign({}, s.instincts, { has: run.instincts.has.slice() }); learn(id); $('end').focus({ preventScroll: true }); $('learn').scrollIntoView({ block: 'nearest' });
+  }
+  /* The arrows and the D-pad: to the nearest button that way, first to a card. */
+  function roam([x, y]) {
+    const l = [...document.querySelectorAll('#end button')].filter((b) => b.offsetParent), a = document.activeElement, mid = (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }; let to = null, best = 1e9;
+    if (l.includes(a)) { const c = mid(a); for (const b of l) { const m = mid(b), u = (m[0] - c[0]) * x + (m[1] - c[1]) * y, v = Math.abs((m[0] - c[0]) * y) + Math.abs((m[1] - c[1]) * x); if (u > 6 && u + v * 2.5 < best) { best = u + v * 2.5; to = b; } } } else to = l.find((b) => b.dataset.learn);
+    if (to) { to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'nearest' }); }
+  }
+
   /* The morning after: what he did, as WW.morning says it. Of those who only saw the wolf no more than a dozen are named. */
   function results() {
-    diary();
+    diary(); laid = false; learn();
     const M = WW.morning(s), few = 12; $('endhead').textContent = M.head; $('endhow').textContent = M.how; $('endsum').textContent = M.sum; for (const k of ['town', 'got', 'last', 'missed', 'boy']) { $('end' + k).textContent = M[k]; $('end' + k).hidden = !M[k]; }
     for (const k of ['found', 'missing', 'saw']) {
       const l = M[k], more = k === 'saw' ? l.length - Math.max(few, l.filter((o) => o.face).length) : 0; $('end' + k + 'h').hidden = !l.length;
@@ -213,7 +239,7 @@
   function panels() {
     const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : WW.story.shows ? 'film' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
     if ((tall || view.lost) && started && !paused && playing()) setPaused(true);
-    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') { apply(true); const l = WW.lead ? WW.lead.says(s) : []; $('known').hidden = !l.length; $('known').replaceChildren(...l.map((t) => node('p', t))); } if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
+    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') { apply(true); const l = (WW.lead ? WW.lead.says(s) : []).concat(I ? I.heard(s) : []), has = I ? I.mine(s) : []; $('own').hidden = !has.length; $('own').replaceChildren(...has.map((o) => { const n = node('li', ''); n.append(node('b', o.name + '. '), o.line); return n; })); $('known').hidden = !l.length; $('known').replaceChildren(...l.map((t) => node('p', t))); } if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
 
   let chew = 0; // seconds since the meal began. A direction still held then counts for nothing for the first MEAL of them, so that running up to a body does not end the meal; after that it ends it, like one pressed anew
@@ -229,7 +255,7 @@
   const STOP = { hit: 0.045, hurt: 0.05, snatch: 0.05 }; // blows hold still for a moment
   function tick() {
     sim.step(s, input()); for (const k in taps) taps[k] = false;
-    for (const f of s.fx) if (f.k === 'nolock') cam.turn(s.player.heading); else if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) keep(Object.assign({}, run, { lost: Math.max(run.lost, f.n) })); else if (f.k === 'part') mark(); else if (f.k === 'lead' && s.mode === 'day') keep(Object.assign({}, run, { lead: WW.lead.keep(s) }));
+    for (const f of s.fx) if (f.k === 'nolock') cam.turn(s.player.heading); else if (STOP[f.k]) freeze = STOP[f.k]; else if (f.k === 'lost' && !s.lane) keep(Object.assign({}, run, { lost: Math.max(run.lost, f.n) }, I ? { instincts: I.join(run.instincts, s.instincts) } : null)); else if (f.k === 'part') mark(); else if (f.k === 'lead' && s.mode === 'day') keep(Object.assign({}, run, { lead: WW.lead.keep(s) }));
     if (s.over && !s.over.kept && !s.lane && (!s.story || s.over.why === 'dawn' && !opens(s.story.part))) { s.over.kept = 1; keep(Object.assign(K.after(s), s.story ? { story: dawned(s) } : null)); }
     audio.hear(s, cam.yaw); view.onFx(s.fx, s); if (s.story && s.story.end) { const n = WW.story.after(s.story.part); if (!opens(s.story.part)) keep(K.after(s)); begin(n ? 'story' : 'night', n); }
   }
@@ -259,7 +285,7 @@
 
   // ---- When the page is updated while you play, the game waits where it was ------
   const hot = window.claude && window.claude.hot;
-  function restore(d) { if (d && d.run) { const q = K.read(JSON.stringify(d.run)); if (!q.bad) run = Object.assign(q.run, { lost: Math.max(run.lost, q.run.lost) }); bad = false; offer(); if (!started) first('title'); } const g = d && d.game; if (!g || g.v !== sim.VERSION || !g.player || started) return; s = Object.assign(fresh(), g, { fx: [] }); WW.mod.crowd.parts(s); started = true; paused = playing(); acc = 0; cam.snap(s); }
+  function restore(d) { if (d && d.run) { const q = K.read(JSON.stringify(d.run)); if (!q.bad) run = Object.assign(q.run, { lost: Math.max(run.lost, q.run.lost) }, I ? { instincts: I.join(q.run.instincts, run.instincts) } : null); bad = false; offer(); if (!started) first('title'); } const g = d && d.game; if (!g || g.v !== sim.VERSION || !g.player || started) return; s = Object.assign(fresh(), g, { fx: [] }); WW.mod.crowd.parts(s); started = true; paused = playing(); acc = 0; cam.snap(s); }
   try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s, run } : { run })); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
 
   // For the automated browser run: a scripted player, and time without drawing.

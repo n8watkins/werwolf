@@ -10,7 +10,7 @@
   function newGame(seed, opt) {
     const o = opt || {}, W = geo.world, S = W.spots[o.at] || W.spots.start, s = {
       v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length, n: o.night || 1 }, over: null, fx: [], noises: [], routes: 0, story: null, /* which part of the story is played, story.js */
-      dead: [], saw: [], /* who died tonight, and who has seen the wolf */ before: o.before || [], /* the dead of the nights before, each with its night, story.js */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ had: o.growth || 0, /* the strength he had won when this night began (growth points): a night he does not live through gives him no more than that */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ lead: o.lead || null, /* the one he follows, lead.js */ nags: o.nags || [], /* horses that died last night, with their carts, crowd.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
+      dead: [], saw: [], /* who died tonight, and who has seen the wolf */ before: o.before || [], /* the dead of the nights before, each with its night, story.js */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ had: o.growth || 0, /* the strength he had won when this night began (growth points): a night he does not live through gives him no more than that */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ lead: o.lead || null, /* the one he follows, lead.js */ instincts: o.instincts || null, /* what he has learnt and what is closed, instincts.js */ nags: o.nags || [], /* horses that died last night, with their carts, crowd.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
       player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: o.hunger === undefined ? C.hunger.start : o.hunger, starve: 0, raw: 0, heart: 0, growth: o.growth || 0, might: o.might === undefined ? WW.mightOf(o.growth || 0) : o.might, hidden: false, dogs: o.dogs > 0 ? +o.dogs : 0, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
@@ -48,6 +48,8 @@
     if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low ? 30 : 58))) return 0; return clamp(1.15 - d / range, 0.12, 1) * (off > half * 0.6 ? 0.6 : 1);
   }
 
+  /* What a rule is worth: yes if he has learnt that instinct (instincts.js), no if not. The numbers are in C.instincts. */
+  WW.knack = (s, id, yes, no) => (s.instincts && s.instincts.has.includes(id) ? yes : no);
   /* Is he running? Whoever asks, asks here. The wolf's trot and the pace at which he fights do not count, nor does a man's hurry; a sprint does at every step of strength, also when he is out of breath, and so does a leap. What is a run for a weak wolf is less than one for a strong wolf. */
   WW.running = (p) => p.speed > (p.form === 'wolf' ? WW.strength(p).tired - 10 : 230);
 

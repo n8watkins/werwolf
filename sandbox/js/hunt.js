@@ -81,14 +81,16 @@
   let now = { s: null, at: -1, l: [] }; const heard = (s) => (now.s === s && s.frame - now.at < 2 && s.frame >= now.at ? now.l : hearts(s));
 
   // ---- What they leave behind --------------------------------------------------------
+  /* With a long nose (instincts.js) a scent hangs longer, and he smells it from further off. r is how far he hears a heart. The picture asks here as well. */
+  const NOSE = WW.CONFIG.instincts.nose, life = (s) => N.scent * WW.knack(s, 'nose', NOSE.life, 1), nose = (s, r) => r * WW.knack(s, 'nose', NOSE.far, 1);
   const last = (l, id) => { for (let i = l.length - 1; i >= 0; i--) if (l[i][0] === id) return l[i]; return null; };
   /* When there is too much of it, what is both far off and old goes first: near him it hangs there for its whole time however many people are about, and of the far ones the fresh is left. */
   function thin(l, most, p, r, old, now) { while (l.length > most) { let b = 0, bv = -1; for (let i = 0; i < l.length; i++) { const q = l[i], x = q[1] - p.x, y = q[2] - p.y, v = Math.sqrt(x * x + y * y) / r + (now - q[4]) / old; if (v > bv) { bv = v; b = i; } } l.splice(b, 1); } }
   function leave(s, S) {
-    const p = s.player, n = s.frame, r = reach(p), R = r * N.blood, near = r + 400, far = max(1700, R) + 400, t = round(s.time * 10) / 10, put = (l, o, gap) => { const q = last(l, o.id); if (q && hypot(o.x - q[1], o.y - q[2]) < gap && abs((o.z || 0) - q[3]) < 60) return; l.push([o.id, round(o.x), round(o.y), round(o.z || 0), t, q ? q[5] + 1 : 0]); }, been = (o) => S.blood.some((q) => q[0] === o.id && t - q[4] < 20 && hypot(o.x - q[1], o.y - q[2]) < N.same && abs((o.z || 0) - q[3]) < 60);
+    const p = s.player, n = s.frame, r = reach(p), R = r * N.blood, near = nose(s, r) + 400, far = max(1700, R) + 400, t = round(s.time * 10) / 10, put = (l, o, gap) => { const q = last(l, o.id); if (q && hypot(o.x - q[1], o.y - q[2]) < gap && abs((o.z || 0) - q[3]) < 60) return; l.push([o.id, round(o.x), round(o.y), round(o.z || 0), t, q ? q[5] + 1 : 0]); }, been = (o) => S.blood.some((q) => q[0] === o.id && t - q[4] < 20 && hypot(o.x - q[1], o.y - q[2]) < N.same && abs((o.z || 0) - q[3]) < 60);
     for (const g of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (g) for (const o of g) { if ((n + (o.id || 0)) % N.every || !about(o) || o.held) continue; const d = max(abs(o.x - p.x), abs(o.y - p.y)); if (d > far || !warm(o) || (o.group === 'animal' && (o.mode === 'fly' || (o.r || 0) < 6))) continue; if (bleeds(o)) { if (!been(o)) put(S.blood, o, N.drop); } else if (d < near && !S.scent.some((q) => q[0] === o.id && t - q[4] < N.pace && t > q[4] && hypot(o.x - q[1], o.y - q[2]) < N.step * 0.7)) put(S.scent, o, N.step); }
-    thin(S.scent, N.air, p, r, N.scent, s.time); thin(S.blood, N.red, p, R, N.stain, s.time);
-    if (n % 30 === 0) { S.scent = S.scent.filter((q) => s.time - q[4] < N.scent); S.blood = S.blood.filter((q) => s.time - q[4] < N.stain); }
+    thin(S.scent, N.air, p, r, life(s), s.time); thin(S.blood, N.red, p, R, N.stain, s.time);
+    if (n % 30 === 0) { S.scent = S.scent.filter((q) => s.time - q[4] < life(s)); S.blood = S.blood.filter((q) => s.time - q[4] < N.stain); }
   }
 
   // ---- On a trail --------------------------------------------------------------------
@@ -100,8 +102,8 @@
   }
   /* Whose scent he is running after, or 0: he is on it, and goes the way they went. The one he is after already comes first, then the one of the night (js/lead.js), then whichever lies nearest. */
   function scenting(s, S) {
-    const p = s.player; if (p.speed < 120) return 0; const to = (x, y) => cos(wrap(atan2(y - p.y, x - p.x) - p.heading)), near = new Map(), mark = s.lead ? s.lead.id : null;
-    for (const q of S.scent) { const x = q[1] - p.x, y = q[2] - p.y; if (abs(x) > N.follow || abs(y) > N.follow || abs(q[3] - p.z) > 200) continue; const d = hypot(x, y), b = near.get(q[0]); if (d < N.follow && (!b || d < b.d)) near.set(q[0], { d, q }); }
+    const p = s.player; if (p.speed < 120) return 0; const to = (x, y) => cos(wrap(atan2(y - p.y, x - p.x) - p.heading)), near = new Map(), mark = s.lead ? s.lead.id : null, by = N.follow * WW.knack(s, 'nose', NOSE.near, 1);
+    for (const q of S.scent) { const x = q[1] - p.x, y = q[2] - p.y; if (abs(x) > by || abs(y) > by || abs(q[3] - p.z) > 200) continue; const d = hypot(x, y), b = near.get(q[0]); if (d < by && (!b || d < b.d)) near.set(q[0], { d, q }); }
     let best = 0, bv = 1e9; for (const [id, { d, q }] of near) {
       const v = d - (id === S.trail ? 300 : 0) - (id === mark ? 150 : 0); if (v >= bv) continue; let on = null; for (const w of S.scent) if (w[0] === id && w[5] >= q[5] && hypot(w[1] - p.x, w[2] - p.y) > 60 && (!on || w[5] < on[5])) on = w;
       if (on ? to(on[1], on[2]) > 0.45 : ahead(s, id, to)) { best = id; bv = v; }
@@ -131,11 +133,11 @@
     const ok = can(s); if (inp && inp.hunt && ok) { S.on = !S.on; if (S.on) S.since = s.time; emit(s, 'hunt', { on: S.on, x: p.x, y: p.y, z: p.z }); }
     let want = 0; if (S.on) { want = ok ? peace(s) : 0; if (!ok || want <= 0) { S.on = false; want = 0; emit(s, 'hunt', { on: false, soft: true, x: p.x, y: p.y, z: p.z }); } }
     S.k = S.k < want ? min(want, S.k + DT / N.on) : max(want, S.k - DT / N.off); leave(s, S); if (S.k <= 0) { S.k = S.chase = S.red = S.trail = S.near = 0; if (s.frame % 60 === 0) S.beat = {}; return; }
-    if (s.frame % 6 === 0) { S.red = trailing(s, S) ? 1 : 0; const id = scenting(s, S); if (id && id !== S.trail) emit(s, 'trail', { id, x: p.x, y: p.y, z: p.z }); if (id || S.chase <= 0) S.trail = id; S.lost = !id; } S.chase = clamp(S.chase + (S.red || S.trail && !S.lost ? DT / N.gain : -DT / N.lose), 0, 1);
+    if (s.frame % 6 === 0) { S.red = trailing(s, S) ? 1 : 0; const id = scenting(s, S); if (id && id !== S.trail) emit(s, 'trail', { id, x: p.x, y: p.y, z: p.z }); if (id || S.chase <= 0) S.trail = id; S.lost = !id; } const on = S.red || S.trail && !S.lost; if (on) S.stay = S.chase > 0.5 ? WW.knack(s, 'run', WW.CONFIG.instincts.run.stays, 0) : 0; else S.stay = max(0, (S.stay || 0) - DT); S.chase = clamp(S.chase + (on ? DT / N.gain : S.stay > 0 ? 0 : -DT / N.lose), 0, 1);
     /* Every heart goes on at its own pace, and the nearest one is heard. */
     const l = hearts(s), first = l[0]; now = { s, at: s.frame, l }; S.near = first ? first.id : 0; if (s.frame % 60 === 0) { const b = {}; for (const e of l) if (!e.lies) b[e.id] = e.beat; S.beat = b; }
     for (const e of l) { const b = e.beat + e.rate * DT; if (b >= 1 && e === first && S.k > 0.3) emit(s, 'pulse', { x: e.x, y: e.y, z: e.z + (e.o ? 40 : 0), id: e.id, rate: e.rate, v: e.k * S.k }); if (!e.lies) S.beat[e.id] = round((b % 1) * 1e4) / 1e4; }
   }
 
-  WW.hunt = { N, init, step, hearts, heard, rate, reach, speed, effort, can, peace, kin, cold, bleeds, trailing, scenting };
+  WW.hunt = { N, life, nose, init, step, hearts, heard, rate, reach, speed, effort, can, peace, kin, cold, bleeds, trailing, scenting };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

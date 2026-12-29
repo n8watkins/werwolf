@@ -57,5 +57,19 @@
     people: { day: 230, night: 40, walk: 50, run: 205, hp: 18, see: 480 },
     carts: { day: 14, night: 4 }, // each with a man on the board; after the bell only the few who are late still drive
     camera: { man: 165, wolf: 250, run: 335, manHeight: 62, wolfHeight: 74, pitch: 0.2, up: 1.13, close: 88 /* how far up he can look, and how near the camera comes for that */, peek: 40 /* how much it rises while he gathers for a leap */, fov: 62, runFov: 14, mouse: 0.0024, follow: 2.4 },
+    /* What each of the twelve instincts is worth (instincts.js). Every one is a small thing: he starts weak and stays so for long. */
+    instincts: {
+      wind: { breath: 45 },                           // the breath a dodge at the last moment gives back; without it 20
+      hide: { rest: 20 },                             // a fight is over when nothing has hit him for so many seconds: the next blow is a first one again
+      shield: { wear: 3 },                            // so many times as much does a blow with both paws wear a raised guard down
+      jaws: { held: 1.55 },                           // so many times as long until somebody he holds is loose
+      nose: { life: 1.5, far: 1.35, near: 1.25 },     // so much longer a scent hangs, so much further off he smells it, and so much further from a trail he still is on it
+      run: { stays: 4 },                              // seconds the speed of a trail stays whole after its end
+      paws: { watch: 0.4, beast: 0.68, horse: 185 },  // at a trot: this much of what a man of the watch senses behind his back, and of how far a beast notices him; and the speed up to which a horse takes him for quiet, 130 without it
+      carrier: { climb: 1 },                          // of his pace up a wall with a body in his jaws; without it 0.7
+      hands: { creak: 300 },                          // how far a shutter or a hatch is heard the first time he comes through; not at all with it
+      voice: { talk: 1.8, cry: 3, shout: 0.5 },       // seconds held until somebody begins to talk (3 without it) and until the first cry for help (1 without it), and how many of those who take fright at him still cry out
+      back: { rest: 45 },                             // for so many seconds after a kill he has not eaten of, his hunger stands still
+    },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
