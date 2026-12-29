@@ -1,4 +1,4 @@
-/* The twelve instincts (js/instincts.js): each effect played with it and without it, what earns one and what closes one, and what is kept. The page is in instincts_page.test.js. */
+/* The twelve instincts (js/instincts.js): each effect played with it and without it, what earns one and what closes one, what is kept, and the page of the morning, without a browser but with cards that can be pressed. */
 const test = require('node:test'), assert = require('node:assert'); const { put } = require('./boss.sim.js'); for (const f of ['hunt', 'names', 'talks', 'marks', 'instincts', 'tempt', 'story', 'evening', 'lead']) if (f !== 'hunt' || !globalThis.WW.hunt) require('../js/' + f + '.js');
 const WW = globalThis.WW, { sim, geo, keep, instincts: I } = WW, C = WW.CONFIG, K = C.instincts, { hypot, abs, max, min, cos, sin, PI } = Math, X = 8601, Y = 6005, OTHERS = ['crowd', 'guards', 'animals', 'boss', 'tempt'];
 const copy = (o) => JSON.parse(JSON.stringify(o)), learnt = (...has) => Object.assign(I.blank(), { has });
@@ -92,7 +92,7 @@ test('hold him back: after a kill his head does not go down for a press he made 
 // ---- Earned ----
 const die = (s, o, how) => { WW.fight.die(s, o, how || 'claw'); return o; }, night = (q, o) => sim.newGame(3 + q.n * 7, Object.assign({ mode: 'night', form: 'wolf' }, keep.opt(copy(q)), o)), dawn = (s, why) => { WW.finish(s, why || 'dawn'); return keep.after(s); }, folk = (s) => s.people.filter((o) => o.id >= 100000 && o.name && !o.wild && o.hp > 0);
 test('the list: twelve, four on each path, none of them twice, and every rule asks for one that is there', () => {
-  assert.equal(I.LIST.length, 12); for (const P of I.PATHS) assert.equal(I.LIST.filter((o) => o.path === P.id).length, 4); assert.equal(new Set(I.LIST.map((o) => o.id)).size, 12); assert.deepEqual(I.LIST.map((o) => o.id), ['wind', 'hide', 'shield', 'jaws', 'nose', 'run', 'paws', 'carrier', 'listener', 'hands', 'voice', 'back']); for (const o of I.LIST) assert.ok(!/\d|—/.test(o.name + o.line));
+  assert.equal(I.LIST.length, 12); for (const P of I.PATHS) assert.equal(I.LIST.filter((o) => o.path === P.id).length, 4); assert.equal(new Set(I.LIST.map((o) => o.id)).size, 12); assert.deepEqual(I.LIST.map((o) => o.id), ['wind', 'hide', 'shield', 'jaws', 'nose', 'run', 'paws', 'carrier', 'listener', 'hands', 'voice', 'back']); for (const o of I.LIST) assert.ok(!/\d|\u2014/.test(o.name + o.line));
   const fs = require('fs'), js = fs.readdirSync(__dirname + '/../js').map((f) => fs.readFileSync(__dirname + '/../js/' + f, 'utf8')).join('\n'), asked = new Set([...js.matchAll(/(?:knack|has)\(s, '(\w+)'/g)].map((m) => m[1])); assert.deepEqual([...asked].filter((k) => k !== 'id').sort(), I.LIST.map((o) => o.id).sort());
 });
 test('strength: each step he sees the morning with earns one, and one that is taken back earns none', () => {
@@ -142,5 +142,43 @@ test('two pages of the same game: what one has closed is closed in the other', (
 // ---- In words ----
 test('the page says what may be picked, what has earned it, what is closed and by whom, and what the next meal closes', () => {
   const s = night(keep.blank()); s.instincts.got = ['step2']; const q = Object.assign(learnt('wind'), { got: ['step2', 'clerk'], shut: [{ id: 'listener', night: 1, who: 'Ann', had: 0 }] }), P = I.page(q, s); assert.ok(P.open && P.only && !P.more); assert.deepEqual(P.how, ['Ingram talked, and lives.']); assert.deepEqual(P.news, ['You ate Ann. Good listener is closed to Tom for good.']); assert.equal(P.next, 'Quiet hands is closed with the next person you eat.');
-  const at = (id) => P.paths.flatMap((v) => v.list).find((o) => o.id === id); assert.deepEqual([at('wind').state, at('hide').state, at('listener').state, at('hands').state], ['has', 'not', 'shut', 'can']); assert.equal(at('listener').why, 'Closed for good: you ate Ann.'); q.shut[0].had = 1; q.shut[0].night = 0; const R = I.page(q, s); assert.deepEqual(R.news, []); assert.match(R.paths[2].list[0].why, /^Lost for good/); assert.ok(!/—/.test(JSON.stringify([P, R]))); assert.ok(I.mine({ instincts: q }).every((o) => o.name && o.line)); assert.equal(I.page(I.blank(), null).open, false);
+  const at = (id) => P.paths.flatMap((v) => v.list).find((o) => o.id === id); assert.deepEqual([at('wind').state, at('hide').state, at('listener').state, at('hands').state], ['has', 'not', 'shut', 'can']); assert.equal(at('listener').why, 'Closed for good: you ate Ann.'); q.shut[0].had = 1; q.shut[0].night = 0; const R = I.page(q, s); assert.deepEqual(R.news, []); assert.match(R.paths[2].list[0].why, /^Lost for good/); assert.ok(!/\u2014/.test(JSON.stringify([P, R]))); assert.ok(I.mine({ instincts: q }).every((o) => o.name && o.line)); assert.equal(I.page(I.blank(), null).open, false);
+});
+
+// ---- The page ----
+const RUN = 'werwolf-kept', has = (P) => JSON.parse(P.box[RUN]).instincts, got = (o) => ({ instincts: Object.assign(I.blank(), o) });
+/* The page with elements that keep what is put into them, and a night with this kept. */
+function page(q) {
+  if (!WW.lane) require('../js/lane.js'); const P = require('./page.js')({ box: { [RUN]: JSON.stringify(Object.assign(keep.blank(), { n: 3 }, q)) } }); let kids = [];
+  const make = (n) => {
+    const l = [], c = new Set(), e = { tagName: n.toUpperCase(), dataset: {}, style: {}, l, textContent: '', offsetHeight: 60, append: (...v) => l.push(...v), remove() {}, addEventListener() {}, focus() { document.activeElement = e; }, blur() { document.activeElement = null; }, scrollIntoView() {}, classList: { add: (k) => c.add(k), remove: (k) => c.delete(k), contains: (k) => c.has(k) } };
+    e.querySelector = (k) => { for (const v of l) { if (v.tagName === k.toUpperCase()) return v; const u = v.querySelector && v.querySelector(k); if (u) return u; } return null; }; e.click = () => P.click(e); return e;
+  };
+  document.createElement = make; for (const k of ['paths', 'own', 'end', 'learn']) Object.assign(document.getElementById(k), { scrollIntoView() {}, replaceChildren: (...v) => { if (k === 'paths') kids = v; else P[k] = v; } });
+  P.card = (id) => P.cards()[I.LIST.findIndex((v) => v.id === id)]; P.cards = () => kids.flatMap((d) => d.l).filter((e) => /^card/.test(e.className)); P.word = (e) => e.querySelector('b').textContent + '. ' + e.querySelector('i').textContent;
+  P.click = (e) => { for (const f of P.all.end.l.click) f({ target: { closest: (k) => (k === 'button' && e && e.tagName === 'BUTTON' ? e : null) } }); };
+  P.tap = (k, more) => { P.press(k, more); P.release(k); }; P.dawn = () => { WW.finish(P.s, 'dead'); P.frames(420); };
+  P.frames(20); P.tap('Enter'); P.frames(10); assert.ok(WW.game.started); return P;
+}
+test('the page: a pick is asked once, kept at once, and he has it in the next night', () => {
+  const P = page(got({ got: ['bear'] })); P.dawn(); assert.equal(P.all.learn.hidden, false); assert.equal(P.cards().length, 12); assert.ok(P.cards().every((c) => c.tagName === 'BUTTON')); const c = P.card('wind'), line = 'Second wind. A dodge at the last moment gives breath back.'; assert.equal(P.word(c), line);
+  P.click(c); assert.match(P.word(c), /For good/); assert.deepEqual(has(P).has, []); P.click(c); assert.deepEqual(has(P).has, [], 'not by hammering'); P.frames(50); const d = P.card('hide'); P.click(d); assert.match(P.word(d), /For good/); assert.equal(P.word(c), line, 'only one asks'); P.frames(50); P.click(d);
+  assert.deepEqual(has(P).has, ['hide']); assert.match(P.all.learnhead.textContent, /^Thick hide is learnt/); assert.ok(P.cards().every((e) => e.tagName === 'DIV'), 'nothing more to press'); assert.ok(P.s.over, 'still on the page');
+  P.tap('Enter'); P.frames(10); assert.ok(!P.s.over); assert.equal(P.s.night.n, 4); assert.deepEqual(P.s.instincts.has, ['hide']); P.dawn(); assert.equal(P.all.learn.hidden, true, 'nothing is open'); assert.deepEqual(has(P).has, ['hide']);
+});
+test('the page: a click beside the cards does not pass them by, and going on without picking leaves it open for the next morning', () => {
+  const P = page(got({ got: ['bear'] })); P.dawn(); P.click(null); P.frames(5); assert.ok(P.s.over, 'still there'); P.tap('Enter'); P.frames(10); assert.ok(!P.s.over); P.dawn(); assert.equal(P.all.learn.hidden, false); assert.deepEqual(has(P).has, []);
+});
+test('the page: E and the A of the pad press the card he stands on, and the D-pad does not begin a day meanwhile', () => {
+  const P = page(got({ got: ['bear', 'knight'] })); P.dawn(); const c = P.card('nose'); c.focus(); P.tap('ArrowDown'); P.tap('KeyE', { target: c }); assert.match(P.word(c), /For good/); P.frames(50); P.tap('KeyE', { target: c }); assert.deepEqual(has(P).has, ['nose']); assert.ok(P.s.over);
+  const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }, hit = (i) => { pad.buttons[i] = { pressed: true, value: 1 }; P.frames(2); pad.buttons[i] = { pressed: false, value: 0 }; P.frames(2); };
+  P.pads[0] = pad; P.padOn(); P.frames(2); hit(13); assert.ok(P.s.over, 'down is not the day now'); const d = P.card('paws'); d.focus(); hit(0); P.frames(50); hit(0); assert.deepEqual(has(P).has, ['nose', 'paws']); assert.ok(P.s.over);
+});
+test('the page: what he eats closes one at once, before the night is over, and the morning says which and why', () => {
+  const P = page(got({ has: ['back'], got: ['clerk', 'bear'] })), n = P.s.night.n, step = WW.mod.crowd.step; let done = 0; WW.mod.crowd.step = (s) => { step(s); if (!done++) { I.eaten(s, { group: 'person', name: 'Ann Potter' }); s.fx.push({ k: 'lost', n: ++s.lost }); } }; try { P.frames(3); } finally { WW.mod.crowd.step = step; }
+  assert.deepEqual(has(P).shut, [{ id: 'listener', night: n, who: 'Ann Potter', had: 0 }]); P.dawn(); assert.equal(P.all.endshut.textContent, 'You ate Ann Potter. Good listener is closed to Tom for good.'); assert.equal(P.all.endshut.hidden, false); const c = P.card('listener'); assert.equal(c.tagName, 'DIV'); assert.equal(P.word(c), 'Good listener. Closed for good: you ate Ann Potter.');
+});
+test('the page: the pause page lists what he has, and Begin again gives everything back', () => {
+  const P = page(got({ has: ['wind', 'hands'], got: ['step2', 'clerk'], shut: [{ id: 'voice', night: 1, who: 'Ann', had: 0 }] })); P.tap('Escape'); P.frames(3); assert.equal(P.all.own.hidden, false); assert.deepEqual(P.own.map((e) => e.l[0].textContent), ['Second wind. ', 'Quiet hands. ']); P.frames(30); P.tap('Enter'); P.frames(5); P.dawn();
+  P.tap('KeyB'); P.frames(60); P.tap('KeyB'); P.frames(5); assert.deepEqual(has(P), I.blank()); assert.deepEqual(P.s.instincts, I.blank());
 });

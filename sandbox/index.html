@@ -85,6 +85,18 @@
   .keys { columns: 2; column-gap: 40px; margin: 0; } .keys div { break-inside: avoid; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(236, 227, 205, .16); } .keys kbd { margin: 0 0 0 .3em; }
   #end { background: rgba(10, 10, 14, .92); outline: 0; } #end > div > :first-child { position: sticky; top: 0; align-self: start; } #endhow { margin: 0 0 10px; opacity: .8; } #endtown { margin: 10px 0 0; } #endgot, #endlast { margin: 6px 0 0; } #known { margin: 0 0 16px; max-width: 30rem; } #known p { margin: 0 0 6px; } #endsum { margin: 0; } #endmissed { margin: 4px 0 0; } #endboy { margin: 14px 0 0; }
   .names { list-style: none; margin: 0 0 18px; padding: 0; } .names li { padding: 3px 0; } .names b { font-weight: 400; font-size: 1.12em; color: #fff8e6; } .names li { color: rgba(236, 227, 205, .78); }
+  /* What he can learn (instincts.js): the page of the morning is one column then, with the three paths side by side at the top. A card he may pick is a button. */
+  #end.learning > div { grid-template-columns: 1fr; width: min(66rem, 100%); } #end.learning > div > :first-child { position: static; }
+  #learn { margin: 14px 0 24px; padding: 14px 0 20px; border: solid rgba(236, 227, 205, .22); border-width: 1px 0; cursor: default; } #learnhow { margin: 0 0 4px; } #learnhow:empty, #learnhelp:empty { display: none; } #learnhead { font-size: 24px; line-height: 1.2; opacity: 1; margin: 0 0 4px; } #learnhelp { font-size: 15px; opacity: .72; margin: 0; }
+  #endshut { margin: 0 0 14px; color: #f0a08e; }
+  #paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 22px; margin-top: 16px; } #paths > div { display: grid; grid-row: span 8; grid-template-rows: subgrid; } /* the cards stand in rows, however long a line is */ #paths h3 { grid-row: 2; } #paths h3 + p { grid-row: 3; } #paths .next { grid-row: 8; } #paths h3 { font-size: 21px; line-height: 1.15; opacity: 1; margin: 0; } #paths h3 + p { font-size: 15px; line-height: 1.3; opacity: .72; margin: -4px 0 2px; }
+  #paths .path { width: 100%; height: 104px; object-fit: cover; object-position: 50% 28%; display: block; } #paths .next { font-size: 14px; line-height: 1.35; color: #f0a08e; margin: 2px 0 0; }
+  #paths .card { display: grid; grid-template-columns: auto 1fr; align-items: center; min-height: 66px; width: 100%; text-align: left; font: inherit; line-height: 1.3; color: var(--page); background: none; border: 1px solid rgba(236, 227, 205, .16); padding: 0; } #paths .card img { width: 64px; height: 100%; min-height: 64px; object-fit: cover; display: block; } #paths .card span { grid-column: 2; padding: 7px 11px 8px; min-width: 0; }
+  #paths .card b { display: block; font-weight: 400; font-size: 17px; } #paths .card i { display: block; font-style: normal; font-size: 14px; opacity: .76; }
+  #paths button.card { background: rgba(236, 227, 205, .1); border-color: rgba(236, 227, 205, .5); } #paths button.card:hover { background: rgba(236, 227, 205, .17); } #end.learning button:focus { outline: 2px solid var(--page); outline-offset: 2px; }
+  #paths .card.has { border-color: var(--warm); } #paths .card.has b { color: var(--warm); } #paths .card.not { opacity: .62; } #paths .card.shut b { text-decoration: line-through; opacity: .6; } #paths .card.shut i { color: #f0a08e; opacity: 1; } #paths .card.shut img { filter: grayscale(1) brightness(.45); }
+  #paths button.card.asks { background: var(--page); color: var(--ink); } #paths button.card.asks i { opacity: 1; }
+  .names.own { margin: 0 0 16px; max-width: 30rem; font-size: 16px; line-height: 1.35; }
   #film { background: #060607; } #film > div { width: auto; } #film h1 { margin: 0; animation: comes 2.4s 1.2s both; } @keyframes comes { from { opacity: 0; } }
   #tools { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 2; --claude-color: #ece3cd; --claude-background: rgba(236, 227, 205, .12); --claude-radius: 0; }
   #debug { position: fixed; left: 12px; top: 52px; margin: 0; padding: 10px 12px; background: rgba(0, 0, 0, .78); color: #b8e0a0; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; white-space: pre-wrap; max-width: 460px; }
@@ -117,11 +129,15 @@
     #pause > div, #end > div { grid-template-columns: 1fr; } #end > div > :first-child { position: static; } .keys { columns: 1; }
     .touch #bars .bar { width: 4.6em; } .touch #corner { width: 11.4em; min-width: 0; grid-template-columns: 1fr; } .touch #corner > * { grid-column: 1; }
   }
+  @media (max-width: 940px) { #paths { column-gap: 14px; } #paths .card b { font-size: 16px; } #paths .card i { font-size: 13px; line-height: 1.25; } #paths .card img { width: 48px; } #paths .card span { padding: 6px 8px 7px; } }
+  @media (max-width: 700px) and (orientation: landscape) { #paths { column-gap: 10px; } #paths .card img, #paths h3 + p { display: none; } }
+  @media (max-width: 700px) and (orientation: portrait) { #paths { grid-template-columns: 1fr; gap: 22px; } #paths > div { grid-row: auto; grid-template-rows: none; gap: 8px; } #paths .card img { width: 66px; } #paths .card i { font-size: 14.5px; } }
   @media (max-width: 620px) and (orientation: landscape) { .touch #top { left: calc(50% + 14px); min-width: 14em; } } /* a small phone on its side: hints and names stay up in the middle, clear of the buttons */
   @media (max-width: 620px) and (orientation: portrait) {
     .touch #top { top: calc(238px + env(safe-area-inset-top, 0px)); width: calc(100vw - 28px); }
     .touch #word { left: 50%; max-width: calc(100vw - 28px); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk:not([hidden]) + #word { bottom: calc(306px + env(safe-area-inset-bottom, 0px)); } }
   @media (max-height: 360px) and (orientation: landscape) { .touch #talk[hidden] + #word { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); } }
+  @media (max-height: 520px) { #learn { margin: 8px 0 14px; padding: 8px 0 14px; } #learnhead { font-size: 20px; } #learnhow { font-size: 15px; } #paths { margin-top: 10px; row-gap: 6px; } #paths .path { display: none; } #paths h3 { font-size: 19px; } #end.learning h2 { font-size: 24px; margin-bottom: 2px; } #end.learning #endhow { font-size: 15px; margin-bottom: 0; } }
   @media (max-height: 520px) { .panel { font-size: 15px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } p { font-size: 16px; margin-bottom: 8px; } h2 { font-size: 27px; margin-bottom: 8px; } .starts { margin-top: 12px; gap: 8px; } .panel button { padding: 7px 13px; } .go { margin-top: 12px; font-size: 15px; } .set { gap: 6px; } .set button { padding: 2px 10px; } .keys { font-size: 14px; line-height: 1.3; } .keys div { padding: 1px 0; } }
 </style>
 </head>
@@ -162,7 +178,7 @@
   <p class="go">You hunt and kill people in this, and there is a little blood. A night takes seven minutes.</p>
 </div></section>
 <section id="pause" class="panel" hidden><div>
-  <div><h2>Paused</h2><div id="known" hidden></div><div class="starts column"><button class="first" data-do="go">Go on<kbd>Enter</kbd></button><button data-do="keys">All the keys<kbd>H</kbd></button><button data-do="teach">Teach me again<kbd>L</kbd></button><button id="leave" data-do="leave" hidden>Leave the evening and hunt</button><button data-do="nights">Copy my nights</button></div></div>
+  <div><h2>Paused</h2><div id="known" hidden></div><ul class="names own" id="own" hidden></ul><div class="starts column"><button class="first" data-do="go">Go on<kbd>Enter</kbd></button><button data-do="keys">All the keys<kbd>H</kbd></button><button data-do="teach">Teach me again<kbd>L</kbd></button><button id="leave" data-do="leave" hidden>Leave the evening and hunt</button><button data-do="nights">Copy my nights</button></div></div>
   <div class="set">
     <label><span>Look speed <kbd>[</kbd><kbd>]</kbd></span><output id="speedis"></output><input id="speed" type="range" min="0.3" max="3" step="0.1"></label>
     <label><span>Field of view <kbd>-</kbd><kbd>=</kbd></span><output id="fovis"></output><input id="fov" type="range" min="50" max="80" step="1"></label>
@@ -178,7 +194,9 @@
   <p class="marks">On the map: <b style="color:#c9a0ff">◆</b> something great to fight, <b style="color:#8fbf6a">▲</b> the wood, <b style="color:#ff5a3c">●</b> guards after you, <b style="color:#ffb43c">●</b> guards looking for you.</p>
 </div></section>
 <section id="end" class="panel" tabindex="-1" hidden><div>
-  <div><h2 id="endhead"></h2><p id="endhow"></p><p id="endsum"></p><p id="endtown" hidden></p><p id="endgot" hidden></p><p id="endlast" hidden></p><p id="endmissed" hidden></p><p id="endboy" hidden></p>
+  <div><h2 id="endhead"></h2><p id="endhow"></p>
+    <div id="learn" hidden><p id="learnhow"></p><h3 id="learnhead" role="status"></h3><p id="learnhelp"></p><div id="paths"></div></div>
+    <p id="endshut" hidden></p><p id="endsum"></p><p id="endtown" hidden></p><p id="endgot" hidden></p><p id="endlast" hidden></p><p id="endmissed" hidden></p><p id="endboy" hidden></p>
     <div class="starts"><button data-start="on" hidden>Go on</button><button class="first" data-start="night">Another night<kbd>Enter</kbd></button><button data-do="again" hidden><span id="endanew">Begin again</span><kbd>B</kbd></button><button data-start="day">Walk by day<kbd>N</kbd></button><button data-start="lane">The lane</button><button data-do="nights">Copy my nights</button></div></div>
   <div><h3 id="endfoundh">Found dead</h3><ul class="names" id="endfound"></ul><h3 id="endmissingh">Missing</h3><ul class="names" id="endmissing"></ul><h3 id="endsawh">Saw you, and live</h3><ul class="names" id="endsaw"></ul></div>
 </div></section>
