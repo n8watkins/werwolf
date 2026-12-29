@@ -77,6 +77,8 @@ Holds follow the storeys: the first at most 132 up, then at most 118 from one to
 
 **Roofs.** A tiled roof ends in `m.eaves` (`mesh.js`): the lowest row of slates lies on the others and ends in a line that is not quite even, and under it hangs a wooden gutter, open above, no further out than `LIP`. The ridge is a row of tiles, each a little higher at one end. Thatch keeps its thick edge and has no gutter, as it was. Every chimney has moved a little, has a crown of one or two rows of flat stones with a corner gone, and a pot that stands askew, all of it by where it stands. The solid roof, its edge and the chimney one bumps into are where they were. `tests/roofs.test.js`.
 
+**Kerb.** Along the foot of every front lie flat stones, one step (about 3 units) above the ground, as far out as the paving begins, at most 30; `kerb(w, h)` in `draw.js` measures that. Nothing solid belongs to it, so it must stay that low, and it leaves the way under a house free. `tests/kerb.test.js`.
+
 **Rooms.** `geo.world.rooms[]` is `{id, kind, name, x, y, a, hw, hd, floor, ceil, doors, lamps, ways}`: the inside of a house one can walk into, `doors[]` `{x, y, a, w, open}` with `a` pointing out, `lamps[]` `{x, y, z, r}`, `ways[]` `{x, y, z, a, w, h, kind}` with every opening, windows too: `door` or `shutter`.
 `geo.room(x, y, z, wide)` gives the room a point is in, or null, `wide` counts that much of the walls in. `geo.door(x, y, r, z)` gives the nearest door within r.
 `geo.route` finds the way in and out through the doors by itself. A room's walls, lid and furniture are ordinary parts with `room` set to its id. Its squares are 40 wide; two that touch only at a corner are joined where the straight line between their middles is clear (`slip`), and a square beside the foot of an outdoor stair is never free (`flight`), so nobody climbs one by mistake.
@@ -349,7 +351,7 @@ A dark window is known only by the colour `PANE` of `js/draw.js`: change it ther
 3. Hold the five brightness numbers beside the target: 1, 10, 50, 90 and 99 of 100 dots are darker than about 3 to 6, 8 to 13, 28 to 40, 78 to 105 and 158 to 212.
 4. If it is too dark, it lacks lit windows or a lamp, so give it one in `js/city.js` or `js/draw.js`. Do not turn up the light of the whole town for one street.
 5. If it is too bright, it has pale walls close to a lamp: `night()` takes them down, by how pale they are, and where two lamps stand close together their light is held back before it is added up.
-6. Still plain in every street, and next to do with real shapes in `js/draw.js`: a kerb where the paving meets a wall.
+6. What the shapes of a street are made of is told under "Lamps", "Fronts", "Roofs" and "Kerb".
 
 **Where the numbers are.**
 `MOODS` and `RAIN` say what the sky gives, in the words of `js/mood.js`.
