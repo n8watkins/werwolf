@@ -10,7 +10,7 @@
     wide: 1.8, dazed: 1.25,            // how much harder it hits a man whose guard is broken or whose blow you dodged, and one who only stumbles
     tired: 14,                         // how fast the harm that makes him stagger is forgotten, a second
     left: 5,                           // the life a torn townsperson runs on with
-    eat: 56, still: 0.25,              // reach of a meal, and the seconds in which a direction still held down does not end it
+    eat: 52, still: 0.25,              // reach of a meal, and the seconds in which a direction still held down does not end it
     pull: 1.1, gives: 0.55,            // a meal goes in pulls: how long one lasts, and the moment in it (0 to 1) at which it gives way
     lie: 24,                           // so many bodies lie about at most
     tear: 50, clamp: 0.45, ripe: 4,    // a healthy man is bitten this hard and tears himself free, this long into a chomp; how long a thrown or broken man may be eaten
@@ -134,7 +134,7 @@
   }
   function eating(s, inp) {
     const p = s.player, e = p.eat, o = byId(s, e.id), was = given(e.t), over = !!o && !!o.done && e.t >= e.total - 1e-9; if (o && !e.on && p.z - (o.z || 0) > 50) o.z = geo.floorAt(o.x, o.y, p.z + 40); /* out of his jaws onto the roof he stands on */ e.on = (e.on || 0) + DT; if (!o || abs((o.z || 0) - p.z) > 60 || (over && !p.pick) || inp.dodge || (e.on > N.still && hypot(inp.x, inp.y) > 0.5)) { p.eat = null; return; }
-    const d = hypot(o.x - p.x, o.y - p.y), near = p.r + 8; if (d > near) { const v = min(d - near, 420 * DT), q = geo.push(p.x + ((o.x - p.x) / d) * v, p.y + ((o.y - p.y) / d) * v, p.r * 0.8, p.z, 46); p.x = q.x; p.y = q.y; }
+    const d = hypot(o.x - p.x, o.y - p.y), near = p.r + 8; if (d > near) { const v = min(d - near, 150 * DT), q = geo.push(p.x + ((o.x - p.x) / d) * v, p.y + ((o.y - p.y) / d) * v, p.r * 0.8, p.z, 46); p.x = q.x; p.y = q.y; }
     if (over) return; // nothing left to eat: he only leans over him till it is clear whether he drags him (moves.js)
     e.t += DT; e.n = floor(e.t / N.pull + 1e-9); e.k = clamp(e.t / N.pull - e.n, 0, 1); if (o.hp > 0) return; // he still lives: the same, till it is clear whether it is to be a meal
     o.t = min(o.t, 20); /* crowd.js and animals.js do not clear him away meanwhile */ if (given(e.t) > was) tug(s, o, given(e.t)); if (e.t < e.total - 1e-9) return; p.eat = null; if (pulls(o)) emit(s, 'fed', { x: o.x, y: o.y, z: o.z || 0, id: o.id });
