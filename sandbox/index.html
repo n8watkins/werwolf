@@ -99,6 +99,8 @@
   #touch [data-k=dodge] { right: calc(96px + env(safe-area-inset-right, 0px)); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   #touch [data-k=use] { right: calc(192px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; }
   #touch [data-k=drop] { right: calc(172px + env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; font-size: 14px; }
+  #touch [data-k=lock] { right: calc(92px + env(safe-area-inset-right, 0px)); bottom: calc(166px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; font-size: 14px; }
+  #touch [data-k=howl] { right: calc(172px + env(safe-area-inset-right, 0px)); bottom: calc(144px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; font-size: 14px; }
   #touch [data-k=run] { left: calc(110px + env(safe-area-inset-left, 0px)); top: calc(104px + env(safe-area-inset-top, 0px)); width: 60px; height: 60px; }
   #touch [data-k=hunt] { left: calc(178px + env(safe-area-inset-left, 0px)); top: calc(104px + env(safe-area-inset-top, 0px)); width: 60px; height: 60px; } #touch [data-k=hunt].lock { background: rgba(96, 14, 10, .82); color: #f6d9cd; border-color: rgba(214, 92, 72, .8); }
   @media (max-width: 760px) and (orientation: landscape) { #touch [data-k=run], #touch [data-k=hunt] { width: 52px; height: 52px; font-size: 14px; left: calc(100px + env(safe-area-inset-left, 0px)); } #touch [data-k=hunt] { left: calc(155px + env(safe-area-inset-left, 0px)); } } /* clear of the hints in the middle */
@@ -121,7 +123,7 @@
   @media (max-width: 620px) and (orientation: portrait) {
     .touch #top { top: calc(238px + env(safe-area-inset-top, 0px)); width: calc(100vw - 28px); }
     .touch #word { left: 50%; max-width: calc(100vw - 28px); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } .touch #talk:not([hidden]) + #word { bottom: calc(306px + env(safe-area-inset-bottom, 0px)); } }
-  @media (max-height: 360px) and (orientation: landscape) { .touch #talk[hidden] + #word { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); } }
+  @media (max-height: 360px) and (orientation: landscape) { #touch [data-k=lock] { right: calc(98px + env(safe-area-inset-right, 0px)); bottom: calc(160px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; } .touch #talk[hidden] + #word { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); } }
   @media (max-height: 520px) { .panel { font-size: 15px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } p { font-size: 16px; margin-bottom: 8px; } h2 { font-size: 27px; margin-bottom: 8px; } .starts { margin-top: 12px; gap: 8px; } .panel button { padding: 7px 13px; } .go { margin-top: 12px; font-size: 15px; } .set { gap: 6px; } .set button { padding: 2px 10px; } .keys { font-size: 14px; line-height: 1.3; } .keys div { padding: 1px 0; } }
 </style>
 </head>

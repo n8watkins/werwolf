@@ -60,7 +60,7 @@
   document.addEventListener('mouseleave', () => { mouse.on = false; });
   /* One notch of the wheel is one enemy further. A pad under the fingers sends many small ones: they count together. */
   let wheel = 0, turned = 0; addEventListener('wheel', (e) => { if (panelOpen() || !s.player.lock) return; const now = performance.now(); if (now - turned > 300) wheel = 0; turned = now; wheel += e.deltaY; if (Math.abs(wheel) >= 60) { taps[wheel > 0 ? 'right' : 'left'] = true; wheel = 0; } }, { passive: true });
-  canvas.addEventListener('mousedown', (e) => { if (touchOn || panelOpen()) return; device('key'); if (e.button === 0) taps.attack = hold.claw = true; else if (e.button === 2) taps.heavy = hold.bite = true; else if (e.button === 1) { e.preventDefault(); taps.dodge = true; } });
+  canvas.addEventListener('mousedown', (e) => { if (touchOn || panelOpen()) return; device('key'); if (e.button === 0) taps.attack = hold.claw = true; else if (e.button === 2) taps.heavy = hold.bite = true; else if (e.button === 1) { e.preventDefault(); /* no scrolling sign under the pointer */ taps.lock = true; } });
   addEventListener('mouseup', (e) => { if (e.button === 0) hold.claw = false; else if (e.button === 2) hold.bite = false; });
   addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('click', () => { audio.start(); if (shown === 'film') { advance(); return; } /* the mouse stays caught under the dark picture */ if (sunrise()) lit = true; if (!panelOpen()) capture(); });
@@ -235,7 +235,8 @@
   }
 
   /* The finger's button for the hunt: there for the wolf alone, and red while he hunts. */
-  const huntB = document.querySelector('#touch [data-k=hunt]'); function hunting() { huntB.classList.toggle('off', s.player.form !== 'wolf' || !!s.lane); huntB.classList.toggle('lock', !!(s.sense && s.sense.on)); }
+  const button = (k) => document.querySelector('#touch [data-k=' + k + ']'), huntB = button('hunt'), lockB = button('lock'), howlB = button('howl');
+  function hunting() { const p = s.player, off = p.form !== 'wolf' || !!s.lane; huntB.classList.toggle('off', off); howlB.classList.toggle('off', off); huntB.classList.toggle('lock', !!(s.sense && s.sense.on)); lockB.classList.toggle('off', off || (!p.lock && !WW.mod.body.foes(s))); /* there is a Lock button when there is somebody to lock on to */ lockB.classList.toggle('lock', !!p.lock); }
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000 || 0, dt = Math.min(0.1, raw); last = now; if (pad.on) readPad(dt);

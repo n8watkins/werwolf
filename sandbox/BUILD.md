@@ -156,10 +156,20 @@ Nobody in the street sees who lies on a roof.
 Nobody hides by standing on a hatch.
 A press claws at once; still holding when that claw ends starts the charge, so a tap is never late.
 
-**Hopping and circling.** `p.state` is `dodge` during a hop.
+**The dash and circling.** Q dashes the way he is pushed, or straight ahead without a direction. `p.state` is `dodge` meanwhile, and nothing hits him (`T.hop` in `config.js`).
+A dash may go straight at an enemy: he comes out behind him.
+With nobody to watch he turns into the dash; with a foe he keeps facing him.
 `p.hop` is `{side, ahead, n, z}`: side and ahead are -1..1 seen from the body, n counts hops in the chain, z is how high the hop is now (already part of `p.z`).
 `p.dodgeT` and `p.dodgeA` are a dodge pressed too early and its direction (`body.js`), `p.lungeT` the seconds left to lunge back in after a hop back.
 `p.foe` is the id of the enemy the wolf keeps facing, or 0; `p.strafe` is -1..1, sideways steps while circling.
+
+**Lock-on** (`body.js`, `LOCK`). `inp.lock` (middle mouse, right stick pressed, the Lock button) takes the enemy nearest to the middle of the view into `p.lock`, or lets go. `inp.swap` -1 or 1 (the wheel, right stick flicked) goes on to the next one to that side.
+`p.lock` stands above `p.foe`: he faces that enemy also at a walk backwards, and blows aim there but still have to reach.
+It ends when the enemy is out of sight for `LOCK.blind` seconds or too far off; when he dies the nearest hostile one takes his place. Events: `lock {id}` (0 is let go) and `nolock` (nobody there: the camera comes round behind him).
+`camera.js` looks past his shoulder at that enemy, and `cam.steer` counts from the enemy: ahead is toward him.
+
+**The howl** (`body.js`, `HOWL`; `crowd.js`, `PACK`). `p.howl` counts its seconds down. `s.pack` are the far dogs that answer (event `dogcall {far}`); dogs near by come, sit round him, follow for a while and never bark at him again (`o.kin`).
+`p.dogs` is how many dogs he has eaten, kept over the nights: from the first one on every dog runs from him (event `whimper`), and few answer.
 
 **Weight, and the slide.** Getting going, stopping and turning take time (`config.js`: `push, accel, burst, coast, brake, grip`).
 The faster he goes, the wider he turns: his paws hold `grip` sideways, `wet` on wet ground.
@@ -252,7 +262,7 @@ Animals, guards and the great are only held, never pressed down.
 **Events added to `s.fx`:** `stance hop catch kick over sprint bowl charge level howl rush combo shake chomp back slam`.
 `bowl {who, id}` is somebody run down in a sprint, `level {n}` a charge reaching its next step.
 
-**Keys.** Click claw, hold click charge, right click bite, Shift sprint, Space jump (hold: charged), Q and a direction hop, E use and carry, C stalk, X stand up or drop down, F howl, R blood rush, T change shape, N day or night.
+**Keys.** Click claw, hold click charge, right click bite, Shift sprint, Space jump (hold: charged), Q dash, middle click lock on (wheel: the next enemy), E use and carry, C stalk, X stand up or drop down, F howl, R blood rush, T change shape, N day or night.
 
 ## The world side: names the cloud builders share
 Player fields that belong to the world's files, so do not reuse them: `p.caught` ('net' or 'trap' while held fast; tear free with any key), `p.hold {id, t}` (somebody carried), `p.lit` 0.45..1, `p.starve`, `p.raw`, `p.heart` (see Hunger).
@@ -295,7 +305,7 @@ Read it through two numbers, both 0..1: `WW.hunger(p)` (1 is starving) and `WW.s
 **The hunt.** G, LB or the Hunt button switches it, for the wolf alone. The rules are in `js/hunt.js` and all numbers in `WW.hunt.N`, the picture is in `js/hunt_look.js`.
 - `s.sense {on, k, chase, red, near, beat, scent, blood, since, trail, lost}` is plain data. `k` 0..1 is how far it has come up, `since` when, and `chase` 0..1 how long he has been on a trail. `scent` and `blood` are lists of `[id, x, y, z, t, n]`, n counted for each person.
 - `trail` is the id of whoever he follows. Everybody leaves a scent for `N.scent` seconds. Who runs along one, within `N.follow` of it and the way it leads, is on it (event `trail {id, x, y, z}`), and gets faster the longer he stays on it, trotting and at a run. The one of the night (`s.lead.id`) comes before all others.
-- In the picture a trail is a band in the air: cold ones blue-green, the one he follows amber, the one of the night gold. Pressing G sends a wave of light out over the ground. How many there may be goes by the quality (`MOST` in `hunt_look.js`).
+- In the picture a trail is one thin red thread of smoke: dark when cold, a little brighter when he follows it or when it is the one of the night. Besides those two only the `FEW` nearest are drawn. Pressing G sends a wave of light out over the ground. How many there may be goes by the quality (`MOST` in `hunt_look.js`).
 - `WW.hunt.hearts(s)` lists the hearts he hears. A sleeper (`e.lies`) counts only within half his reach, at most eight of them, and dull. Whoever ran in from him and stands behind a door is as loud as in the street.
 - When a list is full, what is both far off and old goes first, so that near him the scent hangs there for its whole half minute. Somebody who fights on one spot leaves one drop there and not a hundred.
 - On a red trail he gets faster (`speed`) and the running costs him half the breath (`effort`).

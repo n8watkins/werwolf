@@ -506,5 +506,5 @@
   }
 
   function change(s) { const p = s.player; if (p.state === 'change' || p.eat || p.attack || p.stun > 0) return; if (p.state === 'climb' || p.state === 'hang' || p.state === 'pull') fall(p, 0, 0); p.to = p.form === 'wolf' ? 'man' : 'wolf'; p.state = 'change'; p.t = 0; p.charge = 0; p.arc = null; p.low = 0; p.stance = 0; emit(s, 'change', { to: p.to }); }
-  WW.mod.body = { init, step, spend, falls };
+  WW.mod.body = { init, step, spend, falls, foes: (s) => lockable(s, s.player, LOCK.near).length > 0 };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

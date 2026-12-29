@@ -8,7 +8,7 @@
   const KEY = WW.KEYS = {
     key: { move: 'W A S D', look: 'Mouse', run: 'Shift', jump: 'Space', attack: 'Click', heavy: 'Right click', dodge: 'Q', use: 'E', drop: 'C', change: 'T', swap: 'N', map: 'V', keys: 'H' },
     pad: { move: 'Left stick', look: 'Right stick', run: 'RT', jump: 'A', attack: 'X', heavy: 'Y', dodge: 'B', use: 'RB', drop: 'LT', change: 'D-pad up', swap: 'D-pad down', map: 'D-pad left', keys: 'Back' },
-    touch: { move: 'Left thumb', look: 'Right thumb', run: 'Run', jump: 'Jump', attack: 'Claw', heavy: 'Bite', dodge: 'Dodge', use: 'Eat', drop: 'Creep', change: 'Top right', swap: 'Top right', map: '', keys: 'Pause' },
+    touch: { move: 'Left thumb', look: 'Right thumb', run: 'Run', jump: 'Jump', attack: 'Claw', heavy: 'Bite', dodge: 'Dash', use: 'Eat', drop: 'Creep', change: 'Top right', swap: 'Top right', map: '', keys: 'Pause' },
   };
   const BACK = { WASD: 'move' }; for (const k in KEY.key) BACK[KEY.key[k]] = k;
   const nameOf = (k) => k.replace(/^(in|by|at|on|under|outside) /, '').replace(/^./, (c) => c.toUpperCase());
@@ -79,7 +79,7 @@
     function bell(b) { const c = bellC || (bellC = [hex('#c79a4c'), hex('#96702f')]), lie = b.vz === null, k = 40, ax = cos(b.a), ay = sin(b.a), at = (n, r0, m, r1, q) => { if (lie) G.cap(b.x + ax * n, b.z + r0 * 0.8, b.y + ay * n, b.x + ax * m, b.z + r1 * 0.8, b.y + ay * m, r0, r1, q); else G.cap(b.x, b.z + n, b.y, b.x, b.z + m, b.y, r0, r1, q); }; at(0, k, 8, k * 0.86, c[1]); at(8, k * 0.84, 34, k * 0.6, c[0]); at(34, k * 0.6, 52, k * 0.4, c[0]); at(56, 7, 64, 6, c[1]); }
 
     /* The blow that is coming: a ring that closes on the key to press. */
-    function dodge(o, x, y, k) { y = max(y, V.device === 'touch' ? 130 : V.h * 0.17); const t = clamp(o.wind / k, 0, 1), u = V.u, px = 17 * u, way = (o.tell && o.tell.key) || 'dodge', word = { dodge: 'Dodge', jump: 'Jump', go: 'Get clear' }[way] || 'Dodge'; for (let i = 0; i < 6 && hits2(x, y, 84 * u, 52 * u); i++) y += 34 * u; if (V.device !== 'touch' && way !== 'go') chip(KEY[V.device][way] || KEY[V.device].dodge, word, x, y, px, '#ffb9a0'); else text(word, x, y, px * 1.1, '#ffb9a0'); g.beginPath(); g.ellipse(x, y, (46 + 40 * t) * u, (20 + 34 * t) * u, 0, 0, 7); g.lineWidth = 3 * u; g.strokeStyle = RED; g.stroke(); }
+    function dodge(o, x, y, k) { y = max(y, V.device === 'touch' ? 130 : V.h * 0.17); const t = clamp(o.wind / k, 0, 1), u = V.u, px = 17 * u, way = (o.tell && o.tell.key) || 'dodge', word = { dodge: 'Dash', jump: 'Jump', go: 'Get clear' }[way] || 'Dash'; for (let i = 0; i < 6 && hits2(x, y, 84 * u, 52 * u); i++) y += 34 * u; if (V.device !== 'touch' && way !== 'go') chip(KEY[V.device][way] || KEY[V.device].dodge, word, x, y, px, '#ffb9a0'); else text(word, x, y, px * 1.1, '#ffb9a0'); g.beginPath(); g.ellipse(x, y, (46 + 40 * t) * u, (20 + 34 * t) * u, 0, 0, 7); g.lineWidth = 3 * u; g.strokeStyle = RED; g.stroke(); }
 
     /* The guards. Three looks that differ in shape as well as colour: an eye that opens while one is noticing you,
      * an amber bar in pieces with a question mark while one is searching, a solid red bar and a mark of alarm in a chase.
@@ -248,8 +248,8 @@
       wood: { parts: () => ['The wood: no guards here. Prey makes you stronger, people never do.'] },
       bird: { parts: () => ['Look at a bird. When its mark turns gold, ', D('jump'), 'to leap at it.'], touch: ['Look at a bird. When its mark turns gold: ', D('jump')] },
       hunger: { parts: () => ['That fed you. Starving, you strike harder, but no wound closes.'] },
-      dodge: { parts: () => V.great ? ['Leave the marked ground before it fills. ', D('dodge'), 'to dodge.'] : ['He draws back, then he strikes. ', D('dodge'), 'to dodge.'], touch: ['He draws back: ', D('dodge')] },
-      slow: { parts: () => ['Slow motion, only for this lesson. He draws back: ', D('dodge'), 'to dodge.'], touch: ['Slow motion, only for this lesson: ', D('dodge')] },
+      dodge: { parts: () => V.great ? ['Leave the marked ground before it fills. ', D('dodge'), 'to dash.'] : ['He draws back, then he strikes. ', D('dodge'), 'to dash past it.'], touch: ['He draws back: ', D('dodge')] },
+      slow: { parts: () => ['Slow motion, only for this lesson. He draws back: ', D('dodge'), 'to dash past it.'], touch: ['Slow motion, only for this lesson: ', D('dodge')] },
       lose: { parts: () => ['They are after you. Get out of sight: round corners, over roofs.'] },
       bite: { parts: () => ['He blocks your claws. ', D('heavy'), 'to bite: it goes through his guard, and you hold him in your jaws.'] },
       change: { parts: (p) => (p.form === 'wolf' ? ['The watch hunts a wolf. Out of sight, ', D('change'), 'to become a man.'] : [D('change'), 'to become the wolf.']), touch: ['Top right: change your shape whenever you like.'] },
