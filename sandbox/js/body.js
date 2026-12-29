@@ -76,7 +76,7 @@
     const wall = shift(s, p), hits = wall.hits.slice(); p.graze = hits.length ? 1 : 0; if (p.glide && p.graze && m > 0.1 && inp.x * wall.nx + inp.y * wall.ny < (p.speed < 140 ? -0.2 : -0.75) * m) p.glide = p.slip = 0; gravity(s, p); // he slid to the very wall he wants to go at: there he has his feet again
     const paws = !p.drag && !p.gather /* while he gathers the stick only aims: he does not climb what he leans on or runs past, and what is right in his way makes him leap */ && (!still || (!p.ground && !p.eat && loose(s, p.attack))); if (p.ground) { p.leap = null; p.reach = null; } else if (paws && air(s, p, inp, m)) { p.attack = null; return; }
     const way = !paws || !hits.length || p.glide /* a wall he slides into only bumps him */ ? null : p.leap && p.speed > 40 ? { x: p.vx / p.speed, y: p.vy / p.speed } : m > 0.1 ? { x: inp.x / m, y: inp.y / m } : null; // on a leap he takes the wall he flies at
-    if (way) { meet(s, p, hits, way, haste, wolf, inp, m); if (p.state !== 'free') { p.attack = null; return; } if (p.ground) sidle(p, hits, way); } else p.press = 0;
+    if (way) { meet(s, p, hits, way, haste, wolf, inp, m); if (p.state !== 'free') { p.attack = null; return; } if (p.ground) sidle(s, p, hits, way); } else p.press = 0;
     const w = geo.world.water(p.x, p.y), wet = w !== null && w !== undefined && p.z < w - 22; if (wet && !p.wet) emit(s, 'splash', { x: p.x, y: p.y }); p.wet = wet; if (wet && p.z < w - DEEP) { p.z = w - DEEP; p.vz = max(0, p.vz); p.ground = true; } if (p.charge > 0 && p.gather) mark(p, wolf);
     p.hidden = (wolf ? p.sprint < 0.1 : p.speed < 200) && p.ground && !p.attack && geo.world.hides.some((h) => h.kind === 'crown' ? p.z >= h.z && p.z < h.z + h.h && p.speed < 60 && hypot(h.x - p.x, h.y - p.y) < h.r : h.kind !== 'hatch' && abs(h.x - p.x) < h.r && abs(h.y - p.y) < h.r && hypot(h.x - p.x, h.y - p.y) < h.r * (p.crouch > 0.5 || h.kind === 'hay' ? 1 : 0.5) && p.z < 90 + geo.world.ground(h.x, h.y));
     if (p.ground && WW.running(p) && s.frame % 20 === 0) noise(s, p.x, p.y, 260, 'step', 'player');
@@ -149,11 +149,13 @@
   /* Beside a row of houses one front stands out a hand's breadth, or a stone stands in his way by its very end: the wall beside him would hold him in that nook. He steps round it,
    * when no more than ROUND to the side is missing, there is room there and beyond, and the ground goes on. */
   const ROUND = 30;
-  function sidle(p, hits, w) {
+  function sidle(s, p, hits, w) {
     for (const h of hits) { if (h.round) continue; for (const f of sides(h, p.x, p.y)) {
       const need = p.r + 1 - f.past; if (need <= 0 || need > ROUND || -(w.x * f.nx + w.y * f.ny) < 0.55) continue;
       const [u, v] = geo.local(h, p.x, p.y), e = f.side === 1 ? sign(v) || 1 : sign(u) || 1, tx = f.side === 1 ? -e * h.s : e * h.c, ty = f.side === 1 ? e * h.c : e * h.s, tall = height(p);
       const free = (d) => { const x = p.x + tx * need - f.nx * d, y = p.y + ty * need - f.ny * d; return geo.clear(x, y, p.r - 1, p.z, tall) && abs(geo.floorAt(x, y, p.z) - p.z) <= geo.STEP; };
+      if (hits.some((g) => g !== h && !g.round && sides(g, p.x, p.y).some((q) => q.past < p.r * 0.8 && q.nx * tx + q.ny * ty > 0.7))) p.nook = s.time + 0.3; // a wall beside him holds him: what he begins now he ends, also when he has left that wall
+      if (w.x * tx + w.y * ty < -0.12 && !(p.nook > s.time)) continue; // he wants the other way, and nothing keeps him from it: a door, say
       if (!free(0) || !free(p.r) || !free(p.r * 2)) continue; const go = min(need, clamp(p.speed, 90, 220) * DT); p.x += tx * go; p.y += ty * go; return;
     } }
   }
