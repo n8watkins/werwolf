@@ -21,6 +21,10 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 
 ## Thread a
 
+### js/view.js
+- Line 43, the fixed lamps: take out `G.cap(l.x, 0, l.y, l.x, l.z - 8, l.y, 2, 1.6, hex('#4d3c2c')); `. The lamps now hang from an arm on the wall or stand on a post of their own (`lamp` in `draw.js`), and until that is out every hanging lamp has a pole under it by night. The sprite, the bright box and the light stay as they are.
+- Line 44, the lanterns hung out in a warned street: put `WW.lantern(G, l);` in the place of the two calls `G.cap(l.x, l.z + 7, ...); G.cap(l.x, l.z + 15, ...);`. It draws plate, bars, cap, hook and arm round the flame. The sprite, the bright box and the light stay.
+
 ## Thread c
 
 ## The PC
