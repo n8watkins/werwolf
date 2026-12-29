@@ -1,13 +1,13 @@
 /* The new look: a dark, wet night street lit by windows. Everything about it that is not a line in js/gfx.js or js/mood.js stands here.
- * One switch: ?look=new in the address. Without it WW.look is null, and the game draws exactly as before.
+ * It is how the game looks. One switch, ?look=old in the address, takes it away: then WW.look is null, and the game draws as it did before.
  * Three layers. The light (lamps in metres, haze, tone, bloom) goes over the whole region by night. The mirror lies under every paved place in the town, because the town is level.
- * Paving with stones of its own only in the streets named in STREETS: put another one in that list and it has it too. See BUILD.md, "The new look: how a street gets it". */
+ * Paving with stones of its own in every street of the town; what is named in BARE keeps the ground it had. See BUILD.md, "The new look: how a street gets it". */
 (function (root) {
   const WW = (root.WW = root.WW || {}), ask = new URLSearchParams((root.location && root.location.search) || '');
-  WW.look = null; if ((ask.get('look') || root.LOOK) !== 'new') return; // LOOK: for a page whose address can carry nothing
+  WW.look = null; if ((ask.get('look') || root.LOOK) === 'old') return; // LOOK: for a page whose address can carry nothing
 
-  /* The streets that have it. name as js/city.js calls them, from and to: which piece, west to east. */
-  const STREETS = [{ name: 'Cheap Street', from: 6100, to: 8700 }];
+  /* What is not paved, by the names of js/city.js: earth outside the walls, and the planks of the bridge. The lanes of the village are left out by themselves. */
+  const BARE = ['the wood path', 'the wood road', 'the west road', 'the bridge'], paved = (e) => !e.village && !BARE.includes(e.name);
   const M = 40, HIGH = 1.7, PAVE = 3.7, HALOS = 14; // units to a metre. PAVE: metres to one picture of the paving. HIGH: where the paving lies, the plane of the mirror. HALOS: lamps with lit haze round them
   /* glass: size of the mirror against the picture (0: none), seen: how far it shows houses, bodies: people and beasts in it too. blur: steps of the bloom. air: size of the haze picture. stone: size of the paving picture. */
   const QUALITY = { low: { glass: 0, seen: 0, bodies: false, blur: 4, stone: 512 }, mid: { glass: 0.4, seen: 1900, bodies: true, blur: 5, stone: 1024 }, high: { glass: 0.5, seen: 2800, bodies: true, blur: 6, stone: 1024 } };
@@ -38,7 +38,7 @@
         int j = uPick[i >> 2][i & 3]; vec4 q = uLamp[j]; vec3 d = q.xyz - P; float r = length(d); if (r > q.w || uLampC[j].w != gRoom) continue;
         d /= max(r, 1.); vec4 a = uLampD[j]; float cone = smoothstep(a.w - .06, a.w + .05, dot(-d, a.xyz));
         L += uLampC[j].rgb * (max(dot(N, d), 0.) * .90 + .10) * mix(max(0., 1. - r / 115.) * .3, 1., cone) * reach(r, q.w, a.w);
-      } return L;
+      } return L / (1. + .55 * max(L.r - .55, 0.)); // where two lamps stand close together a pale wall must not melt away
     }\n`;
   /* On the wet ground: the lamps drawn out towards you, long and thin (in m), as far as the stones lean that way. */
   const WETLAMPS = `vec3 lamps(vec3 P, vec3 N, vec3 M_, vec3 V, inout vec3 m) {
@@ -221,7 +221,7 @@
       warm(glow, w, small) {
         const v = [], quad = (l, k) => { for (const i of [0, 1, 2, 0, 2, 3]) v.push(...l[i], ...k); }, R = 260;
         for (const g of glow) { const x = g[4] / g[3], h = g[5] / g[3], y = g[6] / g[3], l = Math.hypot(g[7], g[8]); if (!(l > 0) || WW.geo && WW.geo.world && WW.geo.room && WW.geo.room(x, y, h)) continue; quad([[-R, -R], [R, -R], [R, R], [-R, R]].map(([a, b]) => [x + a, y + b, a, b]), [g[7] / l, g[8] / l, 55 + Math.min(130, Math.max(0, h)) * 0.6, 0.20 + 0.06 * Math.min(4, g[3] / 2)]); }
-        const N = w.streets && w.streets.nodes; for (const s of STREETS) for (const e of (N && w.streets.edges) || []) { const a = N[e.a], b = N[e.b]; if (e.name !== s.name || Math.min(a.x, b.x) < s.from || Math.max(a.x, b.x) > s.to) continue; const L = Math.hypot(b.x - a.x, b.y - a.y), c = (b.x - a.x) / L, d = (b.y - a.y) / L, o = e.w / 2 + 12, z = 20; quad([[a, -1, -1], [b, 1, -1], [b, 1, 1], [a, -1, 1]].map(([p, u, k]) => [p.x + c * z * u - d * o * k, p.y + d * z * u + c * o * k, u, k]), [0, 0, 1, -1]); }
+        const N = w.streets && w.streets.nodes; for (const e of (N && w.streets.edges) || []) { if (!paved(e)) continue; const a = N[e.a], b = N[e.b], L = Math.hypot(b.x - a.x, b.y - a.y), c = (b.x - a.x) / L, d = (b.y - a.y) / L, o = e.w / 2 + 12, z = 20; quad([[a, -1, -1], [b, 1, -1], [b, 1, 1], [a, -1, 1]].map(([p, u, k]) => [p.x + c * z * u - d * o * k, p.y + d * z * u + c * o * k, u, k]), [0, 0, 1, -1]); }
         if (map) gl.deleteTexture(map); const X = small ? 1024 : 2048, Y = Math.round((X * w.H) / w.W); map = picture(9, X, Y, 1, gl.RG8); bytes.map = X * Y * 2; const fb = frame(map), vao = gl.createVertexArray(), b = gl.createBuffer(), d = new Float32Array(v); gl.viewport(0, 0, X, Y); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
         gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); } gl.useProgram(P.map.p); gl.uniform2f(P.map.u.uBox, w.W, w.H); if (d.length) gl.drawArrays(gl.TRIANGLES, 0, d.length / 8);
         gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.bindFramebuffer(F, null); gl.deleteFramebuffer(fb); gl.deleteVertexArray(vao); gl.deleteBuffer(b);
@@ -262,5 +262,5 @@
     return own;
   }
 
-  WW.look = { on: true, make, STREETS, QUALITY, moods: MOODS, rain: RAIN, damp: DAMP, lamp: [1, 0.485, 0.195], units: { uReflect: 8, uGlowMap: 9, uStone: 10 }, glsl: { BLOCK, GLOW, LAMP, WETLAMPS, AIR, NIGHT, GROUND, F_SPR, F_FAN } };
+  WW.look = { on: true, make, BARE, QUALITY, moods: MOODS, rain: RAIN, damp: DAMP, lamp: [1, 0.485, 0.195], units: { uReflect: 8, uGlowMap: 9, uStone: 10 }, glsl: { BLOCK, GLOW, LAMP, WETLAMPS, AIR, NIGHT, GROUND, F_SPR, F_FAN } };
 })(typeof window === 'undefined' ? globalThis : window);

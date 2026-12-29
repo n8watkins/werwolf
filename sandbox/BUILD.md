@@ -26,7 +26,7 @@ They meet by pull request at the end of a round.
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
-- `street_look.js` the new look of the night, only with `?look=new` in the address (see "The new look: how a street gets it"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 - `evening.js` is the first part of the story, after `story.js`. It adds nothing to `WW.mod`: `crowd.js` calls it.
 
 **Bodies with a skin.** The player is a sculpted net with hair and cloth, as the wolf and as Tom; everybody else is round-ended cones.
@@ -305,9 +305,9 @@ Read it through two numbers, both 0..1: `WW.hunger(p)` (1 is starving) and `WW.s
 **Not stuck.** `main.js` turns fingers into the input of a step. A direction still held when a meal begins counts for nothing for 0.25 s, then it ends the meal, on keys, pad and touch alike (a stick or thumb pushed halfway is enough); Space during a meal counts as a dodge. When a panel closes, the ways still held go on. A press shorter than a picture is kept for the next step (`taps`). `s.prev` is what the fingers held in the step before. The slow motion of the dodge lesson says that it is one, comes twice at most (`slowed` in `werwolf-learnt`, set back only by "Teach me again"; one broken off counts too) and never with a boss or more than two guards near. While `p.tired` the stamina bar says "Winded: no running yet"; the white mark on it is where that ends.
 
 ## The new look: how a street gets it
-The approved look is a dark, wet night street lit by windows, and so far one street has all of it: Cheap Street, from the west gate to where every night begins.
-It stands behind one switch, `?look=new` in the address, which `js/street_look.js` reads once into `WW.look`.
-Without the switch `WW.look` is null and the game makes the same calls to the card as before, so keep every new line behind `look` or `#ifdef LOOK`.
+The approved look is a dark, wet night street lit by windows, and since 29 December 2026 the whole town has it, without any switch.
+`?look=old` in the address takes it away: `js/street_look.js` reads that once, and `WW.look` stays null.
+Then the game makes the same calls to the card as before, and a card that cannot draw into bright targets gets the same, so keep every new line behind `look` or `#ifdef LOOK`.
 It is drawing only: no rule, ledge, route or solid part knows of it.
 
 **What the whole town has already.**
@@ -320,12 +320,12 @@ Walls get streaks of rain (`worn()`), slates and plaster lose their colour (`nig
 A dark window is known only by the colour `PANE` of `js/draw.js`: change it there and in `blind()` together, and use it for nothing but glass.
 
 **What a street needs of its own.**
-1. Put it into `STREETS` in `js/street_look.js`: its name as `js/city.js` has it, and from which x to which x. That lays the new paving, by day too.
+1. Nothing for the paving: every street of the town is paved, by day too. What must keep the ground it had goes into `BARE` in `js/street_look.js`, by its name in `js/city.js`. The lanes of the village stay earth by themselves.
 2. Look at it from the player's camera on all fours, from a roof and in a sprint, in rain, after three seconds of play, for the rain comes in over two.
 3. Hold the five brightness numbers beside the target: 1, 10, 50, 90 and 99 of 100 dots are darker than about 3 to 6, 8 to 13, 28 to 40, 78 to 105 and 158 to 212.
 4. If it is too dark, it lacks lit windows or a lamp, so give it one in `js/city.js` or `js/draw.js`. Do not turn up the light of the whole town for one street.
-5. If it is too bright, it has pale walls close to a lamp: `night()` takes them down, by how pale they are.
-6. Still plain in every street, and next to do with real shapes in `js/draw.js`: fronts that lean, uneven timber, slates with an edge, gutters and a kerb.
+5. If it is too bright, it has pale walls close to a lamp: `night()` takes them down, by how pale they are, and where two lamps stand close together their light is held back before it is added up.
+6. Still plain in every street, and next to do with real shapes in `js/draw.js`: fronts that lean, uneven timber, slates with an edge, gutters, a kerb, and lamps with a frame and a roof instead of a bare glowing block.
 
 **Where the numbers are.**
 `MOODS` and `RAIN` say what the sky gives, in the words of `js/mood.js`.
@@ -342,7 +342,7 @@ The strengths of lamps, windows and haze are in `start()`, those of bloom, expos
 - `js/hunt_look.js` paints on the screen after the picture is done, so the last step must hand on the depth.
 - A picture that repeats is baked with whole numbers in `mod`, because some cards say that 7 goes into 7 not quite once, and then it has a seam.
 - The lowest quality, with which phones begin, has no mirror: there the wet ground shows only sky, windows' light and the streaks of the lamps.
-- After a change to a drawing program play it on Windows with the look too: `LOOK=new` before `node tests/windows.js`, and `SOFT=1` for the first time.
+- After a change to a drawing program play it on Windows both ways: `node tests/windows.js`, then with `LOOK=old` before it, and `SOFT=1` for the first time.
 - `js/hunt_look.js` was made for brighter nights: `hunt` in `start()` gives the light back that it takes, so look at the hunt as well when you change the light.
 - `tests/street_look.test.js` holds the switch, the lost picture and the card that cannot draw bright targets.
 
