@@ -64,7 +64,7 @@
   canvas.addEventListener('mousedown', (e) => { if (touchOn || panelOpen()) return; device('key'); if (e.button === 0) taps.attack = hold.claw = true; else if (e.button === 2) taps.heavy = hold.bite = true; else if (e.button === 1) { e.preventDefault(); /* no scrolling sign under the pointer */ taps.lock = true; } });
   addEventListener('mouseup', (e) => { if (e.button === 0) hold.claw = false; else if (e.button === 2) hold.bite = false; });
   addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('click', () => { audio.start(); if (shown === 'film') { advance(); return; } /* the mouse stays caught under the dark picture */ if (sunrise()) lit = true; if (!panelOpen()) capture(); });
+  canvas.addEventListener('click', () => { audio.start(); if (shown === 'film') { advance(); return; } /* the mouse stays caught under the dark picture */ skip(); if (!panelOpen()) capture(); });
 
   // ---- Keys -------------------------------------------------------------------
   addEventListener('keydown', (e) => {
@@ -117,7 +117,7 @@
   function useTouch() { if (touchOn) return; touchOn = true; device('touch'); view.touch = true; view.stick = stick; $('touch').hidden = panelOpen(); document.body.classList.add('touch'); $('top').append($('hint')); view.inset = null; }
   function thumb(t) { if (t.clientX < innerWidth * 0.42 && stick.id === null) Object.assign(stick, { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0 }); else if (looker.id === null) Object.assign(looker, { id: t.identifier, x: t.clientX, y: t.clientY }); }
   canvas.addEventListener('touchstart', (e) => {
-    e.preventDefault(); useTouch(); audio.start(); if (sunrise()) lit = true; if (panelOpen()) return;
+    e.preventDefault(); useTouch(); audio.start(); skip(); if (panelOpen()) return;
     for (const t of e.changedTouches) thumb(t);
   }, { passive: false });
   canvas.addEventListener('touchmove', (e) => {
@@ -154,7 +154,7 @@
   /* Enter, E, Space, A, a click or a tap on whichever panel is up. The short delay stops an
    * attack at the moment of death from skipping the panel. */
   function advance(where) {
-    if (started && !paused && !sub && sunrise()) { lit = true; return; } if (performance.now() - panelAt < (started && !paused ? 700 : 120)) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (started && !paused && !sub && sunrise()) { skip(); return; } if (performance.now() - panelAt < (started && !paused ? 700 : 120)) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (WW.story.shows && started && !paused && !sub) { WW.story.shows = null; capture(); return; } const to = where || next(); if (started && paused) return resume(); if (!started && !there()) { wanted = to; WW.hurry = true; /* nothing else matters now: see work() in js/hero.js */ document.querySelector('#title .go').textContent = 'One moment.'; } else if (!started) { started = true; begin(to); } else if (ended()) begin(to);
     acc = 0; capture();
   }
@@ -237,7 +237,8 @@
     }
   }
   /* You lived: five seconds of morning before the page with the names. Any key or click goes on. */
-  let lit = false; const sunrise = () => !!s.over && s.over.why === 'dawn' && s.over.t < 5 && !lit;
+  let lit = false; const sunrise = () => !!s.over && !lit && (s.over.why === 'dawn' ? s.over.t < 5 : s.over.why === 'dead' && !s.lane && s.over.t < 2.8); // the sun comes up, or he falls, before there is anything to read
+  const skip = () => { if (sunrise() && (s.over.why === 'dawn' || s.over.t > 1.2)) lit = true; }; // whoever still strikes as he falls does not press it away
   function panels() {
     const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : WW.story.shows ? 'film' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
     if ((tall || view.lost) && started && !paused && playing()) setPaused(true);

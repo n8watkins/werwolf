@@ -91,7 +91,7 @@
         if (m.lost > 0) { m.lost -= dt; if (kind < 2) { g.globalAlpha = min(1, m.lost * 1.5); text('lost you', x, y - 12 * z - (2 - m.lost) * 6, 20 * z, GREEN); g.globalAlpha = 1; } if (kind < 2 && aware < 14) continue; }
         const L = hud.look, hp = clamp(o.hp / (o.max || C.guard.hp), 0, 1); m.low = m.low === undefined || hp > m.low ? hp : max(hp, m.low - dt * 0.3); // the pale end of his bar follows
         if (o.id === hud.foe && kind === 3) { let by = max(y - 6 * z, 24 * u); for (let i = 0; i < 8 && hits2(x, by, L.X.n(108, 80) + 10, 30 * u); i++) by += 12 * u; L.foe(x, by, { hp, was: m.low, guard: clamp((o.wear || 0) / 100, 0, 1), open: o.open > 0 }); }
-        else { g.globalAlpha = kind < 3 ? pale : 1; L.eye(x, y - 9 * z, (kind === 1 ? 11 : 13) * z, kind === 1 ? clamp(m.a / 70, 0.18, 1) : 1, kind); }
+        else if (!(o.mode === 'attack' && o.wind > 0)) { g.globalAlpha = kind < 3 ? pale : 1; L.eye(x, y - 9 * z, (kind === 1 ? 11 : 13) * z, kind === 1 ? clamp(m.a / 70, 0.18, 1) : 1, kind); }
         g.globalAlpha = 1; if (o.mode === 'attack' && !hidden) dodge(o, x, y - 34 * z, o.full || C.guard.wind);
       }
       if (mind.size > 200) mind.clear();
@@ -214,7 +214,12 @@
       // The card
       const c = talk || (word && !lane && !p.hold && !p.jaws && !['dodge', 'hunger', 'wood'].includes(teach.now)) ? null : fit(teach.card(s), s, dt); /* these three run out by themselves, and whoever he holds is soon gone */ cls(E.hint, 'on', !!c); if (c && diff(E.hint, 'x', c.id + V.device + c.good)) { cls(E.hint, 'good', c.good); line(E.hint, c.parts.map((v) => (v.do ? { key: K[v.do] } : v))); E.hint.append((E.meter = el('i'))); } if (c && E.meter) wide(E.meter, c.good ? 1 : c.k || 0);
       if (touch) { const tip = !talk && s.tip && s.tip.key === 'E' && (bare || s.tip.act === 'talk') ? s.tip : null, ask = more || !!tip; say(E.eat, more ? 'Go on' : tip ? verb(tip) : talk || (bare && p.form !== 'wolf') ? 'Talk' : 'Eat'); cls(E.eat, 'dim', !V.food && !p.drag && !p.hold && !ask && (lane || idle || p.eat || (WW.fight.food(s) || { stash: 1 }).stash)); cls(E.eat, 'call', V.food || ask && (more || !tale || teach.due(s))); say(E.drop, p.hold || p.state === 'climb' || p.state === 'hang' ? 'Let go' : p.wet && WW.dive && (p.sub || WW.dive.deep(p)) ? 'Dive' : 'Creep'); cls(E.dodge, 'call', V.threat); }
-      if (!look) return; const now = signs.step(s, dt, need, { K, thumb: touch, inset: V.insets(), bare, map: V.map ? () => V.town(s) : null, place: place.left > 0 && !b && !tale ? { name: nameOf(place.now), sub: '', a: min(1, (3.2 - place.left) / 0.5, place.left / 0.8) } : null }); this.foe = now.foe; this.prey = now.mark; cls(E.hud, 'over', !!now.end); look.still(now, dt);
+      if (!look) return; const now = signs.step(s, dt, need, { K, thumb: touch, inset: V.insets(), bare, map: V.map ? () => V.town(s) : null, place: place.left > 0 && !b && !tale && !(touch && c) ? { name: nameOf(place.now), sub: '', a: min(1, (3.2 - place.left) / 0.5, place.left / 0.8) } : null }); this.foe = now.foe; this.prey = now.mark; cls(E.hud, 'over', !!now.end); look.still(now, dt); clear(now, touch);
+    }
+    /* The card keeps clear of the bars: it stands over the bar of a great one, and on a phone under whatever hangs down into the middle. */
+    function clear(st, touch) {
+      const l = look.X.log, name = st.boss && l.find((q) => q.s === st.boss.name), low = !!name && name.y > V.h / 2, by = low ? V.h - name.y + 6 : touch ? max(0, ...l.filter((q) => q.y < 64 && q.s !== 'foe' && q.x < V.w / 2 + 138 && q.x + q.w > V.w / 2 - 118).map((q) => q.y + q.h + 4)) : 0;
+      if (diff(E.hint, 'up', (low ? 'b' : 't') + (by | 0))) { E.hint.style.bottom = low ? (by | 0) + 'px' : ''; $('top').style.top = by && !low ? (by | 0) + 'px' : ''; }
     }
     /* A line about what helps right now is for somebody new to it: each is read for some seconds in all, and is then gone for good (teach.told). What he can do with somebody in his jaws, and whom he can drag down, hud.js shows. In the lane and in the story other rules hold (teach.card). */
     function fit(c, s, dt) {

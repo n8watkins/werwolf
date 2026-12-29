@@ -22,8 +22,8 @@
     $('holds').hidden = !l.length; $('holds').replaceChildren(...l.map((h) => { const n = o.node('li', '', h.bad ? 'bad' : ''); n.append(icon(h.sign, h.bad ? 'bad' : 'bone', 17, WW.hunger ? WW.hunger(s.player) : 0), o.node('b', h.name), o.node('span', h.line), o.node('i', h.lasts)); return n; })); $('well').hidden = !free || !!l.length; $('well').textContent = l.length ? '' : WELL;
     const said = (WW.lead ? WW.lead.says(s) : []).concat(I ? I.heard(s) : []); $('known').hidden = !said.length; $('known').replaceChildren(...said.map((t) => o.node('p', t)));
     const has = I ? I.mine(s) : [], shut = I && s.instincts && !s.lane ? s.instincts.shut.map((q) => Object.assign({ who: q.who }, I.LIST.find((v) => v.id === q.id))) : [];
-    $('own').hidden = !has.length; $('own').replaceChildren(...has.map((q) => { const n = o.node('li', ''); n.append(o.node('b', q.name + '. '), q.line, o.picture(q.id + '-s')); return n; }));
-    $('shut').hidden = !shut.length; $('shut').replaceChildren(...shut.map((q) => { const n = o.node('li', ''); n.append(o.node('b', q.name + '. '), 'Closed to Tom for good.', o.picture(q.id + '-s')); return n; })); $('ownh').hidden = !has.length && !shut.length;
+    $('own').hidden = !has.length; $('own').replaceChildren(...has.map((q) => { const n = o.node('li', ''); n.append(o.node('b', q.name), o.node('span', q.line), o.picture(q.id + '-s')); return n; }));
+    $('shut').hidden = !shut.length; $('shut').replaceChildren(...shut.map((q) => { const n = o.node('li', ''); n.append(o.node('b', q.name), o.node('span', 'Closed to Tom for good.'), o.picture(q.id + '-s')); return n; })); $('ownh').hidden = !has.length && !shut.length;
   }
   WW.pause = { holds, show, until, WELL, settings(box) { const e = $('settings'); if (e && box) box.append(e); return e; } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
