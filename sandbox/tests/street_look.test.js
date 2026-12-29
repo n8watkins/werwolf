@@ -1,4 +1,4 @@
-/* The new look and its one switch, ?look=new. No card is needed: a stand-in for WebGL writes down what it is given. Each case runs in a process of its own, because the switch is read once, when the files are loaded. */
+/* The look of the game and its one switch, ?look=old, which takes it away. No card is needed: a stand-in for WebGL writes down what it is given. Each case runs in a process of its own, because the switch is read once, when the files are loaded. */
 const test = require('node:test'), assert = require('node:assert'), { execFileSync } = require('node:child_process');
 
 /* Loads the drawing with this address, draws two pictures by night and tells what the browser was given. float: may the card draw into light without a ceiling? */
@@ -21,15 +21,15 @@ function inside(search, float) {
 }
 if (process.argv[2] === 'inside') { process.stdout.write(JSON.stringify(inside(process.argv[3], process.argv[4] === 'float'))); return; }
 const run = (search, float) => JSON.parse(execFileSync(process.execPath, [__filename, 'inside', search, float ? 'float' : ''], { maxBuffer: 1 << 28 }));
-const old = run('', true), look = run('?look=new', true), poor = run('?look=new', false);
+const old = run('?look=old', true), look = run('', true), poor = run('', false);
 
-test('without the switch there is nothing of it: no program, no target, no other light, and the browser smooths the edges as before', () => {
+test('switched off there is nothing of it: no program, no target, no other light, and the browser smooths the edges as before', () => {
   assert.equal(old.look, false); assert.equal(old.options.antialias, true); assert.equal(old.memory.targets, undefined); assert.ok(!old.asked.includes('EXT_color_buffer_float'), 'it asks for nothing new');
   for (const [v, f] of old.made) assert.ok(!/#define LOOK|uniform Night/.test(v + f), 'a program of the new look'); assert.equal(old.first.L.look, undefined);
-  assert.equal(run('?look=old', true).look, false, 'any other word is no switch'); assert.deepEqual(run('?quality=mid', true).first.L, old.first.L);
+  for (const q of ['?look=new', '?quality=mid']) { const r = run(q, true); assert.equal(r.on, true, 'an old link and any other word change nothing: ' + q); assert.deepEqual(r.first.L, look.first.L); }
 });
 
-test('with the switch every picture ends in one pass to the screen, which hands the depth on to what the hunt paints over it', () => {
+test('every picture ends in one pass to the screen, which hands the depth on to what the hunt paints over it', () => {
   assert.equal(look.on, true); assert.equal(look.options.antialias, false, 'the scene has edges of its own to smooth'); for (const p of [look.first, look.second, look.low, look.day]) { assert.equal(p.screen, 1); assert.ok(p.last.includes('gl_FragDepth')); }
 });
 
@@ -49,4 +49,10 @@ test('the lowest quality has no mirror and needs far less room', () => { assert.
 
 test('a card that cannot draw into bright targets gets the game as it was', () => {
   assert.equal(poor.on, false); assert.equal(poor.memory.targets, undefined); for (const [v, f] of poor.made) assert.ok(!/#define LOOK/.test(v + f)); assert.deepEqual(poor.first.L.sky, old.first.L.sky);
+});
+
+test('every street inside the walls is paved, and the wood, the bridge and the village keep their ground', () => {
+  const { WW } = require('./crowd.sim.js'), l = WW.geo.world.streets.edges, was = globalThis.location; globalThis.window = globalThis; globalThis.location = { search: '' }; require('../js/street_look.js'); globalThis.location = was;
+  const { BARE } = WW.look; for (const n of BARE) assert.ok(l.some((e) => e.name === n), 'there is no ' + n + ' any more'); const bare = l.filter((e) => e.village || BARE.includes(e.name)), rest = l.filter((e) => !bare.includes(e)); assert.ok(new Set(rest.map((e) => e.name)).size >= 25);
+  const N = WW.geo.world.streets.nodes; for (const e of rest) for (const k of [e.a, e.b]) assert.ok(N[k].x > 5900 && N[k].y < 10700, e.name + ' lies outside');
 });

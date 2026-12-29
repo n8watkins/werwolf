@@ -152,7 +152,7 @@
     if (WW.makeFigures && !WW.makeFigures.wood) stand(); if (!w.wood) return build(w);
     const all = w.parts, trees = w.trees; w.parts = all.filter((p) => !p.wood && !natural(p)); const rest = trees.filter((t) => !mine(t)); let asked = 0;
     /* draw.js goes through the trees twice: first to lay old leaves on the ground under them, then to draw them. Ours are only there the first time. */
-    rest[Symbol.iterator] = () => (asked++ ? rest : trees).values(); w.trees = rest; let list; try { list = build(w); } finally { w.parts = all; w.trees = trees; } return list.concat(woodMeshes(w));
+    rest[Symbol.iterator] = () => (asked++ ? rest : trees).values(); w.trees = rest; let list; try { list = build(w); } finally { w.parts = all; w.trees = trees; } return Object.assign(list.concat(woodMeshes(w)), { night: list.night });
   };
 
   // ---- The small lights of the wood. The animals themselves are all drawn by figures.js -------------------------

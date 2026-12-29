@@ -1,5 +1,5 @@
 /* How long a street remembers what it saw. */
-const { test, assert, sim, abs, crowd, P, put, run, out, near } = require('./crowd.sim.js');
+const { test, assert, geo, sim, hypot, abs, crowd, P, put, run, out, near } = require('./crowd.sim.js');
 
 /* Two starts, with a fright in the street and without one: who is out in the same streets when it is long over. In one street alone it can be nobody or everybody who has found company, so it takes several. */
 const street = (mode, places, wait) => { const sum = { hit: { n: 0, two: 0, one: 0, look: 0 }, calm: { n: 0, two: 0, one: 0, look: 0 } }; for (const [x, y, seed] of places) { let seen = null; for (const k of ['hit', 'calm']) { const s = sim.newGame(seed, { mode, form: 'man' }), idle = (secs, each) => run(s, secs, (i) => { s.guards = []; s.bosses = []; s.player.hunger = 0; if (each && i % 60 === 0) each(); }), R = sum[k]; put(s.player, x, y); idle(15); if (k === 'hit') crowd.fright(s, near(s, 600).find((o) => o.mode === 'walk'), 0, x, y); idle(wait);
@@ -10,3 +10,9 @@ test('by day a street that saw the wolf has fewer people until the end, they go 
 test('by night a street that saw the wolf has fewer people until dawn, they go in twos and look round', () => street('night', [[9400, 6000, 5], [10800, 6200, 7], [9400, 6000, 2], [10800, 6200, 3], [9400, 6000, 8], [10800, 6200, 9], [8600, 6000, 4], [8600, 6000, 6], [9400, 6000, 10], [10800, 6200, 11]], 75)); // more places than by day: hardly anybody is out
 
 // ---- His own people: Agnes and Wat -----------------------------------------------------------------
+test('a barrow goes round somebody who stands still in its way, and does not push him along the street', () => {
+  let n = 0; for (const seed of [1, 2, 3, 4, 9, 11]) { const s = sim.newGame(seed, { mode: 'day', form: 'man' }), p = s.player; put(p, 9400 + (seed % 4) * 400, 6000); run(s, 5, () => { s.guards = []; });
+    const b = s.people.filter((o) => o.carry === 'barrow' && o.mode === 'walk' && o.speed > 25 && o.plan === 'street' && !geo.room(o.x, o.y)).sort((a, c) => hypot(a.x - p.x, a.y - p.y) - hypot(c.x - p.x, c.y - p.y))[0]; if (!b) continue; const x = b.x + Math.cos(b.heading) * 130, y = b.y + Math.sin(b.heading) * 130; if (!geo.free(x, y)) continue; put(p, x, y); n++;
+    const was = [b.x, b.y]; let most = 0, by = 0; run(s, 20, () => { s.guards = []; most = Math.max(most, hypot(p.x - x, p.y - y)); by = Math.max(by, hypot(b.x - was[0], b.y - was[1])); }); assert.ok(most < 80, 'pushed ' + most + ', night ' + seed); assert.ok(by > 200, 'he gets by: ' + by); }
+  assert.ok(n >= 4, 'barrows ' + n);
+});

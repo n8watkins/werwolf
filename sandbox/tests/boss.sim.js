@@ -1,5 +1,5 @@
 // node tests/boss.sim.js [n] [seed0] : how the three fights come out. Not a test: numbers to tune by.
-for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require('../js/' + f + '.js'); const { geo, sim } = WW; WW.buildWorld(7); const W = geo.world, { hypot, atan2, cos, sin, abs } = Math;
+for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require('../js/' + f + '.js'); const { geo, sim } = WW; WW.buildWorld(7); const W = geo.world, { hypot, atan2, cos, sin, abs } = Math;
 const put = (p, x, y, z) => { p.x = p.px = x; p.y = p.py = y; p.z = p.pz = z === undefined ? W.ground(x, y) : z; p.vx = p.vy = p.vz = p.speed = 0; p.ground = true; };
 /* Nobody else whose heart beats, not even a stray dog. */
 function hush(s, kind) { s.people = []; s.guards = []; s.carts = []; s.animals = []; s.strays = Object.assign([], { push: () => 0 }); if (kind) s.bosses = s.bosses.filter((b) => b.kind === kind); return s; }

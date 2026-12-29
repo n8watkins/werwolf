@@ -1,6 +1,6 @@
 /* Hunger, the great bell and the diary of the night.
  * node tests/night.test.js bots [nights] [seed0] [skill] [tough] : whole nights by scripted players of three skills, and by one who eats nobody, as a table to set the numbers by. */
-if (!globalThis.WW || !WW.mod || !WW.mod.night) for (const f of ['config', 'geo', 'city', 'sim', 'night', 'hunt', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood']) require('../js/' + f + '.js');
+if (!globalThis.WW || !WW.mod || !WW.mod.night) for (const f of ['config', 'geo', 'city', 'sim', 'night', 'hunt', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood']) require('../js/' + f + '.js');
 const { geo, sim } = WW; if (!geo.world || !geo.world.houses) WW.buildWorld(7); const W = geo.world, { hypot, abs, atan2, cos, sin, min, max, PI } = Math, { runner } = require('./guards.bots.js');
 
 /* duck: how often a blow is dodged. want: how hungry it is before it goes for food on purpose. eats: how often it stays to eat what it killed. dawdle: seconds of standing about after each thing done.

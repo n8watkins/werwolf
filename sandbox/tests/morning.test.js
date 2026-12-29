@@ -1,6 +1,6 @@
 /* Nobody counts points. Whoever dies stays dead and is written down by name, somebody finds him or he is missing, and whoever saw the wolf remembers it. */
 const test = require('node:test'), assert = require('node:assert');
-for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood']) require('../js/' + f + '.js');
+for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'wood']) require('../js/' + f + '.js');
 const { sim, geo } = WW; if (!geo.world || !geo.world.houses) WW.buildWorld(7);
 const game = (n, o) => { const s = sim.newGame(n || 5, Object.assign({ form: 'wolf' }, o)); sim.step(s, {}); return s; }, line = (s, o) => s.dead.find((l) => l.id === o.id);
 /* The wolf far away from everybody, so that nobody dies or is seen but by what the test does. */

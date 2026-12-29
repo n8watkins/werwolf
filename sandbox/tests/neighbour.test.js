@@ -1,6 +1,6 @@
 /* The neighbour's door: a cottage near his own with a child's things before it, and level ground for a fight with two things to be thrown against. */
 const { test } = require('node:test'), assert = require('node:assert/strict');
-for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
 const { WW } = globalThis, { geo, sim } = WW, { cos, sin, hypot, abs, atan2, max, min, PI } = Math, w = WW.buildWorld(7), Q = w.spots.neighbour, H = w.spots.home, h = w.houses[Q.house], M = WW.buildMeshes(w); geo.use(w); geo.moving = [];
 const alone = (form, x, y) => { const s = sim.newGame(5, { form, mode: form === 'wolf' ? 'night' : 'day' }), p = s.player; for (const k of ['people', 'guards', 'animals', 'bosses', 'strays', 'carts']) s[k] = []; p.x = p.px = x; p.y = p.py = y; p.z = p.pz = p.airFrom = geo.floorAt(x, y, 20); return s; };
 const inside = (x, y) => geo.near(x, y, 2).some((p) => p.peak > geo.STEP && !p.thin && (p.round ? hypot(x - p.x, y - p.y) < p.hw : (([u, v]) => abs(u) < p.hw && abs(v) < p.hd)(geo.local(p, x, y))));

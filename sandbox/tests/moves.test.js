@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'sim', 'night', 'body', 'fight', 'moves']) require('../js/' + f + '.js'); const WW = globalThis.WW, { geo, sim } = WW, M = WW.MOVES, { hypot } = Math;
+const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'sim', 'night', 'body', 'fight', 'wary', 'moves']) require('../js/' + f + '.js'); const WW = globalThis.WW, { geo, sim } = WW, M = WW.MOVES, { hypot } = Math;
 /* Bare ground, and dummies that only stand: the watch is not loaded, so nobody moves or strikes by himself. */
 WW.GUARD = { bill: { block: 0, wear: 40 }, captain: { block: 1, wear: 26 } };
 const flat = (parts, might) => { const w = WW.newWorld(1); w.parts = (parts || []).map(geo.part); w.spots.start = { x: 2000, y: 2000, a: 0 }; geo.use(w); const s = sim.newGame(1, { form: 'wolf' }), p = s.player; if (might) { p.might = might; p.hp = WW.maxHp(p); } p.hunger = 0; return s; };

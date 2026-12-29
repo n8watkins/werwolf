@@ -1,6 +1,6 @@
 /* The washing place on the bank outside the west wall, the paths to it, and the hill across the river where the map ends. */
 const { test } = require('node:test'), assert = require('node:assert/strict');
-for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'names', 'talks', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
 const { WW } = globalThis, { geo, sim } = WW, { cos, sin, hypot, abs, atan2, PI } = Math, w = WW.buildWorld(7), S = w.spots.wash, meshes = WW.buildMeshes(w), of = (k) => w.parts.filter((p) => p.kind === k); geo.use(w);
 const empty = (form, x, y) => { const s = sim.newGame(5, { form, mode: 'day' }), p = s.player; for (const k of ['people', 'guards', 'animals', 'bosses', 'strays', 'carts']) s[k] = []; p.x = p.px = x; p.y = p.py = y; p.z = p.pz = p.airFrom = geo.floorAt(x, y, 30); return s; };
 const drive = (s, l, limit, each) => { const p = s.player; let i = 0; for (let t = 0; t < limit * 60 && i < l.length; t++) { const d = hypot(l[i][0] - p.x, l[i][1] - p.y); if (d < 16) { i++; continue; } const a = atan2(l[i][1] - p.y, l[i][0] - p.x); sim.step(s, { x: cos(a), y: sin(a) }); if (each) each(p); } return i === l.length; };

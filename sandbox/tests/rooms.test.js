@@ -1,6 +1,6 @@
 /* The houses one can walk into: is there room for the wolf, does everybody find in and out, and what happens to those who sit there when it comes? */
 const { test } = require('node:test'), assert = require('node:assert/strict');
-for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require(`../js/${f}.js`);
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require(`../js/${f}.js`);
 const { WW } = globalThis, { geo, sim } = WW, { cos, sin, hypot, abs, atan2, max, min, PI } = Math, w = WW.buildWorld(7), P = WW.mod.crowd.plan(); geo.use(w);
 const at = (r, u, v) => [r.x + u * cos(r.a) - v * sin(r.a), r.y + u * sin(r.a) + v * cos(r.a)], step = (d, k) => [d.x + cos(d.a) * k, d.y + sin(d.a) * k], inn = w.rooms.find((r) => r.id === 'tavern'), home = w.rooms.find((r) => r.id === 'home'), upper = w.rooms.find((r) => r.id === 'steward'), cold = w.rooms.find((r) => r.id === 'kitchen'), barn = w.rooms.find((r) => r.id === 'stable');
 /* Once round between the furniture, in the measures of each room. */

@@ -1,5 +1,5 @@
 /* The last quiet evening (js/evening.js): it comes to its end in whatever order he does things, and when he does nothing at all. */
-const test = require('node:test'), assert = require('node:assert'), told = require('fs').existsSync(__dirname + '/../js/story.js'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood'].concat(told ? ['story', 'evening'] : ['evening'])) require('../js/' + f + '.js');
+const test = require('node:test'), assert = require('node:assert'), told = require('fs').existsSync(__dirname + '/../js/story.js'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood'].concat(told ? ['story', 'evening'] : ['evening'])) require('../js/' + f + '.js');
 const WW = globalThis.WW, { geo, sim } = WW, { hypot, atan2, cos, sin, abs, max } = Math; WW.buildWorld(7); const EV = WW.evening, H = EV.where(), W = EV.WORDS, crowd = WW.mod.crowd;
 const own = (s, k) => s.people.find((o) => o.eve === k), goat = (s) => s.animals.find((o) => o.led), far = (s, x, y) => hypot(x - s.player.x, y - s.player.y);
 

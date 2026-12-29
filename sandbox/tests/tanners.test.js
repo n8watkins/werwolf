@@ -1,6 +1,6 @@
 /* The tanners' yards, where he wakes on the first morning: a heap to lie behind, the ground for the watch, the clerk and the one under the sheet, the way out past them, and the wet one down the ditch and round the end of the wall. */
 const { test } = require('node:test'), assert = require('node:assert/strict');
-for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
+for (const f of ['config', 'geo', 'mesh', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'draw', 'wood', 'draw_wood']) require(`../js/${f}.js`);
 const { WW } = globalThis, { geo, sim } = WW, { cos, sin, hypot, abs, atan2, max, PI } = Math, w = WW.buildWorld(7), T = w.spots.tanners, [DRY, WET] = T.ways; geo.use(w);
 const LYING = 12, LOW = 28, UP = 58, EYE = 62, sees = (o, x, y, z, h) => geo.sees(o.x, o.y, EYE, x, y, z + h), HOLES = w.holes.filter((q) => q.x < 6700) /* the others are tested in water.test.js */, ditch = HOLES.find((q) => q.ramp), pits = HOLES.filter((q) => !q.ramp);
 const empty = (form, x, y, z) => { const s = sim.newGame(5, { form, mode: 'night' }), p = s.player; for (const k of ['people', 'guards', 'animals', 'bosses', 'strays', 'carts']) s[k] = []; p.x = p.px = x; p.y = p.py = y; p.z = p.pz = p.airFrom = z; return s; };

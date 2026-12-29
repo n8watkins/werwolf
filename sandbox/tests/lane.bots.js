@@ -1,7 +1,7 @@
 /* Scripted players for Perkin's lane, by keys alone: the five ways, somebody clumsy, somebody idle, somebody who hammers, and somebody who tries to break it.
  *   node tests/lane.bots.js          plays them all and prints what became of each
  * lane.test.js takes the same hands from here. */
-for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood', 'lane']) require('../js/' + f + '.js');
+for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood', 'lane']) require('../js/' + f + '.js');
 const WW = globalThis.WW, { geo, sim } = WW, { hypot } = Math, T = WW.lane.TUNE;
 if (!geo.world || !geo.world.houses) WW.buildWorld(7);
 

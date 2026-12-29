@@ -1,5 +1,5 @@
 /* What the tests of the living town share (crowd.test.js, crowd.*.test.js): a game at a place, seconds of it, somebody of the town, and a body. Not a test. */
-const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require('../js/' + f + '.js');
+const test = require('node:test'), assert = require('node:assert'); for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'crowd', 'guards', 'boss', 'animals', 'wood']) require('../js/' + f + '.js');
 const WW = globalThis.WW, { geo, sim } = WW, { hypot, abs, max } = Math; WW.buildWorld(7); const crowd = WW.mod.crowd, P = crowd.plan(), M = geo.world.spots.market;
 const game = (mode, form, x, y) => { const s = sim.newGame(5, { mode, form }); if (x) put(s.player, x, y); return s; }, put = (o, x, y) => { o.x = o.px = x; o.y = o.py = y; o.z = o.pz = 0; };
 const run = (s, secs, each, inp) => { for (let i = 0; i < secs * 60 && !s.over; i++) { sim.step(s, inp ? inp(i / 60) : {}); if (each) each(i); } return s; }, out = (o) => o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone';

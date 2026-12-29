@@ -40,7 +40,7 @@
   // ---- By night ------------------------------------------------------------------
   /* When they set out. No throw of the dice: the night is the same with them and without them until then. */
   const sets = (s) => T.out[0] + (T.out[1] - T.out[0]) * WW.dice(s.seed * 31 + s.night.n)();
-  /* Has he got them, without having bitten? p.pin is that; as long as it is not there, whoever he only carries in his arms. */
+  /* Has he got them, without having bitten? p.pin is somebody pressed to the ground; whoever he carries in his arms counts the same, he may take them where nobody hears them. */
   const holds = (p, id) => (p.pin ? p.pin.id === id : !!p.hold && p.hold.id === id && !p.hold.bit);
   const dead = (s) => { const L = s.lead, l = L.id === null ? null : s.dead.find((q) => q.id === L.id); return l ? (l.eaten >= T.half ? 'eaten' : 'killed') : null; };
   /* Held and not bitten. First they cry for help, and who hears it comes: guards.js and crowd.js listen for that. As long as somebody of the watch is close they hope, and only cry again. Where nobody comes fear is

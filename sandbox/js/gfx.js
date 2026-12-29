@@ -356,7 +356,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
   WW.makeGfx = function (canvas) {
     const gl = canvas.getContext('webgl2', { antialias: !WW.look, alpha: false, powerPreference: 'high-performance' }); // the new look smooths its edges in a picture of its own
     if (!gl) return null; const look = WW.look ? WW.look.make({ gl, begin, finish, full: V_FULL, frame: () => ubo }) : null, OF = look ? WW.look.glsl : { LAMP, WETLAMPS: '', AIR, NIGHT: '', GROUND: '', GLOW: '', F_SPR, F_FAN }, LIT = look ? LIGHT.replace(OLDWET, OF.WETLAMPS) : LIGHT; // js/street_look.js
-    let P = {}, chunks = [], source = null, time = 0, q0 = 'mid', Z = QUALITY.mid, geo = null, dyn, turn = 0, near = null, far = null, tex = null, skyVao, ubo, halo = null, shown = [], farAt = null, dim = null;
+    let P = {}, chunks = [], source = null, time = 0, q0 = 'mid', Z = QUALITY.mid, geo = null, dyn, turn = 0, near = null, far = null, tex = null, skyVao, ubo, halo = null, shone, shown = [], farAt = null, dim = null;
     // ---- Room for one frame. Kinds sit one after the other in `data` and are packed together before the one upload
     const KIND = { full: [1600, 16], mid: [4200, 16], low: [3600, 16], away: [3200, 16], box: [1800, 20], spr: [1800, 12], thru: [500, 12], fan: [2400, 7] }, B = {}; let room = 0;
     for (const k in KIND) { B[k] = { from: room, max: KIND[k][0], size: KIND[k][1], n: 0, at: 0, vao: null }; room += KIND[k][0] * KIND[k][1]; }
@@ -441,11 +441,16 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       return { vao, vb, ib, all: ix.length, big: big.length, type: n > 65535 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, lo, hi, leaf, bytes: raw.byteLength + ix.length * (n > 65535 ? 4 : 2) };
     }
     function upload() {
-      for (const q of chunks) for (const m of [q.m, q.f]) if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); } const glow = [];
-      chunks = source.filter((q) => q.n > 0).map((q) => { const m = shape(q.data, glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); return { m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], near: q.near || 1e9, d: 0 }; }); order = chunks.slice(); farAt = null;
-      // a soft halo in front of every lit window
+      for (const q of chunks) for (const m of [q.m, q.f]) if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); }
+      chunks = source.filter((q) => q.n > 0).map((q) => { const glow = [], m = shape(q.data, q.when === 'night' ? null : glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); return { m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], near: q.near || 1e9, d: 0, when: q.when, piece: q.piece, glow }; }); order = chunks.slice(); corners(); shine();
+    }
+    /* Some squares are only there by day or by night (open shutters, closed ones: G.when), and a thing somebody has taken away is not there at all (G.gone, by its `piece`). */
+    const there = (q) => (!q.when || q.when === (G.when || 'day')) && !(q.piece && G.gone && G.gone.includes(q.piece));
+    /* A soft halo in front of every lit window, and the light they throw on the street. */
+    function shine() {
+      shone = G.when; farAt = null; const glow = chunks.flatMap((q) => (!q.when || q.when === (G.when || 'day') ? q.glow : []));
       if (halo) { gl.deleteVertexArray(halo.vao); gl.deleteBuffer(halo.b); halo = null; } if (glow.length) { const a = new Float32Array(glow.length * 12); glow.forEach((g, i) => { const x = g[4] / g[3], h = g[5] / g[3], y = g[6] / g[3], inside = WW.geo && WW.geo.world && WW.geo.room(x, y, h); a.set([x, h, y, inside ? 11 : 42, 1, 0.62, 0.28, inside ? 0.25 : 0.42, 3, 0, 0, 0], i * 12); }); const k = { size: 12 }; kindVao(k, geo.spr, [[0, 2]]); halo = { vao: k.vao, b: buffer(gl.ARRAY_BUFFER, a), n: glow.length }; gl.bindVertexArray(k.vao); gl.bindBuffer(gl.ARRAY_BUFFER, halo.b); INST[12].forEach((l, i) => gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 48, i * 16)); gl.bindVertexArray(null); } // indoors a halo stays small, or a wall or the ceiling cuts it off with a hard edge
-      corners(); if (look) look.warm(glow, (WW.geo && WW.geo.world) || { W: 16000, H: 12000 }, q0 === 'low');
+      if (look) look.warm(glow, (WW.geo && WW.geo.world) || { W: 16000, H: 12000 }, q0 === 'low');
     }
     /* Works out the map of dark corners on the card. Only the squares are drawn, once, from above. */
     function corners() {
@@ -466,7 +471,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       bodies: [], begin, finish, GLSL: { solid: ROOMS + OF.LAMP + LIT + OF.AIR + DIM, corner: ROOMS + OF.LAMP + DIM }, get Z() { return Z; }, get made() { return made; }, look, // the new look, or null
       gl, M, eye: [0, 0, 0], vp: new Array(16).fill(0), right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, -1], cut: [0, 0, 0, 0], tan: 0.6, asp: 1.6, w: 1, h: 1, low: false, far: 14000, stats,
       /* The fixed world: [{ data, n, x, y (height), z, r, far: { data, n } }]. `far` is a simpler version for the distance and may be left out. */
-      setWorld(list) { source = list; upload(); },
+      setWorld(list) { source = list.concat(list.night || []); upload(); },
       /* 'low', 'mid' or 'high'. May be changed in the middle of a game. */
       setQuality(k) { if (!QUALITY[k]) return q0; q0 = k; Z = Object.assign({}, QUALITY[k]); if (!gl.isContextLost()) { programs(); maps(); paint(); sharp(); } return q0; },
       get quality() { return q0; },
@@ -501,7 +506,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         const l = Math.hypot(1, G.tan * asp), u = Math.hypot(1, G.tan); for (let i = 0; i < 3; i++) { planes[i] = (f[i] * G.tan * asp + G.right[i]) / l; planes[4 + i] = (f[i] * G.tan * asp - G.right[i]) / l; planes[8 + i] = (f[i] * G.tan + G.up[i]) / u; planes[12 + i] = (f[i] * G.tan - G.up[i]) / u; }
       },
       draw(L, centre) {
-        if (gl.isContextLost() || !P.sky) return; time = (performance.now() / 1000) % 2000; stats.calls = stats.tris = stats.shadow = 0; const W = canvas.width, H = canvas.height, sd = L.sun, E = G.eye;
+        if (gl.isContextLost() || !P.sky) return; if (shone !== G.when) shine(); time = (performance.now() / 1000) % 2000; stats.calls = stats.tris = stats.shadow = 0; const W = canvas.width, H = canvas.height, sd = L.sun, E = G.eye;
         // In the shade too feet touch the ground: a soft dark spot under you and everybody near
         rooms(L); lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true); } pack();
         // ---- Shadows. The fine map follows you a whole pixel at a time so that edges hold still; the wide one is kept until you have moved
@@ -541,7 +546,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     function mirror(L) {
       const vp = look.reflect(G, G.fov, M.mul, M.look, M.persp), eye = G.eye, Q = look.Q, turned = (s) => { for (let i = 1; i < 16; i += 4) planes[i] *= s; }; U.set(vp, 0); U[49] = 3.4 - eye[1]; gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U); look.bind(true); look.into(true); gl.frontFace(gl.CW);
       let p = P[fading ? 'capCut' : 'cap']; for (let i = 0; i < 8; i++) pick[i] = i; if (Q.bodies) { if (B.full.n + B.mid.n) { gl.useProgram(p.p); lit(p, lampN); some(B.full); some(B.mid); } if (B.box.n) { gl.disable(gl.CULL_FACE); gl.useProgram(P.box.p); lit(P.box, lampN); some(B.box); gl.enable(gl.CULL_FACE); } for (const b of G.bodies) if (seen.has(b)) b.draw(lampsOn); } // a body asks once how many looks a dot gets, and must ask in the real picture
-      G.eye = [eye[0], 3.4 - eye[1], eye[2]]; turned(-1); let now = null; for (const q of order) { if (q.cy + q.hy < 8 || !inPicture(q)) continue; const d = away(q, eye[0], eye[1], eye[2]); if (d > Q.seen) continue; const plain = d > 900, m = plain && q.f ? q.f : q.m; p = plain ? P.plain : P.mesh; if (p !== now) { gl.useProgram(p.p); now = p; } if (!plain) lampsOn(p, q); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.big, m.type, 0); stats.calls++; stats.tris += m.big / 3; }
+      G.eye = [eye[0], 3.4 - eye[1], eye[2]]; turned(-1); let now = null; for (const q of order) { if (q.cy + q.hy < 8 || !there(q) || !inPicture(q)) continue; const d = away(q, eye[0], eye[1], eye[2]); if (d > Q.seen) continue; const plain = d > 900, m = plain && q.f ? q.f : q.m; p = plain ? P.plain : P.mesh; if (p !== now) { gl.useProgram(p.p); now = p; } if (!plain) lampsOn(p, q); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.big, m.type, 0); stats.calls++; stats.tris += m.big / 3; }
       G.eye = eye; turned(-1); gl.frontFace(gl.CCW); sky(L, -1); gl.depthMask(true); gl.enable(gl.CULL_FACE); look.glassDone(); U.set(G.vp, 0); U[49] = eye[1]; gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U); look.into(false);
     }
 
@@ -594,7 +599,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     /* The fixed world, nearest square first. */
     function world() {
       if (P.later) soaked(false); const rain = P.rain && (U[184] + U[185] > 0 || warm > 0); if (warm > 0) warm--;
-      const E = G.eye, C = G.cut, lim = Math.min(G.far, Z.view); for (const q of chunks) q.d = inPicture(q) ? away(q, E[0], E[1], E[2]) : 1e9;
+      const E = G.eye, C = G.cut, lim = Math.min(G.far, Z.view); for (const q of chunks) q.d = there(q) && inPicture(q) ? away(q, E[0], E[1], E[2]) : 1e9;
       for (let i = 1; i < order.length; i++) { const q = order[i]; let j = i - 1; while (j >= 0 && order[j].d > q.d) { order[j + 1] = order[j]; j--; } order[j + 1] = q; } // nearly in order already
       let now = null; for (const q of order) { if (q.d > lim) break; const plain = q.d > Z.plain, m = q.f && (q.d > Z.thin || q.d > q.near) ? q.f : q.m, melt = !plain && m.leaf && C[3] > 0 && (q.d < 120 || away(q, C[0], C[1], C[2]) < 40 || away(q, (E[0] + C[0]) / 2, (E[1] + C[1]) / 2, (E[2] + C[2]) / 2) < 200), p = plain ? P.plain : melt ? (rain ? P.rainCut : P.cut) : rain ? P.rain : P.mesh; if (p !== now) { gl.useProgram(p.p); now = p; p.key = -1; }
         if (!plain) { let n = 0, key = 0; for (let i = 0; i < lampN; i++) if (away(q, spot[i].x, spot[i].y, spot[i].z) < spot[i].r) { pick[n++] = i; key |= 1 << i; } if (key !== p.key) lit(p, n); p.key = key; } // told only when other lamps reach this square than the last one
@@ -603,7 +608,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     /* Draws one shadow map: only what can fall inside its square, and into the fine one, made anew for every picture, only what throws a shadow you can see. The wide one takes plain boxes for what is far off, but not before: they leave out market stalls and the like, whose shadows would then be torn off where the fine map ends. */
     function cast(map, to, at, v, moving, S) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, map.fb); gl.viewport(0, 0, map.size, map.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.dMesh.p); gl.uniformMatrix4fv(P.dMesh.u.uTo, false, to);
-      for (const q of chunks) { const x = v[0] * q.cx + v[4] * q.cy + v[8] * q.cz - at[0], y = v[1] * q.cx + v[5] * q.cy + v[9] * q.cz - at[1], a = Math.abs(v[0]) * q.hx + Math.abs(v[4]) * q.hy + Math.abs(v[8]) * q.hz, b = Math.abs(v[1]) * q.hx + Math.abs(v[5]) * q.hy + Math.abs(v[9]) * q.hz; if (Math.abs(x) > at[2] + a || Math.abs(y) > at[2] + b || (moving && !casts(q, S))) continue; const m = moving || !q.f || x * x + y * y < at[2] * at[2] * 0.36 ? q.m : q.f, k = moving ? m.all : m.big; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.shadow += k / 3; }
+      for (const q of chunks) { if (!there(q)) continue; const x = v[0] * q.cx + v[4] * q.cy + v[8] * q.cz - at[0], y = v[1] * q.cx + v[5] * q.cy + v[9] * q.cz - at[1], a = Math.abs(v[0]) * q.hx + Math.abs(v[4]) * q.hy + Math.abs(v[8]) * q.hz, b = Math.abs(v[1]) * q.hx + Math.abs(v[5]) * q.hy + Math.abs(v[9]) * q.hz; if (Math.abs(x) > at[2] + a || Math.abs(y) > at[2] + b || (moving && !casts(q, S))) continue; const m = moving || !q.f || x * x + y * y < at[2] * at[2] * 0.36 ? q.m : q.f, k = moving ? m.all : m.big; if (!k) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, k, m.type, 0); stats.calls++; stats.shadow += k / 3; }
       if (!moving) return; const t = stats.tris; gl.useProgram(P.dCap.p); gl.uniformMatrix4fv(P.dCap.u.uTo, false, to); some(B.full); some(B.mid); some(B.low); if (B.box.n) { gl.disable(gl.CULL_FACE); gl.useProgram(P.dBox.p); gl.uniformMatrix4fv(P.dBox.u.uTo, false, to); some(B.box); gl.enable(gl.CULL_FACE); } for (const b of G.bodies) b.cast(to); stats.shadow += stats.tris - t; stats.tris = t;
     }
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = {}; if (G.onLost) G.onLost(); });
