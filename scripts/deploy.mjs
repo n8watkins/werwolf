@@ -23,6 +23,17 @@ function put(path, text) {
   writeFileSync(join(out, path), text);
 }
 
+/* The game's own pictures and fonts, <dir>/art/. They lie next to the art test, which has art/index.html and art/js/ to itself. */
+function media(commit, dir) {
+  const files = git('ls-tree', '-r', '--name-only', commit, '--', `${dir}/art`).split('\n').filter(Boolean);
+  for (const f of files) {
+    const path = f.slice(dir.length + 1);
+    if (!/^art\/(?!js\/)[a-z0-9-]+\/[\w.-]+\.(jpg|png|webp|woff2|txt)$/i.test(path)) throw new Error(`${f} of ${commit} is not a picture or a font in a folder of its own`);
+    put(path, execFileSync('git', ['show', `${commit}:${f}`], { cwd: root, maxBuffer: 1 << 26 }));
+  }
+  return files.length;
+}
+
 /* Only <dir>/index.html and the scripts in <dir>/js/ of a commit go up, to <to>. */
 function copy(commit, dir, to, patch) {
   const files = git('ls-tree', '-r', '--name-only', commit, '--', `${dir}/js`).split('\n').filter((f) => f.endsWith('.js'));
@@ -81,6 +92,7 @@ const from = { game: commit(opt.game), art: commit(opt.art) };
 rmSync(out, { recursive: true, force: true });
 copy(from.game, 'sandbox', '', game);
 copy(from.art, 'look', 'art/', art);
+const pictures = media(from.game, 'sandbox');
 put('_headers', `/*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
@@ -98,5 +110,5 @@ put('404.html', `<!doctype html>
 </html>
 `);
 
-console.log(`Built dist/: game ${from.game.slice(0, 7)} (${version(from.game)}), art test ${from.art.slice(0, 7)} (${version(from.art)})`);
+console.log(`Built dist/: game ${from.game.slice(0, 7)} (${version(from.game)}) with ${pictures} pictures and fonts, art test ${from.art.slice(0, 7)} (${version(from.art)})`);
 if (!opt['build-only']) execFileSync('npx', ['wrangler', 'deploy'], { cwd: root, stdio: 'inherit' });
