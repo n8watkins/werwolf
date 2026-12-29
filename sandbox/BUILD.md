@@ -507,16 +507,16 @@ WW.story.part('evening', {
 - `marks.js` has the clerk, the carter and the man of the cold kitchen, and the page takes them from there. A talk in which `crowd.js` lets a porter or a carter speak of him comes with `s.talk.lead`, and then nothing is added to it. While somebody's `next` is not in `WW.MARKS`, the chain ends after them. A lead that is over for that reason goes on by itself on the day the next one is there (`init`). `tests/answer.test.js` plays the answers of the town with the real clerk.
 - **Whoever begins with a night** has heard of nobody. The morning page then says "You have heard of nobody yet. People talk by day.", every morning until he has heard of somebody, and the next day begins in the market instead of at home, beside somebody who tells of the clerk (`WW.lead.meet(s)`, which `main.js` calls after `sim.newGame` with `at: 'market'`). Going from night to day with N leaves him where he is, as ever.
 - `WW.lead.goal(L)` is the house door where their way ends, with `x, y` before it in the street. The men, the lantern and the barred house all go by it, because the last place of a walk can be a yard.
-- **Twenty whole chains by script** (`tests/chain.bots.js`), from the first day to the end of the third person, at most 20 nights each. It is a scripted player and not a person: he reads no street and knows no trick, so the numbers are good for comparing and not for what a person will need.
+- **Twenty whole chains by script** (`tests/chain.bots.js`), from the first day to the end of the third person, at most 20 nights each. It is a scripted player and not a person: he reads no street and knows no trick, so the numbers are good for comparing and not for what a person will need. Played after somebody held had learnt to kick himself free and strangers to come with a staff.
   | Player | Chains | Ended | Nights each | Nights lost for each one won |
   |---|---|---|---|---|
-  | careful | 7 | 4 | 12, 13, 15, 16, and three not within 20 | 6 |
-  | clumsy | 7 | 6 | 9, 10, 14, 15, 16, 17, and one not within 20 | 5 |
-  | kills at once | 6 | 6 | 3, 4, 7, 8, 8, 12 | 1.3 |
-  - **By day** nobody was silent: on 39 of 39 days he heard of the next one, after 1 to 26 people and 2 to 140 seconds.
-  - **Where a chain gets stuck:** nowhere for good, every lost night leads to another one with the same person. But it stays there long. Of 182 nights the careful and the clumsy one lost, he never came near the person in 54, was seen by them and lost them in 77, and had hold of them and was driven off in 51. He himself died in 47. It is the watch each time: in a quarter to a third of the time somebody of hers is after him.
-  - A lost night does not make the next one harder. Of the careful and the clumsy one's nights 2 of 20 went well with somebody not warned, 4 of 39 with somebody warned once, 29 of 158 with somebody warned twice.
-  - Of the 35 people the careful and the clumsy one got to the end of, 22 talked, and 13 died though nobody meant them to: 10 because he jumped down on them, 3 because E bites whoever lies on the ground. See `js/moves.js` in `HANDIN.md`.
+  | careful | 7 | 3 | 13, 15, 18, and four not within 20 | 8 |
+  | clumsy | 7 | 1 | 4, and six not within 20 | 9 |
+  | kills at once | 6 | 6 | 4, 4, 4, 5, 6, 11 | 0.9 |
+  - **By day** nobody was silent: on 32 of 32 days he heard of the next one, after 1 to 26 people and 2 to 175 seconds.
+  - **Where a chain gets stuck:** nowhere for good, every lost night leads to another one with the same person. But it stays there long, longest with the clerk, whose door is in the middle of the watch (four or five of them within 700 when he sets out). Of the 224 nights the careful and the clumsy one lost, he never came near the person in 65, was seen by them and lost them in 91, and had hold of them and was driven off in 68. He himself died in 46. In a quarter to a third of the time somebody of the watch is after him.
+  - Somebody warned is a little harder: 3 of 19 nights went well with somebody not warned, 5 of 40 with somebody warned once, 18 of 191 with somebody warned twice.
+  - **`T.heard` stays at 480**, because it does not decide this. The careful one with it turned down, the same 30 nights each time: 480 gave 2 good nights, 360 gave 2, 240 gave 4, 120 gave 3. What costs him the night comes before he has hold of anybody. Six to ten nights for the three would need a good night in every two or three.
 
 ## Perkin's lane: what drawing and sound read
 `js/lane.js` holds the rules of `LANE.md`, everything is plain data, and nothing in it draws or sounds.
