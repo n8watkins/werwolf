@@ -350,7 +350,7 @@
       return L.body || null;
     }
     /* From how far off somebody is only a few shapes. */
-    const reach = (o) => (FOLK && FOLK.there && looks[o.id] && looks[o.id].body ? (G.quality === 'low' ? 1000 : 1500) : 750);
+    const showsFrom = (o) => (FOLK && FOLK.there && looks[o.id] && looks[o.id].body ? (G.quality === 'low' ? 1000 : 1500) : 750);
     function person(s, o, at, dt, far, night) {
       const L = looks[o.id] || (looks[o.id] = outfit(o)), down = lies(o), scared = o.mode === 'flee', m = body(o.id, at), dead = o.hp <= 0, him = fitted(o, L, m); m.hem = L.hem; if (L.child) m.k = L.k; if (!(dead && o.borne)) m.lifted = 0; if (far) { if (dead && (o.sheet || o.borne)) pall(o, at, m, dt); else speck(m, at, o.heading, L.c, down, scared, dt, o.eaten, o.id); return; }
       const t = s.time + o.id * 1.7, d = near2(s, at), mid = d > 330; if (m.fresh) { m.k = L.k; m.broad = L.broad; m.head = L.head || 1; m.face = L.face || 1; m.boy = L.child; m.hood = L.hood || L.veil; m.id = o.id; m.beard = L.beard; m.tallhat = L.tallhat; m.hair = L.hood || L.veil ? 0 : 3.6; m.sleeve = L.folded ? 4 : 2.9; m.fall = down ? (o.id % 3 ? -PI / 2 : PI / 2) : 0; m.a = o.heading; }
@@ -936,6 +936,6 @@
     }
 
     const wolf = WW.makeWolf(G); // the player: see wolf.js
-    return { folk: FOLK, reach, person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, body: wolf.body, man: wolf.man, cones: wolf.cones, outfit, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
+    return { folk: FOLK, reach: showsFrom, person, guard, boss, animal, cart, player: wolf.player, P: wolf.P, beast: wolf.beast, body: wolf.body, man: wolf.man, cones: wolf.cones, outfit, reset() { wolf.reset(); for (const k in mem) delete mem[k]; for (const k in looks) delete looks[k]; } };
   };
 })(window);
