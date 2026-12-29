@@ -10,9 +10,14 @@ Done and taken out: everything that stood here for `moves.js`, `body.js`, `camer
 - `js/lead.js` waits for `p.pin`: `{id, t}` while he holds them, null when he does not. It asks for nothing else, no event is needed. While held `o.held` has to be 1, because the crowd then leaves the person alone, and the watch hears them less through walls. He needs about ten seconds: one cry, then three lines.
 - Until then E does it already: `p.hold` without `bit` counts the same, and C lets go. When `p.pin` is there, take `|| p.hold` out of `holds` in `js/lead.js`, or tell me: otherwise somebody he only carries in his arms goes on talking.
 - **He should be able to go somewhere with them** when he holds them with `p.pin` too, as he can with `p.hold`. Where nobody hears them is the whole question, and it is seldom where he caught them.
+- **He kills the one he follows without meaning to** (found by the scripted chains: all 13 deaths of the two players who want to let them live). Tried in a copy as written here: nobody dies that way any more, and `tests/moves.test.js`, `fight` and `lead` pass.
+  - Ten times by landing on them. Jumping down from a roof beside somebody is 18 of harm, and a townsman has 18. Line 280, in `landed`: `WW.hurt(s, o, 18, { down: true, heavy: true })` becomes `WW.hurt(s, o, his(s, o) ? 1 : 18, { down: true, heavy: !his(s, o) })`.
+  - Three times by E. Whoever runs up to somebody often knocks them over, and then the key that would hold them bites them dead. One tap at 34 units, twelve times each: standing 12 held, lying 12 dead. Line 364, in `lying`: `(o.mode === 'down' || o.mode === 'crawl')` becomes `(o.mode === 'down' && (o.maim || !his(s, o)) || o.mode === 'crawl')`. Then lying 12 held, and a second tap still eats.
+  - Before `lying`: `const his = (s, o) => !!s.lead && s.lead.id === o.id;`
 
 ### js/body.js
 - Under water (from b): `geo.world.bed(x, y)` and `spots.waters` are there, see "Deep water" in `BUILD.md`. Line 79 still holds him at the surface (`DEEP`). At the gate and in the shaft there are 34 to 46 between the surface and what he has to go under, and at least 58 of room below it, so he has to be on all fours. The surface is drawn from both sides; what it looks like from below (fog, colour) is `gfx.js`.
+- **He sticks at the corner of a house.** Whoever runs straight at a corner neither climbs it nor slides past it: he stands there running, and tires. In 80 straight runs of six seconds through the empty town it happened 5 times, for longer than a second. For example `sim.newGame(3, {mode: 'night', form: 'wolf'})`, at (8505, 3102) with heading 4.77, or at (6841, 10256) with 1.8. `sides` (line 246) gives two sides there; when he has hardly moved for a fifth of a second, take the one whose `past` is smaller and let him climb or slide along that one.
 
 ### js/camera.js
 - **Through the hatch of the salt store** (from b): upright or running out through it aslant, the eye jumps by up to 27 units in one picture, because it still hangs outside the door across the room when he is already in the hatch. `doorway` looks only at `doors`; the hatches stand in `ways` (`kind: 'hatch'`).
@@ -66,4 +71,4 @@ The squares by the stairs and the two ways that ended short are done and joined.
 
 ## Questions
 
-None open. The last ones are answered in messages 4 to 6.
+- **29 December 2026, a: how long should somebody need who lets them live?** The scripted player who kills needs 3 to 12 nights for the three, those who want to hear them out 9 to more than 20 (table in `BUILD.md`, "The one he follows"). A person plays better than a script, so I have changed no number. If it is too long for you too, the first thing to turn is `T.heard` in `js/lead.js` (480 in the street): as long as one of the watch is within it, whoever is held only cries, and 51 of 182 lost nights ended that way.
