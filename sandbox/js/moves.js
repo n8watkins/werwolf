@@ -30,8 +30,8 @@
     ahead: { shred: 46, reap: 120, uproot: 46 }, // so near somebody has to be for a finisher. The one out of a hop aside goes back over the way of that hop, and no further
     late: 0.2, open: 1.6,              // a dodge this close to the blow opens him up, for this long
     drop: 90, kill: 999, leap: 80,     // falling on somebody from this high kills; from a high leap it hurts this much
-    over: 44,                          // held over an edge deeper than this somebody falls, and is not set down there
-    grab: 34, throwV: 540, throwUp: 250, // reach of a grab, and how hard a man is thrown
+    deep: 44,                          // held over an edge deeper than this somebody falls, and is not set down there
+    grab: 34, before: 1, draw: [160, 2400], throwV: 540, throwUp: 250, // reach of a grab, how far round to the side of his nose, and how fast he draws somebody to him, at first and more every second; and how hard a man is thrown
     press: 0.3, still: 40,             // whoever he holds and does not bite he presses to the ground when he has stood still this long, slower than this
     hold: 3.2,                         // a guard tears himself loose after this long
     full: 1.3, levels: [0.25, 0.6, 1], creep: 120, slow: 1900, cost: 22, brew: 0.15, // charging: seconds to full, where the three levels are, how fast he walks (body.js adds a little), how hard he slows to it, stamina a second, and how long the button is down after a claw before it begins
@@ -65,7 +65,7 @@
     return best;
   }
   /* Somebody to take hold of: a bystander, a guard who has not seen you, or one who is reeling. */
-  function prey(s) { const p = s.player; let b = null, bd = N.grab; for (const l of [s.guards, s.people]) for (const o of l) { if (!up(o) || o.air || o.held || o.look === 'child' || abs(o.x - p.x) > 90 || abs(o.y - p.y) > 90 || abs((o.z || 0) - p.z) > 40) continue; if (o.group === 'guard' && !blind(o) && !(o.open > 0) && !helpless(o)) continue; const d = hypot(o.x - p.x, o.y - p.y) - o.r, a = abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)); if (d < bd && a < 1.4) { bd = d; b = o; } } return b; }
+  function prey(s) { const p = s.player; let b = null, bd = N.grab; for (const l of [s.guards, s.people]) for (const o of l) { if (!up(o) || o.air || o.held || o.look === 'child' || abs(o.x - p.x) > 90 || abs(o.y - p.y) > 90 || abs((o.z || 0) - p.z) > 40) continue; if (o.group === 'guard' && !blind(o) && !(o.open > 0) && !helpless(o)) continue; const d = hypot(o.x - p.x, o.y - p.y) - o.r, a = abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)); if (d < bd && a < N.before) { bd = d; b = o; } } return b; }
   /* Can a blow get from the wolf to him? Never through a wall. */
   const clear = (p, o) => geo.sees(p.x, p.y, p.z + 40, o.x, o.y, (o.z || 0) + 36);
   /* Everybody a blow reaches from here, the one meant first. */
@@ -313,9 +313,9 @@
   }
   function grip(o) { o.held = 1; o.bitten = 1; o.mode = 'down'; o.t = 0; o.path = null; o.up = null; o.air = null; o.kx = o.ky = 0; o.stagger = 2; o.wind = 0; o.door = null; o.speed = 0; }
   /* Drawn to the jaws (or anywhere else by his side) quickly but never at a jump, and never into a wall. */
-  function bring(p, o, ahead, side, z) {
-    const c = cos(p.heading), n = sin(p.heading), x = p.x + c * ahead - n * side, y = p.y + n * ahead + c * side, d = hypot(x - o.x, y - o.y), k = min(1, (N.top * DT) / (d || 1)), q = geo.push(o.x + (x - o.x) * k, o.y + (y - o.y) * k, o.r, o.z || 0, 40), dx = q.x - o.x, dy = q.y - o.y, f = min(1, (N.top * DT) / (hypot(dx, dy) || 1));
-    o.x += dx * f; o.y += dy * f; o.z = (o.z || 0) + clamp(z - (o.z || 0), -N.top * DT, N.top * DT);
+  function bring(p, o, ahead, side, z, v = N.top) {
+    const c = cos(p.heading), n = sin(p.heading), x = p.x + c * ahead - n * side, y = p.y + n * ahead + c * side, d = hypot(x - o.x, y - o.y), k = min(1, (v * DT) / (d || 1)), q = geo.push(o.x + (x - o.x) * k, o.y + (y - o.y) * k, o.r, o.z || 0, 40), dx = q.x - o.x, dy = q.y - o.y, f = min(1, (N.top * DT) / (hypot(dx, dy) || 1));
+    o.x += dx * f; o.y += dy * f; o.z = (o.z || 0) + clamp(z - (o.z || 0), -v * DT, v * DT);
   }
   /* Room this far ahead for somebody to lie, with ground under all of him. */
   function room(p, far, r) { const c = cos(p.heading), n = sin(p.heading), e = far + r; return geo.clear(p.x + c * far, p.y + n * far, r, p.z, 40) && abs(geo.floorAt(p.x + c * e, p.y + n * e, p.z) - p.z) < geo.STEP; }
@@ -350,7 +350,7 @@
     for (const v of WW.around(s, x, y, 24, (v) => v !== o && v.group !== 'animal' && v.mode !== 'down' && !v.held && !v.air && abs((v.z || 0) - p.z) < 50 && clear(p, v))) { WW.hurt(s, v, 9, { down: true, heavy: v.group !== 'person' }); if (v.group !== 'boss') { v.kx = (c * 0.5 - n * w.side) * 280; v.ky = (n * 0.5 + c * w.side) * 280; } emit(s, 'crash', { x: v.x, y: v.y, z: (v.z || 0) + 30 }); }
   }
   /* Let go of whoever the jaws had in a chomp: he drops, dazed, or dead when the shaking has used him up. */
-  function unjaw(s) { const p = s.player, o = byId(s, p.jaws); p.jaws = 0; if (!o) return; o.held = 0; o.bitten = 0; o.t = 0; if (o.hp > 0) o.stagger = 0.8; const z = geo.floorAt(o.x, o.y, o.z); if (p.z - z > N.over) o.air = { vx: 0, vy: 0, vz: 0, from: o.z, own: 0 }; /* over an edge he falls */ else o.z = z; if (o.spent) { o.spent = 0; if (o.hp > 0) { harm(s, o, 9999, { fall: true, how: 'bite' }, MOVES.bite.fury); o.kx = o.ky = 0; } } }
+  function unjaw(s) { const p = s.player, o = byId(s, p.jaws); p.jaws = 0; if (!o) return; o.held = 0; o.bitten = 0; o.t = 0; if (o.hp > 0) o.stagger = 0.8; const z = geo.floorAt(o.x, o.y, o.z); if (p.z - z > N.deep) o.air = { vx: 0, vy: 0, vz: 0, from: o.z, own: 0 }; /* over an edge he falls */ else o.z = z; if (o.spent) { o.spent = 0; if (o.hp > 0) { harm(s, o, 9999, { fall: true, how: 'bite' }, MOVES.bite.fury); o.kx = o.ky = 0; } } }
 
   // ---- Holding and throwing -----------------------------------------------------
   function take(s, o) { const p = s.player, un = blind(o); p.hold = { id: o.id, t: 0 }; if (WW.wary && WW.wary.saw(s, o)) p.hold.arms = WW.wary.W.arms[p.might] / (WW.wary.stout(o) ? WW.wary.W.stout : 1); p.attack = null; stopCharge(p); o.held = 1; o.mode = 'down'; o.t = 0; o.path = null; o.up = null; o.kx = o.ky = 0; o.stagger = 0.3; o.door = null; emit(s, 'grabbed', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id, who: o.group, quiet: un }); if (o.group === 'person') noise(s, o.x, o.y, 240, 'scream', o.id); else if (!un) noise(s, o.x, o.y, 380, 'fight', 'player'); }
@@ -366,7 +366,7 @@
     const p = s.player, h = p.hold, o = byId(s, h.id); h.t += DT; if (!o || o.hp <= 0 || !o.held) { release(s); return; } /* shaken to death he drops out of the jaws */ if (p.form !== 'wolf' || p.state === 'change' || p.state === 'dodge' || p.stun > 0 || inp.drop && p.ground || (o.group === 'guard' && h.t > N.hold)) { release(s); return; }
     press1(s, inp, p, h, o); if (h.arms && !p.pin && (h.kicks = (h.kicks || 0) + DT) > h.arms && !p.attack) { release(s); o.air = null; WW.wary.loose(s, o); return; }
     const f = p.r + 9;
-    if (p.pin) bring(p, o, p.r + 6, 0, p.z); else bring(p, o, h.bit ? p.r + 6 : f, h.bit ? 0 : 34, p.z + (p.low > 0.5 ? 26 : 44)); o.heading = wrap(p.heading - PI / 2); o.mode = 'down'; o.t = 0; o.speed = 0; o.stagger = 0.3; o.aware = 0; o.kx = o.ky = 0;
+    if (p.pin) bring(p, o, p.r + 6, 0, p.z); else bring(p, o, h.bit ? p.r + 6 : f, h.bit ? 0 : 34, p.z + (p.low > 0.5 ? 26 : 44), h.bit ? N.top : min(N.top, N.draw[0] + h.t * N.draw[1])); o.heading = wrap(p.heading - PI / 2); o.mode = 'down'; o.t = 0; o.speed = 0; o.stagger = 0.3; o.aware = 0; o.kx = o.ky = 0;
     const a = p.attack; if (a) {
       if (a.k !== 'shake') { attacking(s, inp); return; } a.t += DT; along(p, 0); const u = min(1.999, (2 * a.t) / a.end), n = u | 0, w = a.whip || (a.whip = { side: a.id % 2 ? 1 : -1, n: 0, t: 0 }); if (n > w.n) { w.n = n; w.side = -w.side; } w.t = u - n; if (w.t >= N.lands && (a.lash || 0) <= n) { a.lash = n + 1; lash(s, p, a, o, w, false); } // once to each side
       if (a.t >= a.wind && a.t <= a.over && !a.hit) { a.hit = true; harm(s, o, MOVES.shake.dmg * harder(p), { heavy: true }); o.kx = o.ky = 0; emit(s, 'shake', { x: o.x, y: o.y, z: o.z, id: o.id }); } if (a.t >= a.end) p.attack = null; return; }
@@ -376,7 +376,7 @@
       if (p.pin) unpin(s, 'let'); p.hold = null; p.heading = g; o.held = 0; o.bitten = 0; const to = atan2(p.y + sin(g) * 200 - o.y, p.x + cos(g) * 200 - o.x); // he flies from where he is, across the line you aimed along
       o.air = { vx: cos(to) * N.throwV, vy: sin(to) * N.throwV, vz: N.throwUp, from: p.z, own: 1 }; start(s, 'throw', { hit: true, id: o.id }); emit(s, 'throw', { x: o.x, y: o.y, z: o.z, id: o.id, who: o.group, by: 'player' }); return;
     }
-    if (press && h.t > 0.2 && p.ground) { const z = geo.floorAt(o.x, o.y, max(p.z, o.z || 0) + 4); /* on a slope what he holds may lie higher than his own feet */ if (p.z - z > N.over) { release(s); return; } if (o.un) o.ripe = 1; if (p.pin) unpin(s, 'bite'); p.hold = null; o.held = 0; o.bitten = 0; o.z = z; stoop(s, o); }
+    if (press && h.t > 0.2 && p.ground) { const z = geo.floorAt(o.x, o.y, max(p.z, o.z || 0) + 4); /* on a slope what he holds may lie higher than his own feet */ if (p.z - z > N.deep) { release(s); return; } if (o.un) o.ripe = 1; if (p.pin) unpin(s, 'bite'); p.hold = null; o.held = 0; o.bitten = 0; o.z = z; stoop(s, o); }
   }
 
   // ---- Whoever lies there: eaten, or dragged off by the leg ------------------------

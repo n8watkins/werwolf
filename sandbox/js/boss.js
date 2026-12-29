@@ -36,9 +36,9 @@
   /* How hard they fight by how strong the wolf is when the fight begins: health, harm, and the time between two blows. They do not shrink to fit a weak wolf: on the first step somebody who ducks most blows loses two fights in three, on the last he wins three in four.
    * mood: how much of the harm there is right after he has hurt you, and after twelve seconds in which he has not. */
   WW.BOSS.knight.cold = true; // no heart beats in him: a starving wolf does not turn his head for him (WW.heart in night.js), and he has no scent. The same field on anybody else says the same of him
-  WW.BOSS.knight.match = { hp: [1.25, 1.5, 1.75, 2.1], harm: [1.45, 1.56, 1.7, 1.9], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65] };
+  WW.BOSS.knight.match = { hp: [1.05, 1.4, 1.75, 2.1], harm: [1.45, 1.56, 1.7, 1.9], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65] };
   WW.BOSS.bear.match = { hp: [1.05, 1.45, 1.7, 2.1], harm: [1.4, 1.4, 1.55, 1.7], rest: [1, 0.85, 0.75, 0.65], mood: [0.55, 1.65] };
-  WW.BOSS.hunter.match = { hp: [0.66, 1.1, 1.45, 1.65], harm: [1.5, 1.64, 1.88, 2], rest: [1, 0.85, 0.75, 0.65], mood: [0.7, 1.5] };
+  WW.BOSS.hunter.match = { hp: [0.64, 1.05, 1.45, 1.65], harm: [1.5, 1.64, 1.88, 2], rest: [1, 0.85, 0.75, 0.65], mood: [0.7, 1.5] };
   const HOUND = { n: 2, hp: 44, r: 10, tall: 30, run: 330, wind: 0.62, lock: 0.2, dmg: 9, leap: 166, speed: 520 }, TRAPS = 6, RING = 28, WAVE = 480;
   const MOVE = {}; for (const k in WW.BOSS) for (const m of WW.BOSS[k].moves) MOVE[k + m.k] = m;
   /* Is a point inside the place a blow will hurt? */
