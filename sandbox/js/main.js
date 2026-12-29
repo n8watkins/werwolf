@@ -1,12 +1,13 @@
 /* Mouse, keys, gamepad and touch, the 60 Hz clock, the panels and settings, and the hidden debug mode. */
 (function () {
+  const SEED = 7, slow = [['town', () => WW.buildWorld(SEED)], ['streets', start]]; if (WW.load) WW.load.run(slow); else for (const [, f] of slow) f(); // on the page each waits until the picture before it is on the screen (load.js)
+  function start() {
   const { sim, audio, geo, CONFIG: C } = WW, $ = (id) => document.getElementById(id), canvas = $('game'), panelsAll = document.querySelectorAll('.panel');
-  let view = null; const SEED = 7, PAD = { dead: 0.16, turn: 3.0, tip: 1.9 }; // the sticks: where they start, and how fast they turn the view
-  WW.buildWorld(SEED);
+  let view = null; const PAD = { dead: 0.16, turn: 3.0, tip: 1.9 }; // the sticks: where they start, and how fast they turn the view
   try { view = WW.makeView(canvas, $('over')); } catch (e) { console.error(e); }
   if (view && WW.huntLook) WW.huntLook(view);
-  if (!view) { for (const el of panelsAll) el.hidden = el.id !== 'nogl'; return; }
-  const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf' }, K.opt(run), o));
+  if (!view) { for (const el of panelsAll) el.hidden = el.id !== 'nogl'; if (WW.menu) WW.menu.gone(); return false; }
+  const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => { const q = sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf' }, K.opt(free ? WW.menu.wolf() : run), o)); if (free) q.free = 1; return q; };
   /* Kept between visits when the browser allows it, and while the page is open when it does not. */
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not allowed here */ } } };
   const set = Object.assign({ speed: 1, invert: false, fov: C.camera.fov, map: true, still: null, ledges: true }, store.get('werwolf-set', {})), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => (set.still === null ? less.matches : !!set.still); // still: null does as the system asks
@@ -14,7 +15,8 @@
   /* One night follows from the last (WW.keep, story.js). run is what goes with him, kept by itself at the end of every night and at every step of the story. What he has lost of his son is kept at once, and never
    * comes back, not from a second page left open either: only "Begin again" gives it back (anew). Perkin's lane is a scene of its own, to be played more than once: nothing of it is kept. */
   const I = WW.instincts, K = WW.keep, RUN = 'werwolf-kept', OLD = 'werwolf-lost' /* all that was kept before there was RUN: it is an older entry like any other */, kept = () => { let t = null; try { t = localStorage.getItem(RUN) || localStorage.getItem(OLD); } catch (e) { /* not allowed here */ } return K.read(t); };
-  let { run, bad } = kept(); const keep = (q, anew) => { if (anew) try { localStorage.removeItem(RUN); localStorage.removeItem(OLD); } catch (e) { /* not allowed here. Where it is only full, there is room now */ } run = Object.assign({}, q, { lost: anew ? 0 : Math.max(q.lost, run.lost, kept().run.lost) }, I && !anew ? { instincts: [run, kept().run].reduce((v, o) => I.join(v, o.instincts), q.instincts || I.blank()) } : null); store.set(RUN, run); };
+  let free = false; // a free hunt (menu.js): the wolf he has chosen, and nothing of it is kept
+  let { run, bad } = kept(); const keep = (q, anew) => { if (free) return; if (anew) try { localStorage.removeItem(RUN); localStorage.removeItem(OLD); } catch (e) { /* not allowed here. Where it is only full, there is room now */ } run = Object.assign({}, q, { lost: anew ? 0 : Math.max(q.lost, run.lost, kept().run.lost) }, I && !anew ? { instincts: [run, kept().run].reduce((v, o) => I.join(v, o.instincts), q.instincts || I.blank()) } : null); store.set(RUN, run); };
   let s = null; s = fresh();
   let wanted = ''; const bodies = () => [view.F.body, view.F.man].filter(Boolean), there = () => bodies().every((b) => b.ready) && (!view.F.folk || view.F.folk.ready); // what was chosen before the wolf and the man had their bodies, on the title or ('back') on the pause page after a lost picture: it begins by itself once they are there
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
@@ -36,7 +38,7 @@
   let sure = false, asked = -9999; // Begin again asks once. An answer comes at least CALM ms after the last press: whoever is still hammering a button from the fight has not read the question
   const CALM = 700;
   const DO = {
-    again: () => { const now = performance.now(), calm = now - asked > CALM; asked = now; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* or Enter, which goes on, would press this button */ if (sure && calm) { advance('anew'); return; } sure = true; offer(); },
+    again: () => { if (WW.menu && shown === 'title') { WW.menu.ask(); return; } const now = performance.now(), calm = now - asked > CALM; asked = now; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* or Enter, which goes on, would press this button */ if (sure && calm) { advance('anew'); return; } sure = true; offer(); },
     leave: () => { WW.story.shows = null; begin('night'); resume(); }, go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, still: () => { set.still = !still(); apply(); }, ledges: () => { set.ledges = !set.ledges; apply(); }, nights: () => copyNights(), upright: () => { upright = true; }, reload: () => location.reload(),
   };
   apply(true);
@@ -74,6 +76,7 @@
     audio.start(); if (!touchOn) device('key');
     if (k === 'F9' && e.shiftKey) { debug = !debug; return; }
     if (k === 'KeyM') { DO.sound(); return; } if (k === 'KeyV' && started) { DO.map(); return; }
+    if (open && WW.menu && WW.menu.key(e)) return;
     if (sub === 'keys') { if (['KeyH', 'Tab', 'Escape', ...GO].includes(k)) { e.preventDefault(); closeKeys(); } return; }
     if (k === 'KeyH' || (k === 'Tab' && !open)) { openKeys(); return; }
     if (k === 'Escape') { if (started && performance.now() - lostLockAt > 300) { if (paused) advance(); else setPaused(true); } return; }
@@ -101,7 +104,8 @@
     let q = null; try { for (const o of navigator.getGamepads()) if (o && o.connected && (!q || o.timestamp > q.timestamp)) q = o; } catch (e) { pad.on = false; return; } if (!q) { pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; return; }
     const ax = (i) => { const v = q.axes[i] || 0, a = Math.abs(v); return a < PAD.dead ? 0 : Math.sign(v) * (a - PAD.dead) / (1 - PAD.dead); }, down = (i) => { const b = q.buttons[i]; return !!b && (b.pressed || b.value > 0.4); }, hit = (i) => down(i) && !pad.was[i];
     const any = q.buttons.some((b) => b.pressed) || [0, 1, 2, 3].some((i) => Math.abs(ax(i)) > 0.2); if (any) { device('pad'); if (q.buttons.some((b) => b.pressed)) audio.start(); }
-    if (panelOpen()) { if (shown) $(shown).scrollTop += (ax(1) + ax(3)) * 700 * dt; const way = picking() && !sub && [[12, 0, -1], [13, 0, 1], [14, -1, 0], [15, 1, 0]].find((q) => hit(q[0])), on = hit(0) && picking() && !sub && document.activeElement; if (way) roam([way[1], way[2]]); else if (on && on.tagName === 'BUTTON') on.click(); else if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && canDay()) advance('day'); else if (hit(4) && canAnew()) DO.again(); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
+    if (panelOpen() && WW.menu && WW.menu.pad(hit, ax, dt)) { pad.x = pad.y = 0; pad.block = true; }
+    else if (panelOpen()) { if (shown) $(shown).scrollTop += (ax(1) + ax(3)) * 700 * dt; const way = picking() && !sub && [[12, 0, -1], [13, 0, 1], [14, -1, 0], [15, 1, 0]].find((q) => hit(q[0])), on = hit(0) && picking() && !sub && document.activeElement; if (way) roam([way[1], way[2]]); else if (on && on.tagName === 'BUTTON') on.click(); else if (hit(0) || (hit(9) && !sub)) sub ? closeKeys() : advance(); else if (hit(1) && sub) closeKeys(); else if (hit(8)) sub ? closeKeys() : openKeys(); else if (hit(13) && canDay()) advance('day'); else if (hit(4) && canAnew()) DO.again(); pad.x = pad.y = 0; pad.jump = pad.run = pad.use = pad.drop = pad.claw = pad.bite = false; pad.block = true; }
     else {
       if (pad.block && !down(0)) pad.block = false; pad.x = ax(0); pad.y = ax(1); pad.jump = down(0) && !pad.block; pad.run = down(7); pad.drop = down(6); pad.use = down(5); pad.claw = down(2); pad.bite = down(3);
       if (hit(1)) taps.dodge = true; if (hit(11)) taps.lock = true; if (hit(4)) taps.hunt = true; if (hit(2)) taps.attack = true; if (hit(3)) taps.heavy = true; if (hit(10)) taps.stance = true; if (hit(15)) taps.howl = true; if (hit(12)) taps.change = true; if (hit(13)) swap(); if (hit(14)) DO.map(); if (hit(9)) setPaused(true); if (hit(8)) openKeys();
@@ -135,32 +139,38 @@
   if (coarse) useTouch();
   for (const b of document.querySelectorAll('[data-start=lane]')) b.hidden = !WW.lane;
   /* Where Enter goes from the title and the end page, and the button there that says so. */
-  const next = () => (LANE && WW.lane || s.lane ? 'lane' : PART && !started ? 'story' : run.story || !started && K.any(run) ? 'on' : 'night'), first = (id) => { const a = document.querySelector(`#${id} .first`), b = document.querySelector(`#${id} [data-start=${next()}]`); if (a === b) return; a.classList.remove('first'); b.classList.add('first'); b.append(a.querySelector('kbd')); };
-  { const n = PART || WW.story.ORDER[0], b = document.querySelector('#title [data-start=story]'); b.textContent = WW.story.parts[n].title; } first('title');
+  const has1 = () => !!WW.story.parts[WW.story.ORDER[0]].step, /* there is something in the first part */ next = () => (free && started ? 'free' : LANE && WW.lane || s.lane ? 'lane' : PART && !started ? 'story' : run.story || !started && K.any(run) ? 'on' : WW.menu && !started && has1() ? 'story' : 'night'), first = (id) => { const a = document.querySelector(`#${id} .first`), b = document.querySelector(`#${id} [data-start=${next()}]`); if (a === b) return; a.classList.remove('first'); b.classList.add('first'); b.append(a.querySelector('kbd')); };
+  { const n = PART || WW.story.ORDER[0], b = document.querySelector('#title [data-start=story]'); if (!WW.menu) { b.textContent = WW.story.parts[n].title; first('title'); } }
   /* What the first page and the end page offer: to go on where he is, or a night; and to begin again while there is something to forget. In the middle of the story there is no way past it. */
-  const canAnew = () => (shown === 'title' || shown === 'end' && !s.lane) && K.any(run), canDay = () => shown === 'title' ? !run.story || early() : shown === 'end' && !run.story;
+  const canAnew = () => (shown === 'title' || shown === 'end' && !s.lane && !free) && K.any(run), canDay = () => !free && shown === 'title' ? !run.story || early() : shown === 'end' && !run.story;
   /* Before the curse he is only a man. Whoever would rather hunt can leave that part, on the title and on the pause page, and it can be begun again. */
   const early = () => !!run.story && run.story.part === WW.story.ORDER[0], before = () => !!s.story && s.story.part === WW.story.ORDER[0];
   function offer() {
-    const any = K.any(run), T = !!run.story; for (const [id, on] of [['title', any], ['end', T]]) { const q = (k) => document.querySelector(`#${id} [data-${k}]`); q('start=on').hidden = !on; const free = id === 'title' && early(); q('start=night').hidden = on && !free; q('start=day').hidden = T && !free; q('do=again').hidden = !any || id === 'end' && !!s.lane; $(id + 'anew').textContent = sure ? 'Forget everything he did?' : 'Begin again'; }
+    const any = K.any(run), T = !!run.story; for (const [id, on] of WW.menu ? [['end', T]] : [['title', any], ['end', T]]) { const q = (k) => document.querySelector(`#${id} [data-${k}]`); q('start=on').hidden = !on; const free = id === 'title' && early(); q('start=night').hidden = on && !free; q('start=day').hidden = T && !free; q('do=again').hidden = !any || id === 'end' && !!s.lane; $(id + 'anew').textContent = sure ? 'Forget everything he did?' : 'Begin again'; }
+    $('leave').hidden = !before(); if (WW.menu) { WW.menu.offer(); return; }
     document.querySelector('#title [data-start=story]').hidden = !PART && (T || !WW.story.parts[WW.story.ORDER[0]].step); // the first part has its button as soon as there is something in it
-    $('leave').hidden = !before(); $('help').hidden = any; $('kept').hidden = !any && !bad; $('kept').textContent = any ? K.says(run) : bad ? 'What was kept of your last nights cannot be read. It begins anew.' : '';
+    $('help').hidden = any; $('kept').hidden = !any && !bad; $('kept').textContent = any ? K.says(run) : bad ? 'What was kept of your last nights cannot be read. It begins anew.' : '';
   }
+  /* What menu.js may ask and do. */
+  if (WW.menu) WW.menu.join({ advance, home, first: next, store, open: (k) => { from = 'panel'; sub = k; panels(); }, close: () => closeKeys(), begin: (k) => { sub = ''; panelAt = -9999; if (started) { started = paused = false; } advance(k); }, hear: () => audio.start(), get run() { return run; }, get bad() { return bad; }, get early() { return early(); }, get shown() { return shown; }, get started() { return started; }, get free() { return free; }, get waits() { return !!wanted && !started; }, get touch() { return touchOn; }, lead: () => run.lead && WW.MARKS && WW.MARKS[run.lead.mark] });
   offer();
 
   // ---- Panels -------------------------------------------------------------------
   /* Enter, E, Space, A, a click or a tap on whichever panel is up. The short delay stops an
    * attack at the moment of death from skipping the panel. */
   function advance(where) {
+    if (sub && !started) { closeKeys(); return; }
     if (started && !paused && !sub && sunrise()) { lit = true; return; } if (performance.now() - panelAt < (started && !paused ? 700 : 120)) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    if (WW.story.shows && started && !paused && !sub) { WW.story.shows = null; capture(); return; } const to = where || next(); if (started && paused) return resume(); if (!started && !there()) { wanted = to; WW.hurry = true; /* nothing else matters now: see work() in js/hero.js */ document.querySelector('#title .go').textContent = 'One moment.'; } else if (!started) { started = true; begin(to); } else if (ended()) begin(to);
+    if (WW.story.shows && started && !paused && !sub) { WW.story.shows = null; capture(); return; } const to = where || next(); if (started && paused) return resume(); if (!started && !there()) { wanted = to; WW.hurry = true; /* nothing else matters now: see work() in js/hero.js */ if (!WW.menu) document.querySelector('#title .go').textContent = 'One moment.'; } else if (!started) { started = true; begin(to); } else if (ended()) begin(to);
     acc = 0; capture();
   }
   function begin(where, part) {
-    if (where === 'anew') { keep(K.blank(), true); where = 'night'; } else if (where !== 'lane') { const q = kept().run; if (q.n > run.n || q.n === run.n && (q.before.length > run.before.length || I && q.instincts.has.length > run.instincts.has.length)) run = Object.assign(q, { lost: Math.max(q.lost, run.lost) }); } /* he has gone on in a second page */ const on = where === 'on', T = run.story; if (on) where = T ? 'story' : run.day ? 'day' : 'night'; sure = false;
-    if (where === 'lane') s = WW.lane.start(SEED); else if (where === 'story') { const name = on ? T.part : part || PART || WW.story.ORDER[0]; s = WW.story.begin(name, Object.assign({ seed: SEED }, opens(name) ? null : K.opt(run), on ? { step: T.step, seen: T.seen } : { step: part ? '' : ask.get('step') })); mark(); } else { keep(Object.assign({}, run, { day: where === 'day' ? 1 : 0, story: null })); const V = s.lane && Object.assign({ last: '', n: {} }, run.voice, { wait: WW.tempt.REST }); /* the voice has just spoken in the lane */ const asks = where === 'day' && !!WW.lead && !run.lead && run.n > 1; /* he has played a night and heard of nobody */ s = fresh(Object.assign(where === 'day' ? { mode: 'day', form: 'man', at: asks ? 'market' : 'home' } : {}, V ? { voice: V } : null)); if (asks) WW.lead.meet(s); }
+    free = where === 'free'; if (where === 'anew') { keep(K.blank(), true); where = WW.menu && has1() ? 'story' : 'night'; } else if (where !== 'lane' && !free) { const q = kept().run; if (q.n > run.n || q.n === run.n && (q.before.length > run.before.length || I && q.instincts.has.length > run.instincts.has.length)) run = Object.assign(q, { lost: Math.max(q.lost, run.lost) }); } /* he has gone on in a second page */ const on = where === 'on', T = run.story; if (on) where = T ? 'story' : run.day ? 'day' : 'night'; sure = false;
+    if (free) s = fresh(WW.menu.day() ? { mode: 'day', form: 'man', at: 'home' } : null); else if (where === 'lane') s = WW.lane.start(SEED); else if (where === 'story') { const name = on ? T.part : part || PART || WW.story.ORDER[0]; s = WW.story.begin(name, Object.assign({ seed: SEED }, opens(name) ? null : K.opt(run), on ? { step: T.step, seen: T.seen } : { step: part ? '' : ask.get('step') })); mark(); } else { keep(Object.assign({}, run, { day: where === 'day' ? 1 : 0, story: null })); const V = s.lane && Object.assign({ last: '', n: {} }, run.voice, { wait: WW.tempt.REST }); /* the voice has just spoken in the lane */ const asks = where === 'day' && !!WW.lead && !run.lead && run.n > 1; /* he has played a night and heard of nobody */ s = fresh(Object.assign(where === 'day' ? { mode: 'day', form: 'man', at: asks ? 'market' : 'home' } : {}, V ? { voice: V } : null)); if (asks) WW.lead.meet(s); }
     view.F.reset(); view.fresh(); cam.snap(s);
   }
+  /* Back to the menu, from the pause page and from the end. A night left early counts as it does when the page is closed. */
+  function home() { diary('left'); free = started = paused = false; sub = wanted = ''; WW.story.shows = null; s = fresh(); view.F.reset(); view.fresh(); cam.snap(s); if (!run.story && !K.any(run)) bad = false; panels(); }
   /* The first part of the story lies before the first night: nothing of the nights goes into it, and nothing out of it. */
   const opens = (name) => name === WW.story.ORDER[0];
   /* Where he is in the story, kept at every step of it, and in every part but the first one also whom he has killed on the way there and what he has become. If he dies in a part, he goes back to the step, and what he did in it is
@@ -168,27 +178,30 @@
   const mark = () => { const T = s.story, P = WW.story.parts[T.part]; if (!P.step && !P.done) return; keep(Object.assign({}, run, opens(T.part) ? null : Object.assign(K.after(s), { n: run.n, day: run.day }), { story: T.end ? null : { part: T.part, step: T.step, seen: Object.assign({}, T.seen) } })); };
   /* Dawn in a part that is a night counts like any other. If the part is done by then the next one follows, and if it is not he stands at the same step in the next night. */
   const dawned = (s) => { const P = WW.story.parts[s.story.part], n = WW.story.after(s.story.part); return !P.done || !P.done(s) ? run.story : n ? { part: n, step: '', seen: {} } : null; };
-  function openKeys() { if (sub) return; from = !panelOpen() ? 'play' : 'panel'; if (from === 'play') setPaused(true); sub = 'keys'; }
-  function closeKeys() { sub = ''; if (from === 'play' && paused) resume(); }
+  function openKeys() { if (sub) return; from = !panelOpen() ? 'play' : 'panel'; if (from === 'play') setPaused(true); sub = 'keys'; if (WW.menu && !started) panels(); }
+  function closeKeys() { sub = ''; if (from === 'play' && paused) resume(); if (WW.menu && !started) panels(); /* at once: the next key is for the page he goes to */ }
   /* Day and night at any moment, with you where you are. */
   function swap() { if (panelOpen() || s.lane || s.story) return; diary('left'); keep(Object.assign(K.after(s), { day: s.mode === 'day' ? 0 : 1 })); const p = s.player, n = fresh({ mode: s.mode === 'day' ? 'night' : 'day' }); Object.assign(n.player, { x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, heading: p.heading }); WW.become(n, p.form); s = n; view.fresh(true); }
-  for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (b && b.dataset.learn) { choose(b); return; } if (!b && el.id === 'end' && picking()) return; /* a click beside the cards does not pass them by */ if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights, #learn, #end > div > :last-child'))) return; advance(b ? b.dataset.start : undefined); });
+  for (const el of panelsAll) el.addEventListener('click', (e) => { audio.start(); const b = e.target.closest('button'); if (WW.menu && WW.menu.click(b, el)) return; if (b && b.dataset.learn) { choose(b); return; } if (!b && el.id === 'end' && picking()) return; /* a click beside the cards does not pass them by */ if (b && b.dataset.do) { DO[b.dataset.do](); return; } if (!b && (el.id === 'keys' || el.id === 'turn' || e.target.closest('.set, .nights, #learn, #end > div > :last-child'))) return; advance(b ? b.dataset.start : undefined); });
   document.addEventListener('touchstart', () => { useTouch(); }, { passive: true, once: true });
   for (const [id, f] of [['change', () => { taps.change = true; }], ['swap', swap]]) { $(id).addEventListener('mousedown', (e) => e.preventDefault()); $(id).addEventListener('click', (e) => { e.stopPropagation(); audio.start(); f(); e.currentTarget.blur(); }); }
 
   WW.can = { stance: 1, howl: 1 }; // rush joins when it works
-  const LIST = [ // what it does, the keys, the gamepad, the finger. The fifth is a name in WW.can: shown once that is true
-    ['Walk', 'W A S D', 'Left stick', 'Left thumb'], ['Look round', 'Mouse or arrows', 'Right stick', 'Right thumb'], ['Sprint', 'Hold Shift', 'Hold RT', 'Run: stays on'], ['Short hop', 'Tap Space', 'Tap A', 'Tap Jump'], ['High leap', 'Hold Space', 'Hold A', 'Hold Jump'], ['Leap at small prey', 'Space, on gold', 'A, on gold', 'Jump, on gold'], ['Climb', 'Run at a wall', 'Run at a wall', 'Run at a wall'], ['Hanging: on up, or down', 'Space, or S', 'A, or stick back', 'Jump, or pull back'], ['Creep, let go of a wall', 'C', 'LT', 'Creep'],
-    ['Claw, three in a row', 'Click', 'X', 'Claw'], ['Charge: lunge, spin or slam', 'Hold click', 'Hold X', 'Hold Claw'], ['Bite and hold', 'Right click', 'Y', 'Bite'], ['Shake who you hold', 'Click', 'X', 'Claw'], ['Throw who you hold', 'Move and click', 'Move and X', 'Move and Claw'], ['Dash, nothing hits you', 'Q', 'B', 'Dash'], ['Lock on, let go', 'Middle mouse', 'Press the right stick', 'Lock'], ['The next enemy', 'Mouse wheel', 'Flick the right stick', ''], ['Eat what is down', 'E', 'RB', 'Eat'], ['Drag him by the leg', 'Hold E', 'Hold RB', 'Hold Eat'], ['Grab somebody', 'E', 'RB', 'Eat'], ['Shake who is in your jaws', 'Hold right click', 'Hold Y', 'Hold Bite'], ['Stand up or drop down', 'X', 'Press the left stick', '', 'stance'], ['Howl', 'F', 'D-pad right', 'Howl', 'howl'], ['Blood rush', 'R', '', '', 'rush'], ['Hunt, on and off', 'G', 'LB', 'Hunt'], ['Change shape', 'T', 'D-pad up', 'Top right'], ['Day or night', 'N', 'D-pad down', 'Top right'], ['Map', 'V', 'D-pad left', 'Under Pause'], ['Sound', 'M', '', 'Under Pause'], ['Pause', 'Esc', 'Start', 'Pause'], ['These keys', 'H or Tab', 'Back', 'Under Pause'],
+  const LIST = [ // what it does, the keys, the gamepad, the finger. The fifth is a name in WW.can: shown once that is true. A line of one word is the heading of those that follow
+    ['To move'], ['Walk', 'W A S D', 'Left stick', 'Left thumb'], ['Look round', 'Mouse or arrows', 'Right stick', 'Right thumb'], ['Sprint', 'Hold Shift', 'Hold RT', 'Run: stays on'], ['Short hop', 'Tap Space', 'Tap A', 'Tap Jump'], ['High leap', 'Hold Space', 'Hold A', 'Hold Jump'], ['Leap at small prey', 'Space, on gold', 'A, on gold', 'Jump, on gold'], ['Climb', 'Run at a wall', 'Run at a wall', 'Run at a wall'], ['Hanging: on up, or down', 'Space, or S', 'A, or stick back', 'Jump, or pull back'], ['Creep, let go of a wall', 'C', 'LT', 'Creep'], ['Stand up or drop down', 'X', 'Press the left stick', '', 'stance'],
+    ['To fight'], ['Claw, three in a row', 'Click', 'X', 'Claw'], ['Charge: lunge, spin or slam', 'Hold click', 'Hold X', 'Hold Claw'], ['Bite and hold', 'Right click', 'Y', 'Bite'], ['Shake who you hold', 'Click', 'X', 'Claw'], ['Throw who you hold', 'Move and click', 'Move and X', 'Move and Claw'], ['Dash, nothing hits you', 'Q', 'B', 'Dash'], ['Lock on, let go', 'Middle mouse', 'Press the right stick', 'Lock'], ['The next enemy', 'Mouse wheel', 'Flick the right stick', ''],
+    ['To hunt'], ['Hunt, on and off', 'G', 'LB', 'Hunt'], ['Howl', 'F', 'D-pad right', 'Howl', 'howl'], ['Eat what is down', 'E', 'RB', 'Eat'], ['Drag him by the leg', 'Hold E', 'Hold RB', 'Hold Eat'], ['Grab somebody', 'E', 'RB', 'Eat'], ['Shake who is in your jaws', 'Hold right click', 'Hold Y', 'Hold Bite'], ['Blood rush', 'R', '', '', 'rush'],
+    ['As Tom'], ['Talk, and listen', 'E', 'RB', 'Talk'], ['Change shape', 'T', 'D-pad up', 'Top right'], ['Day or night', 'N', 'D-pad down', 'Top right'],
+    ['Always'], ['Map', 'V', 'D-pad left', 'Under Pause'], ['Sound', 'M', '', 'Under Pause'], ['Pause', 'Esc', 'Start', 'Pause'], ['These keys', 'H or Tab', 'Back', 'Under Pause'],
   ];
   const node = (n, t, c) => Object.assign(document.createElement(n), { textContent: t, className: c || '' });
-  function listKeys() { const i = { key: 1, pad: 2, touch: 3 }[view.device]; $('keylist').replaceChildren(...LIST.filter((l) => l[i] && (!l[4] || (WW.can && WW.can[l[4]]))).map((l) => { const d = node('div', ''), k = node('span', ''); k.append(node('kbd', l[i])); d.append(node('span', l[0]), k); return d; })); }
+  function listKeys() { const i = { key: 1, pad: 2, touch: 3 }[view.device]; $('keylist').replaceChildren(...LIST.filter((l) => l.length < 2 || l[i] && (!l[4] || (WW.can && WW.can[l[4]]))).map((l) => { if (l.length < 2) return node('h3', l[0]); const d = node('div', ''), k = node('span', ''); k.append(node('kbd', l[i])); d.append(node('span', l[0]), k); return d; })); if (WW.menu) WW.menu.group($('keylist')); }
 
   // ---- The diary: the last thirty nights, for play-tests. Kept in this browser and sent nowhere -----
   const NIGHTS = 'werwolf-nights', KEEP = 30; let nights = store.get(NIGHTS, []); if (!Array.isArray(nights)) nights = [];
   /* A night left early is written down too, and written over if it is finished after all. */
   function diary(how) {
-    if (!started || s.lane || s.story || s.mode !== 'night' || (how && (s.over || s.night.t < 20))) return; try {
+    if (!started || free || s.lane || s.story || s.mode !== 'night' || (how && (s.over || s.night.t < 20))) return; try {
       const d = new Date(), two = (v) => String(v).padStart(2, '0'), n = Object.assign({ when: d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()), with: { key: 'keys', pad: 'a gamepad', touch: 'fingers' }[view.device] }, WW.summary(s, how)), old = store.get(NIGHTS, nights);
       nights = (Array.isArray(old) ? old : nights).filter((o) => o && o.id !== n.id).concat(n).slice(-KEEP); store.set(NIGHTS, nights);
     } catch (e) { console.warn('diary: ' + e.message); }
@@ -206,7 +219,7 @@
   let laid = false, asks = null; const picking = () => shown === 'end' && laid && I.page(run.instincts, s).open;
   const picture = (file, c) => { const e = Object.assign(document.createElement('img'), { alt: '', className: c || '', hidden: true }); e.onload = () => { e.hidden = false; }; e.onerror = () => e.remove(); e.src = 'art/instincts/' + file + '.jpg'; return e; };
   function learn(id) {
-    const P = I && !s.lane ? I.page(run.instincts, s) : { news: [] }, got = id && I.LIST.find((o) => o.id === id); asks = null; $('endshut').textContent = P.news.join(' '); $('endshut').hidden = !P.news.length; laid = laid || !!P.open; $('learn').hidden = !laid; $('end').classList.toggle('learning', laid); if (!laid) return;
+    const P = I && !s.lane && !free ? I.page(run.instincts, s) : { news: [] }, got = id && I.LIST.find((o) => o.id === id); asks = null; $('endshut').textContent = P.news.join(' '); $('endshut').hidden = !P.news.length; laid = laid || !!P.open; $('learn').hidden = !laid; $('end').classList.toggle('learning', laid); if (!laid) return;
     $('learnhow').textContent = got ? '' : P.how.join(' '); $('learnhead').textContent = (got ? got.name + ' is learnt. ' : '') + (!P.open ? 'It stays with him.' : (got ? 'There is another: pick ' : 'Pick ') + (P.only ? 'one of Tom’s four.' : 'one.') + ' It stays with him for good.');
     $('learnhelp').textContent = P.open ? { key: 'Click one, or use the arrows and Enter.', pad: 'The D-pad and A.', touch: 'Tap one.' }[view.device] + ' Or leave it for another morning.' : '';
     $('paths').replaceChildren(...P.paths.map((q) => {
@@ -237,9 +250,9 @@
   /* You lived: five seconds of morning before the page with the names. Any key or click goes on. */
   let lit = false; const sunrise = () => !!s.over && s.over.why === 'dawn' && s.over.t < 5 && !lit;
   function panels() {
-    const tall = touchOn && !upright && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : WW.story.shows ? 'film' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
-    if ((tall || view.lost) && started && !paused && playing()) setPaused(true);
-    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') { apply(true); const l = (WW.lead ? WW.lead.says(s) : []).concat(I ? I.heard(s) : []), has = I ? I.mine(s) : []; $('own').hidden = !has.length; $('own').replaceChildren(...has.map((o) => { const n = node('li', ''); n.append(node('b', o.name + '. '), o.line); return n; })); $('known').hidden = !l.length; $('known').replaceChildren(...l.map((t) => node('p', t))); } if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
+    const tall = touchOn && !upright && (started || !WW.menu) && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : WW.story.shows ? 'film' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
+    if ((tall || view.lost) && started && !paused && playing()) setPaused(true); else if (!tall && shown === 'turn' && paused && s.time < 1 && WW.menu) resume(); // turned before the night had begun: it begins
+    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') { apply(true); const l = (WW.lead ? WW.lead.says(s) : []).concat(I ? I.heard(s) : []), has = I ? I.mine(s) : []; $('own').hidden = !has.length; $('own').replaceChildren(...has.map((o) => { const n = node('li', ''); n.append(node('b', o.name + '. '), o.line); return n; })); $('known').hidden = !l.length; $('known').replaceChildren(...l.map((t) => node('p', t))); } if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (WW.menu) WW.menu.shows(want); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
 
   let chew = 0; // seconds since the meal began. A direction still held then counts for nothing for the first MEAL of them, so that running up to a body does not end the meal; after that it ends it, like one pressed anew
@@ -266,7 +279,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000 || 0, dt = Math.min(0.1, raw); last = now; if (pad.on) readPad(dt);
-    if (wanted && there()) { const to = wanted; wanted = ''; if (to === 'back') resume(); else { WW.hurry = false; started = true; begin(to); acc = 0; capture(); } } else if (!started && bodies().some((b) => b.failed)) document.querySelector('#title .go').textContent = 'The wolf did not come through. Load the page again.';
+    if (wanted && there()) { const to = wanted; wanted = ''; if (to === 'back') resume(); else { WW.hurry = false; started = true; begin(to); acc = 0; capture(); } } else if (!started && !WW.menu && bodies().some((b) => b.failed)) document.querySelector('#title .go').textContent = 'The wolf did not come through. Load the page again.';
     const on = started && !paused && !sub && !view.lost, film = WW.story.shows, run = on && !film; if (on && film && (film.t += dt) > FILM.stays) WW.story.shows = null;
     if (run) {
       let lx = 0, ly = 0; for (const k of held) if (LOOK[k]) { lx += LOOK[k][0]; ly += LOOK[k][1]; }
@@ -291,4 +304,5 @@
   // For the automated browser run: a scripted player, and time without drawing.
   WW.game = { view, get state() { return s; }, set state(v) { s = v; }, get started() { return started; }, get paused() { return paused; }, set bot(f) { bot = f; }, begin(where, part) { started = true; paused = false; sub = ''; begin(where || 'night', part); }, swap, run(secs) { for (let i = 0; i < secs * 60; i++) tick(); return s.over; } };
   requestAnimationFrame(frame);
+  }
 })();

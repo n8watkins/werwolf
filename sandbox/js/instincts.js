@@ -53,7 +53,7 @@
   const next = (q) => TOM.find((id) => free(q, id)) || TOM.find((id) => q.has.includes(id)) || '';
   /* He has eaten of o, a person. Called from fight.js in the moment that counts. */
   function eaten(s, o) {
-    const q = s.instincts || (s.instincts = blank()), id = next(q); if (!id) return; const w = WW.sim.who(o); q.shut = q.shut.concat({ id, night: s.night.n, who: w.name || w.what, had: q.has.includes(id) ? 1 : 0 }); q.has = q.has.filter((k) => k !== id);
+    if (s.free) return; /* a free hunt (menu.js) closes nothing */ const q = s.instincts || (s.instincts = blank()), id = next(q); if (!id) return; const w = WW.sim.who(o); q.shut = q.shut.concat({ id, night: s.night.n, who: w.name || w.what, had: q.has.includes(id) ? 1 : 0 }); q.has = q.has.filter((k) => k !== id);
   }
   /* What is closed stays closed, also when the game goes on in a second page: q, with all that is closed in o. */
   const join = (q, o) => { const shut = q.shut.concat((o ? o.shut : []).filter((v) => !gone(q, v.id))); return Object.assign({}, q, { shut, has: q.has.filter((id) => !shut.some((v) => v.id === id)) }); };
