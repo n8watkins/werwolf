@@ -63,6 +63,8 @@ function swap(page, find, put_) {
 
 function game(page, made) {
   page = swap(page, '</style>', `  .made { position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); margin: 0; font-size: 12px; line-height: 1.2; opacity: .7; white-space: nowrap; }
+  /* On a low screen the pause page has its clock in that corner: there the note stands in the middle of the top edge. */
+  @media (max-height: 520px) { #pause .made { right: auto; left: 50%; transform: translateX(-50%); } }
 </style>`);
   // every screen the game can open on: the title, the pause, and "turn it on its side" on an upright phone
   for (const id of ['title', 'pause', 'turn']) {
