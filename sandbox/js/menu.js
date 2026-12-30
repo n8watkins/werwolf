@@ -69,7 +69,7 @@
   function shows(name) {
     const menu = !!name && !M.started && name !== 'lost' && name !== 'nogl'; $('front').hidden = !menu; document.body.classList.toggle('inmenu', menu); document.body.classList.toggle('deep', menu && name !== 'title' && name !== 'free'); document.body.classList.toggle('picking', menu && name === 'free'); $('keys').classList.toggle('plain', !menu);
     if (name === 'prefs') WW.pause.settings(one('#prefs > div')); /* the one block of the pause page, which takes it back when it is shown */ if (name !== 'title') asks = 0; $('endfree').hidden = !M.free; one('#end .starts').hidden = M.free; if (name === 'title') { waiting(); offer(); }
-    if (name === 'free') { draw(); tell('', pick.has.length ? '' : 'Press what he shall have learnt.'); focus(one(`.step[data-step="${pick.step}"]`)); } else if (menu && name !== 'title') focus(one('[data-do=back]', $(name))); else if (name === 'title') { const b = was && one(`[data-id="${was}"]`, $('menu')); focus(b); } was = name === 'title' ? '' : was;
+    if (name === 'free') { draw(); tell('', pick.has.length ? '' : 'Choose what he has learnt.'); focus(one(`.step[data-step="${pick.step}"]`)); } else if (menu && name !== 'title') focus(one('[data-do=back]', $(name))); else if (name === 'title') { const b = was && one(`[data-id="${was}"]`, $('menu')); focus(b); } was = name === 'title' ? '' : was;
   }
   /* loads: nothing to choose yet, or a choice is made and waits for the bodies. Then only the bar and a line are there. */
   function waiting() { const w = M.waits; $('pages').classList.toggle('loads', w); $('menu').hidden = w; }
