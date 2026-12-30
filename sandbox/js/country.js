@@ -123,7 +123,7 @@
   /* What lies on it, tilted as the ground is. */
   const lies = (m, x, y, z, s, tile, col, a, n) => m.card(x, z + 0.8, y, s, tile, n || [0, 1, 0], [cos(a), 0, sin(a)], n || [0, 1, 0], col);
   /* A great oak: the crowns of leaves on the limbs that draw_wood.js has drawn. ends: [place, how wide]. */
-  function leaves(m, ends, crown, n) { const r = dice(n), K = HUE.oak, col = mixc(K[(r() * 5) | 0], K[(r() * 5) | 0], r()); m.frame(0, 0, 0, 0); for (const [p, s] of ends) { clump(m, p, s * 0.80, 17, s * 0.86, TILE.oak, dim(col, 0.85 + 0.2 * r()), [p[0], p[1] - s * 0.4, p[2]], r); /* many small ones: a few large ones look like single leaves, seen from the edge */ const c = crown[0], q = [p[0] * 0.72 + c[0] * 0.28, p[1] + s * 0.35, p[2] * 0.72 + c[2] * 0.28]; clump(m, q, s * 0.8, 9, s * 0.9, TILE.oak, dim(col, 0.8), [q[0], q[1] - s * 0.4, q[2]], r); } const [c, R] = crown; for (let i = 0; i < 15; i++) { const a = i * 2.4, e = asin(-0.45 + 1.4 * (i + 0.5) / 15); clump(m, [c[0] + cos(a) * cos(e) * R * 0.82, c[1] + sin(e) * R * 0.55, c[2] + sin(a) * cos(e) * R * 0.82], R * 0.26, 4, R * 0.62, TILE.oak, col, c, r); } }
+  function leaves(m, ends, crown, n) { const r = dice(n), K = HUE.oak, col = mixc(K[(r() * 5) | 0], K[(r() * 5) | 0], r()); m.frame(0, 0, 0, 0); for (const [p, s] of ends) { if (s < 32) { clump(m, p, s * 0.7, 5, s * 1.35, r() < 0.3 ? TILE.twigs : TILE.oak, dim(col, 0.8 + 0.2 * r()), [p[0], p[1] - s * 0.4, p[2]], r); continue; } clump(m, p, s * 0.80, 12, s * 0.98, TILE.oak, dim(col, 0.85 + 0.2 * r()), [p[0], p[1] - s * 0.4, p[2]], r); /* many small ones: a few large ones look like single leaves, seen from the edge */ const c = crown[0], q = [p[0] * 0.72 + c[0] * 0.28, p[1] + s * 0.35, p[2] * 0.72 + c[2] * 0.28]; clump(m, q, s * 0.8, 6, s * 1.05, TILE.oak, dim(col, 0.8), [q[0], q[1] - s * 0.4, q[2]], r); } const [c, R] = crown; for (let i = 0; i < 15; i++) { const a = i * 2.4, e = asin(-0.45 + 1.4 * (i + 0.5) / 15); clump(m, [c[0] + cos(a) * cos(e) * R * 0.82, c[1] + sin(e) * R * 0.55, c[2] + sin(a) * cos(e) * R * 0.82], R * 0.26, 4, R * 0.62, TILE.oak, col, c, r); } }
   function farLeaves(f, ends, crown, n) { const r = dice(n), K = HUE.oak, col = mixc(K[(r() * 5) | 0], K[(r() * 5) | 0], r()); f.frame(0, 0, 0, 0); for (const [p, s] of ends) { clump(f, p, s * 0.5, 3, s * 1.9, TILE.oak, dim(col, 0.85), [p[0], p[1] - s * 0.4, p[2]], r); const c = crown[0]; clump(f, [p[0] * 0.7 + c[0] * 0.3, p[1] + s * 0.3, p[2] * 0.7 + c[2] * 0.3], s * 0.5, 2, s * 1.9, TILE.oak, dim(col, 0.8), [p[0], p[1] - s * 0.4, p[2]], r); } const [c, R] = crown; for (let i = 0; i < 7; i++) { const a = i * 2.4, e = asin(-0.4 + 1.3 * (i + 0.5) / 7); clump(f, [c[0] + cos(a) * cos(e) * R * 0.6, c[1] + sin(e) * R * 0.42, c[2] + sin(a) * cos(e) * R * 0.6], R * 0.15, 2, R * 1.15, TILE.oak, col, c, r); } }
 
   /* Grass, weeds, old leaves and straw over the whole land: thick by the village and beside the paths, thin in the deep wood. at(x, y): the mesh of that square, in the frame of the world. */
@@ -131,11 +131,13 @@
     const W = worn(w), G = w.ground, r = dice(w.seed * 77 + 5), wet = (x, y) => w.water(x, y) !== null, V = w.village, houses = w.houses.filter((h) => h.x < EAST + 100), parts = w.parts.filter((p) => p.x < EAST + 60 && p.kind !== 'tree' && !p.room && p.hw > 6 && p.base < 20 && p.top > 8), under = w.trees.filter((t) => t.x < EAST), C = 400, near = new Map(), key = (x, y) => ((x / C) | 0) * 1000 + ((y / C) | 0);
     for (const q of [...houses, ...parts]) { const R = hypot(q.hw, q.hd || q.hw) + 10; for (let i = ((q.x - R) / C) | 0; i <= (q.x + R) / C; i++) for (let j = ((q.y - R) / C) | 0; j <= (q.y + R) / C; j++) { const k = i * 1000 + j; if (!near.has(k)) near.set(k, []); near.get(k).push(q); } }
     const full = (x, y, gap) => (near.get(key(x, y)) || []).some((q) => { const c = cos(q.a || 0), s = sin(q.a || 0), dx = x - q.x, dy = y - q.y; return q.round ? hypot(dx, dy) < q.hw + gap : abs(dx * c + dy * s) < q.hw + gap && abs(dy * c - dx * s) < (q.hd || q.hw) + gap; }), tilt = (x, y) => { const z = G(x, y); return one([z - G(x + 24, y), 24, z - G(x, y + 24)]); };
+    /* Grass stands in patches: thick and long here, trodden or bare there. 0 to 1, and never the same twice over the land. */
+    const thick = (x, y) => { const a = sin(x * 0.0113 + 2.1 * sin(y * 0.0071 + 1.3)) + sin(y * 0.0137 + 1.7 * sin(x * 0.0089)) + 0.8 * sin((x + y) * 0.031 + 2 * sin((x - y) * 0.017)) + 0.5 * sin(x * 0.071 - y * 0.053); return min(1, max(0, 0.5 + a * 0.24)); };
     const spot = (x, y, dense) => {
       if (x > EAST - 20 || x < 60 || y < 60 || y > w.H - 1200 || wet(x, y) || full(x, y, 3)) return; const way = W.at(x, y), till = W.at(x, y, 2), k = r(), m = at(x, y), z = G(x, y), a = r() * TAU; m.frame(0, 0, 0, 0);
       if (way > 0.47) { if (k < 0.10) lies(m, x, y, z, 30 + 40 * r(), k < 0.06 ? TILE.straw : TILE.litter, k < 0.06 ? HUE.dry[(r() * 3) | 0] : dim(HUE.oak[(r() * 5) | 0], 1.1), a, tilt(x, y)); return; }
       if (till > 0.5) { if (k < 0.30) tuft(m, x, y, z - 1, 14 + 12 * r(), TILE.dry, HUE.dry[(r() * 3) | 0], a); return; }
-      const short = way > 0.30 ? 0.62 : 1; if (k < 0.50) tuft(m, x, y, z - 1.5, (20 + 20 * r()) * short, TILE.grass, dim(HUE.grass[(r() * 4) | 0], 0.85 + 0.35 * r()), a, dense && k < 0.2); else if (k < 0.70) tuft(m, x, y, z - 1.5, (24 + 26 * r()) * short, TILE.dry, dim(HUE.dry[(r() * 3) | 0], 0.8 + 0.3 * r()), a); else if (k < 0.76) tuft(m, x, y, z - 1.5, (24 + 20 * r()) * short, TILE.weed, mixc(HUE.grass[(r() * 4) | 0], HUE.fern[(r() * 3) | 0], r()), a, true); else if (k < 0.92) lies(m, x, y, z, 34 + 40 * r(), TILE.litter, dim(HUE.oak[(r() * 5) | 0], 1.05), a, tilt(x, y));
+      const T = thick(x, y), short = (way > 0.30 ? 0.62 : 1) * (0.48 + 0.72 * T) * (0.8 + 0.45 * r()); if (dense && k < 0.76 && r() > 0.06 + 1.3 * T) return; if (k < 0.50) tuft(m, x, y, z - 1.5, (20 + 20 * r()) * short, TILE.grass, dim(HUE.grass[(r() * 4) | 0], 0.85 + 0.35 * r()), a, dense && k < 0.5 * T); else if (k < 0.70) tuft(m, x, y, z - 1.5, (24 + 26 * r()) * short, TILE.dry, dim(HUE.dry[(r() * 3) | 0], 0.8 + 0.3 * r()), a); else if (k < 0.76) tuft(m, x, y, z - 1.5, (24 + 20 * r()) * short, TILE.weed, mixc(HUE.grass[(r() * 4) | 0], HUE.fern[(r() * 3) | 0], r()), a, true); else if (k < 0.92) lies(m, x, y, z, 34 + 40 * r(), TILE.litter, dim(HUE.oak[(r() * 5) | 0], 1.05), a, tilt(x, y));
     };
     if (V) for (let y = 6150; y < 9500; y += 25) { yield 1; for (let x = 4850; x < EAST; x += 25) spot(x + (r() - 0.5) * 26, y + (r() - 0.5) * 26, true); }
     for (let y = 100; y < w.H - 1200; y += 62) { yield 1; for (let x = 100; x < EAST; x += 62) { const X = x + (r() - 0.5) * 60, Y = y + (r() - 0.5) * 60, way = W.at(X, Y), side = way > 0.02 && way < 0.47; if (V && X > 4850 && Y > 6150 && Y < 9500) continue; spot(X, Y); if (side) for (let i = 0; i < 5; i++) spot(X + (r() - 0.5) * 60, Y + (r() - 0.5) * 60); } }
@@ -150,18 +152,18 @@
 
   // ---- For the programs of js/gfx.js ------------------------------------------------------------------------------------------
   /* The ground outside the walls. c: the colour it had. Gives its colour anew, in gWater how much water stands on it, and in gLean which way it leans. Only what is really ground asks for it: draw.js marks that in its glow (SOIL). */
-  const EARTH = `uniform sampler2D uWear; float gWater = 0.; vec2 gLean = vec2(0.);
+  const EARTH = `uniform sampler2D uWear; float gWater = 0., gDamp = 0.; /* what stands on it, and how wet it is round that */ vec2 gLean = vec2(0.);
     float nz(vec2 p, float s, float l) { return textureLod(uTex, vec3(p * s, 11.), max(l + log2(s), 0.)).r; }
     vec3 earth(vec3 c, vec3 P, float d) {
       float l = log2(max(d, 60.) * .9), a = nz(P.xz, .0021, l), b = nz(mat2(.809, .588, -.588, .809) * P.zx + 71., .0093, l) * .55 + nz(mat2(.454, -.891, .891, .454) * P.xz + 23., .0061, l) * .45; b = clamp((b - .5) * 1.35 + .5, 0., 1.); /* turned against each other, or their edges make rows across the land */ vec4 f = textureLod(uTex, vec3((P.xz + 13.) * .021, 11.), max(l - 5.57, 0.)); float gr = nz(mat2(.707, .707, -.707, .707) * P.zx + 5., .061, l) * .6 + nz(mat2(.259, -.966, .966, .259) * P.xz, .093, l) * .4, e = clamp(f.r + (gr - .5) * .55, 0., 1.), lum = dot(c, vec3(.30, .55, .15)); vec4 m = textureLod(uWear, P.xz / (vec2(textureSize(uWear, 0)) * ${STEP}.), 0.);
       float rag = (a - .5) * 20. + (b - .5) * 34. + (e - .5) * 24., /* much more, and a way of 2.4 metres falls to pieces */ sd = (.5 - m.r) * 128. + rag, way = 1. - smoothstep(-12., 14., sd), verge = 1. - smoothstep(-6., 58., sd + (e - .5) * 40.), till = 1. - smoothstep(-8., 8., (.5 - m.b) * 128. + rag * .6);
-      vec3 g = mix(c, lum * vec3(1.00, 1.00, .52), .7) * mix(.58, 1.26, e) * mix(.84, 1.12, b), dry = lum * vec3(1.42, 1.14, .60) * mix(.62, 1.34, e), mud = vec3(.184, .130, .082) * mix(.82, 1.16, b) * mix(.70, 1.26, e);
+      vec3 g = mix(c, lum * vec3(.94, .99, .64), .8) * mix(.58, 1.26, e) * mix(.80, 1.14, b) * mix(.74, 1.24, gr) * mix(.76, 1.22, a), dry = lum * vec3(1.16, 1.07, .76) * mix(.62, 1.34, e), mud = vec3(.150, .122, .094) * mix(.74, 1.20, b) * mix(.70, 1.26, e);
       g = mix(g, dry, smoothstep(.38, .64, b * .7 + e * .3) * .7); g = mix(g, mud * .60, clamp(verge * .55 * smoothstep(.34, .64, e * .7 + b * .3) + smoothstep(.62, .76, b * .3 + e * .7) * .30, 0., 1.)); // the way is the palest thing on the ground: trodden earth between dark grass
       float lat = m.g * 2.8333 - 1.4222 + (b - .5) * .5, rut = way * exp(-pow((abs(lat) - .46) * 4.6, 2.)), pool = b * .55 + a * .20 + e * .25 + rut * .13 + m.a * .20; // little of the broad pattern a: seen low along the ground it lies in dark bands
-      mud *= 1. - .34 * rut; mud = mix(mud, vec3(.228, .166, .106) * mix(.72, 1.24, e), smoothstep(.56, .34, pool) * .75); // dry and paler where it lies high
-      { float near = smoothstep(1400., 500., d); mud = mix(mud, vec3(.235, .192, .142), smoothstep(.62, .74, gr) * near * .3) * (1. - .22 * smoothstep(.40, .28, gr) * near); } // small stones trodden into it, and the holes between
+      mud *= 1. - .34 * rut; mud = mix(mud, vec3(.196, .164, .128) * mix(.72, 1.24, e), smoothstep(.56, .34, pool) * .75); // dry and paler where it lies high
+      { float near = smoothstep(1400., 500., d); mud = mix(mud, vec3(.215, .198, .172), smoothstep(.62, .74, gr) * near * .4) * (1. - .22 * smoothstep(.40, .28, gr) * near); } // small stones trodden into it, and the holes between
       if (till > 0.) { float r = sin(P.z * .24 + (b - .5) * 3.4 + (a - .5) * 6.) * .5 + .5; r = mix(r, .5, smoothstep(900., 2600., d)); vec3 t = mix(vec3(.034, .024, .016), vec3(.098, .070, .045), r) * mix(.6, 1.4, e); t = mix(t, dry * 1.05, smoothstep(.56, .72, e * .4 + a * .6) * r); g = mix(g, t, till * (1. - way)); }
-      float here = smoothstep(6290., 6215., P.x); gLean = (f.gb - .5) * (1. - smoothstep(500., 1800., d)) * here; gWater = smoothstep(.640, .690, pool) * smoothstep(.7, 1., way) * here; float damp = max(gWater, smoothstep(.56, .72, pool) * .60); vec3 e2 = mix(g, mix(mud, mud * vec3(.66, .62, .58), damp), way);
+      float here = smoothstep(6290., 6215., P.x); gLean = (f.gb - .5) * (1. - smoothstep(500., 1800., d)) * here; gWater = smoothstep(.615, .650, pool) * smoothstep(.62, .95, way) * here; float damp = max(gWater, smoothstep(.50, .63, pool) * .85); gDamp = damp * way * here; vec3 e2 = mix(g, mix(mud, mud * vec3(.46, .44, .43), damp), way);
       #ifdef LOOK
         e2 *= 1. + (.70 + .40 * way) * uNMirror.w; // by moonlight he must see where the way goes
       #endif
@@ -171,30 +173,88 @@
   const WALLS = `/* The same inside a house without a chimney worth the name: smoke has browned everything from the lid down, clay has cracked and been mended by hand, the floor is trodden earth with ash and damp in it. */
     vec3 smoked(vec3 c, vec3 P, vec3 F, int m, float d) {
       if (m == 5 || m == 7 || m == 3 || m == 9) return c; float l = max(log2(max(d, 60.) * .9) - 6., 0.), y = dot(c, vec3(.3, .55, .15));
-      if (F.y > .7 && P.y < 8. && m == 1) { float a = nz(P.xz, .012, l), b = nz(P.zx + 40., .047, l), k = nz(P.xz + 90., .15, l); vec3 g = y * vec3(1.02, .84, .62) * mix(.50, 1.30, a) * mix(.72, 1.24, b) * mix(.86, 1.12, k); g = mix(g, y * vec3(.40, .33, .27), smoothstep(.56, .66, a * .5 + b * .5) * .7); return mix(g, y * vec3(1.02, .98, .94), smoothstep(.60, .70, nz(P.zx + 7., .021, l) * .7 + k * .3) * .45); }
-      if (abs(F.y) > .5) return mix(c, y * vec3(.95, .80, .62), .5) * (m == 10 && P.y > 40. ? .55 : .9);
+      if (F.y > .7 && P.y < 8. && m == 1) { float a = nz(P.xz, .012, l), b = nz(P.zx + 40., .047, l), k = nz(P.xz + 90., .15, l); vec3 g = y * vec3(.98, .89, .76) * mix(.50, 1.30, a) * mix(.72, 1.24, b) * mix(.86, 1.12, k); g = mix(g, y * vec3(.40, .33, .27), smoothstep(.56, .66, a * .5 + b * .5) * .7); return mix(g, y * vec3(1.02, .98, .94), smoothstep(.60, .70, nz(P.zx + 7., .021, l) * .7 + k * .3) * .45); }
+      if (abs(F.y) > .5) return mix(c, y * vec3(.95, .88, .78), .7) * (m == 10 && P.y > 40. ? .55 : .9);
       float t = dot(P.xz, normalize(vec2(-F.z, F.x) + 1e-5)); vec2 q = vec2(t, P.y) + F.zx * 57.; float a = nz(q, .011, l), b = nz(q + 31., .043, l), k = nz(q * vec2(1., .35), .10, l), high = smoothstep(46., 104., P.y + (a - .5) * 60.);
       if (m == 2) { // handfuls of clay, thin cracks, and here and there it has come off and the straw in it shows
-        float s = 1. - smoothstep(.0, .022, abs(nz(q + 11., .026, l) - .5)); c = mix(c, y * vec3(1.10, .90, .64), .45) * mix(.84, 1.62, a) * mix(.80, 1.24, b); c *= 1. - .42 * s * smoothstep(.42, .6, b) * smoothstep(500., 150., d); c = mix(c, y * vec3(.56, .43, .28) * mix(.5, 1.5, nz(q * vec2(.3, 1.), .22, l)), smoothstep(.61, .65, a * .55 + b * .45) * .8); }
+        float s = 1. - smoothstep(.0, .022, abs(nz(q + 11., .026, l) - .5)); c = mix(c, y * vec3(1.06, .96, .80), .75) * mix(.74, 1.52, a) * mix(.80, 1.24, b); c *= 1. - .42 * s * smoothstep(.42, .6, b) * smoothstep(500., 150., d); c = mix(c, y * vec3(.56, .43, .28) * mix(.5, 1.5, nz(q * vec2(.3, 1.), .22, l)), smoothstep(.61, .65, a * .55 + b * .45) * .8); }
       else if (m == 4) c = mix(c, y * vec3(1.02, .92, .80), .6) * mix(.48, 1.22, a * .5 + b * .5) * mix(.8, 1.15, k);
-      else if (m == 10) c = mix(c, y * vec3(1.06, .86, .64), .62) * mix(.55, 1.30, k) * mix(.8, 1.15, b);
+      else if (m == 10) c = mix(c, y * vec3(1.02, .92, .79), .80) * mix(.50, 1.32, k) * mix(.8, 1.15, b);
       c *= mix(vec3(1.), vec3(.40, .35, .31), high * (m == 4 ? .9 : .8)); return c * (1. - .45 * smoothstep(20., 0., P.y + (b - .5) * 24.));
+    }
+    /* Which way one walks along a wall (x) and how high (y). Round the mill it is the way round its middle, or every flat piece of the ring would begin its stones anew. F becomes the side of a real round. */
+    vec2 along(vec3 P, inout vec3 F) {
+      #ifdef LOOK
+        vec2 o = P.xz - uNMill.xy; float r = length(o); if (r < uNMill.z + 9. && dot(o, F.xz) > .93 * r && abs(F.y) < .5) { F = normalize(vec3(o.x / r, F.y, o.y / r)); return vec2(atan(o.y, o.x) * uNMill.z, P.y); }
+      #endif
+      return vec2(dot(P.xz, normalize(vec2(-F.z, F.x) + 1e-5)), P.y) + F.zx * 57.;
+    }
+    float h11(float n) { return fract(sin(n * 12.9898) * 4375.8545); } float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 4375.8545); }
+    vec3 gHue = vec3(1.);
+    /* Masonry in the form of a picture (how light, which way it leans, how it shines). No two stones are alike: beds that sag, courses of every height, some of two small stones, mortar washed out. rough: 1 field stones laid by a village, 0 stones cut by a mason. In gHue the colour of each. */
+    vec4 stones(vec2 q, float d, float rough) {
+      float l = log2(max(d, 60.) * .9), dot_ = d * .0016; vec2 g = vec2(nz(q, .0031, l), nz(q.yx + 37., .0031, l)) - .5, k = vec2(nz(q, .019, l), nz(q.yx + 19., .019, l)) - .5; vec2 p = q + g * vec2(8., mix(8., 15., rough)) + k * mix(1.4, 4.2, rough);
+      float H = mix(11., 10., rough), v = p.y / H, i = floor(v), lo = i + (h11(i) - .5) * .66, hi = i + 1. + (h11(i + 1.) - .5) * .66; if (v < lo) { i -= 1.; hi = lo; lo = i + (h11(i) - .5) * .66; } else if (v >= hi) { i += 1.; lo = hi; hi = i + 1. + (h11(i + 1.) - .5) * .66; }
+      float W = mix(24., 14., rough) * (.66 + .8 * h11(i + 7.3)), u = p.x / W + h11(i + 3.1) * 9., j = floor(u), a = j + (h21(vec2(j, i)) - .5) * .74, b = j + 1. + (h21(vec2(j + 1., i)) - .5) * .74; if (u < a) { j -= 1.; b = a; a = j + (h21(vec2(j, i)) - .5) * .74; } else if (u >= b) { j += 1.; a = b; b = j + 1. + (h21(vec2(j + 1., i)) - .5) * .74; }
+      vec2 id = vec2(j, i), n = vec2(u - a, v - lo) * vec2(W, H), m = vec2(b - u, hi - v) * vec2(W, H); if (h21(id + 31.) > .72) { float c = (hi - lo) * H * (.36 + .28 * h21(id + 12.)) + k.x * 2.; if (n.y < c) { m.y = c - n.y; id += .37; } else { n.y -= c; id += .71; } }
+      vec2 s = min(n, m); float R = mix(1.4, 3.8, rough) * (.6 + .8 * h21(id + 2.)), e = s.x < R && s.y < R ? R - length(R - s) : min(s.x, s.y); e -= mix(.25, .8, rough) * (.5 + 1.4 * (k.y + .5)); float body = smoothstep(-.35 - dot_, .75 + dot_, e), near = smoothstep(2600., 700., d);
+      float t = h21(id + 5.), c = h21(id + 9.); vec2 grit = texture(uTex, vec3(q / 74., 2.)).gb - .5, tilt = vec2(h21(id + 14.), h21(id + 23.)) - .5, edge = (vec2(n.x < m.x ? -1. : 1., n.y < m.y ? -1. : 1.)) * smoothstep(vec2(R + .6), vec2(.0), s) * .17;
+      gHue = mix(vec3(1.), mix(mix(vec3(1.06, 1.00, .92), vec3(.96, 1.00, 1.04), smoothstep(.25, .6, c)), vec3(1.08, .97, .88), smoothstep(.88, .94, c)), body * mix(.45, 1., rough) * mix(.35, 1., near));
+      return vec4(.5 * mix(mix(.74, .60, rough) * (.9 + .5 * k.y), mix(.80, 1.16, t) * (.90 + .20 * nz(q, .09, l)), mix(.72, body, near)), .5 + (grit * .8 + tilt * mix(.12, .30, rough) * body + edge) * near, .22 * body);
+    }
+    /* Thatch: long straw that lies down the slope, laid in coats whose ends show here and there and never in a line. t along the eaves, s up the slope. */
+    vec4 straw(vec3 P, vec3 F, float d) {
+      float l = log2(max(d, 60.) * .9), t = dot(P.xz, normalize(vec2(-F.z, F.x) + 1e-5)) + F.x * 31., s = P.y / max(length(F.xz), .3), sag = nz(vec2(t, s * .5), .012, l) - .5; t += sag * 9.;
+      float a = nz(vec2(t, s * .06), .22, l), a2 = nz(vec2(t + 1., s * .06), .22, l), b = nz(vec2(t, s * .09) + 7., .060, l), b2 = nz(vec2(t + 3., s * .09) + 7., .060, l), row = s / 41. + (nz(vec2(t, s * .3), .0165, l) - .5) * 2.4 + (b - .5) * .7, f = fract(row), some = smoothstep(.40, .60, nz(vec2(t, s) + 17., .0090, l)); float butt = smoothstep(.20, .0, f) * some;
+      return vec4(.5 * (.42 + .62 * a + .56 * b) * (1. - .46 * butt) * (1. + .16 * some * smoothstep(.25, .8, f)), clamp(.5 + vec2((a - a2) * 1.1 + (b - b2) * .9, -.20 * butt), .05, .95), .04);
+    }
+    /* What years of rain do to a wall, big and soft first: whole parts of it darker or paler, the foot damp and green, runs only below some places and no two alike, pale lichen. q: from along(). */
+    vec3 rained(vec3 c, vec2 q, float d) {
+      float l = log2(max(d, 60.) * .9), y = dot(c, vec3(.3, .55, .15)), A = nz(q, .0023, l), B = nz(q.yx + 61., .0068, l), C = nz(q + 9., .023, l), D = nz(q.yx, .061, l); c *= mix(.52, 1.36, A * .62 + B * .38) * mix(.82, 1.16, C) * mix(.88, 1.12, D);
+      c = mix(c, y * vec3(.60, .66, .50) * mix(.6, 1.2, C), smoothstep(64. + 120. * (B - .42) + 60. * (C - .5), -6., q.y) * .72);
+      float w = q.x + (nz(q, .011, l) - .5) * 16., r = nz(vec2(w, q.y * .035), .024, l) * .55 + nz(vec2(w + 40., q.y * .05), .067, l) * .45, under = smoothstep(.44, .60, nz(vec2(q.x, q.y * .55) + 27., .0052, l)); c *= 1. - .50 * smoothstep(.55, .70, r) * under;
+      return mix(c, y * vec3(1.42, 1.42, 1.24), smoothstep(.62, .70, C * .5 + D * .5) * smoothstep(.40, .62, B) * .42);
     }
     vec3 aged(vec3 c, vec3 P, vec3 F, int m, float d) {
       float l = log2(max(d, 60.) * .9), t = abs(F.y) > .97 ? P.x : dot(P.xz, normalize(vec2(-F.z, F.x) + 1e-5)); vec2 u = vec2(t, P.y) + F.zx * 40.; float far = smoothstep(2600., 1400., d);
-      if (m == 3) { if (c.r > c.g * 1.9 || c.b > c.r) return c; float a = nz(P.xz + P.y, .0052, l), s = nz(vec2(t, P.y * .10), .115, l), b = nz(vec2(t, P.y * .22), .041, l), k = nz(P.zx + P.y, .017, l), y = dot(c, vec3(.3, .55, .15)); c = mix(c, y * vec3(1.12, .98, .74), .55) * mix(.50, 1.42, s) * mix(.72, 1.25, b) * mix(.66, 1.26, a); return mix(c, y * vec3(.60, .66, .38), smoothstep(.50, .68, a * .55 + k * .45) * .65); }
+      if (m == 3) { if (c.r > c.g * 1.9 || c.b > c.r) return c; float a = nz(P.xz + P.y, .0052, l), s = nz(vec2(t, P.y * .10), .115, l), b = nz(vec2(t, P.y * .22), .041, l), k = nz(P.zx + P.y, .017, l), y = dot(c, vec3(.3, .55, .15)); c = mix(c, y * vec3(1.10, 1.03, .92), .80) * mix(.72, 1.24, s) * mix(.78, 1.20, b) * mix(.56, 1.36, a); c = mix(c, y * vec3(.46, .42, .38), smoothstep(.56, .70, a * .4 + k * .6) * .55); /* rotten and wet */ return mix(c, y * vec3(.66, .78, .42), smoothstep(.52, .70, nz(P.xz * .9 - P.y, .0074, l) * .55 + k * .45) * .60); }
       if (m == 1) { float a = nz(P.xz + P.y, .011, l), e = nz(P.zx * .8 + vec2(P.y, t) * .6, .055, l), g = nz(P.xz - P.y, .16, l), y = dot(c, vec3(.3, .55, .15)); c = mix(c, y * vec3(1.12, .98, .72), .6); c = mix(c, y * vec3(.82, .92, .40), smoothstep(.46, .60, a) * max(F.y, 0.) * .7); return c * mix(.55, 1.2, a) * mix(.5, 1.35, e) * mix(.75, 1.25, g) * .85; } // stone, moss and slopes
       if (m == 8 || m == 18) { // bark: furrows that run up and part, moss to the north and at the foot; on a birch short dark marks across. 18: it lies
         c *= 1. + .55 * uNMirror.w; /* by moonlight you must see what you run into */ float y = dot(c, vec3(.3, .55, .15)), a = nz(vec2(t, P.y * .5) + F.xz * 31., .013, l); if (y > .20) { float s = nz(vec2(t * .20, P.y) + F.xz * 9., .13, l), k = nz(vec2(t * .4, P.y) + 50., .031, l); return c * mix(.80, 1.14, a) * (1. - .76 * smoothstep(.52, .62, s * .65 + k * .35) * mix(.35, 1., smoothstep(4600., 600., d))); }
         vec2 q = m == 18 ? vec2(P.y, t) : vec2(t, P.y); float r = nz(vec2(q.x, q.y * .16) + F.xz * 17., .066, l), g = nz(vec2(q.x, q.y * .34) + F.zx * 23., .15, l), ridge = r * .65 + g * .35; c *= mix(.34, 1.62, smoothstep(.36, .64, ridge)) * mix(.80, 1.22, a);
         return mix(c, y * vec3(.78, 1.02, .42) * mix(.6, 1.5, g), smoothstep(.40, .66, a * .7 + max(-F.z, 0.) * .30 + max(F.y, 0.) * .3) * .55); }
-      if (abs(F.y) > .3 || (m != 2 && m != 4 && m != 10)) return c; float run = nz(vec2(t, P.y * .13), .017, l), pat = nz(u, .0085, l), fine = nz(u, .046, l), grain = nz(u, .17, l); vec3 dirt = vec3(.046, .034, .024);
+      if (abs(F.y) > .3 || (m != 2 && m != 4 && m != 10)) return c;
+      #ifdef LOOK
+        float own = m == 4 && P.x > 6000. ? 1. - uNMirror.w : 1.; // the inner side of the wall of the town stands in its streets: by night it stays as it was
+      #else
+        const float own = 1.;
+      #endif
+      vec3 G = F, was = c, dirt = vec3(.040, .034, .028); vec2 q = along(P, G);
+      if (own > 0.) { float A = nz(q, .0063, l), B = nz(q.yx + 13., .021, l), C = nz(q, .058, l), y = dot(c, vec3(.3, .55, .15));
+        if (m == 4) c = rained(c, q, d) * (P.x > 6000. ? .62 : .88);
+        else if (m == 10) { float s = nz(vec2(q.x, q.y * .05), .21, l); c = mix(c, y * vec3(1.04, 1.00, .93), .78) * mix(.62, 1.40, s) * mix(.68, 1.30, B); return mix(c, y * vec3(.62, .74, .44), smoothstep(.58, .72, A * .5 + C * .5) * .45) * (1. - .55 * smoothstep(26., 0., P.y + (C - .5) * 22.)); } // oak goes silver in the rain, and black and green where it stays wet
+        else { c = mix(c, y * vec3(1.07, 1.00, .86), .62) * 1.32 * mix(.60, 1.34, A) * mix(.80, 1.18, B) * mix(.88, 1.10, C); // clay with chalk in it, washed off here and thick there
+          float gone = B * .34 + A * .46 + C * .20, off = smoothstep(.610, .640, gone); c = mix(c, y * vec3(.86, .76, .62) * mix(.55, 1.45, nz(q * vec2(.25, 1.), .21, l)), off * .80); c *= 1. - .26 * smoothstep(.560, .612, gone) * (1. - off); /* where it has come off the straw in it shows, and its rim throws a shadow */
+          float ch = abs(C - .5) + abs(nz(q + 40., .023, l) - .5) * .5; c *= 1. - .42 * smoothstep(.045, .012, ch) * far; float w = q.x + (B - .5) * 12.; c *= 1. - .40 * smoothstep(.56, .72, nz(vec2(w, q.y * .04), .031, l)) * smoothstep(.40, .58, nz(q + 90., .0082, l)); }
+        c = mix(c, dirt * mix(.7, 1.5, C), smoothstep(30. + 46. * (A - .3) + 30. * (B - .5), 1., P.y) * .84 * step(-8., P.y)); if (own >= 1.) return c; } vec3 now = c; c = was; float run = nz(vec2(t, P.y * .13), .017, l), pat = nz(u, .0085, l), fine = nz(u, .046, l), grain = nz(u, .17, l); dirt = vec3(.046, .034, .024);
       if (m == 2) { c *= 1.35; c = mix(c, c * vec3(.62, .56, .48), smoothstep(.54, .60, pat * .7 + fine * .3)); float ch = abs(fine - .5) + abs(nz(u + 40., .021, l) - .5) * .5; c *= 1. - .45 * smoothstep(.045, .015, ch) * far; } // new daub on old, and cracks
       c *= mix(1., mix(.66, 1.28, pat) * mix(.78, 1.18, fine) * mix(.84, 1.16, grain), far) * (1. - .34 * smoothstep(.50, .74, run)); if (m == 10) return c;
+      return mix(now, mix(c, dirt * mix(.7, 1.4, fine), smoothstep(30. + 26. * (fine - .2) + 24. * (run - .4), 2., P.y) * .82 * step(-8., P.y)), 1. - own);
+    }
+    /* For walls and roofs outside the town, and by day for stone houses inside it: their own stones and straw instead of the picture that repeats. x: that picture. true: it is another one now. */
+    bool laid(inout vec4 x, vec3 P, inout vec3 F, vec3 c, int m, float d) {
+      gHue = vec3(1.);
       #ifdef LOOK
-        if (m == 4) c *= 1. - (.42 + .26 * smoothstep(.44, .66, run)) * smoothstep(6085., 6110., P.x) * (1. - uNMirror.w); // the wall of the town by day: old grey stone with rain marks, or the low sun burns it out
+        if (m == 3) { if (P.x > uLand.x + 800. || c.r > c.g * 1.9 || c.b > c.r) return false; x = straw(P, F, d); return true; }
+        float own = P.x > 6000. ? 1. - uNMirror.w : 1.; if (own <= 0.) return false; if (abs(F.y) > .6) { if (P.x < 6000.) { float a = nz(P.xz, .031, log2(max(d, 60.) * .9)); x = vec4(.30 + .22 * a, .5, .5, .1); } return false; } vec3 G = F; vec2 q = along(P, G); vec4 y = stones(q, d, P.x > 6000. ? .22 : 1.); if (own < 1.) { x = mix(x, y, own); gHue = mix(vec3(1.), gHue, own); return false; } F = G; x = y; return true;
+      #else
+        return false;
       #endif
-      return mix(c, dirt * mix(.7, 1.4, fine), smoothstep(30. + 26. * (fine - .2) + 24. * (run - .4), 2., P.y) * .82 * step(-8., P.y));
+    }
+    /* What a puddle shows: the closed sky with its clouds, and dark what stands up in the way, as far as the map of heights tells. */
+    vec3 pooled(vec3 P, vec3 R, float k) {
+      vec2 b = R.xz / (R.y + .22); float n = textureLod(uTex, vec3(b * .085, 11.), 1.).r; vec3 s = mix(uFog.rgb * 1.05, uSky.rgb * .46, clamp(R.y * 1.5, 0., 1.)) * mix(.62, 1.30, n) * k; float hid = 0., e = 26.;
+      for (int i = 0; i < 6; i++) { vec3 p = P + R * e; hid = max(hid, smoothstep(6., 40., textureLod(uDim, p.xz * uMap.xy, 0.).a * 1040. - 164. - p.y) * step(26., e)); e *= 1.85; } return mix(s, uGnd.rgb * .16 + uSky.rgb * .035, hid * .85);
     }
     /* What one sees through a hole in the wall of a cottage: dark smoky walls inside, and on them the light of a fire on the floor, which is never still. */
     vec3 hearth(vec3 P, vec3 F, vec3 V, vec3 warm, float d) {
@@ -217,7 +277,8 @@
   /* How much of a leaf is at this dot. From afar the gaps are mixed into the picture and it gets thin, so there it counts for more. */
   const COVER = 'uniform sampler2D uLeaf; float cover(vec4 x, vec2 uv) { vec2 z = vec2(textureSize(uLeaf, 0)), a = dFdx(uv) * z, b = dFdy(uv) * z; return x.a * (1. + max(0., .5 * log2(max(dot(a, a), dot(b, b)) + 1e-6)) * .20); }\n';
   const F_CAST = COVER + 'in vec2 vT; void main() { vec4 x = texture(uLeaf, vT); if (cover(x, vT) < .42) discard; }';
-  const F_LEAF = COVER + `in vec3 vP; in vec3 vN; in vec3 vC; in vec2 vT; flat in int vL; out vec4 o;
+  const F_LEAF = COVER + `float nz3(vec3 p, float d) { return textureLod(uTex, vec3(p.xy * .019 + p.z * vec2(.017, -.011), 11.), max(log2(max(d, 60.) * .9) - 5.7, 0.)).r * .6 + textureLod(uTex, vec3(p.zy * .047 + p.x * .013, 11.), max(log2(max(d, 60.) * .9) - 4.4, 0.)).g * .4; }
+    in vec3 vP; in vec3 vN; in vec3 vC; in vec2 vT; flat in int vL; out vec4 o;
     void main() {
       vec4 x = texture(uLeaf, vT); float a = cover(x, vT); a = clamp((a - .42) / max(fwidth(a), .02) + .5, 0., 1.);
       #if TAPS < 4
@@ -227,11 +288,18 @@
       #endif
       vec3 V = uEye.xyz - vP; float d = length(V); V /= d; if (vL == 7 && smoothstep(300., 380., distance(uEye.xz, vP.xz)) <= ign(gl_FragCoord.xy)) discard; // the picture of a whole fir is for a distance, near by there are boughs
       if (uCut.w > 0. && vL < 13) { vec3 q = uCut.xyz - uEye.xyz; float D = length(q), t = dot(-V * d, q / D), r = length(-V * d - q / D * t) / max(t, 1.); if (t < D - 20. && max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) * 1.01 > ign(gl_FragCoord.xy)) discard; }
-      vec3 N = normalize(vN), S = uSun.xyz, c = mix(vC, vec3(.075, .056, .040), x.g) * x.r * x.r * 3.6; findRoom(vP);
+      vec3 N = normalize(vN), S = uSun.xyz, c = mix(vC, vec3(.075, .056, .040), x.g) * x.r * x.r * 3.6; findRoom(vP); bool crown = vL < 5 && vL != 2;
+      #ifdef LOOK
+        float day = 1. - uNMirror.w;
+      #else
+        const float day = 0.;
+      #endif
+      if (day > 0.) { float y = dot(c, vec3(.3, .55, .15)); c = mix(c, y * (vL > 7 && vL < 13 ? vec3(.99, 1.01, .70) : vL == 2 || vL == 7 || vL == 15 ? vec3(.86, 1.02, .88) : vec3(1.02, .88, .64)), (vL > 7 && vL < 13 ? .72 : .58) * day); // leaves that are nearly done, grass that has been rained on for weeks
+        if (crown) { float thin = nz3(vP, d); a -= day * smoothstep(.47, .62, thin) * 1.2; if (a < .12) discard; } } // half of them are down: whole places in a crown are bare, and the sky stands in them
       if (gRoom > 0.) { c = mix(c, dot(c, vec3(.3, .55, .15)) * vec3(1.06, .92, .66), .6) * .62; /* old rushes, walked on since Michaelmas */ o = vec4(show(mix(c, pale(c), .25) * within(vP, N) + (uLamps > 0 ? c * lamps(vP, N) : vec3(0.))).rgb, a); return; }
       if (vL < 8 || vL == 15) { float h = textureLod(uTex, vec3((vP.xz + vP.y * vec2(.71, -.62)) * .0105, 11.), max(log2(max(d, 60.) * .9) - 6.6, 0.)).r - .5; c *= clamp(1. + 2.6 * h, .45, 1.6); N = normalize(N + vec3(h, h * .6, -h) * 1.6); } // light and dark through the crown, or from afar each card is one flat patch
       vec2 q = open(vP, vec2(0.)); float nl = dot(N, S), s = shade1(vP + S * 5., q.y), by = max(0., 1. - d / 1200.), thru = max(dot(-V, S), 0.); thru *= thru; thru *= thru; if (vL > 12) c *= 1. - .5 * uWet.x;
-      vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * (q.x + q.x * uLand.w * by * by) + uSunC.rgb * s * (max((nl + .35) / 1.35, 0.) * .9 + thru * .8 * vec3(1.05, .95, .45));
+      vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * (q.x + q.x * uLand.w * by * by) + uSunC.rgb * s * (max((nl + .35) / 1.35, 0.) * .9 + thru * .8 * vec3(1.05, .95, .45)); if (crown) L += uSky.rgb * q.x * .22 * day * vec3(1.05, 1., .7); // and what is left lets the light of the sky through
       vec3 warm = c * lamps(vP, N);
       #ifdef LOOK
         L *= 1. + .45 * uNMirror.w; warm += c * spill(vP, N); // by night leaves are the palest thing in the wood
