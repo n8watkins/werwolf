@@ -163,7 +163,7 @@
       if (till > 0.) { float r = sin(P.z * .24 + (b - .5) * 3.4 + (a - .5) * 6.) * .5 + .5; r = mix(r, .5, smoothstep(900., 2600., d)); vec3 t = mix(vec3(.034, .024, .016), vec3(.098, .070, .045), r) * mix(.6, 1.4, e); t = mix(t, dry * 1.05, smoothstep(.56, .72, e * .4 + a * .6) * r); g = mix(g, t, till * (1. - way)); }
       float here = smoothstep(6290., 6215., P.x); gLean = (f.gb - .5) * (1. - smoothstep(500., 1800., d)) * here; gWater = smoothstep(.640, .690, pool) * smoothstep(.7, 1., way) * here; float damp = max(gWater, smoothstep(.56, .72, pool) * .60); vec3 e2 = mix(g, mix(mud, mud * vec3(.66, .62, .58), damp), way);
       #ifdef LOOK
-        e2 *= 1. + (.55 + .35 * way) * uNMirror.w; // by moonlight he must see where the way goes
+        e2 *= 1. + (.70 + .40 * way) * uNMirror.w; // by moonlight he must see where the way goes
       #endif
       return mix(c, e2, here);
     }\n`;
@@ -185,7 +185,7 @@
       if (m == 3) { if (c.r > c.g * 1.9 || c.b > c.r) return c; float a = nz(P.xz + P.y, .0052, l), s = nz(vec2(t, P.y * .10), .115, l), b = nz(vec2(t, P.y * .22), .041, l), k = nz(P.zx + P.y, .017, l), y = dot(c, vec3(.3, .55, .15)); c = mix(c, y * vec3(1.12, .98, .74), .55) * mix(.50, 1.42, s) * mix(.72, 1.25, b) * mix(.66, 1.26, a); return mix(c, y * vec3(.60, .66, .38), smoothstep(.50, .68, a * .55 + k * .45) * .65); }
       if (m == 1) { float a = nz(P.xz + P.y, .011, l), e = nz(P.zx * .8 + vec2(P.y, t) * .6, .055, l), g = nz(P.xz - P.y, .16, l), y = dot(c, vec3(.3, .55, .15)); c = mix(c, y * vec3(1.12, .98, .72), .6); c = mix(c, y * vec3(.82, .92, .40), smoothstep(.46, .60, a) * max(F.y, 0.) * .7); return c * mix(.55, 1.2, a) * mix(.5, 1.35, e) * mix(.75, 1.25, g) * .85; } // stone, moss and slopes
       if (m == 8 || m == 18) { // bark: furrows that run up and part, moss to the north and at the foot; on a birch short dark marks across. 18: it lies
-        float y = dot(c, vec3(.3, .55, .15)), a = nz(vec2(t, P.y * .5) + F.xz * 31., .013, l); if (y > .20) { float s = nz(vec2(t * .20, P.y) + F.xz * 9., .13, l), k = nz(vec2(t * .4, P.y) + 50., .031, l); return c * mix(.80, 1.14, a) * (1. - .76 * smoothstep(.52, .62, s * .65 + k * .35) * mix(.35, 1., smoothstep(4600., 600., d))); }
+        c *= 1. + .55 * uNMirror.w; /* by moonlight you must see what you run into */ float y = dot(c, vec3(.3, .55, .15)), a = nz(vec2(t, P.y * .5) + F.xz * 31., .013, l); if (y > .20) { float s = nz(vec2(t * .20, P.y) + F.xz * 9., .13, l), k = nz(vec2(t * .4, P.y) + 50., .031, l); return c * mix(.80, 1.14, a) * (1. - .76 * smoothstep(.52, .62, s * .65 + k * .35) * mix(.35, 1., smoothstep(4600., 600., d))); }
         vec2 q = m == 18 ? vec2(P.y, t) : vec2(t, P.y); float r = nz(vec2(q.x, q.y * .16) + F.xz * 17., .066, l), g = nz(vec2(q.x, q.y * .34) + F.zx * 23., .15, l), ridge = r * .65 + g * .35; c *= mix(.34, 1.62, smoothstep(.36, .64, ridge)) * mix(.80, 1.22, a);
         return mix(c, y * vec3(.78, 1.02, .42) * mix(.6, 1.5, g), smoothstep(.40, .66, a * .7 + max(-F.z, 0.) * .30 + max(F.y, 0.) * .3) * .55); }
       if (abs(F.y) > .3 || (m != 2 && m != 4 && m != 10)) return c; float run = nz(vec2(t, P.y * .13), .017, l), pat = nz(u, .0085, l), fine = nz(u, .046, l), grain = nz(u, .17, l); vec3 dirt = vec3(.046, .034, .024);
@@ -212,7 +212,7 @@
       bool up = t > 7 && t < 13, low = t == 13 || t == 14; if (up || low) { float d = distance(aP, eye); s *= 1. - smoothstep(.6, 1., d / (1500. + 500. * fract(aP.x * .37))); } vec3 p = aP + turned(normalize(aQ), vec3((c - vec2(.5, up ? 0. : .5)) * s, 0.));
       if (up) p += vec3(.7, 0., .5) * sin(uEye.w * 1.3 + aP.x * .02 + aP.z * .03) * c.y * s * .05; else if (!low) p += vec3(.8, .25, .6) * sin(uEye.w * vec3(1.3, 1.9, 1.1) + p.zxy * .017) * 2.; return p;
     }\n`;
-  const V_SEEN = V_LEAF + 'out vec3 vP; out vec3 vN; out vec3 vC; out vec2 vT; flat out int vL; void main() { vL = int(aN.w + .5); vP = place(uEye.xyz, uEye.xyz - aP, vT, vN); vC = pow(aC.rgb, vec3(2.2)); gl_Position = uVP * vec4(vP, 1.); if (vL == 13 || vL == 14) gl_Position.z -= 6. / gl_Position.w; }';
+  const V_SEEN = V_LEAF + 'out vec3 vP; out vec3 vN; out vec3 vC; out vec2 vT; flat out int vL; void main() { vL = int(aN.w + .5); vP = place(uEye.xyz, uEye.xyz - aP, vT, vN); vC = pow(aC.rgb, vec3(2.2)); gl_Position = uVP * vec4(vP, 1.); if (vL == 13 || vL == 14) gl_Position.z -= (6. + 9. * fract(aP.x * .37 + aP.z * .73)) / gl_Position.w; }';
   const V_CAST = V_LEAF + 'uniform mat4 uTo; out vec2 vT; void main() { vec3 n; gl_Position = uTo * vec4(place(uEye.xyz, uSun.xyz, vT, n), 1.); int k = int(aN.w + .5); if (k > 7 && k < 15 || (gl_InstanceID & 1) == 1 && (k < 5 || k == 15)) gl_Position = vec4(2., 2., 2., 1.); }'; // grass and what lies there throws none, and of the many sprays of a crown every other one is enough
   /* How much of a leaf is at this dot. From afar the gaps are mixed into the picture and it gets thin, so there it counts for more. */
   const COVER = 'uniform sampler2D uLeaf; float cover(vec4 x, vec2 uv) { vec2 z = vec2(textureSize(uLeaf, 0)), a = dFdx(uv) * z, b = dFdy(uv) * z; return x.a * (1. + max(0., .5 * log2(max(dot(a, a), dot(b, b)) + 1e-6)) * .20); }\n';
