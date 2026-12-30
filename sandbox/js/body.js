@@ -174,7 +174,7 @@
   const under = (p) => (p.perch ? geo.world.parts[p.perch - 1] : null), wood = (h) => (h && h.id !== undefined && (LIMB[h.kind] || h.kind === 'tree') ? h.id + 1 : 0);
   /* A limb is narrower than he is. Left alone up there he comes off the top of the trunk onto the limb he looks along, and lies down along it; walking along it he keeps to the middle. Whoever runs, turns off it or gathers for a leap is held by nothing. */
   function settle(p, inp, m) {
-    const h = under(p); if (!h || p.charge > 0 || p.drag || p.foe || p.sprint > 0.3) return; let g = h, still = m < 0.1; if (still && p.speed > 40) return;
+    const h = under(p); if (!h || p.charge > 0 || p.drag || p.foe || p.sprint > 0.3) return; let g = h, still = m < 0.1; if (still && p.speed > 40) { const k = max(0, 1 - 1800 * DT / p.speed); p.speed *= k; p.vx *= k; p.vy *= k; return; } /* let go of the stick up there and his claws stop him in the bark */
     if (h.kind === 'tree') { if (!still) return; let b = 0.2; g = null; for (const q of geo.near(p.x, p.y, 12)) { const k = LIMB[q.kind] ? cos(p.heading - q.a) + 1.3 : 0; if (k > b && hypot(q.x - q.c * q.hw - h.x, q.y - q.s * q.hw - h.y) < h.hw + 6) { b = k; g = q; } } if (!g) return; }
     const [u, v] = geo.local(g, p.x, p.y), end = max(0, g.hw - 8), a = still ? 0 : wrap(atan2(inp.y, inp.x) - g.a); if (!still && abs(sin(a)) > 0.56) return;
     const to = still ? clamp(u, min(26 - g.hw, end), end) : u, k = still ? 70 : 45, du = clamp(to - u, -k * DT, k * DT), dv = clamp(-v, -k * DT, k * DT), x = p.x + g.c * du - g.s * dv, y = p.y + g.s * du + g.c * dv; if (geo.clear(x, y, p.r * 0.5, p.z, 40)) { p.x = x; p.y = y; }
@@ -217,7 +217,7 @@
   }
   function gravity(s, p, inp) {
     if (p.ground) { const f = geo.floorAt(p.x, p.y, p.z), on = geo.on; if (p.z - f > geo.STEP + 4) { p.ground = false; p.vz = 0; p.airFrom = p.z; p.launch = p.speed; p.perch = 0; p.slide = null; } else { p.z = f; p.on = on && on.key ? on.key : 0; p.perch = wood(on); } return; }
-    const l = sink(p); if (!l || l.v < 90) return; const { v, soft } = l, drop = p.airFrom - p.z, on = geo.on; p.perch = wood(on); emit(s, 'land', { v, x: p.x, y: p.y, z: p.z, soft, perch: p.perch }); if (!soft && p.state === 'free') skate(s, p, v, on, inp);
+    const l = sink(p); if (!l || l.v < 90) return; const { v, soft } = l, drop = p.airFrom - p.z, on = geo.on; p.perch = wood(on); emit(s, 'land', { v, x: p.x, y: p.y, z: p.z, soft, perch: p.perch }); if (on && LIMB[on.kind] && p.form === 'wolf') { const along = (p.vx * on.c + p.vy * on.s) * (inp && hypot(inp.x || 0, inp.y || 0) > 0.1 ? 0.7 : 0.2); p.vx = on.c * along; p.vy = on.s * along; p.speed = abs(along); } /* across a limb his claws hold at once, along it he may run on */ if (!soft && p.state === 'free') skate(s, p, v, on, inp);
     if (v > 420) noise(s, p.x, p.y, soft ? 60 : 340, 'land', 'player'); const safe = p.form === 'wolf' ? 520 : 170; if (drop > safe && !soft) { const h = (drop - safe) * (p.form === 'wolf' ? 0.1 : 0.35); p.hp = max(1, p.hp - h); p.hurt = 0.4; p.stun = p.form === 'wolf' ? 0.25 : 0.8; emit(s, 'hurt', { n: h }); }
   }
   /* One step of falling, for him and for a leap worked out ahead: how hard he comes down and on what, or null while he is in the air. */
