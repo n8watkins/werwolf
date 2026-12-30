@@ -25,7 +25,7 @@ function put(path, text) {
 
 /* The game's own pictures and fonts, <dir>/art/. They lie next to the art test, which has art/index.html and art/js/ to itself. */
 function media(commit, dir) {
-  const files = git('ls-tree', '-r', '--name-only', commit, '--', `${dir}/art`).split('\n').filter(Boolean);
+  const files = git('ls-tree', '-r', '--name-only', commit, '--', `${dir}/art`).split('\n').filter((f) => f && !f.endsWith('.md'));
   for (const f of files) {
     const path = f.slice(dir.length + 1);
     if (!/^art\/(?!js\/)[a-z0-9-]+\/[\w.-]+\.(jpg|png|webp|woff2|txt)$/i.test(path)) throw new Error(`${f} of ${commit} is not a picture or a font in a folder of its own`);
