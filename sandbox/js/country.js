@@ -24,6 +24,7 @@
         for (const e of [-1, 1, -1, 1]) { const b = a + e * R(0.4, 1.1), q = r * R(0.3, 0.6), end = [mid[0] + cos(b) * q, mid[1] + sin(b) * q - hang * q]; twig(mid, end, 0.003, 0.0012, 0.38, 1); for (let j = 0; j < many * 0.6; j++) { const t = R(0.25, 1.05); L.push([mid[0] + (end[0] - mid[0]) * t, mid[1] + (end[1] - mid[1]) * t, b + (rnd() < 0.5 ? -1 : 1) * R(0.3, 1.2)]); } }
         for (let j = 0; j < many; j++) { const t = R(0.25, 1.08), o = t < 0.5 ? [0.5, 0.5] : mid, z = t < 0.5 ? mid : tip, k = t < 0.5 ? t * 2 : t * 2 - 1; L.push([o[0] + (z[0] - o[0]) * k, o[1] + (z[1] - o[1]) * k, a + (rnd() < 0.5 ? -1 : 1) * R(0.3, 1.15)]); } }
       L.forEach(([x, y, a], i) => { if (rnd() < bare) return; const u = i / L.length, q = R(0.75, 1.15), h = hang ? a * 0.6 - PI * 0.2 : a; leaf(x + R(-0.012, 0.012), y + R(-0.012, 0.012), h, len * q, wide * q * R(0.6, 1), S, 0.30 + 0.24 * u + R(-0.05, 0.10), rnd() < 0.16 ? R(0.3, 0.7) : R(0, 0.16)); });
+      if (bare < 0.5) for (let i = 0; i < 11; i++) leaf(0.5 + R(-0.05, 0.05), 0.5 + R(-0.05, 0.05), R(0, TAU), len * R(0.8, 1.2), wide * R(0.7, 1), S, R(0.36, 0.58), R(0, 0.16)); /* over the middle, where bare twigs would meet like the spokes of a wheel */
     };
     spray(TILE.oak, 10, 0.41, 20, 0.056, 0.017, LOBED, 0, 0.10); yield 0; spray(TILE.birch, 9, 0.41, 20, 0.036, 0.012, POINT, 0.35, 0.18); spray(TILE.hazel, 9, 0.40, 14, 0.066, 0.025, OVAL, 0, 0.16); spray(TILE.twigs, 10, 0.44, 8, 0.050, 0.016, LOBED, 0, 0.68);
     yield 0; spray(TILE.yew, 13, 0.42, 26, 0.050, 0.007, OVAL, 0.1, 0); yield 0;
@@ -91,9 +92,10 @@
   /* A clump of n sprays round one place. mid: the middle of the crown, which gives the light its round shape. */
   function clump(m, p, spread, n, size, tile, col, mid, r) { for (let i = 0; i < n; i++) { const d = ball(r), k = spread * (0.35 + 0.65 * r()), q = [p[0] + d[0] * k, p[1] + d[1] * k * 0.7, p[2] + d[2] * k], out = one([q[0] - mid[0], (q[1] - mid[1]) * 1.1 + 6, q[2] - mid[2]]), f = one([out[0] * 0.7 + d[2] * 0.8, out[1] * 0.7 + d[0] * 0.8 + 0.15, out[2] * 0.7 + d[1] * 0.8]); m.card(q[0], q[1], q[2], size * (0.8 + 0.45 * r()), tile, f, ball(r), one([out[0] + d[0] * 0.35, out[1] + 0.25, out[2] + d[2] * 0.35]), dim(col, (0.72 + 0.38 * (out[1] * 0.5 + 0.5)) * (0.88 + 0.26 * r()))); } }
   const STEM = 8;
-  /* Where he lies in a crown. Nobody sees into it, he sees out, and he may come to it from above or from the next tree: so its dark heart is small and low, and deep leaves lie over it on every side, the lighter the higher. The boughs that carry him run out into twigs. h: the top of the trunk. */
+  /* Where he lies in a crown. Nobody sees into it, he sees out, and he may come to it from above, from the next tree or from the ground: so it has no solid heart, which from below was a black umbrella, but dark sprays low down between the boughs, and deep leaves on every side, the lighter the higher. The boughs that carry him run out into twigs. h: the top of the trunk. */
   function lair(m, t, h, R, col, bark, tile, mid) {
-    const r = dice(t.y * 5 + t.x), thin = tile === TILE.birch, leaf = tile === TILE.twigs ? TILE.oak : thin ? TILE.hazel : tile, N = thin ? 52 : 46; m.blob(0, h - R * 0.17, 0, R * 0.66, R * 0.18, R * 0.66, dim(col, thin ? 0.24 : 0.3), 7, 4, STEM, dim(col, 0.18)); /* below the boughs: where he stands it would be cut open round him */
+    const r = dice(t.y * 5 + t.x), thin = tile === TILE.birch, leaf = tile === TILE.twigs ? TILE.oak : thin ? TILE.hazel : tile, N = tile === TILE.yew ? 64 : thin ? 52 : 46;
+    for (let i = 0; i < 28; i++) { const a = i * 2.4 + r() * 0.5, d = R * 0.70 * sqrt((i + 0.6) / 28), c = cos(a), s = sin(a); m.card(c * d, h + R * (0.02 - 0.26 * r()), s * d, R * (0.40 + 0.16 * r()), leaf, one([c * 0.5 + r() - 0.5, 0.5 + 0.5 * r(), s * 0.5 + r() - 0.5]), ball(r), one([c * 0.6, 0.2, s * 0.6]), dim(col, 0.40 + 0.22 * r())); }
     for (let i = 0; i < N; i++) { const y = -0.62 + 1.55 * (i + 0.5) / N, a = i * 2.4 + r() * 0.4, q = sqrt(max(0, 1 - y * y)), k = 0.92 + 0.22 * r(), out = [cos(a) * q, y, sin(a) * q], f = one([out[0] + (r() - 0.5) * 0.7, out[1] + 0.25 + (r() - 0.5) * 0.5, out[2] + (r() - 0.5) * 0.7]); m.card(out[0] * R * 0.58 * k, h + R * 0.17 + y * R * 0.42 * k, out[2] * R * 0.58 * k, R * (0.58 + 0.16 * r()), leaf, f, ball(r), one([out[0], out[1] + 0.3, out[2]]), dim(col, (0.46 + 0.34 * max(0, y)) * (0.85 + 0.3 * r()))); }
     for (const b of t.boughs) {
       const c = cos(b.a - t.x), s = sin(b.a - t.x), L = b.len, P = (d, up, off) => [c * d - s * off, b.top + up, s * d + c * off], end = P(L + 30, 7, (r() - 0.5) * 14); m.limb([0, b.top - 16, 0], P(L, -3.2, 0), 9, 3.2, bark, STEM, 5); m.limb(P(L - 1, -3.2, 0), end, 3.2, 0, bark, STEM, 4); m.quad(P(0, 0.3, -4), P(0, 0.3, 4), P(L, 0.2, 1.2), P(L, 0.2, -1.2), dim(bark, 1.25), STEM, [0, 1, 0]);
@@ -103,8 +105,8 @@
   function tree(m, t) {
     const r = dice(t.x * 3 + t.y), K = HUE[t.kind] || HUE.oak, col = mixc(K[(r() * K.length) | 0], K[(r() * K.length) | 0], r()), bark = t.kind === 'birch' ? WHITE : dim(BARK, 0.85 + r() * 0.4), z = t.z, h = z + t.h, R = t.crown; m.frame(t.x, t.y, 0, t.x);
     if (t.kind === 'pine') return fir(m, z, h + t.h * 0.13, R, t.r, bark, col, r);
-    if (t.kind === 'yew') { m.trunk(0, 0, z - 18, t.r * 1.2, h, t.r * 0.4, bark, STEM, 6); const mid = [0, z + t.h * 0.7, 0]; for (let i = 0; i < 26; i++) { const a = i * 2.4, e = asin(-0.7 + 1.65 * (i + 0.5) / 26); clump(m, [cos(a) * cos(e) * R * 0.8, mid[1] + sin(e) * t.h * 0.6, sin(a) * cos(e) * R * 0.8], R * 0.2, 2, R * 0.62, TILE.yew, col, mid, r); } return; }
-    const hang = t.kind === 'birch' || t.kind === 'willow', wide = t.kind === 'birch' ? 0.72 : 0.96, mid = [0, h + R * (hang ? 0.05 : 0.18), 0], tall = R * (t.kind === 'birch' ? 1.12 : 0.74), top = h + R * (hang ? 0.9 : 0.5), bare = !hang && r() < 0.16, tile = bare ? TILE.twigs : t.kind === 'oak' ? TILE.oak : hang ? TILE.birch : TILE.hazel;
+    if (t.kind === 'yew' && !t.boughs) { m.trunk(0, 0, z - 18, t.r * 1.2, h, t.r * 0.4, bark, STEM, 6); const mid = [0, z + t.h * 0.7, 0]; for (let i = 0; i < 26; i++) { const a = i * 2.4, e = asin(-0.7 + 1.65 * (i + 0.5) / 26); clump(m, [cos(a) * cos(e) * R * 0.8, mid[1] + sin(e) * t.h * 0.6, sin(a) * cos(e) * R * 0.8], R * 0.2, 2, R * 0.62, TILE.yew, col, mid, r); } return; }
+    const hang = t.kind === 'birch' || t.kind === 'willow', wide = t.kind === 'birch' ? 0.72 : 0.96, mid = [0, h + R * (hang ? 0.05 : 0.18), 0], tall = R * (t.kind === 'birch' ? 1.12 : 0.74), top = h + R * (hang ? 0.9 : 0.5), bare = !hang && r() < 0.16 && t.kind !== 'yew', tile = bare ? TILE.twigs : t.kind === 'yew' ? TILE.yew : t.kind === 'oak' ? TILE.oak : hang ? TILE.birch : TILE.hazel;
     const lean = [(r() - 0.5) * R * 0.22, (r() - 0.5) * R * 0.22]; m.limb([0, z - 18, 0], [lean[0] * 0.4, z + t.h * 0.7, lean[1] * 0.4], t.r * 1.2, t.r * 0.82, bark, STEM, 7); m.limb([lean[0] * 0.4, z + t.h * 0.7 - 2, lean[1] * 0.4], [lean[0], top, lean[1]], t.r * 0.82, 0, bark, STEM, 5);
     for (let i = 0; i < 4; i++) { const a = i * 1.57 + r(); m.limb([cos(a) * t.r * 0.4, z + 14, sin(a) * t.r * 0.4], [cos(a) * t.r * 2.3, z - 9, sin(a) * t.r * 2.3], t.r * 0.55, 0, bark, STEM, 4); } // roots
     /* Limbs that fork toward the skin of the crown, and at every end a clump of sprays: gaps stay between them, and the sky shows through. */
@@ -249,7 +251,7 @@
       #ifdef LOOK
         float l = log2(max(d, 60.) * .9), row = step(150., P.y) * 7., t = atan(P.z - uNMill.y, P.x - uNMill.x) * 86., v = abs(F.y) > .6 ? distance(P.xz, uNMill.xy) : P.y, u = t / 27. + 40., j = floor(u), a = j + (h11(j + row) - .5) * .92, b = j + 1. + (h11(j + 1. + row) - .5) * .92; if (u < a) { j -= 1.; b = a; a = j + (h11(j + row) - .5) * .92; } else if (u >= b) { j += 1.; a = b; b = j + 1. + (h11(j + 1. + row) - .5) * .92; }
         float id = j + row, e = min(u - a, b - u) * 27., k = fract(id * .618 + .1) /* never two alike side by side */, g = nz(vec2(t * .07 + id * 9., v), .30, l) * .6 + nz(vec2(t * .05, v + id * 5.), .85, l) * .4, rot = nz(vec2(t, v * .7) + id * 13., .055, l);
-        float tone = mix(.68, 2.05, k * k) * mix(.88, 1.12, h11(id + 1.9)) * mix(.45, 1.50, g) * mix(1.12, .66, smoothstep(.45, .68, rot)) * mix(.25, 1., smoothstep(.15, .15 + .5 + d * .0012, e)); if (abs(F.y) < .6) tone *= mix(.35, 1., smoothstep(0., .7, P.y - (row > 0. ? 103. : 197.) - 1.9 * h11(id + 4.4) - .5 * g)); /* not one as wide as the next */ gHue = mix(vec3(1.04, .98, .88), vec3(.90, 1.04, 1.16), h11(id + 8.1)); if (abs(F.y) > .3) gHue *= vec3(.84, 1.03, 1.30); /* above and below nothing else takes the red out of the oak */ x = vec4(.5 * tone, .5 + (h11(id + 5.) - .5) * .12, .5 + (g - .5) * .5, .04);
+        float tone = mix(.68, 2.05, k * k) * mix(.88, 1.12, h11(id + 1.9)) * mix(.45, 1.50, g) * mix(1.12, .66, smoothstep(.45, .68, rot)) * mix(.25, 1., smoothstep(.15, .15 + .5 + d * .0012, e)); if (abs(F.y) < .6) tone *= mix(.35, 1., smoothstep(0., .7, P.y - (row > 0. ? 103. : 197.) - 1.9 * h11(id + 4.4) - .5 * g)); /* not one as wide as the next */ gHue = mix(vec3(1.04, .98, .88), vec3(.90, 1.04, 1.16), h11(id + 8.1)); if (abs(F.y) > .3) gHue *= vec3(.84, 1.03, 1.30); /* above and below nothing else takes the red out of the oak */ if (F.y < -.6) tone *= 1.75; /* rain never got there: dry and pale, though little light comes to it */ x = vec4(.5 * tone, .5 + (h11(id + 5.) - .5) * .12, .5 + (g - .5) * .5, .04);
       #endif
     }
     vec3 aged(vec3 c, vec3 P, vec3 F, int m, float d) {
@@ -260,7 +262,7 @@
         c *= 1. + .55 * uNMirror.w; /* by moonlight you must see what you run into */ float y = dot(c, vec3(.3, .55, .15)), a = nz(vec2(t, P.y * .5) + F.xz * 31., .013, l); if (y > .20) { float s = nz(vec2(t * .20, P.y) + F.xz * 9., .13, l), k = nz(vec2(t * .4, P.y) + 50., .031, l); return c * mix(.80, 1.14, a) * (1. - .76 * smoothstep(.52, .62, s * .65 + k * .35) * mix(.35, 1., smoothstep(4600., 600., d))); }
         vec2 q = m == 18 ? vec2(P.y, t) : vec2(t, P.y); float r = nz(vec2(q.x, q.y * .16) + F.xz * 17., .066, l), g = nz(vec2(q.x, q.y * .34) + F.zx * 23., .15, l), ridge = r * .65 + g * .35; c *= mix(.34, 1.62, smoothstep(.36, .64, ridge)) * mix(.80, 1.22, a);
         return mix(c, y * vec3(.78, 1.02, .42) * mix(.6, 1.5, g), smoothstep(.40, .66, a * .7 + max(-F.z, 0.) * .30 + max(F.y, 0.) * .3) * .55); }
-      if (abs(F.y) > .3 || (m != 2 && m != 4 && m != 10)) return c;
+      if (abs(F.y) > .3 && !(m == 4 && F.y < 0. && P.x < 6000.) || (m != 2 && m != 4 && m != 10)) return c; // a stone that sticks out below something has a wet side too
       #ifdef LOOK
         float own = m == 4 && P.x > 6000. ? 1. - uNMirror.w : 1.; // the inner side of the wall of the town stands in its streets: by night it stays as it was
       #else
@@ -268,7 +270,7 @@
       #endif
       vec3 G = F, was = c, dirt = vec3(.040, .034, .028); vec2 q = along(P, G);
       if (own > 0.) { float A = nz(q, .0063, l), B = nz(q.yx + 13., .021, l), C = nz(q, .058, l), y = dot(c, vec3(.3, .55, .15));
-        if (m == 4) c = rained(c, q, d) * (P.x > 6000. ? .62 : .88);
+        if (m == 4) c = rained(c, q, d) * (P.x > 6000. ? .62 : F.y < -.3 ? .76 : .88);
         else if (m == 10) { float s = belt(P) ? .5 : nz(vec2(q.x, q.y * .05), .21, l); c = mix(c, y * vec3(1.04, 1.00, .93), belt(P) ? .66 : .78) * mix(.62, 1.40, s) * mix(.68, 1.30, B); return mix(c, y * vec3(.62, .74, .44), smoothstep(.58, .72, A * .5 + C * .5) * .45) * (1. - .55 * smoothstep(26., 0., P.y + (C - .5) * 22.)); } // oak goes silver in the rain, and black and green where it stays wet
         else { c = mix(c, y * vec3(1.07, 1.00, .86), .62) * 1.32 * mix(.60, 1.34, A) * mix(.80, 1.18, B) * mix(.88, 1.10, C); // clay with chalk in it, washed off here and thick there
           float gone = B * .34 + A * .46 + C * .20, off = smoothstep(.610, .640, gone); c = mix(c, y * vec3(.86, .76, .62) * mix(.55, 1.45, nz(q * vec2(.25, 1.), .21, l)), off * .80); c *= 1. - .26 * smoothstep(.560, .612, gone) * (1. - off); /* where it has come off the straw in it shows, and its rim throws a shadow */
@@ -279,13 +281,21 @@
       c *= mix(1., mix(.66, 1.28, pat) * mix(.78, 1.18, fine) * mix(.84, 1.16, grain), far) * (1. - .34 * smoothstep(.50, .74, run)); if (m == 10) return c;
       return mix(now, mix(c, dirt * mix(.7, 1.4, fine), smoothstep(30. + 26. * (fine - .2) + 24. * (run - .4), 2., P.y) * .82 * step(-8., P.y)), 1. - own);
     }
+    /* The bark of the trees in the town. When it is wholly night nothing of this runs. */
+    vec3 trunk(vec3 c, vec3 P, vec3 F, float d) {
+      #ifdef LOOK
+        return uNMirror.w >= 1. ? c : mix(aged(c, P, F, 8, d), c, uNMirror.w);
+      #else
+        return c;
+      #endif
+    }
     /* For walls and roofs outside the town, and by day for stone houses inside it: their own stones and straw instead of the picture that repeats. x: that picture. true: it is another one now. */
     bool laid(inout vec4 x, vec3 P, inout vec3 F, vec3 c, int m, float d) {
       gHue = vec3(1.);
       #ifdef LOOK
         if (m == 10) { if (!belt(P)) return false; boards(x, P, F, d); return true; }
         if (m == 3) { if (P.x > uLand.x + 800. || c.r > c.g * 1.9 || c.b > c.r) return false; x = straw(P, F, d); return true; }
-        float own = P.x > 6000. ? 1. - uNMirror.w : 1.; if (own <= 0.) return false; if (abs(F.y) > .6) { if (P.x < 6000.) { float a = nz(P.xz, .031, log2(max(d, 60.) * .9)); x = vec4(.30 + .22 * a, .5, .5, .1); } return false; } vec3 G = F; vec2 q = along(P, G); vec4 y = stones(q, d, P.x > 6000. ? .22 : 1.); if (own < 1.) { x = mix(x, y, own); gHue = mix(vec3(1.), gHue, own); return false; } F = G; x = y; return true;
+        float own = P.x > 6000. ? 1. - uNMirror.w : 1.; if (own <= 0.) return false; if (abs(F.y) > .6 && !(F.y < 0. && F.y > -.9 && P.x < 6000.)) { if (P.x < 6000.) { float a = nz(P.xz, .031, log2(max(d, 60.) * .9)); x = vec4(.30 + .22 * a, .5, .5, .1); } return false; } vec3 G = F; vec2 q = along(P, G); vec4 y = stones(q, d, P.x > 6000. ? .22 : 1.); if (own < 1.) { x = mix(x, y, own); gHue = mix(vec3(1.), gHue, own); return false; } F = G; x = y; return true;
       #else
         return false;
       #endif
@@ -327,7 +337,8 @@
         if (a < .12) discard;
       #endif
             if (vL == 7 && smoothstep(300., 380., distance(uEye.xz, vP.xz)) <= ign(gl_FragCoord.xy)) discard; // the picture of a whole fir is for a distance, near by there are boughs
-      if (vL < 13 && between(V, d) * 1.01 > ign(gl_FragCoord.xy)) discard;
+      float open_ = vL < 13 || vL == 15 ? between(V, d) : 0.; if (uCut.w > 0. && (vL < 8 || vL == 15)) { vec3 h = vP - uCut.xyz, e = normalize(uEye.xyz - uCut.xyz); float f = dot(h, e); open_ = max(open_, (1. - smoothstep(30., 46., length(h - e * f))) * smoothstep(-14., -2., f)); } // sprays right on him count too, or in a crown his back is gone
+      if (open_ * 1.01 > ign(gl_FragCoord.xy)) discard;
       vec3 N = normalize(vN), S = uSun.xyz, c = mix(vC, vec3(.075, .056, .040), x.g) * x.r * x.r * 3.6; findRoom(vP); bool crown = vL < 5 && vL != 2;
       #ifdef LOOK
         float day = 1. - uNMirror.w;
@@ -336,6 +347,7 @@
       #endif
       if (day > 0.) { float y = dot(c, vec3(.3, .55, .15)); c = mix(c, y * (vL > 7 && vL < 13 ? vec3(.99, 1.01, .70) : vL == 2 || vL == 7 || vL == 15 ? vec3(.86, 1.02, .88) : vec3(1.02, .88, .64)), (vL > 7 && vL < 13 ? .72 : .58) * day); if (vL == 13) c *= 1. - .16 * day; // leaves that are nearly done, grass that has been rained on for weeks
         if (crown) { float thin = nz3(vP, d); a -= day * smoothstep(.47, .62, thin) * 1.2; if (a < .12) discard; } } // half of them are down: whole places in a crown are bare, and the sky stands in them
+      float walls = (1. - day) * step(uLand.x, vP.x); if (walls > 0.) c = mix(c, dot(c, vec3(.3, .55, .15)) * vec3(.74, .90, .96) * .62, walls * (vL < 5 || vL == 15 ? .85 : 1.)); // by night the trees of the town stay as dark as the street is, and nearly without a colour
       if (gRoom > 0.) { c = mix(c, dot(c, vec3(.3, .55, .15)) * vec3(1.06, .92, .66), .6) * .62; /* old rushes, walked on since Michaelmas */ o = vec4(show(mix(c, pale(c), .25) * within(vP, N) + (uLamps > 0 ? c * lamps(vP, N) : vec3(0.))).rgb, a); return; }
       if (vL < 8 || vL == 15) { float h = textureLod(uTex, vec3((vP.xz + vP.y * vec2(.71, -.62)) * .0105, 11.), max(log2(max(d, 60.) * .9) - 6.6, 0.)).r - .5; c *= clamp(1. + 2.6 * h, .45, 1.6); N = normalize(N + vec3(h, h * .6, -h) * 1.6); } // light and dark through the crown, or from afar each card is one flat patch
       vec2 q = open(vP, vec2(0.)); float nl = dot(N, S), s = shade1(vP + S * 5., q.y), by = max(0., 1. - d / 1200.), thru = max(dot(-V, S), 0.); thru *= thru; thru *= thru; if (vL > 12) c *= 1. - .5 * uWet.x;
