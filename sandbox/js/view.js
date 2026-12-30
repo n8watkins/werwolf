@@ -190,7 +190,7 @@
     function hear(f, s) { if (signs) signs.hear(f, s); if (f.k === 'gift' && look) look.gift({ name: f.name, line: f.line, kind: f.key }); if (f.k === 'spent') empty = 0.35; if (f.text) note = { text: f.text, t: 4, unseen: !!look && f.k === 'hungry' /* the stomach says that itself */ }; else if (NOTE[f.k] && !(f.k === 'gotaway' && s.over)) note = { text: NOTE[f.k], t: 3 }; }
     const tell = (t, secs) => { note = { text: t, t: secs || 3 }; };
     const hush = () => { note = null; };
-    function reset() { note = null; place = { now: '', next: '', t: 0, seen: {}, left: 0 }; rim = 0; ghost.hp = ghost.st = ghost.boss = 1; bars = WW.makeBars(); if (signs) signs.reset(); teach.reset(); }
+    function reset() { note = null; place = { now: '', next: '', t: 0, seen: {}, left: 0 }; rim = 0; ghost.hp = ghost.st = ghost.boss = 1; bars = WW.makeBars(); if (signs) signs.reset(); if (look) look.gift(null); teach.reset(); }
 
     const verb = (q) => { const w = q.text.replace(/^E (to )?/, '').split(' ')[0]; return w[0].toUpperCase() + w.slice(1); }; // the button has room for one word
     const thump = (u) => max(min(1, u / 0.06) * Math.exp(-6 * u), u > 0.26 ? 0.7 * min(1, (u - 0.26) / 0.06) * Math.exp(-6 * (u - 0.26)) : 0) * 1.35; // one beat of a heart, u from 0 to 1: the two sounds of it (night.js, audio.js)

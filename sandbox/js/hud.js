@@ -182,7 +182,7 @@
     /* The rim of the picture as a picture for the page: red when he bleeds, dark when he starves. */
     const rim = (c) => { const n = 220, t = F.canvas(n, n), q = t.getContext('2d'), d = q.createImageData(n, n); for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) { const u = (x / n - 0.5) * 3.2, v = (y / n - 0.5) * 3.2, f = Math.pow(Math.pow(Math.abs(u), 2.6) + Math.pow(Math.abs(v), 2.6), 1 / 2.6), o = f + 0.5 * (F.noise(x * 0.17, y * 0.17) - 0.5) + 0.2 * (F.noise(x * 0.64 + 50, y * 0.64) - 0.5); d.data[i] = c[0]; d.data[i + 1] = c[1]; d.data[i + 2] = c[2]; d.data[i + 3] = 255 * smooth(0.66, 1.34, o); } q.putImageData(d, 0, 0); return t.toDataURL(); };
 
-    return { X, still, ahead, warm, rim, eye, foe, dot, mark, blow, line, lines, gift(o) { given = Object.assign({ t: 0, last: 9 }, o); }, size(w, h, dpr) { X.dpr = dpr; return X.size(w, h, dpr < 1.5 ? dpr * 2 : dpr); }, get waits() { return queue.length; } };
+    return { X, still, ahead, warm, rim, eye, foe, dot, mark, blow, line, lines, gift(o) { given = o && Object.assign({ t: 0, last: 9 }, o); }, size(w, h, dpr) { X.dpr = dpr; return X.size(w, h, dpr < 1.5 ? dpr * 2 : dpr); }, get waits() { return queue.length; } };
   };
 
   // ---- What is worth showing now ----
