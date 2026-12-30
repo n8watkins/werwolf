@@ -124,6 +124,9 @@ They are parts of kind `bough` with `live: 1`, and `leaf` is 0 in a tree that `c
 `js/stir.js` draws them near him only, because they move, so they are not in the mesh of the country and cost no memory there.
 `p.perch` is the number of the limb or the trunk he stands on plus one, 0 elsewhere.
 Left alone he lies down along the limb, walking he keeps to its middle, and who lets go of the stick stops at once (`settle` in `body.js`).
+Their bark is painted by the card: `mat` 21 and 22 (birch) of `G.cap`, where `rim` says which way the limb goes and not how strong a rim light is.
+The boughs of a crown get the same limb round them while he is near.
+Six trees between the cottages (`village` in `city.js`) stand there for the leaps: from the wood over the village, tree, tree, roof, he reaches eleven of its fifteen roofs, and `tests/limbs.test.js` goes seven of these ways.
 
 **Alleys and dark places.** `alleys[]` are the ways under houses and between them in the town of seed 7: `{kind, house, w, l, room}`.
 `kind` is `dead` (ends at a wall), `crooked` (leaves at the other back corner), `through` (straight into the yard), `open` (between two houses) or `pen` (three walls of boards on open ground, backs to the street).
@@ -236,7 +239,12 @@ The stick held on the way he flew runs on and only slips, held against it brakes
 **What flies up.** `js/stir.js` hears `skid`, `land`, `grab` and his steps and throws up what lies there, from the paws that touch and the way they slide.
 `WW.groundOf(x, y, z)` says what lies there: `stone`, `dirt`, `grass`, `leaves`, `water`, `wood`, `thatch` or `slate`; how wet the night is turns dust into spray and earth into mud.
 There are never more than 460 pieces, 120 on a phone. Nothing in the rules reads any of it.
-The marks he leaves (`scratch` in `wolf.js`) stay 8 seconds: a furrow in earth, claws on stone and wood, a streak where it is wet.
+The marks he leaves (`scratch` in `wolf.js`) stay 8 seconds: a furrow in earth, claws on stone and wood where they grip hard, a dark broken streak where it is wet.
+Dust is `G.puff(x, h, y, size, c, a, floor, seed)`: ragged, and thinner toward the floor and round his body (`G.body`, set once a picture), so it never cuts him off along a line.
+Leaves and the lip of water before his paws are plain triangles (`G.tri`), whose light `stir.js` works out itself.
+
+**Stopping and drifting.** `beast.js` mixes two rows by how fast he still is: `brace` while he is fast (weight back, front legs out ahead, hind end low, head down) and `sit` as he comes to rest.
+In a drift he is turned round his shoulders, not his middle, so the hind end swings out, and he leans into the corner.
 
 **Climbing.** `CONFIG.climb.ledges` says how: 1 from hold to hold (the page starts with this, and the pause menu has a switch), 0 the old way, with claws in any wall.
 From hold to hold: claws only take trees and masts (`CLAWED` in body.js).

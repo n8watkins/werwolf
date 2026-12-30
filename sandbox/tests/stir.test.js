@@ -12,6 +12,14 @@ test('in a pull up every paw that is still lies on what he climbs, on a flat edg
   console.log('# metres off at most: ' + said.join(', '));
 });
 
+test('a brute and a runner hold the same edge with the same hands: on their arms, and never in the roof', () => {
+  const { F } = require('./bodies_film.js'), K = require('./bodies_pic.js').flesh(F).K, J = K.J, off = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); WW.CONFIG.climb.ledges = 1;
+  for (const [name, build] of [['the first wolf', [0, 0, 0]], ['a brute', [4, 0, 0]], ['a runner', [0, 4, 0]], ['everything', [4, 4, 4]]]) for (const k of ['gable of 42 degrees', 'eaves of 35 degrees']) {
+    let gap = 0, low = 9, n = 0; play({ secs: 3, parts: EDGES[k].map((p) => ({ ...p })), start: (s) => Object.assign(s.player, { build, x: 2045, px: 2045, z: 62, pz: 62, ground: false, vx: 150, vz: 330, speed: 150, launch: 200, airFrom: 62, low: 0, heading: 0 }), inp: () => ({ x: 1, y: 0 }) }, (t, p) => {
+      if (p.state !== 'pull' || !p.grab || p.grab.over) return; for (const s of ['L', 'R']) { gap = max(gap, off(K.carry('fore' + s, J['wrist' + s]), K.carry('hand' + s, J['wrist' + s]))); if (p.grab.phase !== 'legs') continue; const [x, h, y] = K.carry('hand' + s, J['knuckle' + s]), on = geo.world.parts.filter((o) => { const [u, v] = geo.local(o, x, y); return abs(u) < o.hw && abs(v) < o.hd; }).map((o) => geo.topOf(o, x, y)); if (on.length) { n++; low = Math.min(low, h - max(...on)); } } });
+    assert.ok(n > 5, `${name}, ${k}: ${n}`); assert.ok(gap < 0.1, `${name}, ${k}: his hand comes off his arm, ${gap.toFixed(2)}`); assert.ok(low > 0, `${name}, ${k}: his hand is in the roof, ${low.toFixed(2)}`); }
+});
+
 /* Everything stir.js draws goes in here. */
 const seen = () => { const l = { box: 0, sprite: 0, cap: 0, high: 0 }, on = { eye: [0, 100, 0], fwd: [1, 0, 0], low: false, quality: 'high', box: () => { l.box++; }, sprite: () => { l.sprite++; }, puff: () => { l.sprite++; }, tri: () => {}, cap: () => { l.cap++; } }; return [l, on]; }, LIGHT = { sun: [0.4, 0.7, 0.6], sky: [0.2, 0.2, 0.3], sunC: [0.4, 0.4, 0.5], lamps: [] };
 function run(wet, inp, secs, kind) {

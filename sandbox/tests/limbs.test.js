@@ -30,10 +30,16 @@ test('he comes over the edge of a trunk at a run, lets go of the stick and does 
 /* Found by a search over all trees and roofs: from the ground, the trees one after the other, the roof at the end. */
 const ROUTES = [
   ['the village', [4582.9, 7642.2], [[4554.2, 7694.9], [4834.7, 7812.6], [4866.6, 8113.1], [4666, 8188]], [4640, 8500]],
+  ['the village, on to the first cottage', [5388.1, 6964.5], [[5328.2, 6960.9], [5392, 7236]], [5557, 7416]],
+  ['the village, from the wood to the green', [4809.6, 8094.5], [[4866.6, 8113.1], [5058, 8204]], [5328, 8104]],
+  ['the village, on to the tavern', [5118, 8206.1], [[5058, 8204], [5160, 8418]], [5287, 8620]],
+  ['the village, on the side of the river', [5723.2, 8366], [[5764, 8322], [5858, 8138]], [5702, 7952]],
+  ['the village, by the well', [5682.9, 8541.7], [[5740, 8560], [5764, 8322]], [5601, 8426]],
+  ['the village, on to the chapel', [5315.5, 9195.4], [[5298, 9138], [5438, 9318]], [5662, 9172]],
   ['the wood', [4796.1, 6618.8], [[4817.3, 6675], [4940.2, 6813.9], [5206.1, 6950.4], [5328.2, 6960.9]], [5560, 7150]],
   ['the wood, deep in it', [2211.7, 842.9], [[2258.1, 804.9], [2350.7, 697.6], [2548, 922.8], [2339.2, 1027.8]], [2520, 1140]],
 ];
-for (const [name, from, trees, roof] of ROUTES) test(`in ${name} he runs up a tree, leaps over three more and down on to a roof, and never touches the ground`, () => {
+for (const [name, from, trees, roof] of ROUTES) test(`in ${name} he runs up a tree, leaps over ${trees.length - 1} more and on to a roof, and never touches the ground`, () => {
   const l = trees.map(([x, y]) => w.trees.reduce((a, t) => (hypot(t.x - x, t.y - y) < hypot(a.x - x, a.y - y) ? t : a))), s = wolf(from[0], from[1], w.ground(from[0], from[1])), p = s.player; let i = 0;
   for (; i < 700 && !(p.ground && p.state === 'free' && p.z > top(l[0]) - 14); i++) { const d = atan2(l[0].y - p.y, l[0].x - p.x); sim.step(s, { x: cos(d), y: sin(d), run: true }); } assert.ok(i < 700, 'up the first tree');
   for (const t of l.slice(1)) { assert.ok(leap(s, t.x, t.y, (e) => hypot(e[0] - t.x, e[1] - t.y) < t.crown && e[2] > top(t) - 14), 'the mark lies in the next tree'); assert.ok(p.ground && p.z > top(t) - 14 && hypot(p.x - t.x, p.y - t.y) < t.crown, 'and there he is'); }
