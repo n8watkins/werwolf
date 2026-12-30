@@ -46,7 +46,7 @@
       const float EYES = 2.012;
       vec3 noise3(vec2 p) { return texture(uNoise, p).rgb; }
       /* Blood that dried on him long ago, where it ran: nearly black, brown at its edge, and duller than what it lies on. k: how much of the place it has. */
-      void gore(inout vec3 c, inout float f0, inout float rough, inout float gloss, vec2 q, float k) { vec3 a = noise3(q * vec2(3.1, 1.1) + .63), b = noise3(q * vec2(13., 3.4) + .27); float g = a.g * .62 + b.r * .38 + k, thick = smoothstep(.62, .74, g), edge = smoothstep(.57, .63, g) * (1. - thick); c = mix(c, vec3(.048, .0075, .0050), max(thick * .92, edge * .6)); f0 = mix(f0, .045, thick); rough = mix(rough, .46, thick * .8); gloss *= 1. - .45 * thick; }
+      void gore(inout vec3 c, inout float f0, inout float rough, inout float gloss, vec2 q, float k) { vec3 a = noise3(q * vec2(3.1, 1.1) + .63), b = noise3(q * vec2(13., 3.4) + .27); float g = a.g * .62 + b.r * .38 + k + .07, thick = smoothstep(.60, .70, g), edge = smoothstep(.55, .61, g) * (1. - thick); c = mix(c, vec3(.120, .0120, .0070), max(thick * .92, edge * .6)); f0 = mix(f0, .045, thick); rough = mix(rough, .46, thick * .8); gloss *= 1. - .45 * thick; }
       /* Rings, four in each one. Gives which way the wire faces (xy) and how high it lies. */
       vec3 ring(vec2 p) {
         vec3 best = vec3(0., 0., -1.); for (int j = 0; j < 3; j++) { float row = floor(p.y) + float(j) - 1., odd = mod(row, 2.) * .5, x = floor(p.x - odd) + .5 + odd; vec2 d = p - vec2(x, row + .5); d.x -= clamp(floor(d.x + .5), -1., 1.); d.y /= 1.25; float l = length(d), w = (l - .44) / .135, h = 1. - w * w; if (h <= 0.) continue; float z = sqrt(h) * .5 + d.y * (odd > 0. ? .9 : -.9) + .5; if (z > best.z) best = vec3(d / max(l, 1e-3) * w * 1.5, z); } return best;
@@ -59,7 +59,7 @@
         vec3 c = vec3(.05); float rough = .6, f0 = .03, gloss = .4, wet = rain * clamp(.45 + .55 * N.y + .5 * (mid.g - .5), 0., 1.);
         if (mat == ${2}) { // mail: rings from near by, a dark coarse skin that glitters from further off
           float near = smoothstep(.0042, .0016, wide), rust = smoothstep(.46, .70, big.r + .42 * (mid.b - .5) + .20 * smoothstep(.8, .3, vR.y) + .10 * smoothstep(.30, .40, abs(vR.x))); vec3 r = ring(t / .0085); float seen = r.z < 0. ? 0. : 1., row = sin(t.y / .0085 * 3.14159) * smoothstep(.0085, .004, wide);
-          vec3 iron = mix(vec3(.040, .041, .044), vec3(.105, .047, .022), rust * .9); c = iron * mix(.62 + .25 * row, mix(.10, .75 + .5 * r.z, seen), near) * (.7 + .6 * mid.r); f0 = mix(.20, .06, rust) * (.55 + .9 * mid.g) * mix(.62, seen, near); rough = mix(mix(.46, .72, rust), .34 + .3 * rust, near) - .10 * wet; gloss = 1.; ao *= mix(1., mix(.35, 1., seen), near);
+          vec3 iron = mix(vec3(.040, .041, .044), vec3(.105, .047, .022), rust * .9); c = iron * mix(.62 + .25 * row, mix(.10, .75 + .5 * r.z, seen), near) * (.7 + .6 * mid.r); f0 = mix(.20, .06, rust) * (.55 + .9 * mid.g) * mix(.22, seen, near); rough = mix(mix(.52, .72, rust), .34 + .3 * rust, near) - .10 * wet; gloss = mix(.38, 1., near); c *= mix(.55, 1., near); /* from further off he is no pale man: mail is a dark skin */ ao *= mix(1., mix(.35, 1., seen), near);
           N = normalize(N + (T * r.x + B * (r.y + .25)) * near * seen * .95 + (T * (fine.r - .5) + B * (fine.g - .5 + row * .22)) * (1. - near) * .75);
         } else if (mat == ${3} || mat == ${4} || mat == ${11}) { // wool that has been out in every weather
           bool coat = mat == 3; float hem = t.y, frays = noise3(vec2(t.x * 9., .3)).r * .030 + noise3(vec2(t.x * 41., .7)).g * .026 - .020; if (hem < frays) discard;
@@ -93,8 +93,10 @@
           rough -= .10 * wet;
         }
         if (rain > .1 && wide < .004 && mat != 10 && mat != 3 && mat != 4 && mat != 11) { vec3 d = noise3(flat_ * 29. + .5) - .5; float drop = smoothstep(.14, .24, d.r) * rain; N = normalize(N + (d - N * dot(d, N)) * drop * .9); rough = mix(rough, .16, drop * .8); f0 = max(f0, .03 * drop); gloss = max(gloss, drop); } // drops that stand on whatever is not cloth
-        if (mat != ${10}) { vec3 R = reflect(-V, N), H = normalize(uSun.xyz + V); glow += uRim.rgb * uLook.x * ao * min(gloss, 1.) * (mat == 3 || mat == 4 || mat == 11 ? .5 : 1.) * (.042 * smoothstep(-.15, .95, R.y) + .13 * pow(max(dot(N, H), 0.), 12.)); } // what is wet on him has the sky and the moon in it, broad and dull: folds, iron and the face of the shield keep their form against a dark wall
+        if (mat != ${10}) { vec3 R = reflect(-V, N), H = normalize(uSun.xyz + V); glow += uRim.rgb * uLook.x * ao * min(gloss, 1.) * (mat == 3 || mat == 4 || mat == 11 ? .5 : 1.) * (.042 * smoothstep(-.15, .95, R.y) * mix(.16, 1., pow(1. - clamp(dot(N, V), 0., 1.), 1.6)) + .08 * pow(max(dot(N, H), 0.), 16.)); } // what is wet on him has the sky and the moon in it, broad and dull: folds, iron and the face of the shield keep their form against a dark wall
         if (vMat.y == 20 && mat == ${5}) glow += vec3(1., .74, .43) * uKnight.w * 1.5;
+        if (mat != 6 && mat != 7 && mat != 8 && mat != 10) { float low = smoothstep(.26, .13, vR.y) * .9; c = mix(c, vec3(.022, .018, .014), low); f0 *= 1. - .85 * low; gloss *= 1. - .9 * low; rough = mix(rough, .85, low); ao *= 1. - .5 * low; } // his feet are in the mud of the street
+        if (mat == 6 || mat == 7) c *= .62; // blade and shield are as dark as he is: only their edges find a light
         float grey = dot(c, vec3(.32, .53, .15)); c = mix(c, vec3(grey), uGrey * .78) * (1. - .3 * uGrey); m = Matter(c, clamp(rough, .14, .95), f0, gloss, ao); glow *= 1. - .3 * uGrey;
       }`,
   };
