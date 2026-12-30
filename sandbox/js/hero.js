@@ -208,10 +208,10 @@
     layout(location=6) in vec4 aLook;  // which clump of the picture, tint, how it curls, 1 long
     layout(location=7) in vec2 aK;     // how far along, which side
     layout(location=8) in vec4 aMore;  // of its clump: how it leans to the light, how much it waves, where in the wave; and how pale its point is
-    uniform vec4 uLag[32], uLook; uniform float uWide, uGrain; // uGrain: 0 near by, 1 so far off that a lock is thinner than a dot: then the locks are more alike, or the coat turns to grain
+    uniform vec4 uLag[32], uLook, uPelt; uniform float uWide, uGrain; // uGrain: 0 near by, 1 so far off that a lock is thinner than a dot: then the locks are more alike, or the coat turns to grain
     out vec3 vP, vDiff, vSun, vGloss, vSheen, vRim; out vec4 vM; out vec2 vT;
     void main() {
-      bones(); float t = aK.x, l = aCoat.x * 40., lift = aCoat.y, r = aCoat.w, far = aLook.w;
+      bones(); float t = aK.x, l = aCoat.x * 40. * mix(1., uPelt.x, aLook.w), lift = aCoat.y, r = aCoat.w, far = aLook.w;
       vec3 n = turn(aNor), d = normalize(turn(aFlow.xyz)), s = normalize(cross(n, d) + 1e-5), at = place(rest()) - n * min(.16, l * .15); vec4 lag = uLag[int(aBone.x + .5)];
       float tw = uEye.w * 2.1 + r * 40.;
       vec3 b = mix(vec3(0., -.10, 0.) + lag.xyz * .25, vec3(0., -1.05 + 1.05 * min(lift, 1.), 0.) + lag.xyz + vec3(sin(tw), 0., cos(tw * .8)) * .05, far) + s * aLook.z;
@@ -231,20 +231,21 @@
       vT = vec2(aLook.x + (aK.y * .5 + .5) * .125, .004 + t * .490 + (1. - far) * .5); // clear of the other coat's half, or its roots show as specks past the tips
     }`;
   const F_HAIR = (k) => `${k.hair} ${NOISE} ${MELT}
-    uniform sampler2D uHair; uniform float uSoft, uGrain; uniform vec4 uLook, uHurt; in vec3 vP, vDiff, vSun, vGloss, vSheen, vRim; in vec4 vM; in vec2 vT; out vec4 o;
+    uniform sampler2D uHair; uniform float uSoft, uGrain; uniform vec4 uLook, uHurt, uPelt; in vec3 vP, vDiff, vSun, vGloss, vSheen, vRim; in vec4 vM; in vec2 vT; out vec4 o;
     void main() {
       float edge = melt(vP); if (edge < 0. || uLook.y > 0. && uLook.y > ign(gl_FragCoord.xy)) discard;
       vec4 h = texture(uHair, vT); float t = vM.x, tint = min(vM.y, 1.), low = step(.5, vT.y), a = clamp((h.r * smoothstep(0., .10, t) - .40) / clamp(fwidth(h.r), .12, .70) + .5, 0., 1.); if (a < (uSoft > .5 ? .1 : .5)) discard;
       vec3 q = (uSM * vec4(vP + uSun.xyz * 2.4, 1.)).xyz; vec2 g = abs(q.xy - .5); float s = max(g.x, g.y) < .49 ? soft(uShadow, q, uMap.z) : 1.;
       // low: the short coat, duller, a ground for the locks; dark only at its very root, or it shows as flecks between the tufts
       vec2 own = mix(h.gb, vec2(.42, .5), uGrain * .75); float deep = mix(vM.z, .5, uGrain * .6), ao = vM.w * mix(mix(mix(.35, .50, tint), .85, low), 1., smoothstep(0., mix(.60, .30, low), t)), wet = own.x * own.x; ao = mix(ao, vM.w * .85, uGrain * .5);
-      vec3 c = mix(hair(smoothstep(mix(-.30, -1.2, low), .9, mix(t, .6, uGrain * .5)), vM.y), uHurt.rgb, uHurt.a) * ((.26 + 1.5 * own.x) * mix(.35 + 1.3 * deep, .55 + .95 * deep, max(tint, low))) * (vDiff + vSun * s) * ao;
-      c += (vGloss * s * .16 + vSheen) * ((1. - .6 * low) * wet * (.3 + 1.4 * own.y) * smoothstep(.08, .5, t) * ao); c *= dim(edge); c += vRim * smoothstep(.2, .9, t) * (.35 + 1.1 * own.x) * mix(ao, 1., .35) * mix(1.1, .6, tint); /* less on the limbs, or his paws glitter */
+      vec3 c = mix(hair(smoothstep(mix(-.30, -1.2, low), .9, mix(t, .6, uGrain * .5)), vM.y) * uPelt.yzw, uHurt.rgb, uHurt.a) * ((.26 + 1.5 * own.x) * mix(.35 + 1.3 * deep, .55 + .95 * deep, max(tint, low))) * (vDiff + vSun * s) * ao;
+      c += (vGloss * s * .16 + vSheen) * mix(vec3(1.), uPelt.yzw, .55) * ((1. - .6 * low) * wet * (.3 + 1.4 * own.y) * smoothstep(.08, .5, t) * ao); c *= dim(edge); c += vRim * mix(vec3(1.), min(uPelt.yzw, 1.), .8) * smoothstep(.2, .9, t) * (.35 + 1.1 * own.x) * mix(ao, 1., .35) * mix(1.1, .6, tint); /* less on the limbs, or his paws glitter */
       vec3 v = vP - uEye.xyz; float d = length(v); findRoom(vP); o = show(gRoom > 0. ? c : air(c, vP, v / d, d)); o.a = a;
     }`;
 
   // ---- On the card --------------------------------------------------------------------------------------
   /* One for each renderer. shared: what all bodies use. */
+  const PLAIN = new Float32Array([1, 1, 1, 1]); // uPelt: how long the long locks are, and what red, green and blue of the coat are taken times
   WW.makeBodies = function (G) {
     const gl = G.gl, soft = () => (samples === null ? (samples = gl.getParameter(gl.SAMPLES)) : samples) > 1; let samples = null;
     /* A net on the card. attribs: [{ loc, size, data, type, unit (0 to 1), each (one for every copy), moves }]. */
@@ -291,7 +292,7 @@
     /* What every program of a body is told: its bones, its light. b: { K, rods, lag, breath, rim, fade, hurt, glow }. */
     function tell(p, b, deep) {
       const u = p.u, K = b.K; gl.useProgram(p.p); if (u.uBone) gl.uniform4fv(u.uBone, K.data); if (u.uGrow) gl.uniform4fv(u.uGrow, K.more); gl.uniform3f(u.uFrom, K.from[0], K.from[1], K.from[2]); if (u.uBreath) gl.uniform1f(u.uBreath, b.breath || 0); if (u.uRod) { gl.uniform4fv(u.uRod, b.rods); gl.uniform1i(u.uRods, b.rods.length / 8); }
-      if (u.uLook) gl.uniform4f(u.uLook, b.rim || 0, b.fade || 0, deep === undefined ? 1.6 : deep, b.glow || 0); if (u.uHurt) gl.uniform4f(u.uHurt, b.hurt[0], b.hurt[1], b.hurt[2], b.hurt[3]); if (u.uLag) gl.uniform4fv(u.uLag, b.lag); if (u.uSoft) gl.uniform1f(u.uSoft, soft() ? 1 : 0);
+      if (u.uLook) gl.uniform4f(u.uLook, b.rim || 0, b.fade || 0, deep === undefined ? 1.6 : deep, b.glow || 0); if (u.uPelt) gl.uniform4fv(u.uPelt, b.pelt || PLAIN); if (u.uHurt) gl.uniform4f(u.uHurt, b.hurt[0], b.hurt[1], b.hurt[2], b.hurt[3]); if (u.uLag) gl.uniform4fv(u.uLag, b.lag); if (u.uSoft) gl.uniform1f(u.uSoft, soft() ? 1 : 0);
       const t = K.melt; if (u.uMelt) { gl.uniform4f(u.uMelt, t ? t.far : 0, t ? t.side : 0, t ? t.dark : 0, t ? t.reach : 1); gl.uniform3f(u.uSeam, t ? t.at[0] : 0, t ? t.at[1] : 0, t ? t.at[2] : 0); } return p;
     }
     const bind = (u, unit, t) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, unit); };

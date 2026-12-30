@@ -45,7 +45,7 @@ test('in a scene of the story and in the lane neither moon nor map is there, and
   o.bare = false; for (let i = 0; i < 60; i++) st = signs.step(s, DT, { health: true, breath: true }, o); assert.ok(st.map && st.moon > 0.9 && st.M.hp > 0.9); s.over = { why: 'dead', how: 'Killed by the watch.', t: 2 }; for (let i = 0; i < 90; i++) st = signs.step(s, DT, { health: true, breath: true }, o); assert.deepEqual([st.end.kind, st.end.sub, st.M.hp, st.M.br, st.moon], ['death', 'Killed by the watch.', 0, 0, 0]);
 });
 test('what to press stands on the pause page: the hunt first, and every line of it is one of the list', () => {
-  const src = read('js/main.js'), press = (n) => { const m = src.match(new RegExp("\\['" + n.replace(/[^\w ]/g, '.') + "', '([^']+)'")); return m ? m[1] : ''; }, s = quiet(), l = WW.pause.keys(s, press); assert.deepEqual(l[0], ['Hunt: see who is near, their hearts and the scent they leave', 'G']); assert.equal(l.length, 17, 'all of them are found: ' + l); assert.deepEqual(l.find((k) => k[0] === 'Lock on'), ['Lock on', 'Middle mouse']);
+  const src = read('js/main.js'), press = (n) => { const m = src.match(new RegExp("\\['" + n.replace(/[^\w ]/g, '.') + "', '([^']+)'")); return m ? m[1] : ''; }, s = quiet(), l = WW.pause.keys(s, press); assert.deepEqual(l[0], ['Hunt: see who is near, their hearts and the scent they leave', 'G']); assert.equal(l.length, 18, 'all of them are found: ' + l); assert.deepEqual(l.find((k) => k[0] === 'Lock on'), ['Lock on', 'Middle mouse']);
   s.player.form = 'man'; assert.equal(WW.pause.keys(s, press).length, 7); assert.deepEqual(WW.pause.keys(s, () => ''), [], 'nothing for a finger');
 });
 test('the pause page says what is true, and only that', () => {

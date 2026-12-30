@@ -1,5 +1,6 @@
 /* What the wolf says to him, as words in the middle of the screen (view.js), without a name beside them: see "The wolf and the voice" in docs/WORLD.md.
  * It is Tom's own voice. It tempts, and what it says it hears or smells is always there. At most once in REST seconds, and once in GNAW while he starves: there it is harsh. Never near his wife or a child, never in Perkin's lane, which has words of its own (lane.js).
+ * What it says while he follows somebody (TALES, and what scent.js gives it with tell) comes under the same roof: one line at a time, and never while somebody close by is speaking. The words are in script.js, under head-.
  * It only ever speaks. No dice: with or without it a night goes the same way. */
 (function (root) {
   const WW = root.WW, S0 = WW.sim, DT = WW.DT, H = WW.CONFIG.hunger, emit = S0.emit, { hypot, max, abs } = Math;
@@ -7,30 +8,19 @@
   const NEAR = 600, SMELL = [140, 900], DOOR = 130, WAIT = 1.5, CLOSE = 300, HUNGRY = 45, FULL = 80; // this near his wife or a child it is silent; how near and how far blood is worth a word; how near the door; how long either must last; this near a man of the watch who is after him it is silent; from what hunger on it minds that he goes away without eating, and below what hunger a meal has done him good
 
   /* you, then we, and in the end I: by how much of his son he has lost (s.lost). Two for each moment, said in turn. */
-  const LINES = {
-    blood: [['Somebody near is bleeding. You smell it too.', 'Blood, close by. It will not get far.'],
-      ['Somebody is bleeding. We could end it for them.', 'We smell blood. We know what it is for.'],
-      ['I smell blood. I am already on my way.', 'Blood. I did not have to look for it.']],
-    heart: [['There is a heart behind that door. Listen.', 'Somebody breathes behind that door. The wood is thin.'],
-      ['We hear a heart in there. Doors open.', 'A heart behind the door. We need not knock.'],
-      ['I hear a heart behind that door. I can wait.', 'I hear you in there. That is only wood.']],
-    refused: [['You are hungry and you walk away. For whom?', 'You had it. You will want it back.'],
-      ['We are still hungry. That is your doing.', 'We had it. You let it go.'],
-      ['I will remember where that one lives.', 'I can wait. You cannot.']],
-    starves: [['You are starving. Every heart out here is food.', 'Eat. You have nobody left to be good for.'],
-      ['We are starving. The next one, whoever it is.', 'We cannot carry him home if we cannot stand.'],
-      ['I am starving. I hear them all.', 'Whoever is nearest. I do not need a name.']],
-    sinks: [['You are wasting away for strangers. Eat.', 'That is your own flesh you are burning.'],
-      ['We are feeding on ourselves. One heart ends that.', 'We grow weak, and they sleep soundly.'],
-      ['I gnaw on you until you bring me something.', 'I do not pity them. I do not pity you.']],
-    eaten: [['There. You are warm again.', 'You feel better. You may say so.'],
-      ['We are strong enough to find him now.', 'That was one of them. We owe them nothing.'],
-      ['I am full. What was the boy called?', 'That was nobody. I would have known.']],
-  };
+  const W = (id) => WW.script.line('head-' + id), LINES = {}; for (const [k, l] of Object.entries({
+    blood: ['hurt-1 hurt-1b', 'hurt-2 hurt-2b', 'hurt-3 hurt-3b'], heart: ['door-1 door-1b', 'door-1c door-1d', 'door-2b door-2'], refused: ['kill-4 kill-4b', 'kill-4c kill-4d', 'kill-4e kill-4f'],
+    starves: ['starving-1 starving-2', 'starving-4b starving-4', 'starving-6b starving-6'], sinks: ['starving-3 starving-3b', 'starving-5b starving-5', 'starving-7 starving-7b'], eaten: ['meal-1b meal-1', 'meal-4 meal-4b', 'son-6 meal-5'],
+  })) LINES[k] = l.map((q) => q.split(' ').map(W)); const SATED = ['meal-2', 'meal-3', 'son-6'].map(W); // these only to somebody who is full
+  /* What it says besides, on Tom's own path only (as long as there is somebody to follow, lead.js): each of these once a night at most, and with a long silence between them. By the three ages again, one or two for each. */
+  const TALES = {
+    alone: ['alone-1', 'alone-2', 'alone-3'], hungry: ['hungry-1 hungry-2', 'hungry-3', 'hungry-4'], hold: ['hold-1 hold-2', 'hold-3', 'hold-4'], kill: ['kill-1', 'kill-2', 'kill-3'], mercy: ['mercy-1 mercy-2', 'mercy-3', 'mercy-4'],
+    village: ['village-1', 'village-2', 'village-3'], home: ['home-1', 'home-2', 'home-3'], dawn: ['dawn-1', 'dawn-2', 'dawn-3'],
+  }, APART = 75, SOON = 12, STAY = 40; // seconds between two of these; between anything at all and what belongs to the trail; and how long that waits for a quiet moment
   const RANK = { heart: 0, blood: 0, starves: 1, sinks: 1, eaten: 2, refused: 3 }, stage = (s) => (s.lost >= 5 ? 2 : s.lost >= 2 ? 1 : 0);
 
   /* wait: how long it is still silent, quiet: how long it has been. o: what he kept from the last night, or nothing. */
-  const fresh = (o) => ({ wait: max(FIRST, (o && o.wait) || 0), quiet: 0, last: (o && o.last) || '', n: Object.assign({}, o && o.n), due: null, word: null, air: '', t: 0, left: null, held: 0 });
+  const fresh = (o) => ({ did: [], tale: null, over: 0, lost: null, wait: max(FIRST, (o && o.wait) || 0), quiet: 0, last: (o && o.last) || '', n: Object.assign({}, o && o.n), due: null, word: null, air: '', t: 0, left: null, held: 0 });
   /* Is this no moment for it: as a man, over a meal, in a talk, in a fight or with a man of the watch close behind him, on the ground, or near those it is ashamed of. */
   const kin = (s) => s.people.some((o) => WW.kin(o) && o.hp > 0 && hypot(o.x - s.player.x, o.y - s.player.y) < NEAR);
   const busy = (s, p) => p.form !== 'wolf' || !!p.eat || !!s.talk || p.stun > 0 || s.bosses.some((b) => b.hp > 0 && (b.mode === 'fight' || b.mode === 'strike')) || s.guards.some((g) => g.hp > 0 && (g.mode === 'chase' || g.mode === 'attack') && hypot(g.x - p.x, g.y - p.y) < CLOSE) || kin(s);
@@ -49,6 +39,23 @@
     // Refused: he had somebody, was hungry, and went away without eating him, with nobody after him who drove him off
     const L = V.left, o = L && WW.fight.byId(s, L.id); if (L && (!o || p.hunted > 0 || (L.t += DT) > 40)) V.left = null; else if (L && !p.eat && !p.drag && !p.hold && hypot(o.x - p.x, o.y - p.y) > 260) { V.left = null; if (p.hunger >= HUNGRY && WW.knack(s, 'back', 0, 1)) due(V, 'refused', 0.5); }
   }
+  /* Is somebody speaking whom he can hear? The wolf himself counts. */
+  const spoken = (s, p) => s.said.some((v) => { if (v.id === 'wolf') return true; for (const l of [s.people, s.guards, s.bosses]) { const o = l.find((q) => q.id === v.id); if (o) return hypot(o.x - p.x, o.y - p.y) < 700; } return false; });
+  /* Something that belongs to tonight's trail: it comes before the others, as soon as it is quiet. */
+  function tell(s, id) { const V = s.voice; if (V) V.tale = { id, hold: STAY, first: 1 }; }
+  /* Which of TALES is true now, or ''. */
+  function tale(s, V, p) {
+    const d = (q) => (q ? hypot(q.x - p.x, q.y - p.y) : 1e9), S = WW.geo.world.spots, at = stage(s), H = WW.geo.world.town && WW.geo.world.town.his, new1 = (k) => !V.did.includes(k), held = p.pin || p.hold && !p.hold.bit && p.hold;
+    if (V.over > 0 && new1('mercy')) return 'mercy'; if (V.dead > 2 && new1('kill') && (at < 2 ? V.dead < 9 : V.dead > 9)) return 'kill'; if (held && held.t > 1.5 && new1('hold')) return 'hold';
+    if (new1('dawn') && s.night.length - s.night.t < 60) return 'dawn'; if (new1('home') && H && d(H) > 780 && d(H) < 1500) return 'home'; if (new1('village') && (at === 1 ? d(S.steward) < 420 : d(S.village) < 900)) return 'village';
+    if (new1('hungry') && p.hunger > 62 && p.hunger < 97) return 'hungry'; if (!new1('alone') || p.room || s.guards.some((g) => g.hp > 0 && g.mode !== 'gone' && d(g) < 800)) return ''; const l = s.people.filter((o) => o.hp > 0 && o.mode !== 'in' && o.mode !== 'gone' && d(o) < 900);
+    return l.length === 1 && d(l[0]) < 600 && !l[0].held && WW.geo.sees(p.x, p.y, p.z + 50, l[0].x, l[0].y, (l[0].z || 0) + 50) && (at < 2 ? l[0].mode === 'walk' : l[0].mode === 'startle' || !!l[0].mark && l[0].mark.turn > 0) ? 'alone' : '';
+  }
+  /* Whom he has let live, and whom he has killed and leaves lying: for how long. And when a piece of his son is gone, that comes before all else. */
+  function minds(s, V, p) {
+    const L = s.lead; if (V.lost !== null && s.lost > V.lost && s.lost <= 5) V.tale = { id: 'head-son-' + s.lost, hold: STAY * 2, first: 1 }; else if (V.lost === null && s.lost > 5 && !V.tale) V.tale = { id: 'head-son-7', hold: 200, first: 0 }; V.lost = s.lost;
+    if (L.told && L.state === 'out') V.over = 1; else if (V.over && s.fx.some((f) => f.k === 'kill')) V.over = 0; const o = s.people.find((q) => q.hp <= 0 && !q.eaten && !q.done && !q.stash && hypot(q.x - p.x, q.y - p.y) < 500 && s.dead.some((v) => v.id === q.id && s.time - v.t < 40)); V.dead = o && !p.eat && !p.drag ? (V.dead || 0) + DT : 0;
+  }
   /* Is it still so when it comes to be said? */
   const holds = (k, p) => (k === 'starves' ? WW.starving(p) > 0 : k === 'sinks' ? p.starve > H.deep : k !== 'eaten' || p.hunger < FULL);
   /* What lies in the air: somebody who bleeds and lives, or somebody behind a shut door that he has before him. It has to stay there for a moment, and he has to stand still or creep at the door. */
@@ -61,14 +68,18 @@
   WW.mod.tempt = {
     init(s) { s.voice = fresh(s.voice); },
     step(s) {
-      const V = s.voice || (s.voice = fresh()), p = s.player, starves = WW.starving(p) > 0; V.wait -= DT; V.quiet += DT; if (V.word && (V.word.t -= DT) <= 0) V.word = null; if (V.word && kin(s)) V.word = null; if (s.mode !== 'night') { V.due = V.left = null; return; }
-      listen(s, V, p); if (V.wait > 0 && !(starves && V.quiet > GNAW)) { V.due = null; V.air = ''; V.t = 0; return; }
+      const V = s.voice || (s.voice = fresh()), p = s.player, path = !!s.lead && !s.story && !s.lane && !s.free, starves = WW.starving(p) > 0; V.wait -= DT; V.quiet += DT; if (V.word && (V.word.t -= DT) <= 0) V.word = null; if (V.word && kin(s)) V.word = null; if (s.mode !== 'night') { V.due = V.left = null; return; }
+      listen(s, V, p); if (path) {
+        minds(s, V, p); const D = V.due && V.wait <= 0; if (!V.tale && !D && V.quiet > APART && s.night.t > 20 && s.frame % 20 === 0 && !busy(s, p)) { const k = tale(s, V, p); if (k) { const l = TALES[k][stage(s)].split(' '); V.did.push(k); V.tale = { id: 'head-' + l[s.seed % l.length], hold: 8, first: 0 }; } }
+        const Q = V.tale; if (Q && ((Q.hold -= DT) <= 0)) V.tale = null; else if (Q && !V.word && V.quiet > SOON && !busy(s, p) && !spoken(s, p)) { V.tale = null; V.quiet = 0; V.word = { text: WW.script.line(Q.id), t: SHOW }; emit(s, 'word', { x: p.x, y: p.y, z: p.z + 70 }); return; }
+      }
+      if (V.wait > 0 && !(starves && V.quiet > GNAW)) { V.due = null; V.air = ''; V.t = 0; return; }
       if (starves && !V.due) due(V, p.starve > H.deep ? 'sinks' : 'starves', 4.5); // and it is still up to him
       if (V.wait < -LATER && !V.due && s.frame % 10 === 0) { const k = busy(s, p) ? '' : air(s, p); V.t = k && k === V.air ? V.t + 10 * DT : 0; V.air = k; if (k && k !== V.last && V.t >= WAIT) due(V, k, 0); }
-      const D = V.due; if (!D || (D.t -= DT) > 0) return; if (busy(s, p)) { if ((D.hold -= DT) <= 0) V.due = null; return; } if (!holds(D.k, p)) { V.due = null; return; }
-      const at = stage(s), n = V.n[D.k] = (V.n[D.k] === undefined ? s.seed : V.n[D.k]) + 1; V.due = null; V.last = D.k; V.wait = REST; V.quiet = V.t = 0; V.air = ''; V.word = { text: LINES[D.k][at][n % 2], t: SHOW }; emit(s, 'word', { x: p.x, y: p.y, z: p.z + 70 });
+      const D = V.due; if (!D || (D.t -= DT) > 0) return; if (busy(s, p) || V.word || spoken(s, p)) { if ((D.hold -= DT) <= 0) V.due = null; return; } if (!holds(D.k, p)) { V.due = null; return; }
+      const at = stage(s), n = V.n[D.k] = (V.n[D.k] === undefined ? s.seed : V.n[D.k]) + 1; V.due = null; V.last = D.k; V.wait = REST; V.quiet = V.t = 0; V.air = ''; V.word = { text: D.k === 'eaten' && p.hunger < 40 && n % 2 ? SATED[at] : LINES[D.k][at][n % 2], t: SHOW }; emit(s, 'word', { x: p.x, y: p.y, z: p.z + 70 });
     },
   };
   /* keep(s): what goes with him into the next night: how long it is still silent (after Perkin's lane, where it has just spoken, the whole time), what it spoke of last and which lines were said. */
-  WW.tempt = { LINES, REST, keep: (s) => s && s.voice ? { wait: s.voice.wait, last: s.voice.last, n: s.voice.n } : null };
+  WW.tempt = { LINES, TALES, REST, stage, tell, keep: (s) => s && s.voice ? { wait: s.voice.wait, last: s.voice.last, n: s.voice.n } : null };
 })(typeof window !== 'undefined' ? window : globalThis);

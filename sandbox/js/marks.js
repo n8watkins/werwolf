@@ -6,6 +6,8 @@
  *   carry: what he has in his hand, if it is not what he carries. company: who goes with him when he has been warned, one for each step of `warned`
  *   talks: what he says when he is held, and only the last line says who is next, where and when. carries { what, line }: what lies beside him when he is dead, and what it tells: a place, and not when
  *   next: the key of the one after him, says: what he says on his way
+ *   scent { who, by, near, where, lines, thing }: somebody else has something of his: who (and only so near the place `by`), where one hears of that, what they say when they give it, and what it is called
+ *   begs, asks, goes: what he cries when nobody is near to help, what he calls into the dark when he has heard something, what he says when he is let go after he has talked. price: what is seen the next morning of what it cost to let him go
  * WW.marks.put(s, key, warned) sets him on his way and gives his number, 0 if that cannot be. WW.marks.where(s) gives the person, or null when he is dead or behind a door. WW.marks.end(s) says how his way ended: '' not yet, 'there' he got to the last door, 'home' he was let go and ran home,
  * 'hurt' somebody brought him in. WW.marks.hint(s) is the key of the one Tom could be told about now, or ''. When he sets out and what comes of it is lead.js and not here.
  * What he remembers is on himself, in o.mark: `key`, `i` the place he is at or on the way to, `leg` go, stop, light or home, `t` when that began, `l` and `k` the points of his way and the next of them, `turn` until when he stands and looks round and `to` where, `next` when he does it again, `wary` until when he goes faster,
@@ -17,33 +19,37 @@
    * again: seconds between two times he takes fright at the wolf, lamps: how often he runs for a light. lead: how fast he leads his horse, hurry: how much faster in fear, head: how far to the side of her head he walks, jam: how long he waits when the carriage cannot go on. */
   const T = { go: 58, wary: 1.55, scared: 18, look: [9, 15], long: 1.9, see: 1.25, near: 700, dim: 175, step: 80, watch: 300, wait: 6, rest: 45, light: 7, lamp: 2600, home: 12, again: 4, lamps: 3, lead: 46, hurry: 1.5, head: 30, jam: 15 };
 
+  const W = WW.script, line = W.line, words = W.words; // every word of theirs is in script.js
   const MARKS = {
     clerk: {
       key: 'clerk', name: 'Ingram', trade: 'a clerk', id: STORY.clerk.id,
-      hint: { who: 'porter|carter', lines: ['Ingram, the clerk. He wrote it down, at the tanners’ yards.', 'I carried them out. There were three. He wrote five.', 'After dark he takes the book to somebody. From the guildhall, every night.'] },
+      hint: { who: 'porter|carter', lines: [line('ingram-day-1'), line('ingram-day-2'), line('ingram-day-3'), line('ingram-where-1')] },
+      scent: { who: 'hawise', where: line('ingram-where-1'), lines: words('ingram-scent'), thing: line('ingram-thing') }, begs: [line('ingram-jaws-1'), ...words('ingram-beg')], asks: line('ingram-seen-1'), goes: words('ingram-go'), price: line('ingram-home-3'),
       walk: [{ at: 'hall', act: 'wait', s: 5 }, { at: 'market', act: 'listen', s: 10 }, { at: 'church', act: 'stand', s: 9 }, { at: 'perkin', act: 'read', s: 8 }, { at: 'perkin', act: 'ask', s: 9 }, { at: 'steward', act: 'in', s: 0 }],
       company: [STORY.edric.id, STORY.colman.id],
-      talks: ['Three. There were three of them, and I wrote five.', 'The letter had plain wax on it. I did what it said.', 'Wilkin brings them. The carter. At the west gate, an hour after the bell.'],
+      talks: words('ingram-talk'),
       carries: { what: 'book', line: 'A letter lies in his book. Plain wax, no name. On the back it says: west gate.' }, next: 'carter',
-      says: { go: ['Three. And two.', 'It’s only a number.', 'Nobody asked me. Nobody will ask.'], stand: ['Not tonight.'], read: ['One. Two. Three.', 'And two.'], ask: ['0 Is there a light to spare?', '1 Who’s that?', '0 Nobody. The clerk.', '1 Then go home, clerk.'], company: ['Don’t stop here.', 'What’s in that book?'], seen: ['No. No.', 'Help! It’s here! Help!'], light: ['Stay in the light. Stay in the light.'], brush: ['Not now. Somebody is waiting for me.'] },
+      says: { go: words('ingram-way'), stand: ['Not tonight.'], read: ['One. Two. Three.', 'And two.'], ask: ['0 Is there a light to spare?', '1 Who’s that?', '0 Nobody. The clerk.', '1 Then go home, clerk.'], company: ['Don’t stop here.', 'What’s in that book?'], seen: ['No. No.', 'Help! It’s here! Help!'], light: [line('ingram-seen-2')], brush: ['Not now. Somebody is waiting for me.'] },
     },
     carter: {
       key: 'carter', name: 'Wilkin', trade: 'a carter', id: STORY.wilkin.id,
-      hint: { who: 'smith|porter', lines: ['Wilkin. He drives the closed carriage. He ties cloth round the wheels.', 'He asks if the horse is well. He never says where she’s been.', 'After the bell he’s at the west gate. Then he takes a way no honest cart takes.'] },
+      hint: { who: 'smith|porter', lines: [...words('wilkin-day'), line('wilkin-where-1')] },
+      scent: { who: 'smith', where: line('wilkin-where-1'), lines: words('wilkin-scent'), thing: line('wilkin-thing') }, begs: [line('wilkin-jaws-1'), ...words('wilkin-beg')], asks: line('wilkin-seen-1'), goes: words('wilkin-go'), price: line('wilkin-home-2'),
       walk: [{ at: 'gate', act: 'wait', s: 6 }, { at: 'gate', act: 'tend', s: 16, road: 0 }, { at: 'steward', act: 'listen', s: 9, road: 0.38 }, { at: 'steward', act: 'ask', s: 10, road: 0.72 }, { at: 'steward', act: 'tend', s: 9, road: 1 }, { at: 'kitchen', act: 'in', s: 0 }],
       carry: 'lantern', company: [STORY.sewal.id, STORY.hamond.id],
-      talks: ['Same wax on the next manor. And the one past that.', 'I’m never late. They’d take the horse from me.', 'Alwin has the key. The cold kitchen, behind the steward’s. He goes out after the bell.'],
+      talks: words('wilkin-talk'),
       carries: { what: 'key', line: 'A key on a wooden tag. Burnt into the wood: steward, back kitchen.' }, next: 'kitchen',
-      says: { go: ['Easy. We’re not late yet.', 'If we’re late they’ll take you from me.', 'Don’t pull. There’s nobody behind us.'], tend: ['Easy, girl. Give me your foot.', 'No stone. Good.'], ask: ['0 Is the lane clear?', '1 It’s clear. Don’t stop here.', '0 I only ask for the horse.'], company: ['Keep her quiet.', 'How much farther?'], seen: ['Not the horse. Not the horse.', 'Help! The watch! It’s after the horse!'], light: ['She’ll stand. She’s a good girl. She’ll stand.'], brush: ['Mind the horse. I’m late.'] },
+      says: { go: words('wilkin-way'), tend: ['Easy, girl. Give me your foot.', 'No stone. Good.'], ask: ['0 Is the lane clear?', '1 It’s clear. Don’t stop here.', '0 I only ask for the horse.'], company: ['Keep her quiet.', 'How much farther?'], seen: [line('wilkin-seen-2'), 'Help! The watch! It’s after the horse!'], light: ['She’ll stand. She’s a good girl. She’ll stand.'], brush: ['Mind the horse. I’m late.'] },
     },
     kitchen: {
       key: 'kitchen', name: 'Alwin', trade: 'a cook', id: STORY.alwin.id,
-      hint: { who: 'baker|merchant|porter', lines: ['Alwin, from the back kitchen at the steward’s. He buys salt, and nothing to salt.', 'There’s never a fire in there. My dog won’t go past the door.', 'He’s out every night after the bell. And he always goes back.'] },
+      hint: { who: 'baker|merchant|porter', lines: [...words('alwin-day'), line('alwin-where-1')] },
+      scent: { who: 'merchant', by: 'market', near: 1000, where: line('alwin-where-1'), lines: words('alwin-scent'), thing: line('alwin-thing') }, begs: [line('alwin-jaws-1'), ...words('alwin-beg')], asks: line('alwin-seen-1'), goes: words('alwin-go'), price: line('alwin-home-1'),
       walk: [{ at: 'kitchen', act: 'wait', s: 4 }, { at: 'market', act: 'ask', s: 10 }, { at: 'church', act: 'squat', s: 8 }, { at: 'perkin', act: 'listen', s: 5 }, { at: 'kitchen', act: 'in', s: 0 }],
       carry: 'sack', company: [STORY.aylmer.id, STORY.wistan.id],
-      talks: ['I salt what I’m told to salt. I don’t ask.', 'They said, make a place ready. A small one.', 'It’s for the child next door to Agnes, in the village. Tomorrow, after the bell.'],
+      talks: words('alwin-talk'),
       carries: { what: 'blanket', line: 'A small blanket. He knows the patch on it. It’s from the house next to his own.' }, next: null,
-      says: { go: ['Salt. Cloth. String.', 'It’s only work.', 'Then I sweep, and then I sleep.'], ask: ['0 Salt. Two barrels, and a small one.', '1 What’s the small one for?', '0 I don’t ask.'], squat: ['Good bread, today.'], company: ['Are you done?', 'They told us to walk with you. That’s all.'], seen: ['Oh.', 'Help! Here! Help!'], light: ['It’s only work. It’s only work.'], brush: ['I can’t stop. There’s salt to weigh.'] },
+      says: { go: words('alwin-way'), ask: ['0 Salt. Two barrels, and a small one.', '1 What’s the small one for?', '0 I don’t ask.'], squat: ['Good bread, today.'], company: ['Are you done?', 'They told us to walk with you. That’s all.'], seen: [line('alwin-seen-2'), 'Help! Here! Help!'], light: ['It’s only work. It’s only work.'], brush: ['I can’t stop. There’s salt to weigh.'] },
     },
   };
 
@@ -117,14 +123,14 @@
   }
 
   // ==== What he hears and sees ====================================================
-  const sees = (s, o) => { const p = s.player, N = crowd.TUNE.see; if (!beast(p) && !(o.knows > s.time)) return false; return sight(s, o, (s.mode === 'day' ? N.day : N.night) * (p.crouch > 0.5 ? 0.6 : 1) * (p.z - o.z > 110 ? 0.6 : 1), T.see) > 0; };
+  const sees = (s, o) => { const p = s.player, N = crowd.TUNE.see; if (!beast(p) && !(o.knows > s.time)) return false; return sight(s, o, (s.mode === 'day' ? N.day : N.night * WW.wary.plain(s)) * (p.crouch > 0.5 ? 0.6 : 1) * (p.z - o.z > 110 ? 0.6 : 1), T.see) > 0; };
   /* The first time he has no voice. After that he cries out, and whoever is with him does at once. */
   function seen(s, o, m, who) {
     const M = MARKS[m.key], p = s.player; if (s.time - m.last < T.again) return; m.last = s.time; m.saw++; m.turn = 0; m.wary = s.time + T.scared * 2; emit(s, 'gasp', { x: o.x, y: o.y, z: 60, id: o.id }); if (who !== o || m.saw > 1) kit.cry(s, who, M.says.seen[1]); else if (heard(s, o)) tell(s, o, M.says.seen[0]);
     const bold = m.saw > T.lamps; m.lamp = bold ? null : lamp(s, o, m); m.leg = m.lamp ? 'light' : 'go'; if (bold) m.i = M.walk.length - 1; m.stay = 0; m.t = s.time; m.l = null; o.from = [p.x, p.y]; // a light that does not help him he does not try again: he runs to the last door
   }
   function hears(s, o, m) {
-    for (const n of s.noises) { const d = hypot(n.x - o.x, n.y - o.y); if (n.by === o.id || m.with.includes(n.by) || d > n.r || d > T.near) continue; const old = m.wary > s.time; m.wary = s.time + T.scared; if (old && m.next > s.time + 2) continue; if (!m.turn) { m.turn = s.time + T.long; m.to = atan2(n.y - o.y, n.x - o.x); m.next = s.time + T.look[0]; } return; }
+    for (const n of s.noises) { const d = hypot(n.x - o.x, n.y - o.y); if (n.by === o.id || m.with.includes(n.by) || d > n.r || d > T.near) continue; const old = m.wary > s.time; m.wary = s.time + T.scared; if (old && m.next > s.time + 2) continue; if (!m.turn) { m.turn = s.time + T.long; m.to = atan2(n.y - o.y, n.x - o.x); m.next = s.time + T.look[0]; if (!m.asked && heard(s, o)) { m.asked = 1; tell(s, o, MARKS[m.key].asks); } } return; }
   }
   /* A man of the watch who comes by: he stands at the wall with his book until he has gone. */
   function watch(s, o, m) {
@@ -138,11 +144,11 @@
     if (pinned) { m.held = 1; o.speed = 0; o.act = 'down'; o.talk = 0; m.l = null; return; }
     if (m.held && o.hp > 0 && !o.held && !o.dragged && !o.maim && !o.cut) { m.held = 0; o.mode = 'walk'; o.act = 'run'; m.leg = 'home'; m.t = s.time; m.turn = 0; for (const id of m.with) { const q = byId(s, id); if (q && q.mark) loose(s, q); } m.with = []; }
     if (o.freed && o.hp > 0 && !o.held && !o.air && !o.dragged && !o.maim && !o.cut) { // let go: he crawls away backwards first, and then he runs home
-      if (!m.back) { m.back = s.time + WW.wary.A.freed; const l = crowd.WORDS.VICTIM.freed; WW.sim.say(s, o, l[(o.id + s.night.n) % l.length], 2.1); } o.mode = 'walk'; o.stagger = 0; m.t = s.time; if (s.time < m.back) { WW.wary.creep(s, o, dt, [p.x, p.y]); return; } o.freed = 0; m.back = 0; o.act = 'run';
+      if (!m.back) { m.back = s.time + WW.wary.A.freed; const told = s.lead && s.lead.id === o.id && s.lead.told, l = told ? MARKS[m.key].goes : crowd.WORDS.VICTIM.freed; WW.sim.say(s, o, l[(o.id + s.night.n) % l.length], told ? 3 : 2.1); } o.mode = 'walk'; o.stagger = 0; m.t = s.time; if (s.time < m.back) { WW.wary.creep(s, o, dt, [p.x, p.y]); return; } o.freed = 0; m.back = 0; o.act = 'run';
     }
     if (o.mode !== 'walk' || o.held || o.air || o.dragged || o.maim > 0 || o.cut || o.stagger > 0) { m.l = null; if (o.mode !== 'in') kit.human(s, o, dt); return; } // struck, thrown, dragged: like anybody else
     o.t += dt; if (dt < 0.02 && (kit.rammed(s, o, hypot(p.x - o.x, p.y - o.y)) || (!cartOf(s, o, m) && kit.aside(s, o, dt)))) return; if (o.plan !== 'mark') { kit.clean(o); o.plan = 'mark'; } o.talk = o.spoke > s.time ? 1 : 0;
-    const M = MARKS[m.key]; if (m.leg === 'home') { home(s, o, m, dt, M); return; } if ((s.frame + o.id) % 5 === 0 || dt > 0.02) { if (sees(s, o)) seen(s, o, m, o); else if (m.leg !== 'light') hears(s, o, m); }
+    if (WW.aloud && WW.aloud.heeds(s, o, dt)) return; const M = MARKS[m.key]; if (m.leg === 'home') { home(s, o, m, dt, M); return; } if ((s.frame + o.id) % 5 === 0 || dt > 0.02) { if (sees(s, o)) seen(s, o, m, o); else if (m.leg !== 'light') hears(s, o, m); }
     if (m.leg === 'light') { bright(s, o, m, dt, M); return; }
     if (m.turn) { o.speed = 0; o.act = 'look'; if (s.time > m.turn - T.long + 0.5) face(o, m.to, dt, 4); if (s.time > m.turn) { m.turn = 0; m.l = null; } return; }
     if (m.leg === 'go' && watch(s, o, m)) { const g = s.guards.find((q) => q.id === m.guard); o.speed = 0; o.act = 'wait'; if (g) { face(o, atan2(g.y - o.y, g.x - o.x), dt, 3); if (hypot(g.x - o.x, g.y - o.y) > T.watch + 60) m.shy = 0; } return; }

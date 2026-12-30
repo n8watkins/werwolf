@@ -41,7 +41,7 @@ For both, the cure is a name said by somebody who knew you before.
 |---|---|---|
 | Tom Attwood | poor farmer from the village on the west road, owes the manor by the notches on his debt stick, cannot read | Built, as a man and as a wolf |
 | Agnes | his wife, half deaf, so the bell and the spell do not hold her, she counts | Built, at home by day |
-| Wat | their son, seven, whistles a tune and never finishes it, carved a small wooden horse | Built, at home by day |
+| Kester | their son, seven, whistles a tune and never finishes it, carved a small wooden horse | Built, at home by day |
 | Osbert | the steward, born in the village, under no spell, he just does it | Built, on his round by day |
 | Hawise | washes by the river, cursed eleven winters ago, has never eaten a person | Built, by the river by day |
 | Perkin | mends lanterns in Lantern Alley, the first man the player knows | Built in rules, words and sound; being built: his movements on the screen |
@@ -61,13 +61,13 @@ Its places stand for the most part, and people already talk in them.
 
 The goat, the wooden horse, and the sum that is wrong.
 Then the riders come, with a closed carriage.
-Wat is taken for the debt, and he climbs in by himself, much too calm.
+Kester is taken for the debt, and he climbs in by himself, much too calm.
 Gervase presses his cut palm on Tom's wound.
 The moon is full.
 Tom goes outside and tells Agnes to bar the door.
 
 - **Built:** The village, and Tom's home with its hearth, table and bed.
-- **Built:** Agnes and Wat by day, and the steward on his round.
+- **Built:** Agnes and Kester by day, and the steward on his round.
 - **Built:** The evening itself as a scene that can be played.
 - **Paused:** The opening film.
 
@@ -120,12 +120,12 @@ It is shown with what is already true of them: the wolf hears no heart in the Bl
 How exactly is decided with that scene.
 How many they are, and that the children are eaten, is not said outright in the demo.
 There is a letter: "Bring him. Keep the boy until then."
-There is one glimpse of Wat, alive.
+There is one glimpse of Kester, alive.
 There the demo ends.
 
 - **Built:** The Black Knight as an opponent, at the keep.
 - **Built:** The neighbour's door as a place.
-- **Planned:** The scene, what the Black Knight is, the letter, the glimpse of Wat and the end.
+- **Planned:** The scene, what the Black Knight is, the letter, the glimpse of Kester and the end.
 
 ## Perkin's lane
 
@@ -168,7 +168,7 @@ There is no cure for being the wolf.
 - **Built:** The voice, as words on the screen, in Perkin's lane and in the free night.
   In the free night it goes from "you" to "we" to "I".
 - **Not right yet:** Over Perkin's body he speaks too often and already says "we".
-- **Built:** The pieces of Wat that are lost, told on the morning page.
+- **Built:** The pieces of Kester that are lost, told on the morning page.
 - **Being built:** The voice as sound.
 
 ## Waking

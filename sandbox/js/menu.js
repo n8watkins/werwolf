@@ -33,12 +33,12 @@
   /* A style is nothing but a set of talents to begin with: whatever is changed afterwards changes him too, because his body follows from what he has learnt (p.build, sim.js). The monster is beyond all of them, and only here. */
   const ALL = I.LIST.map((o) => o.id), path = (id) => ALL.filter((k) => I.LIST.find((o) => o.id === k).path === id);
   const STYLES = [
-    { id: 'first', name: 'First night', pic: 'tom', has: [], line: 'Weak, slow and easy to see. He has everything still to learn.' },
-    { id: 'runner', name: 'Runner', pic: 'run', has: ['wind'].concat(path('hunter')), line: 'Fast, with long leaps and breath to spare. He cannot take many blows.' },
-    { id: 'brute', name: 'Brute', pic: 'hide', has: path('body').concat('carrier'), line: 'Takes blows, hits hard and breaks shields. Slow, and easy to see.' },
-    { id: 'shadow', name: 'Shadow', pic: 'paws', has: ['paws'].concat(path('tom')), line: 'Hard to see and hard to hear. Weak in an open fight.' },
-    { id: 'full', name: 'Fully grown', pic: 'carrier', at: 40, has: ALL, line: 'Every talent there is.' },
-    { id: 'monster', name: 'Monster', pic: 'body', at: 82, has: ALL, line: 'Far beyond anything he can become. Blows hardly reach him, and he hardly tires.' },
+    { id: 'first', name: 'First night', has: [], line: 'Weak, slow and easy to see. He has everything still to learn.' },
+    { id: 'runner', name: 'Runner', has: ['wind'].concat(path('hunter')), line: 'Fast, with long leaps and breath to spare. He cannot take many blows.' },
+    { id: 'brute', name: 'Brute', has: path('body').concat('carrier'), line: 'Takes blows, hits hard and breaks shields. Slow, and easy to see.' },
+    { id: 'shadow', name: 'Shadow', has: ['paws'].concat(path('tom')), line: 'Hard to see and hard to hear. Weak in an open fight.' },
+    { id: 'full', name: 'Fully grown', has: ALL, line: 'Every talent there is.' },
+    { id: 'monster', name: 'Monster', has: ALL, line: 'Far beyond anything he can become. Blows hardly reach him, and he hardly tires.' },
   ];
   const GIVES = { body: 'Health and harder blows', hunter: 'Speed, leaps and breath', tom: 'Harder to see and hear' };
   const pick = { has: [], day: 0, monster: 0 }, same = (l) => l.length === pick.has.length && l.every((id) => pick.has.includes(id)), style = () => (pick.monster ? STYLES[5] : STYLES.slice(0, 5).find((o) => same(o.has)));
@@ -52,7 +52,7 @@
 
   const small = (id) => Object.assign(document.createElement('img'), { alt: '', src: 'art/instincts/' + id + '-s.jpg', width: 48, height: 48 });
   function build() {
-    $('styles').replaceChildren(...STYLES.map((o) => { const e = small(o.pic); if (o.at) e.style.objectPosition = '50% ' + o.at + '%'; return button({ style: o.id }, 'style', e, node('b', o.name)); }));
+    $('styles').replaceChildren(...STYLES.map((o) => { const e = Object.assign(document.createElement('img'), { alt: '', src: 'art/styles/' + o.id + '.jpg', width: 360, height: 216 }); /* the wolf himself, as the game draws him with these talents */ return button({ style: o.id }, 'style', e, node('b', o.name)); }));
     $('bars5').replaceChildren(...BARS.map(([n]) => { const d = node('div'), t = node('span', '', 'trough'); t.append(node('i')); t.setAttribute('role', 'meter'); t.setAttribute('aria-label', n); d.append(node('span', n), t); return d; }));
     $('perks').replaceChildren(...I.PATHS.map((P) => { const d = node('div'); const f = node('span', '', 'fangs'), h = node('h3', P.name); f.dataset.path = P.id; for (let i = 0; i < 4; i++) f.append(node('i')); h.append(f); d.append(h, node('p', GIVES[P.id], 'gives'), ...I.LIST.filter((o) => o.path === P.id).map((o) => { const t = node('span'); t.append(node('b', o.name), node('i', o.line)); return button({ perk: o.id }, 'perk', small(o.id), t); })); return d; }));
   }

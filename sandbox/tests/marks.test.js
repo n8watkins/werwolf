@@ -12,7 +12,7 @@ test('who they are: plain data, places that are there, a name nobody else has, a
   assert.deepEqual(JSON.parse(JSON.stringify(ALL)), ALL); const N = WW.names; for (const k of KEYS) {
     const m = ALL[k], f = P.folk.at(m.id); assert.equal(m.key, k); assert.equal(f.name, m.name); assert.ok(f.age > 20 && f.look !== 'child'); for (const id of [m.id, ...m.company]) { const n = P.folk.at(id).name; assert.ok(!N.MEN.includes(n) && !N.LAST.includes(n) && !N.BROTHERS.includes(n), n); }
     assert.ok(m.walk.length > 3 && m.walk.every((q) => place(q.at)), 'the places are there'); assert.equal(m.walk[m.walk.length - 1].act, 'in'); const stops = new Set(m.walk.slice(1, -1).map((q) => q.at)); assert.ok(stops.size > 1 && m.walk.length - 2 < 5); assert.equal(m.company.length, 2);
-    assert.ok(m.talks.length > 1 && m.talks.length < 4); for (const w of m.hint.who.split('|')) assert.ok(P.folk.folk.filter((f) => f.kind === w).length > 5, w); assert.ok(m.hint.lines.length > 1 && m.hint.lines.length < 5); assert.ok(m.hint.lines.join(' ').includes(m.name), 'by name');
+    assert.ok(m.talks.length > 1 && m.talks.length < 5); for (const w of m.hint.who.split('|')) assert.ok(P.folk.folk.filter((f) => f.kind === w).length > 5, w); assert.ok(m.hint.lines.length > 1 && m.hint.lines.length < 5); assert.ok(m.hint.lines.join(' ').includes(m.name), 'by name');
     const all = [...m.hint.lines, ...m.talks, m.carries.line, ...Object.values(m.says).flat()]; for (const l of all) { assert.ok(l.length < 90, l); assert.ok(!/—|vampire|wolf|blood|devil|curse|demon|lend|interest|gold|coin|\bOK\b/i.test(l), l); }
   }
 });

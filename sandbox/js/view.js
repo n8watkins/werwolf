@@ -108,7 +108,7 @@
 
     /* What somebody says whom he has hold of: he is right before the eye, often under it or against a wall, so it stands low in the middle, in one line or two, where it can always be read. */
     function caption(q, W, H, u) {
-      const X = hud.look.X, px = X.px(23), h = px * 1.25, o = { px, w: 500, f: SERIF, al: 'c', c: INK }, l = hud.look.lines(q.text, min(W * (X.thumb ? 0.4 : 0.42), 560 * u), o), w = max(...l.map((t) => X.wide(t, o))) + 20, x = W * 0.5, y = H - 96 * u - l.length * h; taken.push([x - w / 2, y - h * 0.7, x + w / 2, y + l.length * h]);
+      const X = hud.look.X, px = X.px(23), h = px * 1.25, o = { px, w: 500, f: SERIF, al: 'c', c: INK }, l = hud.look.lines(q.text, min(W * (X.thumb ? 0.4 : 0.42), 560 * u), o), w = max(...l.map((t) => X.wide(t, o))) + 20, y = H - 96 * u - l.length * h, box = X.log.find((q) => q.s === 'choice'), gap = w / 2 + 6 * u; let x = W * 0.5; if (box && box.y < y + l.length * h && box.y + box.h > y - h) x = box.x + box.w / 2 > W / 2 ? max(gap, min(x, box.x - gap)) : min(W - gap, max(x, box.x + box.w + gap)); /* beside what he can do with them, never under it */ taken.push([x - w / 2, y - h * 0.7, x + w / 2, y + l.length * h]);
       X.fade(min(1, q.t * 3), () => { X.shade(x, y + (l.length - 1) * h * 0.5, w * 0.7, h * (l.length + 0.6)); l.forEach((t, i) => X.text(t, x, y + i * h, o)); });
     }
 
@@ -117,7 +117,7 @@
       watch(s, me, alpha, dt);
       for (const o of s.bosses) if (o.hp > 0 && o.mode === 'strike' && o.wind > 0 && o.tell) { const P = G.project(o.x, o.z + o.tall * 0.95, o.y), by = max(((o.r + 62) / P.w) * H * 0.85, 120 * u); if (P.on) dodge(o, P.x + by + 90 * u < W ? P.x + by : max(90 * u, P.x - by), P.y, (o.move && o.move.wind) || 0.7); } // beside his head, not on it: his arms and his sword are the warning
       const his = p.pin || p.hold || p.drag, got = his && s.said.find((v) => v.id === his.id && s.people.some((o) => o.id === v.id)); if (got) caption(got, W, H, u);
-      for (const q of s.said) { if (q === got) continue; const o = s.people.find((v) => v.id === q.id && !s.talk) || s.guards.find((v) => v.id === q.id) || s.bosses.find((v) => v.id === q.id); if (!o) continue; const d = hypot(o.x - me.x, o.y - me.y); if (d > 700) continue; const P = G.project(o.x, (o.z || 0) + (o.group === 'guard' ? 132 : o.tall + 34), o.y); if (!P.on) continue; g.font = `500 ${18 * u}px ${SERIF}`; const w = g.measureText(q.text).width + 8, x = w < W ? clamp(P.x, w / 2, W - w / 2) : W / 2, y = room(x, P.y, w, 19 * u, 3); if (y === null) continue; g.globalAlpha = clamp((700 - d) / 160, 0, 1) * min(1, q.t * 3); text(q.text, x, y, 18 * u, INK); g.globalAlpha = 1; }
+      for (const q of s.said) { if (q === got) continue; const o = q.id === 'wolf' ? p : s.people.find((v) => v.id === q.id && !s.talk) || s.guards.find((v) => v.id === q.id) || s.bosses.find((v) => v.id === q.id); if (!o) continue; const own = o === p, d = own ? 0 : hypot(o.x - me.x, o.y - me.y); if (d > 700) continue; const P = own ? G.project(me.x, me.z + 116, me.y) : G.project(o.x, (o.z || 0) + (o.group === 'guard' ? 132 : o.tall + 34), o.y); if (!P.on && !own) continue; if (own) { P.x = P.on ? clamp(P.x, W * 0.3, W * 0.7) : W / 2; P.y = P.on ? clamp(P.y, H * 0.24, H * 0.6) : H * 0.34; } /* his own words are always on the screen */ g.font = `500 ${(own ? 21 : 18) * u}px ${SERIF}`; const w = g.measureText(q.text).width + 8, x = w < W ? clamp(P.x, w / 2, W - w / 2) : W / 2, y = room(x, P.y, w, 19 * u, 3); if (y === null) continue; g.globalAlpha = clamp((700 - d) / 160, 0, 1) * min(1, q.t * 3); text(q.text, x, y, (own ? 21 : 18) * u, own ? '#f0bf92' : INK); g.globalAlpha = 1; }
       if (hits.length) { hits = hits.filter((q) => (q.t -= dt) > 0); g.lineCap = 'round'; for (const q of hits) { const P = G.project(q.x, q.z, q.y); if (!P.on) continue; const k = 1 - q.t / (q.big ? 0.42 : 0.26), a = (6 + 9 * k) * u * (q.big ? 1.3 : 1), b = a + 9 * u * (q.big ? 1.4 : 1); g.globalAlpha = 1 - k * k; for (const [w, c] of [[5, 'rgba(12,11,14,.7)'], [2.5, q.c]]) { g.lineWidth = w * u; g.strokeStyle = c; g.beginPath(); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(P.x + i * a, P.y + j * a); g.lineTo(P.x + i * b, P.y + j * b); } g.stroke(); } g.globalAlpha = 1; } g.lineCap = 'butt'; }
       if (blows.length) { blows = blows.filter((q) => (q.t -= dt) > 0); for (const q of blows) look.blow(atan2(q.y - me.y, q.x - me.x) - cam.yaw - PI / 2, min(1, q.t * 1.2)); } // where that came from
       if (p.charge > 0.02) { const P = G.project(me.x, me.z - 4, me.y), w = 84 * u, y = min(P.y + 18 * u, H - 60 * u); look.line(P.x, y, w, p.charge, p.charge > 0.98 ? '#fff6de' : '#cca04a'); if (p.charge > 0.98 && !teach.known.leap) text('let go', P.x, y + 23 * u, 19 * u, INK); } // under his feet: over his head it would cover the mark he is aiming with
@@ -187,10 +187,10 @@
     const ghost = { hp: 1, st: 1, boss: 1 }, fade = (k, v, dt) => (ghost[k] = v >= ghost[k] ? v : max(v, ghost[k] - dt * 0.55));
     let note = null, place = { now: '', next: '', t: 0, seen: {}, left: 0 }, rim = 0, empty = 0, bars = WW.makeBars();
     const NOTE = { gotaway: 'You lost them.', alarm: 'The alarm bell. More of them are coming.', quiet: 'The town is quiet again.', found: 'They found a body. The whole watch is looking.', perfect: 'Now! He is wide open.', broken: 'You broke his block.', dropkill: 'From above.', trap: 'A trap. Press anything, quickly.', net: 'A net. Press anything, quickly.' };
-    function hear(f, s) { if (signs) signs.hear(f, s); if (f.k === 'spent') empty = 0.35; if (f.text) note = { text: f.text, t: 4, unseen: !!look && f.k === 'hungry' /* the stomach says that itself */ }; else if (NOTE[f.k] && !(f.k === 'gotaway' && s.over)) note = { text: NOTE[f.k], t: 3 }; }
+    function hear(f, s) { if (signs) signs.hear(f, s); if (f.k === 'gift' && look) look.gift({ name: f.name, line: f.line, kind: f.key }); if (f.k === 'spent') empty = 0.35; if (f.text) note = { text: f.text, t: 4, unseen: !!look && f.k === 'hungry' /* the stomach says that itself */ }; else if (NOTE[f.k] && !(f.k === 'gotaway' && s.over)) note = { text: NOTE[f.k], t: 3 }; }
     const tell = (t, secs) => { note = { text: t, t: secs || 3 }; };
     const hush = () => { note = null; };
-    function reset() { note = null; place = { now: '', next: '', t: 0, seen: {}, left: 0 }; rim = 0; ghost.hp = ghost.st = ghost.boss = 1; bars = WW.makeBars(); if (signs) signs.reset(); teach.reset(); }
+    function reset() { note = null; place = { now: '', next: '', t: 0, seen: {}, left: 0 }; rim = 0; ghost.hp = ghost.st = ghost.boss = 1; bars = WW.makeBars(); if (signs) signs.reset(); if (look) look.gift(null); teach.reset(); }
 
     const verb = (q) => { const w = q.text.replace(/^E (to )?/, '').split(' ')[0]; return w[0].toUpperCase() + w.slice(1); }; // the button has room for one word
     const thump = (u) => max(min(1, u / 0.06) * Math.exp(-6 * u), u > 0.26 ? 0.7 * min(1, (u - 0.26) / 0.06) * Math.exp(-6 * (u - 0.26)) : 0) * 1.35; // one beat of a heart, u from 0 to 1: the two sounds of it (night.js, audio.js)
@@ -209,14 +209,14 @@
       if (dark) { wide(E.huF, WW.hunger(p)); cls(E.hunger, 'full', starves); say(E.huN, starves ? 'Starving' : 'Hunger'); cls(E.hunger, 'look', teach.now === 'hunger'); }
       // Top middle
       const b = s.bosses.find((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')); show(E.boss, !!b); if (b) { say(E.bossN, b.name); const k = max(0, b.hp) / b.max; if (diff(E.boss, 'id', b.id)) ghost.boss = k; wide(E.bossF, k); wide(E.bossG, fade('boss', k, dt)); }
-      if (note && (note.t -= dt) <= 0) note = null; if (note) say(E.note, note.text); cls(E.note, 'on', !!note && !note.unseen); where(s, dt, !!b || tale);
+      if (note && (note.t -= dt) <= 0) note = null; if (note) say(E.note, note.text); cls(E.note, 'on', !!note && !note.unseen); const busy = !!b || tale || !!s.talk || !!p.hold; where(s, dt, busy);
       // What somebody says to him. While he listens the card is away
       const talk = s.talk, more = !!talk && talk.i < talk.lines.length - 1; show(E.talk, !!talk); if (talk) { say(E.talkN, talk.name); say(E.talkL, talk.lines[talk.i]); if (diff(E.talkK, 'x', more + V.device)) line(E.talkK, more && !touch ? [{ key: told('on', 0) ? '' : K.use }, 'Go on'] : []); if (more && diff(E.talk, 'i', talk.id + ':' + talk.i) && talk.i) told('on', 1); }
       const word = lane ? s.lane.word : s.voice && s.voice.word; show(E.word, !!word); if (word) say(E.word, word.text); // the voice has no name
       // The card
       const c = talk || (word && !lane && !p.hold && !p.jaws && !['dodge', 'hunger', 'wood'].includes(teach.now)) ? null : fit(teach.card(s), s, dt); /* these three run out by themselves, and whoever he holds is soon gone */ cls(E.hint, 'on', !!c); if (c && diff(E.hint, 'x', c.id + V.device + c.good)) { cls(E.hint, 'good', c.good); line(E.hint, c.parts.map((v) => (v.do ? { key: K[v.do] } : v))); E.hint.append((E.meter = el('i'))); } if (c && E.meter) wide(E.meter, c.good ? 1 : c.k || 0);
       if (touch) { const tip = !talk && s.tip && s.tip.key === 'E' && (bare || s.tip.act === 'talk') ? s.tip : null, ask = more || !!tip; say(E.eat, more ? 'Go on' : tip ? verb(tip) : talk || (bare && p.form !== 'wolf') ? 'Talk' : 'Eat'); cls(E.eat, 'dim', !V.food && !p.drag && !p.hold && !ask && (lane || idle || p.eat || (WW.fight.food(s) || { stash: 1 }).stash)); cls(E.eat, 'call', V.food || ask && (more || !tale || teach.due(s))); say(E.drop, p.hold || p.state === 'climb' || p.state === 'hang' ? 'Let go' : p.wet && WW.dive && (p.sub || WW.dive.deep(p)) ? 'Dive' : 'Creep'); cls(E.dodge, 'call', V.threat); }
-      if (!look) return; const now = signs.step(s, dt, need, { K, thumb: touch, inset: V.insets(), bare, map: V.map ? () => V.town(s) : null, place: place.left > 0 && !b && !tale && !(touch && c) ? { name: nameOf(place.now), sub: '', a: min(1, (3.2 - place.left) / 0.5, place.left / 0.8) } : null }); this.foe = now.foe; this.prey = now.mark; cls(E.hud, 'over', !!now.end); look.still(now, dt); clear(now, touch);
+      if (!look) return; const now = signs.step(s, dt, need, { K, thumb: touch, inset: V.insets(), bare, map: V.map ? () => V.town(s) : null, place: place.left > 0 && !busy && !(touch && c) ? { name: nameOf(place.now), sub: '', a: min(1, (3.2 - place.left) / 0.5, place.left / 0.8) } : null }); this.foe = now.foe; this.prey = now.mark; cls(E.hud, 'over', !!now.end); look.still(now, dt); clear(now, touch);
     }
     /* The card keeps clear of the bars: it stands over the bar of a great one, and on a phone under whatever hangs down into the middle. */
     function clear(st, touch) {
@@ -236,10 +236,10 @@
     }
     /* Names a district once you are properly in it, and not again for a while. */
     function where(s, dt, busy) {
-      const o = place, p = s.player; o.t += dt; o.left -= dt; cls(E.place, 'on', o.left > 0 && !busy); if (o.t < 0.5) return; o.t = 0; const n = geo.placeName(p.x, p.y);
+      const o = place, p = s.player; o.t += dt; if (!busy) o.left -= dt; else if (o.left > 0) o.left = 3.2; /* it waits until they have finished talking, and then comes whole */ cls(E.place, 'on', o.left > 0 && !busy); if (o.t < 0.5) return; o.t = 0; const n = geo.placeName(p.x, p.y);
       if (n !== o.now && n === o.next && !p.hunted) { o.now = n; if (!(s.time - o.seen[n] < 45)) { o.seen[n] = s.time; o.left = 3.2; say(E.place, nameOf(n)); } } o.next = n;
     }
-    return { hush, update, hear, reset, clock, tell, look, foe: 0, prey: 0, fit() { if (look) look.size(V.w, V.h, V.dpr); }, gift(o) { if (look) look.gift(o); } }; // gift: somebody gives him a scent. The story of the scents will call it, nothing does yet
+    return { hush, update, hear, reset, clock, tell, look, foe: 0, prey: 0, fit() { if (look) look.size(V.w, V.h, V.dpr); }, gift(o) { if (look) look.gift(o); } }; // gift: somebody gives him a thing that carries a scent (lead.js)
   };
 
   // ---- Teaching: one thing at a time, when it is of use, until it has been done once ----
