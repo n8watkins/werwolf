@@ -614,6 +614,8 @@ Nothing in it runs by the clock, and it never goes back.
   Whoever adds something long there puts a `yield` into its loop, never a second version beside it.
 - **Asking the card stops everything.** Whoever asks it something waits until all that was sent before is done, which was seconds.
   `G.settle()` sends a mark and waits for it in steps; ask nothing before it has come through.
+  To send too much at once stops everything as well: the shapes go in lots of 4 MB, near and far counted, so that the three lots that may be on their way fit into the queue.
+  To see such a stop, look at a new browser each time: one question about the card cost 0.9 s on a first visit and nothing on the second.
 - **When something does not come** the page says so in one line, and "Load again" loads it anew: a script that is missing or cut short, a town that could not be built, a body that did not come after several tries.
   A missing picture leaves its place empty, and the townspeople without their data are drawn plainly.
   A new script goes into `index.html`, and `data-files` on the tag of `load.js` is the number of all the others (a test counts them).
