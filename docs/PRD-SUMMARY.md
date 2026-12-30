@@ -8,7 +8,7 @@ Where the two disagree, PRD.md wins, and [WORLD.md](WORLD.md) wins over both.
 ## The game
 
 A poor man is made into a wolf by lords who drink blood, and goes into London to find his stolen son before he forgets the boy's name.
-The man is Tom Attwood, his wife is Agnes and the boy is Wat, and everybody else is in [WORLD.md](WORLD.md).
+The man is Tom Attwood, his wife is Agnes and the boy is Kester, and everybody else is in [WORLD.md](WORLD.md).
 It is a dark, grounded game in the third person for one player, set in the 1200s.
 It runs in the browser with plain JavaScript and WebGL 2, with no engine, no library and nothing to install.
 The game is in the folder `sandbox/`.
@@ -29,7 +29,7 @@ This is in the game on 28 December 2026.
 - A wolf with weight, who runs, slides, climbs, leaps, hides and fights, and who keeps one size.
 - A watch that searches the village, rooms and upstairs rooms too, calls for help and is hard to kill, and three great opponents.
 - Meals in pulls, bodies that stay, can be dragged and hidden, and are found.
-- What eating a person costs: it gives no lasting strength, and Tom forgets a piece of what he knows of Wat.
+- What eating a person costs: it gives no lasting strength, and Tom forgets a piece of what he knows of Kester.
 - Hunger that never takes the controls away, and a starving wolf who bleeds, is short of breath and strikes harder.
 - The hunt, by a key: hearts through walls, scent and blood.
 - A weak first night, and strength that he earns and keeps when he lives until dawn.
@@ -38,7 +38,7 @@ This is in the game on 28 December 2026.
 - The tanners' yards, the washing place, his home for the evening and the neighbour's door as places.
 - The wolf and Tom with real proportions, fur, hair and cloth, in a town that still has plain shapes.
 - People with names, most of them with a home and a family, 264 short talks, and streets that stay warned until dawn.
-- Agnes and Wat at home, Osbert on his round with the stick, and Hawise by the river, all by day.
+- Agnes and Kester at home, Osbert on his round with the stick, and Hawise by the river, all by day.
 - Signs of the spell that can be seen.
 - The wolf's voice as words.
   In Perkin's lane he still speaks too often and already says "we".

@@ -15,7 +15,7 @@ Being on that list does not mean that the work on it has begun.
 ## In short
 
 You are Tom Attwood, a poor farmer in the 1200s, and you are the wolf that some lords made of him.
-You look for your stolen son Wat in a town where they have bought the men in charge.
+You look for your stolen son Kester in a town where they have bought the men in charge.
 You can eat any grown man or woman you meet there.
 Each of them has a name, and each one you eat costs you a piece of what you know of the boy.
 The end of the demo shows you for certain that the lords are vampires, and nobody says the word.
@@ -37,7 +37,7 @@ Nothing points the way, no choice is a dead end, and you can ignore the lead and
 You walk through the village, the market and the tavern, and you listen.
 
 - **Built:** The town, the village and the wood by day, and 264 short talks with people who have names, and most of them a home and a family.
-- **Built:** Agnes and Wat at home, Osbert with the debt sticks, Hawise at the river, and small signs that something is wrong.
+- **Built:** Agnes and Kester at home, Osbert with the debt sticks, Hawise at the river, and small signs that something is wrong.
 - **Built:** The first scene of the story, the last quiet evening.
 - **Planned:** The other scenes of the story.
 
@@ -50,7 +50,7 @@ You run on all fours, climb houses, cross the roofs, and hunt or hold back.
 **In the morning you learn what you did.**
 
 - **Built:** A page that names who was found dead, who is only missing, and who saw you and lives.
-- **Built:** On that page, one plain line about what you no longer know of Wat.
+- **Built:** On that page, one plain line about what you no longer know of Kester.
 - **Built:** A next day and a next night that follow from the last one, kept in the browser.
 - **Planned:** Waking where the night left you.
 
@@ -60,7 +60,7 @@ Hunger rises all night, and it never takes the controls away from you.
 Fed, your wounds close by themselves.
 Starving, they stay open and your breath is short, but you strike harder and hear hearts farthest.
 Animals feed you, and so do people.
-A person fills and heals you for that night, gives no lasting strength, and takes a piece of Wat.
+A person fills and heals you for that night, gives no lasting strength, and takes a piece of Kester.
 
 - **Built:** Hunger, and meals in pulls that you can stop after any of them.
   Only in Perkin's lane, if you lose the fight over the body, the first three pulls cannot be stopped.
@@ -125,7 +125,7 @@ The wolf speaks to you in your own voice, briefly and seldom, and more often whe
 He is never funny, and he never lies about what he hears or smells, only about what it means.
 
 - **Built:** His words on the screen, in Perkin's lane and at night when you are the wolf.
-  In the free night they go from "you" to "we" to "I" as Wat is lost.
+  In the free night they go from "you" to "we" to "I" as Kester is lost.
 - **Not right yet:** Over Perkin's body he speaks several times within a few seconds, and he already says "we".
 - **Built:** You can speak as the wolf: you ask whom you hold, you send home whom you let go, and from the dark you can speak to somebody you do not hold.
 - **Being built:** His voice as sound.
