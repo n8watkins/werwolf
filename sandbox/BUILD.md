@@ -28,7 +28,7 @@ They meet by pull request at the end of a round.
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows), `scent.js` (the trail that leads him to them), `aloud.js` (the wolf speaks). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead, scent, aloud; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
-- `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `country.js` trees, ground and walls outside the town (see "The country outside the walls"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `country.js` trees, ground and walls outside the town (see "The country outside the walls"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `voice.js` the script's lines spoken (see "The lines spoken"). `audio.js`. `main.js` input, clock, panels, touch.
 - `script.js` has the words of the story (see "The words of the story"). It comes before `talks.js` and adds nothing to `WW.mod`.
 - `instincts.js` is what he can learn (see "The twelve instincts"). It comes after `marks.js` and before `story.js`, and adds nothing to `WW.mod`.
 - `load.js` is the first of all and says how much is there (see "Loading"). `menu.js` comes just before `main.js` (see "The menu and the free hunt"). The tests load neither, unless they ask for the menu.
@@ -548,6 +548,20 @@ The names of the lines are the names of the script draft, so a recorded voice ca
 `line(id)` gives one line, `words(group)` all of a group, and `{son}` becomes the name in `names.js`.
 No rule and no test asks for the exact words.
 
+## The lines spoken (`voice.js`, `art/voices/`)
+Every line that somebody says is one file, `art/voices/<id>.mp3`: mono, 48 kbit/s or less, all of them together under 6 MB.
+A line a woman or a man of the town may say (`street-`, `-home-`) has two, `<id>.f.mp3` and `<id>.m.mp3`.
+A long line that is shown in two cards has one for each, `<id>.1` and `<id>.2`.
+To record a line anew, put the new file under the same name.
+`art/voices/book.json` says which words each file was made from, and `tests/voices.test.js` fails when a line in `script.js` no longer has those words.
+No rule asks for a voice: after each step `voice.js` looks at which words are shown (`s.voice.word`, `s.said`, `s.talk`) and says those the script has.
+It fetches a clip when its words are first shown, so nothing is loaded at the start, and a missing or late clip leaves the words alone.
+`audio.js` hands it the loudspeaker and calls it from `hear`, so a pause, the volume and "sound off" cover it.
+A page opened from the disk may not fetch a file or send it through the loudspeaker's graph, so there each clip is a plain `<audio>` element: quieter from further off, but not to one side and not dulled.
+There is one voice at a time, and the words stay up as long as they are being said.
+The voice in his head is acted for the age each line is said at: nearly Tom while it says 'you', lower and rougher at 'we', least human at 'I' (`book.json` names which, and the tests hold it to the rules in `tempt.js`).
+The voices are stand-ins made on this computer: see `art/voices/CREDITS.md`.
+
 ## What people say (`talks.js`)
 `WW.talks.pick(tags, facts, used, told, luck)` gives `{id, lines}` or null. `TAGS` lists every word a talk may ask for (trade, place, hour, what he knows), `MARKS` every `{mark}` a line may have.
 What weighs most comes first: his own dead, last night, somebody hurt, the man who has paid, the boy in service, what he saw. Then the more exact a talk fits, the more often it comes.
@@ -634,12 +648,20 @@ What he has smelled on the way is meant to help him too: for each of the three p
    When he makes out the wolf from more than 260 he stops, calls and stands for 2.5 seconds before he goes for him, and does not do so again for 40 (`N.hail`, `hails`, `o.hail`, event `hail`, words in `W.hail`).
    That is the moment in which a player lets go and is gone, or hears one more sentence.
 
+On such a night the voice in his head also knows the watch by the smell of iron (`iron` in `tempt.js`, the lines `head-iron-` in `script.js`).
+When he is within 780 of the one he follows, and a man of the watch who is not after anybody is within 600 of either, it says so once.
+When he then keeps back (no grab, no blow, no running) and no man of the watch is within 720 any more, it says that the iron is gone.
+There are 40 seconds between two warnings, it speaks over no other line, and nothing new stands on the screen.
+As long as `s.voice.iron.on` is set, he hears the steps and the mail of the watch from as far off as those of men who are after him (`steps` in `audio.js`).
+
 ## The crowd: what the next owner should know
 **He stands in nobody.** As a man he pushes whoever he walks into as fast as he comes, when everybody has had his step (`meets` in `crowd.js`).
-Where a wall, a table or a bench leaves them no room he is held as by a post, and after 0.35 seconds of pressing they step aside and stay there for a moment (`T.meet`, `o.press`, `o.room`).
+Where a wall, a table or a bench leaves them no room he is held as by a post, and after 0.35 seconds of pressing they step aside and stay there for a moment (`T.meet`, `o.leans`, `o.room`).
 Two in the very same spot part to a side that is free, and whoever sits is not moved.
 If somebody cannot step aside and he has no other way out, they let him through for a second (`o.past`).
-Only people are meant: men of the watch are not in it, and the wolf goes through a crowd as before.
+By day the same holds for the men of the watch, as long as they are after nobody (called at the end of `step` in `guards.js`).
+Whoever stands at his post holds him up like somebody who sits, steps aside when pressed, and goes back when he is more than 40 from his post.
+By night the watch is as it was, and the wolf goes through a crowd as before.
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
 Whoever leaves a table has `o.sated` and takes no seat for 150 s.
 The tavern and the village have people only while the player is near them, so the town keeps all of its own.
@@ -854,11 +876,16 @@ The rule of it: a thing is on the screen while it matters and then goes again, a
     | careful, all three | 12 | 12, after 5 to 20 nights, half of them within 12 | 36 of 146, 25 in 100 |
     | clumsy, none of the rules | 4 | 1 | 5 of 78, 6 in 100 |
     | clumsy, all three | 4 | 3 | 11 of 55, 20 in 100 |
+    | careful, all three, and he heeds the voice about the iron | 12 | 12, after 5 to 19 nights | 36 of 141, 26 in 100 |
+    | clumsy, the same, but he does not heed it | 4 | 3 | 11 of 55, 20 in 100 |
 
+    The voice changes nothing for the scripted player: it spoke in 50 of 141 nights, he waited in 43 of them for 9 seconds on average, and in 2 the person got to a door meanwhile.
+    He still took hold 16 times with a man of the watch nearer than 600, and none of those nights went well.
+    Of 7 of these looked at second by second, in 3 the watch was after him already or had been seconds before, in 3 the person was running from him, and in 1 the man came near in the last second.
+    So the near watch is mostly what follows from being seen, and not something he could have waited out.
     The aim was 40 in 100 and it is not reached.
-    What is left of the careful player's lost nights: in 71 of 146 the watch is after him before he has them, in 39 he is driven off while he holds them.
-    How near the nearest man of the watch is when he takes hold decides it: nearer than 600 none of 18 holds went well, further off 36 of 57.
-    The scripted player never looks for that before he takes hold.
+    What was left of the careful player's lost nights before the voice knew the iron: in 71 of 146 the watch is after him before he has them, in 39 he is driven off while he holds them.
+    How near the nearest man of the watch was when he took hold went with how it ended: nearer than 600 none of 18 holds went well, further off 36 of 57.
     The points below were measured before these rules.
   - **By day** he always heard of the next one, and got the thing on 15 of 15 days within 28 to 174 seconds, only by doing what people told him.
   - **Where a chain gets stuck:** nowhere for good, every lost night leads to another one with the same person, and what somebody has said stays said. It stays longest with the carter: 11 of his 125 nights went well, 12 of 43 with the clerk, 8 of 44 with the kitchen man.

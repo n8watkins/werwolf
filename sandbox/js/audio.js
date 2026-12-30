@@ -164,10 +164,11 @@
     try { ac = given || new AC({ latencyHint: 'interactive' }); } catch (e) { ac = null; return false; }
     try {
       clock = time || (() => ac.currentTime); free = !!given; live = []; layers = {}; bufs = {}; most = 0; heard = -9; fresh(); const press = ac.createDynamicsCompressor(), stop = ac.createWaveShaper(), trim = amp(0.62);
-      loud = amp(muted ? 0 : LOUD, press); gate = amp(1, loud); out = amp(1, gate); front = amp(1, gate); press.threshold.value = -14; press.knee.value = 8; press.ratio.value = 14; press.attack.value = 0.003; press.release.value = 0.16; // the browser makes up for the pressing by itself: taken back in `trim`
+      loud = amp(muted ? 0 : LOUD, press); gate = amp(1, loud); out = amp(1); front = amp(1, gate); const town = amp(1, gate); out.connect(town); /* the town, which the voice in his head hushes */ press.threshold.value = -14; press.knee.value = 8; press.ratio.value = 14; press.attack.value = 0.003; press.release.value = 0.16; // the browser makes up for the pressing by itself: taken back in `trim`
       const c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = (i / 512 - 1) * 1.4; c[i] = 0.94 * tanh(x); } stop.curve = c; press.connect(trim); trim.connect(stop); stop.connect(ac.destination);
       // the town around you: a short echo that far sounds get more of
       const n = (ac.sampleRate * 1.3) | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch), R = dice(99 + ch); let y = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; y += (0.42 - 0.3 * min(1, t)) * (R() * 2 - 1 - y); d[i] = t < 0.018 ? 0 : y * exp(-t * 5.2); } } const cv = ac.createConvolver(); cv.buffer = ir; cv.connect(amp(0.8, out)); room = cv;
+      if (WW.voice) WW.voice.join({ ac, to: gate, town, room, ear }); // the script's lines, voice.js
     } catch (e) { ac = null; return false; }
     if (ac.resume && !free && ac.state === 'suspended') { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } return true;
   }
@@ -362,10 +363,10 @@
   /* Other feet, the nearest four: a man running up behind you is heard before he is seen, and so is a hound. Twenty times a second. */
   const near4 = [];
   function steps(s, p) {
-    near4.length = 0; const add = (o, hot, k) => { if (o.hp <= 0 || !(o.speed > 18) || o.mode === 'gone' || o.held || o.air) return; const d = hypot(o.x - p.x, o.y - p.y, ((o.z || 0) - p.z) * 0.6); if (d > (hot ? 620 : 380)) return; let i = near4.length; while (i > 0 && near4[i - 1].d > d) i--; if (i < 4) { near4.splice(i, 0, { o, d, hot, k }); if (near4.length > 4) near4.length = 4; } };
+    near4.length = 0; const ears = !!(s.voice && s.voice.iron && s.voice.iron.on); /* the voice has just told him of the iron (tempt.js): for that moment he hears the watch from as far off as men who are after him */ const add = (o, hot, k) => { if (o.hp <= 0 || !(o.speed > 18) || o.mode === 'gone' || o.held || o.air) return; const d = hypot(o.x - p.x, o.y - p.y, ((o.z || 0) - p.z) * 0.6); if (d > (hot || ears ? 620 : 380)) return; let i = near4.length; while (i > 0 && near4[i - 1].d > d) i--; if (i < 4) { near4.splice(i, 0, { o, d, hot, k }); if (near4.length > 4) near4.length = 4; } };
     for (const o of s.guards || none) add(o, o.mode === 'chase' || o.mode === 'attack' || o.mode === 'search', o.kind); for (const o of s.bosses || none) if (o.mode !== 'idle') add(o, true, o.kind); for (const o of s.animals || none) if (o.own || (o.kind === 'boar' && o.mode === 'charge')) add(o, true, o.own ? 'hound' : 'boar');
     for (const { o, hot, k } of near4) {
-      const q = mood.feet[o.id] || (mood.feet[o.id] = { d: 0, n: 0 }), v = o.speed, dog = k === 'hound', big = k === 'bear' || k === 'boar'; q.d += v * 0.05; if (q.d < (dog ? 84 : big ? 46 + v * 0.3 : 32 + v * 0.13)) continue; q.d = 0; q.n++; const g = soil(o.x, o.y, o.z), r = hot ? 210 : 130, w = { p: hot ? 2 : 1, reach: r, rate: 0.9 * WHO(o.id) }, name = dog ? (g === 'stone' ? 'stone' : 'grass') : g === 'stone' ? 'boot' : g;
+      const q = mood.feet[o.id] || (mood.feet[o.id] = { d: 0, n: 0 }), v = o.speed, dog = k === 'hound', big = k === 'bear' || k === 'boar'; q.d += v * 0.05; if (q.d < (dog ? 84 : big ? 46 + v * 0.3 : 32 + v * 0.13)) continue; q.d = 0; q.n++; const g = soil(o.x, o.y, o.z), r = hot || ears ? 210 : 130, w = { p: hot ? 2 : 1, reach: r, rate: 0.9 * WHO(o.id) }, name = dog ? (g === 'stone' ? 'stone' : 'grass') : g === 'stone' ? 'boot' : g;
       if (big) { at('thump', 0.44, o, { p: 3, reach: 300, rate: k === 'bear' ? 1 : 1.5 }); at(g, 0.4, o, { p: 2, reach: 260, rate: 0.7 }); } else if (dog) { at(name, 0.34, o, Object.assign(w, { rate: 1.35 })); at(name, 0.24, o, Object.assign({}, w, { rate: 1.5, late: 0.07 })); } else { at(name, k === 'knight' ? 0.6 : hot ? 0.42 : 0.26, o, k === 'knight' ? { p: 3, reach: 300, rate: 0.72 } : w); if (k === 'knight' || (k !== 'bow' && k !== 'lantern' && k !== 'hunter' && q.n & 1)) at('mail', k === 'knight' ? 0.22 : hot ? 0.11 : 0.06, o, { p: 1, reach: r, rate: k === 'knight' ? 0.7 : 1 }); }
     }
     // a hound's breath at your heels
@@ -442,12 +443,12 @@
     if (mood.s !== s) { if (!mood.s || s.time < 1) { hush(); fresh(); } mood.s = s; mood.x = p.x; mood.y = p.y; mood.z = p.z; mood.guard = {}; mood.hour = -1; mood.alarm = null; mood.beat = mood.breath = mood.drum = 0; mood.tick = 0; mood.still = mood.his = mood.own = 0; mood.hush = -1; }
     try {
       for (const f of s.fx) if (f.k === 'chomp') mood.chomp = now; for (const f of s.fx) { const k = ON[f.k]; if (k) try { k(f.x === undefined ? Object.assign({}, f, { x: p.x, y: p.y, z: p.z }) : f, s); } catch (e) { oops(e); } }
-      you(s, p); if (!s.over) own(s, p); if (s.lane || p.heart) heart(s, p); const n = mood.tick = (mood.tick + 1) % 120; if (n % 6 === 0) { open(); around(s, p); } if (n % 3 === 1 && !s.over) steps(s, p); if (n % 8 === 3 && !s.over) watch(s);
+      you(s, p); if (!s.over) own(s, p); if (s.lane || p.heart) heart(s, p); const n = mood.tick = (mood.tick + 1) % 120; if (n % 6 === 0) { open(); around(s, p); } if (n % 3 === 1 && !s.over) steps(s, p); if (n % 8 === 3 && !s.over) watch(s); if (WW.voice) WW.voice.hear(s, now);
     } catch (e) { oops(e); }
   }
   /* Off means off: all of it at once, and nothing waits behind the door. */
   function toggle() { muted = !muted; if (loud) { now = clock(); loud.gain.cancelScheduledValues(now); if (muted) { loud.gain.setTargetAtTime(0, now, 0.005); hush(); for (const k in layers) { end(layers[k], 0.02); delete layers[k]; } fresh(); } else { loud.gain.setTargetAtTime(LOUD, now, 0.02); heard = now - 9; } } return muted; }
   /* For somebody else's sound: one of the names above, 0..1, and -1 left to 1 right. */
   function play(name, vol, side) { if (!ac || muted || !BANK[name] || (!free && ac.state !== 'running')) return; now = clock(); one(name, vol, { pan: side || 0, p: 2 }); }
-  WW.audio = { start, play, hear, toggle, isMuted: () => muted, sound, ahead, names: () => Object.keys(BANK).map((k) => [k, BANK[k][0]]), knows: () => Object.keys(ON), get making() { return { left: wanting.length, ms: cost, longest }; }, set tally(f) { tally = f; }, get voices() { return ac ? live.filter((v) => v.end > clock()).length + Object.keys(layers).length : 0; }, get most() { return most; }, get layers() { const o = {}; for (const k in layers) o[k] = layers[k].vol || 0; return o; }, stop() { if (ac && !free) ac.close(); ac = null; loud = null; } };
+  WW.audio = { start, play, hear, toggle, isMuted: () => muted, sound, ahead, names: () => Object.keys(BANK).map((k) => [k, BANK[k][0]]), knows: () => Object.keys(ON), get making() { return { left: wanting.length, ms: cost, longest }; }, set tally(f) { tally = f; }, get voices() { return ac ? live.filter((v) => v.end > clock()).length + Object.keys(layers).length : 0; }, get most() { return most; }, get layers() { const o = {}; for (const k in layers) o[k] = layers[k].vol || 0; return o; }, stop() { if (ac && !free) ac.close(); ac = null; loud = null; if (WW.voice) WW.voice.join(null); } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

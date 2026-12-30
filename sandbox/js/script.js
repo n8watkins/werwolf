@@ -25,7 +25,10 @@
     'head-village-1': 'They saw the carriage go. They shut their doors.', 'head-village-2': 'Osbert sleeps in there. And one for the counting.', 'head-village-3': 'I smell bread here. I used to like it.',
     'head-home-1': 'You told her to bar the door. Against whom?', 'head-home-2': 'We do not go in there. Not hungry.', 'head-home-3': 'That house. Somebody used to count in it.',
     'head-dawn-1': 'Soon you have hands again. Wash them.', 'head-dawn-2': 'The night is nearly gone. What did we bring home?', 'head-dawn-3': 'Go and be Tom, then. I will be here.',
-    'head-son-1': 'He whistled something. You will not need it.', 'head-son-2': 'Brown eyes, or grey. We should have looked longer.', 'head-son-3': 'Somebody laughed at our table once. We forget who.', 'head-son-4': 'How old was he? Small. He was small.', 'head-son-5': 'There was a name. I ate it.', 'head-son-6': 'I am full. What was the boy called?', 'head-son-7': 'I came here for somebody. It does not matter.',
+    /* A man of the watch near the one he follows, and when he is gone by (tempt.js). */
+    'head-iron-1': 'Iron. Close. Wait.', 'head-iron-1b': 'Iron near us. Let it pass.', 'head-iron-1c': 'Iron. I will wait.', 'head-iron-3': 'You smell iron and lamp oil. Not yet.', 'head-iron-3b': 'Boots, and iron. We stay in the dark.',
+    'head-iron-2': 'It has gone by. You can go now.', 'head-iron-2b': 'The iron is gone. Now we go.', 'head-iron-2c': 'No iron now. I go on.',
+    'head-son-1':'He whistled something. You will not need it.', 'head-son-2': 'Brown eyes, or grey. We should have looked longer.', 'head-son-3': 'Somebody laughed at our table once. We forget who.', 'head-son-4': 'How old was he? Small. He was small.', 'head-son-5': 'There was a name. I ate it.', 'head-son-6': 'I am full. What was the boy called?', 'head-son-7': 'I came here for somebody. It does not matter.',
     /* What he learns on the way by smell alone: three places on each trail, and each for the three ages. */
     'head-find-ingram-1': 'He stood here. Ink on the wall, where he held on.', 'head-find-ingram-1b': 'He stood here, and held on to the wall. We smell the ink.', 'head-find-ingram-1c': 'Ink on the wall. This one could hardly stand.',
     'head-find-ingram-2': 'Somebody waited here with him. Candle wax, and clean gloves.', 'head-find-ingram-2b': 'There were two of them here. We smell wax, and clean gloves.', 'head-find-ingram-2c': 'Two stood here. One of them has no smell of his own.',
@@ -82,5 +85,7 @@
   const put = (l, f) => l.replace(/\{(\w+)\}/g, (m, k) => (k === 'son' ? son() : f && f[k]) || m), key = (g, id) => id.startsWith(g + '-') && /^\d+[a-z]?$/.test(id.slice(g.length + 1));
   /* Every one of these is there when the page loads, or it says which is not. */
   const line = (id, f) => { if (!LINES[id]) throw new Error('no line ' + id); return put(LINES[id], f); }, words = (g, f) => Object.keys(LINES).filter((id) => key(g, id)).map((id) => put(LINES[id], f));
-  WW.script = { LINES, line, words, put };
+  /* A line too long for one card is shown, and said, a sentence at a time (talks.js, voice.js). */
+  const pieces = (l) => (l.length > 72 ? l.match(/[^.?!]+[.?!]+/g).map((q) => q.trim()) : [l]);
+  WW.script = { LINES, line, words, put, pieces };
 })(typeof window !== 'undefined' ? window : globalThis);

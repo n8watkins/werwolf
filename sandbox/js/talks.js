@@ -9,7 +9,7 @@
  * What may be said is in docs/WORLD.md. Debt is owed to the manor and to nobody else: rent, fines, the mill, the oven, goods from the steward's store.
  * No people, faith or foreign land is ever blamed. Nobody knows what the lords are, and nobody says so. Of the small ones it is only heard that they are gone. Nobody is funny. */
 (function (root) {
-  const WW = (root.WW = root.WW || {}); if (!WW.script && typeof require === 'function') require('./script.js'); const home = (g) => WW.script.words(g).flatMap((l) => (l.length > 72 ? l.match(/[^.?!]+[.?!]+/g).map((q) => q.trim()) : [l])); // what is said of those he spared comes from the script, a long line in two
+  const WW = (root.WW = root.WW || {}); if (!WW.script && typeof require === 'function') require('./script.js'); const home = (g) => WW.script.words(g).flatMap(WW.script.pieces); // what is said of those he spared comes from the script, a long line in two
   const TALKS = [
     // ---- Their own dead -----------------------------------------------------------
     ['mine-found', 'kindead !eaten', 'They found my {lostas}. {place}.', 'I closed {his} eyes. Nobody else would.', '{lost}. Say it. {lost}.'],

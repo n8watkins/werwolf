@@ -1,0 +1,982 @@
+{
+"aloud-ask-1": {
+"words": "The boy. Where?",
+"voice": "tom-b"
+},
+"aloud-ask-2": {
+"words": "Where did you take my son?",
+"voice": "tom-b"
+},
+"aloud-back-1": {
+"words": "Stay back. Stay.",
+"voice": "tom-b"
+},
+"aloud-back-2": {
+"words": "Go home. You have children.",
+"voice": "tom-b"
+},
+"aloud-dark-1": {
+"words": "You. Who... came by?",
+"voice": "tom-b"
+},
+"aloud-dark-2": {
+"words": "Do not turn round. Who came by here?",
+"voice": "tom-b"
+},
+"aloud-go-1": {
+"words": "Go. While I can.",
+"voice": "tom-b"
+},
+"aloud-go-2": {
+"words": "Go home. Bar the door.",
+"voice": "tom-b"
+},
+"aloud-more-1": {
+"words": "More. Say more.",
+"voice": "tom-b"
+},
+"aloud-more-2": {
+"words": "That is not all of it.",
+"voice": "tom-b"
+},
+"aloud-quiet-1": {
+"words": "Make no noise.",
+"voice": "tom-b"
+},
+"aloud-quiet-2": {
+"words": "Be quiet and you go home.",
+"voice": "tom-b"
+},
+"aloud-who-1": {
+"words": "Who sent you?",
+"voice": "tom-b"
+},
+"aloud-who-2": {
+"words": "Who gave you the letter?",
+"voice": "tom-b"
+},
+"aloud-write-1": {
+"words": "Three. Write three.",
+"voice": "tom-b"
+},
+"aloud-write-2": {
+"words": "Write it down. Write three.",
+"voice": "tom-b"
+},
+"alwin-beg-1": {
+"words": "I sweep it out every night. It’s clean. It’s clean.",
+"voice": "kokoro-alwin"
+},
+"alwin-beg-2": {
+"words": "Let me sleep first. Only let me sleep.",
+"voice": "kokoro-alwin"
+},
+"alwin-day-1": {
+"words": "Alwin, from the back kitchen at the steward’s. He buys salt, and nothing to salt.",
+"voice": "kokoro-salt"
+},
+"alwin-day-2": {
+"words": "There’s never a fire in there. My dog won’t go past the door.",
+"voice": "kokoro-salt"
+},
+"alwin-day-3": {
+"words": "He’s out every night after the bell. And he always goes back.",
+"voice": "kokoro-salt"
+},
+"alwin-go-1": {
+"words": "You’re sending me back there?",
+"voice": "kokoro-alwin"
+},
+"alwin-home-1.1.f": {
+"words": "There was smoke from the back kitchen this morning.",
+"voice": "kokoro-home.f"
+},
+"alwin-home-1.1.m": {
+"words": "There was smoke from the back kitchen this morning.",
+"voice": "kokoro-home.m"
+},
+"alwin-home-1.2.f": {
+"words": "I’ve never seen that.",
+"voice": "kokoro-home.f"
+},
+"alwin-home-1.2.m": {
+"words": "I’ve never seen that.",
+"voice": "kokoro-home.m"
+},
+"alwin-home-2.f": {
+"words": "They had it out by noon. Alwin stood in the yard and watched.",
+"voice": "kokoro-home.f"
+},
+"alwin-home-2.m": {
+"words": "They had it out by noon. Alwin stood in the yard and watched.",
+"voice": "kokoro-home.m"
+},
+"alwin-jaws-1": {
+"words": "Is it me, then? Is it my turn?",
+"voice": "kokoro-alwin"
+},
+"alwin-scent-1": {
+"words": "He wipes his hands on this before he pays me. Every time.",
+"voice": "kokoro-salt"
+},
+"alwin-scent-2": {
+"words": "They’re clean when he comes. He wipes them all the same.",
+"voice": "kokoro-salt"
+},
+"alwin-scent-3": {
+"words": "He forgot it yesterday. I don’t want it by the salt.",
+"voice": "kokoro-salt"
+},
+"alwin-seen-1": {
+"words": "It’s only salt. You can have the salt.",
+"voice": "kokoro-alwin"
+},
+"alwin-seen-2": {
+"words": "Oh.",
+"voice": "kokoro-alwin"
+},
+"alwin-talk-1": {
+"words": "I salt what I’m told to salt. I don’t ask.",
+"voice": "kokoro-alwin"
+},
+"alwin-talk-2": {
+"words": "They said, make a place ready. A small one.",
+"voice": "kokoro-alwin"
+},
+"alwin-talk-3": {
+"words": "The farmer’s boy never came down to me. Be glad.",
+"voice": "kokoro-alwin"
+},
+"alwin-talk-4": {
+"words": "It’s for the child next door to Agnes, in the village. Tomorrow, after the bell.",
+"voice": "kokoro-alwin"
+},
+"alwin-way-1": {
+"words": "Salt. Cloth. String.",
+"voice": "kokoro-alwin"
+},
+"alwin-way-1b": {
+"words": "It’s only work.",
+"voice": "kokoro-alwin"
+},
+"alwin-way-2": {
+"words": "Then I sweep, and then I sleep.",
+"voice": "kokoro-alwin"
+},
+"alwin-where-1": {
+"words": "He was at the salt seller’s yesterday, in the market. He left his cloth there.",
+"voice": "kokoro-salt"
+},
+"head-alone-1": {
+"words": "One heart, and no other in the whole street.",
+"voice": "tom-a-you"
+},
+"head-alone-2": {
+"words": "Nobody walks with this one. Nobody would know.",
+"voice": "tom-a-we"
+},
+"head-alone-3": {
+"words": "That one looked back. I like it when they look.",
+"voice": "tom-a-i"
+},
+"head-dawn-1": {
+"words": "Soon you have hands again. Wash them.",
+"voice": "tom-a-you"
+},
+"head-dawn-2": {
+"words": "The night is nearly gone. What did we bring home?",
+"voice": "tom-a-we"
+},
+"head-dawn-3": {
+"words": "Go and be Tom, then. I will be here.",
+"voice": "tom-a-i"
+},
+"head-door-1": {
+"words": "There is a heart behind that door. Listen.",
+"voice": "tom-a-you"
+},
+"head-door-1b": {
+"words": "Somebody breathes behind that door. The wood is thin.",
+"voice": "tom-a-you"
+},
+"head-door-1c": {
+"words": "We hear a heart in there. Doors open.",
+"voice": "tom-a-we"
+},
+"head-door-1d": {
+"words": "A heart behind the door. We need not knock.",
+"voice": "tom-a-we"
+},
+"head-door-2": {
+"words": "I hear you in there. That is only wood.",
+"voice": "tom-a-i"
+},
+"head-door-2b": {
+"words": "I hear a heart behind that door. I can wait.",
+"voice": "tom-a-i"
+},
+"head-find-alwin-1": {
+"words": "He put his sack down here. He washed his hands in the trough.",
+"voice": "tom-a-you"
+},
+"head-find-alwin-1b": {
+"words": "He washed his hands here. We smell salt, and why he washed.",
+"voice": "tom-a-we"
+},
+"head-find-alwin-1c": {
+"words": "He washed here. It did not help.",
+"voice": "tom-a-i"
+},
+"head-find-alwin-2": {
+"words": "Somebody took a sack from him here. Lye, and cold stone.",
+"voice": "tom-a-you"
+},
+"head-find-alwin-2b": {
+"words": "Somebody met him here. We smell lye, and cold stone.",
+"voice": "tom-a-we"
+},
+"head-find-alwin-2c": {
+"words": "One waited here for his sack. Cold hands.",
+"voice": "tom-a-i"
+},
+"head-find-alwin-3": {
+"words": "Wood shavings. You know that knife. He carried them out with the ash.",
+"voice": "tom-a-you"
+},
+"head-find-alwin-3b": {
+"words": "Wood shavings. We knew somebody who cut wood.",
+"voice": "tom-a-we"
+},
+"head-find-alwin-3c": {
+"words": "Wood shavings. It means nothing.",
+"voice": "tom-a-i"
+},
+"head-find-ingram-1": {
+"words": "He stood here. Ink on the wall, where he held on.",
+"voice": "tom-a-you"
+},
+"head-find-ingram-1b": {
+"words": "He stood here, and held on to the wall. We smell the ink.",
+"voice": "tom-a-we"
+},
+"head-find-ingram-1c": {
+"words": "Ink on the wall. This one could hardly stand.",
+"voice": "tom-a-i"
+},
+"head-find-ingram-2": {
+"words": "Somebody waited here with him. Candle wax, and clean gloves.",
+"voice": "tom-a-you"
+},
+"head-find-ingram-2b": {
+"words": "There were two of them here. We smell wax, and clean gloves.",
+"voice": "tom-a-we"
+},
+"head-find-ingram-2c": {
+"words": "Two stood here. One of them has no smell of his own.",
+"voice": "tom-a-i"
+},
+"head-find-ingram-3": {
+"words": "Small feet stood here in a line. He counted them.",
+"voice": "tom-a-you"
+},
+"head-find-ingram-3b": {
+"words": "Small feet, in a line. We know what he counted.",
+"voice": "tom-a-we"
+},
+"head-find-ingram-3c": {
+"words": "Small ones stood here. I do not count them.",
+"voice": "tom-a-i"
+},
+"head-find-wilkin-1": {
+"words": "She stood here a long time. He gave her his own bread.",
+"voice": "tom-a-you"
+},
+"head-find-wilkin-1b": {
+"words": "The horse stood here. He fed her out of his hand. We never had so much.",
+"voice": "tom-a-we"
+},
+"head-find-wilkin-1c": {
+"words": "Horse, and bread. He is good to the horse.",
+"voice": "tom-a-i"
+},
+"head-find-wilkin-2": {
+"words": "Somebody got up beside him here. Boots with nails in them.",
+"voice": "tom-a-you"
+},
+"head-find-wilkin-2b": {
+"words": "A second one got up here. Boots, and iron. We go softly.",
+"voice": "tom-a-we"
+},
+"head-find-wilkin-2c": {
+"words": "Another one got up here. Iron, and beer.",
+"voice": "tom-a-i"
+},
+"head-find-wilkin-3": {
+"words": "Straw, and milk. Somebody small was sick here.",
+"voice": "tom-a-you"
+},
+"head-find-wilkin-3b": {
+"words": "Straw, and milk. Somebody small. We go on.",
+"voice": "tom-a-we"
+},
+"head-find-wilkin-3c": {
+"words": "Straw. Something small lay in it. It is old.",
+"voice": "tom-a-i"
+},
+"head-hold-1": {
+"words": "Feel how fast it goes. You did that.",
+"voice": "tom-a-you"
+},
+"head-hold-2": {
+"words": "Ask, then. They will say anything now.",
+"voice": "tom-a-you"
+},
+"head-hold-3": {
+"words": "Please, it says. Nobody ever said please to us.",
+"voice": "tom-a-we"
+},
+"head-hold-4": {
+"words": "Let it talk. I am not listening.",
+"voice": "tom-a-i"
+},
+"head-home-1": {
+"words": "You told her to bar the door. Against whom?",
+"voice": "tom-a-you"
+},
+"head-home-2": {
+"words": "We do not go in there. Not hungry.",
+"voice": "tom-a-we"
+},
+"head-home-3": {
+"words": "That house. Somebody used to count in it.",
+"voice": "tom-a-i"
+},
+"head-hungry-1": {
+"words": "You gave the boy your bread. Who feeds you?",
+"voice": "tom-a-you"
+},
+"head-hungry-2": {
+"words": "You have been hungry all your life. Not tonight.",
+"voice": "tom-a-you"
+},
+"head-hungry-3": {
+"words": "They ate while we counted. Now we eat.",
+"voice": "tom-a-we"
+},
+"head-hungry-4": {
+"words": "I am hungry. You may look away.",
+"voice": "tom-a-i"
+},
+"head-hurt-1": {
+"words": "Somebody near is bleeding. You smell it too.",
+"voice": "tom-a-you"
+},
+"head-hurt-1b": {
+"words": "Blood, close by. It will not get far.",
+"voice": "tom-a-you"
+},
+"head-hurt-2": {
+"words": "Somebody is bleeding. We could end it for them.",
+"voice": "tom-a-we"
+},
+"head-hurt-2b": {
+"words": "We smell blood. We know what it is for.",
+"voice": "tom-a-we"
+},
+"head-hurt-3": {
+"words": "I smell blood. I am already on my way.",
+"voice": "tom-a-i"
+},
+"head-hurt-3b": {
+"words": "Blood. I did not have to look for it.",
+"voice": "tom-a-i"
+},
+"head-iron-1": {
+"words": "Iron. Close. Wait.",
+"voice": "tom-a-you"
+},
+"head-iron-1b": {
+"words": "Iron near us. Let it pass.",
+"voice": "tom-a-we"
+},
+"head-iron-1c": {
+"words": "Iron. I will wait.",
+"voice": "tom-a-i"
+},
+"head-iron-2": {
+"words": "It has gone by. You can go now.",
+"voice": "tom-a-you"
+},
+"head-iron-2b": {
+"words": "The iron is gone. Now we go.",
+"voice": "tom-a-we"
+},
+"head-iron-2c": {
+"words": "No iron now. I go on.",
+"voice": "tom-a-i"
+},
+"head-iron-3": {
+"words": "You smell iron and lamp oil. Not yet.",
+"voice": "tom-a-you"
+},
+"head-iron-3b": {
+"words": "Boots, and iron. We stay in the dark.",
+"voice": "tom-a-we"
+},
+"head-kill-1": {
+"words": "Dead either way. Now only you go hungry.",
+"voice": "tom-a-you"
+},
+"head-kill-2": {
+"words": "We killed that one for nothing, then.",
+"voice": "tom-a-we"
+},
+"head-kill-3": {
+"words": "You leave them for the crows. I would not.",
+"voice": "tom-a-i"
+},
+"head-kill-4": {
+"words": "You are hungry and you walk away. For whom?",
+"voice": "tom-a-you"
+},
+"head-kill-4b": {
+"words": "You had it. You will want it back.",
+"voice": "tom-a-you"
+},
+"head-kill-4c": {
+"words": "We are still hungry. That is your doing.",
+"voice": "tom-a-we"
+},
+"head-kill-4d": {
+"words": "We had it. You let it go.",
+"voice": "tom-a-we"
+},
+"head-kill-4e": {
+"words": "I will remember where that one lives.",
+"voice": "tom-a-i"
+},
+"head-kill-4f": {
+"words": "I can wait. You cannot.",
+"voice": "tom-a-i"
+},
+"head-meal-1": {
+"words": "You feel better. You may say so.",
+"voice": "tom-a-you"
+},
+"head-meal-1b": {
+"words": "There. You are warm again.",
+"voice": "tom-a-you"
+},
+"head-meal-2": {
+"words": "You are full. When were you last full?",
+"voice": "tom-a-you"
+},
+"head-meal-3": {
+"words": "We are full. Somebody else paid, for once.",
+"voice": "tom-a-we"
+},
+"head-meal-4": {
+"words": "We are strong enough to find him now.",
+"voice": "tom-a-we"
+},
+"head-meal-4b": {
+"words": "That was one of them. We owe them nothing.",
+"voice": "tom-a-we"
+},
+"head-meal-5": {
+"words": "That was nobody. I would have known.",
+"voice": "tom-a-i"
+},
+"head-mercy-1": {
+"words": "Kind. Will they be kind, when they have torches?",
+"voice": "tom-a-you"
+},
+"head-mercy-2": {
+"words": "You let that one go. Who let Kester go?",
+"voice": "tom-a-you"
+},
+"head-mercy-3": {
+"words": "We let that one go. The others will come.",
+"voice": "tom-a-we"
+},
+"head-mercy-4": {
+"words": "Let that one run. I know the smell now.",
+"voice": "tom-a-i"
+},
+"head-scent-1": {
+"words": "You held this smell in your hand today. Follow it.",
+"voice": "tom-a-you"
+},
+"head-scent-1b": {
+"words": "We held this smell in our hand today. It goes this way.",
+"voice": "tom-a-we"
+},
+"head-scent-1c": {
+"words": "I know this one already. This way.",
+"voice": "tom-a-i"
+},
+"head-scent-2": {
+"words": "Ink, and cold sweat. He is afraid already.",
+"voice": "tom-a-you"
+},
+"head-scent-3": {
+"words": "Horse, and wet cloth. Somebody gentle. That will help you.",
+"voice": "tom-a-you"
+},
+"head-scent-4": {
+"words": "Salt. And under the salt, something you know.",
+"voice": "tom-a-you"
+},
+"head-son-1": {
+"words": "He whistled something. You will not need it.",
+"voice": "tom-a-you"
+},
+"head-son-2": {
+"words": "Brown eyes, or grey. We should have looked longer.",
+"voice": "tom-a-we"
+},
+"head-son-3": {
+"words": "Somebody laughed at our table once. We forget who.",
+"voice": "tom-a-we"
+},
+"head-son-4": {
+"words": "How old was he? Small. He was small.",
+"voice": "tom-a-we"
+},
+"head-son-5": {
+"words": "There was a name. I ate it.",
+"voice": "tom-a-i"
+},
+"head-son-6": {
+"words": "I am full. What was the boy called?",
+"voice": "tom-a-i"
+},
+"head-son-7": {
+"words": "I came here for somebody. It does not matter.",
+"voice": "tom-a-i"
+},
+"head-starving-1": {
+"words": "You are starving. Every heart out here is food.",
+"voice": "tom-a-you"
+},
+"head-starving-2": {
+"words": "Eat. You have nobody left to be good for.",
+"voice": "tom-a-you"
+},
+"head-starving-3": {
+"words": "You are wasting away for strangers. Eat.",
+"voice": "tom-a-you"
+},
+"head-starving-3b": {
+"words": "That is your own flesh you are burning.",
+"voice": "tom-a-you"
+},
+"head-starving-4": {
+"words": "We cannot carry him home if we cannot stand.",
+"voice": "tom-a-we"
+},
+"head-starving-4b": {
+"words": "We are starving. The next one, whoever it is.",
+"voice": "tom-a-we"
+},
+"head-starving-5": {
+"words": "We grow weak, and they sleep soundly.",
+"voice": "tom-a-we"
+},
+"head-starving-5b": {
+"words": "We are feeding on ourselves. One heart ends that.",
+"voice": "tom-a-we"
+},
+"head-starving-6": {
+"words": "Whoever is nearest. I do not need a name.",
+"voice": "tom-a-i"
+},
+"head-starving-6b": {
+"words": "I am starving. I hear them all.",
+"voice": "tom-a-i"
+},
+"head-starving-7": {
+"words": "I gnaw on you until you bring me something.",
+"voice": "tom-a-i"
+},
+"head-starving-7b": {
+"words": "I do not pity them. I do not pity you.",
+"voice": "tom-a-i"
+},
+"head-village-1": {
+"words": "They saw the carriage go. They shut their doors.",
+"voice": "tom-a-you"
+},
+"head-village-2": {
+"words": "Osbert sleeps in there. And one for the counting.",
+"voice": "tom-a-we"
+},
+"head-village-3": {
+"words": "I smell bread here. I used to like it.",
+"voice": "tom-a-i"
+},
+"ingram-beg-1": {
+"words": "I can write you out of it. Nobody would look.",
+"voice": "kokoro-ingram"
+},
+"ingram-beg-2": {
+"words": "I only write things down!",
+"voice": "kokoro-ingram"
+},
+"ingram-day-1": {
+"words": "Ingram, the clerk. He wrote it down, at the tanners’ yards.",
+"voice": "kokoro-porter"
+},
+"ingram-day-2": {
+"words": "I carried them out. There were three. He wrote five.",
+"voice": "kokoro-porter"
+},
+"ingram-day-3": {
+"words": "After dark he takes the book to somebody. From the guildhall, every night.",
+"voice": "kokoro-porter"
+},
+"ingram-day-4": {
+"words": "He asked my name three times. He never once looked up.",
+"voice": "kokoro-woman"
+},
+"ingram-go-1": {
+"words": "Three. I’ll write three. I’ll write it tonight.",
+"voice": "kokoro-ingram"
+},
+"ingram-home-1.f": {
+"words": "Ingram came home last night. He won’t say what he saw.",
+"voice": "kokoro-home.f"
+},
+"ingram-home-1.m": {
+"words": "Ingram came home last night. He won’t say what he saw.",
+"voice": "kokoro-home.m"
+},
+"ingram-home-2.f": {
+"words": "He’s scratched out the five. It says three now.",
+"voice": "kokoro-home.f"
+},
+"ingram-home-2.m": {
+"words": "He’s scratched out the five. It says three now.",
+"voice": "kokoro-home.m"
+},
+"ingram-home-3.f": {
+"words": "Two men stand behind his stool today. They read along.",
+"voice": "kokoro-home.f"
+},
+"ingram-home-3.m": {
+"words": "Two men stand behind his stool today. They read along.",
+"voice": "kokoro-home.m"
+},
+"ingram-jaws-1": {
+"words": "Not the hand. Please. I write with that hand.",
+"voice": "kokoro-ingram"
+},
+"ingram-scent-1": {
+"words": "A glove came down with the washing from the guildhall. Only the one.",
+"voice": "kokoro-hawise"
+},
+"ingram-scent-2": {
+"words": "It’s only ink. He’d scrubbed at it until the seam went.",
+"voice": "kokoro-hawise"
+},
+"ingram-scent-3": {
+"words": "Keep it dry. It’ll still smell of him tonight.",
+"voice": "kokoro-hawise"
+},
+"ingram-seen-1": {
+"words": "If it’s about the book, come in the morning.",
+"voice": "kokoro-ingram"
+},
+"ingram-seen-2": {
+"words": "Stay in the light. Stay in the light.",
+"voice": "kokoro-ingram"
+},
+"ingram-talk-1": {
+"words": "Three. There were three of them, and I wrote five.",
+"voice": "kokoro-ingram"
+},
+"ingram-talk-2": {
+"words": "The letter had plain wax on it. I did what it said.",
+"voice": "kokoro-ingram"
+},
+"ingram-talk-3": {
+"words": "I don’t get names. I get how many.",
+"voice": "kokoro-ingram"
+},
+"ingram-talk-4": {
+"words": "Wilkin brings them. The carter. At the west gate, an hour after the bell.",
+"voice": "kokoro-ingram"
+},
+"ingram-way-1": {
+"words": "Three. And two.",
+"voice": "kokoro-ingram"
+},
+"ingram-way-1b": {
+"words": "It’s only a number.",
+"voice": "kokoro-ingram"
+},
+"ingram-way-2": {
+"words": "Nobody asked me. Nobody will ask.",
+"voice": "kokoro-ingram"
+},
+"ingram-where-1": {
+"words": "Hawise washes for the guildhall, by the river. Ask her what he lost.",
+"voice": "kokoro-porter"
+},
+"street-answers-1.f": {
+"words": "I can’t move. I can’t move.",
+"voice": "kokoro-street.f"
+},
+"street-answers-1.m": {
+"words": "I can’t move. I can’t move.",
+"voice": "kokoro-street.m"
+},
+"street-answers-2.f": {
+"words": "Who’s... no. No, don’t come out.",
+"voice": "kokoro-street.f"
+},
+"street-answers-2.m": {
+"words": "Who’s... no. No, don’t come out.",
+"voice": "kokoro-street.m"
+},
+"street-answers-3.f": {
+"words": "He went that way. Please. That way.",
+"voice": "kokoro-street.f"
+},
+"street-answers-3.m": {
+"words": "He went that way. Please. That way.",
+"voice": "kokoro-street.m"
+},
+"street-answers-4.f": {
+"words": "One man, by himself. He never looked round.",
+"voice": "kokoro-street.f"
+},
+"street-answers-4.m": {
+"words": "One man, by himself. He never looked round.",
+"voice": "kokoro-street.m"
+},
+"street-answers-5.f": {
+"words": "Nobody came by. Nobody. I swear it.",
+"voice": "kokoro-street.f"
+},
+"street-answers-5.m": {
+"words": "Nobody came by. Nobody. I swear it.",
+"voice": "kokoro-street.m"
+},
+"street-answers-6.f": {
+"words": "That’s no man. That’s no man talking!",
+"voice": "kokoro-street.f"
+},
+"street-answers-6.m": {
+"words": "That’s no man. That’s no man talking!",
+"voice": "kokoro-street.m"
+},
+"street-answers-7.f": {
+"words": "There’s watch by the next lamp. Two of them. Let me go.",
+"voice": "kokoro-street.f"
+},
+"street-answers-7.m": {
+"words": "There’s watch by the next lamp. Two of them. Let me go.",
+"voice": "kokoro-street.m"
+},
+"street-prays-1.f": {
+"words": "Our Father. Our Father. I can’t remember it.",
+"voice": "kokoro-street.f"
+},
+"street-prays-1.m": {
+"words": "Our Father. Our Father. I can’t remember it.",
+"voice": "kokoro-street.m"
+},
+"street-prays-2.f": {
+"words": "Keep them asleep in there. Only keep them asleep.",
+"voice": "kokoro-street.f"
+},
+"street-prays-2.m": {
+"words": "Keep them asleep in there. Only keep them asleep.",
+"voice": "kokoro-street.m"
+},
+"street-prays-3.f": {
+"words": "I’ll pay it back. God, I’ll pay it all back.",
+"voice": "kokoro-street.f"
+},
+"street-prays-3.m": {
+"words": "I’ll pay it back. God, I’ll pay it all back.",
+"voice": "kokoro-street.m"
+},
+"street-prays-4.f": {
+"words": "Not in the dark. Let it get light first.",
+"voice": "kokoro-street.f"
+},
+"street-prays-4.m": {
+"words": "Not in the dark. Let it get light first.",
+"voice": "kokoro-street.m"
+},
+"street-prays-5.f": {
+"words": "I am not ready.",
+"voice": "kokoro-street.f"
+},
+"street-prays-5.m": {
+"words": "I am not ready.",
+"voice": "kokoro-street.m"
+},
+"street-prays-6.f": {
+"words": "Our Father, who art in heaven...",
+"voice": "kokoro-street.f"
+},
+"street-prays-6.m": {
+"words": "Our Father, who art in heaven...",
+"voice": "kokoro-street.m"
+},
+"street-prays-7.f": {
+"words": "Give us this day... give us this day...",
+"voice": "kokoro-street.f"
+},
+"street-prays-7.m": {
+"words": "Give us this day... give us this day...",
+"voice": "kokoro-street.m"
+},
+"street-prays-8.f": {
+"words": "Forgive us. Forgive us. Forgive us.",
+"voice": "kokoro-street.f"
+},
+"street-prays-8.m": {
+"words": "Forgive us. Forgive us. Forgive us.",
+"voice": "kokoro-street.m"
+},
+"street-prays-9.f": {
+"words": "Deliver us from evil. Deliver us. Please.",
+"voice": "kokoro-street.f"
+},
+"street-prays-9.m": {
+"words": "Deliver us from evil. Deliver us. Please.",
+"voice": "kokoro-street.m"
+},
+"street-shies-1.f": {
+"words": "There’s somebody there.",
+"voice": "kokoro-street.f"
+},
+"street-shies-1.m": {
+"words": "There’s somebody there.",
+"voice": "kokoro-street.m"
+},
+"street-shies-2.f": {
+"words": "It’s late. I’m going home.",
+"voice": "kokoro-street.f"
+},
+"street-shies-2.m": {
+"words": "It’s late. I’m going home.",
+"voice": "kokoro-street.m"
+},
+"street-shies-3.f": {
+"words": "I saw nothing. I saw nothing.",
+"voice": "kokoro-street.f"
+},
+"street-shies-3.m": {
+"words": "I saw nothing. I saw nothing.",
+"voice": "kokoro-street.m"
+},
+"street-shies-4.f": {
+"words": "Not that way. Not tonight.",
+"voice": "kokoro-street.f"
+},
+"street-shies-4.m": {
+"words": "Not that way. Not tonight.",
+"voice": "kokoro-street.m"
+},
+"wilkin-beg-1": {
+"words": "I put straw in for them. I always put straw in.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-beg-2": {
+"words": "My horse is waiting. Please.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-day-1": {
+"words": "Wilkin. He drives the closed carriage. He ties cloth round the wheels.",
+"voice": "kokoro-smith"
+},
+"wilkin-day-2": {
+"words": "He asks if the horse is well. He never says where she’s been.",
+"voice": "kokoro-smith"
+},
+"wilkin-day-3": {
+"words": "After the bell he’s at the west gate. Then he takes a way no honest cart takes.",
+"voice": "kokoro-smith"
+},
+"wilkin-go-1": {
+"words": "Where is she? She’ll be standing there. She’ll wait.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-home-1.f": {
+"words": "Wilkin slept in the stall with the horse. He’s roped it shut.",
+"voice": "kokoro-home.f"
+},
+"wilkin-home-1.m": {
+"words": "Wilkin slept in the stall with the horse. He’s roped it shut.",
+"voice": "kokoro-home.m"
+},
+"wilkin-home-2.f": {
+"words": "There’s another man on the carriage now. He uses the whip.",
+"voice": "kokoro-home.f"
+},
+"wilkin-home-2.m": {
+"words": "There’s another man on the carriage now. He uses the whip.",
+"voice": "kokoro-home.m"
+},
+"wilkin-jaws-1": {
+"words": "Somebody hold her head. She’ll hurt herself.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-scent-1": {
+"words": "He left this on my anvil. It goes round the wheels.",
+"voice": "kokoro-smith"
+},
+"wilkin-scent-2": {
+"words": "So as not to wake anybody, he said. He’s a kind man.",
+"voice": "kokoro-smith"
+},
+"wilkin-scent-3": {
+"words": "I’ve washed my hands twice since. You have it.",
+"voice": "kokoro-smith"
+},
+"wilkin-seen-1": {
+"words": "What is it, girl? What have you got?",
+"voice": "kokoro-wilkin"
+},
+"wilkin-seen-2": {
+"words": "Not the horse. Not the horse.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-talk-1": {
+"words": "Same wax on the next manor. And the one past that.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-talk-2": {
+"words": "I’m never late. They’d take the horse from me.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-talk-3": {
+"words": "One of them whistled. He never got to the end of it.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-talk-4": {
+"words": "Alwin has the key. The cold kitchen, behind the steward’s. He goes out after the bell.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-way-1": {
+"words": "If we’re late they’ll take you from me.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-way-1b": {
+"words": "Easy. We’re not late yet.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-way-2": {
+"words": "Don’t pull. There’s nobody behind us.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-where-1": {
+"words": "He was at a smith’s with a wheel. Ask the smiths. He left something there.",
+"voice": "kokoro-smith"
+}
+}
