@@ -146,7 +146,8 @@ They are parts of kind `bough` with `live: 1`, and `leaf` is 0 in a tree that `c
 Left alone he lies down along the limb, walking he keeps to its middle, and who lets go of the stick stops at once (`settle` in `body.js`).
 Their bark is painted by the card: `mat` 21 and 22 (birch) of `G.cap`, where `rim` says which way the limb goes and not how strong a rim light is.
 The boughs of a crown get the same limb round them while he is near.
-Six trees between the cottages (`village` in `city.js`) stand there for the leaps: from the wood over the village, tree, tree, roof, he reaches eleven of its fifteen roofs, and `tests/limbs.test.js` goes seven of these ways.
+Four trees between the cottages (`village` in `city.js`) stand there for the leaps: from tree to tree to roof he reaches eight of the village's roofs, and `tests/limbs.test.js` goes six of these ways.
+None may stand on the neighbour's ground (`spots.neighbour.fight`) or in the way of the closed carriage (`spots.home.carriage`), which turns round the one by the chapel.
 
 **Alleys and dark places.** `alleys[]` are the ways under houses and between them in the town of seed 7: `{kind, house, w, l, room}`.
 `kind` is `dead` (ends at a wall), `crooked` (leaves at the other back corner), `through` (straight into the yard), `open` (between two houses) or `pen` (three walls of boards on open ground, backs to the street).
