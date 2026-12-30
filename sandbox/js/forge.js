@@ -61,6 +61,7 @@
     ember: { c: [0.86, 0.3, 0.17], glint: 0.4, sharp: 14, rough: 0.2, worn: [1, 0.72, 0.5], wear: 0.6, dirt: [0.3, 0.05, 0.03] },
     vellum: { c: [0.57, 0.465, 0.315], glint: 0.03, sharp: 5, rough: 0.2, worn: [0.74, 0.64, 0.46], wear: 0.3, dirt: [0.3, 0.19, 0.1], skin: 1 },
     wax: { c: [0.5, 0.075, 0.06], glint: 0.5, sharp: 20, rough: 0.12, worn: [0.85, 0.32, 0.26], wear: 0.4, dirt: [0.16, 0.01, 0.01] },
+    linen: { c: [0.47, 0.425, 0.345], glint: 0.02, sharp: 4, rough: 0.55, worn: [0.66, 0.61, 0.51], wear: 0.35, dirt: [0.17, 0.125, 0.085] },
   };
   const names = Object.keys(MATS), list = names.map((k) => MATS[k]), COLD = [0.93, 1, 1.12], WARM = [1, 0.56, 0.26], UP = [-0.46, -0.68, 0.57], LAMP = [0.74, 0.5, 0.45];
 

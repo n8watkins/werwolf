@@ -7,6 +7,7 @@
   /* The numbers of this file. 40 units are a metre. */
   const N = {
     fill: 240, dark: 0.45, still: 0.7, run: 1.5, crouch: 0.5, high: 0.4, crowd: 0.3, // how fast the bar fills, and what slows it
+    dusk: 0.5,                       // crouched, away from every lamp, with nothing in his jaws: the watch makes him out from this share of the distance only, as long as nobody is after him
     burst: 0.3,                      // out of a hiding place he is on them before they know what it is, for so long
     lose: 2.2, hurry: 0.62,          // seconds without seeing you before a chase becomes a search, and the pace of a search
     turns: [2, 2, 3, 3], turn: 3.4,  // how many may press you at once, by how strong the wolf is, and the longest a turn lasts
@@ -19,7 +20,7 @@
     up: 0.5,                         // the last of the time on the ground: he gets up
     stone: 470, shot: 680, low: 240, mid: 400, top: 560, // how far they throw and shoot; up to how high a stone is sure, where it mostly misses, and where they stop
     trouble: 60, alarm: 38, wave: 15, waves: 3, // when the bell is rung, for how long, and how often it calls three more
-    come: [2, 3], far: [900, 2600], walls: 220, same: 8, bell: 4000, // a scream: how many come, and from how far, the second number for a street that is warned already; walls: from how far when he is held in a room; how long one answer holds for a place (s); and from how far the bell calls
+    come: [2, 3], far: [900, 2600], stifled: [250, 0.5, 1], walls: 220, same: 8, bell: 4000, // a scream: how many come, and from how far, the second number for a street that is warned already; stifled: a cry that carries no further than this, out of a mouth that is held shut, calls them from this share of the first distance, and in a warned street from this; walls: from how far when he is held in a room; how long one answer holds for a place (s); and from how far the bell calls
     most: 4, quiet: 60, lull: 6, end: 8, own: 160, // so many are after him at once, the fallen counted in, in the first minute of fighting, and it is a new hunt once nobody has seen him for `lull` seconds; then as many more as he has killed, up to the last number. Whoever is one too many holds his place, unless the wolf comes this near
     near: 260, pairs: 3, hang: 170, glow: 320, first: 4, then: 3, // how far from a street something still belongs to it, how many of the warned streets are walked in pairs, how far apart lights are hung out there and how far they shine, and when the first of them burns and each one after it (s)
     calm: 1.6,                       // how fast the town forgets
@@ -118,10 +119,12 @@
     if (s.mode === 'day') return 1; let l = N.dark; for (const q of geo.world.lamps) { const d = hypot(q.x - p.x, q.y - p.y); if (d < q.r && geo.sees(q.x, q.y, q.z, p.x, p.y, p.z + 40)) l = max(l, N.dark + 0.85 * (1 - d / q.r)); } WW.lanterns(s, (q, k) => { const d = hypot(q.x - p.x, q.y - p.y); if (d < q.r) l = max(l, N.dark + 0.85 * k * (1 - d / q.r)); });
     if (p.z < 160) for (const o of s.guards) if (o.kind === 'lantern' && o.hp > 0 && o.d < 520 && o.mode !== 'down' && abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < 0.8) return 1; return min(1, l);
   }
+  /* A wolf low on the ground in the dark is a piece of the dark: 1 in the light, down to N.dusk where no lamp reaches. */
+  const shade = (s, p) => (s.mode === 'day' || p.form !== 'wolf' || !(p.crouch > 0.5) || p.eat || p.attack || p.hold || p.drag || WW.running(p) ? 1 : N.dusk + (1 - N.dusk) * clamp(((p.lit || 1) - N.dark) / 0.3, 0, 1));
   /* How plainly he sees you now: 0 not at all, 1 right in front of him. */
   function notice(s, o, p) {
     const d = o.d, h = hot(o), known = o.knows > s.time; if (p.form !== 'wolf' && p.state !== 'change' && !known) return 0; if (s.time - s.watch.hid < N.burst && !(o.found > s.time) && !(h && d < 60)) return 0;
-    const range = (s.mode === 'day' ? K.day : K.night) * (h ? 1.25 : 1) * (o.kind === 'lantern' ? 1.15 : 1) * WW.shade(p), dz = p.z - o.z; if (hypot(d, dz * 0.7) > range) return 0;
+    const range = (s.mode === 'day' ? K.day : K.night) * (h ? 1.25 : 1) * (o.kind === 'lantern' ? 1.15 : 1) * (h ? 1 : shade(s, p)) * WW.shade(p), dz = p.z - o.z; if (hypot(d, dz * 0.7) > range) return 0;
     if (p.form !== 'wolf' && crowd >= 4 && d > 150) return 0; // one man among many
     const off = abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)); if (d > 70 && off > (h || o.mode === 'search' ? 1.5 : K.half)) return 0; if (!h && off > 1.7 && p.crouch > 0.5) return 0; // crouched behind his back
     if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low || p.crouch > 0.5 ? 28 : 58))) return 0; let v = clamp(1 - d / range, 0.07, 1) ** 1.2; if (off > 1.7 && !h && !WW.running(p)) v *= 0.25 * WW.knack(s, 'paws', C.instincts.paws.watch, 1); else if (off > K.half * 0.6) v *= 0.6; // behind him he only senses you
@@ -170,7 +173,7 @@
   function screams(s, w) {
     for (const n of s.noises) {
       if (n.kind !== 'scream' || n.gen > 1 || n.told) continue; n.told = 1; const had = uneasy(s, w, n); warn(s, n.x, n.y); w.calls = w.calls.filter((c) => s.time - c[2] < N.same); if (w.calls.some((c) => hypot(c[0] - n.x, c[1] - n.y) < 600)) continue;
-      const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : N.far[had] * (WW.wary ? WW.wary.hush(s, { x: n.x, y: n.y, z: geo.floorAt(n.x, n.y, 40) }) : 1) /* out of a hiding place or a dark alley less gets out */); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
+      const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : (n.r <= N.stifled[0] ? N.far[0] * N.stifled[1 + had] : N.far[had]) * (WW.wary ? WW.wary.hush(s, { x: n.x, y: n.y, z: geo.floorAt(n.x, n.y, 40) }) : 1) /* out of a hiding place or a dark alley less gets out */); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
     }
   }
   /* Two and two: the streets warned last each get two men, one of them with a lantern if one is free. When one of the two is gone, another takes his place. Not the streets of the village, whose two men go on with their rounds, nor those by the tavern. */

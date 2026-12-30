@@ -4,7 +4,7 @@
   const WW = (root.WW = root.WW || {}), C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, dist } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, exp } = Math;
   WW.mod = WW.mod || {};
   /* LANE: what runs while s.lane is set (lane.js). The rest of the town stands still. */
-  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'lead'], LANE = ['lane', 'body', 'fight', 'moves'], VERSION = 19;
+  const ORDER = ['night', 'body', 'fight', 'moves', 'crowd', 'guards', 'boss', 'animals', 'tempt', 'lead', 'scent', 'aloud'], LANE = ['lane', 'body', 'fight', 'moves'], VERSION = 19;
   const emit = (s, k, o) => { s.fx.push(Object.assign({ k }, o)); };
 
   function newGame(seed, opt) {

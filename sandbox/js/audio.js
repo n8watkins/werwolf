@@ -317,6 +317,8 @@
     /* In the fight with himself: one heavy step back, and how it strains him. */
     paw: (f, s) => { foot(s.player, 1.5, 0.75); one('thump', 0.24, { p: 3, rate: 0.7, dull: 0.35 }); one('claw', 0.14, { p: 2, rate: 0.7 }); }, heave: () => { if (again('heave', 0.7)) one('effort', 0.26, { p: 3, rate: 0.72 }); },
     lids: () => one('pant', 0.16, { p: 3, rate: 0.55, dull: 0.3 }), word: () => { one('pant', 0.12, { p: 3, rate: 0.5, dull: 0.45 }); one('gut', 0.12, { p: 2, rate: 0.6, dull: 0.4 }); },
+    /* He speaks aloud: a growl with words in it, longer when they are whole. Somebody puts a thing into his hand. He has found a place on their way. */
+    aloud: (f) => { one('growl', f.own ? 0.3 : 0.24, { p: 4, rate: f.own ? 0.72 : 0.9 }); one('gut', 0.14, { p: 3, rate: 0.7, late: 0.1 }); }, gift: () => { one('flop', 0.2, { p: 3, rate: 0.9 }); }, find: () => { one('pant', 0.16, { p: 3, rate: 1.35 }); one('pant', 0.12, { p: 3, rate: 1.45, late: 0.24 }); },
     asleep: (f) => { at('pant', 0.4, f, { p: 3, rate: 0.62 }); at('body', 0.26, f, { p: 3, rate: 0.85, late: 0.5 }); },
     /* It stops between its two beats, and for a while there is nothing. */
     heartstop: (f) => { mood.still = 1; for (const v of live) if (v.name === 'beat') end(v, 0.004); const r = at('beat', 0.9, f, { p: 5, front: 1, reach: 500, walls: false, wet: 0, rate: 1 }); if (r) try { r.g.gain.setTargetAtTime(0, r.t + 0.11, 0.008); r.src.stop(r.t + 0.16); } catch (e) { /* too late */ } mood.silent = now + 2.2; duck(0.16, 2.2, 0.04); },

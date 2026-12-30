@@ -1,14 +1,14 @@
 /* The last quiet evening: Tom comes home from the fields, brings the goat back, sees the sum and the small horse, and they eat. The player walks through it himself.
  * This is the part `evening` of story.js. start(s, {from, without, seen}) puts everybody where they are, play(s, inp) moves it on, person(s, o, dt) moves one of its people, and crowd.js calls the last two in every step in the place of the talks of an ordinary day:
  * the town goes on living meanwhile, only the village belongs to these few. Everything it remembers is in s.evening, plain data:
- * `t` seconds since the late light began, `step` the one that began last, `seen` those that are over, `without` those that are left out, `still` for how long he has touched no key, `idle` for how long nothing new has happened, `nudge` from when on somebody may remind him, `calm` until when nobody begins to speak, because a talk is just over, `came` how far Wat is who looks for him, `later` what somebody will say in a moment,
+ * `t` seconds since the late light began, `step` the one that began last, `seen` those that are over, `without` those that are left out, `still` for how long he has touched no key, `idle` for how long nothing new has happened, `nudge` from when on somebody may remind him, `calm` until when nobody begins to speak, because a talk is just over, `came` how far Kester is who looks for him, `later` what somebody will say in a moment,
  * `goat` out, with him, comes by herself, home; `sum` 0 to come, 1 begun, 2 over, and `k` the line it goes on with; `stick` table, hand, hers, nail; `horse` and `hk` like sum and k; `seat` where he sits; `meal` how far the supper is; `bowls` how full the three are, `stool` how far Agnes has pulled hers out from under the table;
  * `use` whether E was down a step ago, `side` how far the two are who sit on the step, `hush` until when nobody greets him, `turn` until when Agnes looks at him before the sum, `led` whether he has brought the goat himself, `put` whether the stick has been laid down for him, `hang` how long it still waits for him, `said` which lines are used up, `ready` for how long supper could begin;
  * `soon` when the bell is due, `rang` when it rang, `lit` for how long the light has been there, `over` 1 when it has ended, and that is what done(s) tells; and for whoever draws and sounds it, all from 0 to 1: `dusk`, `glare` the hard light through the door, `hooves`. */
 (function (root) {
   const WW = (root.WW = root.WW || {}), geo = WW.geo, { clamp, lerp, wrap } = WW.m, DT = WW.DT, { hypot, atan2, cos, sin, abs, min, max, sign, PI } = Math, { emit } = WW.sim, crowd = WW.mod.crowd, kit = crowd.kit, { K, go, slip, face, tell, jam, yields } = kit;
   const STEPS = ['home', 'goat', 'sum', 'horse', 'bowls', 'bell', 'light'], A = WW.names.STORY.agnes.id, W = WW.names.STORY.wat.id, DUSK = [0, 0.1, 0.25, 0.35, 0.65, 0.85, 0.95]; // how late it is at least when it begins at that step
-  /* way: how far up the street he starts. greet: how near he passes for a word, fence: from where the woman at the fence calls him, trail: so near the goat has to be to be with him, gap: seconds between two who greet. idle: after so many seconds without a key it goes on by itself, lost: so long without anything new and Wat comes to look for him; about: so long at home, and it goes on; nudge: so long, and somebody says what is still to do, and again after `again`.
+  /* way: how far up the street he starts. greet: how near he passes for a word, fence: from where the woman at the fence calls him, trail: so near the goat has to be to be with him, gap: seconds between two who greet. idle: after so many seconds without a key it goes on by itself, lost: so long without anything new and Kester comes to look for him; about: so long at home, and it goes on; nudge: so long, and somebody says what is still to do, and again after `again`.
    * reach: how near he has to be to do something, leave: so far away a talk breaks off, and after `wall` seconds with a wall between them. sit: seconds to sit down. hush, whistle: seconds between two things he hears on the step, or from it. hang: how long the stick waits for him. call: how long after the last thing she calls.
    * fill: seconds for a bowl, eat: between two things they say at the table, wait: until they call him once more, alone: how long the two eat without him. dark: seconds until it is dusk. light: how long the light stands in the door. */
   const T = { way: 1750, greet: 185, fence: 440, trail: 260, gap: 3.2, idle: 40, lost: 150, about: 110, nudge: 25, again: 45, calm: 2, reach: 62, leave: 170, wall: 0.5, sit: 0.55, hush: [11, 19], whistle: [16, 32], hang: 28, call: 3, fill: 2.7, eat: [4, 7], wait: 30, alone: 18, dark: 260, light: 5.5 };
@@ -19,7 +19,7 @@
     greet: {
       first: ['Evening, Tom.', 'Tom.', 'Evening. Is it still wet up there?', 'Done for today, Tom?', 'There’s Tom. Evening.'],
       round: ['Osbert’s been. He did yours last.', 'One over. Same as next door.', 'I put a stool out for Osbert. He stood.', 'Osbert asked if the brown hen was laying.', 'The notches on ours are touching now.', 'His man asked for water. I gave him some.', 'Agnes took your stick in. I saw her.', 'A notch for the oven, and we never baked.', 'We weren’t ready when they knocked.', 'Osbert held our stick up to the light first.'],
-      goat: ['Was she at the fence again?', 'Our goat won’t follow like that.', 'What did she get this time?', 'I heard Wat calling her.', 'I’ll stand over here. She butts.', 'Is she still giving? Ours has stopped.'],
+      goat: ['Was she at the fence again?', 'Our goat won’t follow like that.', 'What did she get this time?', 'I heard Kester calling her.', 'I’ll stand over here. She butts.', 'Is she still giving? Ours has stopped.'],
       later: ['Go in, Tom. It’s getting cold.', 'I’ll just finish this.', 'Good night, then.'],
     },
     neighbour: {
@@ -33,24 +33,24 @@
       meet: ['Father. Wait, don’t look yet.', 'You’ve got mud up to your knees.', 'There’s wood all down my shirt.'], goat: ['The goat’s out. She’s up the street, eating.', 'I called the goat from the well. She looked.'], goathome: ['Burr! You’re still chewing.', 'She had the loop off by herself. I saw her.'],
       comes: ['Mother said I could come up as far as you.', 'You can see our smoke from here.'], goes: ['I’ll go ahead. I left the knife on the step.'], later: ['It’s nearly round now.', 'There’s a bit I have to do again.'], road: ['I ran as far as the well.', 'The step’s still warm.'],
       cut: ['When he’s done, he can stand on the'], // and the bell rings
-      show: ['Wat: You can hold him. Round the middle, not by the legs.', 'Wat: Three are done. This one’s still too thick.', 'Tom: Which way does the grain run?', 'Wat: Down, the same as the leg. I looked before I cut.', 'Wat: He can stand already, if he leans on a stone.'],
+      show: ['Kester: You can hold him. Round the middle, not by the legs.', 'Kester: Three are done. This one’s still too thick.', 'Tom: Which way does the grain run?', 'Kester: Down, the same as the leg. I looked before I cut.', 'Kester: He can stand already, if he leans on a stone.'],
       sit: [
-        ['Wat: The dip’s on my side.', 'Tom: We can change over.', 'Wat: No. You always sit there.'],
-        ['Wat: Is the ditch done?', 'Tom: As far as the willow.', 'Wat: So there’s still the long bit.'],
-        ['Wat: When he lifts this foot, where does it go?', 'Tom: Back. Like the goat’s.', 'Wat: I’ll have a look at Burr’s, then.'],
-        ['Wat: Mother talks to herself when she counts.', 'Wat: She doesn’t know it’s out loud.'],
-        ['Tom: Turn the knife round.', 'Wat: Then I can’t see where it’s going.', 'Tom: Turn the horse as well.'],
-        ['Wat: If I shut this eye, that roof moves over.', 'Wat: And back. And over.'],
-        ['Wat: The goat’s got no top teeth. Only a hard bit.', 'Wat: I had my finger in. She just sucked it.'],
-        ['Wat: Wait. I’ve got a splinter.', 'Wat: No. It’s out.'],
-        ['Wat: My leg’s gone to sleep.', 'Wat: You can stay there. It’s only prickly now.'],
-        ['Wat: That’s the lid rattling. She can’t hear it.', 'Wat: I tell her when it gets loud.'],
+        ['Kester: The dip’s on my side.', 'Tom: We can change over.', 'Kester: No. You always sit there.'],
+        ['Kester: Is the ditch done?', 'Tom: As far as the willow.', 'Kester: So there’s still the long bit.'],
+        ['Kester: When he lifts this foot, where does it go?', 'Tom: Back. Like the goat’s.', 'Kester: I’ll have a look at Burr’s, then.'],
+        ['Kester: Mother talks to herself when she counts.', 'Kester: She doesn’t know it’s out loud.'],
+        ['Tom: Turn the knife round.', 'Kester: Then I can’t see where it’s going.', 'Tom: Turn the horse as well.'],
+        ['Kester: If I shut this eye, that roof moves over.', 'Kester: And back. And over.'],
+        ['Kester: The goat’s got no top teeth. Only a hard bit.', 'Kester: I had my finger in. She just sucked it.'],
+        ['Kester: Wait. I’ve got a splinter.', 'Kester: No. It’s out.'],
+        ['Kester: My leg’s gone to sleep.', 'Kester: You can stay there. It’s only prickly now.'],
+        ['Kester: That’s the lid rattling. She can’t hear it.', 'Kester: I tell her when it gets loud.'],
       ],
-      whistle: [['Tom: And then?', 'Wat: That’s as far as I’ve got.'], ['Wat: My lips have gone dry. It’s only air now.'], ['Wat: Mother can hear it, if I do it by her good ear.']],
+      whistle: [['Tom: And then?', 'Kester: That’s as far as I’ve got.'], ['Kester: My lips have gone dry. It’s only air now.'], ['Kester: Mother can hear it, if I do it by her good ear.']],
       more: [
-        ['Wat: I’m still on the same leg. It’s one of the back ones.', 'Wat: You can hold him again, if your hands are dry.'],
-        ['Wat: Mother did the sum, and I did it on my fingers.', 'Wat: I had three fingers left over.'],
-        ['Wat: There’s room here. I can put the wood on the ground.'],
+        ['Kester: I’m still on the same leg. It’s one of the back ones.', 'Kester: You can hold him again, if your hands are dry.'],
+        ['Kester: Mother did the sum, and I did it on my fingers.', 'Kester: I had three fingers left over.'],
+        ['Kester: There’s room here. I can put the wood on the ground.'],
       ],
     },
     agnes: {
@@ -59,26 +59,26 @@
       sum: ['Agnes: The rent, that’s these four. Then two for the oven.', 'Agnes: And one for the mill. That makes seven.', 'Agnes: Now look where my thumb is. Eight.', 'Tom: What have we got?', 'Agnes: The barley will do for the rent, and the eggs for the oven.', 'Agnes: There’s a penny in the crock for the mill. The last one.', 'Agnes: So we’ve got the seven. There’s nothing left for this one.', 'Agnes: It was never that many.'],
       put: ['Here, you take it. I’ll get the bowls down.', 'It goes on the nail there, by your father’s.'], hung: ['Good. Now I can wipe down here.', 'That string wants changing. Not now.'], self: ['I’ll put this up, out of the steam.', 'If I turn the old one, it fits.'], goat: ['The pen’s open. She’ll be up at that fence.'], later: ['Not long now.', 'Mind the steam.'],
       more: [
-        ['Agnes: One turnip, cut in nine. One bit was black.', 'Agnes: So three for you, and three for Wat.'],
-        ['Agnes: The turnip’s still hard. It wants a while yet.', 'Agnes: Go and sit on the step with Wat.'],
-        ['Agnes: Wat’s got your small knife. I said he could.', 'Agnes: The other one’s on the chest, if you need it.'],
-        ['Agnes: There’s warm water in the pan. You wash first.', 'Agnes: It’s black once Wat’s been in it.'],
+        ['Agnes: One turnip, cut in nine. One bit was black.', 'Agnes: So three for you, and three for Kester.'],
+        ['Agnes: The turnip’s still hard. It wants a while yet.', 'Agnes: Go and sit on the step with Kester.'],
+        ['Agnes: Kester’s got your small knife. I said he could.', 'Agnes: The other one’s on the chest, if you need it.'],
+        ['Agnes: There’s warm water in the pan. You wash first.', 'Agnes: It’s black once Kester’s been in it.'],
       ],
     },
     /* Has nothing new happened for a while and he is at home, one of the two says what is missing. */
     miss: {
-      stick: ['Hang that up, and then we’ll eat.', 'There’s a nail free, next to the old ones.'], goat: ['Bring the goat in first. Then we’ll eat.', 'The goat’s not in yet. She’ll come for you.'], horse: ['Wat’s got something to show you.', 'He’s out on the step, with his horse.'],
+      stick: ['Hang that up, and then we’ll eat.', 'There’s a nail free, next to the old ones.'], goat: ['Bring the goat in first. Then we’ll eat.', 'The goat’s not in yet. She’ll come for you.'], horse: ['Kester’s got something to show you.', 'He’s out on the step, with his horse.'],
       burr: ['The goat’s still out. She won’t come for me.', 'I can see her from the corner. Only her ears.'], sum: ['Mother wants you to look at the stick.', 'She’s still at the table. She’s got the stick.'],
     },
     bowls: {
-      call: ['The turnip’s soft. Come and sit down.', 'Wat, put the knife down. It’s ready.'], soft: ['The turnip’s soft.'], wait: ['Father. It’s on the table.', 'We haven’t started.'], fill: ['Three bits of turnip. Hold it straight, Wat.', 'Three for you. It’s thicker from the bottom.'], his: ['That’s your father’s. Leave it there, Wat.', 'It’ll keep. I filled it from the bottom.'], back: ['Yours is still warm.', 'Your bowl’s where you left it.'], again: ['There’s a ladle left for each. Wat, yours.'],
+      call: ['The turnip’s soft. Come and sit down.', 'Kester, put the knife down. It’s ready.'], soft: ['The turnip’s soft.'], wait: ['Father. It’s on the table.', 'We haven’t started.'], fill: ['Three bits of turnip. Hold it straight, Kester.', 'Three for you. It’s thicker from the bottom.'], his: ['That’s your father’s. Leave it there, Kester.', 'It’ll keep. I filled it from the bottom.'], back: ['Yours is still warm.', 'Your bowl’s where you left it.'], again: ['There’s a ladle left for each. Kester, yours.'],
       goat: ['The goat’s in. She walked down by herself.'],
       eat: [
-        ['Wat: Why is it hotter in the middle?', 'Agnes: Start at the edge.'],
-        ['Wat: You’ve only got two bits, Mother.', 'Agnes: I had one at the pot.'],
-        ['Wat: I’ve got your spoon, Father.', 'Tom: Eat with it.'],
-        ['Agnes: What’s this stone doing on the table?', 'Wat: It’s for the horse. He leans on it.'],
-        ['Wat: Mine’s nearly gone.', 'Agnes: Tip it up and drink the rest.'],
+        ['Kester: Why is it hotter in the middle?', 'Agnes: Start at the edge.'],
+        ['Kester: You’ve only got two bits, Mother.', 'Agnes: I had one at the pot.'],
+        ['Kester: I’ve got your spoon, Father.', 'Tom: Eat with it.'],
+        ['Agnes: What’s this stone doing on the table?', 'Kester: It’s for the horse. He leans on it.'],
+        ['Kester: Mine’s nearly gone.', 'Agnes: Tip it up and drink the rest.'],
       ],
     },
   };
@@ -95,7 +95,7 @@
     const fence = put(Q.fence);
     let near = 0; for (let m = 0, b = 1e9; m < T.way; m += 20) { const q = before(m), e = hypot(q[0] - fence[0], q[1] - fence[1]); if (e < b) { b = e; near = m; } } // how far before his door he passes the fence
     return (places = {
-      home: R, front: H.front, before, away: L, draw: H.draw, pen: put(Q.pen), fence, by: put(Q.fence.beside), near, table: H.table, hearth: H.hearth, step: H.step, beside: [sx + sin(sa) * 27, sy - cos(sa) * 27, sa], // Agnes at the end of the table, Wat before the door, Tom beside him
+      home: R, front: H.front, before, away: L, draw: H.draw, pen: put(Q.pen), fence, by: put(Q.fence.beside), near, table: H.table, hearth: H.hearth, step: H.step, beside: [sx + sin(sa) * 27, sy - cos(sa) * 27, sa], // Agnes at the end of the table, Kester before the door, Tom beside him
       nail: put(Q.nail.under), peg: [Q.nail.x, Q.nail.y, across, Q.nail.z], stick: at(B[0] - k * (B[2] - 7), B[1] + v * 7), pot: at(B[0] - k * 2, B[1] + v * 6), top: 30,
       seats: { wat, tom, agnes }, over: { wat: over(wat), tom: over(tom) }, stool: [at(O[0], O[1]), agnes], round: to(S[0] - k * (S[2] + 15), S[1] - v * 32, 0), // over the bench from behind, each to his own place, and round its end
       bowls: [wat, tom].map(([x, y, a]) => [x + cos(a) * 16, y + sin(a) * 16]).concat([ at(B[0] - k * (B[2] - 6), B[1] - v * 2)]),
@@ -146,7 +146,7 @@
   function talk(s, key, o, lines, k = 0) {
     const l = lines.map((q) => q.match(/^(?:(\w+): )?(.*)$/)), by = l.map((m) => m[1] || o.name), v = s.people.find((q) => q.eve && q !== o && by.includes(q.name)); s.said = s.said.filter((q) => q.id !== o.id && !(v && q.id === v.id)); s.talk = { id: o.id, name: by[k], lines: l.map((m) => m[2]), by, i: k, t: 0, eve: key, with: v ? v.id : 0 };
   }
-  /* What was said last stands alone for so long, and Wat does not whistle into it either. */
+  /* What was said last stands alone for so long, and Kester does not whistle into it either. */
   function hold(s, t) { s.evening.calm = s.time + t; for (const id of [A, W]) { const o = find(s, id); if (o) o.next = max(o.next || 0, s.time + t + 2); } }
   /* It goes on by itself, or at once when he presses. Whoever walks off hears the rest of it later. True if the press was for this. */
   function talks(s, press) {
@@ -199,7 +199,7 @@
     if (M) { if (!M.got) { if (at(H.hearth, 'lift') && o.t > 1.4 && !s.talk && !(o.spoke > s.time - 0.5)) { M.got = 1; o.carry = 'pot'; if (d < 420) bubble(s, o, 'bowls.call'); } } else if (at(H.table, 'wait')) { M.laid = 1; o.carry = null; } return; }
     o.carry = null; if (at(H.hearth, 'work') && E.goat === 'out' && kit.faces(s, o) && !s.talk && !(o.spoke > s.time) && s.time > E.calm) bubble(s, o, 'agnes.goat');
   }
-  /* Wat: on the step with his horse; up the street to his father if he does not come; and at the table. */
+  /* Kester: on the step with his horse; up the street to his father if he does not come; and at the table. */
   function wat(s, o, dt, d) {
     const E = s.evening, H = where(), M = E.meal, p = s.player, quiet = !s.talk && !(o.spoke > s.time) && s.time > E.calm;
     if (M && (M.got || o.sits)) { // she has called him: home and over the bench. The horse comes along
@@ -237,9 +237,9 @@
     if (home) near(H.over.tom[0], H.over.tom[1], 50, 'Sit down', 'sit', () => sit(s, 'bench'), 45); else if (w && w.act === 'squat' && w.there && E.horse === 2 && !E.without.includes('horse')) near(H.beside[0], H.beside[1], T.reach, 'Sit down', 'sit', () => sit(s, 'step'));
     for (const o of s.people) if (o.eve && (o.eve === 'villager' || !E.meal) && abs(o.z - p.z) < 60 && (o.eve !== 'agnes' || (E.sum === 2 && kit.faces(s, o))) && geo.room(o.x, o.y, o.z) === geo.room(p.x, p.y, p.z) && hears(s, o)) near(o.x, o.y, T.reach, 'Talk to ' + o.name, 'talk', () => ask(s, o), 60); return l.length ? l.reduce((q, v) => (v[0] < q[0] ? v : q)) : null;
   }
-  /* Can he be asked? Not while he is saying something, only Wat on the step is glad to begin with the horse at once; and on the road he has two things to say and no more. */
+  /* Can he be asked? Not while he is saying something, only Kester on the step is glad to begin with the horse at once; and on the road he has two things to say and no more. */
   function hears(s, o) { const E = s.evening; if (o.eve === 'wat' && (E.came === 1 || E.came === 2) && E.said['wat.road'] >= WORDS.wat.road.length) return false; return !(o.spoke > s.time) || (o.eve === 'wat' && o.act === 'squat' && E.horse < 2); }
-  /* What the two have to say when he asks, the first that fits now: Wat about the horse once he has shown it, about the sum once it is done; Agnes sends him out to Wat only while there is something to see. */
+  /* What the two have to say when he asks, the first that fits now: Kester about the horse once he has shown it, about the sum once it is done; Agnes sends him out to Kester only while there is something to see. */
   function more1(E, who, fits) { const l = WORDS[who].more, i = l.findIndex((q, n) => fits[n] && !E.said[who + '.more' + n]); if (i < 0) return null; E.said[who + '.more' + i] = 1; return l[i]; }
   /* E next to somebody. The neighbours tell him what the steward has left at their door, in the words talks.js has for the hours after the round. */
   function ask(s, o) {
@@ -250,7 +250,7 @@
   }
 
   // ==== On the step, and at the table ===============================================
-  /* The two on the step: now and then one of them says something, and after every second time Wat whistles. As long as he likes. */
+  /* The two on the step: now and then one of them says something, and after every second time Kester whistles. As long as he likes. */
   function side(s) {
     const E = s.evening, q = E.side, o = find(s, W); if (!E.seat || E.seat.at !== 'step' || E.seat.k < 1 || !o || o.act !== 'squat' || s.talk || s.time < q.next || o.spoke > s.time) return; if (q.n++ % 3 === 2) { tune(s, o); q.next = s.time + 4.5; q.word = 1; return; }
     const l = nextOf(E, q.word ? 'wat.whistle' : 'wat.sit'); q.word = 0; if (l) talk(s, 'step', o, l); q.next = s.time + (l ? l.reduce((n, v) => n + read(v), 0) : 0) + between(s, T.hush);
@@ -267,7 +267,7 @@
     if (M.at === 'show') { if (s.time > E.calm) { begin(E, 'bowls'); on('fill'); } return; }
     if (M.at === 'fill') { if (first && M.n < 2) { if (M.n && !here) soon(s, a, 'bowls.his', 2); else tell(s, a, WORDS.bowls.fill[M.n]); } pour(1); if (M.t > T.fill) { M.t = 0; if (++M.n > 2) { on('eat'); M.next = s.time + 5; } } return; }
     if (M.at === 'eat') { for (const i of [0, 1, 2]) if (i !== 1 || here) E.bowls[i] = max(0.12, E.bowls[i] - DT / 50); if (M.alone) { if (M.t > T.alone) on('again'); return; } if (!here) { if (M.t > T.wait) { M.t = 0; if (far(s, a) < 420) bubble(s, a, 'bowls.back'); } return; } if (s.time < M.next) return; const l = nextOf(E, 'bowls.eat'); if (!l) { on('again'); return; } talk(s, 'eat', w, l); M.next = s.time + l.reduce((n, v) => n + read(v), 0) + between(s, T.eat); return; }
-    if (first && !M.n) bubble(s, a, 'bowls.again'); if (first && M.n === 2 && far(s, w) < 420) tell(s, w, WORDS.wat.cut[0], 3); pour(M.n < 2 ? 0.7 : 0.45); if (M.n < 2) { if (M.t > T.fill) { M.t = 0; M.n++; } } else if (M.t > 1.4) { finish(E, 'bowls'); E.soon = s.time; } // and while she fills the third, and Wat has begun to say something
+    if (first && !M.n) bubble(s, a, 'bowls.again'); if (first && M.n === 2 && far(s, w) < 420) tell(s, w, WORDS.wat.cut[0], 3); pour(M.n < 2 ? 0.7 : 0.45); if (M.n < 2) { if (M.t > T.fill) { M.t = 0; M.n++; } } else if (M.t > 1.4) { finish(E, 'bowls'); E.soon = s.time; } // and while she fills the third, and Kester has begun to say something
   }
 
   // ==== The bell, and the light =====================================================
@@ -295,7 +295,7 @@
     const a = find(s, A), rest = !s.talk && !E.later.length && !(a.spoke > s.time) && s.time > E.calm, sat = bench(E) && E.seat.k >= 1, all = E.goat === 'home' && E.sum === 2 && E.stick === 'nail' && E.horse === 2 && !E.seat; if (sat && (E.goat === 'out' || E.goat === 'with')) E.goat = 'comes'; if (!E.meal && rest && (all || (sat && E.sum === 2 && E.stick === 'nail'))) { E.ready += DT; if (E.ready > (sat ? 0.8 : T.call)) lay(s, 0); } else E.ready = 0;
     /* Whoever sits is left in peace, and while something is going on nobody counts. */
     const busy = s.talk || E.seat || E.came === 1 || E.came === 2 || (E.meal && (E.meal.alone || !E.meal.laid)); if (any) E.still = 0; else if (!busy) E.still += DT; if (E.still > T.idle) { E.still = 0; goesOn(s); } if (!busy) E.idle += DT; if (E.meal) return;
-    /* He is about, but nothing new happens: at home somebody says what is missing, and in the end the goat comes by herself, or they eat with the stick still in his hand. Far off Wat comes to look for him. */
+    /* He is about, but nothing new happens: at home somebody says what is missing, and in the end the goat comes by herself, or they eat with the stick still in his hand. Far off Kester comes to look for him. */
     if (door < 420 && !s.talk && E.idle > T.nudge && s.time > max(E.nudge, E.calm)) nudge(s); if (E.idle > (door > 420 ? T.lost : T.about)) { E.idle = 0; if (door > 420) { if (!E.came && door < 2600) seek(s); } else if (E.goat === 'out' || E.goat === 'with') E.goat = 'comes'; else if (E.sum === 2) lay(s, 0); }
   }
   /* What waits for him, the nearest first, for whoever wants to give a hint: [{step, x, y}]. */
