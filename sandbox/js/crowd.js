@@ -539,7 +539,7 @@
   /* Whoever saw him change knows that face for the rest of the night, also when he comes out of a door again. */
   const knew = (s, o) => { o.knows = 1e9; if (o.name && !s.town.knew.includes(o.id)) s.town.knew.push(o.id); };
   function perceive(s, o, d) {
-    const p = s.player, day = s.mode === 'day'; let far = (day ? T.see.day : T.see.night) * (p.crouch > 0.5 ? 0.6 : 1) * (p.z - o.z > 110 ? 0.6 : 1);
+    const p = s.player, day = s.mode === 'day'; let far = (day ? T.see.day : T.see.night) * (p.crouch > 0.5 ? 0.6 : 1) * (p.z - o.z > 110 ? 0.6 : 1) * WW.shade(p);
     if ((beast(p) || o.knows > s.time) && d < far && !(o.act === 'sleep' && d > 60) && o.mode !== 'startle' && (o.mode !== 'flee' || o.gen > 0) && sight(s, o, far, o.mode === 'flee' ? 2.4 : 1.25)) { if (p.state === 'change') knew(s, o); if (!o.gen && beast(p)) s.town.saw[o.id] = geo.placeName(p.x, p.y); fright(s, o, 0, p.x, p.y); return; }
     if (s.noises.length) hear(s, o); if (o.mode !== 'walk') return;
     for (const c of bodies) if (!c.wept && !c.stash && !c.sheet && abs(c.x - o.x) < 210 && abs(c.y - o.y) < 210 && c.t > 1.5 && abs(wrap(atan2(c.y - o.y, c.x - o.x) - o.heading)) < 1.2 && geo.sees(o.x, o.y, o.z + 62, c.x, c.y, (c.z || 0) + 16)) { c.wept = true; o.lies = c.id; o.torn = c.eaten > T.lain.eaten; s.town.lay[o.id] = geo.placeName(c.x, c.y); fright(s, o, 1, c.x, c.y); o.shock = true; WW.foundDead(s, c, o); return; }
