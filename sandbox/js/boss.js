@@ -10,15 +10,15 @@
   const FAR = 9, LOCK = 0.3, GRACE = 0.6, PROUD = 1.3, MOST = 0.6, STUB = 0.4; // GRACE: after a hit nothing else touches you for this long, so nobody beats a wolf that is still flying back; PROUD: and he stands open for this long, looking at what he has done; MOST: no single blow takes more of a full health than this; STUB: every hit since the wolf last hopped aside makes the next one this much harder (three at most), so one button alone does not win
   const LEAST = [0.55, 0.5], HEAVY = 0.85;   // no warning is shorter: phase 1, phase 2, and heavy blows
 
-  /* shape: what it covers on the ground. wind: seconds of warning. reach: how far from him (a disc ahead of him: its size), always plus the wolf's own body. half: angle to each side. wide: half the width of a line.
+  /* shape: what it covers on the ground. wind: seconds of warning. reach: how far from him (a disc ahead of him: its size), always plus the wolf's own body. half: angle to each side. wide: half the width of a line. The knight's are what his steel goes through and no more (tests/knight.test.js holds them against the sword that is seen).
    * step: how far he comes forward in the last moment. after: how long it stands open. big: only against a wolf this strong or stronger. */
   WW.BOSS = {
     /* size: how much greater he is than he was sculpted (js/knight.js, js/figures.js): 2.6 m to the top of the helm. What he can reach goes with it. */
     knight: { name: 'The Black Knight', at: 'keep', hp: 1150, size: 1.25, r: 20, tall: 104, high: 88, walk: 88, run: 185, turn: 2.3, arena: 390, see: 420, poise: 190, half: 0.5, moves: [
-      { k: 'sweep', shape: 'arc', key: 'dodge', wind: 0.72, reach: 128, half: 1.4, dmg: 25, push: 300, after: 0.35, step: 46 },
-      { k: 'back', shape: 'arc', key: 'dodge', wind: 0.64, reach: 128, half: 1.4, dmg: 21, push: 300, after: 0.4, step: 46 },
-      { k: 'slam', shape: 'disc', key: 'dodge', heavy: 1, wind: 1.0, ahead: 97, reach: 60, dmg: 38, push: 420, stun: 0.5, after: 1.0, wave: 250 },
-      { k: 'shove', shape: 'arc', key: 'dodge', wind: 0.56, reach: 78, half: 1.0, dmg: 8, push: 460, after: 0.3 },
+      { k: 'sweep', shape: 'arc', key: 'dodge', wind: 0.72, reach: 128, half: 1.6, dmg: 25, push: 300, after: 0.35, step: 46 },
+      { k: 'back', shape: 'arc', key: 'dodge', wind: 0.64, reach: 128, half: 1.6, dmg: 21, push: 300, after: 0.4, step: 46 },
+      { k: 'slam', shape: 'line', key: 'dodge', heavy: 1, wind: 1.0, ahead: 97, reach: 156, wide: 4, dmg: 38, push: 420, stun: 0.5, after: 1.0 }, // `ahead`: where the edge meets the stone. Only the steel hurts: beside it nothing happens to you
+      { k: 'shove', shape: 'line', key: 'dodge', wind: 0.56, reach: 78, wide: 30, dmg: 8, push: 460, after: 0.3 },
       { k: 'spin', shape: 'disc', key: 'go', heavy: 1, wind: 1.0, reach: 144, dmg: 26, push: 380, after: 0.8 },
       { k: 'lunge', shape: 'line', key: 'dodge', wind: 0.8, reach: 224, wide: 11, dmg: 28, push: 340, after: 0.85, step: 100, big: 2 },
       { k: 'hurl', shape: 'line', key: 'dodge', wind: 0.9, reach: 560, wide: 6, dmg: 12, push: 110, after: 0.6, fly: 820 }] },
@@ -93,6 +93,8 @@
     const T = { shape: M.shape, x: o.x + c * (o.lead + (M.ahead || 0)), y: o.y + n * (o.lead + (M.ahead || 0)), a, half: M.shape === 'arc' ? M.half : M.shape === 'disc' ? PI : 0, r: M.reach + p.r, w: 0, k: o.k, key: M.key };
     if (M.shape === 'line') { T.w = 2 * (M.wide + p.r); T.x = o.x; T.y = o.y; T.r = M.dash ? lane(o, a, M.reach) : M.fly ? M.reach * geo.ray(o.x, o.y, o.z + 46, o.x + c * M.reach, o.y + n * M.reach, o.z + 46 + (p.z - o.z) * M.reach / max(60, d)) : M.reach + o.lead + p.r; } o.tell = T;
   }
+  /* Where a blow into the ground gives the stone the most: the middle of a disc, and `ahead` of him along a line. */
+  const heart = (T, M) => { const u = T.shape === 'line' ? M.ahead || 0 : 0; return [T.x + cos(T.a) * u, T.y + sin(T.a) * u]; };
   /* How far it can run that way, and what stops it: o.end is 'wall', 'edge' (the end of its chain, or of its ground) or ''. */
   function lane(o, a, len) {
     const c = cos(a), n = sin(a), A = WW.BOSS[o.kind].arena; let x = o.x, y = o.y, r = 0; o.end = '';
@@ -138,7 +140,7 @@
       if (M.dash) { o.dash = M.reach / M.dash; o.ran = 0; noise(s, o.x, o.y, 400, 'crash', o.id); return; } let hit = false;
       if (M.k === 'net') throwNet(s, o, p); else if (M.fly) shoot(s, o, p); else if (M.k === 'whistle') callHounds(s, o);
       else if (t && within(t, p.x, p.y) && level(o, p, high) && bare(o, p)) hit = harm(s, o, M.dmg, o, M);
-      if (M.wave) { o.wave = { x: t.x, y: t.y, r: 20, to: M.wave, hit }; emit(s, 'crash', { x: t.x, y: t.y, z: o.z, r: M.wave, boss: true }); noise(s, o.x, o.y, 500, 'crash', o.id); }
+      if (M.ahead) { const [x, y] = heart(t, M); if (M.wave) o.wave = { x, y, r: 20, to: M.wave, hit }; emit(s, 'crash', { x, y, z: o.z, r: M.wave || M.reach, boss: true }); noise(s, o.x, o.y, 500, 'crash', o.id); }
       o.tell = null; o.after = o.openOf = hit ? max(PROUD, M.after) : M.after; o.open = true; if (hit) o.then = null; return;
     }
     if (o.dash > 0) { // straight along the line it showed, to its end
@@ -178,7 +180,7 @@
       if (o.clangs > 24 && d < R - 14) { o.clangs = 0; begin(s, o, 'shove'); return; } // you keep beating on the shield
       if (o.rest <= 0 && flat && abs(a) < 1.3) {
         if (d < R + p.r - 8) { const r = WW.rnd(s), left = 2 - o.swings; if (o.phase > 1 && r < 0.25) begin(s, o, 'spin'); else if (r < 0.62) begin(s, o, 'sweep', left > 0 && WW.rnd(s) < 0.6 ? ['back'] : null); else begin(s, o, 'slam'); return; }
-        if (d < 270 && abs(a) < 0.5) { if (o.big >= MOVE.knightlunge.big && WW.rnd(s) < 1.6 * DT) { begin(s, o, 'lunge'); return; } if (d < 212 && WW.rnd(s) < 0.6 * DT) { begin(s, o, 'slam'); return; } }
+        if (d < 270 && abs(a) < 0.5) { if (o.big >= MOVE.knightlunge.big && WW.rnd(s) < 1.6 * DT) { begin(s, o, 'lunge'); return; } if (d < MOVE.knightslam.reach + p.r + 10 && WW.rnd(s) < 0.6 * DT) { begin(s, o, 'slam'); return; } }
       }
       if (outside && d > 200) { o.speed = 0; face(o, a, B.turn); return; }
       if (d > R - 26 + p.r) { if (d < 300) drags(s, o, d); chase(s, o, p.x, p.y, d > 300 ? B.run : B.walk * (o.phase > 1 ? 1.3 : 1), B.turn); } else { o.speed = 0; face(o, a, B.turn); }
@@ -283,7 +285,7 @@
     for (const o of s.bosses) {
       const D = abs(o.x - me.x) + abs(o.y - me.y); if (D > 2600) continue; const far = clamp((2000 - D) / 800, 0, 1), M = o.move;
       if (o.hp > 0 && far > 0) {
-        if (signs) show(G, o.tell, night, far); if (signs) foot(G, o, s.player, night, far); if (signs && o.tell && o.due > 0 && M && M.wave) band(G, o.tell.x, o.tell.y, 0, PI, M.wave - 4, M.wave, COLD, 0, (0.15 + 0.4 * o.k) * far * (night ? 1 : 1.5)); // as far as the wave will run
+        if (signs) show(G, o.tell, night, far); if (signs) foot(G, o, s.player, night, far); if (signs && o.tell && o.due > 0 && M && M.wave) band(G, ...heart(o.tell, M), 0, PI, M.wave - 4, M.wave, COLD, 0, (0.15 + 0.4 * o.k) * far * (night ? 1 : 1.5)); // as far as the wave will run
         if (signs && o.open && o.openOf > 0.7 && o.after > 0) { const q = clamp(o.after / o.openOf, 0, 1), r = (o.r || 16) + 12 + 44 * q, e = 0.55 * far * (night ? 1 : 1.4); band(G, o.x, o.y, 0, PI, r - 7, r, GOLD, 0, e); band(G, o.x, o.y, 0, PI, r, r + 3, GOLD, e, 0); } // closes as the moment passes
         if (signs && o.kind === 'knight' && (o.swings > 0 || o.act === 'tired')) { const n = o.act === 'tired' ? 3 : min(2, o.swings), c = cos(o.heading), v = sin(o.heading); for (let i = 0; i < 2 + 2 * n; i++) { const t = (o.t * (0.35 + 0.2 * n) + i / (2 + 2 * n)) % 1, w = sin(i * 2.4) * 7 * t; const a = o.heading + PI + (i - n - 0.5) * 0.62, r = 9 + 26 * t * t; G.sprite(o.x + cos(a) * r - v * w, o.z + 4 + 50 * (1 - t) * (1 - t), o.y + sin(a) * r + c * w, (9 + 5 * n) * (0.45 + t), breath, min(1, t * 5) * (1 - t) * (0.16 + 0.08 * n) * far, 0); } } // he has no breath: it is the cold that comes off his shoulders and sinks to the ground, and it shows how many blows he has left in him: thin, thicker, and then he has none
       }
