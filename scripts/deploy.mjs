@@ -23,12 +23,12 @@ function put(path, text) {
   writeFileSync(join(out, path), text);
 }
 
-/* The game's own pictures and fonts, <dir>/art/. They lie next to the art test, which has art/index.html and art/js/ to itself. */
+/* The game's own pictures, fonts and spoken lines, <dir>/art/. What only describes them (.md, .json) stays at home. They lie next to the art test, which has art/index.html and art/js/ to itself. */
 function media(commit, dir) {
-  const files = git('ls-tree', '-r', '--name-only', commit, '--', `${dir}/art`).split('\n').filter((f) => f && !f.endsWith('.md'));
+  const files = git('ls-tree', '-r', '--name-only', commit, '--', `${dir}/art`).split('\n').filter((f) => f && !/\.(md|json)$/.test(f));
   for (const f of files) {
     const path = f.slice(dir.length + 1);
-    if (!/^art\/(?!js\/)[a-z0-9-]+\/[\w.-]+\.(jpg|png|webp|woff2|txt)$/i.test(path)) throw new Error(`${f} of ${commit} is not a picture or a font in a folder of its own`);
+    if (!/^art\/(?!js\/)[a-z0-9-]+\/[\w.-]+\.(jpg|png|webp|woff2|txt|mp3)$/i.test(path)) throw new Error(`${f} of ${commit} is not a picture, a font or a spoken line in a folder of its own`);
     put(path, execFileSync('git', ['show', `${commit}:${f}`], { cwd: root, maxBuffer: 1 << 26 }));
   }
   return files.length;
@@ -112,5 +112,5 @@ put('404.html', `<!doctype html>
 </html>
 `);
 
-console.log(`Built dist/: game ${from.game.slice(0, 7)} (${version(from.game)}) with ${pictures} pictures and fonts, art test ${from.art.slice(0, 7)} (${version(from.art)})`);
+console.log(`Built dist/: game ${from.game.slice(0, 7)} (${version(from.game)}) with ${pictures} pictures, fonts and spoken lines, art test ${from.art.slice(0, 7)} (${version(from.art)})`);
 if (!opt['build-only']) execFileSync('npx', ['wrangler', 'deploy'], { cwd: root, stdio: 'inherit' });
