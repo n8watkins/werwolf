@@ -9,7 +9,7 @@
     const A = buf(), RIG = new WW.WolfRig(), BODY = WW.makeWolfBody(G), TOM = WW.makePerson(G, 'manMesh', 'js/man_mesh.js'), SHOW = { a: 0, fast: 0, floor: 0, dead: false, angry: 0, red: false, fade: 0, rim: 0, shine: 0, hurt: [...RED, 0] }, HIM = { x: 0, y: 0, a: 0, floor: 0, floorAt: null, speed: 0, turn: 0, loose: false, dead: false, hold: null, steps: null, kneel: 0, fold: 0, see: null, hard: 0, cold: 0, air: COLD, rim: 0, fade: 0, hurt: [...RED, 0] };
     const P = { a: 0, speed: 0, last: null, change: 0, howl: 0, called: 0, look: 0, near: 0, was: '', whirl: 0, fly: 0, vz: 0, land: 0, pin: 0, haste: 0, wolf: false, man: false, kneel: 0, fold: 0, belly: 0, held: false, deep: 0 }; // wolf, man: which of the two was to be seen a moment ago
     // ---- The player: man, wolf, or somewhere between ---------------------------------------
-    const ACT = { x: 0, y: 0, z: 0, a: 0, speed: 0, turn: 0, moved: 0, go: [0, 0, 0], mode: 'ground', low: 0, brake: 0, charge: 0, crouch: 0, vz: 0, atk: null, wd: 17, edge: 0, ex: 0, ey: 0, t: 0, change: 0, howl: 0, stun: 0, side: 0, look: 0, near: 0, ride: null, dir: 0, on: true, rear: 0, power: 0, level: 0, sprint: 0, eat: null, grip: false, pin: false, drag: null, ease: 0, prey: null, g: null, reach: null, hop: null, claw: -1, slope: 0, across: 0, up: 0, glide: 0, slip: 0, land: null, skin: null, bare: false, round: 0, deep: 0 /* how far the water reaches up him */ }, RIDE = [0, 0], PREY = [0, 0, 0], me2 = memo(0, 0), STEP = { catch: 0, swing: 1, kick: 2, chest: 3, legs: 4 }; let victim = null, vid = 0, vs = null;
+    const ACT = { x: 0, y: 0, z: 0, a: 0, speed: 0, turn: 0, moved: 0, go: [0, 0, 0], mode: 'ground', low: 0, brake: 0, charge: 0, crouch: 0, vz: 0, atk: null, wd: 17, edge: 0, ex: 0, ey: 0, t: 0, change: 0, howl: 0, stun: 0, side: 0, look: 0, near: 0, ride: null, dir: 0, on: true, rear: 0, power: 0, level: 0, sprint: 0, eat: null, grip: false, pin: false, drag: null, ease: 0, prey: null, g: null, reach: null, hop: null, claw: -1, slope: 0, across: 0, up: 0, glide: 0, slip: 0, land: null, skin: null, bare: false, round: 0, beam: 0, deep: 0 /* how far the water reaches up him */ }, RIDE = [0, 0], PREY = [0, 0, 0], me2 = memo(0, 0), STEP = { catch: 0, swing: 1, kick: 2, chest: 3, legs: 4 }; let victim = null, vid = 0, vs = null;
     /* Whoever has this id, looked up once. */
     function who(s, id) { if (vid !== id || vs !== s) { vid = id; vs = s; victim = null; if (id) for (const g of [s.people, s.guards, s.animals, s.bosses, s.strays || []]) for (const o of g) if (o.id === id) victim = o; } return victim; }
     /* Where the jaws should go: the middle of somebody lying down, the shoulder of somebody standing, the near end of somebody carried. Null when there is nobody. */
@@ -20,8 +20,9 @@
       const d = hypot(o.x - me.x, o.y - me.y) || 1, q = flat ? 0 : min(o.r * 0.5, d) / d; PREY[0] = o.x + (me.x - o.x) * q; PREY[2] = o.y + (me.y - o.y) * q; PREY[1] = z + (flat ? (small ? min(10, 2 + o.r * 0.5) : big ? 13 : 9) : (o.tall || 66) * (small ? 0.6 : 0.72)); if (P.pin > 0.01) PREY[1] = lerp(PREY[1], me.z + 21, P.pin); return PREY; // in the first grip he is still pressed to the ground, whatever height the rules already hold him at
     }
     /* The ground under a paw. Over an edge it does not reach for the street. On a pitched roof the tiles a step ahead are far above his feet, or far below: there the roof he stands on is asked itself. */
-    let zNow = 0, roof = null; const floorAt = (x, y) => geo.floorAt(x, y, zNow + 16), pitched = () => (geo.on && geo.on.roof && geo.on.roof !== 'flat' ? geo.on : null);
-    const foot = (x, y, z, r) => { const f = geo.floorAt(x, y, z + 16); if (r) { const [u, v] = geo.local(r, x, y); if (abs(u) < r.hw + 5 && abs(v) < r.hd + 5) return max(f, geo.topOf(r, x, y)); } return f < z - 26 ? z - 26 : f; }, low3 = (x, y) => foot(x, y, zNow, roof);
+    const give = (x, y) => (geo.on && geo.on.live && WW.giveOf ? WW.giveOf(geo.on, x, y) : 0); // a limb that bends under him (js/stir.js)
+    let zNow = 0, roof = null; const floorAt = (x, y) => { const f = geo.floorAt(x, y, zNow + 16); return f - give(x, y); }, pitched = () => (geo.on && geo.on.roof && geo.on.roof !== 'flat' ? geo.on : null);
+    const foot = (x, y, z, r) => { let f = geo.floorAt(x, y, z + 16); f -= give(x, y); if (r) { const [u, v] = geo.local(r, x, y); if (abs(u) < r.hw + 5 && abs(v) < r.hd + 5) return max(f, geo.topOf(r, x, y)); } return f < z - 26 ? z - 26 : f; }, low3 = (x, y) => foot(x, y, zNow, roof);
     /* The very place a paw takes on what he pulls himself up on: as near to where it wants to go as there is something under it (x, height, y). On a slanted roof, a ridge or a step each paw has a height of its own; on a limb or a trunk it stays on the wood. */
     const SPOT = [0, 0, 0]; let held = null, rim = 0; const skin = (x, y) => {
       let [u, v] = geo.local(held, x, y); const d = held.round ? hypot(u, v) : 0, out = held.round ? d - held.hw : max(abs(u) - held.hw, abs(v) - held.hd); let h = geo.floorAt(x, y, rim + 14, 0.3);
@@ -49,6 +50,7 @@
       L.t = max(0, (ends - s.frame + late) / 60); return L;
     }
     function player(s, me, dt, fade) {
+      NIGHT = s.night;
       const p = s.player, w0 = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, now = s.time; let jumped = false;
       if (!P.last || hypot(P.last[0] - me.x, P.last[1] - me.y) > 90) { P.last = [me.x, me.y, me.z]; RIG.reset(); BODY.reset(); TOM.reset(); P.kneel = P.fold = P.belly = 0; steam.length = 0; P.a = p.heading; P.speed = 0; marks.length = 0; me2.fresh = true; me2.v = 0; me2.x = me.x; me2.y = me.y; jumped = true; trail[0].n = trail[1].n = 0; } zNow = me.z;
       const cart = p.on && geo.moving && p.ground ? geo.moving.find((q) => q.key === p.on) : null, rx = cart ? (cart.vx || 0) * dt : 0, ry = cart ? (cart.vy || 0) * dt : 0, dx = me.x - P.last[0] - rx, dy = me.y - P.last[1] - ry, dz = me.z - P.last[2], moved = hypot(dx, dy); P.last[0] = me.x; P.last[1] = me.y; P.last[2] = me.z; if (dt > 0) { const v = P.speed; P.speed += (moved / dt - v) * (1 - exp(-30 * dt)); P.haste += ((p.ground && !jumped ? clamp((P.speed - v) / dt / 450, -1, 1) : 0) - P.haste) * (1 - exp(-12 * dt)); }
@@ -71,6 +73,7 @@
         if (held) { rim = g.z; const on = (i, o) => geo.topOf(held, g.x - g.nx * i - g.ny * o, g.y - g.ny * i + g.nx * o); q.slope = held.round || g.over ? 0 : clamp((on(24, 0) - on(4, 0)) / 20, -1.2, 1.2); q.across = held.round ? 0 : clamp((on(4, -10) - on(4, 10)) / 20, -1.2, 1.2); }
         if (q.mode === 'pull' && c) { // the old way over, for rules that do not say where the paws are
           const d = hypot(c.x1 - c.x0, c.y1 - c.y0) - p.r * 0.9 - 4; q.ex = c.x0 - c.nx * (d + 2); q.ey = c.y0 - c.ny * (d + 2); q.edge = c.z1; q.t = clamp(p.t / C.climb.pull, 0, 1); q.wd = d; q.speed = 0; }
+        const limb = p.perch && p.ground && p.state === 'free' ? geo.world.parts[p.perch - 1] : null; q.beam += ((limb && limb.kind !== 'tree' && abs(cos(P.a - limb.a)) > 0.7 ? 1 : 0) - q.beam) * (1 - exp(-9 * dt));
         if (q.mode !== 'air') asked = -9; q.land = q.mode === 'air' ? landing(s, p, me, dt) : null; if (!P.wolf) RIG.reset(); RIG.solve(q, dt, low3); // back from the man: his paws are not where he left them
       }
       if (w0 < 1) {
@@ -129,23 +132,32 @@
       }
     }
     /* Where paws slide they leave scratches: three thin dark lines for each touch of a paw, gone after a few seconds. A long one is made of pieces that run on into each other (nx, ny: across it where it begins), thin where the claws go in and where they come out. The newest last. */
-    const STAY = 5, SCRATCHES = 26, marks = [], open = [null, null, null, null], pen = [0, 1, 2, 3].map(() => [0, 0, 0]), ink = [[0.13, 0.11, 0.09, 0], [0.13, 0.11, 0.09, 0]], NAIL = [[-2.7, 0.45, 0.7, 5], [-0.2, 0.7, 1, 0], [2.4, 0.55, 0.85, 3]]; // a claw: how far across, how broad, how dark, how much later it goes in
+    /* What a paw leaves where it slides, after what lies there (js/stir.js): [colour, how dark, claws]. In soft ground a furrow with the claws in it, on wet stone a streak where the water is wiped away. */
+    const FURROW = [[0, 3.6, 0.75, 2, 1], [-2.1, 0.5, 0.55, 5], [0.3, 0.6, 0.6, 0], [2.2, 0.5, 0.5, 3]], STREAK = [[0, 3.4, 0.5, 1, 1], [-2.2, 0.3, 0.6, 5], [0.1, 0.35, 0.7, 0], [2.1, 0.3, 0.6, 3]], TRACK = { stone: [[0.13, 0.11, 0.09], 1, null], wet: [[0.11, 0.11, 0.13], 0.8, STREAK], slate: [[0.34, 0.36, 0.38], 0.8, null], thatch: [[0.17, 0.12, 0.06], 1.3, null], wood: [[0.42, 0.34, 0.24], 0.9, null], dirt: [[0.15, 0.11, 0.075], 1.4, FURROW], grass: [[0.15, 0.108, 0.07], 1.8, FURROW], leaves: [[0.13, 0.09, 0.058], 1.8, FURROW] }, lies = /* the last of a claw: its edges are soft */ (x, y, h) => { const k = WW.groundOf ? WW.groundOf(x, y, h) : 'stone', W = NIGHT && NIGHT.weather; return (k === 'stone' && W && W.wet > 0.3 ? TRACK.wet : TRACK[k]) || TRACK.stone; };
+    let NIGHT = null; const STAY = 8, SCRATCHES = 40, marks = [], open = [null, null, null, null], pen = [0, 1, 2, 3].map(() => [0, 0, 0]), ink = [[0.13, 0.11, 0.09, 0], [0.13, 0.11, 0.09, 0]], NAIL = [[-2.7, 0.45, 0.7, 5], [-0.2, 0.7, 1, 0], [2.4, 0.55, 0.85, 3]]; // a claw: how far across, how broad, how dark, how much later it goes in
     function scratch(dt, on) {
       for (const m of marks) m.t -= dt; while (marks.length && marks[0].t <= 0) marks.shift();
       for (let i = 0; i < 4; i++) {
         const J = RIG.J[i], x = J[9], y = J[11], h = on ? floorAt(x, y) : 0, m = open[i]; if (!on || !RIG.feet[i].free || J[10] - h > 2.2) { if (m) m.out = true; open[i] = null; continue; }
-        if (m && hypot(x - m.x0, y - m.y0) < 28) { m.x1 = x; m.y1 = y; m.h1 = h; m.t = STAY; } else { const on1 = m && hypot(m.x1 - m.x0, m.y1 - m.y0) || 0; marks.push((open[i] = on1 ? { x0: m.x1, y0: m.y1, h0: m.h1, x1: x, y1: y, h1: h, t: STAY, nx: -(m.y1 - m.y0) / on1, ny: (m.x1 - m.x0) / on1, on: true, out: false } : { x0: x, y0: y, h0: h, x1: x, y1: y, h1: h, t: STAY, nx: 0, ny: 0, on: false, out: false })); if (marks.length > SCRATCHES) marks.shift(); }
+        if (m && hypot(x - m.x0, y - m.y0) < 28) { m.x1 = x; m.y1 = y; m.h1 = h; m.t = STAY; } else { const on1 = m && hypot(m.x1 - m.x0, m.y1 - m.y0) || 0; marks.push((open[i] = on1 ? { x0: m.x1, y0: m.y1, h0: m.h1, x1: x, y1: y, h1: h, t: STAY, nx: -(m.y1 - m.y0) / on1, ny: (m.x1 - m.x0) / on1, on: true, out: false } : { x0: x, y0: y, h0: h, x1: x, y1: y, h1: h, t: STAY, nx: 0, ny: 0, on: false, out: false })); open[i].way = m ? m.way : lies(x, y, h); open[i].r0 = m ? m.r1 : Math.random(); open[i].r1 = Math.random(); if (marks.length > SCRATCHES) marks.shift(); }
       }
       if (G.tri) for (const m of marks) {
-        const dx = m.x1 - m.x0, dy = m.y1 - m.y0, l = hypot(dx, dy); if (l < (m.on ? 1 : 5)) continue; const nx = -dy / l, ny = dx / l, a = 0.42 * min(1, m.t / 2), [ia, ib] = ink;
+        const dx = m.x1 - m.x0, dy = m.y1 - m.y0, l = hypot(dx, dy); if (l < (m.on ? 1 : 5)) continue; const nx = -dy / l, ny = dx / l, a = 0.42 * m.way[1] * min(1, m.t / 2), [ia, ib] = ink; for (let c = 0; c < 3; c++) ia[c] = ib[c] = m.way[0][c];
         const lone = !m.on && m.out; // a short one of a single piece is a spindle: a point at both ends, broad and dark between them
-        for (const [side, broad, dark, late] of NAIL) {
+        for (const [side, broad, dark, late, soft] of m.way[2] || NAIL) {
+          if (soft) { band(m, nx, ny, broad, a * dark); continue; }
           const k = m.on ? 0 : min(late, l * 0.4) / l; ia[3] = a * dark * (m.on ? 1 : 0.2); ib[3] = a * dark * (lone || !m.out ? 1 : 0.15);
           for (let j = 0; j < 4; j++) { const e = j > 1, u = lone ? (j === 0 ? k : j === 3 ? 1 : 0.45 + 0.55 * k) : e ? 1 : k, o = side + (lone ? (j === 1 ? 1 : j === 2 ? -1 : 0) : (j % 2 ? 1 : -1) * (e ? (m.out ? 0.3 : 1) : m.on ? 1 : 0.3)) * broad, v = pen[j], own = e || !m.on; v[0] = m.x0 + dx * u + (own ? nx : m.nx) * o; v[1] = m.h0 + (m.h1 - m.h0) * u + 2.4 /* streets and squares are drawn up to 2 above the ground */; v[2] = m.y0 + dy * u + (own ? ny : m.ny) * o; }
           if (lone) { G.tri(pen[0], pen[1], pen[2], ia, ib, ib); G.tri(pen[1], pen[3], pen[2], ib, ia, ib); } else { G.tri(pen[0], pen[1], pen[2], ia, ia, ib); G.tri(pen[1], pen[3], pen[2], ia, ib, ib); }
         }
       }
     }
+    /* The broad part of a mark in soft ground or on wet stone: strongest along its middle, nothing at its edges, torn a little unevenly, thin at both ends. */
+    function band(m, nx, ny, broad, a) {
+      const w0 = (m.on ? 0.65 : 0.2) * broad * (0.7 + 0.6 * m.r0), w1 = (m.out ? 0.3 : 0.65) * broad * (0.7 + 0.6 * m.r1), [ia, ib] = ink, ox = m.on ? m.nx : nx, oy = m.on ? m.ny : ny; ia[3] = a * (m.on ? 0.6 + 0.4 * m.r0 : 0); ib[3] = a * (m.out ? 0 : 0.6 + 0.4 * m.r1); for (let c = 0; c < 3; c++) none[c] = ia[c];
+      for (const e of [-1, 1]) { put(0, m.x0, m.h0, m.y0); put(1, m.x0 + ox * w0 * e, m.h0, m.y0 + oy * w0 * e); put(2, m.x1, m.h1, m.y1); put(3, m.x1 + nx * w1 * e, m.h1, m.y1 + ny * w1 * e); G.tri(pen[0], pen[1], pen[2], ia, none, ib); G.tri(pen[1], pen[3], pen[2], none, none, ib); }
+    }
+    const none = [0, 0, 0, 0], put = (i, x, h, y) => { pen[i][0] = x; pen[i][1] = h + 2.3; pen[i][2] = y; };
     function crescent(T, strength) {
       const { q, n } = T, sub = n > 9 ? 1 : n > 5 ? 2 : 3, m = (n - 1) * sub + 1; // a smooth line through the places: x, h, y, across x, h, y, age
       for (let i = 0; i < m; i++) { const j = min(n - 2, (i / sub) | 0), u = i / sub - j, a = max(0, j - 1) * LONG, b = j * LONG, c = (j + 1) * LONG, d = min(n - 1, j + 2) * LONG, u2 = u * u, u3 = u2 * u, w0 = (2 * u2 - u - u3) / 2, w1 = (3 * u3 - 5 * u2 + 2) / 2, w2 = (4 * u2 + u - 3 * u3) / 2, w3 = (u3 - u2) / 2, o = i * 8; for (let e = 0; e < 3; e++) { at[o + e] = q[a + e] * w0 + q[b + e] * w1 + q[c + e] * w2 + q[d + e] * w3; at[o + 3 + e] = lerp(q[b + 3 + e], q[c + 3 + e], u); } at[o + 6] = lerp(q[b + 6], q[c + 6], u); }

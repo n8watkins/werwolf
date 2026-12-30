@@ -15,7 +15,7 @@
 
   WW.makeView = function (canvas, over) {
     const G = WW.makeGfx(canvas); if (!G) return null; G.setWorld(WW.buildMeshes(geo.world));
-    const F = WW.makeFigures(G), cam = WW.makeCamera(), g = over.getContext('2d'), V = { w: 1, h: 1, dpr: 1, scale: 1, fps: 60, u: 1, device: 'key', map: true, stick: null, rate: 1, g }; let puffs = [], hits = [], blows = [], mind = new Map(), from = null, slowT = 0, warm = 0;
+    const STIR = WW.makeStir ? WW.makeStir(G) : null, F = WW.makeFigures(G), cam = WW.makeCamera(), g = over.getContext('2d'), V = { w: 1, h: 1, dpr: 1, scale: 1, fps: 60, u: 1, device: 'key', map: true, stick: null, rate: 1, g }; let puffs = [], hits = [], blows = [], mind = new Map(), from = null, slowT = 0, warm = 0;
     const teach = WW.makeTeach(V), hud = WW.makeHud(V, teach); let chart = drawMap(geo.world), falls = 0; const kick = cam.kick; cam.kick = (v) => { if (!WW.still) kick(v); }; V.lost = false; // WW.still: less motion, set by main.js
     /* The browser may lose everything drawn so far. main.js then says so; the map is painted again with the rest, and the second time it is drawn more simply. */
     G.onLost = () => { V.lost = true; if (++falls > 1) { V.locked = true; G.setQuality('low'); } }; G.onBack = () => { V.lost = false; F.body.again(); F.man.again(); if (F.folk) F.folk.again(); chart = drawMap(geo.world); };
@@ -29,14 +29,14 @@
       for (const f of list) {
         const k = chomp && f.k === 'hit' ? 0 : f.k === 'chomp' ? { clamp: 6, shake: 3, rip: 9 }[f.beat] || 4 : { hit: 6, hurt: 13, tug: 3, land: 0, crash: 10, grab: 2, strike: 0, slam: 9, level: 1.5, whip: 3, grip: 1.5 }[f.k]; if (k) cam.kick(k); if (f.k === 'bowl' && f.who === 'guard') cam.kick(6); if (f.k === 'land') cam.kick(clamp(f.v / 90, 0, 9)); hud.hear(f, s);
         const dust = (n, v, c) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; puffs.push({ x: f.x, y: (f.z || 0) + 3, z: f.y, vx: cos(a) * v, vz: sin(a) * v, vy: 20 + Math.random() * v * 0.4, t: 0.5, r: 6, c }); } };
-        if (f.k === 'land') dust(8, f.v * 0.16); else if (f.k === 'skid' || f.k === 'grip') { const v = f.v || 0, n = f.k === 'grip' ? 3 : 1, wet = f.wet > 0.3; dust(round(n * (wet ? 1 : 1 + 3 * v)), 25 + 60 * v); if (wet) dust(round(n * (1 + 3 * v)), 50 + 110 * v, [0.3, 0.36, 0.45]); } else if (f.k === 'slam') dust(16, 170); else if (f.k === 'bowl') dust(6, 90); else if (f.k === 'hit') dust(9, 130, [0.45, 0.03, 0.03]); else if (f.k === 'snatch') dust(10, 90, [0.8, 0.8, 0.8]); else if (f.k === 'clang') dust(6, 160, [1, 0.8, 0.4]);
+        if (STIR) { STIR.hear(f); if (f.k === 'land') STIR.dropped(s.player, f.v); } if (f.k === 'slam') dust(8, 170); else if (f.k === 'hit') dust(9, 130, [0.45, 0.03, 0.03]); else if (f.k === 'snatch') dust(10, 90, [0.8, 0.8, 0.8]); else if (f.k === 'clang') dust(6, 160, [1, 0.8, 0.4]);
         if (f.k === 'hit' || f.k === 'clang') hits.push({ x: f.x, y: f.y, z: f.z, t: 0.26, c: f.k === 'clang' ? '#cfd6de' : f.heavy ? RED : INK, big: !!f.heavy }); if (f.k === 'kill') hits.push({ x: f.x, y: f.y, z: (f.z || 0) + 45, t: 0.42, c: RED, big: true });
         if (f.k === 'strike') from = { x: f.x, y: f.y, t: s.time }; if (f.k === 'hurt') { if (f.ax !== undefined) blows.push({ x: f.ax, y: f.ay, t: 0.9 }); else if (from && s.time - from.t < 1.2) blows.push({ x: from.x, y: from.y, t: 0.9 }); }
       }
     }
     const at = (o, a) => ({ x: lerp(o.px, o.x, a), y: lerp(o.py, o.y, a), z: lerp(o.pz || 0, o.z || 0, a) });
     function draw(s, alpha, dt, raw, quiet) {
-      const p = s.player, me = at(p, alpha), night = s.mode === 'night' ? 1 : 0; pace(raw || dt); cam.update(s, me, dt, V.follow); G.clear(); G.when = night ? 'night' : 'day'; G.gone = s.evening && s.evening.stool > 0 ? ['stool'] : []; const L = WW.moodOf(s, alpha, cam.eye), lamps = [], eye = cam.eye, ahead = [cos(cam.yaw), sin(cam.yaw)];
+      const p = s.player, me = at(p, alpha), night = s.mode === 'night' ? 1 : 0; pace(raw || dt); if (STIR) STIR.give(s, me, dt); cam.update(s, me, dt, V.follow); G.clear(); G.when = night ? 'night' : 'day'; G.gone = s.evening && s.evening.stool > 0 ? ['stool'] : []; const L = WW.moodOf(s, alpha, cam.eye), lamps = [], eye = cam.eye, ahead = [cos(cam.yaw), sin(cam.yaw)];
       const see = (o, r) => { const dx = o.x - eye[0], dy = o.y - eye[2], d = hypot(dx, dy); return d < r && (d < 300 || dx * ahead[0] + dy * ahead[1] > d * 0.35) ? d : 0; }, R = night ? 2600 : 3800;
       for (const o of s.people) { if (o.mode === 'in' || o.mode === 'gone' || o.sunk) continue; const d = see(o, R); if (d) F.person(s, o, at(o, alpha), dt, d > F.reach(o), night); } for (const o of s.guards) { if (o.mode === 'gone' || o.sunk) continue; const d = see(o, R); if (d) F.guard(s, o, at(o, alpha), dt, d > Math.max(1100, F.reach(o)), night, lamps); } for (const o of s.bosses) if (o.mode !== 'gone' && see(o, 3200)) F.boss(s, o, at(o, alpha), dt, night); if (WW.bossArt) WW.bossArt(G, s, me, night); for (const o of s.animals) { if (o.mode === 'gone' || o.sunk) continue; const d = see(o, 1900); if (d) F.animal(s, o, at(o, alpha), dt, d > 700); }
       for (const c of s.carts) if (see(c, R)) F.cart(s, c, { x: lerp(c.px, c.x, alpha), y: lerp(c.py, c.y, alpha), a: c.pa === undefined ? c.a : c.pa + wrap(c.a - c.pa) * alpha }, dt); F.player(s, me, dt, cam.near); if (F.folk) F.folk.warm(); if (WW.mod.crowd.show) WW.mod.crowd.show(G, s, see, alpha, night, lamps);
@@ -47,7 +47,7 @@
       if (!p.ground && p.form === 'wolf') { const f = geo.floorAt(me.x, me.y, me.z); G.sprite(me.x, f + 1.2, me.y, 15, [0, 0, 0], 0.35, 2, true); }
       if (p.sub) for (let i = 0; i < 9; i++) { const top = geo.world.water(me.x, me.y), u = (s.time * 0.55 + i * 0.37) % 1, h = me.z + 26 + u * 70, a = i * 2.4; if (top !== null && h < top - 2) G.sprite(me.x + cos(p.heading) * 26 + cos(a + s.time) * (3 + 7 * u), h, me.y + sin(p.heading) * 26 + sin(a + s.time) * (3 + 7 * u), 0.5 + 0.7 * u + (i % 3) * 0.25, dc, 0.7 * (1 - u), 1); } // his breath goes up
       WW.aim.draw(G, s, me, dt, alpha); // where a leap comes down
-      G.cut = [me.x, me.z + 34, me.y, 1]; G.camera(cam.eye, cam.at, cam.fov * PI / 180, V.w, V.h); G.draw(L, [me.x, me.z, me.y]); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); const wet = night && s.night.weather; if (wet && wet.kind !== 'fog' && wet.k > 0.05 && !p.hidden && !p.room) rain(wet.k, dt, s.sense ? 1 - 0.6 * s.sense.k : 1); V.me = me; if (!quiet && !(s.over && !s.lane)) words(s, me, alpha, dt); hud.update(s, dt, quiet);
+      G.cut = [me.x, me.z + 34, me.y, 1]; G.camera(cam.eye, cam.at, cam.fov * PI / 180, V.w, V.h); if (STIR) STIR.draw(s, me, dt, F.beast, L); /* what his paws throw up, and the limbs he stands on */ G.draw(L, [me.x, me.z, me.y]); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); const wet = night && s.night.weather; if (wet && wet.kind !== 'fog' && wet.k > 0.05 && !p.hidden && !p.room) rain(wet.k, dt, s.sense ? 1 - 0.6 * s.sense.k : 1); V.me = me; if (!quiet && !(s.over && !s.lane)) words(s, me, alpha, dt); hud.update(s, dt, quiet);
     }
     /* Rain: three sheets of streaks, the near ones longer and faster. They slide sideways as you turn. */
     let rainT = 0; function rain(k, dt, lit) { // lit: in the hunt it is as dark as everything else
@@ -144,7 +144,7 @@
     /* How much the screen loses to notches and bars, as the browser tells it. */
     V.insets = () => V.inset || (V.inset = insets()); function insets() { const c = getComputedStyle($('tools')), n = (v, less) => max(0, (parseFloat(v) || 0) - less); return { t: n(c.top, 12), r: n(c.right, 14), b: n(getComputedStyle($('keys')).paddingBottom, V.h <= 520 ? 10 : 18), l: n(getComputedStyle($('keys')).paddingLeft, 24) }; }
     /* Another night, or the same place by day: nothing on the screen is left over from before. */
-    function fresh(swap) { mind.clear(); puffs = []; hits = []; blows = []; from = null; if (swap) hud.hush(); else hud.reset(); }
+    function fresh(swap) { mind.clear(); if (STIR) STIR.reset(); puffs = []; hits = []; blows = []; from = null; if (swap) hud.hush(); else hud.reset(); }
     Object.assign(V, { G, F, cam, resize, draw, onFx, hud, teach, fresh }); return V;
   };
 
