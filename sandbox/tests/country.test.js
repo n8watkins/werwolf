@@ -1,0 +1,14 @@
+/* The village and the wood as they are really played, with the new look on. wood.draw.test.js measures the old shapes only: it does not load js/country.js. */
+const test = require('node:test'), assert = require('node:assert'), { WW, town } = require('./bodies_pic.js');
+for (const f of ['crowd', 'guards', 'boss', 'animals', 'wood']) if (!(WW.ANIMAL && f === 'animals')) require('../js/' + f + '.js');
+for (const f of ['street_look', 'country', 'draw', 'draw_wood']) require('../js/' + f + '.js');
+town(); const l = WW.buildMeshes(WW.buildWorld(7)), all = l.concat(l.night), both = all.flatMap((c) => (c.far ? [c, c.far] : [c])), size = (q) => q.data.byteLength + (q.cards ? q.cards.byteLength : 0);
+
+test('town and wood with their leaves stay inside the memory they may take', () => {
+  assert.ok(WW.look && WW.country, 'the new look is on'); const MB = both.reduce((a, q) => a + size(q), 0) / 1e6, near = all.reduce((a, c) => a + c.n, 0) / 3, cards = both.reduce((a, q) => a + (q.cards ? q.cards.length / 24 : 0), 0);
+  console.log('# ' + MB.toFixed(2) + ' MB, ' + Math.round(near) + ' triangles near, ' + cards + ' cards'); assert.ok(cards > 50000, 'the leaves are there'); assert.ok(MB <= 50, 'town and wood together take ' + MB.toFixed(2) + ' MB, 50 is the most'); assert.ok(near < 675000);
+});
+test('no square of leaves is left out because it has nothing solid in it', () => { for (const c of all) if (c.cards && c.cards.length) assert.ok(c.n > 0, 'js/gfx.js leaves out a square without a triangle'); });
+test('the leaves end at the town, so its streets keep the look that was approved', () => {
+  let most = 0; for (const q of both) if (q.cards) { const f = new DataView(q.cards.buffer, q.cards.byteOffset, q.cards.byteLength); for (let i = 0; i < q.cards.byteLength; i += 24) if (f.getFloat32(i + 8, true) < 10800) most = Math.max(most, f.getFloat32(i, true)); } // south of 10860 is the far bank of the river console.log('# the last leaf stands at ' + Math.round(most) + ', the town begins at ' + WW.country.EAST); assert.ok(most > 5400 && most < WW.country.EAST + 400);
+});

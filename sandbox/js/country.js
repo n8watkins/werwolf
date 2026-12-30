@@ -156,9 +156,13 @@
       g = mix(g, dry, clamp(smoothstep(.40, .66, b * .55 + a * .45) * .75 + verge * .25, 0., 1.)); g = mix(g, mud, clamp(verge * .62 * smoothstep(.30, .62, e * .5 + b * .5) + smoothstep(.60, .74, b * .5 + e * .5) * .5, 0., 1.));
       float lat = m.g * 2.8333 - 1.4222 + (b - .5) * .5, rut = way * exp(-pow((abs(lat) - .46) * 4.6, 2.)), pool = b * .55 + a * .33 + e * .12 + rut * .15 + m.a * .20;
       mud *= 1. - .40 * rut; mud = mix(mud, vec3(.160, .122, .080) * mix(.55, 1.35, e), smoothstep(.56, .34, pool) * .75); // dry and paler where it lies high
-      { float st = nz(P.xz + 31., .062, l), s2 = nz(P.xz * vec2(1., .93) + 8., .062, l); float peb = smoothstep(.705, .735, st) * smoothstep(1400., 500., d); mud = mix(mud, vec3(.110, .096, .078) * mix(.5, 1.3, gr), peb * .45); mud *= 1. - .28 * smoothstep(.62, .74, s2) * (1. - peb); } // small stones trodden into it, and the holes between
+      { float near = smoothstep(1400., 500., d); mud = mix(mud, vec3(.120, .104, .084), smoothstep(.68, .78, gr) * near * .4) * (1. - .30 * smoothstep(.38, .26, gr) * near); } // small stones trodden into it, and the holes between
       if (till > 0.) { float r = sin(P.z * .24 + (b - .5) * 3.4 + (a - .5) * 6.) * .5 + .5; r = mix(r, .5, smoothstep(900., 2600., d)); vec3 t = mix(vec3(.034, .024, .016), vec3(.098, .070, .045), r) * mix(.6, 1.4, e); t = mix(t, dry * 1.05, smoothstep(.56, .72, e * .4 + a * .6) * r); g = mix(g, t, till * (1. - way)); }
-      float here = smoothstep(6290., 6215., P.x); gLean = (f.gb - .5) * (1. - smoothstep(500., 1800., d)) * here; gWater = smoothstep(.640, .690, pool) * smoothstep(.7, 1., way) * here; float damp = max(gWater, smoothstep(.52, .65, pool) * .7); return mix(c, mix(g, mix(mud, mud * .38, damp), way), here);
+      float here = smoothstep(6290., 6215., P.x); gLean = (f.gb - .5) * (1. - smoothstep(500., 1800., d)) * here; gWater = smoothstep(.640, .690, pool) * smoothstep(.7, 1., way) * here; float damp = max(gWater, smoothstep(.52, .65, pool) * .7); vec3 e2 = mix(g, mix(mud, mud * .38, damp), way);
+      #ifdef LOOK
+        e2 *= 1. + .5 * uNMirror.w;
+      #endif
+      return mix(c, e2, here);
     }\n`;
   /* What the weather has done to walls and thatch. Mud splashed up the foot, long runs below the eaves, new daub on old, moss on straw. */
   const WALLS = `vec3 aged(vec3 c, vec3 P, vec3 F, int m, float d) {
@@ -187,7 +191,7 @@
       if (up) p += vec3(.7, 0., .5) * sin(uEye.w * 1.3 + aP.x * .02 + aP.z * .03) * c.y * s * .05; else if (!low) p += vec3(.8, .25, .6) * sin(uEye.w * vec3(1.3, 1.9, 1.1) + p.zxy * .017) * 2.; return p;
     }\n`;
   const V_SEEN = V_LEAF + 'out vec3 vP; out vec3 vN; out vec3 vC; out vec2 vT; flat out int vL; void main() { vL = int(aN.w + .5); vP = place(uEye.xyz, uEye.xyz - aP, vT, vN); vC = pow(aC.rgb, vec3(2.2)); gl_Position = uVP * vec4(vP, 1.); if (vL == 13 || vL == 14) gl_Position.z -= 6. / gl_Position.w; }';
-  const V_CAST = V_LEAF + 'uniform mat4 uTo; out vec2 vT; void main() { vec3 n; gl_Position = uTo * vec4(place(uEye.xyz, uSun.xyz, vT, n), 1.); if (int(aN.w + .5) > 7 && int(aN.w + .5) < 15) gl_Position = vec4(2., 2., 2., 1.); }'; // grass and what lies there throws none
+  const V_CAST = V_LEAF + 'uniform mat4 uTo; out vec2 vT; void main() { vec3 n; gl_Position = uTo * vec4(place(uEye.xyz, uSun.xyz, vT, n), 1.); int k = int(aN.w + .5); if (k > 7 && k < 15 || (gl_InstanceID & 1) == 1 && (k < 5 || k == 15)) gl_Position = vec4(2., 2., 2., 1.); }'; // grass and what lies there throws none, and of the many sprays of a crown every other one is enough
   /* How much of a leaf is at this dot. From afar the gaps are mixed into the picture and it gets thin, so there it counts for more. */
   const COVER = 'uniform sampler2D uLeaf; float cover(vec4 x, vec2 uv) { vec2 z = vec2(textureSize(uLeaf, 0)), a = dFdx(uv) * z, b = dFdy(uv) * z; return x.a * (1. + max(0., .5 * log2(max(dot(a, a), dot(b, b)) + 1e-6)) * .28); }\n';
   const F_CAST = COVER + 'in vec2 vT; void main() { vec4 x = texture(uLeaf, vT); if (cover(x, vT) < .42) discard; }';
@@ -205,7 +209,11 @@
       if (gRoom > 0.) { o = vec4(show(mix(c, pale(c), .25) * within(vP, N) + (uLamps > 0 ? c * lamps(vP, N) : vec3(0.))).rgb, a); return; }
       vec2 q = open(vP, vec2(0.)); float nl = dot(N, S), s = shade1(vP + S * 5., q.y), by = max(0., 1. - d / 1200.), thru = max(dot(-V, S), 0.); thru *= thru; thru *= thru; if (vL > 12) c *= 1. - .5 * uWet.x;
       vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * (q.x + q.x * uLand.w * by * by) + uSunC.rgb * s * (max((nl + .35) / 1.35, 0.) * .9 + thru * .8 * vec3(1.05, .95, .45));
-      o = vec4(show(air(pale(c) * L + c * lamps(vP, N) + c * spill(vP, N), vP, -V, d)).rgb, a);
+      vec3 warm = c * lamps(vP, N);
+      #ifdef LOOK
+        L *= 1. + .45 * uNMirror.w; warm += c * spill(vP, N); // by night leaves are the palest thing in the wood
+      #endif
+      o = vec4(show(air(pale(c) * L + warm, vP, -V, d)).rgb, a);
     }`;
 
   /* On the card: the sheet, and the map of worn ground. */
