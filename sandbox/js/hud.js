@@ -113,7 +113,8 @@
     }
     /* The bar over a guard he fights with: what he has left, and under it how far his guard is broken. */
     function foe(x, y, f) { const w = round(X.n(108, 80)), h = X.n(RIP.foe, RIP.foe * 0.84); X.rip('foe', x - w / 2, y, w, h, { ...RIP, lip: RIP.lip * 0.72, sd: 7 }, [[f.hp, max(f.hp, f.was), GHOST, 'dull', 0.95], [0, f.hp, RED, 'wet', 1, RIP.lit]]); guard(x, y + h * 0.5 + X.n(5, 4.4), w * 0.8, X.n(3, 2.7), f.guard, f.open); X.takes('foe', x - w / 2, y - h / 2, w, h + X.n(8, 7)); }
-    function dot(x, y, r) { const g = X.g, a = X.still ? 0.8 : beam(5); X.glow(x, y, r * 4.2, '255,236,200', 0.75 * a); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(60,20,10,.7)'; g.stroke(); }
+    /* Whom his eyes stay on: a speck, no light and no beat, so that it says nothing about a blow. */
+    function dot(x, y, r) { const g = X.g; for (const [w, c] of [[r + 1.1, 'rgba(8,8,11,.55)'], [r, 'rgba(226,216,194,.72)']]) { g.fillStyle = c; g.beginPath(); g.arc(x, y, w, 0, 7); g.fill(); } }
     /* The one he is after: a red fang over the head. */
     function mark(x, y) { const r = X.n(8, 6.5), b = X.still ? 0 : sin(now * 3) * 2, k = r * 1.6; y -= r * 1.2; X.glow(x, y + b, r * 3, '255,70,44', 0.6); X.put(X.piece('fang', k * 2, k * 2 + 4, () => [{ draw: (q) => { q.beginPath(); q.moveTo(k - r * 0.7, k - r); q.quadraticCurveTo(k, k - r * 0.7, k + r * 0.7, k - r); q.quadraticCurveTo(k + r * 0.4, k + r * 0.3, k, k + r * 1.2); q.quadraticCurveTo(k - r * 0.4, k + r * 0.3, k - r * 0.7, k - r); q.fill(); }, mat: 'ember', rise: r * 0.4, bevel: r * 0.4 }], { shadow: 2 }), x - k, y - k + b); }
     /* Which side the blow came from: three claws of light round him. a: the angle on the screen, 0 to the right */

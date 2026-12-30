@@ -2,7 +2,7 @@
  *
  * Every blow has the same shape: a wind-up you can read (o.due runs down to 0), the blow, then a moment in which it stands open.
  * For the figures: o.act is what it is doing, o.k how far through the wind-up it is (0 to 1), o.open when it can be hit freely, o.reel of o.reelOf when it staggers.
- * For the ground: o.tell is where the blow that is coming will hurt, and nowhere else: { shape: arc|line|disc|ring, x, y, a, half, r, w, k, key: dodge|jump|go }.
+ * For the ground (drawn only with WW.signs): o.tell is where the blow that is coming will hurt, and nowhere else: { shape: arc|line|disc|ring, x, y, a, half, r, w, k, key: dodge|jump|go }.
  *   A wolf whose middle is inside it when it lands is hit, one whose middle is outside is not (WW.within). The last LOCK seconds it no longer moves.
  * o.soon is how many seconds until harm reaches you, or 9: what a player sees coming, for the bots that fight in tests/. */
 (function (root) {
@@ -13,13 +13,14 @@
   /* shape: what it covers on the ground. wind: seconds of warning. reach: how far from him (a disc ahead of him: its size), always plus the wolf's own body. half: angle to each side. wide: half the width of a line.
    * step: how far he comes forward in the last moment. after: how long it stands open. big: only against a wolf this strong or stronger. */
   WW.BOSS = {
-    knight: { name: 'The Black Knight', at: 'keep', hp: 1150, r: 16, tall: 84, high: 72, walk: 88, run: 185, turn: 2.3, arena: 390, see: 420, poise: 190, half: 0.5, moves: [
-      { k: 'sweep', shape: 'arc', key: 'dodge', wind: 0.72, reach: 104, half: 1.4, dmg: 25, push: 300, after: 0.35, step: 40 },
-      { k: 'back', shape: 'arc', key: 'dodge', wind: 0.64, reach: 104, half: 1.4, dmg: 21, push: 300, after: 0.4, step: 40 },
-      { k: 'slam', shape: 'disc', key: 'dodge', heavy: 1, wind: 1.0, ahead: 78, reach: 54, dmg: 38, push: 420, stun: 0.5, after: 1.0, wave: 250 },
-      { k: 'shove', shape: 'arc', key: 'dodge', wind: 0.56, reach: 62, half: 1.0, dmg: 8, push: 460, after: 0.3 },
-      { k: 'spin', shape: 'disc', key: 'go', heavy: 1, wind: 1.0, reach: 116, dmg: 26, push: 380, after: 0.8 },
-      { k: 'lunge', shape: 'line', key: 'dodge', wind: 0.8, reach: 190, wide: 10, dmg: 28, push: 340, after: 0.85, step: 90, big: 2 },
+    /* size: how much greater he is than he was sculpted (js/knight.js, js/figures.js): 2.6 m to the top of the helm. What he can reach goes with it. */
+    knight: { name: 'The Black Knight', at: 'keep', hp: 1150, size: 1.25, r: 20, tall: 104, high: 88, walk: 88, run: 185, turn: 2.3, arena: 390, see: 420, poise: 190, half: 0.5, moves: [
+      { k: 'sweep', shape: 'arc', key: 'dodge', wind: 0.72, reach: 128, half: 1.4, dmg: 25, push: 300, after: 0.35, step: 46 },
+      { k: 'back', shape: 'arc', key: 'dodge', wind: 0.64, reach: 128, half: 1.4, dmg: 21, push: 300, after: 0.4, step: 46 },
+      { k: 'slam', shape: 'disc', key: 'dodge', heavy: 1, wind: 1.0, ahead: 97, reach: 60, dmg: 38, push: 420, stun: 0.5, after: 1.0, wave: 250 },
+      { k: 'shove', shape: 'arc', key: 'dodge', wind: 0.56, reach: 78, half: 1.0, dmg: 8, push: 460, after: 0.3 },
+      { k: 'spin', shape: 'disc', key: 'go', heavy: 1, wind: 1.0, reach: 144, dmg: 26, push: 380, after: 0.8 },
+      { k: 'lunge', shape: 'line', key: 'dodge', wind: 0.8, reach: 224, wide: 11, dmg: 28, push: 340, after: 0.85, step: 100, big: 2 },
       { k: 'hurl', shape: 'line', key: 'dodge', wind: 0.9, reach: 560, wide: 6, dmg: 12, push: 110, after: 0.6, fly: 820 }] },
     bear: { name: 'Old Martin, the pit bear', at: 'pit', hp: 1600, r: 30, tall: 90, high: 92, walk: 95, run: 250, turn: 2.8, arena: 336, see: 420, poise: 230, half: 0.45, moves: [
       { k: 'swipe', shape: 'arc', key: 'dodge', wind: 0.62, reach: 82, half: 1.1, dmg: 23, push: 320, after: 0.3, step: 50 },
@@ -167,18 +168,20 @@
   }
 
   // ---- The knight: slow, wide, safe behind his shield, and out of breath after every third blow
+  const DRAG = (WW.DRAG = 165); // walking on you from further off than this he lets the sword hang and pulls its point over the stone (js/figures.js draws it so), and that is heard at every step
+  const drags = (s, o, d) => { if (d > DRAG && s.frame % 42 === 0) emit(s, 'stalk', { id: o.id, x: o.x, y: o.y, z: o.z }); };
   const MIND = {
     knight(s, o, B, p, d, a, flat, outside) {
       if (o.swings >= 3) { const clean = !o.landed; stand(o, (o.phase > 1 ? 2.3 : 2.7) + (clean ? 0.6 : 0), 'tired'); o.swings = o.landed = 0; o.trick++; emit(s, 'tired', { id: o.id, x: o.x, y: o.y, z: 80 }); return; } // none of the three touched you: he is slower to get his breath back
       if (abs(a) < 1.05) { if (o.block > 0.2) o.clangs++; o.block = 0.12; o.act = 'guard'; } else { o.block = 0; }
-      if (o.rear > 0.7 && flat && d < 100 + p.r) { o.rear = 0; begin(s, o, 'spin'); return; } // you keep to his back: he goes all the way round
-      if (o.clangs > 24 && d < 90) { o.clangs = 0; begin(s, o, 'shove'); return; } // you keep beating on the shield
+      const R = MOVE.knightsweep.reach; if (o.rear > 0.7 && flat && d < R - 4 + p.r) { o.rear = 0; begin(s, o, 'spin'); return; } // you keep to his back: he goes all the way round
+      if (o.clangs > 24 && d < R - 14) { o.clangs = 0; begin(s, o, 'shove'); return; } // you keep beating on the shield
       if (o.rest <= 0 && flat && abs(a) < 1.3) {
-        if (d < 104 + p.r - 8) { const r = WW.rnd(s), left = 2 - o.swings; if (o.phase > 1 && r < 0.25) begin(s, o, 'spin'); else if (r < 0.62) begin(s, o, 'sweep', left > 0 && WW.rnd(s) < 0.6 ? ['back'] : null); else begin(s, o, 'slam'); return; }
-        if (d < 240 && abs(a) < 0.5) { if (o.big >= MOVE.knightlunge.big && WW.rnd(s) < 1.6 * DT) { begin(s, o, 'lunge'); return; } if (d < 190 && WW.rnd(s) < 0.6 * DT) { begin(s, o, 'slam'); return; } }
+        if (d < R + p.r - 8) { const r = WW.rnd(s), left = 2 - o.swings; if (o.phase > 1 && r < 0.25) begin(s, o, 'spin'); else if (r < 0.62) begin(s, o, 'sweep', left > 0 && WW.rnd(s) < 0.6 ? ['back'] : null); else begin(s, o, 'slam'); return; }
+        if (d < 270 && abs(a) < 0.5) { if (o.big >= MOVE.knightlunge.big && WW.rnd(s) < 1.6 * DT) { begin(s, o, 'lunge'); return; } if (d < 212 && WW.rnd(s) < 0.6 * DT) { begin(s, o, 'slam'); return; } }
       }
       if (outside && d > 200) { o.speed = 0; face(o, a, B.turn); return; }
-      if (d > 78 + p.r) chase(s, o, p.x, p.y, d > 230 ? B.run : B.walk * (o.phase > 1 ? 1.3 : 1), B.turn); else { o.speed = 0; face(o, a, B.turn); }
+      if (d > R - 26 + p.r) { if (d < 300) drags(s, o, d); chase(s, o, p.x, p.y, d > 300 ? B.run : B.walk * (o.phase > 1 ? 1.3 : 1), B.turn); } else { o.speed = 0; face(o, a, B.turn); }
     },
     // ---- The bear: charges in a straight line. Get a wall behind you, step aside, and it is yours for two seconds
     bear(s, o, B, p, d, a, flat, outside) {
@@ -274,20 +277,21 @@
   }
   /* On a wall, a stone or a heap of hay the light on the ground is out of sight: then the place under its own feet glows. */
   function foot(G, o, p, night, far) { const T = o.tell, B = WW.BOSS[o.kind], M = o.move; if (!T || !B || T.shape === 'ring' || !p.ground || p.z - geo.world.ground(p.x, p.y) < 12 || !within(T, p.x, p.y) || !level(o, p, (M && M.high) || B.high)) return; const k = clamp(T.k || 0, 0, 1), m = far * (night ? 1 : 1.5), r = p.r + 12; top = p.z + 2; band(G, p.x, p.y, 0, PI, 0, r * k, HOT, 0.1 * m, 0.45 * m); band(G, p.x, p.y, 0, PI, r - 5, r, HOT, 0, (0.5 + 0.4 * k) * m); top = null; }
+  WW.signs = false; // "Signs in a fight" in the settings (main.js): marked ground, rings, words and light on a weapon that say what is coming. Off, only the body of whoever strikes says it. The rules never ask
   WW.bossArt = function (G, s, me, night) {
-    const iron = WW.ironC || (WW.ironC = WW.hex('#7f868e')), rope = WW.ropeC || (WW.ropeC = WW.hex('#b9a57c')), oak = WW.oakC || (WW.oakC = WW.hex('#4a3826')), dust = [0.55, 0.48, 0.4], breath = night ? [0.62, 0.68, 0.8] : [0.95, 0.96, 1];
+    const signs = WW.signs, iron = WW.ironC || (WW.ironC = WW.hex('#7f868e')), rope = WW.ropeC || (WW.ropeC = WW.hex('#b9a57c')), oak = WW.oakC || (WW.oakC = WW.hex('#4a3826')), dust = [0.55, 0.48, 0.4], breath = night ? [0.62, 0.68, 0.8] : [0.95, 0.96, 1];
     for (const o of s.bosses) {
       const D = abs(o.x - me.x) + abs(o.y - me.y); if (D > 2600) continue; const far = clamp((2000 - D) / 800, 0, 1), M = o.move;
       if (o.hp > 0 && far > 0) {
-        show(G, o.tell, night, far); foot(G, o, s.player, night, far); if (o.tell && o.due > 0 && M && M.wave) band(G, o.tell.x, o.tell.y, 0, PI, M.wave - 4, M.wave, COLD, 0, (0.15 + 0.4 * o.k) * far * (night ? 1 : 1.5)); // as far as the wave will run
-        if (o.open && o.openOf > 0.7 && o.after > 0) { const q = clamp(o.after / o.openOf, 0, 1), r = (o.r || 16) + 12 + 44 * q, e = 0.55 * far * (night ? 1 : 1.4); band(G, o.x, o.y, 0, PI, r - 7, r, GOLD, 0, e); band(G, o.x, o.y, 0, PI, r, r + 3, GOLD, e, 0); } // closes as the moment passes
-        if (o.kind === 'knight' && (o.swings > 0 || o.act === 'tired')) { const n = o.act === 'tired' ? 3 : min(2, o.swings), c = cos(o.heading), v = sin(o.heading); for (let i = 0; i < 2 + 2 * n; i++) { const t = (o.t * (0.35 + 0.2 * n) + i / (2 + 2 * n)) % 1, w = sin(i * 2.4) * 7 * t; const a = o.heading + PI + (i - n - 0.5) * 0.62, r = 9 + 26 * t * t; G.sprite(o.x + cos(a) * r - v * w, o.z + 4 + 50 * (1 - t) * (1 - t), o.y + sin(a) * r + c * w, (9 + 5 * n) * (0.45 + t), breath, min(1, t * 5) * (1 - t) * (0.16 + 0.08 * n) * far, 0); } } // he has no breath: it is the cold that comes off his shoulders and sinks to the ground, and it shows how many blows he has left in him: thin, thicker, and then he has none
+        if (signs) show(G, o.tell, night, far); if (signs) foot(G, o, s.player, night, far); if (signs && o.tell && o.due > 0 && M && M.wave) band(G, o.tell.x, o.tell.y, 0, PI, M.wave - 4, M.wave, COLD, 0, (0.15 + 0.4 * o.k) * far * (night ? 1 : 1.5)); // as far as the wave will run
+        if (signs && o.open && o.openOf > 0.7 && o.after > 0) { const q = clamp(o.after / o.openOf, 0, 1), r = (o.r || 16) + 12 + 44 * q, e = 0.55 * far * (night ? 1 : 1.4); band(G, o.x, o.y, 0, PI, r - 7, r, GOLD, 0, e); band(G, o.x, o.y, 0, PI, r, r + 3, GOLD, e, 0); } // closes as the moment passes
+        if (signs && o.kind === 'knight' && (o.swings > 0 || o.act === 'tired')) { const n = o.act === 'tired' ? 3 : min(2, o.swings), c = cos(o.heading), v = sin(o.heading); for (let i = 0; i < 2 + 2 * n; i++) { const t = (o.t * (0.35 + 0.2 * n) + i / (2 + 2 * n)) % 1, w = sin(i * 2.4) * 7 * t; const a = o.heading + PI + (i - n - 0.5) * 0.62, r = 9 + 26 * t * t; G.sprite(o.x + cos(a) * r - v * w, o.z + 4 + 50 * (1 - t) * (1 - t), o.y + sin(a) * r + c * w, (9 + 5 * n) * (0.45 + t), breath, min(1, t * 5) * (1 - t) * (0.16 + 0.08 * n) * far, 0); } } // he has no breath: it is the cold that comes off his shoulders and sinks to the ground, and it shows how many blows he has left in him: thin, thicker, and then he has none
       }
       if (o.wave) { const w = o.wave, n = 22, f = 1 - w.r / w.to; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, x = w.x + cos(a) * w.r, y = w.y + sin(a) * w.r; G.sprite(x, geo.world.ground(x, y) + 6 + 10 * f, y, 14 + 10 * f, dust, 0.6 * f + 0.12, 0); } }
       if (o.kind === 'bear') { const [hx, hy] = o.home, z = geo.world.ground(hx, hy); G.cap(hx, z, hy, hx, z + 44, hy, 7, 6, oak); if (o.phase === 1 && o.mode !== 'gone') { const n = 9, L = hypot(o.x - hx, o.y - hy), sag = max(0, 1 - L / 240) * 22; let q = [hx, z + 26, hy]; for (let i = 1; i <= n; i++) { const t = i / n, r = [hx + (o.x - hx) * t, max(z + 2, z + 26 + (o.z + 38 - z - 26) * t - sin(t * PI) * (sag + 12)), hy + (o.y - hy) * t]; G.cap(q[0], q[1], q[2], r[0], r[1], r[2], 1.7, 1.7, iron); q = r; } } else G.cap(hx, z + 26, hy, hx + 26, z + 2, hy + 14, 1.7, 1.7, iron); }
     }
-    for (const h of s.animals) if (h.own && h.tell && h.hp > 0) show(G, h.tell, night, clamp((2000 - abs(h.x - me.x) - abs(h.y - me.y)) / 800, 0, 1));
-    for (const l of [s.bolts, s.nets]) for (const n of l || []) if (n.line) show(G, Object.assign({}, n.line, { k: 1 }), night, 0.6); // until it has flown
+    if (signs) for (const h of s.animals) if (h.own && h.tell && h.hp > 0) show(G, h.tell, night, clamp((2000 - abs(h.x - me.x) - abs(h.y - me.y)) / 800, 0, 1));
+    if (signs) for (const l of [s.bolts, s.nets]) for (const n of l || []) if (n.line) show(G, Object.assign({}, n.line, { k: 1 }), night, 0.6); // until it has flown
     for (const n of s.nets || []) web(G, n.x, n.z, n.y, n.r, 0.4, rope);
     if (s.player.caught === 'net') web(G, me.x, me.z + 40, me.y, 30, 1.1, rope);
     for (const q of s.traps || []) { if (abs(q.x - me.x) + abs(q.y - me.y) > 900) continue; for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI, b = a + PI / 4, r = q.r, x = q.x + cos(a) * r, y = q.y + sin(a) * r; G.cap(x, q.z + 1.6, y, q.x + cos(b) * r, q.z + 1.6, q.y + sin(b) * r, 1.3, 1.3, iron, 0.12); G.cap(x, q.z + 1.6, y, q.x + cos(a) * r * (q.set ? 1.05 : 0.3), q.z + (q.set ? 7 : 11), q.y + sin(a) * r * (q.set ? 1.05 : 0.3), 1.1, 0.3, iron, 0.12); } }

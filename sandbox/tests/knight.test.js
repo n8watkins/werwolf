@@ -1,7 +1,7 @@
 // The sculpted Black Knight (js/knight.js) on the poses of his fight: node --test tests/knight.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs');
 const film = require('./knight_film.js'), { WW, G, F, scene, play, step, pieces } = film; require('../js/folk.js'); require('../js/knight.js'); require('../js/knight_mesh.js');
-const net = WW.body.atOnce(WW.knight.unpack(WW.knightMesh)), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), BLOWS = WW.BOSS.knight.moves.map((m) => m.k), old = { boss: F.boss, reset: F.reset }, own = WW.makeFigures(G); own.lord.take(net); G.bodies = [];
+const net = WW.body.atOnce(WW.knight.unpack(WW.knightMesh)), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), BLOWS = WW.BOSS.knight.moves.map((m) => m.k), BIG = WW.BOSS.knight.size, old = { boss: F.boss, reset: F.reset }, own = WW.makeFigures(G); own.lord.take(net); G.bodies = [];
 const clear = G.clear; G.clear = () => { clear.call(G); G.bodies = []; };
 const as = (f) => { F.boss = f.boss; F.reset = f.reset; F.reset(); }, him = () => G.bodies[G.bodies.length - 1], at = (P, v) => { const u = P.F.near, p = [u.pos[v * 3], u.pos[v * 3 + 1], u.pos[v * 3 + 2]], q = [0, 0, 0]; for (let i = 0; i < 3; i++) { const w = u.wt[v * 4 + i] / 255; if (w) P.K.carry(u.bone[v * 4 + i], p).forEach((c, j) => { q[j] += c * w; }); } return q; };
 
@@ -11,8 +11,8 @@ test('he is whole, and small enough to be loaded behind the game', () => {
 test('his sword and his shield are where the fight has them, in every blow', () => {
   for (const k of [...BLOWS, 'guard', 'tired', 'reel', 'idle']) {
     const want = []; as(old); play(scene(), k, () => { const w = pieces({ o: { heading: 0, x: 0, y: 0, z: 0 } }).w; want.push([w.hilt, w.tip, w.shield]); }, 0.6);
-    let i = 0, far = 0, wide = 0; as(own); play(scene(), k, () => { const [hilt, tip, board] = want[i++], P = him(); assert.ok(P, k + ': he is drawn'); const d = tip.map((v, c) => v - hilt[c]), l = Math.hypot(...d), point = P.K.carry('sword', [0, 2.1, 0]), to = point.map((v, c) => v - hilt[c]), on = (to[0] * d[0] + to[1] * d[1] + to[2] * d[2]) / l; far = Math.max(far, Math.sqrt(Math.max(0, Math.hypot(...to) ** 2 - on * on))); if (l > 90) far = Math.max(far, len(point, tip) - 1.5); wide = Math.max(wide, len(P.K.bone('shield').at, board)); for (const v of P.K.data) assert.ok(Number.isFinite(v), k); }, 0.6);
-    assert.ok(i > 30, k); assert.ok(far < 2.5, `${k}: the point is ${far.toFixed(1)} off`); assert.ok(wide < 8 /* his fist is behind it, and his elbow is his own */, `${k}: the shield is ${wide.toFixed(1)} off`);
+    let i = 0, far = 0, wide = 0, whole = 0; as(own); play(scene(), k, () => { const [hilt, tip, board] = want[i++], P = him(); assert.ok(P, k + ': he is drawn'); const d = tip.map((v, c) => v - hilt[c]), l = Math.hypot(...d), point = P.K.carry('sword', [0, 2.1 * BIG, 0]), to = point.map((v, c) => v - hilt[c]), on = (to[0] * d[0] + to[1] * d[1] + to[2] * d[2]) / l; far = Math.max(far, Math.sqrt(Math.max(0, Math.hypot(...to) ** 2 - on * on))); if (l > 75 * BIG /* the whole blade, not one that is in the ground */) { whole++; far = Math.max(far, len(point, tip) - 1.5); } wide = Math.max(wide, len(P.K.bone('shield').at, board)); for (const v of P.K.data) assert.ok(Number.isFinite(v), k); }, 0.6);
+    assert.ok(i > 30, k); if (k !== 'tired') assert.ok(whole > 10, `${k}: the whole blade is seen in ${whole} pictures`); assert.ok(far < 2.5, `${k}: the point is ${far.toFixed(1)} off`); assert.ok(wide < 8 * BIG /* his fist is behind it, and his elbow is his own */, `${k}: the shield is ${wide.toFixed(1)} off`);
   }
 });
 test('his hands are on the grip, and dead he lies on the ground', () => {
