@@ -395,13 +395,29 @@
     const list = w.trees.filter(good).map((t) => [near(t), t]).filter((q) => q[0] < 700).sort((a, b) => a[0] - b[0]).slice(0, Q.most).map((q) => q[1]);
     for (const t of list) {
       const z = t.z + t.h, roofs = []; t.crown = max(t.crown, Q.wide); for (const p of geo.near(t.x, t.y, 330)) if (p.kind === 'house' && p.top > z - 90) { const [u, v] = geo.local(p, t.x, t.y), [x, y] = geo.at(p, clamp(u, -p.hw, p.hw), clamp(v, -p.hd, p.hd)), d = hypot(x - t.x, y - t.y), o = roofs.find((r) => r.h === p.h); if (!o) roofs.push({ h: p.h, d, a: atan2(y - t.y, x - t.x) }); else if (d < o.d) { o.d = d; o.a = atan2(y - t.y, x - t.x); } }
-      roofs.sort((a, b) => a.d - b.d); t.boughs = []; const from = t.r * 0.7, turn = (t.x * 7 + t.y * 13) % 6, apart = (a) => t.boughs.every((b) => abs(wrap(b.a - a)) > 1.1), reach = (a) => { let l = 0; for (let d = t.r + 16; d <= t.crown * Q.long && geo.clear(t.x + cos(a) * d, t.y + sin(a) * d, Q.half, z - 2, 60); d += 4) l = d; return l; };
-      const wish = roofs.map((r) => r.a).concat(Array.from({ length: 16 }, (_, i) => turn + (i % 4) * PI / 2 + i * 0.13)); for (const a0 of wish) for (const e of [0, 0.25, -0.25]) { const a = wrap(a0 + e); if (t.boughs.length > 2 || !apart(a)) continue; const l = reach(a); if (l > 46) t.boughs.push({ a, len: l, top: z + 8 - (t.boughs.length % 2) * 2 }); }
+      roofs.sort((a, b) => a.d - b.d); t.boughs = []; const from = t.r * 0.7, turn = (t.x * 7 + t.y * 13) % 6, apart = (a) => t.boughs.every((b) => abs(wrap(b.a - a)) > 1.1), long = (a) => reach(t, a, z, Q.half, t.crown * Q.long);
+      const wish = roofs.map((r) => r.a).concat(Array.from({ length: 16 }, (_, i) => turn + (i % 4) * PI / 2 + i * 0.13)); for (const a0 of wish) for (const e of [0, 0.25, -0.25]) { const a = wrap(a0 + e); if (t.boughs.length > 2 || !apart(a)) continue; const l = long(a); if (l > 46) t.boughs.push({ a, len: l, top: z + 8 - (t.boughs.length % 2) * 2 }); }
       if (t.boughs.length < 2) { delete t.boughs; continue; }
       for (const b of t.boughs) { const l = (b.len - from) / 2, d = from + l; w.parts.push(geo.part({ kind: 'bough', x: t.x + cos(b.a) * d, y: t.y + sin(b.a) * d, hw: l, hd: Q.half, a: b.a, base: b.top - 5, top: b.top, climb: true, low: true, thin: true })); }
       w.hides.push({ x: t.x, y: t.y, r: t.crown * Q.lie, z: z - 6, h: Q.tall, kind: 'crown', tree: w.trees.indexOf(t) });
     }
-    geo.use(w); return w;
+    limbs(w, reach); geo.use(w); return w;
+    function reach(t, a, z, half, to) { let l = 0; for (let d = t.r + 16; d <= to && geo.clear(t.x + cos(a) * d, t.y + sin(a) * d, half, z - 2, 60); d += 4) l = d; return l; }
+  }
+  /* Every other tree of the wood that carries him gets two or three limbs to stand on, where its trunk ends for him, the first ones toward the trees he can leap to. In a pine that is well below the tip, where the trunk still bears.
+   * They are parts of kind `bough` with `live`: js/stir.js draws them near him, so that they can give under his weight, and they cost the drawn world nothing. leaf: 1 where leaves hide him, 0 in a bare tree (the same dice as js/country.js throws). far: how far off a tree counts as a neighbour. */
+  const LIMBS = { low: 118, pine: 0.7, half: 10, least: 38, far: 360, long: { oak: 0.66, birch: 0.76, pine: 0.62, fruit: 0.8 } };
+  function limbs(w, reach) {
+    const Q = LIMBS, near = new Map(), key = (x, y) => Math.floor(x / 400) * 4096 + Math.floor(y / 400), part = new Map(), more = []; for (const p of w.parts) if (p.kind === 'tree') part.set(p.x + ',' + p.y, p); for (const t of w.trees) { const k = key(t.x, t.y); if (!near.has(k)) near.set(k, []); near.get(k).push(t); }
+    const L = w.trees.filter((t) => !t.boughs && Q.long[t.kind] && t.h >= Q.low && part.has(t.x + ',' + t.y)); for (const t of L) { t.stand = t.z + t.h * (t.kind === 'pine' ? Q.pine : 1); part.get(t.x + ',' + t.y).top = t.stand; } const high = (t) => t.stand || t.z + t.h;
+    for (const t of L) {
+      const z = t.stand, l = [], N = []; let s = (abs(Math.round((t.x * 3 + t.y) * 13.7)) % 2147483000) + 11, v = 0; for (let i = 0; i < 9; i++) v = (s = (s * 48271) % 2147483647) / 2147483647; const leaf = t.kind === 'oak' && v < 0.16 ? 0 : 1;
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of near.get(key(t.x + i * 400, t.y + j * 400)) || []) { const d = hypot(o.x - t.x, o.y - t.y); if (o !== t && d < Q.far && abs(high(o) - z) < 130) N.push([d, atan2(o.y - t.y, o.x - t.x)]); }
+      N.sort((a, b) => a[0] - b[0]); const turn = (t.x * 7 + t.y * 13) % 6, wish = N.map((n) => n[1]).concat([0, 1, 2, 3, 4, 5, 6, 7].map((i) => turn + (i * 5 % 8) * PI / 4)), most = t.kind === 'oak' ? 3 : 2, from = t.r * 0.7;
+      for (const a0 of wish) { const a = wrap(a0); if (l.length >= most) break; if (l.some((b) => abs(wrap(b.a - a)) < 1.2)) continue; const len = reach(t, a, z, Q.half, t.crown * Q.long[t.kind]); if (len >= Q.least) l.push({ a, len, top: z + 8 - (l.length % 2) * 2 }); }
+      const trunk = part.get(t.x + ',' + t.y); trunk.leaf = leaf; if (!l.length) continue; t.limbs = l; for (const b of l) { const h = (b.len - from) / 2, d = from + h; more.push(geo.part({ kind: 'bough', live: 1, leaf, x: t.x + cos(b.a) * d, y: t.y + sin(b.a) * d, hw: h, hd: Q.half, a: b.a, base: b.top - 5, top: b.top, climb: true, low: true, thin: true })); }
+    }
+    w.parts.push(...more);
   }
 
   /* The last two places of the people the wolf follows (seed 7). Beside the cold kitchen, over the yard, the store where the salt lies: a door toward the kitchen and at the back a broad hatch for the sacks.
@@ -608,7 +624,8 @@
     for (const [i, u, o, hw, hd] of [[2, 6, 74, 78, 56], [9, -3, 72, 68, 52]]) { const h = C[i], [x, y] = back(h, u, o), c = h.c, s = h.s; for (const k of [-1, 1]) rail(x + c * hw * k, y + s * hw * k, hd, h.a + PI / 2); rail(x + s * hd, y - c * hd, hw, h.a); rail(x - s * hd - c * 30, y + c * hd - s * 30, hw - 30, h.a); dress('mire', { x, y, a: h.a, hw: hw - 4, hd: hd - 4 }); add({ kind: 'shed', x: x + s * (hd - 24) + c * (hw - 42), y: y - c * (hd - 24) + s * (hw - 42), a: h.a + PI, hw: 32, hd: 18, top: 34, roof: 'lean', rise: 14, climb: true }); } // two pens, open at one corner
     for (const i of [4, 5, 8]) { const h = C[i], [x, y] = back(h, (i % 2 ? 1 : -1) * h.wide * 0.18, 17); add({ kind: 'logs', x, y, a: h.a, hw: 34, hd: 14, top: 28, low: true }); }
     for (const [i, u, o] of [[10, -20, 44], [8, 0, 96], [0, 36, 44]]) { const h = C[i], [x, y] = back(h, u, o), p = add({ kind: 'hay', x, y, a: h.a, hw: 40, hd: 32, top: R(44, 52), soft: true, low: true, old: true }); hides.push([p, { x, y, r: 54, kind: 'hay' }]); }
-    for (const [x, y, h, crown] of [[5212, 8036, 128, 66], [5740, 8560, 140, 70], [5298, 9138, 120, 62]]) { add({ kind: 'tree', x, y, hw: 9, round: true, base: -20, top: h, climb: true }); w.trees.push({ x, y, r: 9, h, crown, kind: 'fruit', z: 0 }); }
+    // Trees between the cottages. The last four make ways for the wolf from the wood over the village, tree, tree, roof (tests/limbs.test.js): off the street and the field, before no door, and none on the neighbour's ground (spots.neighbour.fight) or in the way of the closed carriage, which turns round the last one
+    for (const [x, y, h, crown, kind, r] of [[5212, 8036, 128, 66], [5740, 8560, 140, 70], [5298, 9138, 120, 62], [5392, 7236, 184, 104, 'oak', 13], [5058, 8204, 206, 108, 'oak', 14], [5160, 8418, 152, 88], [5400, 9260, 150, 88]]) { add({ kind: 'tree', x, y, hw: r || 9, round: true, base: -20, top: h, climb: true }); w.trees.push({ x, y, r: r || 9, h, crown, kind: kind || 'fruit', z: 0 }); }
     dress('field', { ...field, a: 0, n: 15, m: 3, poor: true }); dress('field', { x: 6032, y: 7820, hw: 86, hd: 470, a: 0, n: 18, m: 1, poor: true });
     w.parts.push(...made); for (const [p, h] of hides) { h.part = w.parts.indexOf(p); w.hides.push(h); }
     for (const [i, r] of [[V.mill, 230], [6, 220]]) { const h = C[i]; w.lamps.push({ x: h.door[0] + h.out[1] * 30, y: h.door[1] - h.out[0] * 30, z: 60, r }); } w.places.unshift({ name: 'by the chapel', x: 5640, y: 9170, r: 260 }); w.places.push({ name: 'in the village', x: 5480, y: 7760, r: 690 }, { name: 'in the village', x: 5400, y: 8760, r: 780 }, { name: 'on the west road', x: 5790, y: 6300, r: 390 });

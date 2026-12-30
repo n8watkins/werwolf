@@ -4,7 +4,7 @@
  * SOFT=1: the same building of programs with the drawing on the processor, small and on three of its threads, for a first look at new ways of drawing.
  * LOOK=old: the page with ?look=old, as it was drawn before the new look.
  * The browser gets an empty profile of its own in WIN_SCRATCH and no window. It is closed by its own number, whatever happens. Needs Playwright (NODE_PATH) and mirrored networking in WSL. */
-const { spawn, execFileSync } = require('child_process'), path = require('path'), fs = require('fs'), { chromium } = require('playwright');
+const { spawn, execFileSync } = require('child_process'), path = require('path'), fs = require('fs'), { chromium } = require('playwright'), { there, hunt } = require('./card.js');
 const EXE = { chrome: '/mnt/c/Program Files/Google/Chrome/Application/chrome.exe', edge: '/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' }, root = process.env.WIN_SCRATCH, soft = process.env.SOFT === '1', size = soft ? { width: 480, height: 300 } : { width: 1314, height: 900 }, which = EXE[process.argv[2]] ? process.argv[2] : 'chrome', pic = process.argv.slice(2).find((a) => a.endsWith('.png'));
 if (!root) { console.error('Set WIN_SCRATCH to a folder on the Windows drive, for example /mnt/c/temp/werwolf'); process.exit(1); }
 const port = 9400 + (process.pid % 300), errors = [], out = { which, errors }, win = (p) => execFileSync('wslpath', ['-w', p]).toString().trim(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); let pid = 0, b = null, closed = false;

@@ -36,6 +36,14 @@
   /* Is he in one of the places where two can hide? */
   const corner = (me) => (geo.world.hides || []).some((h) => h.two && Math.hypot(h.x - me.x, h.y - me.y) < 70 && Math.abs(me.z - geo.world.ground(h.x, h.y)) < 40);
 
+  /* Does somebody at q (r wide, tall high) stand between the eye and whoever you are, so that he covers him in the picture? Well inside the round that between() in gfx.js melts away. more: a little wider. */
+  WW.covers = (eye, me, q, r, tall, more) => {
+    const ax = me.x - eye[0], ay = me.y - eye[2], az = me.z + 34 - eye[1], D = Math.hypot(ax, ay, az), bx = q.x - eye[0], by = q.y - eye[2]; if (D < 30 || bx * bx + by * by > (D + r) * (D + r)) return false;
+    const flat = Math.hypot(ax, ay) || 1, u = (bx * ax + by * ay) / flat, side = Math.max(0, abs(bx * ay - by * ax) / flat - r), near = u - r; if (near > flat - 20 || u + r < 0) return false; // beside or beyond him, or behind the camera
+    const k = clamp(u / flat, 0, 1), h = eye[1] + az * k, over = Math.max(0, h - q.z - tall, q.z - h), t = Math.max(k * D, 1); return Math.hypot(side, over) / t < 0.09 + (more || 0); // half the wolf is as wide as that
+  };
+  const MOST = 0.68, SOFT = 0.2; // how much of him goes at most, and how long that takes, s
+
   WW.makeCamera = function () {
     const K = C.camera, c = { yaw: 0, foe: null, over1: 1, pitch: K.pitch, dist: K.man, room: K.man, h: K.manHeight, fov: K.fov, x: 0, y: 0, z: 0, quiet: 9, over: 0, rise: 0, back: 0, lift: 0, shake: 0, eye: [0, 0, 0], at: [0, 0, 0], ready: false, near: 0, inn: 0, door: 0, side: 0, swing: 0, aim: 0, held: null, under: 0, nook: 0, to: null };
     /* Mouse, finger or arrow keys, in radians. */
@@ -47,6 +55,8 @@
     /* World direction for keys pressed: ahead is where the camera points, also when it has gone round him in the street. */
     c.steer = (side, ahead) => { const q = c.foe !== null ? c.foe /* locked on: ahead is toward him, aside is round him */ : c.yaw + c.swing * (1 - Math.max(c.inn, c.nook)), a = cos(q), b = sin(q), x = a * ahead - b * side, y = b * ahead + a * side, m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; };
 
+    /* How much of o, who is drawn at q, is thinned out in this picture: 0, or on the way to MOST and back while he stands before whoever you are. The dead cover nobody. */
+    const thins = new Map(); c.thin = (o, q, me, dt) => { const was = thins.get(o.id) || 0, on = o.hp > 0 && WW.covers(c.eye, me, q, o.r || 13, o.tall || 78, was ? 0.04 : 0); if (!on && !was) return 0; const k = clamp(was + (on ? dt : -dt) / SOFT, 0, 1); if (k) thins.set(o.id, k); else thins.delete(o.id); return MOST * k; };
     c.update = function (s, me, dt, follow) {
       const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), room = geo.room(me.x, me.y, me.z + 5, WALL), gate = doorway(me.x, me.y, me.z, p.heading), speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull' || !!(p.leap && p.leap.n), sprint = WW.still ? 0 : p.sprint || 0; // whoever wants it still gets no pulling back and widening on the run
       const wantH = lerp(K.manHeight, K.wolfHeight * lerp(1, 0.8, p.low), w) + K.peek * lerp(0.6, 1, w) * clamp(p.charge * 3, 0, 1) /* while he gathers it rises a little: over his back you see where he will land. Not for a tap */ - (p.eat ? 9 : 0) /* at a meal it comes down behind his back */, wantD = lerp(K.man, lerp(K.wolf, K.run, sprint), w) * (p.eat ? 0.66 : 1) * (1 - 0.12 * p.charge);

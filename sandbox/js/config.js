@@ -37,8 +37,10 @@
       swing: 0.6,                          // radians: how far beside his run the stick can point a leap
       help: 0.3, drop: 120,                // from this charge on a leap bends toward an edge, and how far below his feet that edge may be
     },
+    /* He comes down on a slanted roof and slides until his claws hold. down, along: how much of his fall goes down the slope, and of his way goes on; dry, wet: how hard the claws brake him; straw: so much less on thatch; least, most: the slide he begins with; over: faster than this at the eaves he goes over them and hangs there by his paws, slower he stops short of them. */
+    slide: { down: 0.40, along: 0.6, dry: 720, wet: 440, straw: 0.75, least: 60, most: 330, over: 130 },
     climb: {
-      laden: 0.5,               // seconds he hangs at a ledge before the next leap, with somebody in his jaws
+      laden: 0.5,              // seconds he hangs at a ledge before the next leap, with somebody in his jaws
       side: 90, down: 190,                 // speeds in a wall
       step: 62, manStep: 40,               // climbed over straight from the ground: fences, carts
       reach: 82, manReach: 62, hang: 62,   // how far above the feet the paws get hold of an edge, and how far the feet hang below it

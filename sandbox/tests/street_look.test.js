@@ -23,6 +23,13 @@ if (process.argv[2] === 'inside') { process.stdout.write(JSON.stringify(inside(p
 const run = (search, float) => JSON.parse(execFileSync(process.execPath, [__filename, 'inside', search, float ? 'float' : ''], { maxBuffer: 1 << 28 }));
 const old = run('?look=old', true), look = run('', true), poor = run('', false);
 
+test('by day the dark is deepest right under a foot, by night and in the old look it is the one soft spot it was', () => {
+  const night = look.first.L.feet, day = look.day.L.feet; assert.equal(night.length, 1); assert.equal(old.first.L.feet.length, 1); assert.equal(old.day.L.feet.length, 1); assert.deepEqual(night[0], old.first.L.feet[0]);
+  assert.equal(day.length, 2); assert.ok(day[1].r < day[0].r * 0.6 && day[1].k > 0.3, 'a small dark one inside the wide one'); assert.equal(day[1].x, day[0].x);
+});
+test('a lamp lights walls and air at night as always, and nothing by day', () => {
+  require('../js/config.js'); require('../js/geo.js'); require('../js/street_look.js'); const { burns } = globalThis.WW.look; for (const night of [0.7, 1]) assert.equal(burns(night), 1, 'the approved night'); for (const day of [0, 0.14, 0.16, 0.4]) assert.equal(burns(day), 0); assert.ok(burns(0.55) > 0.3 && burns(0.55) < 0.7, 'it comes with the dusk');
+});
 test('switched off there is nothing of it: no program, no target, no other light, and the browser smooths the edges as before', () => {
   assert.equal(old.look, false); assert.equal(old.options.antialias, true); assert.equal(old.memory.targets, undefined); assert.ok(!old.asked.includes('EXT_color_buffer_float'), 'it asks for nothing new');
   for (const [v, f] of old.made) assert.ok(!/#define LOOK|uniform Night/.test(v + f), 'a program of the new look'); assert.equal(old.first.L.look, undefined);
@@ -41,8 +48,13 @@ test('after a lost picture everything is built again, and the browser is asked a
   assert.ok(look.made.length >= look.many * 2 - 2); assert.ok(look.askedAgain.includes('EXT_color_buffer_float')); assert.equal(look.second.screen, 1);
 });
 
-test('the night is darker and wet, the day is the day of before', () => {
-  assert.ok(look.first.L.sky[2] < old.first.L.sky[2]); assert.ok(look.first.L.wet > 0.6); assert.ok(look.first.L.look > 0.99); assert.equal(look.day.L.look, 0); for (const k of ['sunC', 'sky', 'gnd', 'fog']) assert.deepEqual(look.day.L[k], old.day.L[k], k);
+test('the night is darker and wet', () => {
+  assert.ok(look.first.L.sky[2] < old.first.L.sky[2]); assert.ok(look.first.L.wet > 0.6); assert.ok(look.first.L.look > 0.99); assert.equal(look.day.L.look, 0); assert.ok(look.first.L.cover[0] <= 1, 'the closed sky of the day has no business by night');
+});
+
+test('the day lies under a closed grey sky: a pale sun, light from all of the sky, nothing orange; the old look keeps its own', () => {
+  const D = look.day.L, warm = (c) => c[0] / c[2]; assert.equal(D.cover[0], 2); assert.equal(old.day.L.cover[0], 0); assert.ok(D.sunC[0] < old.day.L.sunC[0] / 2); assert.ok(D.sky[1] > old.day.L.sky[1] * 2);
+  assert.ok(warm(D.sunC) < 1.25, 'sun ' + warm(D.sunC)); for (const k of ['sky', 'fog', 'cloud']) assert.ok(warm(D[k]) < 0.95 && warm(D[k]) > 0.7, k + ' is grey with a little blue in it: ' + warm(D[k]));
 });
 
 test('the lowest quality has no mirror and needs far less room', () => { assert.ok(look.memoryLow.targets < look.memory.targets); });

@@ -25,7 +25,10 @@
     'head-village-1': 'They saw the carriage go. They shut their doors.', 'head-village-2': 'Osbert sleeps in there. And one for the counting.', 'head-village-3': 'I smell bread here. I used to like it.',
     'head-home-1': 'You told her to bar the door. Against whom?', 'head-home-2': 'We do not go in there. Not hungry.', 'head-home-3': 'That house. Somebody used to count in it.',
     'head-dawn-1': 'Soon you have hands again. Wash them.', 'head-dawn-2': 'The night is nearly gone. What did we bring home?', 'head-dawn-3': 'Go and be Tom, then. I will be here.',
-    'head-son-1': 'He whistled something. You will not need it.', 'head-son-2': 'Brown eyes, or grey. We should have looked longer.', 'head-son-3': 'Somebody laughed at our table once. We forget who.', 'head-son-4': 'How old was he? Small. He was small.', 'head-son-5': 'There was a name. I ate it.', 'head-son-6': 'I am full. What was the boy called?', 'head-son-7': 'I came here for somebody. It does not matter.',
+    /* A man of the watch near the one he follows, and when he is gone by (tempt.js). */
+    'head-iron-1': 'Iron. Close. Wait.', 'head-iron-1b': 'Iron near us. Let it pass.', 'head-iron-1c': 'Iron. I will wait.', 'head-iron-3': 'You smell iron and lamp oil. Not yet.', 'head-iron-3b': 'Boots, and iron. We stay in the dark.',
+    'head-iron-2': 'It has gone by. You can go now.', 'head-iron-2b': 'The iron is gone. Now we go.', 'head-iron-2c': 'No iron now. I go on.',
+    'head-son-1':'He whistled something. You will not need it.', 'head-son-2': 'Brown eyes, or grey. We should have looked longer.', 'head-son-3': 'Somebody laughed at our table once. We forget who.', 'head-son-4': 'How old was he? Small. He was small.', 'head-son-5': 'There was a name. I ate it.', 'head-son-6': 'I am full. What was the boy called?', 'head-son-7': 'I came here for somebody. It does not matter.',
     /* What he learns on the way by smell alone: three places on each trail, and each for the three ages. */
     'head-find-ingram-1': 'He stood here. Ink on the wall, where he held on.', 'head-find-ingram-1b': 'He stood here, and held on to the wall. We smell the ink.', 'head-find-ingram-1c': 'Ink on the wall. This one could hardly stand.',
     'head-find-ingram-2': 'Somebody waited here with him. Candle wax, and clean gloves.', 'head-find-ingram-2b': 'There were two of them here. We smell wax, and clean gloves.', 'head-find-ingram-2c': 'Two stood here. One of them has no smell of his own.',
@@ -73,6 +76,8 @@
     // ---- Frightened people pray, a line at a time -----------------------------------
     'street-prays-1': 'Our Father. Our Father. I can’t remember it.', 'street-prays-2': 'Keep them asleep in there. Only keep them asleep.', 'street-prays-3': 'I’ll pay it back. God, I’ll pay it all back.', 'street-prays-4': 'Not in the dark. Let it get light first.', 'street-prays-5': 'I am not ready.',
     'street-prays-6': 'Our Father, who art in heaven...', 'street-prays-7': 'Give us this day... give us this day...', 'street-prays-8': 'Forgive us. Forgive us. Forgive us.', 'street-prays-9': 'Deliver us from evil. Deliver us. Please.',
+    /* Somebody has seen something in the street, stands still, and would rather not know. */
+    'street-shies-1': 'There’s somebody there.', 'street-shies-2': 'It’s late. I’m going home.', 'street-shies-3': 'I saw nothing. I saw nothing.', 'street-shies-4': 'Not that way. Not tonight.',
     /* What somebody answers whom he speaks to out of the dark, by what he is like: he freezes, he says the one thing he knows, or he runs. */
     'street-answers-1': 'I can’t move. I can’t move.', 'street-answers-2': 'Who’s... no. No, don’t come out.', 'street-answers-3': 'He went that way. Please. That way.', 'street-answers-4': 'One man, by himself. He never looked round.', 'street-answers-5': 'Nobody came by. Nobody. I swear it.', 'street-answers-6': 'That’s no man. That’s no man talking!', 'street-answers-7': 'There’s watch by the next lamp. Two of them. Let me go.',
   };

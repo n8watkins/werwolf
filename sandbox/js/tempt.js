@@ -3,7 +3,7 @@
  * What it says while he follows somebody (TALES, and what scent.js gives it with tell) comes under the same roof: one line at a time, and never while somebody close by is speaking. The words are in script.js, under head-.
  * It only ever speaks. No dice: with or without it a night goes the same way. */
 (function (root) {
-  const WW = root.WW, S0 = WW.sim, DT = WW.DT, H = WW.CONFIG.hunger, emit = S0.emit, { hypot, max, abs } = Math;
+  const WW = root.WW, S0 = WW.sim, DT = WW.DT, H = WW.CONFIG.hunger, emit = S0.emit, { hypot, max, min, abs } = Math;
   const REST = 300, GNAW = 45, FIRST = 60, LATER = 30, SHOW = 4.5, HOLD = 10; // seconds between two of them, the same while he starves, and before the first of a night; what only lies in the air (blood, a heart) leaves room this long for what matters more; how long one stands there; how long one waits for a quiet moment before it is dropped
   const NEAR = 600, SMELL = [140, 900], DOOR = 130, WAIT = 1.5, CLOSE = 300, HUNGRY = 45, FULL = 80; // this near his wife or a child it is silent; how near and how far blood is worth a word; how near the door; how long either must last; this near a man of the watch who is after him it is silent; from what hunger on it minds that he goes away without eating, and below what hunger a meal has done him good
 
@@ -43,6 +43,17 @@
   const spoken = (s, p) => s.said.some((v) => { if (v.id === 'wolf') return true; for (const l of [s.people, s.guards, s.bosses]) { const o = l.find((q) => q.id === v.id); if (o) return hypot(o.x - p.x, o.y - p.y) < 700; } return false; });
   /* Something that belongs to tonight's trail: it comes before the others, as soon as it is quiet. */
   function tell(s, id) { const V = s.voice; if (V) V.tale = { id, hold: STAY, first: 1 }; }
+  const say = (s, V, p, id) => { V.quiet = 0; V.word = { text: WW.script.line(id), t: SHOW }; emit(s, 'word', { x: p.x, y: p.y, z: p.z + 70 }); };
+  /* It knows the watch by the smell of iron. When he is as near to the one he follows as he has to be to go for them, and a man of the watch is near who knows nothing yet, it says so once. If he then keeps back until the iron is gone, it says that too.
+   * V.iron: t when it last spoke of it, n how often, on 1 for as long as he heeds it (audio.js lets him hear those boots from further off), gone for how long none has been near. */
+  const IRON = { mark: 780, near: 600, clear: 720, sure: 0.8, heed: 1.5, again: 40, gap: 6, late: 5 }; // how near he is to them and the iron to either; how far it is when it is gone, and for how long; the seconds he has to stop running; seconds between two warnings, after any other word, and after which it is too late to say that it is gone
+  function iron(s, V, p) {
+    const I = V.iron || (V.iron = { t: -IRON.again, n: 0, on: 0, gone: 0 }), o = s.lead.state === 'out' && WW.wary.stalks(s) && p.form === 'wolf' ? WW.marks.where(s) : null, d = (a, b) => hypot(a.x - b.x, a.y - b.y); if (!o || p.hold || p.drag || p.hunted > 0 || d(o, p) > IRON.mark * 1.5) { I.on = 0; return; }
+    if (p.attack || WW.running(p) && s.time > I.t + IRON.heed || s.time > I.t + IRON.again) I.on = 0; /* that is not waiting */ const near = (r) => s.guards.filter((g) => g.hp > 0 && g.mode !== 'gone' && min(d(g, p), d(g, o)) < r), free = !V.word && V.quiet > IRON.gap && !busy(s, p) && !spoken(s, p);
+    if (I.on) { I.gone = near(IRON.clear).length ? 0 : I.gone + 6 * DT; if (I.gone > IRON.late) I.on = 0; else if (I.gone > IRON.sure && free) { I.on = 0; say(s, V, p, 'head-iron-2' + ['', 'b', 'c'][stage(s)]); } return; }
+    if (!free || s.time < I.t + IRON.again || d(o, p) > IRON.mark) return; const l = near(IRON.near); if (!l.length || l.some((g) => ['chase', 'attack', 'search'].includes(g.mode))) return;
+    I.t = s.time; I.on = 1; I.gone = 0; say(s, V, p, ['head-iron-1 head-iron-3', 'head-iron-1b head-iron-3b', 'head-iron-1c'][stage(s)].split(' ')[I.n++ % 2] || 'head-iron-1c');
+  }
   /* Which of TALES is true now, or ''. */
   function tale(s, V, p) {
     const d = (q) => (q ? hypot(q.x - p.x, q.y - p.y) : 1e9), S = WW.geo.world.spots, at = stage(s), H = WW.geo.world.town && WW.geo.world.town.his, new1 = (k) => !V.did.includes(k), held = p.pin || p.hold && !p.hold.bit && p.hold;
@@ -71,7 +82,8 @@
       const V = s.voice || (s.voice = fresh()), p = s.player, path = !!s.lead && !s.story && !s.lane && !s.free, starves = WW.starving(p) > 0; V.wait -= DT; V.quiet += DT; if (V.word && (V.word.t -= DT) <= 0) V.word = null; if (V.word && kin(s)) V.word = null; if (s.mode !== 'night') { V.due = V.left = null; return; }
       listen(s, V, p); if (path) {
         minds(s, V, p); const D = V.due && V.wait <= 0; if (!V.tale && !D && V.quiet > APART && s.night.t > 20 && s.frame % 20 === 0 && !busy(s, p)) { const k = tale(s, V, p); if (k) { const l = TALES[k][stage(s)].split(' '); V.did.push(k); V.tale = { id: 'head-' + l[s.seed % l.length], hold: 8, first: 0 }; } }
-        const Q = V.tale; if (Q && ((Q.hold -= DT) <= 0)) V.tale = null; else if (Q && !V.word && V.quiet > SOON && !busy(s, p) && !spoken(s, p)) { V.tale = null; V.quiet = 0; V.word = { text: WW.script.line(Q.id), t: SHOW }; emit(s, 'word', { x: p.x, y: p.y, z: p.z + 70 }); return; }
+        const Q = V.tale; if (Q && ((Q.hold -= DT) <= 0)) V.tale = null; else if (Q && !V.word && V.quiet > SOON && !busy(s, p) && !spoken(s, p)) { V.tale = null; say(s, V, p, Q.id); return; }
+        if (s.frame % 6 === 0) iron(s, V, p);
       }
       if (V.wait > 0 && !(starves && V.quiet > GNAW)) { V.due = null; V.air = ''; V.t = 0; return; }
       if (starves && !V.due) due(V, p.starve > H.deep ? 'sinks' : 'starves', 4.5); // and it is still up to him

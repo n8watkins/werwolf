@@ -24,7 +24,7 @@
   function move(s, inp) {
     const p = s.player, wolf = p.form === 'wolf', m = hypot(inp.x, inp.y); if (p.stance === undefined) init(s); p.t += DT; p.hurt = max(0, p.hurt - DT); p.safe = max(0, p.safe - DT); p.deaf = max(0, p.deaf - DT); p.hopT = max(0, p.hopT - DT);
     p.wait -= DT; if (p.wait <= 0) p.stamina = min(T.max, p.stamina + (wolf ? WW.strength(p).back : T.back) * DT); if (p.stamina > T.tired) p.tired = false;
-    if (p.state !== 'pull' && p.state !== 'hang') p.grab = null; if (p.state !== 'free' || !p.charge) p.arc = p.gather = null; if (p.state !== 'free') p.strafe = 0; if (p.state !== 'free' && p.state !== 'climb') p.reach = null; if (p.state !== 'dodge') p.hop = null; remember(s, p, inp, m);
+    if (p.state !== 'free') { p.slide = null; p.perch = 0; } if (p.state !== 'pull' && p.state !== 'hang') p.grab = null; if (p.state !== 'free' || !p.charge) p.arc = p.gather = null; if (p.state !== 'free') p.strafe = 0; if (p.state !== 'free' && p.state !== 'climb') p.reach = null; if (p.state !== 'dodge') p.hop = null; remember(s, p, inp, m);
     if (inp.stance && wolf && !p.sub && p.state !== 'change') { p.stance = p.stance ? 0 : 1; emit(s, 'stance', { to: p.stance }); } if (inp.lock) lock(s, p, inp, wolf); else if (inp.swap && p.lock) other(s, p, inp.swap); if (inp.howl) howl(s, p, wolf); p.howl = max(0, (p.howl || 0) - DT); if (s.frame % 6 === 0) { held(s, p, wolf); watch(s, p, wolf); }
     if (inp.change && !p.sub) change(s); if (p.state === 'change') { p.sprint = 0; p.vx *= 0.9; p.vy *= 0.9; p.change = clamp(p.to === 'wolf' ? p.t / 1.3 : 1 - p.t / 1.3, 0, 1); if (p.t >= 1.3) { WW.become(s, p.to); p.state = 'free'; emit(s, 'changed', { to: p.to }); if (p.to === 'wolf') noise(s, p.x, p.y, 900, 'howl', 'player'); } gravity(s, p); return; }
     if (p.stun > 0) { p.stun -= DT; if (p.state !== 'free') fall(p, p.vx, p.vy); p.vx *= 0.88; p.vy *= 0.88; p.speed = hypot(p.vx, p.vy); p.charge = p.sprint = 0; p.arc = null; if (!p.ground) { p.deaf = 0.35; if (p.vz > 0) p.vz *= 0.88; } /* hurt in the air he falls, and takes hold of nothing on the way */ shift(s, p); gravity(s, p); return; }
@@ -75,12 +75,13 @@
     p.turn += (wrap(p.heading - was) / DT - p.turn) * 0.25;
     jumping(s, p, inp, m, wolf, still);
     if (p.ground && haste && wolf && v > 240 && !p.charge && !p.hold) spring(s, p, ia);
-    const wall = shift(s, p), hits = wall.hits.slice(); p.graze = hits.length ? 1 : 0; if (p.glide && p.graze && m > 0.1 && inp.x * wall.nx + inp.y * wall.ny < (p.speed < 140 ? -0.2 : -0.75) * m) p.glide = p.slip = 0; gravity(s, p); // he slid to the very wall he wants to go at: there he has his feet again
+    if (p.slide) { sliding(s, p, inp, m); if (p.state !== 'free') return; } if (wolf && p.ground && p.perch) settle(p, inp, m);
+    const wall = shift(s, p), hits = wall.hits.slice(); p.graze = hits.length ? 1 : 0; if (p.glide && p.graze && m > 0.1 && inp.x * wall.nx + inp.y * wall.ny < (p.speed < 140 ? -0.2 : -0.75) * m) p.glide = p.slip = 0; gravity(s, p, inp); // he slid to the very wall he wants to go at: there he has his feet again
     const paws = !hauling(p) && !p.gather /* while he gathers the stick only aims: he does not climb what he leans on or runs past, and what is right in his way makes him leap */ && (!still || (!p.ground && !p.eat && loose(s, p.attack))); if (p.ground) { p.leap = null; p.reach = null; } else if (paws && air(s, p, inp, m)) { p.attack = null; return; }
     const way = !paws || !hits.length || p.glide /* a wall he slides into only bumps him */ ? null : p.leap && p.speed > 40 ? { x: p.vx / p.speed, y: p.vy / p.speed } : m > 0.1 ? { x: inp.x / m, y: inp.y / m } : null; // on a leap he takes the wall he flies at
     if (way) { meet(s, p, hits, way, haste, wolf, inp, m); if (p.state !== 'free') { p.attack = null; return; } if (p.ground) sidle(s, p, hits, way); } else p.press = 0;
     const w = geo.world.water(p.x, p.y), wet = w !== null && w !== undefined && p.z < w - 22; if (wet && !p.wet) emit(s, 'splash', { x: p.x, y: p.y }); p.wet = wet; if (wet && p.z < w - DEEP) { p.z = w - DEEP; p.vz = max(0, p.vz); p.ground = true; } if (p.charge > 0 && p.gather) mark(p, wolf);
-    p.hidden = (wolf ? p.sprint < 0.1 : p.speed < 200) && p.ground && !p.attack && geo.world.hides.some((h) => h.kind === 'crown' ? p.z >= h.z && p.z < h.z + h.h && p.speed < 60 && hypot(h.x - p.x, h.y - p.y) < h.r : h.kind !== 'hatch' && abs(h.x - p.x) < h.r && abs(h.y - p.y) < h.r && hypot(h.x - p.x, h.y - p.y) < h.r * (p.crouch > 0.5 || h.kind === 'hay' ? 1 : 0.5) && p.z < 90 + geo.world.ground(h.x, h.y));
+    p.hidden = (wolf ? p.sprint < 0.1 : p.speed < 200) && p.ground && !p.attack && (p.perch > 0 && p.speed < 60 && !!under(p).leaf /* up in the leaves of any tree, as in the crowns */ || geo.world.hides.some((h) => h.kind === 'crown' ? p.z >= h.z && p.z < h.z + h.h && p.speed < 60 && hypot(h.x - p.x, h.y - p.y) < h.r : h.kind !== 'hatch' && abs(h.x - p.x) < h.r && abs(h.y - p.y) < h.r && hypot(h.x - p.x, h.y - p.y) < h.r * (p.crouch > 0.5 || h.kind === 'hay' ? 1 : 0.5) && p.z < 90 + geo.world.ground(h.x, h.y)));
     if (p.ground && WW.running(p) && s.frame % 20 === 0) noise(s, p.x, p.y, 260, 'step', 'player');
   }
 
@@ -169,6 +170,36 @@
     if (p.t < H.time + H.rest) return; p.state = 'free'; p.hop = null;
   }
 
+  // ---- On a limb, and down a roof -----------------------------------------------------
+  const under = (p) => (p.perch ? geo.world.parts[p.perch - 1] : null), wood = (h) => (h && h.id !== undefined && (LIMB[h.kind] || h.kind === 'tree') ? h.id + 1 : 0);
+  /* A limb is narrower than he is. Left alone up there he comes off the top of the trunk onto the limb he looks along, and lies down along it; walking along it he keeps to the middle. Whoever runs, turns off it or gathers for a leap is held by nothing. */
+  function settle(p, inp, m) {
+    const h = under(p); if (!h || p.charge > 0 || p.drag || p.foe || p.sprint > 0.3) return; let g = h, still = m < 0.1; if (still && p.speed > 40) { const k = max(0, 1 - 1800 * DT / p.speed); p.speed *= k; p.vx *= k; p.vy *= k; return; } /* let go of the stick up there and his claws stop him in the bark */
+    if (h.kind === 'tree') { if (!still) return; let b = 0.2; g = null; for (const q of geo.near(p.x, p.y, 12)) { const k = LIMB[q.kind] ? cos(p.heading - q.a) + 1.3 : 0; if (k > b && hypot(q.x - q.c * q.hw - h.x, q.y - q.s * q.hw - h.y) < h.hw + 6) { b = k; g = q; } } if (!g) return; }
+    const [u, v] = geo.local(g, p.x, p.y), end = max(0, g.hw - 8), a = still ? 0 : wrap(atan2(inp.y, inp.x) - g.a); if (!still && abs(sin(a)) > 0.56) return;
+    const to = still ? clamp(u, min(26 - g.hw, end), end) : u, k = still ? 70 : 45, du = clamp(to - u, -k * DT, k * DT), dv = clamp(-v, -k * DT, k * DT), x = p.x + g.c * du - g.s * dv, y = p.y + g.s * du + g.c * dv; if (geo.clear(x, y, p.r * 0.5, p.z, 40)) { p.x = x; p.y = y; }
+    if (still) { const w = wrap(g.a - p.heading), t = abs(w) > PI / 2 ? wrap(w + PI) : w; p.heading = wrap(p.heading + clamp(t, -4 * DT, 4 * DT)); }
+  }
+  /* How steep a roof is at a place, and which way it goes down: [k, x, y]. */
+  function tilt(h, x, y) { const gx = (geo.topOf(h, x + 6, y) - geo.topOf(h, x - 6, y)) / 12, gy = (geo.topOf(h, x, y + 6) - geo.topOf(h, x, y - 6)) / 12, k = hypot(gx, gy); return k > 1e-6 ? [k, -gx / k, -gy / k] : [0, 0, 0]; }
+  const straw = (h) => { const o = h.kind === 'house' && geo.world.houses ? geo.world.houses[h.h] : null; return /barn|shed|awning/.test(h.kind) || (o && !o.tile); };
+  /* He has come down on something slanted: part of his fall and his way carry him on, down the slope, until the claws hold. Whoever pushes him on (inp) the way he flew runs on, and only slips. */
+  function skate(s, p, v, on, inp) {
+    if (p.form !== 'wolf' || !on || on.key || !on.roof || on.roof === 'flat' || p.attack || p.drag) return; let [k, dx, dy] = tilt(on, p.x, p.y); if (k < 0.12 && p.speed > 40) [k, dx, dy] = tilt(on, p.x + p.vx / p.speed * 12, p.y + p.vy / p.speed * 12); /* right on the ridge: the side he goes to counts */ if (k < 0.12) return;
+    const Q = C.slide, w = wets(s), q = (straw(on) ? Q.straw : 1) * (1 + 0.5 * w), fall = v * (k / hypot(1, k)) * Q.down, on1 = inp && inp.x * p.vx + inp.y * p.vy > 0.3 * p.speed && p.speed > 40, go = on1 ? 0 : Q.along; let x = (dx * fall + p.vx * go) * q, y = (dy * fall + p.vy * go) * q; const l = hypot(x, y); if (l < Q.least && (on1 || p.speed < 60)) return; if (l > Q.most) { x *= Q.most / l; y *= Q.most / l; }
+    p.slide = { x, y, k, id: on.id, t: 0 }; if (!on1) p.speed = p.vx = p.vy = 0;
+  }
+  /* One step of that slide. Against it he brakes harder. It never carries him off the roof: slow at the eaves he stops, fast he goes over them and has the edge in his paws. */
+  function sliding(s, p, inp, m) {
+    const S = p.slide, h = geo.world.parts[S.id], Q = C.slide, v = hypot(S.x, S.y); if (!p.ground || !h || v < 12 || p.attack || p.state !== 'free') { p.slide = null; return; }
+    const dx = S.x / v, dy = S.y / v, back = m > 0.1 ? max(0, -(inp.x * dx + inp.y * dy) / m) : 0, brake = lerp(Q.dry, Q.wet, wets(s)) * (1 - 0.3 * min(1, S.k)) * (1 + 0.8 * back), n = max(0, v - brake * DT), x = p.x + S.x * DT, y = p.y + S.y * DT; S.t += DT; p.brake = max(p.brake, min(1, v / 110));
+    if (p.z - geo.floorAt(x + dx * 5, y + dy * 5, p.z + 10) > geo.STEP + 2 + 8 * S.k || p.z - geo.floorAt(x, y, p.z) > geo.STEP + 2) {
+      if (v > Q.over) for (const f of sides(h, x, y)) { const e = edge(h, x, y, f.side), g = -K.hang; if (e.nx * dx + e.ny * dy < 0.5 || hypot(e.x - p.x, e.y - p.y) > 24 || e.z - geo.floorAt(e.x + e.nx * p.r, e.y + e.ny * p.r, e.z + g) < K.hang + 30 || !geo.clear(e.x + e.nx * p.r, e.y + e.ny * p.r, p.r * 0.7, e.z + g, K.hang - 4)) continue; p.slide = null; p.ground = false; p.brake = 0; hang(p, e); emit(s, 'grab', { x: e.x, y: e.y, z: e.z, slid: 1 }); return; }
+      p.slide = null; emit(s, 'grip', { x: p.x, y: p.y, z: p.z, v: 0.4, wet: wets(s) }); return;
+    }
+    p.x = x; p.y = y; S.x = dx * n; S.y = dy * n; if (s.frame % 4 === 0) emit(s, 'skid', { x: p.x, y: p.y, z: p.z, v: min(1, v / 260), wet: wets(s), roof: 1, dx, dy });
+  }
+
   /* One step along his way, and out of whatever stands in it. Along a wall he only brushes it, and that costs him little. */
   function shift(s, p) { p.x += p.vx * DT; p.y += p.vy * DT; if (p.on) { const c = geo.moving.find((o) => o.key === p.on); if (c && p.ground) { p.x += (c.vx || 0) * DT; p.y += (c.vy || 0) * DT; } } const q = geo.push(p.x, p.y, p.r, p.z, height(p)); p.x = q.x; p.y = q.y; if (q.hits.length && (p.ground || !q.nx)) { const into = p.vx * q.nx + p.vy * q.ny; if (into < 0) { const v = p.speed; p.vx -= q.nx * into; p.vy -= q.ny * into; p.speed = min(v, max(60, hypot(p.vx, p.vy), -into < v * 0.5 && !p.glide ? v + 2 * into * DT : 0)); } } return q; }
   /* Beside a row of houses one front stands out a hand's breadth, or a stone stands in his way by its very end: the wall beside him would hold him in that nook. He steps round it,
@@ -184,9 +215,9 @@
       if (!free(0) || !free(p.r) || !free(p.r * 2)) continue; const go = min(need, clamp(p.speed, 90, 220) * DT); p.x += tx * go; p.y += ty * go; return;
     } }
   }
-  function gravity(s, p) {
-    if (p.ground) { const f = geo.floorAt(p.x, p.y, p.z), on = geo.on; if (p.z - f > geo.STEP + 4) { p.ground = false; p.vz = 0; p.airFrom = p.z; p.launch = p.speed; } else { p.z = f; p.on = on && on.key ? on.key : 0; } return; }
-    const l = sink(p); if (!l || l.v < 90) return; const { v, soft } = l, drop = p.airFrom - p.z; emit(s, 'land', { v, x: p.x, y: p.y, z: p.z, soft });
+  function gravity(s, p, inp) {
+    if (p.ground) { const f = geo.floorAt(p.x, p.y, p.z), on = geo.on; if (p.z - f > geo.STEP + 4) { p.ground = false; p.vz = 0; p.airFrom = p.z; p.launch = p.speed; p.perch = 0; p.slide = null; } else { p.z = f; p.on = on && on.key ? on.key : 0; p.perch = wood(on); } return; }
+    const l = sink(p); if (!l || l.v < 90) return; const { v, soft } = l, drop = p.airFrom - p.z, on = geo.on; p.perch = wood(on); emit(s, 'land', { v, x: p.x, y: p.y, z: p.z, soft, perch: p.perch }); if (on && LIMB[on.kind] && p.form === 'wolf') { const along = (p.vx * on.c + p.vy * on.s) * (inp && hypot(inp.x || 0, inp.y || 0) > 0.1 ? 0.7 : 0.2); p.vx = on.c * along; p.vy = on.s * along; p.speed = abs(along); } /* across a limb his claws hold at once, along it he may run on */ if (!soft && p.state === 'free') skate(s, p, v, on, inp);
     if (v > 420) noise(s, p.x, p.y, soft ? 60 : 340, 'land', 'player'); const safe = p.form === 'wolf' ? 520 : 170; if (drop > safe && !soft) { const h = (drop - safe) * (p.form === 'wolf' ? 0.1 : 0.35); p.hp = max(1, p.hp - h); p.hurt = 0.4; p.stun = p.form === 'wolf' ? 0.25 : 0.8; emit(s, 'hurt', { n: h }); }
   }
   /* One step of falling, for him and for a leap worked out ahead: how hard he comes down and on what, or null while he is in the air. */
@@ -292,11 +323,12 @@
   /* What to remember of an edge, and the edge again from that: carts have a key, everything else its number. */
   const keep = (e) => ({ id: e.h.key ? -1 : e.h.id, key: e.h.key || 0, kind: e.h.kind, u: e.u, v: e.v, nu: e.nu, nv: e.nv, nx: e.nx, ny: e.ny, led: e.led || 0 });
   function again(c) { const h = c.key ? geo.moving.find((o) => o.key === c.key && o.kind === c.kind) : geo.world.parts[c.id]; return h ? place({ h, led: c.led || 0, u: c.u, v: c.v, nu: c.nu, nv: c.nv, wide: 99, deep: 2 * (h.round || c.nu ? h.hw : h.hd) }) : null; }
+  const LIMB = { limb: 1, bough: 1 };
   /* Where he comes to stand when he goes over an edge, or null when there is no room. Narrow low things are gone over and not stood on. */
   function ends(p, e, fast) {
     const lid = geo.room(p.x, p.y, p.z + 5); if (lid && e.z > lid.ceil - 4) return null; // nobody pulls himself up through a ceiling
     const thin = e.deep < 2 * p.r, at = (d) => [e.x - e.nx * d, e.y - e.ny * d];
-    if (e.h.low && !e.h.soft && (thin || (fast && e.deep <= 70))) { const d = e.deep + p.r * 1.1, [x, y] = at(d), [mx, my] = at(e.deep / 2); if (geo.clear(mx, my, p.r * 0.7, e.z + 2, least(p)) && geo.clear(x, y, p.r * 0.8, max(e.z - 34, geo.world.ground(x, y)), 60)) return { d, z: e.z + 3, over: true }; if (thin) return null; }
+    if (e.h.low && !e.h.soft && !LIMB[e.h.kind] /* on a limb he stays */ && (thin || (fast && e.deep <= 70))) { const d = e.deep + p.r * 1.1, [x, y] = at(d), [mx, my] = at(e.deep / 2); if (geo.clear(mx, my, p.r * 0.7, e.z + 2, least(p)) && geo.clear(x, y, p.r * 0.8, max(e.z - 34, geo.world.ground(x, y)), 60)) return { d, z: e.z + 3, over: true }; if (thin) return null; }
     for (const d of e.perch ? [1] : [min(p.r + 6, e.deep / 2), p.r * 0.65]) { const [x, y] = at(d), top = geo.topOf(e.h, x, y), z = geo.floorAt(x, y, top + 4); if (z > top - 6 && geo.clear(x, y, p.r * 0.7, z + 2, least(p))) return { d, z, over: false }; } return null; // well in from the edge, or just on it
   }
   /* The same edge, or with something in the way up there (a chimney, a turret) the nearest place along it where he gets over, up to `to` away;

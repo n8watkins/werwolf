@@ -36,6 +36,7 @@
    * The two numbers of a point are metres on the thing itself: round and along for mail, across and up from the hem for cloth, right and up on the shield, across and along the blade. On the helm the first one says how much an edge has been rubbed.
    * uLie: how high the ground is, and how far he lies on it. uKnight: the ember in the slit; how far the light has run along the edge of the blade and how strong it is; how strongly the rim of the shield is lit. */
   const f = (v) => v.toFixed(4), STUFF = {
+    held: [3, 4, 5, 6, 17, 18, 19], // his arms, his hands and the sword, in the order of the bones in knight_mesh.js
     vertex: `layout(location=6) in vec2 aUV; out vec3 vR; out vec2 vUV; out float vAo; flat out ivec2 vMat; uniform vec2 uLie;
       vec3 rest() { return aPos; }
       /* The place as it was sculpted (see grow()): every pattern on him is laid out there. */
@@ -164,7 +165,7 @@
         const top = at.map((_, i) => K.carry('chest', J['cape' + i + '0'])), by = top.map((p, i) => sub(p, at[i])), one = by.map((d, i) => add(d, [q[i * 12], q[i * 12 + 1], q[i * 12 + 2]])), two = by.map((d, i) => add(d, [q[i * 12 + 6], q[i * 12 + 7], q[i * 12 + 8]]));
         for (const [l, from, to] of [['a', top, one], ['b', one, two]]) { const wide = sub(to[2], to[0]); for (let i = 0; i < 3; i++) { const d = sub(to[i], from[i]), n = cross(d, len(wide) > 4 ? wide : sub(top[2], top[0])); K.set('cape' + i + l, from[i], d, len(n) > 1 ? n : qrot(K.bone('chest').skin, [0, 0, 1])); } }
         if (P.own > 0.002) for (let i = 0; i < 3; i++) for (const [j, l] of [[0, 'a'], [1, 'b']]) { const name = 'cape' + i + l, q = K.bone(name).skin, at = j ? K.carry('cape' + i + 'a', J['cape' + i + '1']) : top[i]; K.set(name, at, P.hangs[i], P.back); if (P.over > 0) { const h = K.bone(name).skin; K.set(name, at, P.pall[i][j], UP); K.turn(name, at, half(h, K.bone(name).skin, P.over)); } const w = P.own * smooth(0, 0.3, P.down); if (w < 1) K.turn(name, at, half(q, K.bone(name).skin, w)); } // it comes down on him
-        hang('veil', 'head', P.fresh ? 0 : o.dt, 0.9, 0.12, o.floor); hang('glove', 'foreR', P.fresh ? 0 : o.dt, 0.15, 0, o.floor); P.fresh = false; P.rim = o.rim; for (let i = 0; i < 4; i++) { P.hurt[i] = o.hurt[i]; P.light[i] = o.light[i]; } G.bodies.push(P);
+        hang('veil', 'head', P.fresh ? 0 : o.dt, 0.9, 0.12, o.floor); hang('glove', 'foreR', P.fresh ? 0 : o.dt, 0.15, 0, o.floor); P.fresh = false; P.rim = o.rim; P.fade = o.fade || 0; for (let i = 0; i < 4; i++) { P.hurt[i] = o.hurt[i]; P.light[i] = o.light[i]; } G.bodies.push(P);
       };
       return P;
     }
