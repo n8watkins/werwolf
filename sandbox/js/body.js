@@ -4,7 +4,7 @@
 (function (root) {
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap } = WW.m, DT = WW.DT, { cos, sin, atan2, hypot, abs, max, min, sqrt, sign, PI } = Math, { emit, noise } = WW.sim, J = C.jump, K = C.climb, T = C.stamina, H = C.hop;
   const PHASE = ['catch', 'swing', 'kick', 'chest', 'legs'], DEEP = 44, GRIP = 200; // the parts of going over an edge, how deep he sinks in water, and how fast he may still be rising when his claws take a wall
-  const spend = (p, n) => { p.stamina = max(0, p.stamina - n); p.wait = T.wait; if (p.stamina <= 0) p.tired = true; };
+  const spend = (p, n) => { p.stamina = max(0, p.stamina - n * (p.monster ? C.monster.toil : 1)); p.wait = T.wait; if (p.stamina <= 0) p.tired = true; };
   const near = (a, b, t) => a + clamp(b - a, -t, t);
   /* How tall he is right now: it follows how far down he is. */
   const height = (p) => (p.form === 'wolf' ? lerp(p.tall, C.wolf.low, p.low) : p.tall);
@@ -210,7 +210,7 @@
     if (!(p.charge > 0)) { if (!(p.jumpT > 0) || !(p.ground || p.coyote > 0) || wait) return; p.charge = 1e-4; p.held = 0; gather(p, inp, m); } else swing(p, inp, m);
     if (!p.ground) { if (p.z - geo.floorAt(p.x, p.y, p.z) < 45 ? inp.jump || p.coyote <= 0 : false) return; leap(s, p, m, inp, wolf); return; } // only a step down: he goes on gathering when he is down it
     const stop = inp.jump ? blocked(p, wolf) : ''; if (stop === 'wall' && p.charge < 0.2) p.gather.still = true; else if (!inp.jump || stop) { leap(s, p, m, inp, wolf); return; } // little gathered yet and already at the wall: he gathers on at the foot of it
-    p.held += DT; p.wait = max(p.wait, 0.2); const was = p.charge, want = clamp((p.held - J.tap) / J.charge, 1e-4, p.drag ? J.laden : 1), cost = (want - was) * T.leap; if (cost > 0 && p.stamina >= cost) { p.charge = want; p.stamina -= cost; } if (was < 0.02 && p.charge >= 0.02) emit(s, 'charge');
+    p.held += DT; p.wait = max(p.wait, 0.2); const was = p.charge, want = clamp((p.held - J.tap) / J.charge, 1e-4, p.drag ? J.laden : 1), cost = (want - was) * T.leap * (p.monster ? C.monster.toil : 1); if (cost > 0 && p.stamina >= cost) { p.charge = want; p.stamina -= cost; } if (was < 0.02 && p.charge >= 0.02) emit(s, 'charge');
   }
   /* The leap as it would be from here, made when the step is over: letting go makes this very leap, so that he lands on the mark that was shown.
    * from is where it ended a step ago, for the pictures in between. */

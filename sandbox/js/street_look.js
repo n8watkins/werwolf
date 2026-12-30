@@ -21,7 +21,7 @@
 
   // ---- Shaders ------------------------------------------------------------------------------
   /* uNMirror: height of the plane, 1 while the mirror itself is drawn, 1 if there is a mirror to look into, how much night it is. uNView: 1 / size of the picture, how wide a dot is at one unit's distance, time.
-   * uNFog: haze to a metre, how much of it lies low in the streets, light of the street lamps, light of the windows. uNMist: the colour of the low haze, lit by the town. uNSide: to the right and ahead, on the map. */
+   * uNFog: haze to a metre, how much of it lies low in the streets, light of the street lamps, light of the windows. uNMist: the colour of the low haze, lit by the town, and 1 on the evening with the low sun. uNSide: to the right and ahead, on the map. */
   const BLOCK = 'layout(std140) uniform Night { vec4 uNMirror, uNView, uNFog, uNMist, uNSide; };\n';
   /* The warm light of all lit windows, seen from above (r), and which ground has the new paving (g). */
   const GLOW = `uniform sampler2D uGlowMap;
@@ -52,7 +52,7 @@
   const AIR = `vec3 haze(vec3 v) { float a = max(dot(v, uSun.xyz), 0.); a *= a; a *= a; return uFog.rgb + uDisc.rgb * (a * a); }
     vec3 air(vec3 c, vec3 P, vec3 v, float d) {
       vec2 w = clamp(vec2((uLand.x + 300. - P.x) / 1100., (P.z - uLand.y + 120.) / 540.), 0., 1.); float town = 1. - max(w.x, w.y);
-      if (w.x + w.y > 0.) { w *= w * (3. - 2. * w); float land = max(w.x, w.y * .8) * uGnd.w, h = exp(-max(P.y + 14., 0.) / uLand.z), n = texture(uTex, vec3(P.xz * .00055 + uEye.w * vec2(.006, .0025), 11.)).r; c = mix(c, uFog.rgb * 1.5 + uSky.rgb * .42 + uSunC.rgb * .05, min(.70, land * h * (1. - exp(-d / 650.)) * smoothstep(.28, .66, n))); }
+      if (w.x + w.y > 0.) { w *= w * (3. - 2. * w); float land = max(w.x, w.y * .8) * uGnd.w, h = exp(-max(P.y + 14., 0.) / uLand.z), n = texture(uTex, vec3(P.xz * .00055 + uEye.w * vec2(.006, .0025), 11.)).r; c = mix(c, uFog.rgb * 1.5 + uSky.rgb * .42 + uSunC.rgb * mix(.05, .03, uNMist.w), min(.70, land * h * (1. - exp(-d / 650.)) * smoothstep(.28, .66, n))); }
       float q = d * uSky.w, f = 1. - exp(-q * sqrt(q)), m = d / ${M}., low = 1. + 1.1 * exp(-(abs(P.y) + abs(uEye.y)) / ${(3.2 * M).toFixed(1)}), g = (1. - exp(-max(m - 3., 0.) * uNFog.x * low)) * uNMirror.w;
       float lane = smoothstep(7., 34., m) * exp(-max(P.y / ${M}. - 1.2, 0.) / 4.5) * uNFog.y * town * uNMirror.w; // what hangs low between the houses has the light of the town in it
       g *= 1. - .7 * smoothstep(260., 620., P.y); // the haze lies low: what stands up out of it is dark against the sky
@@ -65,6 +65,17 @@
       float l = dot(c, vec3(.30, .55, .15)), k = smoothstep(.07, .45, l), top = max(c.r, max(c.g, c.b)), hue = (top - min(c.r, min(c.g, c.b))) / max(top, .001); vec3 n = mix(c, l * vec3(1.06, .97, .84), .30 + .45 * hue) * mix(.85, m == 2 ? .40 : .56, k);
       if (m == 3) n = mix(n, l * vec3(.80, .92, 1.10), .80) * .75; // slates
       return mix(c, n * (.80 + .40 * wide), uNMirror.w);
+    }
+    /* The same walls by day: paint made of earth, bleached and washed off, runs of rain below every ledge, plaster that comes away and shows the daub, mud at the foot. When it is wholly night nothing of this runs. */
+    vec3 weathered(vec3 c, vec3 P, vec3 F, int m, float d) {
+      if (uNMirror.w >= 1. || m == 5 || m == 7 || m == 8 || m == 9) return c;
+      if (F.y > .97 && P.y < 60.) { float w = max(log2(max(d, 60.) * .9) - 6., 0.), a = textureLod(uTex, vec3(P.xz * .0041, 11.), w).r * .6 + textureLod(uTex, vec3(P.zx * .017 + .4, 11.), w + 1.5).r * .4; return mix(c * vec3(.80, .74, .65) * mix(.46, 1.20, smoothstep(.34, .66, a)), c, uNMirror.w); } // carts and boots have brought in mud
+      float l = dot(c, vec3(.30, .55, .15)), top = max(c.r, max(c.g, c.b)), hue = (top - min(c.r, min(c.g, c.b))) / max(top, .001), lod = max(log2(max(d, 60.) * .9) - 6., 0.), t = dot(P.xz, normalize(vec2(-F.z, F.x) + 1e-5)), a = textureLod(uTex, vec3(vec2(t, P.y) * .0052 + F.zx * .21, 11.), lod).r;
+      vec3 n = mix(c, l * vec3(1.16, .99, .76), .16 + .42 * smoothstep(.2, .8, hue)) * mix(1., .80, smoothstep(.25, .60, l));
+      if (abs(F.y) > .3) return mix(n * mix(.62, 1.30, a), c, uNMirror.w);
+      float run = textureLod(uTex, vec3(t * .0145 + F.x * .3, P.y * .0016, 11.), lod).r, b = textureLod(uTex, vec3(vec2(t, P.y) * .019 + F.xz * .4, 11.), lod + 1.5).r;
+      n *= mix(.70, 1.22, a) * mix(.84, 1.14, b) * (1. - .42 * smoothstep(.50, .72, run)); if (m == 2) n = mix(n, vec3(.150, .112, .076) * mix(.7, 1.3, b), smoothstep(.60, .66, a * .62 + b * .38) * .75);
+      n = mix(n, vec3(.060, .050, .040) * mix(.7, 1.4, b), .70 * smoothstep(34. + 40. * (b - .3), 0., P.y)); return mix(n, c, uNMirror.w);
     }\n`;
   /* For F_MESH in js/gfx.js. */
   const GROUND = `${NIGHT}uniform sampler2D uReflect, uStone;
@@ -149,7 +160,7 @@
   /* From light to picture. By day the curve the game always had. The depth goes along, for the hunt draws over it afterwards. */
   const F_LAST = `uniform sampler2D uPic, uBloom, uHalo; uniform highp sampler2D uDepth; uniform vec4 uMix; in vec2 vQ; out vec4 o; // uMix: bloom, haze, brightness, dark towards the edges
     void main() {
-      ivec2 p = ivec2(gl_FragCoord.xy); gl_FragDepth = texelFetch(uDepth, p, 0).r; vec3 c = texelFetch(uPic, p, 0).rgb, day = pow(c / (1. + c * .32), vec3(1. / 2.2)); float n = uNMirror.w; if (n <= 0.) { o = vec4(day, 1.); return; }
+      ivec2 p = ivec2(gl_FragCoord.xy); gl_FragDepth = texelFetch(uDepth, p, 0).r; vec3 c = texelFetch(uPic, p, 0).rgb, day = pow(c / (1. + c * .32), vec3(1. / 2.2)); float n = max(uNMirror.w, uNMist.w); if (n <= 0.) { o = vec4(day, 1.); return; }
       c = (c + textureLod(uBloom, vQ, 0.).rgb * uMix.x + textureLod(uHalo, vQ, 0.).rgb * uMix.y) * uMix.z; c = clamp(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0., 1.); c = pow(c, vec3(1. / 2.2));
       float l = dot(c, vec3(.2126, .7152, .0722)); c += mix(vec3(.004, -.001, .004), vec3(-.004, .001, .012), smoothstep(.06, .40, l)) * (1. - smoothstep(.55, .9, l));
       vec2 e = vQ - .5; c *= 1. - uMix.w * smoothstep(.20, .62, dot(e, e) * 1.25); float g = fract(sin(dot(vec2(p) + floor(uNView.w * 24.) * 7.13, vec2(12.9898, 78.233))) * 43758.5453) - .5; c += g * (.022 - .012 * l);
@@ -185,7 +196,7 @@
   /* card: what js/gfx.js lends (gl, begin, finish). Everything it makes is made again by build() after a lost picture, and by fit() when the picture changes its size. Gives null where the card cannot draw into light without a ceiling: then all is as it was. */
   function make(card) {
     const { gl } = card; if (!gl.getExtension('EXT_color_buffer_float')) { WW.look.on = false; return null; }
-    const T = gl.TEXTURE_2D, F = gl.FRAMEBUFFER, U = new Float32Array(20), at = new Float32Array(HALOS * 4), tint = new Float32Array(HALOS * 3), bytes = { targets: 0, map: 0, stone: 0 }; let P = null, S = null, ubo, none, black, map = null, stone = null, Q = QUALITY.mid, size = '', halos = 0, night = 0, hunt = 0, ahead = null;
+    const T = gl.TEXTURE_2D, F = gl.FRAMEBUFFER, U = new Float32Array(20), at = new Float32Array(HALOS * 4), tint = new Float32Array(HALOS * 3), bytes = { targets: 0, map: 0, stone: 0 }; let P = null, S = null, ubo, none, black, map = null, stone = null, Q = QUALITY.mid, size = '', halos = 0, night = 0, eve = 0, hunt = 0, ahead = null;
     const picture = (unit, w, h, levels, format, near) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(T, t); gl.texStorage2D(T, levels, format, w, h); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     const frame = (color, deep) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(F, f); gl.framebufferTexture2D(F, gl.COLOR_ATTACHMENT0, T, color, 0); if (deep) gl.framebufferTexture2D(F, gl.DEPTH_ATTACHMENT, T, deep, 0); return f; };
     const LIGHT = gl.R11F_G11F_B10F;
@@ -230,10 +241,10 @@
       },
       /* Before anything of a picture is drawn. L from js/mood.js. Says whether the mirror is wanted. js/hunt_look.js takes the colour out of a picture and darkens it, made for brighter nights: `hunt`, known by the lost colour, gives that light back in end(), so that he sees no worse for hunting. */
       start(G, L, W, H, time) {
-        fit(W, H, G.quality); night = L.look || 0; hunt = Math.min(1, Math.max(0, (L.dull[0] - 0.6) / 0.35)); const glow = L.glow[0], sky = Math.min(1, (L.sky[0] + L.sky[2]) * 5), wet = L.wet || 0, on = !!(S.glass && night > 0.02 && wet > 0.02 && G.eye[0] > 5200 && G.eye[1] < 2600);
-        U.set([HIGH, 0, on ? 1 : 0, night, 1 / W, 1 / H, (2 * G.tan) / H, time, 0.0105 + 0.0055 * (L.rain || 0), 0.62, 5.2, 1.35 * glow, 0.052 * sky, 0.038 * sky, 0.036 * sky, 0, G.right[0], G.right[2], G.fwd[0], G.fwd[2]]); own.tell();
+        fit(W, H, G.quality); night = L.look || 0; eve = night > 0 ? 0 : L.eve || 0; hunt = Math.min(1, Math.max(0, (L.dull[0] - 0.6) / 0.35)); const glow = L.glow[0], sky = Math.min(1, (L.sky[0] + L.sky[2]) * 5), wet = L.wet || 0, on = !!(S.glass && night > 0.02 && wet > 0.02 && G.eye[0] > 5200 && G.eye[1] < 2600);
+        U.set([HIGH, 0, on ? 1 : 0, night, 1 / W, 1 / H, (2 * G.tan) / H, time, 0.0105 + 0.0055 * (L.rain || 0), 0.62, 5.2, 1.35 * glow, 0.052 * sky, 0.038 * sky, 0.036 * sky, eve, G.right[0], G.right[2], G.fwd[0], G.fwd[2]]); own.tell();
         // the lamps with haze round them: the nearest that can be seen
-        const E = G.eye, l = [], add = (x, y, z, R, c, k) => { const dx = x - E[0], dz = z - E[2], d = Math.hypot(dx, dz); if (d < 4200 && dx * G.fwd[0] + dz * G.fwd[2] > -260) l.push([d, x, y, z, R, c, k * Math.min(1, (4200 - d) / 900)]); }; if (night > 0.02 && glow > 0.05) for (const q of (WW.world && WW.world.lamps) || []) add(q.x, q.z, q.y, 9, [1, 0.485, 0.195], 4.6 * glow); for (const q of L.lamps || []) if (q.cos > -0.9) add(q.x, q.y, q.z, 5, [1, 0.52, 0.22], 1.5);
+        const E = G.eye, l = [], add = (x, y, z, R, c, k) => { const dx = x - E[0], dz = z - E[2], d = Math.hypot(dx, dz); if (d < 4200 && dx * G.fwd[0] + dz * G.fwd[2] > -260) l.push([d, x, y, z, R, c, k * Math.min(1, (4200 - d) / 900)]); }; if (night + eve > 0.02 && glow > 0.05) for (const q of (WW.world && WW.world.lamps) || []) add(q.x, q.z, q.y, 9, [1, 0.485, 0.195], 4.6 * glow); for (const q of L.lamps || []) if (q.cos > -0.9) add(q.x, q.y, q.z, 5, [1, 0.52, 0.22], 1.5);
         l.sort((a, b) => a[0] - b[0]); halos = Math.min(HALOS, l.length); for (let i = 0; i < halos; i++) { const q = l[i]; at.set([q[1], q[2], q[3], q[4]], i * 4); for (let j = 0; j < 3; j++) tint[i * 3 + j] = q[5][j] * q[6]; } return on;
       },
       tell() { gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U); gl.bindBuffer(gl.UNIFORM_BUFFER, card.frame()); }, // js/gfx.js counts on its own buffer being at hand
@@ -252,12 +263,12 @@
         const full = (p, fb, w, h) => { gl.bindFramebuffer(F, fb); gl.viewport(0, 0, w, h); gl.useProgram(p.p); }, go = () => gl.drawArrays(gl.TRIANGLES, 0, 3), pic = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(T, t); };
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.scene); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, S.whole); gl.blitFramebuffer(0, 0, S.W, S.H, 0, 0, S.W, S.H, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); if (S.n) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.scene); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); }
         gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(none); pic(9, S.deep);
-        if (night > 0) {
+        if (night > 0 || eve > 0) {
           full(P.halo, S.halo.fb, S.halo.w, S.halo.h); const u = P.halo.u, a = G.tan * G.asp, t = G.tan; gl.uniform3f(u.uF, G.fwd[0], G.fwd[1], G.fwd[2]); gl.uniform3f(u.uR, G.right[0] * a, G.right[1] * a, G.right[2] * a); gl.uniform3f(u.uU, G.up[0] * t, G.up[1] * t, G.up[2] * t); gl.uniform1i(u.uN, halos); if (halos) { gl.uniform4fv(u.uAt, at); gl.uniform3fv(u.uTint, tint); } go();
           const l = S.blur; for (let i = 0; i < l.length; i++) { full(P.down, l[i].fb, l[i].w, l[i].h); pic(3, i ? l[i - 1].tex : S.pic); gl.uniform3f(P.down.u.uStep, 0.5 / l[i].w, 0.5 / l[i].h, i ? 0 : 0.75); go(); }
           gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = l.length - 1; i > 0; i--) { full(P.up, l[i - 1].fb, l[i - 1].w, l[i - 1].h); pic(3, l[i].tex); gl.uniform3f(P.up.u.uStep, 1 / l[i].w, 1 / l[i].h, 0); go(); } gl.disable(gl.BLEND);
         }
-        full(P.last, null, S.W, S.H); pic(3, S.pic); pic(8, S.blur[0].tex); pic(10, S.halo.tex); gl.uniform4f(P.last.u.uMix, 0.055, 0.0032, 1.12 * (1 + 1.5 * hunt), 0.42 * (1 - 0.5 * hunt)); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); go(); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE);
+        full(P.last, null, S.W, S.H); pic(3, S.pic); pic(8, S.blur[0].tex); pic(10, S.halo.tex); gl.uniform4f(P.last.u.uMix, eve > 0 ? 0.040 : 0.055, 0.0032, (eve > 0 ? 0.86 : 1.12) * (1 + 1.5 * hunt), (eve > 0 ? 0.26 : 0.42) * (1 - 0.5 * hunt)); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); go(); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE);
       },
       get bytes() { return bytes; },
     };

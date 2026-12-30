@@ -13,7 +13,7 @@
     boar: { r: 16, tall: 38, hp: 90, run: 420, walk: 40, see: 330, tones: ['#3f342c', '#4a3b30', '#332c28'] },
     fox: { r: 8, tall: 24, hp: 1, run: 350, walk: 92, see: 420, eat: 24, tones: ['#b8602c', '#a65227', '#c4753a', '#8a4a2c'] },
     mouse: { r: 3, tall: 5, hp: 1, run: 150, walk: 50, see: 110, eat: 3, tones: ['#7a6a5a', '#63564a'] },
-    bird: { r: 6, tall: 11, hp: 1, fly: 215, see: 215, tones: ['#6b5a44', '#8a4a36', '#54606e', '#8f8a5a', '#3a3634'] },
+    bird: { r: 6, tall: 11, hp: 1, fly: 215, see: 215, tones: ['#6b5a44', '#8a4a36', '#54606e', '#857a5c', '#3a3634'] },
     crow: { r: 8, tall: 16, hp: 1, fly: 225, see: 330, eat: 9, tones: ['#1e1f25', '#26262b', '#17181c'] },
     pigeon: { r: 7, tall: 13, hp: 1, fly: 235, see: 200, eat: 9, tones: ['#7f8894', '#6d7480', '#9a978f', '#a9a39a', '#5a5f6a'] },
     owl: { r: 9, tall: 22, hp: 1, fly: 185, see: 230, tones: ['#a58a63', '#8a7354', '#b9a584', '#75614a'] },
@@ -29,6 +29,7 @@
   const WANT = { wood: { squirrel: 6, hare: 4, deer: 4, bird: 6, owl: 2, boar: 1, fox: 1, mouse: 3 }, open: { hare: 3, crow: 4, bird: 5 }, pond: { duck: 5 }, farm: { cow: 6, crow: 4 }, village: { bird: 5, crow: 4, cat: 2, rat: 3, mouse: 2 }, town: { pigeon: 12, rat: 4, cat: 2, crow: 3 } }, GROUP = { deer: [3, 6], bird: [4, 7], crow: [3, 5], pigeon: [5, 8], duck: [3, 5], cow: [5, 7], hare: [1, 2], mouse: [1, 2] };
   const RARE = { deer: { name: 'The white hart!', tone: [0.93, 0.92, 0.88] }, owl: { name: 'The golden owl!', tone: [1, 0.78, 0.25] }, fox: { name: 'The black fox!', tone: [0.09, 0.09, 0.11] } };
   const FLYER = { bird: 1, crow: 1, pigeon: 1, owl: 1, duck: 1 }, SMALL = (o) => o.r * 1 < 10.5 && o.kind !== 'boar', TONES = {}, hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const coat = (c, light, warm, cold) => c.map((v, i) => clamp(v * light * (1 + ([warm, 1, cold][i] - 1) * 0.25), 0, 1)); // one lighter, one darker, hardly one of another colour: with red, green and blue each for themselves a goat came out mint green
   for (const k in KIND) { TONES[k] = KIND[k].tones.map(hex); if (C.eat[k] === undefined) C.eat[k] = KIND[k].eat; }
 
   // ---- The country -------------------------------------------------------------------
@@ -47,7 +48,7 @@
 
   // ---- Making one, and making some ----------------------------------------------------
   function make(s, kind, x, y, z, grp) {
-    const K = KIND[kind], k = kind === 'deer' || kind === 'cow' ? R(s, 0.84, 1.16) : R(s, 0.8, 1.26), o = { id: s.next++, group: 'animal', kind, look: (WW.rnd(s) * 1e6) | 0, x, y, z, px: x, py: y, pz: z, r: K.r * (0.5 + 0.5 * k), tall: K.tall * k, hp: Math.ceil(K.hp * k), heading: R(s, 0, 6.28), mode: 'idle', t: R(s, 0, 4), speed: 0, vz: 0, k, tone: pick(s, TONES[kind]).map((v) => clamp(v * R(s, 0.88, 1.12), 0, 1)), fast: R(s, 0.88, 1.12), nerve: R(s, 0.75, 1.45), alert: 0, los: 0, home: [x, y, z], grp: grp || 0 };
+    const K = KIND[kind], k = kind === 'deer' || kind === 'cow' ? R(s, 0.84, 1.16) : R(s, 0.8, 1.26), o = { id: s.next++, group: 'animal', kind, look: (WW.rnd(s) * 1e6) | 0, x, y, z, px: x, py: y, pz: z, r: K.r * (0.5 + 0.5 * k), tall: K.tall * k, hp: Math.ceil(K.hp * k), heading: R(s, 0, 6.28), mode: 'idle', t: R(s, 0, 4), speed: 0, vz: 0, k, tone: coat(pick(s, TONES[kind]), R(s, 0.88, 1.12), R(s, 0.88, 1.12), R(s, 0.88, 1.12)),fast: R(s, 0.88, 1.12), nerve: R(s, 0.75, 1.45), alert: 0, los: 0, home: [x, y, z], grp: grp || 0 };
     const q = RARE[kind]; if (q && s.wild.rare <= 0) { s.wild.rare = R(s, 70, 150); o.rare = q.name; o.tone = q.tone.slice(); o.fast = 1.12; o.nerve = 0.8; o.k = o.k > 1 ? o.k : 2 - o.k; } s.animals.push(o); return o;
   }
   /* A place for this kind near (x, y): [x, y, z] or null. */

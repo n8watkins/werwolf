@@ -16,6 +16,8 @@
       stand: 4.5, bump: 0.7,               // how fast it gets up or down (1 = a second), and the speed kept after running somebody over
       hp: [100, 130, 165, 215], grow: [0, 2, 6, 14], great: 4, // four steps of strength (p.might), by growth points: a deer, a cow or a boar gives two, smaller prey one or a half (night.js), and somebody great this many. People and the watch give none. He never gets any bigger
     },
+    /* The monster: only in a free hunt (menu.js), and only by his choice (p.monster). He has all of the last step, and these numbers in place of its own. hits: how much harder he strikes, takes: the share of a blow that reaches him, toil: the share of breath that anything takes */
+    monster: { hits: 4, takes: 0.12, toil: 0.12, run: 540, tired: 440, accel: 520, burst: 760, slide: 390, back: 70, high: 850, far: 380, up: 200, claw: 0.24, heave: 0.75, rest: 0.03 },
     /* What each of the four steps of strength is worth: the first night, and what he can earn. WW.strength(p) gives the numbers of `wolf` together with those of his step, and everybody asks there. */
     steps: {
       run: [320, 360, 400, 440], tired: [245, 265, 285, 300], // flat out with Shift (a guard runs 262, a man 215), and what is left of that when he is out of breath

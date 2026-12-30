@@ -95,8 +95,19 @@
   };
   /* How late it is in a part of the story that is played in the evening: 0 a low sun, 0.9 dusk. -1 in every other. */
   const late = (s) => { const part = s.story && WW.story && WW.story.parts[s.story.part]; return part && part.light === 'evening' ? clamp((s.evening && s.evening.dusk) || 0, 0, 0.9) : -1; };
+  /* The last evening in the new look: a low sun of late autumn that gives the light alone, for the sky gives little and the shade is deep and blue. Then it goes behind the hills, and what is left is a red edge of sky, mist over the river meadow and the fires. */
+  const EVE = [
+    { at: 0, dir: [-0.93, 0.36, 0.05], sunC: [3.90, 2.16, 1.02], sky: [0.620, 0.680, 0.850], gnd: [0.330, 0.275, 0.225], fog: [0.62, 0.41, 0.26], zen: [0.115, 0.180, 0.340], disc: [16, 8.6, 3.4], rim: [0.10, 0.07, 0.05], cloud: [1.10, 0.66, 0.44], fogD: [1 / 7200], glow: [0.55], halo: [0.95, 0.50, 0.20], mist: [0.35], dark: [1] },
+    { at: 0.45, dir: [-0.95, 0.19, 0.18], sunC: [3.80, 1.52, 0.52], sky: [0.410, 0.450, 0.640], gnd: [0.215, 0.165, 0.138], fog: [0.56, 0.29, 0.17], zen: [0.070, 0.100, 0.240], disc: [16, 6.4, 1.9], rim: [0.12, 0.07, 0.05], cloud: [0.98, 0.44, 0.27], fogD: [1 / 5400], glow: [0.85], halo: [1.00, 0.40, 0.13], mist: [0.50], dark: [1] },
+    { at: 0.9, dir: [-0.94, 0.10, 0.30], sunC: [0.24, 0.15, 0.13], sky: [0.140, 0.160, 0.260], gnd: [0.060, 0.051, 0.058], fog: [0.170, 0.110, 0.115], zen: [0.018, 0.030, 0.085], disc: [1.6, 0.7, 0.35], rim: [0.10, 0.10, 0.14], cloud: [0.22, 0.12, 0.125], fogD: [1 / 4600], glow: [1], halo: [0.42, 0.17, 0.08], mist: [0.75], dark: [0.95] },
+  ];
+  function sunset(u) {
+    let i = 0; while (i < EVE.length - 2 && u > EVE[i + 1].at) i++; const a = EVE[i], b = EVE[i + 1], t = clamp((u - a.at) / (b.at - a.at), 0, 1); L.eve = 1; aim(a.dir, b.dir, Math.round(t * 30) / 30);
+    for (const k of KEYS) if (a[k]) for (let j = 0; j < L[k].length; j++) L[k][j] = a[k][j] + (b[k][j] - a[k][j]) * ease(t);
+  }
   function light(s, k) {
-    if (k >= 1) { const u = late(s); put(MOOD.day); if (WW.look) L.look = 0; if (u < 0) { aim(DIR.day, DIR.day, 0); return; } const down = ease(clamp((u - 0.5) / 0.4, 0, 1)); mix(MOOD.evening, 0.55 + 0.45 * ease(clamp(u / 0.45, 0, 1))); mix(MOOD.dusk, 0.8 * down); aim(DIR.late, DIR.last, Math.round(u * 60) / 60); for (const c of [L.sunC, L.disc, L.halo]) scale(c, 1 - 0.7 * down); return; }
+    if (WW.look) L.eve = 0;
+    if (k >= 1) { const u = late(s); put(MOOD.day); if (WW.look) L.look = L.eve = 0; if (u < 0) { aim(DIR.day, DIR.day, 0); return; } if (WW.look) { sunset(u); return; } const down = ease(clamp((u - 0.5) / 0.4, 0, 1)); mix(MOOD.evening, 0.55 + 0.45 * ease(clamp(u / 0.45, 0, 1))); mix(MOOD.dusk, 0.8 * down); aim(DIR.late, DIR.last, Math.round(u * 60) / 60); for (const c of [L.sunC, L.disc, L.halo]) scale(c, 1 - 0.7 * down); return; }
     night(s); weather(s); if (k <= 0) return; if (k >= 0.28) L.moon = null; if (WW.look) L.look *= 1 - k;
     // on the way: the moon goes out, a low sun comes up and climbs (or the other way round)
     const u = clamp((k - 0.28) / 0.72, 0, 1), dim = k < 0.28 ? 1 - k / 0.28 : clamp(u * 4, 0, 1); mix(MOOD.evening, ease(clamp(k / 0.45, 0, 1))); mix(MOOD.day, ease(clamp((k - 0.45) / 0.55, 0, 1))); if (k >= 0.28) aim(DIR.low, DIR.day, ease(u)); scale(L.sunC, dim); scale(L.disc, dim); scale(L.halo, dim);
