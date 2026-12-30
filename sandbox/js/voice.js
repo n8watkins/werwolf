@@ -9,7 +9,7 @@
   const HEAD = 0.9, WOLF = 0.8, FOLK = 1, REACH = 420, HUSH = 0.55; // how loud each is; how far off somebody is half as loud; what is left of the town while the voice in his head speaks
   const PLAIN = 0.55, IDLE = 300; // from the disk there is no graph: the loudness audio.js gives everything; and ms without a step before a voice waits
   const SILENT = /^thing-|-thing$/; // the names of things, read off a card
-  const EITHER = /^street-|-home-/; // a woman or a man of the town says these: a clip for each
+  const EITHER = /^street-|^(?!head-)[a-z]+-home-/; // a woman or a man of the town says these: a clip for each. 'head-home-' is the voice in his head, on his own house
   const LED = { ingram: 'clerk', wilkin: 'wilkin', alwin: 'alwin' }; // whose name {led} is in each one's lines (names.js)
 
   /* The one place that says which file holds a line. part: which sentence of a line shown in two (0: it is shown whole). sex: 'f' or 'm', for EITHER. */

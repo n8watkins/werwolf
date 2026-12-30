@@ -14,7 +14,7 @@ const voiceOf = (id) => { const [g, k] = id.split('-'); if (g === 'head') return
 test('every line that somebody says has a clip of its own name, and the names of things have none', () => {
   const ids = new Set([...V.index().values()].map((e) => e.id)), names = wanted().map((w) => w.name);
   for (const id in W.LINES) assert.equal(ids.has(id), !V.SILENT.test(id), id); assert.equal(new Set(names).size, names.length, 'no two lines under one name'); assert.ok(ids.size > 200);
-  assert.equal(V.file('head-scent-1'), 'art/voices/head-scent-1.mp3'); assert.equal(V.file('street-prays-1', 0, 'f'), 'art/voices/street-prays-1.f.mp3'); assert.equal(V.file('alwin-home-1', 2, 'm'), 'art/voices/alwin-home-1.2.m.mp3');
+  assert.equal(V.file('head-scent-1'), 'art/voices/head-scent-1.mp3'); assert.equal(V.file('head-home-1', 0, 'f'), 'art/voices/head-home-1.mp3'); // the voice in his head on his house is one voiceassert.equal(V.file('street-prays-1', 0, 'f'), 'art/voices/street-prays-1.f.mp3'); assert.equal(V.file('alwin-home-1', 2, 'm'), 'art/voices/alwin-home-1.2.m.mp3');
 });
 test('what the town says of those he spared is found, a long line a sentence at a time', () => {
   const led = { ingram: 'Ingram', wilkin: 'Wilkin', alwin: 'Alwin' };
