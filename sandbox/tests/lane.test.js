@@ -27,7 +27,7 @@ test('three talks, each after a walk off and back, by E and not by holding it', 
   walkOff(s); const o = man(s); goto(s, o.x - 55, o.y + 8); run(s, 3, { use: true }); assert.equal(s.lane.talks, 1); assert.equal(s.talk.i, 0, 'a held E moves nothing on');
   goto(s, 8850, 6937); assert.equal(s.talk, null, 'walking away breaks it off'); assert.equal(s.lane.talks, 1);
   const two = talk(s); assert.deepEqual(two, ['Perkin: Hear that?', "Perkin: That's my Joan. She knocks back.", "Perkin: She'll not sleep till she's heard me.", 'Perkin: Have you one?']);
-  walkOff(s); const three = talk(s); assert.equal(three[1], 'Tom: My boy. Wat.'); assert.ok(three[3].endsWith('Stay in after the bell.'));
+  walkOff(s); const three = talk(s); assert.equal(three[1], 'Tom: My boy. Kester.'); assert.ok(three[3].endsWith('Stay in after the bell.'));
   until(s, () => s.lane.phase === 'bell', 6, {}); assert.equal(count(s, 'bell'), 1); const rang = s.time; until(s, () => s.lane.phase === 'night', 5, { x: 1 }); assert.ok(abs(s.time - rang - 3) < 0.05, 'three seconds of dark');
   const p = s.player; assert.deepEqual([p.form, s.mode, p.hunger > 61.9], ['wolf', 'night', true]); assert.ok(far(p, { x: T.start[0], y: T.start[1] }) < 1, 'at the west end'); assert.equal(s.lane.word.text, 'There is a carriage. Listen.');
 });

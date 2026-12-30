@@ -21,7 +21,7 @@ test('nobody runs away because of a horse, they look round', () => {
 });
 test('she falls in the shafts, the cart stands there for good, and the wolf can eat of her', () => {
   const { s, p, c } = kill(beside()), o = nag(s, c), at = [c.x, c.y, o.x, o.y]; assert.ok(c.dead); assert.equal(o.mode, 'dead'); assert.ok(!o.sunk, 'now she is drawn as a body'); assert.equal(s.dead.length, 0, 'she is not one of the dead of the town'); assert.ok(hypot(o.x - c.x, o.y - c.y) < 130);
-  put(p, o.x - Math.sin(o.heading) * 40, o.y + Math.cos(o.heading) * 40); p.heading = Math.atan2(o.y - p.y, o.x - p.x); const lost = s.lost; let food = 0; run(s, 14, () => { calm(s); food = max(food, o.eaten || 0); }, (t) => ({ use: t > 0.2 && t < 0.24 })); assert.ok(food > 0, 'eats'); assert.equal(s.lost, lost, 'she costs him nothing of Wat'); assert.equal(o.mode, 'dead', 'and still lies there');
+  put(p, o.x - Math.sin(o.heading) * 40, o.y + Math.cos(o.heading) * 40); p.heading = Math.atan2(o.y - p.y, o.x - p.x); const lost = s.lost; let food = 0; run(s, 14, () => { calm(s); food = max(food, o.eaten || 0); }, (t) => ({ use: t > 0.2 && t < 0.24 })); assert.ok(food > 0, 'eats'); assert.equal(s.lost, lost, 'she costs him nothing of Kester'); assert.equal(o.mode, 'dead', 'and still lies there');
   put(p, 1900, 7300); run(s, 60, () => calm(s)); assert.deepEqual([c.x, c.y, o.x, o.y].map(Math.round), at.map(Math.round)); assert.equal(c.driver, false); plain(s);
   const [x, y] = c.lies, b = geo.near(x, y, 10).filter((q) => q.key === c.key && q.kind === 'horse'); put(p, x + 200, y); run(s, 0.1); assert.ok(geo.near(x, y, 10).some((q) => q.key === c.key && q.kind === 'horse' && q.top > geo.STEP && q.top < 30), 'one has to go round her ' + b.length);
 });
