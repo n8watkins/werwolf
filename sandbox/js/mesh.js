@@ -56,6 +56,8 @@ quad(p, q, r, t, col, mat, hint, em) { // flat ones share a normal; bent ones ge
         const many = typeof col[0] !== 'number'; if (many) { m.tri(p, q, r, [col[0], col[1], col[2]], mat, hint, em); m.tri(p, r, t, [col[0], col[2], col[3]], mat, hint, em); return; }
         side(p, q, r, hint); face(N[0], N[1], N[2], mat || 0); paint(col, em || 0); put(p[0], p[1], p[2]); put(q[0], q[1], q[2]); put(r[0], r[1], r[2]); if (mat === 1) { side(p, r, t, hint); face(N[0], N[1], N[2], 1); } put(p[0], p[1], p[2]); put(r[0], r[1], r[2]); put(t[0], t[1], t[2]);
       },
+      /* One face of something round: P its three corners, N the way the round thing faces at each of them, C a colour for each. */
+      bent(P, N, C, mat, em) { for (let i = 0; i < 3; i++) { const [x, h, y] = N[i], l = 1 / (sqrt(x * x + h * h + y * y) || 1); face((x * c - y * s) * l, h * l, (x * s + y * c) * l, mat || 0); paint(C[i], em || 0); put(P[i][0], P[i][1], P[i][2]); } },
       /* skip: letters of the faces to leave out, from n s w e t b (n is the -v side, w the -u side). */
       box(u0, h0, v0, u1, h1, v1, col, mat, em, skip) {
         const k = skip || (h0 <= 0.5 ? 'b' : ''); mat = mat || 0; paint(col, em || 0);
@@ -103,7 +105,7 @@ quad(p, q, r, t, col, mat, hint, em) { // flat ones share a normal; bent ones ge
       /* A roof falling to all four sides; with run === hd it comes to a point on a square. */
       hip(hw, hd, eave, rise, run, o, col, mat, low) {
         const lo = eave - (rise * o) / run, d = low || col, W = hw + o, D = hd + o, w = Math.max(0, hw - run), e = Math.max(0, hd - run), t = eave + rise, C = [d, d, col, col];
-        for (const k of [-1, 1]) { m.quad([-W, lo, k * D], [W, lo, k * D], [w, t, k * e], [-w, t, k * e], C, mat, [0, 1, k]); m.quad([k * W, lo, -D], [k * W, lo, D], [k * w, t, e], [k * w, t, -e], C, mat, [k, 1, 0]); }
+        for (const k of [-1, 1]) { if (w) m.quad([-W, lo, k * D], [W, lo, k * D], [w, t, k * e], [-w, t, k * e], C, mat, [0, 1, k]); else m.tri([-W, lo, k * D], [W, lo, k * D], [0, t, k * e], [d, d, col], mat, [0, 1, k]); if (e) m.quad([k * W, lo, -D], [k * W, lo, D], [k * w, t, e], [k * w, t, -e], C, mat, [k, 1, 0]); else m.tri([k * W, lo, -D], [k * W, lo, D], [k * w, t, 0], [d, d, col], mat, [k, 1, 0]); }
       },
       /* A lumpy ball of n by k faces. low: colour of its underside. into: a bigger ball [u, h, v, ru, rh, rv] it grows out of, what lies inside that one is not drawn. flat: closed below by a level floor instead of a point, for a third fewer faces there. */
       blob(u, h, v, ru, rh, rv, col, nn, k, mat, low, into, flat) {

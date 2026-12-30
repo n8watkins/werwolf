@@ -1,7 +1,7 @@
 /* The village and the wood as they are really played, with the new look on. wood.draw.test.js measures the old shapes only: it does not load js/country.js. */
 const test = require('node:test'), assert = require('node:assert'), { WW, town } = require('./bodies_pic.js');
 for (const f of ['crowd', 'guards', 'boss', 'animals', 'wood']) if (!(WW.ANIMAL && f === 'animals')) require('../js/' + f + '.js');
-for (const f of ['street_look', 'country', 'draw', 'draw_wood']) require('../js/' + f + '.js');
+for (const f of ['street_look', 'country', 'yards', 'draw', 'draw_wood']) require('../js/' + f + '.js');
 town(); const l = WW.buildMeshes(WW.buildWorld(7)), all = l.concat(l.night), both = all.flatMap((c) => (c.far ? [c, c.far] : [c])), size = (q) => q.data.byteLength + (q.cards ? q.cards.byteLength : 0);
 
 test('town and wood with their leaves stay inside the memory they may take', () => {
@@ -54,7 +54,16 @@ test('no tree shows the block he stands on', () => {
   console.log('# ' + n + ' boughs without a block'); assert.ok(n > 300);
 });
 test('no square of leaves is left out because it has nothing solid in it', () => { for (const c of all) if (c.cards && c.cards.length) assert.ok(c.n > 0, 'js/gfx.js leaves out a square without a triangle'); });
-test('inside the walls only the trees he hides in have leaves, so the streets keep the look that was approved', () => {
-  const T = WW.geo.world.trees.filter((t) => t.boughs && t.x > WW.country.EAST), own = (x, y) => T.some((t) => Math.hypot(x - t.x, y - t.y) < t.crown * 1.5); let most = 0, town = 0; for (const q of both) if (q.cards) { const f = new DataView(q.cards.buffer, q.cards.byteOffset, q.cards.byteLength); for (let i = 0; i < q.cards.byteLength; i += 24) if (f.getFloat32(i + 8, true) < 10800) { if (own(f.getFloat32(i, true), f.getFloat32(i + 8, true))) town++; else most = Math.max(most, f.getFloat32(i, true)); } } /* south of 10860 is the far bank of the river */
-  console.log('# ' + town + ' leaves in the crowns of the town, the last of the others stands at ' + Math.round(most) + ', the town begins at ' + WW.country.EAST); assert.ok(town > T.length * 90, 'the crowns of the town are made of leaves'); assert.ok(most > 5400 && most < WW.country.EAST + 400);
+/* Every street of the town keeps the look that was approved: leaves only on the trees he climbs into and on the bushes he hides in, straw and grass only where js/yards.js lays it. */
+const M = WW.geo.world, T = WW.country.TILE, STALKS = [T.grass, T.dry, T.weed, T.straw], CROWNS = M.trees.filter((t) => t.boughs && t.x > WW.country.EAST), BUSHES = M.hides.filter((h) => h.kind === 'bush' && h.x > WW.country.EAST);
+const YARDS = M.parts.filter((p) => p.x > WW.country.EAST && ['hay', 'logs', 'crates', 'cart', 'shed'].includes(p.kind)).concat(M.dress.filter((d) => d.k === 'garden' || d.k === 'green')), beside = (p, x, y, k) => { const c = Math.cos(p.a || 0), s = Math.sin(p.a || 0), dx = x - p.x, dy = y - p.y; return Math.abs(dx * c + dy * s) < p.hw + k && Math.abs(dy * c - dx * s) < p.hd + k; };
+const strays = (list) => { const out = { town: 0, bush: 0, stalks: 0, leaf: [], straw: [] }; for (const q of list) if (q.cards) { const f = new DataView(q.cards.buffer, q.cards.byteOffset, q.cards.byteLength); for (let i = 0; i < q.cards.byteLength; i += 24) { const x = f.getFloat32(i, true), y = f.getFloat32(i + 8, true), tile = q.cards[i + 15]; if (x < WW.country.EAST + 400 || y > 10800) continue; // south of 10860 is the far bank of the river
+  if (STALKS.includes(tile)) { out.stalks++; if (!YARDS.some((p) => beside(p, x, y, p.k === 'green' ? 46 : 26))) out.straw.push([x, y]); } else if (CROWNS.some((t) => Math.hypot(x - t.x, y - t.y) < t.crown * 1.5)) out.town++; else if (BUSHES.some((h) => Math.hypot(x - h.x, y - h.y) < h.r * 1.1)) out.bush++; else out.leaf.push([x, y]); } } return out; };
+test('inside the walls leaves grow only on the trees and bushes he hides in, and straw and grass lie only in the yards', () => {
+  const r = strays(both), at = (q) => q.slice(0, 5).map((p) => p.map(Math.round)).join(' '); console.log('# ' + r.town + ' leaves in the crowns of the town, ' + r.bush + ' on its ' + BUSHES.length + ' bushes, ' + r.stalks + ' of straw and grass in its yards'); assert.ok(r.town > CROWNS.length * 90, 'the crowns of the town are made of leaves'); assert.ok(r.bush > BUSHES.length * 60, 'the bushes are made of leaves');
+  assert.strictEqual(r.leaf.length, 0, 'leaves where no tree and no bush stands: ' + at(r.leaf)); assert.strictEqual(r.straw.length, 0, 'straw or grass outside the yards: ' + at(r.straw));
+});
+test('one leaf or one stalk in a street of the town is found', () => {
+  const N = M.streets.nodes, e = M.streets.edges.filter((q) => !q.village && N[q.a].x > 8000 && N[q.b].x > 8000 && N[q.a].y < 9000 && N[q.b].y < 9000), free = e.map((q) => [(N[q.a].x + N[q.b].x) / 2, (N[q.a].y + N[q.b].y) / 2]).filter(([x, y]) => !YARDS.some((p) => beside(p, x, y, 60)) && !CROWNS.some((t) => Math.hypot(x - t.x, y - t.y) < t.crown * 1.6) && !BUSHES.some((h) => Math.hypot(x - h.x, y - h.y) < h.r * 1.2)); assert.ok(free.length > 20);
+  for (const [x, y] of free) for (const [tile, k] of [[T.hazel, 'leaf'], [T.oak, 'leaf'], [T.litter, 'leaf'], [T.straw, 'straw'], [T.grass, 'straw']]) { const m = WW.mesh(8); m.card(x, 5, y, 30, tile, [0, 0, 1], null, [0, 1, 0], [0.3, 0.3, 0.2]); const r = strays([m.done()]); assert.strictEqual(r[k].length, 1, 'tile ' + tile + ' at ' + x + ',' + y + ' is not noticed'); }
 });
