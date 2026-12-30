@@ -74,7 +74,7 @@
     /* The same walls by day: paint made of earth, bleached and washed off, runs of rain below every ledge, plaster that comes away and shows the daub, mud at the foot. When it is wholly night nothing of this runs. */
     vec3 weathered(vec3 c, vec3 P, vec3 F, int m, float d) {
       if (uNMirror.w >= 1. || m == 5 || m == 7 || m == 8 || m == 9) return c;
-      if (F.y > .97 && P.y < 60.) { float w = max(log2(max(d, 60.) * .9) - 6., 0.), a = textureLod(uTex, vec3(P.xz * .0041, 11.), w).r * .6 + textureLod(uTex, vec3(P.zx * .017 + .4, 11.), w + 1.5).r * .4; return mix(c * vec3(.80, .74, .65) * mix(.46, 1.20, smoothstep(.34, .66, a)), c, uNMirror.w); } // carts and boots have brought in mud
+      if (F.y > .97 && P.y < 60. && (m == 1 || m == 4 || P.y < 3.)) { float w = max(log2(max(d, 60.) * .9) - 6., 0.), a = textureLod(uTex, vec3(P.xz * .0041, 11.), w).r * .6 + textureLod(uTex, vec3(P.zx * .017 + .4, 11.), w + 1.5).r * .4; return mix(c * vec3(.80, .74, .65) * mix(.46, 1.20, smoothstep(.34, .66, a)), c, uNMirror.w); } // carts and boots have brought in mud
       float l = dot(c, vec3(.30, .55, .15)), top = max(c.r, max(c.g, c.b)), hue = (top - min(c.r, min(c.g, c.b))) / max(top, .001), lod = max(log2(max(d, 60.) * .9) - 6., 0.), t = dot(P.xz, normalize(vec2(-F.z, F.x) + 1e-5)), a = textureLod(uTex, vec3(vec2(t, P.y) * .0052 + F.zx * .21, 11.), lod).r;
       vec3 n = mix(c, l * vec3(1.16, .99, .76), .16 + .42 * smoothstep(.2, .8, hue)) * mix(1., .80, smoothstep(.25, .60, l));
       if (abs(F.y) > .3) return mix(n * mix(.62, 1.30, a), c, uNMirror.w);
