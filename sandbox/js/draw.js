@@ -420,8 +420,7 @@
   /* The boards between two horses in the stable. */
   const partition = (m, p) => { for (let z = 6; z < p.top; z += 15) m.box(-p.hw, z, -1.5, p.hw, z + 13, 1.5, dim(PLANK, 0.72), 10); for (const u of [-p.hw, p.hw]) m.trunk(u, 0, 0, 4, p.top + 14, 3.6, OAK, 10, 6, true); };
   const SHAPE = {
-    /* What he lies on in a crown. The tree draws its boughs itself; in the town the plain block still lies on them as well. */
-    bough(m, p) { if (!here(p.x)) block(m, p); },
+    bough(m, p) { if (!WW.look) block(m, p); }, // what he lies on in a crown: the tree draws its boughs itself, and the plain block lay on them as a pale plank
     wall(m, p) { m.box(-p.hw, 0, -p.hd, p.hw, p.top, p.hd, STONE, 4); for (const k of [0, 1]) { m.beam(k, p.hd, p.hd + 4, -p.hw, p.hw, 0, 34, dim(STONE, 0.86), 4); } holds(m, p, dim(STONE, 1.12), 4, 8); },
     parapet(m, p) { const b = p.top - 36; m.box(-p.hw, b, -p.hd, p.hw, b + 20, p.hd, STONE, 4, 0, 'b'); holds(m, p, dim(STONE, 1.12), 4, 8); const n = max(1, round(p.hw / 29)), w = p.hw / n, c = dim(STONE, 1.12); for (let i = 0; i < n; i++) { const u = -p.hw + (2 * i + 1) * w; m.box(u - w + 6, b + 20, -p.hd - 1, u + w - 6, p.top, p.hd + 1, c, 4, 0, 'b'); } }, // broad blocks with narrow gaps, so that there is stone wherever he takes hold
     tower(m, p) { const c = dim(STONE, 0.96); m.trunk(0, 0, 0, p.hw, p.top, p.hw, c, 4, 18, true); m.trunk(0, 0, p.top - 34, p.hw, p.top - 24, p.hw + 5, c, 4, 18); m.trunk(0, 0, p.top - 24, p.hw + 5, p.top - 6, p.hw + 5, c, 4, 18); for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI, u = cos(a) * (p.hw - 6), v = sin(a) * (p.hw - 6); m.box(u - 7, p.top, v - 7, u + 7, p.top + 5, v + 7, dim(c, 1.2), 4, 0, 'b'); } },
