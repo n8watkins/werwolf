@@ -98,6 +98,7 @@ In `parts` a bough is of kind `bough`, and in `hides` each of these trees stands
 They are not thrown but written down in `WAYS` in city.js, found once by a search over the finished town, so whoever moves houses must run `tests/alleys.test.js`.
 A house with a way under it has `legs`, what stands on the ground in its own frame as `[x0, y0, x1, y1]`, the piece with the door first; the floors above it stay.
 A part with `plain: 1` (the wood and the boards in there) is drawn with few triangles, because nobody sees more of it in the dark.
+Where one of them stands between two free squares of the way-finding, the nearer square is shut (`bar` in geo.js), so nobody is led through it.
 In `hides` the corners stand as kinds `woodpile`, `passage` and `midden` with `two: 1`: room for him and somebody he holds.
 Guards search them like any other hiding place, and at every fourth corner of his beat a guard looks into an alley close by (`o.peek`, seconds he still stands there), so none of them is ever quite safe.
 **How hidden a place is.** `geo.dark(x, y, z)` says it from 0 to 1, `z` his feet: 0 in a street, under a lamp or in plain sight of a street close by, 1 where no street and no lamp sees him and walls stand round him.

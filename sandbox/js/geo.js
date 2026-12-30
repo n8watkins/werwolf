@@ -190,7 +190,13 @@
     nw = floor(W.W / N); nh = floor(W.H / N); nav = new Uint8Array(nw * nh); cost = new Float32Array(nw * nh); came = new Int32Array(nw * nh); mark = new Uint32Array(nw * nh); run = 0;
     for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const x = (i + 0.5) * N, y = (j + 0.5) * N, w = W.water(x, y); if ((w === null || w === undefined || w < W.ground(x, y)) && !room(x, y, undefined, WALL) && clear(x, y, 13, W.ground(x, y), 60) && !flight(x, y)) nav[j * nw + i] = 1; } for (const r of W.rooms || []) r.nav = null;
     for (const q of W.holes || []) for (let j = max(0, floor((q.y - q.hd) / N) - 1); j <= min(nh - 1, floor((q.y + q.hd) / N) + 1); j++) for (let i = max(0, floor((q.x - q.hw) / N) - 1); i <= min(nw - 1, floor((q.x + q.hw) / N) + 1); i++) if (abs((i + 0.5) * N - q.x) < q.hw + 9 && abs((j + 0.5) * N - q.y) < q.hd + 9) nav[j * nw + i] = 0; // nobody is led into a pit
+    for (const p of W.parts) if (p.plain) bar(p);
     slip = new Uint8Array(nw * nh); for (let j = 1; j < nh; j++) for (let i = 1; i < nw; i++) { const k = j * nw + i, a = nav[k - nw - 1], b = nav[k - nw], c = nav[k - 1], d = nav[k]; if (a && d && !b && !c) slip[k] = lane(i, j, 1); else if (b && c && !a && !d) slip[k] = lane(i, j, -1); }
+  }
+  /* Boards and stacks of wood in an alley are thinner than a square, and two free squares may lie on either side of one: there the square nearer to it is shut, so that no straight way leads through. */
+  function bar(p) {
+    const R = max(p.hw, p.hd) + N, i0 = max(0, floor((p.x - R) / N)), i1 = min(nw - 2, floor((p.x + R) / N)), j0 = max(1, floor((p.y - R) / N)), j1 = min(nh - 2, floor((p.y + R) / N)), at = (i, j) => local(p, (i + 0.5) * N, (j + 0.5) * N), off = (q) => abs(q[1]) + max(0, abs(q[0]) - p.hw);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const k = j * nw + i, l = k + b * nw + a; if (!nav[k] || !nav[l]) continue; const A = at(i, j), B = at(i + a, j + b); if (A[1] * B[1] >= 0) continue; const t = A[1] / (A[1] - B[1]); if (abs(A[0] + (B[0] - A[0]) * t) < p.hw + 20) nav[off(A) < off(B) ? k : l] = 0; }
   }
   /* The ground right beside the lowest flight of an outdoor stair: whoever runs past there would climb it by mistake. */
   const flight = (x, y) => near(x, y, 14).some((p) => { if (p.kind !== 'ramp' || p.base >= W.ground(x, y)) return false; const [u, v] = local(p, x, y); return abs(u) < p.hw + 14 && abs(v) < p.hd + 14; });
