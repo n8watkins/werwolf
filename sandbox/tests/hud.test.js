@@ -63,6 +63,11 @@ test('no key stands on the screen but for the three choices, for dragging somebo
 test('each lesson and each line about what helps goes for good once it has been read', () => {
   const T = WW.makeTeach({ device: 'key' }); T.again(); assert.equal(T.told('~x', 2, 6), false); assert.equal(T.told('~x', 2, 6), false); assert.equal(T.told('~x', 2, 6), true); assert.equal(T.told('~x', 0, 6), true); assert.equal(T.told('~y', 0), false); T.again(); assert.equal(T.told('~x', 0, 6), false, 'until he asks to be taught again');
 });
+test('when he dies there is a moment before the page with the names, and only after the first second can it be pressed away', () => {
+  const P = require('./page.js')(), end = () => !P.all.end.hidden, tap = (k) => { P.press(k); P.release(k); P.frames(2); }, dies = () => { P.s.over = { why: 'dead', t: 0, how: 'Killed by the watch.' }; }; P.frames(20); tap('Enter'); P.frames(60);
+  dies(); P.frames(30); tap('Enter'); assert.ok(!end(), 'whoever strikes as he falls does not press it away'); assert.ok(P.s.over); P.frames(90); assert.ok(!end(), 'two seconds'); P.frames(70); assert.ok(end(), 'by itself after three'); assert.ok(P.s.over, 'and nothing has begun anew');
+  P.frames(60); tap('Enter'); P.frames(60); assert.ok(!P.s.over, 'another night'); dies(); P.frames(90); assert.ok(!end()); tap('Enter'); assert.ok(end(), 'after a second and a half any key goes on'); assert.ok(P.s.over, 'to the page and no further');
+});
 test('the game asks nobody else for anything: letters and pictures lie in the repository', () => {
   const css = read('index.html'); for (const m of css.matchAll(/url\(["']?([^"')]+)/g)) { assert.ok(!/^(https?:)?\/\//.test(m[1]), m[1]); if (!/^(data:|#)/.test(m[1])) assert.ok(fs.existsSync(path.join(__dirname, '..', m[1])), m[1]); } assert.ok(!/<link[^>]+https?:/.test(css) && !/<script[^>]+https?:/.test(css));
   for (const q of WW.instincts.LIST) for (const f of ['.jpg', '-s.jpg']) assert.ok(fs.existsSync(path.join(__dirname, '../art/instincts', q.id + f)), q.id + f);
