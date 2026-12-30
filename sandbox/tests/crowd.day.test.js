@@ -85,3 +85,6 @@ test('the line and the plank are in the state as numbers only: saved beside her 
   const s = bank(); run(s, 7.2); const c = JSON.parse(JSON.stringify(s)), on = (q) => { crowd.parts(q); run(q, 14, null, (t) => (((t * 60) | 0) % 50 === 1 ? { use: true } : {})); return JSON.parse(JSON.stringify(q)); }, a = on(s), b = on(c); assert.equal(a.rng, b.rng); assert.deepEqual(b, a); assert.ok(geo.moving.some((q) => q.kind === 'bush') && geo.moving.some((q) => q.key === 1997));
   let sum = 0; for (let i = 0; i < 300; i++) { const t = performance.now(); crowd.step(s, {}); sum += performance.now() - t; } console.log('# beside her the crowd takes ' + (sum / 300).toFixed(2) + ' ms a step'); assert.ok(sum / 300 < 3);
 });
+test('a copy of a game goes on exactly like the game itself, though the two take turns', () => {
+  const t = game('day', 'man', 10700, 6300); run(t, 12); const j = JSON.parse(JSON.stringify(t)); for (let i = 0; i < 120; i++) { sim.step(j, {}); sim.step(t, {}); } assert.equal(JSON.stringify(j.people), JSON.stringify(t.people)); assert.equal(JSON.stringify(j.guards), JSON.stringify(t.guards)); assert.equal(JSON.stringify(j.carts), JSON.stringify(t.carts));
+});
