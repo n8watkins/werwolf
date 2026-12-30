@@ -13,6 +13,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 | PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hide.test.js`, `tests/hero.look.js`, `tests/bodies_film.js`, `tests/air.test.js`, `tests/air.look.js` |
 | PC, Tom | `js/man.js`, `js/man_mesh.js`, the man in `js/wolf.js`, `tests/man.test.js`, `tests/man.look.js`, `tests/pack_man.js`, `tests/bodies_card.js` |
 | PC, townspeople | `js/folk.js`, `js/folk_mesh.js`, `tests/folk.test.js`, `tests/pack_folk.js` |
+| PC, the Black Knight's body | `js/knight.js`, `js/knight_mesh.js`, `tests/knight.test.js`, `tests/knight_film.js`; on the branch `claude/knight-look`: `look/tools/knight_sculpt.js`, `knight_bake.js`, `knight_poses.js` |
 | PC, attacks | `js/moves.js`, `js/wary.js`, `tests/moves.test.js`, `tests/wary.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
 | Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js`, `js/figures.js`, their tests |
@@ -58,8 +59,22 @@ The arms keep the hold they were sculpted with as long as they carry their own g
 What is carried is a net of its own, which is not drawn once it has been dropped or put down.
 A new gesture therefore needs nothing here: say it with `arm()` as before, and name its act in `AWAY` when it takes both hands.
 The watch wears one of them as well, the watchman: `guard()` says how he stands and strikes, his hands are exactly where it has them, and each kind of man has colours of his own (`WATCH` in `folk.js`). Weapons, shield and lamps are still shapes.
-Whoever has no figure (children, the bosses) and everybody whose data is not there yet is drawn with cones.
+Whoever has no figure (children, the bear, the huntsman) and everybody whose data is not there yet is drawn with cones.
 `folk_mesh.js` (3 MB) is packed by `tests/pack_folk.js` from the art test's people (branch `claude/look`) and never edited by hand.
+
+**The Black Knight.** `knight()` in `figures.js` says how he stands, strikes and staggers, and `js/knight.js` hangs a sculpted body on those cones, as `folk.js` does for the town.
+The fight never asks the body: reach, times, sword and shield are where `figures.js` has them, and `tests/knight.test.js` holds the skin to it in every blow.
+What is his alone: two hands with fingers, the sword and the shield as bones of their own, a cloak on the three strips that `cloak()` moves, and the rags at his helm.
+`mantL` and `mantR` carry the cloak over his shoulders and follow his arms only a little way; with all of it the cloak stood up like two bags when he lifted the sword.
+Until his mesh is there, and without a graphics card, he stays cones.
+His death is written in `knight.js` and not in `KNIGHT_POSES`: `KNEES` and `PRONE` are the two holds, and `fallen()` goes from how he stood last to the first in 0.4 s and to the second by about 1.0 s.
+If the wolf takes the body in his teeth, the falling doll takes over (`o.loose`), and the way back is eased.
+He is black and still has to be told from a dark wall: `q.rim` in `knight()` gives him his edge, and the last lines of `made()` in `knight.js` put the sky and the moon, broad and dull, on whatever is wet on him.
+Make him lighter there and not in his colours.
+He has no breath in the cold: `WW.bossArt` lets cold sink off his shoulders to the ground instead, and the thicker it is the fewer blows he has left in him.
+The ember in the slit is `m.eye`: dull, stronger while he winds up a blow, out when he is dead.
+`uKnight` carries it to the shader together with the light that runs along the blade and the rim of the shield before a blow lands.
+`knight_mesh.js` (0.4 MB) is written by `node look/tools/knight_bake.js game <file>` on the branch `claude/knight-look` and never edited by hand; `node look/tools/knight_poses.js <sandbox> <picture> slam,dead:0.5,dead` paints him in clay on the game's own poses, without a graphics card.
 
 ## The world (`geo.world`, also `WW.world`)
 `parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name, village}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing, home, village, tavern, steward, kitchen, perkin}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null). `WW.onMap(w)` (view.js) is the list of what stands on the round map: every house, however low, with the ways through under it open, and whatever else is tall.
@@ -275,6 +290,30 @@ Nobody kicks himself free from there; the time in his arms (`W.arms`) only count
 As soon as he goes on he takes them up again, so he can carry them to where nobody hears them.
 Events: `pin {id}` and `unpin {id, how}` with `how` `lift` (he goes on and still has them), `let` (let go or thrown), `bite` (eaten) or `torn` (somebody made him let go).
 Animals, guards and the great are only held, never pressed down.
+
+**Somebody alive, dragged along** (`along1` and `dragging` in `js/moves.js`, `pull`, `tame` and `hush` and the numbers `WW.wary.D` in `js/wary.js`).
+E still held since he took them, and he goes on: they come along by the leg, always backwards and his eyes on them.
+He stands still or lets go of E: they are in his paws again (`p.hold`), and then pressed down.
+`p.drag` has besides `will`, 1..0, what is left of his hold; `calm`, seconds they hang still; and `jerk`, seconds of the shake.
+At `will` 0 they are loose (`loose`), sooner when he is out of breath or they are strong.
+A click shakes them and a right click strikes them (event `yank {id, hard}`): they hang still, it hurts, and it never kills.
+`hush(s, o)` says how much of a cry gets out: 0.4 in a hiding place, 0.55 in an alley where `geo.dark` is above `D.dark` (0.6), 1 anywhere else.
+`carries(s, o, r)` is how far it goes then.
+The watch comes from that much less far as well (`screams` in `js/guards.js`).
+In those places somebody held also talks sooner (`T.on` and `T.hidden` in `js/lead.js`).
+What he has said one night he has said (`s.lead.last.said`): if he gets away, he only owes the rest the next night.
+A thrown stone or a staff only loosens his hold on somebody alive (`small` in `WW.hurtPlayer`, added up in `shook`): at 1 they are free.
+A man with a staff takes 0.34 each time and strikes twice at most, so it takes two of them; one blow of the watch is enough.
+Children, guards, the maimed and the bleeding are left out (`sound`).
+
+**What fear does to people** (`feel` in `js/wary.js`, numbers `WW.wary.A`, words `VICTIM` in `js/crowd.js`, poses `fears` in `js/figures.js`).
+Everybody has one way of being afraid, by his id and without dice (`trait`): `runs falls begs stiff pulls hammers`.
+`o.fear` knows besides the old ones `back` (away from him on hands and heels), `plead`, `sob`, `hammer` (at a barred door) and `towed` (`o.tow` pulls him along and has `o.pulls`).
+One leads to the next, and `o.did` keeps what he has been through on this flight.
+Let go of by the wolf's own will (`o.freed`), he crawls away first and then runs.
+Whoever stays in the street longer for fear must not make the night harder: beating on a door calls nobody of the watch, and nobody screams twice at the sight of him within `A.once` seconds.
+E takes the one he follows before anybody nearer and before a body, and whoever kneels or crawls there last (`prey` in `js/moves.js`).
+Events: `plea`, `sob`, `hammer`; the voices are `mouth` in `js/audio.js`, a woman's or a man's by the names of the town, and a kill cuts them off (`shut`).
 
 **Claw combos.** `p.fury` 0..100 is the meter, `p.combo` the presses so far, `p.next` null or `{key, text}` for the button to show next, `p.known` the finishers learned.
 

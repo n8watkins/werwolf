@@ -108,7 +108,7 @@
 
     /* What somebody says whom he has hold of: he is right before the eye, often under it or against a wall, so it stands low in the middle, in one line or two, where it can always be read. */
     function caption(q, W, H, u) {
-      const X = hud.look.X, px = X.px(23), h = px * 1.25, o = { px, w: 500, al: 'c', c: INK }, l = hud.look.lines(q.text, min(W * (X.thumb ? 0.4 : 0.42), 560 * u), o), w = max(...l.map((t) => X.wide(t, o))) + 20, x = X.thumb ? W * 0.5 : W * 0.4, y = H - 96 * u - l.length * h; taken.push([x - w / 2, y - h * 0.7, x + w / 2, y + l.length * h]);
+      const X = hud.look.X, px = X.px(23), h = px * 1.25, o = { px, w: 500, f: SERIF, al: 'c', c: INK }, l = hud.look.lines(q.text, min(W * (X.thumb ? 0.4 : 0.42), 560 * u), o), w = max(...l.map((t) => X.wide(t, o))) + 20, x = W * 0.5, y = H - 96 * u - l.length * h; taken.push([x - w / 2, y - h * 0.7, x + w / 2, y + l.length * h]);
       X.fade(min(1, q.t * 3), () => { X.shade(x, y + (l.length - 1) * h * 0.5, w * 0.7, h * (l.length + 0.6)); l.forEach((t, i) => X.text(t, x, y + i * h, o)); });
     }
 
@@ -116,7 +116,7 @@
       const p = s.player, D = V.dpr, W = V.w, H = V.h, u = V.u, wolf = p.form === 'wolf'; g.setTransform(D, 0, 0, D, 0, 0); const lane = !!s.lane, look = hud.look; keepClear(dt);
       watch(s, me, alpha, dt);
       for (const o of s.bosses) if (o.hp > 0 && o.mode === 'strike' && o.wind > 0 && o.tell) { const P = G.project(o.x, o.z + o.tall * 0.95, o.y), by = max(((o.r + 62) / P.w) * H * 0.85, 120 * u); if (P.on) dodge(o, P.x + by + 90 * u < W ? P.x + by : max(90 * u, P.x - by), P.y, (o.move && o.move.wind) || 0.7); } // beside his head, not on it: his arms and his sword are the warning
-      const his = p.pin || p.hold, got = his && s.said.find((v) => v.id === his.id && s.people.some((o) => o.id === v.id)); if (got) caption(got, W, H, u);
+      const his = p.pin || p.hold || p.drag, got = his && s.said.find((v) => v.id === his.id && s.people.some((o) => o.id === v.id)); if (got) caption(got, W, H, u);
       for (const q of s.said) { if (q === got) continue; const o = s.people.find((v) => v.id === q.id && !s.talk) || s.guards.find((v) => v.id === q.id) || s.bosses.find((v) => v.id === q.id); if (!o) continue; const d = hypot(o.x - me.x, o.y - me.y); if (d > 700) continue; const P = G.project(o.x, (o.z || 0) + (o.group === 'guard' ? 132 : o.tall + 34), o.y); if (!P.on) continue; g.font = `500 ${18 * u}px ${SERIF}`; const w = g.measureText(q.text).width + 8, x = w < W ? clamp(P.x, w / 2, W - w / 2) : W / 2, y = room(x, P.y, w, 19 * u, 3); if (y === null) continue; g.globalAlpha = clamp((700 - d) / 160, 0, 1) * min(1, q.t * 3); text(q.text, x, y, 18 * u, INK); g.globalAlpha = 1; }
       if (hits.length) { hits = hits.filter((q) => (q.t -= dt) > 0); g.lineCap = 'round'; for (const q of hits) { const P = G.project(q.x, q.z, q.y); if (!P.on) continue; const k = 1 - q.t / (q.big ? 0.42 : 0.26), a = (6 + 9 * k) * u * (q.big ? 1.3 : 1), b = a + 9 * u * (q.big ? 1.4 : 1); g.globalAlpha = 1 - k * k; for (const [w, c] of [[5, 'rgba(12,11,14,.7)'], [2.5, q.c]]) { g.lineWidth = w * u; g.strokeStyle = c; g.beginPath(); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(P.x + i * a, P.y + j * a); g.lineTo(P.x + i * b, P.y + j * b); } g.stroke(); } g.globalAlpha = 1; } g.lineCap = 'butt'; }
       if (blows.length) { blows = blows.filter((q) => (q.t -= dt) > 0); for (const q of blows) look.blow(atan2(q.y - me.y, q.x - me.x) - cam.yaw - PI / 2, min(1, q.t * 1.2)); } // where that came from

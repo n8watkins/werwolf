@@ -292,7 +292,7 @@
   }
 
   /* Behind the picture of the menu nobody sees the town. It is drawn there only now and then while the bodies are on their way, and a few times once they are there, so that everything is on the card before he begins; then not at all. */
-  let seen = 0, turnOf = 0; const covered = () => !!WW.menu && !started && !view.lost, warms = () => (there() ? seen < 4 && !!++seen : turnOf++ % (!bodies().every((b) => b.ready) ? 15 : WW.hurry ? 1 : 3) === 0); // the townspeople need a picture for every two of them (warm in js/folk.js), and are the last
+  let seen = 0, turnOf = 0; const covered = () => !!WW.menu && !started && !view.lost, comes = () => { const l = view.F.lord; return !!l && !l.there && !l.failed; }, warms = () => (there() ? seen < 4 && !!++seen || comes() && turnOf++ % 15 === 0 : turnOf++ % (!bodies().every((b) => b.ready) ? 15 : WW.hurry ? 1 : 3) === 0); // the townspeople need a picture for every two of them (warm in js/folk.js), and are the last
 
   // ---- Debug: ?debug or Shift+F9 ------------------------------------------------
   function drawDebug() { const el = $('debug'); if (el.hidden === debug) el.hidden = !debug; if (!debug) return; const p = s.player, c = view.G.counts; el.textContent = [`${view.fps.toFixed(0)} fps at ${(view.scale * 100).toFixed(0)}%   ${(c.mesh / 1000).toFixed(0)}k fixed, ${c.caps} near, ${c.low} far, ${c.boxes} boxes`, `at ${p.x | 0}, ${p.y | 0}, ${p.z | 0} up   ${p.state}${p.ground ? '' : ' in the air'}   speed ${p.speed.toFixed(0)}`, `growth ${p.growth}, strength ${p.might + 1}   ${view.device}, teaching ${view.teach.now || 'nothing'}`, geo.placeName(p.x, p.y)].join('\n'); }

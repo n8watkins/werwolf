@@ -3,7 +3,7 @@
   const WW = root.WW, C = WW.CONFIG, geo = WW.geo, { clamp, lerp, wrap, smooth } = WW.m, { abs, cos, sin, asin, exp } = Math;
 
   /* Inside a house. WALL: how much of the walls round a room still counts as in it. */
-  const WALL = 14, TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75], ROUND = TURNS.slice(0, 9);
+  const WALL = 14, TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75], ROUND = TURNS.slice(0, 9), ABOUT = TURNS.concat(2.1, -2.1, 2.45, -2.45, 2.8, -2.8, 3.1);
   /* Is the point in something? As geo.solid, and the board over a door too: that one is thin, so that eyes see past it, but the camera may not sit in it. */
   function solid(x, y, z, pad) {
     if (geo.solid(x, y, z, pad)) return true;
@@ -33,8 +33,11 @@
     return best;
   }
 
+  /* Is he in one of the places where two can hide? */
+  const corner = (me) => (geo.world.hides || []).some((h) => h.two && Math.hypot(h.x - me.x, h.y - me.y) < 70 && Math.abs(me.z - geo.world.ground(h.x, h.y)) < 40);
+
   WW.makeCamera = function () {
-    const K = C.camera, c = { yaw: 0, foe: null, over1: 1, pitch: K.pitch, dist: K.man, room: K.man, h: K.manHeight, fov: K.fov, x: 0, y: 0, z: 0, quiet: 9, over: 0, rise: 0, back: 0, lift: 0, shake: 0, eye: [0, 0, 0], at: [0, 0, 0], ready: false, near: 0, inn: 0, door: 0, side: 0, swing: 0, aim: 0, held: null, under: 0, to: null };
+    const K = C.camera, c = { yaw: 0, foe: null, over1: 1, pitch: K.pitch, dist: K.man, room: K.man, h: K.manHeight, fov: K.fov, x: 0, y: 0, z: 0, quiet: 9, over: 0, rise: 0, back: 0, lift: 0, shake: 0, eye: [0, 0, 0], at: [0, 0, 0], ready: false, near: 0, inn: 0, door: 0, side: 0, swing: 0, aim: 0, held: null, under: 0, nook: 0, to: null };
     /* Mouse, finger or arrow keys, in radians. */
     c.look = (dx, dy) => { if (!dx && !dy) return; c.to = null; c.yaw = wrap(c.yaw + dx); c.pitch = clamp(c.pitch + dy, -K.up, 0.95); c.quiet = 0; };
     c.snap = (s) => { c.yaw = s.player.heading; c.pitch = K.pitch; c.ready = false; c.quiet = 9; };
@@ -42,7 +45,7 @@
     c.turn = (yaw) => { c.to = yaw; };
     c.kick = (v) => { c.shake = Math.max(c.shake, v); };
     /* World direction for keys pressed: ahead is where the camera points, also when it has gone round him in the street. */
-    c.steer = (side, ahead) => { const q = c.foe !== null ? c.foe /* locked on: ahead is toward him, aside is round him */ : c.yaw + c.swing * (1 - c.inn), a = cos(q), b = sin(q), x = a * ahead - b * side, y = b * ahead + a * side, m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; };
+    c.steer = (side, ahead) => { const q = c.foe !== null ? c.foe /* locked on: ahead is toward him, aside is round him */ : c.yaw + c.swing * (1 - Math.max(c.inn, c.nook)), a = cos(q), b = sin(q), x = a * ahead - b * side, y = b * ahead + a * side, m = Math.hypot(x, y); return m > 1 ? [x / m, y / m] : [x, y]; };
 
     c.update = function (s, me, dt, follow) {
       const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0, e = (r) => 1 - exp(-r * dt), room = geo.room(me.x, me.y, me.z + 5, WALL), gate = doorway(me.x, me.y, me.z, p.heading), speed = Math.hypot(p.vx, p.vy), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull' || !!(p.leap && p.leap.n), sprint = WW.still ? 0 : p.sprint || 0; // whoever wants it still gets no pulling back and widening on the run
@@ -72,7 +75,7 @@
       let px = c.x - cos(c.yaw) * c.back, py = c.y - sin(c.yaw) * c.back; const pz = c.z + c.h + c.rise, tip = Math.min(c.pitch, lerp(c.pitch, 0.08, c.door));
       // Looking up it sinks no lower than just over the ground he stands on. From there it slides in close behind him and only the point it looks at goes on rising
       // With his back to a wall indoors it goes round him, the least turn that gives room; so it does in the street in the middle of a fight, when a wall or a carriage stands right behind him. Away from doors it looks past one shoulder
-      const fight = !!p.foe && w > 0.5 && !wall; let turn = 0; if (c.inn > 0.5 || fight) { const need = Math.min(c.dist, c.inn > 0.5 ? 100 : 150), clear = (o) => { const q = c.yaw + o, x = -cos(q) * cos(tip), y = -sin(q) * cos(tip), z = sin(tip); let d = 6; while (d <= need && !solid(px + x * d, py + y * d, pz + z * d, 7)) d += 6; return Math.min(d - 6, need); }; let best = -1e9; for (const o of c.inn > 0.5 ? TURNS : ROUND) { const q = clear(o) - Math.abs(o) * 22 + (Math.abs(o - c.aim) < 0.01 ? 8 : 0); if (q > best) { best = q; turn = o; } } }
+      const fight = !!p.foe && w > 0.5 && !wall, nook = !fight && !wall && c.inn <= 0.5 && corner(me); /* a corner of an alley is as tight as a room, and he hides there with somebody: he has to be seen */ let turn = 0; if (c.inn > 0.5 || fight || nook) { const need = Math.min(c.dist, c.inn > 0.5 ? 100 : 150), clear = (o) => { const q = c.yaw + o, x = -cos(q) * cos(tip), y = -sin(q) * cos(tip), z = sin(tip); let d = 6; while (d <= need && !solid(px + x * d, py + y * d, pz + z * d, 7)) d += 6; d = Math.min(d - 6, need); return nook && geo.ray(px + x * d, py + y * d, pz + z * d, me.x, me.y, me.z + 30) < 1 ? d - 90 /* the palings he hides behind: rather from his own side of them */ : d; }; let best = -1e9; for (const o of c.inn > 0.5 ? TURNS : nook && speed < 30 ? ABOUT /* all the way only while he keeps still there */ : ROUND) { const q = clear(o) - Math.abs(o) * 22 + (Math.abs(o - c.aim) < 0.01 ? 8 : 0); if (q > best) { best = q; turn = o; } } }
       c.aim = turn; c.swing += clamp((turn - c.swing) * e(6), -3 * dt, 3 * dt); const yaw = c.yaw + c.swing;
       let lean = 24 * c.inn * (1 - c.door); for (const k of [1, 0.6, 0.3, 0]) if (k === 0 || !solid(px - sin(yaw) * lean * k, py + cos(yaw) * lean * k, pz, 9)) { lean *= k; break; }
       c.side += (lean - c.side) * e(lean < c.side ? 14 : 4); px -= sin(yaw) * c.side; py += cos(yaw) * c.side;
@@ -93,7 +96,7 @@
       // His own turn of the mouse is not held back: what is remembered turns with it
       let ex = X, ey = Y, eh = H + lift; const was = c.held;
       if (was) { const q = wrap(c.yaw - was.yaw), u = was.x - was.mx, v = was.y - was.my; was.x = was.mx + u * cos(q) - v * sin(q); was.y = was.my + u * sin(q) + v * cos(q); }
-      if (was && c.inn > 0.01) { const gx = ex - was.x - (me.x - was.mx), gy = ey - was.y - (me.y - was.my), gh = eh - was.h - (me.z - was.mz), gap = Math.hypot(gx, gy, gh), most2 = 420 * dt; if (gap > most2) { const k = most2 / gap, x = ex - gx * (1 - k), y = ey - gy * (1 - k), h = eh - gh * (1 - k); if (!solid(x, y, h, 5) && geo.ray(x, y, h, me.x, me.y, me.z + 30) === 1) { ex = x; ey = y; eh = h; } } }
+      c.nook = Math.max(nook ? 1 : 0, c.nook - dt * 2); if (was && (c.inn > 0.01 || c.nook > 0)) { const gx = ex - was.x - (me.x - was.mx), gy = ey - was.y - (me.y - was.my), gh = eh - was.h - (me.z - was.mz), gap = Math.hypot(gx, gy, gh), most2 = 420 * dt; if (gap > most2) { const k = most2 / gap, x = ex - gx * (1 - k), y = ey - gy * (1 - k), h = eh - gh * (1 - k); if (!solid(x, y, h, 5) && geo.ray(x, y, h, me.x, me.y, me.z + 30) === 1) { ex = x; ey = y; eh = h; } } }
       c.held = { yaw: c.yaw, x: ex, y: ey, h: eh, mx: me.x, my: me.y, mz: me.z };
       c.shake *= exp(-9 * dt); const j = c.shake > 0.05 ? c.shake * 0.35 : 0, r = () => (Math.random() - 0.5) * j;
       c.under += ((p.dive > 0.3 ? 1 : 0) - c.under) * e(9); const wave = geo.world.water(ex, ey); if (wave !== null && wave !== undefined) { if (p.sub && c.under > 0.01) eh = Math.min(eh, lerp(eh, wave - 9, c.under)); else if (eh < wave + 5) eh = wave + 5; } // never half in and half out

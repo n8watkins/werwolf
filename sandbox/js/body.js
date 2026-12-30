@@ -138,7 +138,7 @@
   /* A leg in his jaws and a body on it: slow, and backwards with his face to it. Only when he is sent past the body does he turn round and pull it along behind him.
    * He goes where his spine points either way, and stops before he changes from the one to the other. */
   function haul(p, ia, m) {
-    const D = p.drag, back = D.back === undefined ? 1 : D.back, off = wrap(ia - p.heading), rear = m > 0.1 ? abs(off) > (back > 0.5 ? 1.1 : 2) : back > 0.5, same = rear === back > 0.5, t = 3.2 * DT, turn = m > 0.1 ? wrap(off + (rear ? PI : 0)) : 0, goal = m > 0.1 && same ? (C.fight.drag || 95) * m * max(0.2, cos(turn)) : 0;
+    const D = p.drag, back = D.back === undefined ? 1 : D.back, off = wrap(ia - p.heading), rear = D.will !== undefined /* somebody alive: always backwards, his eyes on them */ || (m > 0.1 ? abs(off) > (back > 0.5 ? 1.1 : 2) : back > 0.5), same = rear === back > 0.5, t = 3.2 * DT, turn = m > 0.1 ? wrap(off + (rear ? PI : 0)) : 0, goal = m > 0.1 && same ? (C.fight.drag || 95) * m * max(0.2, cos(turn)) : 0;
     p.brake = p.strafe = 0; p.heading = wrap(p.heading + clamp(turn, -t, t)); p.speed = near(p.speed, goal, 700 * DT); D.back = same || p.speed < 12 ? near(back, rear ? 1 : 0, DT * 3.5) : back; D.v = p.speed; const v = D.back > 0.5 ? -p.speed : p.speed; p.vx = cos(p.heading) * v; p.vy = sin(p.heading) * v;
   }
   /* Flat out into somebody: bystanders go down, guards stumble, and it costs him some speed. */

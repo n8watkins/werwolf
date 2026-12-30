@@ -19,8 +19,8 @@
   function set(k, v) { if (!(k in PARTS) || v <= part(k)) return; at[k] = Math.min(1, v); if (v >= 1 && performance.mark) performance.mark('there: ' + k); /* for whoever measures */ show(); }
   function fail(why) { if (bad) return; bad = why; const e = $('loadfail'); if (e) { e.hidden = false; $('loadwhy').textContent = why; $('pages').classList.add('failed'); $('loadagain').focus({ preventScroll: true }); } show(); }
 
-  /* Every script says when it has come, and when it has not. The three bodies are asked for again by whoever needs them (hero.js, man.js, folk.js), so one of those that is lost is not the end. */
-  const body = (src) => (/(wolf|man|folk)_mesh\.js/.exec(src || '') || [])[1];
+  /* Every script says when it has come, and when it has not. The three bodies are asked for again by whoever needs them (hero.js, man.js, folk.js), so one of those that is lost is not the end. The Black Knight's comes last of all (js/knight.js), nobody waits for it, and it is not in the bar. */
+  const body = (src) => (/(wolf|man|folk|knight)_mesh\.js/.exec(src || '') || [])[1];
   document.addEventListener('load', (e) => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || !t.src) return; const b = body(t.src); if (b) set(b + ' got', 1); else set('files', ++got / files); }, true);
   document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT' && t.src && !body(t.src)) fail('A part of the game did not arrive.'); }, true);
 
