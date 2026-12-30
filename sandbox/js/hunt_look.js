@@ -92,19 +92,19 @@
       if (vK.y < .5) { a *= smoothstep(.40, .80, n); o = vec4(vec3(.62, .66, .60) * a, a * .55); } else { a *= smoothstep(.28, .72, n); o = vec4(vec3(.50, .016, .012) * a, a * .85); }
     }`;
   /* A way through the air: a band of smoke hung from one thing somebody left behind to the next, bent through four of them so that it never has a corner. It lies towards the eye, and light runs along it the way they went.
-   * iA, iB, iC, iD: the four places, the band goes from the second to the third. iA.w how much he is after this one (0..1, 2 and more for the one of the night), iB.w and iC.w how strong it is at either end, iD.w the number of the second. uWall: 1 what lies behind something. */
-  const STEPS = 8, V_WAY = `layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; layout(location=7) in vec4 iD; uniform float uTime, uWall; out vec4 vQ; out vec3 vW; out float vK; flat out float vM;
-    void main() { float t = float(gl_VertexID / 2) / ${STEPS}., side = float(gl_VertexID % 2) * 2. - 1., t2 = t * t, t3 = t2 * t; vec3 a = iA.xyz, b = iB.xyz, c = iC.xyz, d = iD.xyz;
+   * iA, iB, iC, iD: the four places, the band goes from the second to the third. iA.w how much he is after this one (0..1, 2 and more for the one of the night, 4 and more for the way a thing of theirs leads him: that one is broader, and slow light runs along it towards them), iB.w and iC.w how strong it is at either end, iD.w the number of the second. uWall: 1 what lies behind something. */
+  const STEPS = 8, V_WAY = `layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; layout(location=7) in vec4 iD; uniform float uTime, uWall; out vec4 vQ; out vec3 vW; out float vK; flat out float vM, vG;
+    void main() { vG = step(3.5, iA.w); float t = float(gl_VertexID / 2) / ${STEPS}., side = float(gl_VertexID % 2) * 2. - 1., t2 = t * t, t3 = t2 * t; vec3 a = iA.xyz, b = iB.xyz, c = iC.xyz, d = iD.xyz;
       vec3 p = .5 * (2. * b + (c - a) * t + (2. * a - 5. * b + 4. * c - d) * t2 + (3. * b - a - 3. * c + d) * t3), v = .5 * ((c - a) + 2. * (2. * a - 5. * b + 4. * c - d) * t + 3. * (3. * b - a - 3. * c + d) * t2) + vec3(1e-3, 0., 0.);
-      float n = iD.w + t, heat = min(iA.w, 1.), mark = step(1.5, iA.w); if (mark > .5) heat = fract(iA.w * .5) * 2.; vM = mark; p.y += 3. * sin(n * .9 + uTime * .35); vec3 e = uEye.xyz - p; float l = length(e); vec3 s = normalize(cross(normalize(v), e / l)); float w = mix(13., 18., max(heat, mark)) * smoothstep(4., 74., length(v));
+      float n = iD.w + t, heat = min(iA.w, 1.), mark = step(1.5, iA.w); if (mark > .5) heat = fract(iA.w * .5) * 2.; vM = mark; p.y += 3. * sin(n * .9 + uTime * .35); vec3 e = uEye.xyz - p; float l = length(e); vec3 s = normalize(cross(normalize(v), e / l)); float w = (mix(13., 18., max(heat, mark)) + 7. * vG) * smoothstep(4., 74., length(v));
       p += s * side * w; vQ = vec4(side, n, heat, 0.); vW = p; vK = mix(iB.w, iC.w, t) * smoothstep(70., 340., l); gl_Position = uVP * vec4(p, 1.); }`;
-  const F_WAY = `in vec4 vQ; in vec3 vW; in float vK; flat in float vM; uniform sampler2D uPuff; uniform float uTime, uWall; out vec4 o;
+  const F_WAY = `in vec4 vQ; in vec3 vW; in float vK; flat in float vM, vG; uniform sampler2D uPuff; uniform float uTime, uWall; out vec4 o;
     void main() {
       float v = vQ.x, n = vQ.y, heat = vQ.z, a = 0.; vec2 u = vec2(n * .17 - uTime * (.03 + .05 * heat), v * .13 + vW.y * .002); float smoke = texture(uPuff, u).r, fine = texture(uPuff, u * vec2(2.3, 3.1) + .37).r;
       { float c = .30 * sin(n * .61 - uTime * .22) + (fine - .5) * .7, w = mix(.13, .17, heat); a = exp(-(v - c) * (v - c) / (w * w)) * (.35 + .65 * smoothstep(.25, .7, smoke)); }
       float body = exp(-v * v * 3.4) * smoothstep(.30, .72, smoke), edge = smoothstep(1., .55, abs(v));
       vec3 cold = vec3(.50, .036, .026), warm = vec3(.60, .040, .026), mark = vec3(.62, .044, .028), c = mix(mix(cold, mark, vM), warm, heat);
-      float s = (body * (.62 + .10 * heat) + a * (.52 + .12 * heat)) * edge * vK * mix(1., .16 + .22 * max(heat, vM), uWall); if (s < .003) discard; o = vec4(c * s, s * .55);
+      float s = (body * (.62 + .10 * heat) + a * (.52 + .12 * heat)) * edge * vK * mix(1., .16 + .22 * max(heat, vM), uWall); s *= 1. + vG * (.9 * pow(.5 + .5 * sin(n * .42 - uTime * 1.9), 6.) - .12); if (s < .003) discard; o = vec4(c * s, s * .55);
     }`;
   const V_ALL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, 0., 1.); }', F_ALL = 'in vec2 vQ; uniform vec2 uK; out vec4 o; void main() { float e = length(vQ * vec2(.86, 1.)); o = vec4(mix(vec3(1.), vec3(.44, .58, .72) * (1. - (.66 + .20 * uK.y) * smoothstep(.45 - .16 * uK.y, 1.45 - .22 * uK.y, e)), uK.x), 1.); }';
 
@@ -118,9 +118,10 @@
   // ---- Around the view ---------------------------------------------------------------
   const MOST = { low: [130, 60], mid: [300, 140], high: [520, 220] }; // so many pieces of scent and stains of blood are drawn, the nearest to him first
   const FEW = 5; // so many ways hang in the air besides the one he follows and the one of the night: more than that is a tangle nobody can read
+  const AHEAD = 24; // so many pieces, 80 units each, are drawn of the way a thing leads him (scent.js)
   const WAVE = 1150, RING = 28; // when he begins, what there is comes up from him outwards, this fast, with a ring of light running before it
   WW.huntLook = function (V) {
-    const G = V.G, F = V.F, gl = G.gl, hearts = new Float32Array(80 * 12), air = new Float32Array((2 * 220 + 2) * 8), ways = new Float32Array((520 + RING) * 16), heats = new Map(), drawn = new Map(), left = new Map(); let P = null, made = -1, was = 0, look = null;
+    const G = V.G, F = V.F, gl = G.gl, hearts = new Float32Array(80 * 12), air = new Float32Array((2 * 220 + 2) * 8), ways = new Float32Array((520 + RING + AHEAD) * 16), heats = new Map(), drawn = new Map(), left = new Map(); let lead = 0, led = 0, P = null, made = -1, was = 0, look = null;
 
     function start() { made = G.made; P = { heart: G.begin(V_HEART, F_HEART), air: G.begin(V_AIR, F_AIR), way: G.begin(V_WAY, F_WAY), all: G.begin(V_ALL, F_ALL), ready: false }; }
     function ready() {
@@ -155,7 +156,11 @@
     }
     /* The ways: every two things somebody left one after the other are joined, and the last of them to where that somebody is now. Returns how many pieces. */
     function scents(s, k, alpha, dt) {
-      const S = s.sense, p = s.player, r = WW.hunt.nose(s, WW.hunt.reach(p)), N = WW.hunt.N, old = WW.hunt.life(s), most = (MOST[G.quality] || MOST.mid)[0], E = G.eye, by = new Map(), age = s.time - (S.since || 0), front = age * WAVE, mark = s.lead && s.lead.id, l = []; let n = 0;
+      const S = s.sense, p = s.player, r = WW.hunt.nose(s, WW.hunt.reach(p)), N = WW.hunt.N, old = WW.hunt.life(s), most = (MOST[G.quality] || MOST.mid)[0], E = G.eye, by = new Map(), age = s.time - (S.since || 0), front = age * WAVE, mark = s.lead && s.lead.id, l = []; let n = 0; const T = s.trail, on = T && S.trail === (s.lead.id || -7) && WW.scent.on(s); lead = (lead || 0) + ((on ? 0.35 + 0.65 * S.chase : 0) - (lead || 0)) * (1 - exp(-4 * dt));
+      if (T && T.l.length > 1) { // it comes first in the list, so that it can be left out of what is seen through walls
+        const a = max(0, T.k - 2), e = min(T.l.length - 1, a + AHEAD), v = WW.scent.strength(T) * clamp((s.time - T.since) / 0.8, 0, 1) * k, w = (i) => { const d = hypot(T.l[i][0] - p.x, T.l[i][1] - p.y); return v * min(1, (i - a) / 2 + 0.25) * (e < T.l.length - 1 ? min(1, (e - i) / 6) : 1) * clamp((front - d) / 160, 0, 1); }, at = (o, i, w) => { const q = T.l[clamp(i, 0, T.l.length - 1)], z = WW.geo.world.ground ? WW.geo.world.ground(q[0], q[1]) : 0; ways[o] = q[0]; ways[o + 1] = z + 30; ways[o + 2] = q[1]; ways[o + 3] = w; };
+        for (let i = a; i < e; i++) { const o = n++ * 16; at(o, i - 1, 4 + min(lead, 0.98)); at(o + 4, i, w(i)); at(o + 8, i + 1, w(i + 1)); at(o + 12, i + 2, T.n + i); }
+      } led = n;
       for (const q of S.scent) { let a = by.get(q[0]); if (!a) by.set(q[0], (a = [])); a.push(q); }
       for (const g of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (g) for (const o of g) { const a = by.get(o.id); if (!a || o.hp <= 0 || o.held || o.mode === 'in' || o.mode === 'gone') continue; const q = a[a.length - 1], x = lerp(o.px === undefined ? o.x : o.px, o.x, alpha), y = lerp(o.py === undefined ? o.y : o.py, o.y, alpha), d = hypot(x - q[1], y - q[2]); a.beast = o.group === 'animal'; if (d > 8 && d < 200) a.push([o.id, x, y, o.z || 0, s.time, q[5] + min(1, d / N.step)]); }
       const close = [...by].map(([id, a]) => [id === mark || S.trail === id ? -1 : min(...a.map((q) => hypot(q[1] - p.x, q[2] - p.y))), id]).sort((u, v) => u[0] - v[0]); let few = FEW; const show = new Set(); for (const [d, id] of close) if (d < 0 || few-- > 0) show.add(id);
@@ -186,7 +191,7 @@
       if (gl.isContextLost()) return; ready(); const high = G.quality !== 'low', n = gather(s, alpha, dt, k), [a, b, c, e] = trails(s, k), w = scents(s, k, alpha, dt), eye = (p) => { gl.useProgram(p.p); gl.uniform3f(p.u.uR, G.right[0], G.right[1], G.right[2]); gl.uniform3f(p.u.uU, G.up[0], G.up[1], G.up[2]); };
       gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.useProgram(P.all.p); gl.uniform2f(P.all.u.uK, k, ease(clamp(s.sense.chase, 0, 1))); gl.bindVertexArray(P.none); gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST);
-      if (w) { gl.useProgram(P.way.p); send(P.ways, ways, w); from(P.ways, 0); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, P.tex); gl.uniform1i(P.way.u.uPuff, 7); gl.uniform1f(P.way.u.uTime, s.time % 1000); if (high) { gl.uniform1f(P.way.u.uWall, 1); gl.depthFunc(gl.GREATER); some(w, 2 * STEPS + 2); gl.depthFunc(gl.LEQUAL); } gl.uniform1f(P.way.u.uWall, 0); some(w, 2 * STEPS + 2); gl.activeTexture(gl.TEXTURE0); }
+      if (w) { gl.useProgram(P.way.p); send(P.ways, ways, w); from(P.ways, 0); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, P.tex); gl.uniform1i(P.way.u.uPuff, 7); gl.uniform1f(P.way.u.uTime, s.time % 1000); if (high) { gl.uniform1f(P.way.u.uWall, 1); gl.depthFunc(gl.GREATER); from(P.ways, led); some(w - led, 2 * STEPS + 2); from(P.ways, 0); gl.depthFunc(gl.LEQUAL); } gl.uniform1f(P.way.u.uWall, 0); some(w, 2 * STEPS + 2); gl.activeTexture(gl.TEXTURE0); }
       if (a + b + c + e) { eye(P.air); send(P.puffs, air, a + b + c + e); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, P.tex); gl.uniform1i(P.air.u.uPuff, 7); gl.uniform1f(P.air.u.uTime, s.time % 1000); from(P.puffs, a + b); some(c); from(P.puffs, 0); some(a + b); if (e) { from(P.puffs, a + b + c); some(e); } gl.activeTexture(gl.TEXTURE0); }
       if (n) { eye(P.heart); send(P.hearts, hearts, n); from(P.hearts, 0); gl.uniform2f(P.heart.u.uSize, (2 * G.tan * (high ? 4.6 : 4)) / G.h, 0); gl.uniform1f(P.heart.u.uWall, 1); gl.depthFunc(gl.GREATER); some(n); gl.uniform1f(P.heart.u.uWall, 0); gl.depthFunc(gl.LEQUAL); some(n); }
       gl.depthMask(true); gl.bindVertexArray(null);

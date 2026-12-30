@@ -3,7 +3,7 @@
  * (which way the head is turned from the body). Who he is comes from names.js: o.id, o.name, o.home (a door) and o.kin. s.talk is what somebody says to the player. Things let fall are in s.litter, stones in the air in s.stones, dogs and rats in s.strays,
  * and s.town keeps which streets are wary and which shutters are closed. */
 (function (root) {
-  const WW = root.WW; if (!WW.names && typeof require === 'function') { require('./names.js'); require('./talks.js'); }
+  const WW = root.WW; if (!WW.names && typeof require === 'function') { require('./names.js'); require('./script.js'); require('./talks.js'); }
   const C = WW.CONFIG, geo = WW.geo, { clamp, wrap, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, sign, sqrt, floor, PI } = Math, K = C.people, { emit, noise, say, sight, pace } = WW.sim;
   const T = {
     ring: 2500, fresh: 900,                 // people live this near to the player, and appear no closer than this unless out of a door
@@ -516,7 +516,7 @@
     if (o.cut && o.mode !== 'flee') { o.mode = 'flee'; o.fear = 'run'; } // torn: whatever threw him down or stopped him, he only wants away
     if (o.mode === 'startle') { startle(s, o, dt); return; } if (close && !LOW.includes(o.act) && o.plan !== 'bear' && aside(s, o, dt)) return; if (o.mode === 'flee') { flee(s, o, dt, d); unstick(s, o, dt); return; }
     if (o.plan === 'bear' || o.plan === 'shroud') { bear(s, o, dt); return; }
-    if (s.talk && (s.talk.id === o.id || s.town.party === o.id)) { attend(s, o, dt); return; } if (close) glance(s, o, dt, d, p); calm(s, o, dt, d); if (o.talk && o.act !== 'buy' && hushed(o)) o.talk = 0; if (o.plan === 'street' || o.plan === 'go') unstick(s, o, dt); else if (!['round', 'bowls', 'wash'].includes(o.plan)) o.st = 0; // those look after it themselves: jam()
+    if (s.talk && (s.talk.id === o.id || s.town.party === o.id)) { attend(s, o, dt); return; } if (WW.aloud && WW.aloud.heeds(s, o, dt)) return; if (close) glance(s, o, dt, d, p); calm(s, o, dt, d); if (o.talk && o.act !== 'buy' && hushed(o)) o.talk = 0; if (o.plan === 'street' || o.plan === 'go') unstick(s, o, dt); else if (!['round', 'bowls', 'wash'].includes(o.plan)) o.st = 0; // those look after it themselves: jam()
   }
   /* A wolf at full speed goes through people, and they go down on both sides of it. */
   function rammed(s, o, d) {
@@ -539,7 +539,7 @@
   /* Whoever saw him change knows that face for the rest of the night, also when he comes out of a door again. */
   const knew = (s, o) => { o.knows = 1e9; if (o.name && !s.town.knew.includes(o.id)) s.town.knew.push(o.id); };
   function perceive(s, o, d) {
-    const p = s.player, day = s.mode === 'day'; let far = (day ? T.see.day : T.see.night) * (p.crouch > 0.5 ? 0.6 : 1) * (p.z - o.z > 110 ? 0.6 : 1);
+    const p = s.player, day = s.mode === 'day'; let far = (day ? T.see.day : T.see.night * (WW.wary ? WW.wary.plain(s) : 1)) * (p.crouch > 0.5 ? 0.6 : 1) * (p.z - o.z > 110 ? 0.6 : 1);
     if ((beast(p) || o.knows > s.time) && d < far && !(o.act === 'sleep' && d > 60) && o.mode !== 'startle' && (o.mode !== 'flee' || o.gen > 0) && sight(s, o, far, o.mode === 'flee' ? 2.4 : 1.25)) { if (p.state === 'change') knew(s, o); if (!o.gen && beast(p)) s.town.saw[o.id] = geo.placeName(p.x, p.y); fright(s, o, 0, p.x, p.y); return; }
     if (s.noises.length) hear(s, o); if (o.mode !== 'walk') return;
     for (const c of bodies) if (!c.wept && !c.stash && !c.sheet && abs(c.x - o.x) < 210 && abs(c.y - o.y) < 210 && c.t > 1.5 && abs(wrap(atan2(c.y - o.y, c.x - o.x) - o.heading)) < 1.2 && geo.sees(o.x, o.y, o.z + 62, c.x, c.y, (c.z || 0) + 16)) { c.wept = true; o.lies = c.id; o.torn = c.eaten > T.lain.eaten; s.town.lay[o.id] = geo.placeName(c.x, c.y); fright(s, o, 1, c.x, c.y); o.shock = true; WW.foundDead(s, c, o); return; }
@@ -867,7 +867,7 @@
   const ENDED = { clerk: 'clerk', carter: 'carter', kitchen: 'cook' };
   function morning(s, o, t, q) {
     const L = s.lead && s.lead.last, M = L && L.night === s.night.n - 1 && WW.MARKS && WW.MARKS[L.mark], n = (s.nags || []).filter((v) => v && v.man && v.man !== o.id && folkOf(v.man) && !lostTo(s, v.man) && [].concat(v.lies).every(Number.isFinite)).pop();
-    if (M && M.id !== o.id) { q.led = M.name; if (L.end === 'talked') t.push('letgo'); else if (L.end === 'away') t.push('ranhome'); else if (ENDED[L.mark]) t.push(ENDED[L.mark] + (L.found ? 'dead' : 'lost')); }
+    if (M && M.id !== o.id) { q.led = M.name; if (L.end === 'talked') t.push(ENDED[L.mark] + 'home', 'letgo'); else if (L.end === 'away') t.push('ranhome'); else if (ENDED[L.mark]) t.push(ENDED[L.mark] + (L.found ? 'dead' : 'lost')); }
     if (n) { t.push('nag'); q.nagat = geo.placeName(n.lies[0], n.lies[1]); q.nagman = folkOf(n.man).first; }
   }
   /* What he is, where he stands and what he knows, in the words of talks.js. */
@@ -887,19 +887,20 @@
   }
   /* The talk is over. He goes on with what he was doing. */
   function part(s) { const G = s.town, o = s.people.find((q) => q.id === s.talk.id); if (o && o.mode === 'walk') { o.talk = 0; if (o.plan === 'hold' && o.act === 'talk') o.act = G.did; } s.talk = null; G.party = 0; }
+  const TRADED = { smith: 'the smith', merchant: 'who sells salt' }; // said beside the name only as long as he looks for one of them
   /* Whoever knows of the one he could follow tonight (marks.js) tells him of that first, one of them a day. s.talk.lead is the key of him who is spoken of. */
-  function leads(s, tags) { const k = WW.marks ? WW.marks.hint(s) : ''; if (!k || s.town.talked.includes('mark-' + k)) return null; const h = WW.MARKS[k].hint; return h.who.split('|').some((v) => tags.includes(v)) ? { id: 'mark-' + k, key: k, lines: h.lines } : null; }
+  function leads(s, tags, o) { const g = WW.lead && WW.lead.tells(s, o); if (g) return g; const k = WW.marks ? WW.marks.hint(s) : ''; if (!k || s.town.talked.includes('mark-' + k)) return null; const h = WW.MARKS[k].hint; return h.who.split('|').some((v) => tags.includes(v)) ? { id: 'mark-' + k, key: k, lines: h.lines } : null; }
   /* E next to somebody: he stops, turns, and says one line for every press. */
   function talking(s, inp) {
     const G = s.town, p = s.player, press = inp && inp.use && !s.prev.use, man = p.form === 'man' && p.state !== 'change' && !s.over; let c = s.talk;
     if (s.time < G.sign.still && !(c && deafTo(s.people.find((q) => q.id === c.id)))) { if (s.tip && s.tip.act === 'talk') s.tip = null; return; } // nobody answers, and nobody is asked
     if (c) { const o = s.people.find((q) => q.id === c.id); if (!man || !o || !asked(o) || hypot(o.x - p.x, o.y - p.y) > arm(o) + 60 || s.noises.some((n) => n.kind === 'scream' && hypot(n.x - p.x, n.y - p.y) < n.r)) part(s); else if (press) { c.t = 0; if (++c.i >= c.lines.length) part(s); else if (c.by) c.name = c.by[c.i]; } else c.t += DT; if (!s.talk && press) { if (s.tip && s.tip.act === 'talk') s.tip = null; return; } }
-    c = s.talk; const own = !s.tip || s.tip.act === 'talk', o = man && !c ? beside1(s) : null, deaf = o && o.job === 'agnes' && !faces(s, o); if (own) s.tip = c ? (c.i < c.lines.length - 1 ? { key: 'E', text: 'Go on', act: 'talk' } : null) : o ? { key: 'E', text: (deaf ? 'Call ' : 'Talk to ') + o.name, act: 'talk' } : null; if (!o || !press) return;
+    c = s.talk; const own = !s.tip || s.tip.act === 'talk', o = man && !c ? beside1(s) : null, deaf = o && o.job === 'agnes' && !faces(s, o); if (own) s.tip = c ? (c.i < c.lines.length - 1 ? { key: 'E', text: 'Go on', act: 'talk' } : null) : o ? { key: 'E', text: (deaf ? 'Call ' : 'Talk to ') + o.name + (WW.lead && !o.wash && WW.lead.has(s, o) ? ', ' + (TRADED[o.kind] || '') : ''), act: 'talk' } : null; if (!o || !press) return;
     if (deaf) { const w = s.people.find((q) => q.job === 'wat'); if (w && hypot(w.x - p.x, w.y - p.y) < T.talk.sill && s.time > G.his.told) { G.his.told = s.time + 6; w.eye = 0; tell(s, w, fresh(s, HIS.deaf)); } return; } // she goes on with what she is doing
     if (o.nervy > s.time || (!o.wild && o.edge !== undefined && wary(s, o.edge))) { tell(s, o, fresh(s, NOT_NOW)); return; } // whoever is afraid does not want to talk
     if (o.his && summoned(s) && o.job === 'agnes') return; if (o.mark && WW.marks) { tell(s, o, WW.MARKS[o.mark.key].says.brush[0]); return; } if (hushed(o)) { low(s, o, ROUND.hush); return; } if (o.sets && G.sign.set < 4 && !mourns(s)) { tell(s, o, fresh(s, SIGNS.wait)); return; } const R = G.round; if (o.tour && R.over && [OSBERT, STICKS].some((id) => lostTo(s, id))) { tell(s, o, fresh(s, NOT_NOW)); return; } // the other one is dead
-    const [tags, facts] = o.his ? hisMind(s, o) : o.tour ? [[o.job, s.mode, ...(R && R.over ? ['homeward'] : []), ...(geo.room(o.x, o.y, o.z) ? ['indoors'] : [])], {}] : o.wash ? [[o.job, s.mode, G.wash.met ? 'again' : 'first', !G.wash.shirt ? 'dressed' : had1(G, o) ? 'told' : 'shirt'], {}] : mind(s, o), had = G.told[o.id] || [], new1 = (tags.includes('kindead') || tags.includes('kingone')) && !had.some((id) => /^(mine|gone)/.test(id)), lead = new1 ? null : leads(s, tags), q = lead || (WW.talks && (had.length < (o.wash ? T.wash.talks : 2) || new1 || o.his) ? WW.talks.pick(tags, facts, G.talked, had, () => luck(s)) : null); if (!q) { tell(s, o, fresh(s, o.his ? HIS[o.job] : o.tour ? ROUND[o.job] : o.wash ? WASH.later : NOD)); return; }
-    G.talked.push(q.id); G.told[o.id] = had.concat(q.id); if (o.wash) G.wash.met = 1; if (G.chat && G.chat.who.includes(o.id)) G.chat = null; G.did = o.act; G.party = (o.tour && (s.people.find((v) => v.tour && v !== o) || {}).id) || o.lead || (o.train ? (s.people.find((v) => v.lead === o.id) || {}).id : 0) || 0; s.talk = { id: o.id, name: o.name, lines: q.lines, i: 0, t: 0 }; if (lead) s.talk.lead = lead.key; if (o.his) G.his.back = G.his.back.filter((v) => v !== o.job); if (q.by) { const v = s.people.find((w) => (o.his ? w.his : o.tour && w.tour) && w !== o); s.talk.by = q.by.map((n) => n || o.name); s.talk.name = s.talk.by[0]; s.talk.with = v ? v.id : 0; } s.said = s.said.filter((v) => v.id !== o.id); if (own) s.tip = null;
+    const [tags, facts] = o.his ? hisMind(s, o) : o.tour ? [[o.job, s.mode, ...(R && R.over ? ['homeward'] : []), ...(geo.room(o.x, o.y, o.z) ? ['indoors'] : [])], {}] : o.wash ? [[o.job, s.mode, G.wash.met ? 'again' : 'first', !G.wash.shirt ? 'dressed' : had1(G, o) ? 'told' : 'shirt'], {}] : mind(s, o), had = G.told[o.id] || [], new1 = (tags.includes('kindead') || tags.includes('kingone')) && !had.some((id) => /^(mine|gone)/.test(id)), lead = new1 ? null : leads(s, tags, o), q = lead || (WW.talks && (had.length < (o.wash ? T.wash.talks : 2) || new1 || o.his) ? WW.talks.pick(tags, facts, G.talked, had, () => luck(s)) : null); if (!q) { tell(s, o, fresh(s, o.his ? HIS[o.job] : o.tour ? ROUND[o.job] : o.wash ? WASH.later : NOD)); return; }
+    G.talked.push(q.id); G.told[o.id] = had.concat(q.id); if (o.wash) G.wash.met = 1; if (G.chat && G.chat.who.includes(o.id)) G.chat = null; G.did = o.act; G.party = (o.tour && (s.people.find((v) => v.tour && v !== o) || {}).id) || o.lead || (o.train ? (s.people.find((v) => v.lead === o.id) || {}).id : 0) || 0; s.talk = { id: o.id, name: o.name, lines: q.lines, i: 0, t: 0 }; if (lead) { s.talk.lead = lead.key; s.talk.what = lead.id; } if (o.his) G.his.back = G.his.back.filter((v) => v !== o.job); if (q.by) { const v = s.people.find((w) => (o.his ? w.his : o.tour && w.tour) && w !== o); s.talk.by = q.by.map((n) => n || o.name); s.talk.name = s.talk.by[0]; s.talk.with = v ? v.id : 0; } s.said = s.said.filter((v) => v.id !== o.id); if (own) s.tip = null;
   }
   /* He stands and looks at the farmer; whoever walks with him waits. */
   function attend(s, o, dt) { const p = s.player, a = atan2(p.y - o.y, p.x - o.x), sits = o.seat || o.act === 'sit'; o.t -= dt; o.st = 0; o.speed = 0; const c = s.talk; o.talk = (c.by ? c.by[c.i] === o.name : c.id === o.id) ? 1 : 2; if (sits) { o.gaze = (o.gaze || 0) + (clamp(wrap(a - o.heading), -1.3, 1.3) - (o.gaze || 0)) * min(1, dt * 6); return; } o.act = 'talk'; o.gaze = (o.gaze || 0) * max(0, 1 - dt * 6); face(o, a, dt, 5); }

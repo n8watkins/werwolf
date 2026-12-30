@@ -9,7 +9,7 @@
  * What may be said is in docs/WORLD.md. Debt is owed to the manor and to nobody else: rent, fines, the mill, the oven, goods from the steward's store.
  * No people, faith or foreign land is ever blamed. Nobody knows what the lords are, and nobody says so. Of the small ones it is only heard that they are gone. Nobody is funny. */
 (function (root) {
-  const WW = (root.WW = root.WW || {});
+  const WW = (root.WW = root.WW || {}); if (!WW.script && typeof require === 'function') require('./script.js'); const home = (g) => WW.script.words(g).flatMap((l) => (l.length > 72 ? l.match(/[^.?!]+[.?!]+/g).map((q) => q.trim()) : [l])); // what is said of those he spared comes from the script, a long line in two
   const TALKS = [
     // ---- Their own dead -----------------------------------------------------------
     ['mine-found', 'kindead !eaten', 'They found my {lostas}. {place}.', 'I closed {his} eyes. Nobody else would.', '{lost}. Say it. {lost}.'],
@@ -45,7 +45,10 @@
     ['carter-first', 'carterdead', 'Wilkin is dead. The one with the closed carriage.', 'Two men from the hall came to ask for his key.', 'Nobody had come to ask for him yet.'],
     ['cook-salt', 'cooklost !beggar !watch !monk', 'There’s salt standing at my door for Alwin. It’s paid for.', 'He always takes it before it’s light.', 'I went and knocked. It’s cold in there. It’s always cold.'],
     ['cook-bread', 'cookdead !village', 'They found Alwin. The cook from the back kitchen.', 'Nine years I’ve walked past that kitchen.', 'I never once smelled bread.'],
-    ['home-hands', 'letgo', '{led} came home last night. He won’t say what he saw.', 'He can’t hold a cup. It runs over his hands.', '“It let me go,” he said. “Why did it let me go?”'],
+    ['home-clerk', 'clerkhome', ...home('ingram-home')],
+    ['home-carter', 'carterhome', ...home('wilkin-home')],
+    ['home-cook', 'cookhome', ...home('alwin-home')],
+    ['home-hands', 'letgo', '{led} is at home. He sits with his back to the wall.', 'He can’t hold a cup. It runs over his hands.', '“It let me go,” he said. “Why did it let me go?”'],
     ['home-blanket', 'letgo', '{led} has hung a blanket over his window. In broad daylight.', 'I knocked. He asked three times who it was.', 'Then he said he was well, and that I should go.'],
     ['home-bolt', 'ranhome', 'I heard {led} come in last night. He tried the bolt four times.', 'I asked him through the door what was out there.', '“Nobody,” he said. I could hear him breathing.'],
     ['nag-stands', 'nag', 'There’s a dead horse {nagat}. {nagman}’s.', 'He’s been standing beside her since it got light.', 'Somebody ought to bring him something to eat.'],
@@ -367,7 +370,7 @@
   /* The words a talk can ask for. Whoever calls pick() uses these and no others. */
   const TAGS = ['porter', 'carter', 'smith', 'monk', 'beggar', 'drunk', 'baker', 'fishwife', 'merchant', 'wife', 'man', 'woman', 'old', 'seller', 'keeper', 'watch', 'docker', // who he is
     'day', 'night', 'quiet', 'rain', 'warned', 'tavern', 'village', 'market', 'church', 'quay', 'gate', 'away', 'wood', // when and where: `quiet` is the last quiet evening, before all of it, `warned` is a street that has seen the wolf, `away` somebody from the town out in the village
-    'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'pastdoor', 'pastwork', 'longkin', 'astray', 'astraykin', 'morrow', 'clerkdead', 'clerklost', 'carterdead', 'carterlost', 'cookdead', 'cooklost', 'letgo', 'ranhome', 'nag', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid', // what he knows: one of his is dead, or only gone; somebody else found dead; `before` last night's dead, whose door is close by, or who did the same work; `longkin` one of his own, longer ago; `astray` gone since a night before and never found; `morrow` there was such a night; of the one he followed last night: found dead, not come back, let go again, or got home with something behind him; `nag` a dead horse lies in a lane
+    'kin', 'kindead', 'kingone', 'eaten', 'abed', 'before', 'beforekin', 'pastdoor', 'pastwork', 'longkin', 'astray', 'astraykin', 'morrow', 'clerkdead', 'clerklost', 'carterdead', 'carterlost', 'cookdead', 'cooklost', 'letgo', 'clerkhome', 'carterhome', 'cookhome', 'ranhome', 'nag', 'wolf', 'body', 'dead', 'deadeaten', 'boy', 'paid', // what he knows: one of his is dead, or only gone; somebody else found dead; `before` last night's dead, whose door is close by, or who did the same work; `longkin` one of his own, longer ago; `astray` gone since a night before and never found; `morrow` there was such a night; of the one he followed last night: found dead, not come back, let go again, or got home with something behind him; `nag` a dead horse lies in a lane
     'agnes', 'wat', 'both', 'back', 'indoors', 'well', 'outside', 'hearth', 'table', 'draw', 'horse', 'pail', 'notched', // his own people: which of them, the other one stands near as well, he has only just come home, where they are and what is in their hands
     'opened', 'onlysum', 'hefirst', 'isaid', 'heldit', // whoever stood in the door for the steward; nothing was left there; which of the two said the sum first, or that they said it at all; they held the stick for him
     'osbert', 'sticks', 'homeward', 'duebefore', 'dueafter', 'gothood', 'gotspoon', 'gotlock', // the steward, his man, both on their way home, somebody whose door he has yet to knock on, or has been to, and what he left there
@@ -378,7 +381,7 @@
   /* {mark} in a line: the fact it stands for. {he} {him} {his} are whoever the talk is about. */
   const MARKS = ['lost', 'lostfull', 'lostas', 'place', 'past', 'pastfull', 'pastas', 'long', 'longfull', 'longas', 'gone', 'gonefull', 'goneas', 'deadfull', 'deadat', 'hurt', 'hurtas', 'wolfat', 'boy', 'man', 'kin', 'kinas', 'he', 'him', 'his', 'he2', 'him3', 'owed', 'cut', 'things', 'one', 'two', 'led', 'nagat', 'nagman'];
   /* What weighs most on him comes first. */
-  const FIRST = ['back', 'first', 'shirt', 'kindead', 'kingone', 'beforekin', 'astraykin', 'clerkdead', 'clerklost', 'carterdead', 'carterlost', 'cookdead', 'cooklost', 'letgo', 'ranhome', 'nag', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood', 'bowlwife', 'afterbell', 'dogs', 'duebefore', 'dueafter'];
+  const FIRST = ['back', 'first', 'shirt', 'kindead', 'kingone', 'beforekin', 'astraykin', 'clerkdead', 'clerklost', 'carterdead', 'carterlost', 'cookdead', 'cooklost', 'clerkhome', 'carterhome', 'cookhome', 'letgo', 'ranhome', 'nag', 'abed', 'paid', 'boy', 'wolf', 'body', 'wood', 'bowlwife', 'afterbell', 'dogs', 'duebefore', 'dueafter'];
   const need = TALKS.map((t) => t[1].split(' ').filter(Boolean)), fits = (n, tags) => n.every((w) => (w[0] === '!' ? !tags.includes(w.slice(1)) : w.split('|').some((v) => tags.includes(v))));
   const PRONOUN = { m: ['he', 'him', 'his'], f: ['she', 'her', 'her'] };
   /* Whom {he} means in this talk: one of theirs, last night's dead, one from longer ago, one who has not come back since, or tonight's. */
