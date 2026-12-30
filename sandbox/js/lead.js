@@ -109,14 +109,14 @@
   const NOBODY = 'You have heard of nobody yet. People talk by day.';
   /* The morning after, a line each. town: what is known of it. got: what he has got out of it. last: where the last of them leads to, or ''. All are empty when he let them be. Whoever has heard of nobody is told where one hears of somebody. */
   function morning(s) {
-    const L = s.lead, none = { town: '', got: '', last: '' }; if (s.mode === 'day' || s.story || s.lane) return none; if (!L) return { town: '', got: NOBODY, last: '' }; if (L.state === 'known' || L.id === null) return none; const M = of(L), body = s.dead.find((q) => q.id === L.id), N = whole1(M);
+    const L = s.lead, none = { town: '', got: '', last: '' }; if (s.mode === 'day' || s.story || s.lane || s.free) return none; /* a free hunt (menu.js) follows nobody */ if (!L) return { town: '', got: NOBODY, last: '' }; if (L.state === 'known' || L.id === null) return none; const M = of(L), body = s.dead.find((q) => q.id === L.id), N = whole1(M);
     if (body) return { town: body.found === null ? N + ' did not come home. Nobody knows why.' : (body.eaten >= T.half ? 'They have found what is left of ' : 'They have found ') + N.slice(0, -1) + ', ' + geo.placeName(body.x, body.y) + '. The watch will look harder now.', got: out1(M, L.told), last: leads(M, L.told) };
     if (L.told) return { town: N + ' lives, and has told everybody what it was.', got: out1(M, 1), last: leads(M, 1) }; if (L.near < T.after) return none;
     return { town: N + (L.near === 99 ? ' got away, and has told them what was there.' : ' got home, and says that something walked behind.'), got: 'You have learnt nothing from ' + the(M) + '.', last: '' };
   }
   /* What he knows now, for the pause page: two lines at most, and never what to do. */
   function says(s) {
-    const L = s.lead; if (s.story || s.lane) return []; if (!L) return [NOBODY]; const M = of(L), B = before(L);
+    const L = s.lead; if (s.story || s.lane || s.free) return []; if (!L) return [NOBODY]; const M = of(L), B = before(L);
     if (L.state === 'over') { const told = L.id === null ? L.last && L.last.told : L.told, end = L.end; return end === 'away' ? ['You have learnt nothing from ' + the(M) + '.'] : [out1(M, told), leads(M, told)].filter(Boolean); }
     if (L.told) return [out1(M, 1), leads(M, 1)].filter(Boolean); if (L.knows === 'place' && B) return [out1(B, 0), 'Who it is, and when, you do not know.'];
     return L.last && L.last.told && B && L.last.mark === B.key ? [out1(B, 1)] : [M.hint.lines[0], ...M.hint.lines.slice(1).slice(-1)] /* who, and where and when */.map((l) => '“' + l + '”');

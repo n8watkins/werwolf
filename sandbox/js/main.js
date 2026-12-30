@@ -1,13 +1,9 @@
 /* Mouse, keys, gamepad and touch, the 60 Hz clock, the panels and settings, and the hidden debug mode. */
 (function () {
-  const SEED = 7, slow = [['town', () => WW.buildWorld(SEED)], ['streets', start]]; if (WW.load) WW.load.run(slow); else for (const [, f] of slow) f(); // on the page each waits until the picture before it is on the screen (load.js)
-  function start() {
-  const { sim, audio, geo, CONFIG: C } = WW, $ = (id) => document.getElementById(id), canvas = $('game'), panelsAll = document.querySelectorAll('.panel');
-  let view = null; const PAD = { dead: 0.16, turn: 3.0, tip: 1.9 }; // the sticks: where they start, and how fast they turn the view
-  try { view = WW.makeView(canvas, $('over')); } catch (e) { console.error(e); }
-  if (view && WW.huntLook) WW.huntLook(view);
-  if (!view) { for (const el of panelsAll) el.hidden = el.id !== 'nogl'; if (WW.menu) WW.menu.gone(); return false; }
-  const cam = view.cam, coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => { const q = sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf' }, K.opt(free ? WW.menu.wolf() : run), o)); if (free) q.free = 1; return q; };
+  /* The menu answers before there is a town. Until open() has been here, `view` and `s` are only stand-ins: nothing of them is drawn and nothing of them is played. What is chosen meanwhile waits in `wanted`. */
+  const SEED = 7, { sim, audio, geo, CONFIG: C } = WW, $ = (id) => document.getElementById(id), canvas = $('game'), panelsAll = document.querySelectorAll('.panel');
+  let view = { F: {}, device: 'key', map: true, stick: null, lost: false, resize() {}, hud: { tell() {} }, teach: { again() {} } }, s = { player: {}, night: { t: 0 }, fx: [] }, cam = null, opened = false, broken = false; const PAD = { dead: 0.16, turn: 3.0, tip: 1.9 }; // the sticks: where they start, and how fast they turn the view
+  const coarse = matchMedia('(pointer: coarse)').matches, fresh = (o) => { const q = sim.newGame((Date.now() & 0x7fffffff) || 1, Object.assign({ mode: 'night', form: 'wolf' }, K.opt(free ? WW.menu.wolf() : run), o)); if (free) q.free = 1; return q; };
   /* Kept between visits when the browser allows it, and while the page is open when it does not. */
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not allowed here */ } } };
   const set = Object.assign({ speed: 1, invert: false, fov: C.camera.fov, map: true, still: null, ledges: true }, store.get('werwolf-set', {})), less = matchMedia('(prefers-reduced-motion: reduce)'), still = () => (set.still === null ? less.matches : !!set.still); // still: null does as the system asks
@@ -17,8 +13,7 @@
   const I = WW.instincts, K = WW.keep, RUN = 'werwolf-kept', OLD = 'werwolf-lost' /* all that was kept before there was RUN: it is an older entry like any other */, kept = () => { let t = null; try { t = localStorage.getItem(RUN) || localStorage.getItem(OLD); } catch (e) { /* not allowed here */ } return K.read(t); };
   let free = false; // a free hunt (menu.js): the wolf he has chosen, and nothing of it is kept
   let { run, bad } = kept(); const keep = (q, anew) => { if (free) return; if (anew) try { localStorage.removeItem(RUN); localStorage.removeItem(OLD); } catch (e) { /* not allowed here. Where it is only full, there is room now */ } run = Object.assign({}, q, { lost: anew ? 0 : Math.max(q.lost, run.lost, kept().run.lost) }, I && !anew ? { instincts: [run, kept().run].reduce((v, o) => I.join(v, o.instincts), q.instincts || I.blank()) } : null); store.set(RUN, run); };
-  let s = null; s = fresh();
-  let wanted = ''; const bodies = () => [view.F.body, view.F.man].filter(Boolean), there = () => bodies().every((b) => b.ready) && (!view.F.folk || view.F.folk.ready); // what was chosen before the wolf and the man had their bodies, on the title or ('back') on the pause page after a lost picture: it begins by itself once they are there
+  let wanted = ''; const bodies = () => [view.F.body, view.F.man].filter(Boolean), there = () => opened && bodies().every((b) => b.ready) && (!view.F.folk || view.F.folk.ready); // what was chosen before the wolf and the man had their bodies, on the title or ('back') on the pause page after a lost picture: it begins by itself once they are there
   let started = false, paused = false, sub = '', from = '', freeze = 0, acc = 0, last = 0, panelAt = 0, shown = '', debug = /[?&]debug\b/.test(location.search), lostLockAt = -9999, bot = null, upright = false;
   // held: keys that count now. down: keys a finger is on, also while a panel is up. taps: pressed since the last step, so that a press shorter than a picture is not lost
   const held = new Set(), down = new Set(), taps = { jump: false, use: false, drop: false, attack: false, heavy: false, dodge: false, change: false, stance: false, howl: false, rush: false, hunt: false, lock: false, left: false, right: false }, mouse = { x: 0.5, on: false }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, looker = { id: null, x: 0, y: 0 }, hold = { jump: false, run: false, use: false, drop: false, claw: false, bite: false }, pad = { x: 0, y: 0, lx: 0, ly: 0, was: [], jump: false, run: false, use: false, drop: false, claw: false, bite: false, on: false };
@@ -69,7 +64,7 @@
 
   // ---- Keys -------------------------------------------------------------------
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; const open = panelOpen(), k = e.code, b = e.target && e.target.tagName; down.add(k);
+    if (e.ctrlKey || e.metaKey || e.altKey || broken) return; const open = panelOpen(), k = e.code, b = e.target && e.target.tagName; down.add(k);
     if (!open && (k in MOVE || k in LOOK || GO.includes(k) || k === 'Tab')) e.preventDefault();
     if (open && k in LOOK && picking() && !sub) { e.preventDefault(); device('key'); roam(LOOK[k]); return; }
     if (e.repeat && !(open && shown === 'pause')) return;
@@ -159,7 +154,7 @@
   /* Enter, E, Space, A, a click or a tap on whichever panel is up. The short delay stops an
    * attack at the moment of death from skipping the panel. */
   function advance(where) {
-    if (sub && !started) { closeKeys(); return; }
+    if (broken) return; if (sub && !started) { closeKeys(); return; }
     if (started && !paused && !sub && sunrise()) { lit = true; return; } if (performance.now() - panelAt < (started && !paused ? 700 : 120)) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (WW.story.shows && started && !paused && !sub) { WW.story.shows = null; capture(); return; } const to = where || next(); if (started && paused) return resume(); if (!started && !there()) { wanted = to; WW.hurry = true; /* nothing else matters now: see work() in js/hero.js */ if (!WW.menu) document.querySelector('#title .go').textContent = 'One moment.'; } else if (!started) { started = true; begin(to); } else if (ended()) begin(to);
     acc = 0; capture();
@@ -250,7 +245,7 @@
   /* You lived: five seconds of morning before the page with the names. Any key or click goes on. */
   let lit = false; const sunrise = () => !!s.over && s.over.why === 'dawn' && s.over.t < 5 && !lit;
   function panels() {
-    const tall = touchOn && !upright && (started || !WW.menu) && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : WW.story.shows ? 'film' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
+    if (broken) return; const tall = touchOn && !upright && (started || !WW.menu) && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : WW.story.shows ? 'film' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
     if ((tall || view.lost) && started && !paused && playing()) setPaused(true); else if (!tall && shown === 'turn' && paused && s.time < 1 && WW.menu) resume(); // turned before the night had begun: it begins
     if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') { apply(true); const l = (WW.lead ? WW.lead.says(s) : []).concat(I ? I.heard(s) : []), has = I ? I.mine(s) : []; $('own').hidden = !has.length; $('own').replaceChildren(...has.map((o) => { const n = node('li', ''); n.append(node('b', o.name + '. '), o.line); return n; })); $('known').hidden = !l.length; $('known').replaceChildren(...l.map((t) => node('p', t))); } if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (WW.menu) WW.menu.shows(want); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
@@ -278,7 +273,7 @@
   function hunting() { const p = s.player, off = p.form !== 'wolf' || !!s.lane; huntB.classList.toggle('off', off); howlB.classList.toggle('off', off); huntB.classList.toggle('lock', !!(s.sense && s.sense.on)); lockB.classList.toggle('off', off || (!p.lock && !WW.mod.body.foes(s))); /* there is a Lock button when there is somebody to lock on to */ lockB.classList.toggle('lock', !!p.lock); }
   function frame(now) {
     requestAnimationFrame(frame);
-    const raw = (now - last) / 1000 || 0, dt = Math.min(0.1, raw); last = now; if (pad.on) readPad(dt);
+    const raw = (now - last) / 1000 || 0, dt = Math.min(0.1, raw); last = now; if (broken) return; if (pad.on) readPad(dt); if (!opened) { panels(); return; }
     if (wanted && there()) { const to = wanted; wanted = ''; if (to === 'back') resume(); else { WW.hurry = false; started = true; begin(to); acc = 0; capture(); } } else if (!started && !WW.menu && bodies().some((b) => b.failed)) document.querySelector('#title .go').textContent = 'The wolf did not come through. Load the page again.';
     const on = started && !paused && !sub && !view.lost, film = WW.story.shows, run = on && !film; if (on && film && (film.t += dt) > FILM.stays) WW.story.shows = null;
     if (run) {
@@ -289,9 +284,12 @@
       else { acc += dt * view.rate * (debug && held.has('Equal') ? 6 : 1); while (acc >= sim.DT) { acc -= sim.DT; tick(); if (freeze > 0 || WW.story.shows) { acc = 0; break; } } }
     }
     view.follow = !locked() || !!bot;
-    view.draw(s, run ? Math.min(1, acc / sim.DT) : 1, run ? dt : 0, raw, panelOpen());
+    WW.behind = covered(); if (!WW.behind) view.draw(s, run ? Math.min(1, acc / sim.DT) : 1, run ? dt : 0, raw, panelOpen()); else if (warms()) view.draw(s, 1, 0, 0, true);
     panels(); hunting(); drawDebug();
   }
+
+  /* Behind the picture of the menu nobody sees the town. It is drawn there only now and then while the bodies are on their way, and a few times once they are there, so that everything is on the card before he begins; then not at all. */
+  let seen = 0, turnOf = 0; const covered = () => !!WW.menu && !started && !view.lost, warms = () => (there() ? seen < 4 && !!++seen : turnOf++ % 15 === 0);
 
   // ---- Debug: ?debug or Shift+F9 ------------------------------------------------
   function drawDebug() { const el = $('debug'); if (el.hidden === debug) el.hidden = !debug; if (!debug) return; const p = s.player, c = view.G.counts; el.textContent = [`${view.fps.toFixed(0)} fps at ${(view.scale * 100).toFixed(0)}%   ${(c.mesh / 1000).toFixed(0)}k fixed, ${c.caps} near, ${c.low} far, ${c.boxes} boxes`, `at ${p.x | 0}, ${p.y | 0}, ${p.z | 0} up   ${p.state}${p.ground ? '' : ' in the air'}   speed ${p.speed.toFixed(0)}`, `growth ${p.growth}, strength ${p.might + 1}   ${view.device}, teaching ${view.teach.now || 'nothing'}`, geo.placeName(p.x, p.y)].join('\n'); }
@@ -299,10 +297,25 @@
   // ---- When the page is updated while you play, the game waits where it was ------
   const hot = window.claude && window.claude.hot;
   function restore(d) { if (d && d.run) { const q = K.read(JSON.stringify(d.run)); if (!q.bad) run = Object.assign(q.run, { lost: Math.max(run.lost, q.run.lost) }, I ? { instincts: I.join(q.run.instincts, run.instincts) } : null); bad = false; offer(); if (!started) first('title'); } const g = d && d.game; if (!g || g.v !== sim.VERSION || !g.player || started) return; s = Object.assign(fresh(), g, { fx: [] }); WW.mod.crowd.parts(s); started = true; paused = playing(); acc = 0; cam.snap(s); }
-  try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s, run } : { run })); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
+
+  // ---- The town, the card and what is seen of them -----------------------------------
+  /* The browser cannot draw this: a page of its own says so. */
+  function nogl(e) { if (e) console.error(e); broken = true; for (const el of panelsAll) el.hidden = el.id !== 'nogl'; if (WW.menu) WW.menu.gone(); return false; }
+  /* All that takes long, in the order it is needed, for load.js: [its name there, what to do, what must be done before it]. Each gives a generator, or does it all at once. While one waits for the browser or the card, another goes on. */
+  let shapes = null; const slow = [
+    ['card', function* () { try { card = yield* WW.makeGfx.steps(canvas); } catch (e) { return nogl(e); } return card ? true : nogl(); }],
+    ['town', () => (WW.buildWorld.steps ? WW.buildWorld.steps(SEED) : void WW.buildWorld(SEED))], ['ways', () => geo.walks(), ['town']], ['shapes', function* () { shapes = yield* WW.buildMeshes.steps(geo.world); }, ['ways']],
+    ['lamps', () => { card.when = 'night'; return card.takes(shapes); }, ['card', 'shapes']], ['streets', open, ['lamps']]]; let card = null;
+  function* open() {
+    const calm = () => (WW.load && real.G && real.G.settle ? real.G.settle() : []); if (WW.load && WW.paintMap) { WW.paintMap(geo.world); yield; } let real = null; try { real = WW.makeView(canvas, $('over')); } catch (e) { return nogl(e); } if (!real) return nogl();
+    if (WW.huntLook) WW.huntLook(real); view = Object.assign(real, { device: view.device, map: view.map, stick: view.stick, touch: view.touch }); cam = view.cam; shapes = null; yield; yield* calm(); resize(); yield* calm();
+    if (WW.mod.crowd && WW.mod.crowd.plan) WW.mod.crowd.plan(); yield; s = fresh(); yield; opened = true;
+    try { if (hot) { hot.snapshot(() => (started && !s.over ? { game: s, run } : { run })); if (hot.ready) hot.ready(restore); else restore(hot.data); } } catch (e) { /* opened as a plain page */ }
+    WW.game = game; return true;
+  }
 
   // For the automated browser run: a scripted player, and time without drawing.
-  WW.game = { view, get state() { return s; }, set state(v) { s = v; }, get started() { return started; }, get paused() { return paused; }, set bot(f) { bot = f; }, begin(where, part) { started = true; paused = false; sub = ''; begin(where || 'night', part); }, swap, run(secs) { for (let i = 0; i < secs * 60; i++) tick(); return s.over; } };
+  const game = { get view() { return view; }, get state() { return s; }, set state(v) { s = v; }, get started() { return started; }, get paused() { return paused; }, set bot(f) { bot = f; }, begin(where, part) { started = true; paused = false; sub = ''; begin(where || 'night', part); }, swap, run(secs) { for (let i = 0; i < secs * 60; i++) tick(); return s.over; } };
+  if (WW.load) { panels(); WW.load.run(slow); } else { WW.buildWorld(SEED); for (const _ of open()); }
   requestAnimationFrame(frame);
-  }
 })();

@@ -47,7 +47,7 @@
   function use(w) {
     W = geo.world = WW.world = w; nx = ceil(w.W / CELL); ny = ceil(w.H / CELL); cells = Array.from({ length: nx * ny }, () => []);
     w.parts.forEach((p, i) => { p.id = i; p.q = 0; insert(p); });
-    geo.moving = []; buildNav(); return w;
+    geo.moving = []; for (const r of w.rooms || []) r.nav = null; nw = floor(w.W / N); nh = floor(w.H / N); due = squares(); asks = 0; geo.walks = walks; return w;
   }
   function insert(p) {
     const x0 = clamp(floor((p.x - p.r) / CELL), 0, nx - 1), x1 = clamp(floor((p.x + p.r) / CELL), 0, nx - 1), y0 = clamp(floor((p.y - p.r) / CELL), 0, ny - 1), y1 = clamp(floor((p.y + p.r) / CELL), 0, ny - 1);
@@ -172,12 +172,19 @@
   function door(x, y, r, z) { for (const q of W.rooms || []) if (z === undefined ? q.floor < STEP : abs(z - q.floor) < 60) for (const d of q.doors) if (d.open && abs(d.x - x) < r && abs(d.y - y) < r && hypot(d.x - x, d.y - y) < r) return d; return null; }
   const WALL = 16;
   // ---- The way there, on foot: squares one metre wide ---------------------------
-  const N = 40; let nav = null, slip = null, nw = 0, nh = 0, cost, came, mark, run = 0; const heap = [];
-  function buildNav() {
-    nw = floor(W.W / N); nh = floor(W.H / N); nav = new Uint8Array(nw * nh); cost = new Float32Array(nw * nh); came = new Int32Array(nw * nh); mark = new Uint32Array(nw * nh); run = 0;
-    for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const x = (i + 0.5) * N, y = (j + 0.5) * N, w = W.water(x, y); if ((w === null || w === undefined || w < W.ground(x, y)) && !room(x, y, undefined, WALL) && clear(x, y, 13, W.ground(x, y), 60) && !flight(x, y)) nav[j * nw + i] = 1; } for (const r of W.rooms || []) r.nav = null;
-    for (const q of W.holes || []) for (let j = max(0, floor((q.y - q.hd) / N) - 1); j <= min(nh - 1, floor((q.y + q.hd) / N) + 1); j++) for (let i = max(0, floor((q.x - q.hw) / N) - 1); i <= min(nw - 1, floor((q.x + q.hw) / N) + 1); i++) if (abs((i + 0.5) * N - q.x) < q.hw + 9 && abs((j + 0.5) * N - q.y) < q.hd + 9) nav[j * nw + i] = 0; // nobody is led into a pit
-    slip = new Uint8Array(nw * nh); for (let j = 1; j < nh; j++) for (let i = 1; i < nw; i++) { const k = j * nw + i, a = nav[k - nw - 1], b = nav[k - nw], c = nav[k - 1], d = nav[k]; if (a && d && !b && !c) slip[k] = lane(i, j, 1); else if (b && c && !a && !d) slip[k] = lane(i, j, -1); }
+  /* Which squares can be walked on takes a while to find out, and a town is taken into use a dozen times while it is built. So use() only says that it is due, and it is done once: a row at a time where there is a picture to
+   * keep moving (walks, load.js), and otherwise at once when somebody asks for a way. Whoever only asks about a place or two while it is due (one) gets those alone. Always as if it had been done in use(): the carts that
+   * have come since do not count, and nobody else's list of near() is lost by it. */
+  const N = 40; let nav = null, slip = null, nw = 0, nh = 0, cost, came, mark, run = 0, due = null, asks = 0; const heap = [];
+  const aside = (f) => { const m = geo.moving, l = found.slice(); geo.moving = NONE; try { return f(); } finally { geo.moving = m; found.length = 0; for (const p of l) found.push(p); } };
+  const row = () => aside(() => { if (due.next().done) due = null; }), ready = () => { while (due) row(); }, one = (i, j) => { if (++asks > 4000) { ready(); return nav[j * nw + i]; } return aside(() => (stands(i, j) && !(W.holes || []).some((q) => pit(q, i, j)) ? 1 : 0)); };
+  const stands = (i, j) => { const x = (i + 0.5) * N, y = (j + 0.5) * N, w = W.water(x, y); return (w === null || w === undefined || w < W.ground(x, y)) && !room(x, y, undefined, WALL) && clear(x, y, 13, W.ground(x, y), 60) && !flight(x, y); }, pit = (q, i, j) => abs((i + 0.5) * N - q.x) < q.hw + 9 && abs((j + 0.5) * N - q.y) < q.hd + 9;
+  function* walks() { while (due) { row(); yield; } }
+  function* squares() {
+    nav = new Uint8Array(nw * nh); cost = new Float32Array(nw * nh); came = new Int32Array(nw * nh); mark = new Uint32Array(nw * nh); run = 0;
+    for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { if (stands(i, j)) nav[j * nw + i] = 1; if (i === nw - 1) yield; }
+    for (const q of W.holes || []) for (let j = max(0, floor((q.y - q.hd) / N) - 1); j <= min(nh - 1, floor((q.y + q.hd) / N) + 1); j++) for (let i = max(0, floor((q.x - q.hw) / N) - 1); i <= min(nw - 1, floor((q.x + q.hw) / N) + 1); i++) if (pit(q, i, j)) nav[j * nw + i] = 0; // nobody is led into a pit
+    slip = new Uint8Array(nw * nh); for (let j = 1; j < nh; j++) for (let i = 1; i < nw; i++) { const k = j * nw + i, a = nav[k - nw - 1], b = nav[k - nw], c = nav[k - 1], d = nav[k]; if (a && d && !b && !c) slip[k] = lane(i, j, 1); else if (b && c && !a && !d) slip[k] = lane(i, j, -1); if (i === nw - 1 && j % 8 === 0) yield; }
   }
   /* The ground right beside the lowest flight of an outdoor stair: whoever runs past there would climb it by mistake. */
   const flight = (x, y) => near(x, y, 14).some((p) => { if (p.kind !== 'ramp' || p.base >= W.ground(x, y)) return false; const [u, v] = local(p, x, y); return abs(u) < p.hw + 14 && abs(v) < p.hd + 14; });
@@ -185,8 +192,9 @@
   const lane = (i, j, s) => { for (let k = -4; k <= 4; k++) { const x = i * N + k * 5, y = j * N + k * 5 * s; if (!clear(x, y, 13, W.ground(x, y), 60)) return 0; } return 1; };
   /* An open hatch in the floor of a room, { x, y, c, s, r }: nobody is led over it. */
   const gapes = (r, x, y) => { const q = r.open; if (!q) return false; const [u, v] = local(q, x, y); return max(abs(u), abs(v)) < q.r + 8; };
-  const free = (x, y, R) => { const r = R || (W.rooms && room(x, y, undefined, WALL)); if (r) return over(r, x, y, WALL) && clear(x, y, 13, r.floor, 60) && !gapes(r, x, y); const i = floor(x / N), j = floor(y / N); return i >= 0 && j >= 0 && i < nw && j < nh && nav[j * nw + i] === 1; };
+  const free = (x, y, R) => { const r = R || (W.rooms && room(x, y, undefined, WALL)); if (r) return over(r, x, y, WALL) && clear(x, y, 13, r.floor, 60) && !gapes(r, x, y); const i = floor(x / N), j = floor(y / N); return i >= 0 && j >= 0 && i < nw && j < nh && (due ? one(i, j) : nav[j * nw + i]) === 1; };
   function nearest(x, y) { // the closest free square
+    if (due) ready();
     const ci = floor(x / N), cj = floor(y / N);
     for (let r = 0; r < 14; r++) { let best = -1, bd = 1e9; for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) { if (max(abs(i - ci), abs(j - cj)) !== r || i < 0 || j < 0 || i >= nw || j >= nh || !nav[j * nw + i]) continue; const d = hypot((i + 0.5) * N - x, (j + 0.5) * N - y); if (d < bd) { bd = d; best = j * nw + i; } } if (best >= 0) return best; }
     return -1;

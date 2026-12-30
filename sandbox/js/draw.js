@@ -8,23 +8,25 @@
   const WALL = { plaster: hex('#cfc3a4'), lime: hex('#ddd6c0'), ochre: hex('#c29a58'), rose: hex('#b98a72'), red: hex('#96503c'), sage: hex('#9ba07e'), grey: hex('#a8a498'), board: hex('#7a5f45'), brown: hex('#6a4c38'), stone: hex('#938d82') };
   const MAT = { stone: 4, board: 10, brown: 10 }, GRASS = hex('#5f6b40');
 
-  WW.buildMeshes = function (w) {
+  /* A piece at a time: it stops at every `yield` and says how much is done, 0 to 1 (load.js). */
+  WW.buildMeshes = function (w) { const g = WW.buildMeshes.steps(w); let r; do r = g.next(); while (!r.done); return r.value; };
+  WW.buildMeshes.steps = function* (w) {
     // First every square gets its list of things to draw, then the squares are made one after the other in the same room
     const grid = new Map(), nx = Math.ceil(w.W / SIZE), at = (x, y) => { const i = clamp((x / SIZE) | 0, 0, nx - 1), j = max(0, (y / SIZE) | 0), k = j * nx + i; let c = grid.get(k); if (!c) grid.set(k, (c = { jobs: [], x: (i + 0.5) * SIZE, y: (j + 0.5) * SIZE, top: 0, low: 0 })); return c; };
     /* What may be taken away while one plays (`piece`) lies in a square of its own and carries its name. */
     const own = (n, x, y) => { let c = grid.get(n); if (!c) { grid.set(n, (c = { ...at(x, y), jobs: [], top: 0, low: 0, piece: n })); } return c; };
     const put = (x, y, a, top, low, make, o) => { const c = o.piece ? own(o.piece, x, y) : at(x, y); if (top > c.top) c.top = top; if (low < c.low) c.low = low; c.jobs.push({ x, y, a, make, o }); };
-    ground(w, at); roads(w, at); const home = (m, f, h) => { if (h.upper) { (h.upper === 'steward' ? storeHouse : loftHouse)(m, h); farHouse(f, h); } else if (h.room) { roomHouse(m, h); farRoom(f, h); } else if (h.village) { cottage(m, h); farCottage(f, h, shuts(w, h)); } else { house(m, h); farHouse(f, h, shuts(w, h)); } }, wood = (m, f, t) => { tree(m, t); farTree(f, t); };
+    ground(w, at); yield 0; roads(w, at); yield 0; const home = (m, f, h) => { if (h.upper) { (h.upper === 'steward' ? storeHouse : loftHouse)(m, h); farHouse(f, h); } else if (h.room) { roomHouse(m, h); farRoom(f, h); } else if (h.village) { cottage(m, h); farCottage(f, h, shuts(w, h)); } else { house(m, h); farHouse(f, h, shuts(w, h)); } }, wood = (m, f, t) => { tree(m, t); farTree(f, t); };
     for (const h of w.houses) put(h.x, h.y, h.a, h.eave + h.rise + 20, 0, home, h); for (const h of w.wings) put(h.x, h.y, h.a, h.eave + h.rise, 0, home, h);
     const solid = (m, f, p) => { if (p.room && p.base > 0) { m.frame(p.x, p.y, p.base, p.a); p = { ...p, base: 0, top: p.top - p.base, peak: p.peak - p.base, low: true }; } /* what stands upstairs */ (SHAPE[p.kind] || block)(m, p); if (!p.low && !p.thin && p.peak - max(0, p.base) > 60 && max(p.hw, p.hd) > 20) farPart(f, p); }; for (const p of w.parts) if (p.kind !== 'house' && p.kind !== 'tree' && !HOUSED[p.kind]) put(p.x, p.y, p.a, p.peak + 20, p.base, solid, p);
     for (const t of w.trees) put(t.x, t.y, t.x, t.z + t.h + t.crown, t.z - 20, wood, t);
     for (const d of w.dress) { if (d.k === 'paving') cut(d, at, COB, 4, 1.4); else if (d.k === 'green') cut(d, at, GRASS, 1, 0.4); else if (DRESS[d.k]) put(d.x, d.y, d.a || 0, (d.z || 0) + (d.h || 0), 0, (m, f, o) => DRESS[o.k](m, o, w, f), d); }
     if (w.spots && w.spots.perkin && w.houses[w.spots.perkin.house]) w.houses[w.spots.perkin.house].shown = true; const lit = new Map(); for (const l of w.lamps) { const q = hangs(w, l); if (q.h) lit.set(q.h, q.t); put(l.x, l.y, q.a, l.z + 60, 0, l.fire ? basket : lamp, { ...q, z: l.z, low: w.ground(l.x, l.y) }); }
     const m = WW.mesh(24000), f = WW.mesh(6000), all = [m, f, (m.day = WW.mesh()), (f.day = WW.mesh()), (m.night = WW.mesh())], day = [], night = []; m.late = (h) => shuts(w, h); m.lamp = (h) => lit.get(h); m.kerb = (h) => kerb(w, h);
-    const list = [...grid.values()].map((c) => {
+    const list = []; for (const c of grid.values()) {
       for (const q of all) q.clear(); for (const j of c.jobs) { for (const q of all) q.frame(j.x, j.y, 0, j.a); j.make(m, f, j.o); } const box = { x: c.x, y: (c.top + c.low) / 2, z: c.y, r: hypot(SIZE * 0.72 + 120, (c.top - c.low) / 2) }, one = (q, far, o) => { const d = q.done(); return { data: d.data, n: d.n, far: far.done(), ...o, ...box }; };
-      if (m.day.count) day.push(one(m.day, some(f.day, c), { when: 'day' })); if (m.night.count) { f.day.clear(); night.push(one(m.night, some(f.day, c), { when: 'night' })); } return one(m, f, { piece: c.piece });
-    });
+      if (m.day.count) day.push(one(m.day, some(f.day, c), { when: 'day' })); if (m.night.count) { f.day.clear(); night.push(one(m.night, some(f.day, c), { when: 'night' })); } list.push(one(m, f, { piece: c.piece })); yield list.length / grid.size;
+    }
     return Object.assign(list.concat(day, beyond(w)), { night });
   };
 

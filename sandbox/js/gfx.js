@@ -356,10 +356,15 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     void main() { vec4 t = texelFetch(uPic, ivec2(gl_FragCoord.xy), 0); if (uLayer == 11) { o = t; return; }
       vec2 d = .5 * vec2(h(1, 0) + h(2, 0) - h(-1, 0) - h(-2, 0), h(0, 1) + h(0, 2) - h(0, -1) - h(0, -2)); o = vec4(t.r, clamp(-d * float(textureSize(uPic, 0).x) / 512. * .75, -.48, .48) + .5, t.g); }`;
 
-  WW.makeGfx = function (canvas) {
+  /* Getting the card ready and giving it the town takes a while. It is written as generators that stop at every `yield` (with how much is done, 0 to 1, where that is known), so that load.js can do it a piece at a time and the
+   * page stays awake: WW.makeGfx.steps(canvas), then the card's own takes(list). makeGfx and setWorld do the same at once, and nothing more where it has been done like that before. */
+  const atOnce = (g) => { let r; do r = g.next(); while (!r.done); return r.value; }; let early = null;
+  WW.makeGfx = function (canvas) { const e = early; early = null; return e && e.canvas === canvas ? e.G : atOnce(make(canvas, false)); };
+  WW.makeGfx.steps = function* (canvas) { const G = yield* make(canvas, true); early = { canvas, G }; return G; };
+  function* make(canvas, slow) {
     const gl = canvas.getContext('webgl2', { antialias: !WW.look, alpha: false, powerPreference: 'high-performance' }); // the new look smooths its edges in a picture of its own
     if (!gl) return null; const look = WW.look ? WW.look.make({ gl, begin, finish, full: V_FULL, frame: () => ubo }) : null, OF = look ? WW.look.glsl : { LAMP, WETLAMPS: '', AIR, NIGHT: '', GROUND: '', GLOW: '', F_SPR, F_FAN }, LIT = look ? LIGHT.replace(OLDWET, OF.WETLAMPS) : LIGHT; // js/street_look.js
-    let P = {}, chunks = [], source = null, time = 0, q0 = 'mid', Z = QUALITY.mid, geo = null, dyn, turn = 0, near = null, far = null, tex = null, skyVao, ubo, halo = null, shone, shown = [], farAt = null, dim = null;
+    let P = {}, chunks = [], source = null, from = null, time = 0, q0 = 'mid', Z = QUALITY.mid, geo = null, dyn, turn = 0, near = null, far = null, tex = null, skyVao, ubo, halo = null, shone, shown = [], farAt = null, dim = null;
     // ---- Room for one frame. Kinds sit one after the other in `data` and are packed together before the one upload
     const KIND = { full: [1600, 16], mid: [4200, 16], low: [3600, 16], away: [3200, 16], box: [1800, 20], spr: [1800, 12], thru: [500, 12], fan: [2400, 7] }, B = {}; let room = 0;
     for (const k in KIND) { B[k] = { from: room, max: KIND[k][0], size: KIND[k][1], n: 0, at: 0, vao: null }; room += KIND[k][0] * KIND[k][1]; }
@@ -380,10 +385,14 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       const b = gl.getUniformBlockIndex(p, 'Frame'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, b, 0); if (look) { const c = gl.getUniformBlockIndex(p, 'Night'); if (c !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, c, 1); }
       gl.useProgram(p); if (u.uShadow) gl.uniform1i(u.uShadow, 0); if (u.uShadowFar) gl.uniform1i(u.uShadowFar, 1); if (u.uTex) gl.uniform1i(u.uTex, 2); if (u.uPic) gl.uniform1i(u.uPic, 3); if (u.uDim) gl.uniform1i(u.uDim, 4); if (look) for (const k in WW.look.units) if (u[k]) gl.uniform1i(u[k], WW.look.units[k]); return { p, u };
     }
-    function programs() {
+    /* The card has a queue. Whoever asks it something waits until all that was sent before is done, and a full queue holds up whoever sends more. So, in steps, first a mark is sent (settle), and nothing is asked before it has come through. more: so many marks may still be on their way when it goes on, for whoever only sends. */
+    const marks = []; function* settle(more) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (f) marks.push(f); while (marks.length > (more || 0)) { if (!gl.isContextLost() && gl.getSyncParameter(marks[0], gl.SYNC_STATUS) !== gl.SIGNALED) { yield -1; continue; } gl.deleteSync(marks.shift()); } }
+    /* slow: with a pause after each, and without waiting for one that the browser is still working on. */
+    function* programs(slow) {
       const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = ROOMS + OF.LAMP + LIT + OF.AIR + DIM, land = lit + OF.GROUND, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { mesh: begin(V_MESH, land + F_MESH, L), cut: begin(V_MESH, land + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
       const A = (s) => s.replace('AIRHERE', OF.AIR), T = P.sky ? null : { plain: begin(V_MESH, 'uniform sampler2DShadow uShadowFar; uniform sampler2DArray uTex;' + OF.AIR + DIM + OF.GLOW + OF.NIGHT + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, OF.F_SPR), fan: begin(V_FAN, OF.F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
-      if (T) for (const k in T) P[k] = finish(T[k]); if (S) { for (const k in S) S[k] = finish(S[k]); S.later = { rain: begin(V_MESH, land + F_MESH, L + '#define WET\n'), rainCut: begin(V_MESH, land + F_MESH, L + '#define WET\n#define CUT\n') }; P[key] = S; } P.rain = P.rainCut = null; Object.assign(P, P[key]); if (U[184] + U[185] > 0) soaked(true);
+      if (slow) { yield 0; const own = look && look.early ? look.early() : []; yield 0; yield* settle(); const e = gl.getExtension('KHR_parallel_shader_compile'), l = [...Object.values(T || {}), ...Object.values(S || {}), ...own]; for (let i = 0; e && i < l.length;) if (gl.isContextLost() || gl.getProgramParameter(l[i], e.COMPLETION_STATUS_KHR)) i++; else yield -1; }
+      if (T) for (const k in T) { P[k] = finish(T[k]); if (slow) yield 0; } if (S) { for (const k in S) { S[k] = finish(S[k]); if (slow) yield 0; } S.later = { rain: begin(V_MESH, land + F_MESH, L + '#define WET\n'), rainCut: begin(V_MESH, land + F_MESH, L + '#define WET\n#define CUT\n') }; P[key] = S; } P.rain = P.rainCut = null; Object.assign(P, P[key]); if (U[184] + U[185] > 0) soaked(true);
     }
     /* The ground in the rain has programs of its own: they do more, and dry ground should not pay for it. The browser gets them ready while you already play; `now` waits for them. */
     function soaked(now) {
@@ -402,13 +411,14 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     function box() { const v = [], ix = []; for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) { const n = [0, 0, 0], k = v.length / 6; n[ax] = s; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0]; p[ax] = s / 2; p[(ax + 1) % 3] = a / 2; p[(ax + 2) % 3] = b / 2; v.push(...p, ...n); } ix.push(k, k + 1, k + 2, k, k + 2, k + 3); } return { v, ix, w: 6 }; }
     const INST = { 16: [4, 5, 6, 7], 20: [4, 5, 6, 7, 8], 12: [4, 5, 6] };
     function kindVao(b, g, parts) { b.vao = gl.createVertexArray(); b.count = g.count; gl.bindVertexArray(b.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); let o = 0; for (const [l, n] of parts) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, g.w * 4, o * 4); o += n; } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); for (const l of INST[b.size]) { gl.enableVertexAttribArray(l); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null); }
-    function build() {
-      made++; P = {}; near = far = tex = dim = farAt = null; programs(); if (look) look.build(P.lean); seen = new WeakSet(); const G2 = (g) => { gl.bindVertexArray(null); return { vb: buffer(gl.ARRAY_BUFFER, new Float32Array(g.v)), ib: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.ix)), count: g.ix.length, w: g.w }; };
+    function build() { atOnce(building(false)); }
+    function* building(slow) {
+      made++; P = {}; near = far = tex = dim = farAt = null; yield* programs(slow); if (look) look.build(P.lean); yield 0; seen = new WeakSet(); const G2 = (g) => { gl.bindVertexArray(null); return { vb: buffer(gl.ARRAY_BUFFER, new Float32Array(g.v)), ib: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.ix)), count: g.ix.length, w: g.w }; };
       geo = { full: G2(ball(14, 4)), mid: G2(ball(8, 2)), low: G2(ball(5, 1)), box: G2(box()), spr: G2({ v: [-1, -1, 1, -1, 1, 1, -1, 1], ix: [0, 1, 2, 0, 2, 3], w: 2 }) };
       for (const k of ['full', 'mid', 'low']) kindVao(B[k], geo[k], [[0, 4]]); kindVao(B.away, geo.low, [[0, 4]]); kindVao(B.box, geo.box, [[0, 3], [1, 3]]); kindVao(B.spr, geo.spr, [[0, 2]]); kindVao(B.thru, geo.spr, [[0, 2]]);
       B.fan.vao = gl.createVertexArray(); gl.bindVertexArray(B.fan.vao); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); skyVao = gl.createVertexArray(); gl.bindVertexArray(null);
       dyn = [0, 1, 2].map(() => buffer(gl.ARRAY_BUFFER, room * 4, gl.DYNAMIC_DRAW)); ubo = buffer(gl.UNIFORM_BUFFER, U.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo);
-      maps(); paint(); if (source) upload();
+      yield 0; maps(); yield 0; yield* paint(slow); if (source) upload();
     }
     const drop = (m) => { if (m) { gl.deleteTexture(m.tex); gl.deleteFramebuffer(m.fb); } };
     function depth(size) {
@@ -418,12 +428,12 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     }
     function maps() { if (!near || near.size !== Z.near) { drop(near); near = depth(Z.near); } if (!far || far.size !== Z.far) { drop(far); far = depth(Z.far); } farAt = null; }
     /* Paints the pictures for surfaces, one layer at a time. */
-    function paint() {
+    function* paint(slow) {
       if (tex && tex.size === Z.tex) return; if (tex) gl.deleteTexture(tex.tex); const n = Z.tex, t = gl.createTexture(), one = gl.createTexture(), fb = gl.createFramebuffer(), A = gl.TEXTURE_2D_ARRAY, D = gl.TEXTURE_2D;
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(D, one); gl.texStorage2D(D, 1, gl.RGBA8, n, n); gl.texParameteri(D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(A, t); gl.texStorage3D(A, Math.log2(n) + 1, gl.RGBA8, n, n, 12);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.viewport(0, 0, n, n); gl.bindVertexArray(skyVao); const by = (p, i) => { gl.useProgram(p.p); gl.uniform1i(p.u.uLayer, i); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-      for (let i = 0; i < 12; i++) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, D, one, 0); by(i === 1 || i === 5 || i === 7 ? P.cells : P.tex, i); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); by(P.lean, i); }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(one); gl.bindVertexArray(null); gl.generateMipmap(A); gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(A, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(A, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(A, gl.TEXTURE_WRAP_T, gl.REPEAT); tex = { tex: t, size: n }; sharp();
+      for (let i = 0; i < 12; i++) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, D, one, 0); by(i === 1 || i === 5 || i === 7 ? P.cells : P.tex, i); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); by(P.lean, i); if (slow) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); yield* settle(3); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.disable(gl.DEPTH_TEST); gl.viewport(0, 0, n, n); gl.bindVertexArray(skyVao); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(A, t); } }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(one); gl.bindVertexArray(null); gl.generateMipmap(A); gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(A, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(A, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(A, gl.TEXTURE_WRAP_T, gl.REPEAT); tex = { tex: t, size: n }; if (slow) yield* settle(); sharp();
     }
     function sharp() { const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex.tex); gl.texParameterf(gl.TEXTURE_2D_ARRAY, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(Z.aniso, gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); } }
 
@@ -443,9 +453,11 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, false, 24, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16); gl.bindVertexArray(null);
       return { vao, vb, ib, all: ix.length, big: big.length, type: n > 65535 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, lo, hi, leaf, bytes: raw.byteLength + ix.length * (n > 65535 ? 4 : 2) };
     }
-    function upload() {
+    function upload() { atOnce(uploading(false)); }
+    function* uploading(slow) {
+      let sent = 0;
       for (const q of chunks) for (const m of [q.m, q.f]) if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); }
-      chunks = source.filter((q) => q.n > 0).map((q) => { const glow = [], m = shape(q.data, q.when === 'night' ? null : glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); return { m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], near: q.near || 1e9, d: 0, when: q.when, piece: q.piece, glow }; }); order = chunks.slice(); corners(); shine();
+      chunks = []; const l = source.filter((q) => q.n > 0), mine = made; for (let i = 0; i < l.length; i++) { if (made !== mine) return; /* the picture was lost on the way, and all of it has been done anew */ const q = l[i], glow = [], m = shape(q.data, q.when === 'night' ? null : glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); chunks.push({ m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], near: q.near || 1e9, d: 0, when: q.when, piece: q.piece, glow }); sent += m.bytes; if (slow && sent > 8e6) { sent = 0; yield* settle(2); } /* a mark takes a moment to come back, so there are few of them */ yield (i + 1) / l.length; } if (made !== mine) return; order = chunks.slice(); corners(); if (slow) yield* settle(); shine(); if (slow) yield* settle();
     }
     /* Some squares are only there by day or by night (open shutters, closed ones: G.when), and a thing somebody has taken away is not there at all (G.gone, by its `piece`). */
     const there = (q) => (!q.when || q.when === (G.when || 'day')) && !(q.piece && G.gone && G.gone.includes(q.piece));
@@ -474,9 +486,10 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       bodies: [], begin, finish, GLSL: { solid: ROOMS + OF.LAMP + LIT + OF.AIR + DIM, corner: ROOMS + OF.LAMP + DIM }, get Z() { return Z; }, get made() { return made; }, look, // the new look, or null
       gl, M, eye: [0, 0, 0], vp: new Array(16).fill(0), right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, -1], cut: [0, 0, 0, 0], tan: 0.6, asp: 1.6, w: 1, h: 1, low: false, far: 14000, stats,
       /* The fixed world: [{ data, n, x, y (height), z, r, far: { data, n } }]. `far` is a simpler version for the distance and may be left out. */
-      setWorld(list) { source = list.concat(list.night || []); upload(); },
+      setWorld(list) { if (from !== list) { from = list; source = list.concat(list.night || []); upload(); } }, settle,
+      takes: function* (list) { from = list; source = list.concat(list.night || []); yield* uploading(true); },
       /* 'low', 'mid' or 'high'. May be changed in the middle of a game. */
-      setQuality(k) { if (!QUALITY[k]) return q0; q0 = k; Z = Object.assign({}, QUALITY[k]); if (!gl.isContextLost()) { programs(); maps(); paint(); sharp(); } return q0; },
+      setQuality(k) { if (!QUALITY[k]) return q0; q0 = k; Z = Object.assign({}, QUALITY[k]); if (!gl.isContextLost()) { atOnce(programs(false)); maps(); atOnce(paint(false)); sharp(); } return q0; },
       get quality() { return q0; },
       setShadow(size) { if (Z.near !== size && size < Z.near) { Z = Object.assign({}, Z, { near: size, taps: Z.taps }); maps(); } },
       clear() { for (const b of LIST) b.n = 0; fading = false; G.bodies.length = 0; },
@@ -618,7 +631,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     canvas.addEventListener('webglcontextrestored', () => { chunks = []; order = []; halo = null; build(); if (G.onBack) G.onBack(); });
     // a good card of its own gets the best picture at once, everything else the middle one
     try { const x = gl.getExtension('WEBGL_debug_renderer_info'), name = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; if (/GeForce|RTX|GTX|Radeon (RX|Pro)|Apple M|Arc\(TM\) [AB]/i.test(name)) q0 = 'high'; else if (/Mali|Adreno|PowerVR|Apple GPU/i.test(name)) q0 = 'low'; } catch (e) { /* the middle one then */ }
-    Z = Object.assign({}, QUALITY[q0]); build();
+    Z = Object.assign({}, QUALITY[q0]); yield* building(slow);
     return G;
   };
   WW.vec = { dot, cross, norm };

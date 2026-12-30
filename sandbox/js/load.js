@@ -1,14 +1,14 @@
 /* The first script on the page: how much of the game is there. The bar under the name shows it, before the menu and behind it, until the wolf, Tom and the townspeople have their bodies.
  * Nothing here guesses or runs by the clock. PARTS are the pieces the game waits for, each with its share of the wait (measured, BUILD.md, Loading). A piece counts when it has arrived, is built or is unpacked, and not before.
- * main.js gives its slow steps to WW.load.run, so that the picture is on the screen before the first of them and the bar moves between them. Without a page (the tests) nobody loads this file. */
+ * main.js gives its slow steps to WW.load.run, which does them in small pieces behind the menu, so that the menu answers all the while. Without a page (the tests) nobody loads this file. */
 (function () {
   const WW = (window.WW = window.WW || {}), $ = (id) => document.getElementById(id), me = document.currentScript;
-  const PARTS = { files: 8, town: 20, streets: 26, 'wolf got': 5, 'wolf data': 8, 'wolf ready': 3, 'man got': 5, 'man data': 7, 'man ready': 3, 'folk got': 5, 'folk data': 7, 'folk ready': 3 }, ALL = Object.values(PARTS).reduce((a, b) => a + b, 0);
+  const PARTS = { files: 8, card: 8, town: 12, ways: 4, shapes: 12, lamps: 4, streets: 6, 'wolf got': 5, 'wolf data': 8, 'wolf ready': 3, 'man got': 5, 'man data': 7, 'man ready': 3, 'folk got': 5, 'folk data': 7, 'folk ready': 3 }, ALL = Object.values(PARTS).reduce((a, b) => a + b, 0);
   /* What is being done, in the order it is done in. The first one that is not there yet is what the page says. */
-  const SAYS = [['files', 'The game is on its way'], ['town', 'The town is being built'], ['streets', 'The lamps are being lit'], ['wolf ready', 'The wolf is waking'], ['man ready', 'Tom is getting dressed'], ['folk ready', 'The people are coming out']];
+  const SAYS = [['files', 'The game is on its way'], ['town', 'The town is being built'], ['ways', 'The town is being built'], ['shapes', 'The town is being built'], ['card', 'The lamps are being lit'], ['lamps', 'The lamps are being lit'], ['streets', 'The lamps are being lit'], ['wolf ready', 'The wolf is waking'], ['man ready', 'Tom is getting dressed'], ['folk ready', 'The people are coming out']];
   /* One line at a time while he waits, a new one every CALM seconds: something true about the night, or something that helps in it. */
   const CALM = 7, LINES = ['London, 1247. The gates are shut from dusk until dawn.', 'By day Tom listens. By night the wolf knows whom to follow.', 'A scent is red in the air. The brighter it is, the fresher.', 'A deer in the wood stills his hunger too.', 'Everybody he eats costs Tom a piece of his son.', 'Whoever sees the wolf and lives will talk about it in the morning.', 'At dawn he is a man again, wherever he is.'];
-  const at = {}, files = +(me && me.dataset.files) || 1; let got = 0, bad = '', line = -1, over = false, timer = 0, told = 0;
+  const at = {}, files = +(me && me.dataset.files) || 1; let got = 0, bad = '', line = -1, over = false, begun = false, timer = 0, told = 0;
 
   const part = (k) => at[k] || 0, whole = () => Object.keys(PARTS).reduce((a, k) => a + PARTS[k] * part(k), 0) / ALL;
   function show() {
@@ -16,13 +16,16 @@
     const s = SAYS.find(([p]) => part(p) < 1); $('waitsays').textContent = bad ? '' : s ? s[1] : ''; $('waitis').textContent = n + '%';
   }
   /* This much of a piece is there: 0 to 1. It never goes back. */
-  function set(k, v) { if (!(k in PARTS) || v <= part(k)) return; at[k] = Math.min(1, v); show(); }
-  function fail(why) { if (bad) return; bad = why; const e = $('loadfail'); if (e) { e.hidden = false; $('loadwhy').textContent = why; $('title').classList.add('failed'); } show(); }
+  function set(k, v) { if (!(k in PARTS) || v <= part(k)) return; at[k] = Math.min(1, v); if (v >= 1 && performance.mark) performance.mark('there: ' + k); /* for whoever measures */ show(); }
+  function fail(why) { if (bad) return; bad = why; const e = $('loadfail'); if (e) { e.hidden = false; $('loadwhy').textContent = why; $('title').classList.add('failed'); $('loadagain').focus({ preventScroll: true }); } show(); }
 
   /* Every script says when it has come, and when it has not. The three bodies are asked for again by whoever needs them (hero.js, man.js, folk.js), so one of those that is lost is not the end. */
   const body = (src) => (/(wolf|man|folk)_mesh\.js/.exec(src || '') || [])[1];
   document.addEventListener('load', (e) => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || !t.src) return; const b = body(t.src); if (b) set(b + ' got', 1); else set('files', ++got / files); }, true);
   document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT' && t.src && !body(t.src)) fail('A part of the game did not arrive.'); }, true);
+
+  /* A script that came only in part, or stumbled at once: then main.js never gets as far as run(). */
+  document.addEventListener('DOMContentLoaded', () => { if (!begun) fail('The game could not start.'); });
 
   /* The bodies: looked at a few times a second, until all three are there. */
   function watch() {
@@ -32,9 +35,28 @@
   }
   function speak() { const e = $('loadline'); if (!e || over && !document.querySelector('#title.loads')) return; told += 0.25; if (line >= 0 && told < CALM) return; told = 0; line = (line + 1) % LINES.length; e.classList.remove('on'); setTimeout(() => { e.textContent = LINES[line]; e.classList.add('on'); }, line ? 500 : 0); }
 
-  /* One slow step after the other: [name in PARTS, or '', what to do]. The browser gets to paint before each. A page nobody looks at paints nothing, so it does not wait for that. */
+  /* The slow steps: [name in PARTS, what to do, the names of those that must be done before]. A step is a function that gives a generator, or does all its work at once and gives something else; false ends everything. A generator stops at every `yield`, with how much of it is
+   * done (0 to 1, where it knows) or with -1 when it can only wait for the browser. While one waits, another goes on that needs nothing unfinished. No stretch is longer than SLICE thousandths of a second, unless
+   * a single piece is; when he has chosen and only waits (WW.hurry), HASTE. Between two stretches the browser sees to keys, fingers and the picture. A page nobody looks at paints nothing and has slow clocks, so nothing here hangs on them. */
+  const SLICE = 30, HASTE = 90, BODIES = ['wolf', 'man', 'folk'], channel = new MessageChannel(), next = []; channel.port1.onmessage = () => next.shift()(); const pause = () => new Promise((go) => { next.push(go); channel.port2.postMessage(0); });
   const breathe = () => new Promise((go) => { let done = false; const on = () => { if (!done) { done = true; setTimeout(go, 0); } }; requestAnimationFrame(on); setTimeout(on, 200); });
-  async function run(steps) { try { for (const [k, f] of steps) { await breathe(); if (f() === false) return; if (k) set(k, 1); } } catch (e) { console.error(e); fail('The game could not start.'); } }
+  async function run(steps) {
+    begun = true; set('files', 1); const live = {}, done = new Set(); let idle = 0;
+    try {
+      await breathe(); for (const n of BODIES) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'script', href: 'js/' + n + '_mesh.js' })); // the big files come while the town is built, and not before the menu is there
+      while (done.size < steps.length) {
+        const t = performance.now(), mine = WW.hurry ? HASTE : SLICE; let worked = false;
+        for (const [name, f, after] of steps) {
+          if (performance.now() - t >= mine) break; if (done.has(name) || (after && !after.every((n) => done.has(n)))) continue;
+          if (!live[name]) { if (worked) break; const g = f(); if (g === false) return; if (g && g.next) live[name] = g; else { done.add(name); worked = true; set(name, 1); break; } }
+          let r; do { r = live[name].next(); if (r.value > 0 && !r.done) set(name, Math.min(0.99, r.value)); if (r.value !== -1) worked = true; } while (!r.done && r.value !== -1 && performance.now() - t < mine);
+          if (r.done) { if (r.value === false) return; done.add(name); worked = true; set(name, 1); }
+          if (r.value !== -1) break;
+        }
+        if (worked) { idle = 0; await pause(); } else await new Promise((go) => setTimeout(go, Math.min(16, 4 * ++idle)));
+      }
+    } catch (e) { console.error(e); fail('The game could not start.'); }
+  }
 
   WW.load = { PARTS, LINES, set, run, fail, whole, get bad() { return bad; }, get over() { return over; } };
   timer = setInterval(watch, 150); setInterval(speak, 250); speak(); show(); const again = $('loadagain'); if (again) again.addEventListener('click', (e) => { e.stopPropagation(); location.reload(); });

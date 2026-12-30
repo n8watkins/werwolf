@@ -15,7 +15,7 @@ const PARTS = { // [what the player does, how it begins: s, q (the player), S (p
 };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 320, height: 200 } }); p.on('pageerror', (e) => console.log('PAGE ERROR', e.stack.split('\n').slice(0, 3).join(' | '))); p.on('console', (m) => { if (!/GL Driver/.test(m.text())) console.log('console', m.text()); });
-  await p.goto('file://' + dir + '/index.html'); await p.waitForTimeout(300);
+  await p.goto('file://' + dir + '/index.html'); await p.waitForFunction(() => window.WW && WW.game, null, { timeout: 120000, polling: 100 }); await p.waitForTimeout(300);
   await p.evaluate(() => {
     window.requestAnimationFrame = () => 0; const rate = 22050;
     /* What came out: loudness second by second, how bright, how far to one side, the biggest jump between two samples. */

@@ -29,10 +29,10 @@
   const panel = () => $(M && M.shown || 'title');
 
   // ---- The free hunt --------------------------------------------------------------------
-  const last = C.wolf.grow.length - 1, S = C.steps, high = (i) => S.high[i] * S.high[i] / (2 * C.jump.gravity) / 40, names = ['First night', 'Stronger', 'Stronger still', 'Fully grown'];
+  const last = C.wolf.grow.length - 1, S = C.steps, names = ['First night', 'Stronger', 'Stronger still', 'Fully grown'];
   const about = ['The way it began. He has everything still to learn.', 'The watch sends better men after him.', 'There are more crossbows in the streets for him.', 'Nothing here is as strong as he is. The watch sends its best.'];
-  /* What the step of strength changes, each as [name, the value of step i, how it is written]. 40 units are one metre. */
-  const BARS = [['Health', (i) => C.wolf.hp[i], (v) => Math.round(v)], ['Speed', (i) => S.run[i] / 40, (v) => v.toFixed(0) + ' m/s'], ['Leap', high, (v) => v.toFixed(1) + ' m'], ['Breath', (i) => C.stamina.max / S.spend[i], (v) => v.toFixed(1) + ' s'], ['Climbing', (i) => S.up[i] / 40, (v) => v.toFixed(1) + ' m/s']];
+  /* What the step of strength changes, each as [name, the value of step i]. Shown as bars, against a wolf fully grown; nowhere in the game does he read a number of himself. */
+  const BARS = [['Health', (i) => C.wolf.hp[i]], ['Speed', (i) => S.run[i]], ['Leap', (i) => S.high[i] * S.high[i]], ['Breath', (i) => 1 / S.spend[i]], ['Climbing', (i) => S.up[i]]];
   const pick = { step: 0, has: [], day: 0 };
   function read() { const o = M.store.get(KEEP, null); if (!o || typeof o !== 'object') return; if (Number.isInteger(o.step) && o.step >= 0 && o.step <= last) pick.step = o.step; if (Array.isArray(o.has)) pick.has = I.LIST.map((k) => k.id).filter((id) => o.has.includes(id)); pick.day = o.day ? 1 : 0; }
   const write = () => M.store.set(KEEP, pick);
@@ -41,13 +41,13 @@
 
   function build() {
     $('steps4').replaceChildren(...names.map((n, i) => { const f = node('span', '', 'fangs'); for (let k = 0; k <= last; k++) f.append(node('i', '', k <= i ? 'has' : '')); return button({ step: i }, 'step', f, node('b', n)); }));
-    $('bars5').replaceChildren(...BARS.map(([n]) => { const d = node('div'), t = node('span', '', 'trough'); t.append(node('i')); d.append(node('span', n), t, node('span', '', 'is')); return d; }));
+    $('bars5').replaceChildren(...BARS.map(([n]) => { const d = node('div'), t = node('span', '', 'trough'); t.append(node('i')); t.setAttribute('role', 'meter'); t.setAttribute('aria-label', n); d.append(node('span', n), t); return d; }));
     $('perks').replaceChildren(...I.PATHS.map((P) => { const d = node('div'); d.append(node('h3', P.name), ...I.LIST.filter((o) => o.path === P.id).map((o) => { const e = Object.assign(document.createElement('img'), { alt: '', src: 'art/instincts/' + o.id + '-s.jpg', width: 48, height: 48 }), t = node('span'); t.append(node('b', o.name), node('i', o.line)); return button({ perk: o.id }, 'perk', e, t); })); return d; }));
   }
   function draw() {
     for (const b of all('.step')) b.setAttribute('aria-pressed', String(+b.dataset.step === pick.step)); for (const b of all('.perk')) b.setAttribute('aria-pressed', String(pick.has.includes(b.dataset.perk))); for (const b of all('#free [data-day]')) b.setAttribute('aria-pressed', String(+b.dataset.day === pick.day));
-    all('#bars5 > div').forEach((d, i) => { const [, f, say] = BARS[i], v = f(pick.step); one('i', d).style.transform = `scaleX(${(v / f(last)).toFixed(3)})`; one('.is', d).textContent = say(v); });
-    $('stepsays').textContent = about[pick.step]; $('perkcount').textContent = pick.has.length + ' of ' + I.LIST.length;
+    all('#bars5 > div').forEach((d, i) => { const f = BARS[i][1], k = f(pick.step) / f(last); one('i', d).style.transform = `scaleX(${k.toFixed(3)})`; one('.trough', d).setAttribute('aria-valuenow', Math.round(k * 100)); });
+    $('stepsays').textContent = about[pick.step];
   }
   function tell(name, line) { $('told').replaceChildren(node('b', name), node('span', line)); }
 
@@ -59,6 +59,7 @@
 
   // ---- What main.js asks ----------------------------------------------------------------
   function join(m) {
+    document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('gone'); }, true); for (const e of all('#front img')) if (e.complete && !e.naturalWidth) e.classList.add('gone'); // a picture that did not come leaves its place empty
     M = m; read(); build(); draw(); teach();
     const h = node('div', '', 'head'); h.id = 'sethead'; h.append(node('h2', 'Settings'), button({ do: 'back' }, 'back', 'Back')); one('#pause > div').prepend(h);
     for (const [id, to] of [['pause', '.starts'], ['end', '.starts']]) if (!one(`#${id} [data-menu=home]`)) one(`#${id} ${to}`).append(button({ menu: 'home' }, '', 'Menu'));

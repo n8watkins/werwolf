@@ -1,7 +1,7 @@
 // node senses.still.js <copy> : do shadows crawl? The same spot of ground is drawn from two eyes that differ by a hair; and the sun or moon must hold still between frames
 const { chromium } = require('playwright'), path = require('path'), dir = path.resolve(process.argv[2] || '.');
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', (e) => console.log('PAGE ERROR', e.message)); await p.goto('file://' + dir + '/index.html'); await p.waitForTimeout(400);
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', (e) => console.log('PAGE ERROR', e.message)); await p.goto('file://' + dir + '/index.html'); await p.waitForFunction(() => window.WW && WW.game, null, { timeout: 120000, polling: 100 }); await p.waitForTimeout(400);
   for (const mode of ['day', 'night']) console.log(mode, JSON.stringify(await p.evaluate((mode) => {
     window.requestAnimationFrame = () => 0; WW.game.begin(mode); WW.game.run(0.5); const V = WW.game.view, s = WW.game.state, G = V.G, gl = G.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; let turned = 0, was = null; const t0 = s.night ? s.night.t : 0;
     for (let i = 0; i < 600; i++) { if (s.night) s.night.t = t0 + i / 60; const d = WW.moodOf(s).sun.join(); if (was && d !== was) turned++; was = d; } if (s.night) s.night.t = t0;

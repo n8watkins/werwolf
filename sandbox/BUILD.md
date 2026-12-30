@@ -29,13 +29,14 @@ They meet by pull request at the end of a round.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
 - `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 - `instincts.js` is what he can learn (see "The twelve instincts"). It comes after `marks.js` and before `story.js`, and adds nothing to `WW.mod`.
+- `load.js` is the first of all and says how much is there (see "Loading"). `menu.js` comes just before `main.js` (see "The menu and the free hunt"). The tests load neither, unless they ask for the menu.
 - `evening.js` is the first part of the story, after `story.js`. It adds nothing to `WW.mod`: `crowd.js` calls it.
 
 **Bodies with a skin.** The player is a sculpted net with hair and cloth, as the wolf and as Tom; everybody else is round-ended cones.
 The rules and the rig in `beast.js` lead: `pose()` in `wolf_body.js` hangs his bones on the rig after every step, and paws, hands and jaws stay where the rig has them.
 `hero.js` knows nothing of wolves: it unpacks, places bones, lights and draws any such body, in the picture and in the near shadow map.
 His net and pictures are in `wolf_mesh.js` (3.2 MB, packed by `tests/pack_mesh.js`), which is loaded after the page and unpacked behind the title; a night begins when `view.F.body.ready` and `view.F.man.ready` are true.
-Whoever presses Enter before that sets `WW.hurry`, and the unpacking takes more of the time.
+Whoever begins before that sets `WW.hurry`, and the unpacking takes more of the time.
 When the card has lost its picture, `view.js` calls `again()` of both bodies, and a paused night goes on by itself once both are ready.
 Whoever plays him sees him from behind and above: `tests/hide.test.js` holds his ears over his back, his hands on the ground and his rags hanging.
 Far off his locks are drawn fewer, wider and more alike (`uGrain`), or his coat turns to grain.
@@ -519,6 +520,41 @@ WW.story.part('evening', {
 - In the middle of the story the first page and the end page offer only to go on there, or to begin again. Begin again asks once, and the answer counts only when no button was pressed for 0.7 s before it.
 - Perkin's lane takes nothing from it and adds nothing.
 
+## The menu and the free hunt (`menu.js`)
+`#title`, `#free`, `#keys` and the settings are the pages of the menu, over one picture (`#front`), and they are there until a game begins.
+`main.js` starts and stops the games and `menu.js` writes the pages: `WW.menu.join(M)` gives it what it may ask and do, and `entries()` is the list on the first page, with the one first where Enter goes.
+On a first visit that is the story, later it is "Go on".
+- **The free hunt** is one of the four steps of strength with any of the twelve instincts, by night or by day.
+  The steps come out of `CONFIG.wolf.grow` and `CONFIG.steps`, the instincts out of `WW.instincts.LIST`, so a new instinct appears there by itself.
+  It is an ordinary night with `s.free = 1`: the great ones and the watch are there, nobody has been named to him, and he learns nothing.
+  `s.free` is all the rules know of it (`eaten` in `instincts.js`, `says` and `morning` in `lead.js`).
+- **Nothing of it is kept.** `keep` in `main.js` does nothing while `free` is true, and `tests/menu.test.js` compares what the browser holds before and after, through every way out.
+  Only the choice itself is kept, as `werwolf-free`: `{step, has, day}`.
+- **No numbers.** The five bars show the step beside a wolf fully grown, and a screen reader gets the same as a part of a hundred.
+- **Pressing.** Arrows and the D-pad go to the nearest button that way (`roam`), Enter, E and A press it, Escape and B go back to where he was.
+  A finger gets no mark before it has touched something.
+  The first tap on an instinct chooses it and shows its line.
+- **Lettering** is Grenze and Grenze Gotisch from `art/fonts`, as `--text` and `--big`; the last page of a night (`#end`) has the same.
+- Look at it with `SOFT=1 node tests/menu.real.js sizes|hands|fail <folder>`, and with `play` on the graphics card.
+
+## Loading (`load.js`)
+The first script on the page counts what has arrived, and the bar shows only that: `PARTS` are the pieces, each with its share of the wait.
+Nothing in it runs by the clock, and it never goes back.
+- **The slow work comes after the menu.** `main.js` hands its steps to `WW.load.run`: the card, the town, the ways, the shapes, the lamps, the streets, each with the names of those that must be done before it.
+  A step is a generator. It stops at every `yield`, and `yield -1` says that it can only wait for the browser or the card; meanwhile another goes on.
+  A stretch takes 30 thousandths of a second, and 90 once he has chosen and only waits (`WW.hurry`).
+- **One way to do the work.** What takes long is written as a generator (`WW.buildMeshes.steps`, `WW.makeGfx.steps`, `geo.walks`), and the plain call runs the same one to its end.
+  So the tests, which load no `load.js`, get the same town as the page, with the same dice.
+  Whoever adds something long there puts a `yield` into its loop, never a second version beside it.
+- **Asking the card stops everything.** Whoever asks it something waits until all that was sent before is done, which was seconds.
+  `G.settle()` sends a mark and waits for it in steps; ask nothing before it has come through.
+- **When something does not come** the page says so in one line, and "Load again" loads it anew: a script that is missing or cut short, a town that could not be built, a body that did not come after several tries.
+  A missing picture leaves its place empty, and the townspeople without their data are drawn plainly.
+  A new script goes into `index.html`, and `data-files` on the tag of `load.js` is the number of all the others (a test counts them).
+- **Measured** on a busy PC, before and after, the same minute each: the menu answers after 1.6 s instead of 13.9 s, and the longest pause is 1.2 s instead of 8.1 s.
+  As a slow phone (12 Mbit/s, the processor four times slower): 3.4 s instead of 53 s, and 1.0 s instead of 26 s.
+  Until everything is there it takes as long as before.
+
 ## The twelve instincts (`instincts.js`)
 Beside the four steps of strength he learns instincts, one at a time, on the page of the morning after, and what is learnt stays.
 `s.instincts` is `{has, got, shut, more}`: the ids he has, what has earned him one, what is closed (`{id, night, who, had}`), and the lead he has heard one thing more about.
@@ -593,6 +629,7 @@ For the wolf's body only `s.player.against` `{id, k, head, swing}` matters, and 
 
 ## Running it
 `node --test tests/*.test.js` is every rule and takes many minutes; `sh tests/safe.sh node --test tests/<name>.test.js` runs one file and ends it after 90 seconds. The people of the town have ten files, `tests/crowd*.test.js`, with what they share in `tests/crowd.sim.js`. `node tests/real.js` and `node tests/screen.real.js key|storage|sizes|pad|phone|upright` play the page with real input.
+The town is built behind the menu, so a browser test waits for `WW.game`: `card.free(p)` in `tests/card.js` makes `goto` do that, and `card.hunt(p)` begins a night by the buttons.
 `WIN_SCRATCH=/mnt/c/<folder> node tests/windows.js` plays it in a hidden Chrome on Windows, from WSL.
 Do that after every change to `gfx.js`: Windows builds the drawing programs its own way (Direct3D), and what it cannot build turns the whole picture white.
 Above all, only the fragment half of a program may read a shadow map (`tests/gfx.test.js`).

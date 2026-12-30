@@ -161,8 +161,10 @@
 
   /* What stands on the map: of every house, however low, what stands on the ground, so that a way through under it stays open; one with a room in it by its outline; and whatever else is tall. */
   WW.onMap = (w) => { const l = w.parts.filter((o) => (o.base || 0) < 40 && (o.kind === 'house' || !o.low && (o.top || 0) - (o.base || 0) > 100 && max(o.hw, o.hd) > 45 && !['tree', 'wall'].includes(o.kind) && !o.room)), has = new Set(l.map((o) => (o.kind === 'house' ? o.h : -1))); return l.concat(w.houses.filter((h, i) => !has.has(i))); };
-  /* The map is drawn once and only turned after that. */
+  /* The map is drawn once and only turned after that. paintMap: it can be drawn ahead (js/main.js), and the next one asked for is that one. */
+  let ahead = null; WW.paintMap = (w) => { ahead = null; ahead = drawMap(w); };
   function drawMap(w) {
+    if (ahead) { const a = ahead; ahead = null; return a; }
     const c = document.createElement('canvas'), S = MAP.scale; c.width = round(w.W * S); c.height = round(w.H * S); const g = c.getContext('2d'), L = WW.LAND || { WOOD: 5400, QUAY: 10860, WEST: 6200 }; g.scale(S, S);
     g.fillStyle = '#4b4a41'; g.fillRect(0, 0, w.W, w.H); g.fillStyle = '#39452f'; g.fillRect(0, 0, L.WEST, w.H); g.fillStyle = '#2b3a24'; for (const t of w.trees) { g.beginPath(); g.arc(t.x, t.y, 62, 0, 7); g.fill(); }
     g.fillStyle = '#3d5a72'; g.fillRect(0, L.QUAY, w.W, w.H - L.QUAY); if (w.POND) { g.beginPath(); g.arc(w.POND.x, w.POND.y, w.POND.r, 0, 7); g.fill(); } if (w.streamX) { g.beginPath(); for (let y = 0; y <= L.QUAY; y += 150) g.lineTo(w.streamX(y), y); g.lineWidth = 150; g.strokeStyle = '#3d5a72'; g.stroke(); } if (w.CLEAR) { g.fillStyle = '#5c6a45'; g.beginPath(); g.arc(w.CLEAR.x, w.CLEAR.y, w.CLEAR.r * 0.9, 0, 7); g.fill(); }

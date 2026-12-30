@@ -65,11 +65,11 @@
   function work(gen, done, fail) {
     jobs.push({ gen, done, fail }); if (busy) return; busy = true;
     // a page that is slow with its own pictures gives nearly half its time, or he would never be ready there
-    let last = performance.now(); const step = () => { const t = performance.now(), mine = WW.hurry ? 60 : clamp(t - last - 10, 5, 60); /* somebody waits at the title: then all the time is for him */ while (jobs.length) { const j = jobs[0]; let r; try { do r = j.gen.next(); while (!r.done && performance.now() - t < mine); } catch (e) { jobs.shift(); if (!j.fail) throw e; j.fail(e); continue; } if (!r.done) break; jobs.shift(); if (j.done) j.done(r.value); } last = performance.now(); if (jobs.length) setTimeout(step, 1); else busy = false; }; setTimeout(step, 0);
+    let last = performance.now(); const step = () => { const t = performance.now(), mine = WW.hurry ? 60 : clamp(t - last - 10, WW.behind ? 30 : 5, 60); /* somebody waits at the title: then all the time is for him; behind the menu nothing moves but the menu */ while (jobs.length) { const j = jobs[0]; let r; try { do r = j.gen.next(); while (!r.done && performance.now() - t < mine); } catch (e) { jobs.shift(); if (!j.fail) throw e; j.fail(e); continue; } if (!r.done) break; jobs.shift(); if (j.done) j.done(r.value); } last = performance.now(); if (jobs.length) setTimeout(step, 1); else busy = false; }; setTimeout(step, 0);
   }
   /* The same at once, for tests. */
   const atOnce = (gen) => { let r; do r = gen.next(); while (!r.done); return r.value; };
-  const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+  const bytes = (s) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); /* many times as fast, where the browser has it */ const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
   const LEN = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], FAR = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
   /* Undoes deflate (RFC 1951). By hand, because the browser's own way is missing in older ones. */
   function* inflate(a, size) {
@@ -259,7 +259,7 @@
     const coat = (c) => { const k = new Float32Array((c.seg + 1) * 4); for (let i = 0; i <= c.seg; i++) k.set([i / c.seg, -1, i / c.seg, 1], i * 4); const each = 1, unit = 1; return mesh([{ loc: 7, size: 2, data: k }, { loc: 0, size: 3, data: c.pos, each }, { loc: 1, size: 3, data: c.nor, each }, { loc: 2, size: 4, data: c.bone, each }, { loc: 3, size: 4, data: c.wt, each, unit }, { loc: 4, size: 4, data: c.shape, each }, { loc: 5, size: 4, data: c.flow, each }, { loc: 6, size: 4, data: c.look, each }, { loc: 8, size: 4, data: c.more, each, unit }]); };
     /* Baked pictures (see picture) as textures, decoded beside the game and then sent to the card strip by strip with a rest after each, for a large one at once would hold everything up. A null stays one. gone(): nobody wants them any more, the promise gives null. */
     async function pictures(list, size, gone) {
-      const D = gl.TEXTURE_2D, STRIP = 256, rest = () => new Promise((ok) => setTimeout(ok, 0)), all = await Promise.all(list.map((s) => s && picture(s, size))), on = [];
+      let rests = 0; const D = gl.TEXTURE_2D, STRIP = 256, rest = async () => { const g = G.settle && ++rests % 4 === 0 && G.settle(2); do await new Promise((ok) => setTimeout(ok, 0)); while (g && !g.next().done); }, wait = [], on = []; for (const s of list) { wait.push(s && picture(s, size)); await rest(); if (gone()) return null; } const all = await Promise.all(wait);
       for (const b of all) {
         if (!b) { on.push(null); continue; } if (gone()) return null; const t = texture(b.width, b.height, null); on.push(t);
         for (let y = 0; y < b.height; y += STRIP) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(D, t); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(D, 0, 0, y, b.width, min(STRIP, b.height - y), gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); await rest(); if (gone()) return null; }

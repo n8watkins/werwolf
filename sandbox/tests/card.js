@@ -9,5 +9,9 @@ module.exports = async () => {
     if (!soft && /llvmpipe|swiftshader|no WebGL/i.test(card)) throw new Error('not on the graphics card: ' + card); return { b, card, stop };
   } catch (e) { await stop(); throw e; }
 };
-/* Catching the mouse makes a headless browser eat all memory. The game then uses the free mouse. */
-module.exports.free = (p) => p.addInitScript(() => { Element.prototype.requestPointerLock = () => Promise.reject(new Error('off in tests')); });
+/* Catching the mouse makes a headless browser eat all memory. The game then uses the free mouse.
+ * The town is built behind the menu, so a page that is open is not yet a game: goto comes back when WW.game is there. early: at once, for the tests of the menu and of the wait itself. */
+const there = module.exports.there = (f) => f.waitForFunction(() => window.WW && WW.game, null, { timeout: 120000, polling: 100 });
+module.exports.free = (p, early) => { if (!early) { const go = p.goto.bind(p), again = p.reload.bind(p), then = (f) => async (...a) => { const r = await f(...a); await there(p.frames().pop()); return r; }; p.goto = then(go); p.reload = then(again); } return p.addInitScript(() => { Element.prototype.requestPointerLock = () => Promise.reject(new Error('off in tests')); }); };
+/* A night as the wolf, begun as a player begins it: Free hunt, Hunt. touch: with a finger. The first button of the menu leads into the story. */
+module.exports.hunt = async (f, touch) => { for (const q of ['#menu [data-menu=free]', '#free [data-menu=hunt]']) await f.locator(q)[touch ? 'tap' : 'click'](); await f.waitForFunction(() => WW.game && WW.game.started, null, { timeout: 120000, polling: 50 }); };

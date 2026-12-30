@@ -185,7 +185,7 @@
   /* card: what js/gfx.js lends (gl, begin, finish). Everything it makes is made again by build() after a lost picture, and by fit() when the picture changes its size. Gives null where the card cannot draw into light without a ceiling: then all is as it was. */
   function make(card) {
     const { gl } = card; if (!gl.getExtension('EXT_color_buffer_float')) { WW.look.on = false; return null; }
-    const T = gl.TEXTURE_2D, F = gl.FRAMEBUFFER, U = new Float32Array(20), at = new Float32Array(HALOS * 4), tint = new Float32Array(HALOS * 3), bytes = { targets: 0, map: 0, stone: 0 }; let P = null, S = null, ubo, none, black, map = null, stone = null, Q = QUALITY.mid, size = '', halos = 0, night = 0, hunt = 0;
+    const T = gl.TEXTURE_2D, F = gl.FRAMEBUFFER, U = new Float32Array(20), at = new Float32Array(HALOS * 4), tint = new Float32Array(HALOS * 3), bytes = { targets: 0, map: 0, stone: 0 }; let P = null, S = null, ubo, none, black, map = null, stone = null, Q = QUALITY.mid, size = '', halos = 0, night = 0, hunt = 0, ahead = null;
     const picture = (unit, w, h, levels, format, near) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(T, t); gl.texStorage2D(T, levels, format, w, h); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     const frame = (color, deep) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(F, f); gl.framebufferTexture2D(F, gl.COLOR_ATTACHMENT0, T, color, 0); if (deep) gl.framebufferTexture2D(F, gl.DEPTH_ATTACHMENT, T, deep, 0); return f; };
     const LIGHT = gl.R11F_G11F_B10F;
@@ -210,10 +210,12 @@
     }
 
     const own = {
-      P: null, get glass() { return S && S.glass; },
+      fit, P: null, get glass() { return S && S.glass; },
+      /* The programs, started and not waited for: js/gfx.js may ask for them before build(). */
+      early() { ahead = { halo: card.begin(V_FULL, F_HALO), down: card.begin(V_FULL, F_DOWN), up: card.begin(V_FULL, F_UP), last: card.begin(V_FULL, F_LAST), map: card.begin(V_MAP, F_MAP), stone: card.begin(card.full, F_STONE) }; return Object.values(ahead); },
       build(lean) {
         gl.getExtension('EXT_color_buffer_float'); // asked for again: with the picture the browser also loses what it was allowed to do
-        const b = { halo: card.begin(V_FULL, F_HALO), down: card.begin(V_FULL, F_DOWN), up: card.begin(V_FULL, F_UP), last: card.begin(V_FULL, F_LAST), map: card.begin(V_MAP, F_MAP), stone: card.begin(card.full, F_STONE) }; P = { lean }; for (const k in b) P[k] = card.finish(b[k]); S = map = stone = null; size = '';
+        if (!ahead) own.early(); const b = ahead; ahead = null; P = { lean }; for (const k in b) P[k] = card.finish(b[k]); S = map = stone = null; size = '';
         ubo = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferData(gl.UNIFORM_BUFFER, U.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 1, ubo); none = gl.createVertexArray(); black = picture(8, 1, 1, 1, gl.RGBA8, true);
         const near = (p, u, n) => { if (p.u[u]) gl.uniform1i(p.u[u], n); }; gl.useProgram(P.halo.p); near(P.halo, 'uDepth', 9); gl.useProgram(P.last.p); near(P.last, 'uBloom', 8); near(P.last, 'uHalo', 10); near(P.last, 'uDepth', 9);
       },
