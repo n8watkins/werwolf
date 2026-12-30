@@ -176,7 +176,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       #endif
       vec3 F = normalize(vN), N = F, c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #if defined(PLAIN) && defined(COUNTRY)
-        bool told = em > .008 && em < .03; if (vM.y == 4 || vM.y == 3) { vec4 x = vec4(.5); if (laid(x, vP, F, vC.rgb, vM.y, d)) c *= x.r * 2. * gHue; } if (told && vM.y == 1) { c = earth(vC.rgb, vP, d); em = 0.; } else if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, told && vM.y == 8 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else if (vM.y == 8) c = trunk(c, vP, F, d); else c = weathered(c, vP, F, vM.y, d);
+        bool told = em > .008 && em < .03; int mark = (vM.y == 10 || vM.y == 3) && em > .008 && em < .09 ? int(em * 64. + .5) : 0; if (mark > 0) { if (dot(F, V) < 0.) N = F = -F; c *= yard(vP, F, vM.y, mark, d).r * 2. * gHue; em = 0.; } else if (vM.y == 4 || vM.y == 3) { vec4 x = vec4(.5); if (laid(x, vP, F, vC.rgb, vM.y, d)) c *= x.r * 2. * gHue; } if (told && vM.y == 1) { c = earth(vC.rgb, vP, d); em = 0.; } else if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, told && vM.y == 8 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else if (vM.y == 8) c = trunk(c, vP, F, d); else c = weathered(c, vP, F, vM.y, d);
       #endif
       #ifdef PLAIN
         c *= .96;
@@ -200,7 +200,8 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         #endif
         findRoom(vP);
         #ifdef COUNTRY
-          if (vM.y == 4 || vM.y == 3 || vM.y == 10 && vP.x < 6000.) { if (laid(x, vP, F, vC.rgb, vM.y, d)) N = F; c *= gHue; }
+          int mark = (vM.y == 10 || vM.y == 3) && em > .008 && em < .09 ? int(em * 64. + .5) : 0; // what stands in the yards says so in its glow (js/yards.js); a single board is seen from both sides
+          if (mark > 0) { if (dot(F, V) < 0.) N = F = -F; x = yard(vP, F, vM.y, mark, d); c *= gHue; em = 0.; } else if (vM.y == 4 || vM.y == 3 || vM.y == 10 && vP.x < 6000.) { if (laid(x, vP, F, vC.rgb, vM.y, d)) N = F; c *= gHue; }
         #endif
         #if BUMP
           float wide = textureLod(uTex, vec3(vP.xz * .0011 + vP.y * .0007, 11.), min(.5 + d * .0009, 4.)).g; // light and dark patches many metres wide; so wide that they never need the dear slanted look
@@ -454,7 +455,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     const marks = []; function* settle(more) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (f) marks.push(f); while (marks.length > (more || 0)) { if (!gl.isContextLost() && gl.getSyncParameter(marks[0], gl.SYNC_STATUS) !== gl.SIGNALED) { yield -1; continue; } gl.deleteSync(marks.shift()); } }
     /* slow: with a pause after each, and without waiting for one that the browser is still working on. */
     function* programs(slow) {
-      const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = ROOMS + OF.LAMP + LIT + OF.AIR + DIM, C = land_ && land_.glsl, soil = C ? C.EARTH + C.WALLS : '', land = lit + OF.GROUND + soil, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { ...(C && { leaf: begin(C.V_SEEN, lit + C.F_LEAF, L) }), mesh: begin(V_MESH, land + F_MESH, L), cut: begin(V_MESH, land + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
+      const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = ROOMS + OF.LAMP + LIT + OF.AIR + DIM, C = land_ && land_.glsl, soil = C ? C.EARTH + C.WALLS + WW.yards.glsl : '', land = lit + OF.GROUND + soil, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { ...(C && { leaf: begin(C.V_SEEN, lit + C.F_LEAF, L) }), mesh: begin(V_MESH, land + F_MESH, L), cut: begin(V_MESH, land + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
       const A = (s) => s.replace('AIRHERE', OF.AIR), T = P.sky ? null : { ...(C && { sheet: begin(C.V_SHEET, C.F_SHEET), dLeaf: begin(C.V_CAST, C.F_CAST) }), plain: begin(V_MESH, 'uniform sampler2DShadow uShadowFar; uniform sampler2DArray uTex;' + OF.AIR + DIM + OF.GLOW + OF.NIGHT + soil + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, PUFF + OF.F_SPR), fan: begin(V_FAN, OF.F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
       if (slow) { yield 0; const own = look && look.early ? look.early() : []; yield 0; if (country) yield* country.ready(); yield* settle(); const e = gl.getExtension('KHR_parallel_shader_compile'), l = [...Object.values(T || {}), ...Object.values(S || {}), ...own]; for (let i = 0; e && i < l.length;) if (gl.isContextLost() || gl.getProgramParameter(l[i], e.COMPLETION_STATUS_KHR)) i++; else yield -1; }
       if (T) for (const k in T) { P[k] = finish(T[k]); if (slow) yield 0; } if (S) { for (const k in S) { S[k] = finish(S[k]); if (slow) yield 0; } S.later = { rain: begin(V_MESH, land + F_MESH, L + '#define WET\n'), rainCut: begin(V_MESH, land + F_MESH, L + '#define WET\n#define CUT\n') }; P[key] = S; } P.rain = P.rainCut = null; Object.assign(P, P[key]); if (U[184] + U[185] > 0) soaked(true);

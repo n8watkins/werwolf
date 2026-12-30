@@ -1,7 +1,7 @@
 /* The village and the wood as they are really played, with the new look on. wood.draw.test.js measures the old shapes only: it does not load js/country.js. */
 const test = require('node:test'), assert = require('node:assert'), { WW, town } = require('./bodies_pic.js');
 for (const f of ['crowd', 'guards', 'boss', 'animals', 'wood']) if (!(WW.ANIMAL && f === 'animals')) require('../js/' + f + '.js');
-for (const f of ['street_look', 'country', 'draw', 'draw_wood']) require('../js/' + f + '.js');
+for (const f of ['street_look', 'country', 'yards', 'draw', 'draw_wood']) require('../js/' + f + '.js');
 town(); const l = WW.buildMeshes(WW.buildWorld(7)), all = l.concat(l.night), both = all.flatMap((c) => (c.far ? [c, c.far] : [c])), size = (q) => q.data.byteLength + (q.cards ? q.cards.byteLength : 0);
 
 test('town and wood with their leaves stay inside the memory they may take', () => {
