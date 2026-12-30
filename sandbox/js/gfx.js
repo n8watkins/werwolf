@@ -227,7 +227,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         #if BUMP
           if (vM.y != 7 && vM.y != 5) { bool flatly = abs(F.y) > .985 || vM.y == 1; vec3 T = flatly ? vec3(1., 0., 0.) : normalize(vec3(-F.z, 0., F.x)), B = flatly ? vec3(0., 0., 1.) : cross(T, F); vec2 bm = x.gb - .5; N = normalize(F + (T * bm.x + B * bm.y) * 1.5); }
           #ifdef COUNTRY
-            if (soil) N = normalize(mix(N + vec3(gLean.x, 0., gLean.y) * 1.8, F, gWater)); if (soil) c *= 1. - .50 * smoothstep(.05, .30, textureLod(uDim, vP.xz * uMap.xy, 0.).g); // where wall and ground meet the earth is dark and wet from the eaves
+            if (soil) N = normalize(mix(N + vec3(gLean.x, 0., gLean.y) * 1.8, F, gWater)); if (soil) { float g = textureLod(uDim, vP.xz * uMap.xy, 0.).g; c *= 1. - .50 * smoothstep(.05, .30, g) - .22 * smoothstep(.20, .42, g) * (1. - uNMirror.w); } // where wall and ground meet the earth is dark and wet from the eaves
           #endif
         #endif
         if (vP.y < 46. && (vM.y == 2 || vM.y == 4)) c *= 1. - (F.y > .7 ? .22 : .38) * min(1., .92 - vP.y * .02); // dirt at the foot of walls

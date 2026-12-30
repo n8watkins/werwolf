@@ -63,11 +63,22 @@
     const f = geo && z > g + 1 ? geo.floorAt(x, y, z) : g, k = 1 - Math.max(0, z - f) / LIFT; if (k <= 0) return; // most stand on the bare ground: only for the others it is worth asking what is below
     const q = L.feet[spots] || (L.feet[spots] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); spots++; q.x = x; q.y = y; q.z = f; q.r = r * 2.1 + 3; q.k = dark * k;
   }
-  function feet(s, a) {
+  /* By day also what stands on the ground outside the walls: posts, tubs, troughs, whatever nothing else ties to the earth. [x, y, how wide], once for every world. */
+  const STANDS = { barrel: 1, tun: 1, trough: 1, stool: 1, block: 1, table: 1, bench: 1, logs: 1, cords: 1, well: 1, grave: 1, rock: 0.8, stone: 0.8 }, NEAR = 700, MOST = 40; let stands = null, whose = null;
+  function standing() {
+    const w = WW.geo && WW.geo.world; if (!w || whose === w) return stands || []; whose = w; stands = [];
+    for (const q of w.parts || []) { if (!(q.x < 6150) || (q.base || 0) > 4) continue; const c = Math.cos(q.a || 0), d = Math.sin(q.a || 0); if (q.kind === 'fence') { const n = Math.max(1, Math.round(q.hw / 21)); for (let i = 0; i <= n; i++) { const u = -q.hw + 3 + ((2 * q.hw - 6) * i) / n; stands.push([q.x + u * c, q.y + u * d, 7]); } } else if (STANDS[q.kind]) { const r = Math.min(q.hw || 8, q.hd || q.hw || 8), l = Math.max(q.hw || 8, q.hd || q.hw || 8), n = Math.max(1, Math.round(l / r)), f = (q.hw || 0) >= (q.hd || 0) ? [c, d] : [-d, c]; for (let i = 0; i < n; i++) { const u = n > 1 ? (l - r) * ((2 * i) / (n - 1) - 1) : 0; stands.push([q.x + u * f[0], q.y + u * f[1], r * STANDS[q.kind]]); } } }
+    for (const q of w.lamps || []) if (q.x < 6150 && !q.on) stands.push([q.x, q.y, 6]); return stands;
+  }
+  function feet(s, a, day) {
     const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0; spots = 0; spot(p, a, C.man.r + (C.wolf.r - C.man.r) * w, 0.5);
     for (const l of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (l) for (let i = 0; i < l.length; i++) {
       const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || o.mode === 'gone' || o.mode === 'in' || o.sunk) continue;
       const flat = o.mode === 'dead' || o.mode === 'down'; spot(o, a, (o.r || 10) * (flat ? 1.24 : 1), (flat ? 0.36 : 0.46) * Math.min(1, (REACH - d) / 350));
+    }
+    if (day > 0) { // under the open sky the dark is deepest right where a foot stands
+      const bodies = spots; for (let i = 0; i < bodies; i++) { const f = L.feet[i], q = L.feet[spots] || (L.feet[spots] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); if (f.k < 0.1) continue; spots++; q.x = f.x; q.y = f.y; q.z = f.z; q.r = f.r * 0.56; q.k = f.k * 0.80 * day; f.r *= 1 + 0.25 * day; }
+      if (p.x < 6150 + NEAR) { let n = 0; for (const [x, y, r] of standing()) { const d = Math.abs(x - p.x) + Math.abs(y - p.y); if (d > NEAR || n >= MOST) continue; n++; const q = L.feet[spots] || (L.feet[spots] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); spots++; q.x = x; q.y = y; q.z = WW.geo.world.ground(x, y); q.r = r * 2 + 5; q.k = 0.52 * day * Math.min(1, (NEAR - d) / 250); } }
     }
     L.feet.length = spots;
   }
@@ -91,13 +102,14 @@
 
   /* s.mode is 'day' or 'night'; the last part of the night turns to dawn. alpha: how far the picture is between two steps of the rules, 0..1. */
   WW.moodOf = function (s, alpha, eye) {
-    const k = turn(s); L.moon = null; L.cover[0] = 0; L.lamps = []; feet(s, alpha === undefined ? 1 : alpha); light(s, k); houses(s, k < 1 ? k : 1 - 0.85 * Math.max(0, late(s))); if (eye && WW.dive) { const l = WW.geo.world.water(eye[0], eye[2]); if (l !== null && l !== undefined && eye[1] < l) WW.dive.murk(L, l - eye[1], k < 0.5); } return L;
+    const k = turn(s); L.moon = null; L.cover[0] = 0; L.lamps = []; feet(s, alpha === undefined ? 1 : alpha, WW.look ? k : 0); light(s, k); houses(s, k < 1 ? k : 1 - 0.85 * Math.max(0, late(s))); if (eye && WW.dive) { const l = WW.geo.world.water(eye[0], eye[2]); if (l !== null && l !== undefined && eye[1] < l) WW.dive.murk(L, l - eye[1], k < 0.5); } return L;
   };
   /* How late it is in a part of the story that is played in the evening: 0 a low sun, 0.9 dusk. -1 in every other. */
   const late = (s) => { const part = s.story && WW.story && WW.story.parts[s.story.part]; return part && part.light === 'evening' ? clamp((s.evening && s.evening.dusk) || 0, 0, 0.9) : -1; };
   /* The last evening in the new look: late autumn in England under a lid of cloud. The sky gives most of the light, grey and cold; the sun is low, pale and behind haze, and hardly warms an edge. Warm are only the fires and the windows, and more so as it gets dark. */
   const EVE = [
-    { at: 0, dir: [-0.93, 0.36, 0.05], sunC: [1.35, 1.24, 1.06], sky: [0.900, 0.975, 1.085], gnd: [0.250, 0.250, 0.240], fog: [0.400, 0.435, 0.475], zen: [0.185, 0.215, 0.260], disc: [1.6, 1.5, 1.3], rim: [0.08, 0.08, 0.08], cloud: [0.500, 0.535, 0.585], fogD: [1 / 6200], glow: [0.16], halo: [0.200, 0.180, 0.145], mist: [0.40], dark: [1] },
+    { at: 0, dir: [-0.93, 0.29, 0.05], sunC: [2.30, 2.16, 1.74], sky: [0.790, 0.860, 0.965], gnd: [0.235, 0.235, 0.228], fog: [0.420, 0.450, 0.480], zen: [0.185, 0.215, 0.260], disc: [2.6, 2.5, 2.1], rim: [0.10, 0.10, 0.09], cloud: [0.520, 0.552, 0.595], fogD: [1 / 6600], glow: [0.14], halo: [0.300, 0.285, 0.225], mist: [0.36], dark: [1] }, // as he comes home it is still out, thin and white, and soon it is gone
+    { at: 0.16, dir: [-0.93, 0.27, 0.08], sunC: [1.35, 1.24, 1.06], sky: [0.900, 0.975, 1.085], gnd: [0.250, 0.250, 0.240], fog: [0.400, 0.435, 0.475], zen: [0.185, 0.215, 0.260], disc: [1.6, 1.5, 1.3], rim: [0.08, 0.08, 0.08], cloud: [0.500, 0.535, 0.585], fogD: [1 / 6200], glow: [0.16], halo: [0.200, 0.180, 0.145], mist: [0.40], dark: [1] },
     { at: 0.45, dir: [-0.95, 0.19, 0.18], sunC: [1.10, 0.86, 0.62], sky: [0.500, 0.560, 0.680], gnd: [0.150, 0.150, 0.152], fog: [0.250, 0.272, 0.315], zen: [0.095, 0.115, 0.155], disc: [1.3, 1.0, 0.7], rim: [0.09, 0.09, 0.10], cloud: [0.290, 0.305, 0.345], fogD: [1 / 5000], glow: [0.60], halo: [0.210, 0.150, 0.100], mist: [0.55], dark: [1] },
     { at: 0.9, dir: [-0.94, 0.10, 0.30], sunC: [0.16, 0.14, 0.14], sky: [0.145, 0.168, 0.245], gnd: [0.050, 0.050, 0.057], fog: [0.088, 0.097, 0.128], zen: [0.022, 0.030, 0.056], disc: [0.5, 0.35, 0.28], rim: [0.10, 0.10, 0.14], cloud: [0.092, 0.096, 0.122], fogD: [1 / 4400], glow: [1], halo: [0.095, 0.062, 0.046], mist: [0.75], dark: [0.95] },
   ];

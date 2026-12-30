@@ -23,6 +23,10 @@ if (process.argv[2] === 'inside') { process.stdout.write(JSON.stringify(inside(p
 const run = (search, float) => JSON.parse(execFileSync(process.execPath, [__filename, 'inside', search, float ? 'float' : ''], { maxBuffer: 1 << 28 }));
 const old = run('?look=old', true), look = run('', true), poor = run('', false);
 
+test('by day the dark is deepest right under a foot, by night and in the old look it is the one soft spot it was', () => {
+  const night = look.first.L.feet, day = look.day.L.feet; assert.equal(night.length, 1); assert.equal(old.first.L.feet.length, 1); assert.equal(old.day.L.feet.length, 1); assert.deepEqual(night[0], old.first.L.feet[0]);
+  assert.equal(day.length, 2); assert.ok(day[1].r < day[0].r * 0.6 && day[1].k > 0.3, 'a small dark one inside the wide one'); assert.equal(day[1].x, day[0].x);
+});
 test('switched off there is nothing of it: no program, no target, no other light, and the browser smooths the edges as before', () => {
   assert.equal(old.look, false); assert.equal(old.options.antialias, true); assert.equal(old.memory.targets, undefined); assert.ok(!old.asked.includes('EXT_color_buffer_float'), 'it asks for nothing new');
   for (const [v, f] of old.made) assert.ok(!/#define LOOK|uniform Night/.test(v + f), 'a program of the new look'); assert.equal(old.first.L.look, undefined);
