@@ -20,6 +20,8 @@
   const saw = (s, o) => o.group === 'person' && o.hp > 0 && !o.maim && !o.cut && !o.wild && !o.his && !o.mark && !s.lane && o.look !== 'child' && !o.gen && (o.mode === 'flee' ? !LOST.includes(o.fear) : o.mode === 'startle' && o.t > 0.3);
   /* From how far off people make him out, as a share of what a lamp shows them: they have no better eyes in the dark than the watch has. */
   const plain = (s) => { const p = s.player, [k, l0] = W.dim; return s.mode === 'day' || p.lit === undefined || WW.running(p) ? 1 : k + (1 - k) * max(0, min(1, (p.lit - l0) / (1 - l0))); };
+  /* Is this a night in which he follows somebody? Then strangers and the watch are not sure of what they have only glimpsed (crowd.js, guards.js). A free hunt is as it always was. */
+  const stalks = (s) => s.mode === 'night' && !!s.lead && !s.free && !s.story && !s.lane;
   /* A blow is about to land on him: true if he is no longer there. */
   function duck(s, o, k) {
     const p = s.player, t = o.ducked === undefined ? 1e9 : s.time - o.ducked; if (t < W.clear) return !!o.aside; if (k === 'drop' || k === 'spin' || k === 'slam' || t < W.again || !saw(s, o)) return false;
@@ -142,5 +144,5 @@
     if (o.t > o.beat) { if (!o.beat) line(list('hammer'), 1); o.beat = o.t + A.every * (0.85 + 0.3 * odd(o, (o.t * 9) | 0)); emit(s, 'hammer', { x: o.slab[0], y: o.slab[1], z: 50, id: o.id }); }
     if (o.t < o.lasts) return true; if (odd(o, 9) < A.bars) { line(list('locked'), 1); off(o); o.seek = 4; return false; } o.fear = 'run'; X.goIn(s, o); return true;
   }
-  WW.wary = { W, D, A, TRAITS, plain, saw, stout, duck, fights, wrest, loose, busy, comes, stand, sound, hush, carries, pull, tame, begs, trait, still, creep, feel, barred };
+  WW.wary = { stalks, W, D, A, TRAITS, plain, saw, stout, duck, fights, wrest, loose, busy, comes, stand, sound, hush, carries, pull, tame, begs, trait, still, creep, feel, barred };
 })(typeof window === 'undefined' ? globalThis : window);

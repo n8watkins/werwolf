@@ -73,6 +73,8 @@
     // ---- Frightened people pray, a line at a time -----------------------------------
     'street-prays-1': 'Our Father. Our Father. I can’t remember it.', 'street-prays-2': 'Keep them asleep in there. Only keep them asleep.', 'street-prays-3': 'I’ll pay it back. God, I’ll pay it all back.', 'street-prays-4': 'Not in the dark. Let it get light first.', 'street-prays-5': 'I am not ready.',
     'street-prays-6': 'Our Father, who art in heaven...', 'street-prays-7': 'Give us this day... give us this day...', 'street-prays-8': 'Forgive us. Forgive us. Forgive us.', 'street-prays-9': 'Deliver us from evil. Deliver us. Please.',
+    /* Somebody has seen something in the street, stands still, and would rather not know. */
+    'street-shies-1': 'There’s somebody there.', 'street-shies-2': 'It’s late. I’m going home.', 'street-shies-3': 'I saw nothing. I saw nothing.', 'street-shies-4': 'Not that way. Not tonight.',
     /* What somebody answers whom he speaks to out of the dark, by what he is like: he freezes, he says the one thing he knows, or he runs. */
     'street-answers-1': 'I can’t move. I can’t move.', 'street-answers-2': 'Who’s... no. No, don’t come out.', 'street-answers-3': 'He went that way. Please. That way.', 'street-answers-4': 'One man, by himself. He never looked round.', 'street-answers-5': 'Nobody came by. Nobody. I swear it.', 'street-answers-6': 'That’s no man. That’s no man talking!', 'street-answers-7': 'There’s watch by the next lamp. Two of them. Let me go.',
   };
