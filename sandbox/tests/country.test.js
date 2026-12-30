@@ -22,6 +22,14 @@ test('the crooked roofs and worn corners of the village stay on the smooth ones 
     if (eave.size > 6) uneven++; }
   console.log('# ' + roofs + ' corners of straw, ' + walls + ' of daub, ' + uneven + ' roofs with an uneven edge'); assert.ok(roofs > 500 && walls > 300 && uneven > 5);
 });
+/* He leaps from tree to tree, so a crown is seen from above and from the next one. Its heart may not lie bare as a dark dome, a bough may not end in a square stump. */
+test('leaves lie over the heart of every crown he can hide in, and its boughs run out to a point', () => {
+  let n = 0, low = 1e9; for (const t of WW.geo.world.trees.filter((q) => q.boughs && q.x < WW.country.EAST)) { n++; const m = WW.mesh(4000); WW.country.tree(m, t); const d = m.done(), f = new Float32Array(d.data), b = new Uint32Array(d.data), c = new DataView(d.cards.buffer, d.cards.byteOffset, d.cards.byteLength), top = t.z + t.h;
+    let over = 0; for (let i = 0; i < d.cards.byteLength; i += 24) if (Math.hypot(c.getFloat32(i, true) - t.x, c.getFloat32(i + 8, true) - t.y) < t.crown * 0.6 && c.getFloat32(i + 4, true) > top + t.crown * 0.3) over++; low = Math.min(low, over); assert.ok(over >= 8, 'only ' + over + ' sprays over the heart of the tree at ' + (t.x | 0) + ',' + (t.y | 0));
+    for (const o of t.boughs) { const cs = Math.cos(o.a), sn = Math.sin(o.a), at = []; for (let i = 0; i < d.n; i++) { const x = f[i * 6] - t.x, y = f[i * 6 + 2] - t.y, z = f[i * 6 + 1]; if (b[i * 6 + 3] >>> 24 === 8 && Math.abs(y * cs - x * sn) < 9 && Math.abs(z - o.top) < 9.5) at.push([x * cs + y * sn, y * cs - x * sn, z]); }
+      const far = Math.max(...at.map((q) => q[0])), end = at.filter((q) => q[0] > far - 1); assert.ok(far > o.len + 20, 'the bough stops where he stops'); for (const e of end) assert.ok(Math.abs(e[1] - end[0][1]) < 0.5 && Math.abs(e[2] - end[0][2]) < 0.5, 'the bough at ' + (t.x | 0) + ',' + (t.y | 0) + ' ends in a stump'); } }
+  console.log('# ' + n + ' crowns, at least ' + low + ' sprays over each heart'); assert.ok(n > 80);
+});
 test('no square of leaves is left out because it has nothing solid in it', () => { for (const c of all) if (c.cards && c.cards.length) assert.ok(c.n > 0, 'js/gfx.js leaves out a square without a triangle'); });
 test('the leaves end at the town, so its streets keep the look that was approved', () => {
   let most = 0; for (const q of both) if (q.cards) { const f = new DataView(q.cards.buffer, q.cards.byteOffset, q.cards.byteLength); for (let i = 0; i < q.cards.byteLength; i += 24) if (f.getFloat32(i + 8, true) < 10800) most = Math.max(most, f.getFloat32(i, true)); } /* south of 10860 is the far bank of the river */
