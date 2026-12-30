@@ -42,6 +42,9 @@ When the card has lost its picture, `view.js` calls `again()` of both bodies, an
 Whoever plays him sees him from behind and above: `tests/hide.test.js` holds his ears over his back, his hands on the ground and his rags hanging.
 Far off his locks are drawn fewer, wider and more alike (`uGrain`), or his coat turns to grain.
 Look at him with `tests/hero.look.js`, which takes single views and film strips and measures what he costs.
+What his talents make of him is `MADE` in `wolf_body.js`: how thick he is round each bone, how long his mane is and how light his coat, for the three paths and the monster.
+`WW.wolfMade(p)` says how much of each he has: in a free hunt from `p.build`, in the story from his step of strength, which makes him broader and shaggier and never taller.
+`tests/builds.test.js` holds that; the small pictures in the menu (`art/styles`) are the game's own pictures of the six styles and are taken again when he changes.
 
 **Tom.** `man()` in `figures.js` still says how he moves, as for everybody, by filling a body of cones; nothing of those is drawn.
 `read()` in `man.js` takes the turn and place of his hips, chest, head, hands and boots from both ends of the cones, and `Posture` hangs his bones on them.
