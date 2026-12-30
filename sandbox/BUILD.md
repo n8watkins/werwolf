@@ -28,7 +28,7 @@ They meet by pull request at the end of a round.
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows), `scent.js` (the trail that leads him to them), `aloud.js` (the wolf speaks). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead, scent, aloud; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
-- `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `country.js` trees, ground and walls outside the town (see "The country outside the walls"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `country.js` trees, ground and walls outside the town (see "The country outside the walls"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `voice.js` the script's lines spoken (see "The lines spoken"). `audio.js`. `main.js` input, clock, panels, touch.
 - `script.js` has the words of the story (see "The words of the story"). It comes before `talks.js` and adds nothing to `WW.mod`.
 - `instincts.js` is what he can learn (see "The twelve instincts"). It comes after `marks.js` and before `story.js`, and adds nothing to `WW.mod`.
 - `load.js` is the first of all and says how much is there (see "Loading"). `menu.js` comes just before `main.js` (see "The menu and the free hunt"). The tests load neither, unless they ask for the menu.
@@ -471,6 +471,19 @@ The names of the lines are the names of the script draft, so a recorded voice ca
 `b` and `c` at the end of a name are the later ages of the voice in his head, for "we" and "I".
 `line(id)` gives one line, `words(group)` all of a group, and `{son}` becomes the name in `names.js`.
 No rule and no test asks for the exact words.
+
+## The lines spoken (`voice.js`, `art/voices/`)
+Every line that somebody says is one file, `art/voices/<id>.mp3`: mono, 48 kbit/s or less, all of them together under 6 MB.
+A line a woman or a man of the town may say (`street-`, `-home-`) has two, `<id>.f.mp3` and `<id>.m.mp3`.
+A long line that is shown in two cards has one for each, `<id>.1` and `<id>.2`.
+To record a line anew, put the new file under the same name.
+`art/voices/book.json` says which words each file was made from, and `tests/voices.test.js` fails when a line in `script.js` no longer has those words.
+No rule asks for a voice: after each step `voice.js` looks at which words are shown (`s.voice.word`, `s.said`, `s.talk`) and says those the script has.
+It fetches a clip when its words are first shown, so nothing is loaded at the start, and a missing or late clip leaves the words alone.
+`audio.js` hands it the loudspeaker and calls it from `hear`, so a pause, the volume and "sound off" cover it.
+A page opened from the disk may not fetch a file or send it through the loudspeaker's graph, so there each clip is a plain `<audio>` element: quieter from further off, but not to one side and not dulled.
+There is one voice at a time, and the words stay up as long as they are being said.
+The voices are stand-ins made on this computer: see `art/voices/CREDITS.md`.
 
 ## What people say (`talks.js`)
 `WW.talks.pick(tags, facts, used, told, luck)` gives `{id, lines}` or null. `TAGS` lists every word a talk may ask for (trade, place, hour, what he knows), `MARKS` every `{mark}` a line may have.

@@ -80,5 +80,7 @@
   const put = (l, f) => l.replace(/\{(\w+)\}/g, (m, k) => (k === 'son' ? son() : f && f[k]) || m), key = (g, id) => id.startsWith(g + '-') && /^\d+[a-z]?$/.test(id.slice(g.length + 1));
   /* Every one of these is there when the page loads, or it says which is not. */
   const line = (id, f) => { if (!LINES[id]) throw new Error('no line ' + id); return put(LINES[id], f); }, words = (g, f) => Object.keys(LINES).filter((id) => key(g, id)).map((id) => put(LINES[id], f));
-  WW.script = { LINES, line, words, put };
+  /* A line too long for one card is shown, and said, a sentence at a time (talks.js, voice.js). */
+  const pieces = (l) => (l.length > 72 ? l.match(/[^.?!]+[.?!]+/g).map((q) => q.trim()) : [l]);
+  WW.script = { LINES, line, words, put, pieces };
 })(typeof window !== 'undefined' ? window : globalThis);
