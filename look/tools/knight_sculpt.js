@@ -153,12 +153,12 @@ function hand(tris) {
 function mitten(tris) {
   const L = inFist('L'), body = ball([-0.002, 0.004, 0.006], [0.052, 0.043, 0.041]), back = ball([0, -0.032, 0.016], [0.043, 0.055, 0.026]), cuff = cord([[0, -0.060, 0.010, 0.040], [0, -0.092, 0.004, 0.0435], [0, -0.125, 0, 0.047]], { flat: [0, 0, 1], sq: 0.86, n: 4 }), thumb = cord([[0.024, -0.060, -0.004, 0.019], [0.046, -0.024, -0.020, 0.0175], [0.040, 0.010, -0.036, 0.0165], [0.018, 0.026, -0.040, 0.0135]], { n: 5 });
   const f = (x, y, z) => { const [a, b, c] = L(x, y, z); let d = smin(body.d(a, b, c), back.d(a, b, c), 0.016); d = smin(d, cuff.d(a, b, c), 0.018); d = smin(d, thumb.d(a, b, c), 0.008); return d - 0.0022 * wave(a * 26, b * 44, c * 30); }, r = reachOf('L', 0.085);
-  return solid(f, r.lo, r.hi, 0.0048, tris, (p) => { const [a, b, c] = L(...p), w = smooth(-0.125, -0.075, b); return { uv: [1 + Math.atan2(a, c) * 0.045, 1 + b], w: [[B.handL, w], [B.foreL, 1 - w]], m: MAIL }; });
+  return solid(f, r.lo, r.hi, 0.0048, tris, (p) => { const [a, b, c] = L(...p), w = smooth(-0.125, -0.075, b); return { uv: [1 + Math.atan2(a, c) * 0.07035, 1 + b * 1.45], w: [[B.handL, w], [B.foreL, 1 - w]], m: MAIL }; });
 }
 /* The right one's mitten: slipped off through the slit in its palm, it hangs from the cuff. */
 function glove(q) {
-  const o = J.glove, at = curve([add(o, [-0.010, 0.030, 0]), add(o, [0, -0.005, 0.002]), add(o, [0.006, -0.060, 0.004]), add(o, [0.004, -0.120, 0.002]), add(o, [0, -0.165, -0.002])]), R = table([[0, 0.008, 0.022], [0.25, 0.009, 0.028], [0.55, 0.014, 0.036], [0.85, 0.012, 0.031], [1, 0.002, 0.008]]), n = rings(0.032);
-  return tube(round(16 * q), round(12 * q), at, [1, 0, 0], (t, a) => { const [x, z] = R(t), g = wave(a, t * 7, 3) * 0.005; return [x + g, z + g]; }, (t, a, p, u) => ({ uv: [1 + u * n, 1 + t * 0.2], w: [[B.glove, smooth(0, 0.3, t)], [B.foreR, 1 - smooth(0, 0.3, t)]], m: MAIL }));
+  const o = J.glove, at = curve([add(o, [-0.010, 0.030, 0]), add(o, [0, -0.005, 0.002]), add(o, [0.006, -0.060, 0.004]), add(o, [0.004, -0.120, 0.002]), add(o, [0, -0.165, -0.002])]), R = table([[0, 0.008, 0.022], [0.25, 0.009, 0.028], [0.55, 0.014, 0.036], [0.85, 0.012, 0.031], [1, 0.002, 0.008]]), n = rings(0.048);
+  return tube(round(16 * q), round(12 * q), at, [1, 0, 0], (t, a) => { const [x, z] = R(t), g = wave(a, t * 7, 3) * 0.005; return [x + g, z + g]; }, (t, a, p, u) => ({ uv: [1 + u * n, 1 + t * 0.29], w: [[B.glove, smooth(0, 0.3, t)], [B.foreR, 1 - smooth(0, 0.3, t)]], m: MAIL }));
 }
 /* Mail round his neck, from under the helm into the coat. */
 function throat(q) { const n = rings(0.11); return sheet(round(30 * q), round(8 * q), (u, v) => { const a = u * TAU, y = lerp(1.86, 1.728 - 0.012 * cos(u * TAU), v), s = smooth(1.825, 1.728, y), g = (fold(a * 9 + 1.5 * wave(sin(a) * 1.5, y * 9, cos(a) * 1.5)) - 0.5) * 0.012 * s, [x, z] = about(a, lerp(0.086, 0.186, s ** 1.4) + g, lerp(0.092, 0.140, s) + g, lerp(0.090, 0.142, s) + g, 2.2), h = smooth(1.75, 1.83, y); return { p: [x, y, z + 0.002], uv: [1 + u * n, 1 + y - 1.7], w: [[B.head, h], [B.chest, 1 - h]], m: MAIL }; }, (p) => [p[0], 0, p[2]]); }
