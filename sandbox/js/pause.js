@@ -7,7 +7,7 @@
   function holds(s) {
     const p = s.player, l = [], put = (sign, name, line, lasts, bad) => l.push({ sign, name, line, lasts, bad: !!bad }); if (s.lane || s.story) return l; const k = p.hp / WW.maxHp(p), night = s.mode === 'night', starves = night && WW.starving(p) > 0;
     if (p.hunted > 0) put('lantern', 'Hunted', 'The watch is after him in these streets.', 'Until they lose him', true);
-    if (k < 0.5) put('heart', k < 0.3 ? 'Badly hurt' : 'Hurt', starves ? 'No wound closes while he starves.' : 'His wounds close while he is fed.', '', true);
+    if (k < 0.5) put('gashes', k < 0.3 ? 'Badly hurt' : 'Hurt', starves ? 'No wound closes while he starves.' : 'His wounds close while he is fed.', '', true);
     if (p.tired) put('lungs', 'Winded', 'He cannot run or leap.', 'A few breaths more', true);
     if (starves) put('belly', 'Starving', 'No wound closes. Every blow is harder.', 'Until he eats', true); else if (night && p.hunger >= 60) put('belly', p.hunger >= 85 ? 'Very hungry' : 'Hungry', p.hunger >= 85 ? 'Wounds hardly close.' : 'Wounds close slowly.', 'Until he eats');
     if ((s.strays || []).some((o) => o.kind === 'dog' && o.mode === 'kin' && o.hp !== 0)) put('dog', 'Dogs follow him', 'They answered his howl. They do not bark at him.', 'A short while');
