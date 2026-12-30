@@ -28,7 +28,7 @@ function media(commit, dir) {
   const files = git('ls-tree', '-r', '--name-only', commit, '--', `${dir}/art`).split('\n').filter((f) => f && !/\.(md|json)$/.test(f));
   for (const f of files) {
     const path = f.slice(dir.length + 1);
-    if (!/^art\/(?!js\/)[a-z0-9-]+\/[\w.-]+\.(jpg|png|webp|woff2|txt|mp3)$/i.test(path)) throw new Error(`${f} of ${commit} is not a picture, a font or a spoken line in a folder of its own`);
+    if (!/^art\/(?!js\/)[a-z0-9-]+\/[\w.-]+\.(jpg|png|webp|woff2|txt|mp3|mp4)$/i.test(path)) throw new Error(`${f} of ${commit} is not a picture, a font, a sound or a film in a folder of its own`);
     put(path, execFileSync('git', ['show', `${commit}:${f}`], { cwd: root, maxBuffer: 1 << 26 }));
   }
   return files.length;
