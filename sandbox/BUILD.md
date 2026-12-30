@@ -564,11 +564,12 @@ Nothing in it runs by the clock, and it never goes back.
 - **When something does not come** the page says so in one line, and "Load again" loads it anew: a script that is missing or cut short, a town that could not be built, a body that did not come after several tries.
   A missing picture leaves its place empty, and the townspeople without their data are drawn plainly.
   A new script goes into `index.html`, and `data-files` on the tag of `load.js` is the number of all the others (a test counts them).
-- **Measured** on a busy PC, one after the other: the menu answers after 0.7 s instead of 9.7 s, and the longest pause is 2 s instead of 5.3 s.
-  As a slow phone (12 Mbit/s, the processor four times slower): 4.2 s instead of 27 s, and 4.7 s instead of 13 s.
-  Everything is there after 39 s on that phone instead of 57 s; on the PC it takes a little longer than before.
+- **Measured** on a busy PC, one after the other: the menu answers after 0.5 s instead of 9.6 s, and the longest pause is 1.4 s instead of 5.6 s.
+  As a slow phone (12 Mbit/s, the processor four times slower): 1.1 s instead of 21 s, and 4 s instead of 9.8 s.
+  Everything is there after 30 s on that phone instead of 38 s.
+  On the PC that takes as long as before for whoever presses at once, and three or four seconds longer for whoever looks at the menu first, because the work then leaves the browser its room.
 - **The town is still one piece.** `WW.buildWorld` in `city.js` is the longest pause that is left.
-  `main.js` takes `WW.buildWorld.steps` if there is one, and the longest pause is then 0.5 s here and 0.6 s on the phone.
+  `main.js` takes `WW.buildWorld.steps` if there is one, and the longest pause is then 0.4 s here and 0.6 s on the phone.
 
 ## The twelve instincts (`instincts.js`)
 Beside the four steps of strength he learns instincts, one at a time, on the page of the morning after, and what is learnt stays.
