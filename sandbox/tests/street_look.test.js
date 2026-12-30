@@ -41,8 +41,13 @@ test('after a lost picture everything is built again, and the browser is asked a
   assert.ok(look.made.length >= look.many * 2 - 2); assert.ok(look.askedAgain.includes('EXT_color_buffer_float')); assert.equal(look.second.screen, 1);
 });
 
-test('the night is darker and wet, the day is the day of before', () => {
-  assert.ok(look.first.L.sky[2] < old.first.L.sky[2]); assert.ok(look.first.L.wet > 0.6); assert.ok(look.first.L.look > 0.99); assert.equal(look.day.L.look, 0); for (const k of ['sunC', 'sky', 'gnd', 'fog']) assert.deepEqual(look.day.L[k], old.day.L[k], k);
+test('the night is darker and wet', () => {
+  assert.ok(look.first.L.sky[2] < old.first.L.sky[2]); assert.ok(look.first.L.wet > 0.6); assert.ok(look.first.L.look > 0.99); assert.equal(look.day.L.look, 0); assert.ok(look.first.L.cover[0] <= 1, 'the closed sky of the day has no business by night');
+});
+
+test('the day lies under a closed grey sky: a pale sun, light from all of the sky, nothing orange; the old look keeps its own', () => {
+  const D = look.day.L, warm = (c) => c[0] / c[2]; assert.equal(D.cover[0], 2); assert.equal(old.day.L.cover[0], 0); assert.ok(D.sunC[0] < old.day.L.sunC[0] / 2); assert.ok(D.sky[1] > old.day.L.sky[1] * 2);
+  assert.ok(warm(D.sunC) < 1.25, 'sun ' + warm(D.sunC)); for (const k of ['sky', 'fog', 'cloud']) assert.ok(warm(D[k]) < 0.95 && warm(D[k]) > 0.7, k + ' is grey with a little blue in it: ' + warm(D[k]));
 });
 
 test('the lowest quality has no mirror and needs far less room', () => { assert.ok(look.memoryLow.targets < look.memory.targets); });
