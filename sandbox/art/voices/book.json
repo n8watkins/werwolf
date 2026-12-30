@@ -7,8 +7,60 @@
 "words": "Where did you take my son?",
 "voice": "tom-b"
 },
+"aloud-back-1": {
+"words": "Stay back. Stay.",
+"voice": "tom-b"
+},
+"aloud-back-2": {
+"words": "Go home. You have children.",
+"voice": "tom-b"
+},
+"aloud-dark-1": {
+"words": "You. Who... came by?",
+"voice": "tom-b"
+},
+"aloud-dark-2": {
+"words": "Do not turn round. Who came by here?",
+"voice": "tom-b"
+},
+"aloud-go-1": {
+"words": "Go. While I can.",
+"voice": "tom-b"
+},
+"aloud-go-2": {
+"words": "Go home. Bar the door.",
+"voice": "tom-b"
+},
+"aloud-more-1": {
+"words": "More. Say more.",
+"voice": "tom-b"
+},
+"aloud-more-2": {
+"words": "That is not all of it.",
+"voice": "tom-b"
+},
+"aloud-quiet-1": {
+"words": "Make no noise.",
+"voice": "tom-b"
+},
+"aloud-quiet-2": {
+"words": "Be quiet and you go home.",
+"voice": "tom-b"
+},
 "aloud-who-1": {
 "words": "Who sent you?",
+"voice": "tom-b"
+},
+"aloud-who-2": {
+"words": "Who gave you the letter?",
+"voice": "tom-b"
+},
+"aloud-write-1": {
+"words": "Three. Write three.",
+"voice": "tom-b"
+},
+"aloud-write-2": {
+"words": "Write it down. Write three.",
 "voice": "tom-b"
 },
 "alwin-beg-1": {
