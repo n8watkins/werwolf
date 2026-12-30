@@ -2,6 +2,9 @@
 {
   "name": "werwolf",
   "compatibility_date": "2026-12-01",
+  // The game's address is https://werwulf.n8builds.dev, a Workers custom domain: the deploy makes its DNS record and certificate.
+  "routes": [{ "pattern": "werwulf.n8builds.dev", "custom_domain": true }],
+  // The first address (werwolf.n8builds.workers.dev) stays: a browser keeps the saved nights per address.
   "workers_dev": true,
   "preview_urls": false,
   "assets": {

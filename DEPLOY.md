@@ -1,6 +1,7 @@
 # Putting it online
 
-The game is at https://werwolf.n8builds.workers.dev/ and the art test at https://werwolf.n8builds.workers.dev/art/.
+The game is at https://werwulf.n8builds.dev/ and the art test at https://werwulf.n8builds.dev/art/.
+The first address, https://werwolf.n8builds.workers.dev/, shows the same and stays: a browser keeps the saved nights per address.
 To put the newest versions there, run this in a checkout that has this file:
 
 ```sh
