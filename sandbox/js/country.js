@@ -61,11 +61,11 @@
     const box = (x0, y0, x1, y1, f) => { const a = max(0, Math.floor(x0 / STEP)), b = min(nx - 1, Math.ceil(x1 / STEP)), c = max(0, Math.floor(y0 / STEP)), d = min(ny - 1, Math.ceil(y1 / STEP)); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) f((i + 0.5) * STEP, (j + 0.5) * STEP, (j * nx + i) * 4); }, of = (d) => max(0, min(255, round((0.5 - d / 128) * 255)));
     const line = (a, b, half) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, l = sqrt(L), m = half + B; box(min(a[0], b[0]) - m, min(a[1], b[1]) - m, max(a[0], b[0]) + m, max(a[1], b[1]) + m, (x, y, o) => { const t = max(0, min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)), d = hypot(x - a[0] - dx * t, y - a[1] - dy * t), v = of(d - half); if (v > P[o]) { P[o] = v; P[o + 1] = max(0, min(255, round(128 + (((x - a[0]) * dy - (y - a[1]) * dx) / l / half) * 90))); } }); };
     const yard = (q, hw, hd, a, more, ch, wet) => { const c = cos(a), s = sin(a), r = hypot(hw, hd) + B + more; box(q.x - r, q.y - r, q.x + r, q.y + r, (x, y, o) => { const dx = x - q.x, dy = y - q.y, u = abs(dx * c + dy * s) - hw, v = abs(dy * c - dx * s) - hd, e = hypot(max(u, 0), max(v, 0)) + min(0, max(u, v)) - more, k = of(e); if (k > P[o + ch]) P[o + ch] = k; if (wet) P[o + 3] = max(P[o + 3], min(255, k * wet)); }); };
-    const N = w.streets.nodes; for (const e of w.streets.edges) if (mine(w, e)) line([N[e.a].x, N[e.a].y], [N[e.b].x, N[e.b].y], e.w * (e.village ? 0.40 : 0.36));
+    const N = w.streets.nodes; for (const e of w.streets.edges) if (mine(w, e)) line([N[e.a].x, N[e.a].y], [N[e.b].x, N[e.b].y], e.w * (e.village ? 0.54 : 0.36));
     if (w.wood) for (const t of w.wood.trails) for (let i = 1; i < t.l.length; i++) line(t.l[i - 1], t.l[i], t.w * 0.34);
     const V = w.village; if (V) for (const i of [...V.cottages, V.home, V.tavern]) { const h = w.houses[i]; if (!h || h.x > EAST) continue; yard(h, h.hw, h.hd, h.a, 14, 0); /* and the way from its door to the street */
       const u = h.inside ? h.inside.doors[0][0] : h.doorT || 0, at = (p, q) => [h.x + cos(h.a) * p - sin(h.a) * q, h.y + sin(h.a) * p + cos(h.a) * q], D = at(u, h.hd + 20); let best = null, bd = 1e9; for (const l of V.ways) for (let j = 1; j < l.length; j++) { const [ax, ay] = l[j - 1], dx = l[j][0] - ax, dy = l[j][1] - ay, t = max(0, min(1, ((D[0] - ax) * dx + (D[1] - ay) * dy) / (dx * dx + dy * dy))), x = ax + dx * t, y = ay + dy * t, d = hypot(D[0] - x, D[1] - y); if (d < bd) { bd = d; best = [x, y]; } } yard({ x: D[0], y: D[1] }, 20, 20, 0, 14, 0); if (best && bd < 420) line(D, best, 15); }
-    for (const p of w.parts) if (p.x < EAST && p.y > 6000 && p.y < 9600) { const k = { mill: 34, well: 40, hay: 16, trough: 26, chapel: 18, wagon: 14, tun: 16, shed: 14 }[p.kind]; if (k) yard(p, p.hw, p.round ? p.hw : p.hd, p.a || 0, k, 0); }
+    for (const p of w.parts) if (p.x < EAST && p.y > 6000 && p.y < 9600) { const k = { mill: 6, well: 40, hay: 16, trough: 26, chapel: 18, wagon: 14, tun: 16, shed: 14 }[p.kind]; if (k) yard(p, p.hw, p.round ? p.hw : p.hd, p.a || 0, k, 0); }
     for (const d of w.dress) if (d.x < EAST) { if (d.k === 'field') yard(d, d.hw, d.hd, d.a || 0, 0, 2); if (d.k === 'mire' || d.k === 'pen') yard(d, d.hw, d.hd, d.a || 0, 0, 0, 0.8); }
     return { data: P, nx, ny, at(x, y, ch) { const i = min(nx - 1, max(0, (x / STEP) | 0)), j = min(ny - 1, max(0, (y / STEP) | 0)); return P[(j * nx + i) * 4 + (ch || 0)] / 255; } };
   }
@@ -150,17 +150,17 @@
   const EARTH = `uniform sampler2D uWear; float gWater = 0.; vec2 gLean = vec2(0.);
     float nz(vec2 p, float s, float l) { return textureLod(uTex, vec3(p * s, 11.), max(l + log2(s), 0.)).r; }
     vec3 earth(vec3 c, vec3 P, float d) {
-      float l = log2(max(d, 60.) * .9), a = nz(P.xz, .0021, l), b = nz(P.zx + 71., .0093, l); vec4 f = textureLod(uTex, vec3((P.xz + 13.) * .021, 11.), max(l - 5.57, 0.)); float gr = nz(P.zx + 5., .14, l), e = clamp(f.r + (gr - .5) * .55, 0., 1.), lum = dot(c, vec3(.30, .55, .15)); vec4 m = textureLod(uWear, P.xz / (vec2(textureSize(uWear, 0)) * ${STEP}.), 0.);
-      float rag = (a - .5) * 34. + (b - .5) * 52. + (e - .5) * 26., sd = (.5 - m.r) * 128. + rag, way = 1. - smoothstep(-13., 11., sd), verge = 1. - smoothstep(-6., 58., sd + (e - .5) * 40.), till = 1. - smoothstep(-8., 8., (.5 - m.b) * 128. + rag * .6);
-      vec3 g = c * vec3(.92, .86, .74) * mix(.55, 1.30, e) * mix(.74, 1.18, b), dry = lum * vec3(1.55, 1.18, .62) * mix(.55, 1.4, e), mud = vec3(.072, .051, .034) * mix(.50, 1.40, b) * mix(.60, 1.35, e);
-      g = mix(g, dry, clamp(smoothstep(.40, .66, b * .55 + a * .45) * .75 + verge * .25, 0., 1.)); g = mix(g, mud, clamp(verge * .62 * smoothstep(.30, .62, e * .5 + b * .5) + smoothstep(.60, .74, b * .5 + e * .5) * .5, 0., 1.));
-      float lat = m.g * 2.8333 - 1.4222 + (b - .5) * .5, rut = way * exp(-pow((abs(lat) - .46) * 4.6, 2.)), pool = b * .55 + a * .33 + e * .12 + rut * .15 + m.a * .20;
-      mud *= 1. - .40 * rut; mud = mix(mud, vec3(.160, .122, .080) * mix(.55, 1.35, e), smoothstep(.56, .34, pool) * .75); // dry and paler where it lies high
-      { float near = smoothstep(1400., 500., d); mud = mix(mud, vec3(.120, .104, .084), smoothstep(.68, .78, gr) * near * .4) * (1. - .30 * smoothstep(.38, .26, gr) * near); } // small stones trodden into it, and the holes between
+      float l = log2(max(d, 60.) * .9), a = nz(P.xz, .0021, l), b = nz(mat2(.809, .588, -.588, .809) * P.zx + 71., .0093, l) * .55 + nz(mat2(.454, -.891, .891, .454) * P.xz + 23., .0061, l) * .45; b = clamp((b - .5) * 1.35 + .5, 0., 1.); /* turned against each other, or their edges make rows across the land */ vec4 f = textureLod(uTex, vec3((P.xz + 13.) * .021, 11.), max(l - 5.57, 0.)); float gr = nz(mat2(.707, .707, -.707, .707) * P.zx + 5., .061, l) * .6 + nz(mat2(.259, -.966, .966, .259) * P.xz, .093, l) * .4, e = clamp(f.r + (gr - .5) * .55, 0., 1.), lum = dot(c, vec3(.30, .55, .15)); vec4 m = textureLod(uWear, P.xz / (vec2(textureSize(uWear, 0)) * ${STEP}.), 0.);
+      float rag = (a - .5) * 20. + (b - .5) * 34. + (e - .5) * 24., /* much more, and a way of 2.4 metres falls to pieces */ sd = (.5 - m.r) * 128. + rag, way = 1. - smoothstep(-12., 14., sd), verge = 1. - smoothstep(-6., 58., sd + (e - .5) * 40.), till = 1. - smoothstep(-8., 8., (.5 - m.b) * 128. + rag * .6);
+      vec3 g = mix(c, lum * vec3(1.00, 1.00, .52), .7) * mix(.58, 1.26, e) * mix(.84, 1.12, b), dry = lum * vec3(1.42, 1.14, .60) * mix(.62, 1.34, e), mud = vec3(.184, .130, .082) * mix(.82, 1.16, b) * mix(.70, 1.26, e);
+      g = mix(g, dry, smoothstep(.38, .64, b * .7 + e * .3) * .7); g = mix(g, mud * .60, clamp(verge * .55 * smoothstep(.34, .64, e * .7 + b * .3) + smoothstep(.62, .76, b * .3 + e * .7) * .30, 0., 1.)); // the way is the palest thing on the ground: trodden earth between dark grass
+      float lat = m.g * 2.8333 - 1.4222 + (b - .5) * .5, rut = way * exp(-pow((abs(lat) - .46) * 4.6, 2.)), pool = b * .55 + a * .20 + e * .25 + rut * .13 + m.a * .20; // little of the broad pattern a: seen low along the ground it lies in dark bands
+      mud *= 1. - .34 * rut; mud = mix(mud, vec3(.228, .166, .106) * mix(.72, 1.24, e), smoothstep(.56, .34, pool) * .75); // dry and paler where it lies high
+      { float near = smoothstep(1400., 500., d); mud = mix(mud, vec3(.235, .192, .142), smoothstep(.62, .74, gr) * near * .3) * (1. - .22 * smoothstep(.40, .28, gr) * near); } // small stones trodden into it, and the holes between
       if (till > 0.) { float r = sin(P.z * .24 + (b - .5) * 3.4 + (a - .5) * 6.) * .5 + .5; r = mix(r, .5, smoothstep(900., 2600., d)); vec3 t = mix(vec3(.034, .024, .016), vec3(.098, .070, .045), r) * mix(.6, 1.4, e); t = mix(t, dry * 1.05, smoothstep(.56, .72, e * .4 + a * .6) * r); g = mix(g, t, till * (1. - way)); }
-      float here = smoothstep(6290., 6215., P.x); gLean = (f.gb - .5) * (1. - smoothstep(500., 1800., d)) * here; gWater = smoothstep(.640, .690, pool) * smoothstep(.7, 1., way) * here; float damp = max(gWater, smoothstep(.52, .65, pool) * .7); vec3 e2 = mix(g, mix(mud, mud * .38, damp), way);
+      float here = smoothstep(6290., 6215., P.x); gLean = (f.gb - .5) * (1. - smoothstep(500., 1800., d)) * here; gWater = smoothstep(.640, .690, pool) * smoothstep(.7, 1., way) * here; float damp = max(gWater, smoothstep(.56, .72, pool) * .60); vec3 e2 = mix(g, mix(mud, mud * vec3(.66, .62, .58), damp), way);
       #ifdef LOOK
-        e2 *= 1. + .5 * uNMirror.w;
+        e2 *= 1. + (.55 + .35 * way) * uNMirror.w; // by moonlight he must see where the way goes
       #endif
       return mix(c, e2, here);
     }\n`;
@@ -172,6 +172,9 @@
       if (abs(F.y) > .3 || (m != 2 && m != 4 && m != 10)) return c; float run = nz(vec2(t, P.y * .13), .017, l), pat = nz(u, .0085, l), fine = nz(u, .046, l), grain = nz(u, .17, l); vec3 dirt = vec3(.046, .034, .024);
       if (m == 2) { c *= 1.35; c = mix(c, c * vec3(.62, .56, .48), smoothstep(.54, .60, pat * .7 + fine * .3)); float ch = abs(fine - .5) + abs(nz(u + 40., .021, l) - .5) * .5; c *= 1. - .45 * smoothstep(.045, .015, ch) * far; } // new daub on old, and cracks
       c *= mix(1., mix(.66, 1.28, pat) * mix(.78, 1.18, fine) * mix(.84, 1.16, grain), far) * (1. - .34 * smoothstep(.50, .74, run)); if (m == 10) return c;
+      #ifdef LOOK
+        if (m == 4) c *= 1. - (.42 + .26 * smoothstep(.44, .66, run)) * smoothstep(6085., 6110., P.x) * (1. - uNMirror.w); // the wall of the town by day: old grey stone with rain marks, or the low sun burns it out
+      #endif
       return mix(c, dirt * mix(.7, 1.4, fine), smoothstep(30. + 26. * (fine - .2) + 24. * (run - .4), 2., P.y) * .82 * step(-8., P.y));
     }
     /* What one sees through a hole in the wall of a cottage: dark smoky walls inside, and on them the light of a fire on the floor, which is never still. */
@@ -230,11 +233,12 @@
       },
       /* The map of worn ground of this world. */
       wear(w) {
-        if (map && of === w) return; if (map) gl.deleteTexture(map); of = w; const q = w && w.streets && w.streets.nodes && w.houses && w.dress ? worn(w) : { data: new Uint8Array([0, 128, 0, 0]), nx: 1, ny: 1 }; map = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 11); gl.bindTexture(T, map); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texStorage2D(T, 1, gl.RGBA8, q.nx, q.ny); gl.texSubImage2D(T, 0, 0, 0, q.nx, q.ny, gl.RGBA, gl.UNSIGNED_BYTE, q.data); bytes.wear = q.data.length;
+        if (map && of === w) return; if (map) gl.deleteTexture(map); of = w; const q = w && w.streets && w.streets.nodes && w.houses && w.dress ? worn(w) : { data: new Uint8Array([0, 128, 0, 0]), nx: 1, ny: 1 }; map = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 13); gl.bindTexture(T, map); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texStorage2D(T, 1, gl.RGBA8, q.nx, q.ny); gl.texSubImage2D(T, 0, 0, 0, q.nx, q.ny, gl.RGBA, gl.UNSIGNED_BYTE, q.data); bytes.wear = q.data.length;
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(T, k, v);
       },
-      bind() { gl.activeTexture(gl.TEXTURE0 + 11); gl.bindTexture(T, map); gl.activeTexture(gl.TEXTURE0 + 12); gl.bindTexture(T, sheet && sheet.tex); },
+      /* Slot 11 belongs to the noise in the cloth of the people (js/folk.js, js/knight.js), who are drawn before the ground. */
+      bind() { gl.activeTexture(gl.TEXTURE0 + 13); gl.bindTexture(T, map); gl.activeTexture(gl.TEXTURE0 + 12); gl.bindTexture(T, sheet && sheet.tex); },
     }; return own;
   }
-  WW.country = { EAST, TILE, HUE, SOIL: 1 / 64, make, draw, wear: worn, mine, tree, farTree, stands, young, farYoung, bush, tuft, lies, leaves, farLeaves, carpet, units: { uWear: 11, uLeaf: 12 }, glsl: { V_SHEET, F_SHEET, EARTH, WALLS, V_SEEN, F_LEAF, V_CAST, F_CAST } };
+  WW.country = { EAST, TILE, HUE, SOIL: 1 / 64, make, draw, wear: worn, mine, tree, farTree, stands, young, farYoung, bush, tuft, lies, leaves, farLeaves, carpet, units: { uWear: 13, uLeaf: 12 }, glsl: { V_SHEET, F_SHEET, EARTH, WALLS, V_SEEN, F_LEAF, V_CAST, F_CAST } };
 })(typeof window === 'undefined' ? globalThis : window);

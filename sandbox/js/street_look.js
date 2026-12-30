@@ -21,7 +21,7 @@
 
   // ---- Shaders ------------------------------------------------------------------------------
   /* uNMirror: height of the plane, 1 while the mirror itself is drawn, 1 if there is a mirror to look into, how much night it is. uNView: 1 / size of the picture, how wide a dot is at one unit's distance, time.
-   * uNFog: haze to a metre, how much of it lies low in the streets, light of the street lamps, light of the windows. uNMist: the colour of the low haze, lit by the town, and 1 on the evening with the low sun.uNSide: to the right and ahead, on the map. */
+   * uNFog: haze to a metre, how much of it lies low in the streets, light of the street lamps, light of the windows. uNMist: the colour of the low haze, lit by the town, and 1 on the evening with the low sun. uNSide: to the right and ahead, on the map. */
   const BLOCK = 'layout(std140) uniform Night { vec4 uNMirror, uNView, uNFog, uNMist, uNSide; };\n';
   /* The warm light of all lit windows, seen from above (r), and which ground has the new paving (g). */
   const GLOW = `uniform sampler2D uGlowMap;
@@ -52,7 +52,7 @@
   const AIR = `vec3 haze(vec3 v) { float a = max(dot(v, uSun.xyz), 0.); a *= a; a *= a; return uFog.rgb + uDisc.rgb * (a * a); }
     vec3 air(vec3 c, vec3 P, vec3 v, float d) {
       vec2 w = clamp(vec2((uLand.x + 300. - P.x) / 1100., (P.z - uLand.y + 120.) / 540.), 0., 1.); float town = 1. - max(w.x, w.y);
-      if (w.x + w.y > 0.) { w *= w * (3. - 2. * w); float land = max(w.x, w.y * .8) * uGnd.w, h = exp(-max(P.y + 14., 0.) / uLand.z), n = texture(uTex, vec3(P.xz * .00055 + uEye.w * vec2(.006, .0025), 11.)).r; c = mix(c, uFog.rgb * 1.5 + uSky.rgb * .42 + uSunC.rgb * mix(.10, .03, uNMist.w), min(.70, land * h * (1. - exp(-d / 650.)) * smoothstep(.28, .66, n))); }
+      if (w.x + w.y > 0.) { w *= w * (3. - 2. * w); float land = max(w.x, w.y * .8) * uGnd.w, h = exp(-max(P.y + 14., 0.) / uLand.z), n = texture(uTex, vec3(P.xz * .00055 + uEye.w * vec2(.006, .0025), 11.)).r; c = mix(c, uFog.rgb * 1.5 + uSky.rgb * .42 + uSunC.rgb * mix(.05, .03, uNMist.w), min(.70, land * h * (1. - exp(-d / 650.)) * smoothstep(.28, .66, n))); }
       float q = d * uSky.w, f = 1. - exp(-q * sqrt(q)), m = d / ${M}., low = 1. + 1.1 * exp(-(abs(P.y) + abs(uEye.y)) / ${(3.2 * M).toFixed(1)}), g = (1. - exp(-max(m - 3., 0.) * uNFog.x * low)) * uNMirror.w;
       float lane = smoothstep(7., 34., m) * exp(-max(P.y / ${M}. - 1.2, 0.) / 4.5) * uNFog.y * town * uNMirror.w; // what hangs low between the houses has the light of the town in it
       g *= 1. - .7 * smoothstep(260., 620., P.y); // the haze lies low: what stands up out of it is dark against the sky
