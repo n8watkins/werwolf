@@ -3,7 +3,7 @@
  * The real rules of boss.js run, and what figures.js draws is painted with a true camera on a night background: from behind the wolf (the wolf is left out), and from the side.
  * require('./knight_film.js') -> { scene, play, pieces, sheet }: figures.test.js measures the same scenes. */
 const { WW, flat } = require('./bodies_pic.js'), zlib = require('zlib'), fs = require('fs'), path = require('path');
-const BOSS = (() => { delete require.cache[require.resolve('../js/boss.js')]; require('../js/boss.js'); return WW.mod.boss; })(), PI = Math.PI, DT = 1 / 60;
+const BOSS = (() => { delete require.cache[require.resolve('../js/boss.js')]; require('../js/boss.js'); return WW.mod.boss; })(), PI = Math.PI, DT = 1 / 60, BIG = WW.BOSS.knight.size; // BIG: how much greater he is than his poses were written for
 const G = { low: false, caps: [], boxes: [], lights: [], clear() { G.caps = []; G.boxes = []; G.lights = []; }, cap(...a) { a[8] = Array.from(a[8]); G.caps.push(a); }, box(...a) { a[6] = Array.from(a[6]); G.boxes.push(a); }, sprite(...a) { G.lights.push(a); } }, F = WW.makeFigures(G);
 /* A flat place with the knight `dist` in front of the wolf, looking at him. The wolf stands still and cannot be hurt. */
 function scene(q) {
@@ -27,7 +27,7 @@ const NAMES = WW.parts.NAMES, drawn = NAMES.filter((n) => !/^(tail|c[123])/.test
 /* Every point as [ahead, to his right, up] from where he stands and faces, and as it is in the world under `w`. */
 function pieces(sc) {
   const { o } = sc, L = G.caps, c = Math.cos(o.heading), n = Math.sin(o.heading), rel = (x, h, y) => [(x - o.x) * c + (y - o.y) * n, (y - o.y) * c - (x - o.x) * n, h - o.z], out = { w: {} }, put = (k, a, i) => { out.w[k] = [a[i], a[i + 1], a[i + 2]]; out[k] = rel(a[i], a[i + 1], a[i + 2]); }; for (const k in IX) put(k, L[IX[k]], k === 'pelvis' || k === 'ribs' || k[0] === 'k' ? 0 : 3);
-  put('ballR', L[at('toeR')], 0); put('ballL', L[at('toeL')], 0); const blade = L.find((a) => a[6] === 2.7 && Math.abs(a[7] - 0.81) < 1e-6); if (blade) { put('tip', blade, 3); put('hilt', blade, 0); } const b = G.boxes.reduce((m, q) => (!m || Math.hypot(...q[3]) * Math.hypot(...q[4]) > Math.hypot(...m[3]) * Math.hypot(...m[4]) ? q : m), null); if (b) { const v = rel(b[0], b[1], b[2]); out.shield = v; out.w.shield = [b[0], b[1], b[2]]; } return out;
+  put('ballR', L[at('toeR')], 0); put('ballL', L[at('toeL')], 0); const blade = L.find((a) => Math.abs(a[6] - 2.7 * BIG) < 1e-6 && Math.abs(a[7] - 0.81 * BIG) < 1e-6); if (blade) { put('tip', blade, 3); put('hilt', blade, 0); } const b = G.boxes.reduce((m, q) => (!m || Math.hypot(...q[3]) * Math.hypot(...q[4]) > Math.hypot(...m[3]) * Math.hypot(...m[4]) ? q : m), null); if (b) { const v = rel(b[0], b[1], b[2]); out.shield = v; out.w.shield = [b[0], b[1], b[2]]; } return out;
 }
 // ---- Painting
 /* One picture into img. cam: {yaw, far, up, look: height it looks at, fov, x, y}. */
