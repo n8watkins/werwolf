@@ -24,7 +24,9 @@ test('before he can walk it is not said, nor with nobody to hear, nor to the man
 test('whoever is hunted from the first minute on is told as well, in between, long enough to read it', () => {
   const P = page({ box: { 'werwolf-learnt': '{"walk":1,"dodge":1,"run":1,"lose":1}' } }), s = scene(), busy = (q) => { q.player.hp = 100; }, own = WW.mod.guards.step; WW.mod.guards.step = (q, inp) => { own(q, inp); q.player.hunted = 1; }; try { const at = told(P, s, 60, busy); assert.ok(at > 20 && at < 45, 'told after ' + at); let n = 0; while (n < 1200 && (P.view.teach.card(s) || {}).id === 'scent') { busy(s); P.frames(1); n++; } assert.ok(n > 240 && n < 540, n / 60 + ' s on the screen'); assert.equal(told(P, s, 30, busy), null, 'then it lets him be for a while'); } finally { WW.mod.guards.step = own; }
 });
-test('a blow on its way comes before it', () => { const P = page({ box: { 'werwolf-learnt': '{"walk":1}' } }), s = scene(); assert.equal(told(P, s, 4, () => { P.view.threat = true; }), null); });
+test('a blow on its way comes before it', () => {
+  { const P = page({ box: { 'werwolf-learnt': '{"walk":1}', 'werwolf-set': '{"signs":true}' } }), s = scene(); assert.equal(told(P, s, 4, () => { P.view.threat = true; }), null); }
+  const P = page({ box: { 'werwolf-learnt': '{"walk":1}' } }), s = scene(), g = sim.newGame(5, { form: 'wolf' }).guards.find((q) => q.kind === 'bill'), near = () => { s.player.hp = 100; Object.assign(put(g, s.player.x + 100, s.player.y), { mode: 'attack', wind: 0.4, aware: 100 }); }; s.guards = [g]; near(); assert.equal(told(P, s, 4, near), null, 'nor without signs, while a man of the watch draws back'); assert.ok(['', 'hello'].includes((P.view.teach.card(s) || { id: '' }).id), 'and no other lesson'); });
 
 /* js/hunt_look.js around a view that draws nothing, with a card that swallows everything. n: how often its programs were made. */
 function look(s) {
