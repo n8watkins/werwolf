@@ -53,7 +53,7 @@
   }
   /* A pile of logs that lie along the yard, waiting for the saw. */
   function pile(m, p) {
-    const r = dice(p), n = max(2, round(p.top / 10)); for (let j = 0; j < n; j++) for (let i = 0; i < 3 - (j % 2); i++) { /* one that lies between others shows only its ends */ const v = -10 + i * 10 + (j % 2) * 5, z = 4.6 + j * 8.7; log(m, [-p.hw + 7 * r(), z, v + r() - 0.5], [p.hw - 7 * r(), z, v + r() - 0.5], 4.6 + 0.7 * r(), dim(RIND, 0.8 + 0.35 * r()), dim(CUT[(r() * 3) | 0], 1.1 + 0.35 * r()), 6, i === 1 && j % 2 === 0 && j < n - 1 ? 6 : 0); }
+    const r = dice(p), n = max(2, round(p.top / 10)); for (let j = 0; j < n; j++) for (let i = 0; i < 3 - (j % 2); i++) { /* one that lies between others shows only its ends */ const v = -10 + i * 10 + (j % 2) * 5, z = 4.6 + j * 8.7; log(m, [-p.hw + 7 * r(), z, v + r() - 0.5], [p.hw - 7 * r(), z, v + r() - 0.5], 4.6 + 0.7 * r(), dim(RIND, 0.8 + 0.35 * r()), dim(CUT[(r() * 3) | 0], 1.1 + 0.35 * r()), 6, i === 1 && j % 2 === 0 && j < n - 1 ? 6 : 2); }
   }
   /* A crate of rough slats. Closed with a lid, with a slat of the lid gone, full of straw, or with a cloth tied over it. */
   function crate(m, p) {
@@ -64,10 +64,10 @@
     if (k > 0.6) { for (let i = 0; i < 7; i++) m.card((r() - 0.5) * U, T - 1.5 + 2 * r(), (r() - 0.5) * V, U * (1 + 0.5 * r()), TILE.straw, one([(r() - 0.5) * 0.5, 1, (r() - 0.5) * 0.5]), [r() - 0.5, 0, r() - 0.5], [0, 1, 0], dim(NEW, 0.8 + 0.4 * r())); for (let i = 0; i < 6; i++) { const b = i * 1.05 + r(); stick(m, [cos(b) * U * 0.8, T - 4, sin(b) * V * 0.8], one([cos(b), 0.5 * r(), sin(b)]), 9 + 7 * r(), TILE.dry, dim(NEW, 0.7 + 0.4 * r()), r() * TAU); } return; }
     const gone = k > 0.4 ? 1 + ((r() * 2) | 0) : -1; for (let i = 0; i < 3; i++) { if (i === gone) continue; const v = -V + (i + 0.5) * V / 1.5, w = V / 3 - 0.45, h = T - 0.9 * r(), x = U + 1.4 * r(), y = U + 1.4 * r(); m.quad([-x, h, v - w], [y, h, v - w], [y, h, v + w], [-x, h, v + w], dim(c, 0.85 + 0.35 * r()), 10, [0, 1, 0]); }
   }
-  /* Upright boards nailed to two rails, none as long as the next, a few split and broken. Seen from behind there are the rails and the posts. */
+  /* Upright boards nailed to two rails, none as long as the next, a few split and broken. From behind one sees the same boards, two to a face, with the rails and the posts before them: the card draws no face from its back. */
   function pen(m, p) {
-    const r = dice(p), U = p.hw, T = p.top, n = max(3, round(U / 6.6)), w = U / n, c = WOOD[(p.x | 0) % 4]; for (let i = 0; i < n; i++) { const u = -U + (2 * i + 1) * w, q = r(), h = q < 0.07 ? T * (0.72 + 0.1 * r()) : T - 1 - 8 * r(), e = (q < 0.07 ? 9 : 2.5) * (r() - 0.5), l = (r() - 0.5) * 1.1, z = r() < 0.4 ? 1 + 2 * r() : 0; m.quad([u - w + 0.4, z, 0.9 * (i % 2)], [u + w - 0.5, z, 0.9 * (i % 2)], [u + w - 0.5 + l, h + e, 0.9 * (i % 2)], [u - w + 0.4 + l, h - e, 0.9 * (i % 2)], dim(c, 0.74 + 0.5 * r()), 10, [0, 0, 1], MARK.stand); }
-    for (const z of [T * 0.22, T * 0.72]) m.pane(1, 1.4, -U, U, z + 3 * (r() - 0.5), z + 6, dim(OAK, 1.15), 10); const k = max(1, round(U / 34)); for (let i = 0; i <= k; i++) { const u = lerp(-U + 3, U - 3, i / k); m.pane(1, 2.6, u - 2.8, u + 2.8, 0, T - 5 + 4 * r(), dim(OAK, 0.95), 10); }
+    const r = dice(p), U = p.hw, T = p.top, n = max(3, round(U / 9)), w = U / n, c = WOOD[(p.x | 0) % 4]; let was = 0; for (let i = 0; i < n; i++) { const u = -U + (2 * i + 1) * w, q = r(), h = q < 0.07 ? T * (0.72 + 0.1 * r()) : T - 1 - 8 * r(), e = (q < 0.07 ? 9 : 2.5) * (r() - 0.5), l = (r() - 0.5) * 1.1, z = r() < 0.4 ? 1 + 2 * r() : 0; m.quad([u - w + 0.4, z, 0.9 * (i % 2)], [u + w - 0.5, z, 0.9 * (i % 2)], [u + w - 0.5 + l, h + e, 0.9 * (i % 2)], [u - w + 0.4 + l, h - e, 0.9 * (i % 2)], dim(c, 0.74 + 0.5 * r()), 10, [0, 0, 1], MARK.stand); if (i % 2 || i === n - 1) { const a = i % 2 ? u - 3 * w : u - w; m.quad([a + 0.4, 0, -0.2], [u + w - 0.5, 0, -0.2], [u + w - 0.5, h + e, -0.2], [a + 0.4, i % 2 ? was : h - e, -0.2], dim(c, 0.85), 10, [0, 0, -1], MARK.stand); } was = h - e; }
+    for (const z of [T * 0.22, T * 0.72]) m.pane(1, 1.4, -U, U, z + 3 * (r() - 0.5), z + 6, dim(OAK, 1.15), 10); for (const u of [3 - U, U - 3]) { m.pane(1, 2.6, u - 2.8, u + 2.8, 0, T - 5 + 4 * r(), dim(OAK, 0.95), 10); }
   }
   /* The straw of a lean-to does not end in a line: it hangs over the board in front, and here and there at its sides. The roof runs from [-U, a, -V] up to [U, b, V] and stands o over. */
   function eaves(m, p, o) {

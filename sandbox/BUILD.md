@@ -538,6 +538,7 @@ Hay, stacks of wood, crates, pens, carts, sheds, gardens, greens and the bushes 
   `tests/yards.test.js` measures that nothing stands out of its block, that what he climbs is as high as it looks, and that drawing changes nothing in the world.
 - **`WW.yards.of(p)`** gives the shape for a part of the world, or nothing; `solid` in `js/draw.js` asks it first.
 - **Marks:** a face says what it is made of with its glow, `MARK` (k / 64) on surface 10 or 3. `yard()` in the shader then paints boards that stand or lie, ends of logs, logs from the side, bark, loose straw or a straw roof. Such a face does not glow.
+- The card draws no face from its back. Boards need a second face, or they are open air from the other side while they still stop him; the test for it is in `tests/yards.test.js`.
 - **The ends of logs** in a stack are depth in the shader, not triangles: up close the eye goes in past the front ones. The uneven top and the single logs on it are real.
 - **Loose straw** lies over a smooth dome (`dome()`, whose corners have normals of their own through `m.bent` in `mesh.js`), and cards of stalks hide its outline.
 - **A bush** has stems from one root, dark leaves in the middle and lighter ones round them down to the ground. The far one (`thin`) has half as many. The green ball in `js/view.js` belongs to the old look.

@@ -16,6 +16,11 @@ test('nothing stands out of the block he runs into, and what he climbs is as hig
     assert.ok(top < p.top + 9, k + ' is ' + (top - p.top).toFixed(1) + ' higher than what carries him'); if (k !== 'cart') assert.ok(top > p.top - short, k + ' at ' + (p.x | 0) + ',' + (p.y | 0) + ' ends ' + (p.top - top).toFixed(1) + ' below his feet'); if (p.base < 1) assert.ok(Math.min(...solid.map((q) => q.h)) < 0.6, k + ' hovers'); }
   console.log('# out of the block at most ' + JSON.stringify(worst, (k, v) => (typeof v === 'number' ? +v.toFixed(1) : v)));
 });
+/* The card draws no face from its back: boards with one face are a wall from the one side and open air from the other, though they stop him and hide him all the same. */
+test('nobody looks through a pen, a stack or a crate, from whichever side', () => {
+  for (const p of parts) if (['palings', 'logs', 'crates'].includes(p.kind)) { const m = WW.mesh(4000); m.frame(0, 0, 0, 0); Y.of(p)(m, Object.assign({}, p, { a: 0 })); const d = m.done(), f = new Float32Array(d.data), way = new Int8Array(f.buffer), seen = [0, 0]; for (let i = 0; i < d.n; i += 3) { if (Math.abs(way[i * 24 + 14]) < 60) continue; const [A, B, C] = [0, 1, 2].map((j) => [f[(i + j) * 6], f[(i + j) * 6 + 1]]), a = ((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2; seen[way[i * 24 + 14] > 0 ? 0 : 1] += Math.abs(a); }
+    const whole = 2 * p.hw * (p.top - p.base); for (const s of [0, 1]) assert.ok(seen[s] > whole * 0.72, p.kind + ' at ' + (p.x | 0) + ',' + (p.y | 0) + ' is open from ' + (s ? 'behind' : 'in front') + ': ' + Math.round((100 * seen[s]) / whole) + '% closed'); }
+});
 test('drawing the yards changes nothing in the world he plays in', () => {
   const say = () => JSON.stringify([w.parts, w.hides, w.trees.length, w.houses.length], (k, v) => (k === 'q' ? undefined : v)), before /* q only marks which look-up saw a part last */ = say(); WW.buildMeshes(w); assert.strictEqual(say(), before);
 });
