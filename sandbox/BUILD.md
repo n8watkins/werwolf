@@ -1,4 +1,4 @@
-# Werwolf sandbox: how it is built and who works on what
+# Werwulf sandbox: how it is built and who works on what
 
 Third-person browser game. You are a werewolf in a walled quarter of London in 1247. Plain JavaScript, raw WebGL 2, no libraries, no build step, no downloaded files. Open `index.html` to play. `node --test tests/*.test.js` runs the rules without a browser.
 

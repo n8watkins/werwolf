@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Werwolf voices</title>
+<title>Werwulf voices</title>
 <meta name="claude:search" content="A listening page for the spoken voices of a medieval werewolf game. Pick a kind of speaker, tap a line to hear it, star the voice you like best and copy the choices as text. Dark red page with yellow play buttons, made for a phone.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -137,7 +137,7 @@ const DATA = /*DATA*/null/*END*/;
       if (p.length) picks[kind.id] = p; else delete picks[kind.id]; keep(); marks();
     }
   });
-  const text = () => 'Werwolf voices\n' + DATA.kinds.map((k) => { const p = picks[k.id] || [], vs = of(k), ns = vs.filter((v) => p.includes(v.id)); return `${k.name}: ` + (p[0] === 'none' ? 'none of them fits' : ns.length ? ns.map((v) => `voice ${vs.indexOf(v) + 1}`).join(' and ') : 'not chosen yet'); }).join('\n');
+  const text = () => 'Werwulf voices\n' + DATA.kinds.map((k) => { const p = picks[k.id] || [], vs = of(k), ns = vs.filter((v) => p.includes(v.id)); return `${k.name}: ` + (p[0] === 'none' ? 'none of them fits' : ns.length ? ns.map((v) => `voice ${vs.indexOf(v) + 1}`).join(' and ') : 'not chosen yet'); }).join('\n');
   let back = 0;
   copy.addEventListener('click', async () => {
     const t = text(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
