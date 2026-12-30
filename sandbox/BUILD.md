@@ -784,7 +784,9 @@ Nothing in it runs by the clock, and it never goes back.
   `G.settle()` sends a mark and waits for it in steps; ask nothing before it has come through.
   To send too much at once stops everything as well: the shapes go in lots of 4 MB, near and far counted, so that the three lots that may be on their way fit into the queue.
   To see such a stop, look at a new browser each time: one question about the card cost 0.9 s on a first visit and nothing on the second.
-- **When something does not come** the page says so in one line, and "Load again" loads it anew: a script that is missing or cut short, a town that could not be built, a body that did not come after several tries.
+- **A script that is lost is asked for again.** Over fifty files make one page, and one bad moment on the line loses one of them.
+  The page then opens itself anew, twice at most (`TRIES`, counted for the tab), and says so meanwhile.
+- **When something does not come** even then, the page says so in one line, with the name of a missing script, and "Load again" loads it anew: a script that is missing or cut short, a town that could not be built, a body that did not come after several tries.
   A missing picture leaves its place empty, and the townspeople without their data are drawn plainly.
   A new script goes into `index.html`, and `data-files` on the tag of `load.js` is the number of all the others (a test counts them).
 - **Measured** on a quiet PC, one after the other: the menu answers after 0.1 s instead of 3.7 s, the longest pause is 0.5 s instead of 2.3 s, and whoever presses at once hunts after 5.4 s instead of 5.8 s.

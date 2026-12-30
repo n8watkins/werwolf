@@ -19,10 +19,18 @@
   function set(k, v) { if (!(k in PARTS) || v <= part(k)) return; at[k] = Math.min(1, v); if (v >= 1 && performance.mark) performance.mark('there: ' + k); /* for whoever measures */ show(); }
   function fail(why) { if (bad) return; bad = why; const e = $('loadfail'); if (e) { e.hidden = false; $('loadwhy').textContent = why; $('pages').classList.add('failed'); $('loadagain').focus({ preventScroll: true }); } show(); }
 
+  /* One file of so many can be lost on a poor line. Then the page is opened anew by itself, TRIES times one after the other (what has come lies in the browser's store by then). Only after that it says so, with the name of the file, and waits for him.
+   * How often it has tried is kept for this tab. Where nothing may be kept it does not try, or it might never stop. */
+  const AGAIN = 'werwolf-again', TRIES = 2, SOON = 1200; const tried = (n) => { try { if (n === undefined) return +sessionStorage.getItem(AGAIN) || 0; if (n) sessionStorage.setItem(AGAIN, n); else sessionStorage.removeItem(AGAIN); return +sessionStorage.getItem(AGAIN) === n || !n; } catch (e) { return n === undefined ? TRIES : false; } };
+  function lost(src) {
+    if (bad) return; const n = tried(), more = n < TRIES && tried(n + 1); fail(more ? 'A part of the game did not arrive. It is asked for again.' : 'A part of the game did not arrive: ' + src.split(/[?#]/)[0].split('/').pop() + '. If this stays, something in the browser may be holding it back, such as an ad blocker.');
+    const b = $('loadagain'); if (b) b.hidden = more; if (more) setTimeout(() => location.reload(), SOON * (n + 1));
+  }
+
   /* Every script says when it has come, and when it has not. The three bodies are asked for again by whoever needs them (hero.js, man.js, folk.js), so one of those that is lost is not the end. The Black Knight's comes last of all (js/knight.js), nobody waits for it, and it is not in the bar. */
   const body = (src) => (/(wolf|man|folk|knight)_mesh\.js/.exec(src || '') || [])[1];
   document.addEventListener('load', (e) => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || !t.src) return; const b = body(t.src); if (b) set(b + ' got', 1); else set('files', ++got / files); }, true);
-  document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT' && t.src && !body(t.src)) fail('A part of the game did not arrive.'); }, true);
+  document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT' && t.src && !body(t.src)) lost(t.src); }, true);
 
   /* A script that came only in part, or stumbled at once: then main.js never gets as far as run(). */
   document.addEventListener('DOMContentLoaded', () => { if (!begun) fail('The game could not start.'); });
@@ -41,7 +49,7 @@
   const SLICE = 30, HASTE = 90, BODIES = ['wolf', 'man', 'folk'], channel = new MessageChannel(), next = []; channel.port1.onmessage = () => next.shift()(); const pause = () => new Promise((go) => { next.push(go); channel.port2.postMessage(0); });
   const breathe = () => new Promise((go) => { let done = false; const on = () => { if (!done) { done = true; setTimeout(go, 0); } }; requestAnimationFrame(on); setTimeout(on, 200); });
   async function run(steps) {
-    begun = true; set('files', 1); const live = {}, done = new Set(); let idle = 0;
+    begun = true; if (!bad) tried(0); set('files', 1); const live = {}, done = new Set(); let idle = 0;
     try {
       await breathe(); for (const n of BODIES) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'script', href: 'js/' + n + '_mesh.js' })); // the big files come while the town is built, and not before the menu is there
       while (done.size < steps.length) {
@@ -59,5 +67,5 @@
   }
 
   WW.load = { PARTS, LINES, set, run, fail, whole, get bad() { return bad; }, get over() { return over; } };
-  timer = setInterval(watch, 150); setInterval(speak, 250); speak(); show(); const again = $('loadagain'); if (again) again.addEventListener('click', (e) => { e.stopPropagation(); location.reload(); });
+  timer = setInterval(watch, 150); setInterval(speak, 250); speak(); show(); const again = $('loadagain'); if (again) again.addEventListener('click', (e) => { e.stopPropagation(); tried(0); location.reload(); });
 })();
