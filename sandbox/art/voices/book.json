@@ -11,9 +11,37 @@
 "words": "Who sent you?",
 "voice": "tom-b"
 },
+"alwin-day-1": {
+"words": "Alwin, from the back kitchen at the steward’s. He buys salt, and nothing to salt.",
+"voice": "kokoro-salt"
+},
+"alwin-day-2": {
+"words": "There’s never a fire in there. My dog won’t go past the door.",
+"voice": "kokoro-salt"
+},
+"alwin-day-3": {
+"words": "He’s out every night after the bell. And he always goes back.",
+"voice": "kokoro-salt"
+},
+"alwin-scent-1": {
+"words": "He wipes his hands on this before he pays me. Every time.",
+"voice": "kokoro-salt"
+},
+"alwin-scent-2": {
+"words": "They’re clean when he comes. He wipes them all the same.",
+"voice": "kokoro-salt"
+},
+"alwin-scent-3": {
+"words": "He forgot it yesterday. I don’t want it by the salt.",
+"voice": "kokoro-salt"
+},
 "alwin-talk-1": {
 "words": "I salt what I’m told to salt. I don’t ask.",
 "voice": "kokoro-alwin"
+},
+"alwin-where-1": {
+"words": "He was at the salt seller’s yesterday, in the market. He left his cloth there.",
+"voice": "kokoro-salt"
 },
 "head-door-1": {
 "words": "There is a heart behind that door. Listen.",
@@ -139,6 +167,14 @@
 "words": "Hawise washes for the guildhall, by the river. Ask her what he lost.",
 "voice": "kokoro-porter"
 },
+"wilkin-beg-1": {
+"words": "I put straw in for them. I always put straw in.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-beg-2": {
+"words": "My horse is waiting. Please.",
+"voice": "kokoro-wilkin"
+},
 "wilkin-day-1": {
 "words": "Wilkin. He drives the closed carriage. He ties cloth round the wheels.",
 "voice": "kokoro-smith"
@@ -151,8 +187,80 @@
 "words": "After the bell he’s at the west gate. Then he takes a way no honest cart takes.",
 "voice": "kokoro-smith"
 },
+"wilkin-go-1": {
+"words": "Where is she? She’ll be standing there. She’ll wait.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-home-1.f": {
+"words": "Wilkin slept in the stall with the horse. He’s roped it shut.",
+"voice": "kokoro-home.f"
+},
+"wilkin-home-1.m": {
+"words": "Wilkin slept in the stall with the horse. He’s roped it shut.",
+"voice": "kokoro-home.m"
+},
+"wilkin-home-2.f": {
+"words": "There’s another man on the carriage now. He uses the whip.",
+"voice": "kokoro-home.f"
+},
+"wilkin-home-2.m": {
+"words": "There’s another man on the carriage now. He uses the whip.",
+"voice": "kokoro-home.m"
+},
+"wilkin-jaws-1": {
+"words": "Somebody hold her head. She’ll hurt herself.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-scent-1": {
+"words": "He left this on my anvil. It goes round the wheels.",
+"voice": "kokoro-smith"
+},
+"wilkin-scent-2": {
+"words": "So as not to wake anybody, he said. He’s a kind man.",
+"voice": "kokoro-smith"
+},
+"wilkin-scent-3": {
+"words": "I’ve washed my hands twice since. You have it.",
+"voice": "kokoro-smith"
+},
+"wilkin-seen-1": {
+"words": "What is it, girl? What have you got?",
+"voice": "kokoro-wilkin"
+},
+"wilkin-seen-2": {
+"words": "Not the horse. Not the horse.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-talk-1": {
+"words": "Same wax on the next manor. And the one past that.",
+"voice": "kokoro-wilkin"
+},
 "wilkin-talk-2": {
 "words": "I’m never late. They’d take the horse from me.",
 "voice": "kokoro-wilkin"
+},
+"wilkin-talk-3": {
+"words": "One of them whistled. He never got to the end of it.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-talk-4": {
+"words": "Alwin has the key. The cold kitchen, behind the steward’s. He goes out after the bell.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-way-1": {
+"words": "If we’re late they’ll take you from me.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-way-1b": {
+"words": "Easy. We’re not late yet.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-way-2": {
+"words": "Don’t pull. There’s nobody behind us.",
+"voice": "kokoro-wilkin"
+},
+"wilkin-where-1": {
+"words": "He was at a smith’s with a wheel. Ask the smiths. He left something there.",
+"voice": "kokoro-smith"
 }
 }
