@@ -16,13 +16,18 @@
     dusk: { sunC: [0.15, 0.21, 0.36], sky: [0.066, 0.090, 0.180], gnd: [0.018, 0.017, 0.022], fog: [0.040, 0.044, 0.078], zen: [0.010, 0.015, 0.040], halo: [0.030, 0.044, 0.080], cloud: [0.050, 0.052, 0.090], near: [0.30], dull: [0.35], stars: [0.3], discR: [0.9974] },
     night: { sunC: [0.17, 0.24, 0.41], sky: [0.046, 0.074, 0.158], gnd: [0.012, 0.012, 0.018], fog: [0.017, 0.026, 0.050], zen: [0.0040, 0.0070, 0.0180], halo: [0.022, 0.036, 0.070], cloud: [0.016, 0.024, 0.044], near: [2.2], dull: [0.40], stars: [0.7], discR: [0.9974] },
   };
+  /* By day a lid of cloud, as in the story's evening (EVE in js/mood.js): cold light from the whole sky and a pale sun behind it. evening: what day and night pass through on their way into each other. */
+  Object.assign(MOODS, {
+    day: { sunC: [0.72, 0.68, 0.61], sky: [0.660, 0.715, 0.800], gnd: [0.165, 0.163, 0.158], fog: [0.430, 0.465, 0.505], zen: [0.210, 0.242, 0.290], disc: [1.7, 1.6, 1.45], rim: [0.080, 0.085, 0.095], cloud: [0.560, 0.595, 0.640], fogD: [1 / 8200], halo: [0.170, 0.160, 0.140], mist: [0.16] },
+    evening: { sunC: [0.95, 0.76, 0.58], sky: [0.400, 0.450, 0.560], gnd: [0.125, 0.124, 0.126], fog: [0.215, 0.232, 0.272], zen: [0.080, 0.098, 0.135], disc: [1.2, 0.95, 0.70], rim: [0.10, 0.10, 0.11], cloud: [0.250, 0.262, 0.300], halo: [0.170, 0.125, 0.090] },
+  });
   const RAIN = { to: [0.019, 0.028, 0.050], moon: 0.28, disc: 0.42, glow: 0.45, cover: 0.5 }; // the full moon still stands behind the rain
   const DAMP = 0.62; // the streets of this look are never quite dry by night
 
   // ---- Shaders ------------------------------------------------------------------------------
   /* uNMirror: height of the plane, 1 while the mirror itself is drawn, 1 if there is a mirror to look into, how much night it is. uNView: 1 / size of the picture, how wide a dot is at one unit's distance, time.
-   * uNFog: haze to a metre, how much of it lies low in the streets, light of the street lamps, light of the windows. uNMist: the colour of the low haze, lit by the town, and 1 on the evening with the low sun. uNSide: to the right and ahead, on the map. */
-  const BLOCK = 'layout(std140) uniform Night { vec4 uNMirror, uNView, uNFog, uNMist, uNSide; };\n';
+   * uNFog: haze to a metre, how much of it lies low in the streets, light of the street lamps, light of the windows. uNMist: the colour of the low haze, lit by the town, and how much day it is. uNSide: to the right and ahead, on the map. uNMill: where the round mill stands, how wide it is and where its narrowing begins. */
+  const BLOCK = 'layout(std140) uniform Night { vec4 uNMirror, uNView, uNFog, uNMist, uNSide, uNMill; };\n';
   /* The warm light of all lit windows, seen from above (r), and which ground has the new paving (g). */
   const GLOW = `uniform sampler2D uGlowMap;
     vec3 windows(vec3 P, vec3 N) {
@@ -194,9 +199,11 @@
 
   // ---- On the card -------------------------------------------------------------------------------------
   /* card: what js/gfx.js lends (gl, begin, finish). Everything it makes is made again by build() after a lost picture, and by fit() when the picture changes its size. Gives null where the card cannot draw into light without a ceiling: then all is as it was. */
+  /* The mill of this world as [x, y, how wide, its foot]. Its stones run round it, and a wall that is a ring of flat pieces cannot know that by itself. */
+  let millIn = null, millAt = [0, 0, 0, 0]; function millOf() { const w = WW.world; if (w && w !== millIn) { millIn = w; const p = (w.parts || []).find((q) => q.kind === 'mill'); millAt = p ? [p.x, p.y, p.hw, p.base] : [0, 0, 0, 0]; } return millAt; }
   function make(card) {
     const { gl } = card; if (!gl.getExtension('EXT_color_buffer_float')) { WW.look.on = false; return null; }
-    const T = gl.TEXTURE_2D, F = gl.FRAMEBUFFER, U = new Float32Array(20), at = new Float32Array(HALOS * 4), tint = new Float32Array(HALOS * 3), bytes = { targets: 0, map: 0, stone: 0 }; let P = null, S = null, ubo, none, black, map = null, stone = null, Q = QUALITY.mid, size = '', halos = 0, night = 0, eve = 0, hunt = 0, ahead = null;
+    const T = gl.TEXTURE_2D, F = gl.FRAMEBUFFER, U = new Float32Array(24), at = new Float32Array(HALOS * 4), tint = new Float32Array(HALOS * 3), bytes = { targets: 0, map: 0, stone: 0 }; let P = null, S = null, ubo, none, black, map = null, stone = null, Q = QUALITY.mid, size = '', halos = 0, night = 0, eve = 0, hunt = 0, ahead = null;
     const picture = (unit, w, h, levels, format, near) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(T, t); gl.texStorage2D(T, levels, format, w, h); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     const frame = (color, deep) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(F, f); gl.framebufferTexture2D(F, gl.COLOR_ATTACHMENT0, T, color, 0); if (deep) gl.framebufferTexture2D(F, gl.DEPTH_ATTACHMENT, T, deep, 0); return f; };
     const LIGHT = gl.R11F_G11F_B10F;
@@ -241,8 +248,8 @@
       },
       /* Before anything of a picture is drawn. L from js/mood.js. Says whether the mirror is wanted. js/hunt_look.js takes the colour out of a picture and darkens it, made for brighter nights: `hunt`, known by the lost colour, gives that light back in end(), so that he sees no worse for hunting. */
       start(G, L, W, H, time) {
-        fit(W, H, G.quality); night = L.look || 0; eve = night > 0 ? 0 : L.eve || 0; hunt = Math.min(1, Math.max(0, (L.dull[0] - 0.6) / 0.35)); const glow = L.glow[0], sky = Math.min(1, (L.sky[0] + L.sky[2]) * 5), wet = L.wet || 0, on = !!(S.glass && night > 0.02 && wet > 0.02 && G.eye[0] > 5200 && G.eye[1] < 2600);
-        U.set([HIGH, 0, on ? 1 : 0, night, 1 / W, 1 / H, (2 * G.tan) / H, time, 0.0105 + 0.0055 * (L.rain || 0), 0.62, 5.2, 1.35 * glow, 0.052 * sky, 0.038 * sky, 0.036 * sky, eve, G.right[0], G.right[2], G.fwd[0], G.fwd[2]]); own.tell();
+        fit(W, H, G.quality); night = L.look || 0; eve = (L.eve || 0) * (1 - night); const mill = millOf(); hunt = Math.min(1, Math.max(0, (L.dull[0] - 0.6) / 0.35)); const glow = L.glow[0] * burns(L.glow[0]), sky = Math.min(1, (L.sky[0] + L.sky[2]) * 5), wet = L.wet || 0, on = !!(S.glass && night > 0.02 && wet > 0.02 && G.eye[0] > 5200 && G.eye[1] < 2600);
+        U.set([HIGH, 0, on ? 1 : 0, night, 1 / W, 1 / H, (2 * G.tan) / H, time, 0.0105 + 0.0055 * (L.rain || 0), 0.62, 5.2, 1.35 * glow, 0.052 * sky, 0.038 * sky, 0.036 * sky, eve, G.right[0], G.right[2], G.fwd[0], G.fwd[2], ...mill]); own.tell();
         // the lamps with haze round them: the nearest that can be seen
         const E = G.eye, l = [], add = (x, y, z, R, c, k) => { const dx = x - E[0], dz = z - E[2], d = Math.hypot(dx, dz); if (d < 4200 && dx * G.fwd[0] + dz * G.fwd[2] > -260) l.push([d, x, y, z, R, c, k * Math.min(1, (4200 - d) / 900)]); }; if (night + eve > 0.02 && glow > 0.05) for (const q of (WW.world && WW.world.lamps) || []) add(q.x, q.z, q.y, 9, [1, 0.485, 0.195], 4.6 * glow); for (const q of L.lamps || []) if (q.cos > -0.9) add(q.x, q.y, q.z, 5, [1, 0.52, 0.22], 1.5);
         l.sort((a, b) => a[0] - b[0]); halos = Math.min(HALOS, l.length); for (let i = 0; i < halos; i++) { const q = l[i]; at.set([q[1], q[2], q[3], q[4]], i * 4); for (let j = 0; j < 3; j++) tint[i * 3 + j] = q[5][j] * q[6]; } return on;
@@ -263,17 +270,19 @@
         const full = (p, fb, w, h) => { gl.bindFramebuffer(F, fb); gl.viewport(0, 0, w, h); gl.useProgram(p.p); }, go = () => gl.drawArrays(gl.TRIANGLES, 0, 3), pic = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(T, t); };
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.scene); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, S.whole); gl.blitFramebuffer(0, 0, S.W, S.H, 0, 0, S.W, S.H, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); if (S.n) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.scene); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); }
         gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(none); pic(9, S.deep);
-        if (night > 0 || eve > 0) {
+        const by = eve / (eve + night || 1), mixed = (a, b) => a + (b - a) * by; /* by: 1 by day, 0 by night */ if (night > 0 || eve > 0) {
           full(P.halo, S.halo.fb, S.halo.w, S.halo.h); const u = P.halo.u, a = G.tan * G.asp, t = G.tan; gl.uniform3f(u.uF, G.fwd[0], G.fwd[1], G.fwd[2]); gl.uniform3f(u.uR, G.right[0] * a, G.right[1] * a, G.right[2] * a); gl.uniform3f(u.uU, G.up[0] * t, G.up[1] * t, G.up[2] * t); gl.uniform1i(u.uN, halos); if (halos) { gl.uniform4fv(u.uAt, at); gl.uniform3fv(u.uTint, tint); } go();
           const l = S.blur; for (let i = 0; i < l.length; i++) { full(P.down, l[i].fb, l[i].w, l[i].h); pic(3, i ? l[i - 1].tex : S.pic); gl.uniform3f(P.down.u.uStep, 0.5 / l[i].w, 0.5 / l[i].h, i ? 0 : 0.75); go(); }
           gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = l.length - 1; i > 0; i--) { full(P.up, l[i - 1].fb, l[i - 1].w, l[i - 1].h); pic(3, l[i].tex); gl.uniform3f(P.up.u.uStep, 1 / l[i].w, 1 / l[i].h, 0); go(); } gl.disable(gl.BLEND);
         }
-        full(P.last, null, S.W, S.H); pic(3, S.pic); pic(8, S.blur[0].tex); pic(10, S.halo.tex); gl.uniform4f(P.last.u.uMix, eve > 0 ? 0.040 : 0.055, 0.0032, (eve > 0 ? 0.86 : 1.12) * (1 + 1.5 * hunt), (eve > 0 ? 0.26 : 0.42) * (1 - 0.5 * hunt)); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); go(); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE);
+        full(P.last, null, S.W, S.H); pic(3, S.pic); pic(8, S.blur[0].tex); pic(10, S.halo.tex); gl.uniform4f(P.last.u.uMix, mixed(0.055, 0.040), 0.0032, mixed(1.12, 0.86) * (1 + 1.5 * hunt), mixed(0.42, 0.26) * (1 - 0.5 * hunt)); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); go(); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE);
       },
       get bytes() { return bytes; },
     };
     return own;
   }
 
-  WW.look = { on: true, make, BARE, QUALITY, moods: MOODS, rain: RAIN, damp: DAMP, lamp: [1, 0.485, 0.195], units: { uReflect: 8, uGlowMap: 9, uStone: 10 }, glsl: { BLOCK, GLOW, LAMP, WETLAMPS, AIR, NIGHT, GROUND, F_SPR, F_FAN } };
+  /* By day one sees the flame of a lamp, but it lights no wall and no air. From the glow of dusk on it does what it always did. */
+  const burns = (glow) => { const t = Math.min(1, Math.max(0, (glow - 0.42) / 0.26)); return t * t * (3 - 2 * t); };
+  WW.look = { on: true, make, burns, BARE, QUALITY, moods: MOODS, rain: RAIN, damp: DAMP, lamp: [1, 0.485, 0.195], units: { uReflect: 8, uGlowMap: 9, uStone: 10 }, glsl: { BLOCK, GLOW, LAMP, WETLAMPS, AIR, NIGHT, GROUND, F_SPR, F_FAN } };
 })(typeof window === 'undefined' ? globalThis : window);
