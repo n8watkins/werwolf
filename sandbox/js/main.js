@@ -306,7 +306,7 @@
   function nogl(e) { if (e) console.error(e); broken = true; for (const el of panelsAll) el.hidden = el.id !== 'nogl'; if (WW.menu) WW.menu.gone(); return false; }
   /* All that takes long, in the order it is needed, for load.js: [its name there, what to do, what must be done before it]. Each gives a generator, or does it all at once. While one waits for the browser or the card, another goes on. */
   let shapes = null; const slow = [
-    ['card', function* () { try { card = yield* WW.makeGfx.steps(canvas); } catch (e) { return nogl(e); } return card ? true : nogl(); }],
+    ['card', function* () { try { card = yield* WW.makeGfx.steps(canvas); } catch (e) { const g = canvas.getContext('webgl2'); if (g && g.isContextLost()) throw e; /* it can, but the card went away just now: load again */ return nogl(e); } return card ? true : nogl(); }],
     ['town', () => (WW.buildWorld.steps ? WW.buildWorld.steps(SEED) : void WW.buildWorld(SEED))], ['ways', () => geo.walks(), ['town']], ['shapes', function* () { shapes = yield* WW.buildMeshes.steps(geo.world); }, ['ways']],
     ['lamps', () => { card.when = 'night'; return card.takes(shapes); }, ['card', 'shapes']], ['streets', open, ['lamps']]]; let card = null;
   function* open() {

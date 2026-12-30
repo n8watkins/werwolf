@@ -454,10 +454,12 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       return { vao, vb, ib, all: ix.length, big: big.length, type: n > 65535 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, lo, hi, leaf, bytes: raw.byteLength + ix.length * (n > 65535 ? 4 : 2) };
     }
     function upload() { atOnce(uploading(false)); }
+    /* While the card is away nothing is sent. When it comes back all is done anew, and if it does not, whoever waits hears of it. */
+    function* back() { const t = performance.now(); while (gl.isContextLost()) { if (performance.now() - t > 12000) throw new Error('the card is gone'); yield -1; } }
     function* uploading(slow) {
       let sent = 0;
       for (const q of chunks) for (const m of [q.m, q.f]) if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); }
-      chunks = []; const l = source.filter((q) => q.n > 0), mine = made; for (let i = 0; i < l.length; i++) { if (made !== mine) return; /* the picture was lost on the way, and all of it has been done anew */ const q = l[i], glow = [], m = shape(q.data, q.when === 'night' ? null : glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); chunks.push({ m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], near: q.near || 1e9, d: 0, when: q.when, piece: q.piece, glow }); sent += m.bytes; if (slow && sent > 8e6) { sent = 0; yield* settle(2); } /* a mark takes a moment to come back, so there are few of them */ yield (i + 1) / l.length; } if (made !== mine) return; order = chunks.slice(); corners(); if (slow) yield* settle(); shine(); if (slow) yield* settle();
+      chunks = []; const l = source.filter((q) => q.n > 0), mine = made; for (let i = 0; i < l.length; i++) { if (slow) yield* back(); if (made !== mine) return; /* the picture was lost on the way, and all of it has been done anew */ const q = l[i], glow = [], m = shape(q.data, q.when === 'night' ? null : glow), h = [0, 1, 2].map((i) => (m.hi[i] - m.lo[i]) / 2 + (m.leaf ? 3 : 0)); chunks.push({ m, f: q.far && q.far.n ? shape(q.far.data, null) : null, cx: (m.lo[0] + m.hi[0]) / 2, cy: (m.lo[1] + m.hi[1]) / 2, cz: (m.lo[2] + m.hi[2]) / 2, hx: h[0], hy: h[1], hz: h[2], near: q.near || 1e9, d: 0, when: q.when, piece: q.piece, glow }); sent += m.bytes; if (slow && sent > 8e6) { sent = 0; yield* settle(2); } /* a mark takes a moment to come back, so there are few of them */ yield (i + 1) / l.length; } if (slow) yield* back(); if (made !== mine) return; order = chunks.slice(); corners(); if (slow) { yield* settle(); yield* back(); if (made !== mine) return; } shine(); if (slow) yield* settle();
     }
     /* Some squares are only there by day or by night (open shutters, closed ones: G.when), and a thing somebody has taken away is not there at all (G.gone, by its `piece`). */
     const there = (q) => (!q.when || q.when === (G.when || 'day')) && !(q.piece && G.gone && G.gone.includes(q.piece));
@@ -628,7 +630,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       if (!moving) return; const t = stats.tris; gl.useProgram(P.dCap.p); gl.uniformMatrix4fv(P.dCap.u.uTo, false, to); some(B.full); some(B.mid); some(B.low); if (B.box.n) { gl.disable(gl.CULL_FACE); gl.useProgram(P.dBox.p); gl.uniformMatrix4fv(P.dBox.u.uTo, false, to); some(B.box); gl.enable(gl.CULL_FACE); } for (const b of G.bodies) b.cast(to); stats.shadow += stats.tris - t; stats.tris = t;
     }
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = {}; if (G.onLost) G.onLost(); });
-    canvas.addEventListener('webglcontextrestored', () => { chunks = []; order = []; halo = null; build(); if (G.onBack) G.onBack(); });
+    canvas.addEventListener('webglcontextrestored', () => { marks.length = 0; /* those from before never come through (see settle) */ chunks = []; order = []; halo = null; build(); if (G.onBack) G.onBack(); });
     // a good card of its own gets the best picture at once, everything else the middle one
     try { const x = gl.getExtension('WEBGL_debug_renderer_info'), name = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; if (/GeForce|RTX|GTX|Radeon (RX|Pro)|Apple M|Arc\(TM\) [AB]/i.test(name)) q0 = 'high'; else if (/Mali|Adreno|PowerVR|Apple GPU/i.test(name)) q0 = 'low'; } catch (e) { /* the middle one then */ }
     Z = Object.assign({}, QUALITY[q0]); yield* building(slow);
