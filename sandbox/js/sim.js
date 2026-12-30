@@ -31,7 +31,7 @@
     for (const c of s.carts) { c.px = c.x; c.py = c.y; c.pa = c.a; }
     const i = Object.assign({ x: 0, y: 0 }, inp), m = hypot(i.x, i.y); if (m > 1) { i.x /= m; i.y /= m; }
     s.noises = s.noises.filter((n) => (n.t -= DT) > 0); s.said = s.said.filter((n) => (n.t -= DT) > 0); s.stains = s.stains.filter((n) => (n.t -= DT) > 0);
-    if (s.town && geo.moving.town !== s.carts && WW.mod.crowd && WW.mod.crowd.parts) WW.mod.crowd.parts(s); // another game was played in between: what drives about is in geo, not in s, and a copy of a game has to go on like the game itself
+    if (s.town && geo.moving.town && geo.moving.town !== s.carts && WW.mod.crowd && WW.mod.crowd.parts) WW.mod.crowd.parts(s); // another game was played in between: what drives about is in geo, not in s, and a copy of a game has to go on like the game itself
     for (const k of s.lane ? LANE : s.story ? WW.story.runs(s, ORDER) : ORDER) if (WW.mod[k]) { WW.mod[k].step(s, i); if (k === 'lane' && WW.mod.crowd && WW.mod.crowd.parts) WW.mod.crowd.parts(s); } // his carriage is solid where it stands now, and nothing is where no cart is any more
     if (s.lane) s.tip = null; const last = WW.mod[s.lane ? 'lane' : s.story ? 'story' : 'night']; if (last && last.late) last.late(s, i); if (s.lane && s.over && WW.sum) WW.sum(s); /* in the lane only lane.js says what to press */ const k = inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what the rules made of it
   }
