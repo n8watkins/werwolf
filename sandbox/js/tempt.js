@@ -1,6 +1,6 @@
 /* What the wolf says to him, as words in the middle of the screen (view.js), without a name beside them: see "The wolf and the voice" in docs/WORLD.md.
  * It is Tom's own voice. It tempts, and what it says it hears or smells is always there. At most once in REST seconds, and once in GNAW while he starves: there it is harsh. Never near his wife or a child, never in Perkin's lane, which has words of its own (lane.js).
- * What it says while he follows somebody (TALES, and what scent.js gives it with tell) comes under the same roof: one line at a time, and never while somebody close by is speaking. The words are in script.js, under head-.
+ * What it says while he follows somebody (TALES, and what scent.js gives it with tell) comes under the same roof: one line at a time, and never while somebody close by is speaking. The words are in words.js, under head-.
  * It only ever speaks. No dice: with or without it a night goes the same way. */
 (function (root) {
   const WW = root.WW, S0 = WW.sim, DT = WW.DT, H = WW.CONFIG.hunger, emit = S0.emit, { hypot, max, min, abs } = Math;

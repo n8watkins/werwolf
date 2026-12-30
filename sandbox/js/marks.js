@@ -19,7 +19,7 @@
    * again: seconds between two times he takes fright at the wolf, lamps: how often he runs for a light. lead: how fast he leads his horse, hurry: how much faster in fear, head: how far to the side of her head he walks, jam: how long he waits when the carriage cannot go on. */
   const T = { go: 58, wary: 1.55, scared: 18, look: [9, 15], long: 1.9, see: 1.25, near: 700, dim: 175, step: 80, watch: 300, wait: 6, rest: 45, light: 7, lamp: 2600, home: 12, again: 4, lamps: 3, lead: 46, hurry: 1.5, head: 30, jam: 15 };
 
-  const W = WW.script, line = W.line, words = W.words; // every word of theirs is in script.js
+  const W = WW.script, line = W.line, words = W.words; // every word of theirs is in words.js
   const MARKS = {
     clerk: {
       key: 'clerk', name: 'Ingram', trade: 'a clerk', id: STORY.clerk.id,
