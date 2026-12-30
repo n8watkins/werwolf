@@ -218,7 +218,7 @@
     }
     /* The card keeps clear of the bars: it stands over the bar of a great one, and on a phone under whatever hangs down into the middle. */
     function clear(st, touch) {
-      const l = look.X.log, name = st.boss && l.find((q) => q.s === st.boss.name), low = !!name && name.y > V.h / 2, by = low ? V.h - name.y + 6 : touch ? max(0, ...l.filter((q) => q.y < 64 && q.s !== 'foe' && q.x < V.w / 2 + 138 && q.x + q.w > V.w / 2 - 118).map((q) => q.y + q.h + 4)) : 0;
+      const l = look.X.log, name = st.boss && l.find((q) => q.s === st.boss.name), low = !!name && name.y > V.h / 2, by = low ? V.h - name.y + 6 : touch && V.w > V.h ? max(0, ...l.filter((q) => q.y < 64 && q.s !== 'foe' && q.x < V.w / 2 + 138 && q.x + q.w > V.w / 2 - 118).map((q) => q.y + q.h + 4)) : 0;
       if (diff(E.hint, 'up', (low ? 'b' : 't') + (by | 0))) { E.hint.style.bottom = low ? (by | 0) + 'px' : ''; $('top').style.top = by && !low ? (by | 0) + 'px' : ''; }
     }
     /* A line about what helps right now is for somebody new to it: each is read for some seconds in all, and is then gone for good (teach.told). What he can do with somebody in his jaws, and whom he can drag down, hud.js shows. In the lane and in the story other rules hold (teach.card). */

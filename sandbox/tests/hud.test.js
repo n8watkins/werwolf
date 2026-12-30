@@ -54,6 +54,17 @@ test('the pause page says what is true, and only that', () => {
 test('every sign the page and the screen ask for is drawn somewhere', () => {
   const have = WW.forge.SIGNS, src = read('js/pause.js') + read('js/hud.js'); for (const q of WW.instincts.LIST) assert.ok(have[q.id], q.id); for (const m of src.matchAll(/put\('(\w+)'/g)) if (m[1] !== 'belly') assert.ok(have[m[1]], m[1]);
 });
+/* A canvas that draws nothing, but like a real one will have no circle with a radius below nothing. */
+const blank = (w, h) => { const round = (i) => (...a) => { if (!(a[i] >= 0)) throw new RangeError('radius ' + a[i]); }, data = (W, H) => ({ data: new Uint8ClampedArray(W * H * 4) }), stops = () => ({ addColorStop() {} }), own = { measureText: (s) => ({ width: String(s).length * 8 }), createImageData: data, getImageData: (x, y, W, H) => data(W, H), createLinearGradient: stops, createPattern: stops, createRadialGradient: (...a) => { round(2)(...a); round(5)(...a); return stops(); }, arc: round(2), arcTo: round(4), ellipse: (...a) => { round(2)(...a); round(3)(...a); } }; const c = { width: w || 1, height: h || 1, getContext: () => g, toDataURL: () => '' }, g = new Proxy(own, { get: (o, k) => (k === 'canvas' ? c : k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } }); return c; };
+test('every piece can be made for every phone, held upright too, and the bar of a great one stays on the screen', () => {
+  const was = [globalThis.document, globalThis.Path2D], put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true }); put('document', { createElement: () => blank() }); put('Path2D', class {});
+  try {
+    for (const [w, h, thumb] of [[1280, 720], [844, 390, true], [667, 375, true], [568, 320, true], [390, 844, true], [320, 568, true]]) {
+      const look = WW.makeLook(blank(w, h).getContext('2d')), at = w + 'x' + h; look.size(w, h, 1); look.ahead({ max: 100, step: 0, thumb, inset: null, bosses: ['The Black Knight', 'The other'], signs: ['man', 'jaws'], choices: WW.makeSigns().lists(K), use: 'E' }); assert.doesNotThrow(() => look.warm(true), at); assert.equal(look.waits, 0);
+      const s = quiet(), signs = WW.makeSigns(), b = sim.newGame(5, { mode: 'night', form: 'wolf' }).bosses[0]; s.bosses = [b]; b.mode = 'fight'; let st; for (let i = 0; i < 90; i++) st = signs.step(s, DT, { health: true, breath: true }, { K, thumb }); assert.ok(st.boss, at); look.still(st, DT); const q = look.X.log.find((e) => e.s === 'boss'); assert.ok(q && q.w >= 120 && q.x >= 0 && q.x + q.w <= w && q.y >= 0 && q.y + q.h <= h, at + ' ' + JSON.stringify(q));
+    }
+  } finally { put('document', was[0]); put('Path2D', was[1]); }
+});
 test('no key stands on the screen but for the three choices, for dragging somebody down and for the bell', () => {
   const html = read('index.html'), at = html.indexOf('<div id="hud"'), hud = html.slice(at, html.indexOf('<section', at)); assert.ok(at > 0); assert.ok(!/<kbd/.test(hud), 'none in what stands there always'); assert.ok(!/\bchip\(/.test(read('js/view.js')), 'and none drawn over the picture');
   const s = quiet(), H = screen(s); s.tip = { key: 'E', text: 'Hold to climb', act: 'use' }; assert.equal(H.go(0.5).prompt, null); s.tip = { key: 'E', text: 'Hold to grab him', act: 'use' }; assert.deepEqual([H.go(0.5).prompt.key, H.st.prompt.word], ['E', 'Drag him down']); s.tip = null; assert.equal(H.go(1).prompt, null);

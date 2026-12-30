@@ -153,7 +153,7 @@
   // ---- Shapes for the layers of a piece ----
   /* A hammered edge: a box whose sides are not quite straight. */
   const jag = (q, l, t, r, b, n, sd) => { const j = (i) => (noise(i * 7.3 + sd * 11, sd * 5) - 0.5) * n; q.beginPath(); q.moveTo(l, t + j(1)); const s = max(4, round((r - l) / 13)); for (let i = 1; i <= s; i++) q.lineTo(l + ((r - l) * i) / s, t + j(i + 2)); for (let i = s; i >= 0; i--) q.lineTo(l + ((r - l) * i) / s, b + j(i + 60)); q.closePath(); q.fill(); };
-  const slab = (q, x, y, w, h, r) => { r = min(r, w / 2, h / 2); q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + w, y, x + w, y + h, r); q.arcTo(x + w, y + h, x, y + h, r); q.arcTo(x, y + h, x, y, r); q.arcTo(x, y, x + w, y, r); q.closePath(); q.fill(); };
+  const slab = (q, x, y, w, h, r) => { r = max(0, min(r, w / 2, h / 2)); q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + w, y, x + w, y + h, r); q.arcTo(x + w, y + h, x, y + h, r); q.arcTo(x, y + h, x, y, r); q.arcTo(x, y, x + w, y, r); q.closePath(); q.fill(); };
   const ring = (q, x, y, r) => { q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); };
   /* A worn line, thin at both ends. t: how thick */
   const worn = (q, w, mid, t) => { const n = 80, e = (i) => pow(max(0, sin((PI * i) / n)), 0.5); q.beginPath(); for (let i = 0; i <= n; i++) q.lineTo(3 + ((w - 6) * i) / n, mid - t * e(i) * (0.6 + 0.9 * noise(i * 0.7, 3))); for (let i = n; i >= 0; i--) q.lineTo(3 + ((w - 6) * i) / n, mid + t * e(i) * (0.6 + 0.9 * noise(i * 0.7, 9))); q.closePath(); q.fill(); };
