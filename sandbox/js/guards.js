@@ -293,6 +293,7 @@
     lain = []; for (const l of [s.people, s.guards, s.bosses]) for (const q of l) if (q.hp <= 0 && q.mode === 'dead' && !q.found && !q.stash) lain.push(q); // whoever lies about and has not been found yet
     if (s.noises.length) screams(s, w); if (s.frame % 60 === 0) pairs(s, w);
     for (let i = 0; i < s.guards.length; i++) { const o = s.guards[i], dt = pace(s, o, i); if (dt) guard(s, o, dt, p, i); }
+    if (s.mode === 'day' && WW.mod.crowd) { WW.mod.crowd.kit.meets(s, s.guards, ['post', 'patrol', 'back', 'wary']); for (const o of s.guards) if (o.mode === 'post' && !(o.room && o.room[2] > s.time) && hypot(o.post[0] - o.x, o.post[1] - o.y) > 40) home(s, o); } // by day Tom stands in none of them either (crowd.js): they step aside for him, and go back to their post
     if (w.answer && s.time > w.answer.t) { const o = s.guards.find((q) => q.id === w.answer.id); if (o && o.hp > 0 && !hot(o)) talk(s, o, W[w.answer.k], 2); w.answer = null; }
     w.fear = max(0, w.fear - DT * 0.05); const hunted = pack.length; if (hunted) { p.hunted = hunted; w.trouble = min(100, w.trouble + DT * (1 + p.might * 0.4)); } else { w.trouble = max(0, w.trouble - N.calm * DT); if (p.hunted && !seek.length) { p.hunted = 0; if (w.gave) emit(s, 'gotaway'); w.gave = 0; } }
     let a = 0; for (const o of s.guards) if (o.hp > 0 && o.aware > a) a = o.aware; p.seen = a; if (pack.length > 1) orders(s, w); alarm(s, w, p); flying(s, p);

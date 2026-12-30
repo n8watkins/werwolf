@@ -53,3 +53,36 @@ test('a man who comes to look and makes him out from afar stands and calls befor
   const N = WW.GN, r = comes(480), t = JSON.stringify(r); assert.ok(r.hail >= 0 && r.hail < 1, t); assert.ok(WW.WATCH.hail.includes(r.said), t); assert.ok(r.chase - r.hail >= N.hail[1] - 0.1 && r.chase - r.hail < N.hail[1] + 0.6, t); assert.ok(r.moved < 20, 'he stands there: ' + t);
   const near = comes(480, 0, N.hail[0] - 60); assert.ok(near.chase - near.hail < 0.6, 'once he is close he does not wait: ' + JSON.stringify(near)); const close = comes(N.hail[0] - 40); assert.ok(close.hail < 0 && close.chase >= 0 && close.chase < 1, JSON.stringify(close)); const free = comes(480, 1); assert.ok(free.hail < 0 && free.chase >= 0 && free.chase < 1, 'in a free hunt as before: ' + JSON.stringify(free));
 });
+
+/* ---- The voice knows the watch by smell (js/tempt.js iron) ---- */
+const LINE = (n) => WW.script.line('head-iron-' + n), IRON = ['1', '1b', '1c', '3', '3b', '2', '2b', '2c'], clear = (w) => ['2', '2b', '2c'].some((n) => LINE(n) === w);
+/* The clerk is on his way, the wolf stands `d` from him, and one man of the watch, who looks away, is as far from the clerk as at(t) says, or not there. Gives every word with its time. */
+function iron(q) {
+  const s = sim.newGame(5, Object.assign({ mode: 'night', form: 'wolf' }, keep.opt(Object.assign(keep.blank(), { lead: lead(), lost: q.lost || 0 })))), p = s.player; if (q.free) s.free = 1; const g0 = s.guards.find((v) => v.kind === 'bill'); alone(s); s.night.t = 91;
+  let o = null; for (let i = 0; i < 60 * 40 && !(o && s.lead.state === 'out' && !geo.room(o.x, o.y, o.z) && i > 60 * 14); i++) { alone(s); put(p, 1900, 1200); sim.step(s, {}); o = s.people.find((v) => v.id === s.lead.id); } assert.ok(o, 'the clerk is out');
+  const X = o.x, Y = o.y, spot = (d, from) => { for (let i = 0; i < 64; i++) { const x = X + Math.cos(from + i / 10.2) * d, y = Y + Math.sin(from + i / 10.2) * d; if (geo.free(x, y) && !geo.room(x, y, 0) && geo.floorAt(x, y, 20) < 5) return [x, y]; } throw new Error('no room at ' + d); }, me = spot(q.d || 600, 0), l = []; s.voice.quiet = 30; s.voice.did = Object.keys(WW.tempt.TALES); s.voice.tale = null; s.lead.heard = 2; let was = null;
+  for (let i = 0; i < (q.secs || 20) * 60; i++) {
+    const t = i / 60, a = q.at(t); alone(s); s.people = s.people.filter((v) => v.id === o.id); s.guards = a === null ? [] : [g0]; if (a !== null) { put(g0, ...spot(a, 2.6)); Object.assign(g0, { mode: q.mode || 'post', post: [g0.x, g0.y, 0], aware: q.mode ? 100 : 0, called: 0, path: null, been: [], last: q.mode ? { x: me[0], y: me[1], z: 0, vx: 0, vy: 0, t: s.time } : null, heading: atan2(g0.y - me[1], g0.x - me[0]) }); }
+    put(o, X, Y); put(p, ...me); if (q.each) q.each(s, t); sim.step(s, q.inp ? q.inp(t) : { drop: true }); const w = s.voice.word; if (w && w !== was) l.push([w.text, t]); was = w;
+  } return { s, l: l.filter((v) => IRON.some((n) => LINE(n) === v[0])), all: l };
+}
+const words = (r) => JSON.stringify(r.all);
+test('near the one he follows the voice tells him of the iron once, in its three ages, and that it is gone when he has waited', () => {
+  for (const [lost, warn, gone] of [[0, ['1', '3'], '2'], [2, ['1b', '3b'], '2b'], [5, ['1c'], '2c']]) { const r = iron({ lost, at: (t) => (t < 10 ? 450 : 1500) }); assert.equal(r.l.length, 2, lost + ' ' + words(r)); assert.ok(warn.some((n) => LINE(n) === r.l[0][0]) && r.l[0][1] < 1, words(r)); assert.equal(r.l[1][0], LINE(gone), words(r)); assert.ok(r.l[1][1] > 10 && r.l[1][1] < 13, words(r)); }
+});
+test('it does not say so when he is far from them, when the iron is far, when they are after him already, or in a free hunt', () => {
+  for (const [t, q] of [['far from them', { d: 1000, at: () => 450 }], ['iron far off', { at: () => 1500 }], ['nobody', { at: () => null }], ['he looks for him', { at: () => 450, mode: 'search' }], ['free hunt', { at: () => 450, free: 1 }]]) assert.equal(iron(Object.assign({ secs: 8 }, q)).l.length, 0, t);
+});
+test('not again within 40 seconds, and then in other words', () => {
+  const r = iron({ secs: 60, at: () => 450 }), w = r.l.filter((v) => !clear(v[0])); assert.equal(w.length, 2, words(r)); assert.ok(w[1][1] - w[0][1] >= 40, words(r)); assert.notEqual(w[0][0], w[1][0]); assert.equal(r.l.length, 2, 'and it never says that he is gone while he stands there: ' + words(r));
+});
+test('whoever did not wait is not told that the iron is gone', () => {
+  const r = iron({ at: (t) => (t < 10 ? 450 : 1500), inp: (t) => (t > 5 && t < 6 ? { attack: true } : { drop: true }) }); assert.equal(r.l.length, 1, words(r));
+});
+test('it speaks over no other line, and what belongs to the trail still comes', () => {
+  const r = iron({ secs: 30, at: () => 450, each: (s, t) => { if (t === 0) { s.voice.word = { text: 'x', t: 4.5 }; s.voice.quiet = 0; WW.tempt.tell(s, 'head-find-ingram-1'); } } }), at = (n) => (r.all.find((v) => v[0] === WW.script.line(n)) || [0, -1])[1], first = r.l[0]; assert.ok(first && first[1] >= 4.5, words(r)); assert.ok(at('head-find-ingram-1') > first[1] + 4.5, words(r));
+});
+test('the words are short and plain: you, then we, then I', () => {
+  const all = IRON.map(LINE); assert.equal(new Set(all).size, 8); for (const t of all) { assert.ok(t && t.split(' ').length <= 10 && /^[A-Z].*[.?]$/.test(t) && !/[!0-9]/.test(t), t); assert.ok(!/\b(Tom|Agnes|Kester|Perkin|wolf|beast)\b/i.test(t), t); }
+  for (const n of ['1', '3', '2']) assert.ok(!/\b(I|me|my|we|us|our)\b/i.test(LINE(n)), LINE(n)); for (const n of ['1b', '3b', '2b']) assert.ok(!/\b(I|me|my)\b/i.test(LINE(n)), LINE(n)); for (const n of ['1c', '2c']) assert.ok(!/\b(we|us|our)\b/i.test(LINE(n)), LINE(n));
+});
