@@ -559,6 +559,7 @@ It fetches a clip when its words are first shown, so nothing is loaded at the st
 `audio.js` hands it the loudspeaker and calls it from `hear`, so a pause, the volume and "sound off" cover it.
 A page opened from the disk may not fetch a file or send it through the loudspeaker's graph, so there each clip is a plain `<audio>` element: quieter from further off, but not to one side and not dulled.
 There is one voice at a time, and the words stay up as long as they are being said.
+The voice in his head is acted for the age each line is said at: nearly Tom while it says 'you', lower and rougher at 'we', least human at 'I' (`book.json` names which, and the tests hold it to the rules in `tempt.js`).
 The voices are stand-ins made on this computer: see `art/voices/CREDITS.md`.
 
 ## What people say (`talks.js`)

@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 for (const f of ['config', 'geo', 'city', 'sim', 'night', 'body', 'fight', 'wary', 'moves', 'names', 'script', 'talks', 'crowd', 'marks', 'guards', 'boss', 'animals', 'tempt', 'story', 'evening', 'lead', 'scent', 'aloud', 'wood', 'voice', 'audio']) require('../js/' + f + '.js');
 const WW = globalThis.WW, A = WW.audio, V = WW.voice, W = WW.script, { sim } = WW, DIR = path.join(__dirname, '../art/voices'); WW.buildWorld(7);
 /* Every clip is made and in the folder. While they are still being made this is false, and the one test that asks for all of them says how many are not there instead. */
-const ALL_MADE = false;
+const ALL_MADE = true;
 
 // ---------------------------------------------------------------- The folder
 const wanted = () => [...V.index().values()].flatMap((e) => (V.EITHER.test(e.id) ? ['f', 'm'] : ['']).map((sex) => ({ name: V.clip(e.id, e.part, sex), id: e.id, text: e.text })));

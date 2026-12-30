@@ -391,6 +391,38 @@
 "words": "Blood. I did not have to look for it.",
 "voice": "tom-a-i"
 },
+"head-iron-1": {
+"words": "Iron. Close. Wait.",
+"voice": "tom-a-you"
+},
+"head-iron-1b": {
+"words": "Iron near us. Let it pass.",
+"voice": "tom-a-we"
+},
+"head-iron-1c": {
+"words": "Iron. I will wait.",
+"voice": "tom-a-i"
+},
+"head-iron-2": {
+"words": "It has gone by. You can go now.",
+"voice": "tom-a-you"
+},
+"head-iron-2b": {
+"words": "The iron is gone. Now we go.",
+"voice": "tom-a-we"
+},
+"head-iron-2c": {
+"words": "No iron now. I go on.",
+"voice": "tom-a-i"
+},
+"head-iron-3": {
+"words": "You smell iron and lamp oil. Not yet.",
+"voice": "tom-a-you"
+},
+"head-iron-3b": {
+"words": "Boots, and iron. We stay in the dark.",
+"voice": "tom-a-we"
+},
 "head-kill-1": {
 "words": "Dead either way. Now only you go hungry.",
 "voice": "tom-a-you"
@@ -817,6 +849,38 @@
 },
 "street-prays-9.m": {
 "words": "Deliver us from evil. Deliver us. Please.",
+"voice": "kokoro-street.m"
+},
+"street-shies-1.f": {
+"words": "There’s somebody there.",
+"voice": "kokoro-street.f"
+},
+"street-shies-1.m": {
+"words": "There’s somebody there.",
+"voice": "kokoro-street.m"
+},
+"street-shies-2.f": {
+"words": "It’s late. I’m going home.",
+"voice": "kokoro-street.f"
+},
+"street-shies-2.m": {
+"words": "It’s late. I’m going home.",
+"voice": "kokoro-street.m"
+},
+"street-shies-3.f": {
+"words": "I saw nothing. I saw nothing.",
+"voice": "kokoro-street.f"
+},
+"street-shies-3.m": {
+"words": "I saw nothing. I saw nothing.",
+"voice": "kokoro-street.m"
+},
+"street-shies-4.f": {
+"words": "Not that way. Not tonight.",
+"voice": "kokoro-street.f"
+},
+"street-shies-4.m": {
+"words": "Not that way. Not tonight.",
 "voice": "kokoro-street.m"
 },
 "wilkin-beg-1": {
