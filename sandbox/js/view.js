@@ -209,14 +209,14 @@
       if (dark) { wide(E.huF, WW.hunger(p)); cls(E.hunger, 'full', starves); say(E.huN, starves ? 'Starving' : 'Hunger'); cls(E.hunger, 'look', teach.now === 'hunger'); }
       // Top middle
       const b = s.bosses.find((o) => o.hp > 0 && (o.mode === 'fight' || o.mode === 'strike')); show(E.boss, !!b); if (b) { say(E.bossN, b.name); const k = max(0, b.hp) / b.max; if (diff(E.boss, 'id', b.id)) ghost.boss = k; wide(E.bossF, k); wide(E.bossG, fade('boss', k, dt)); }
-      if (note && (note.t -= dt) <= 0) note = null; if (note) say(E.note, note.text); cls(E.note, 'on', !!note && !note.unseen); where(s, dt, !!b || tale);
+      if (note && (note.t -= dt) <= 0) note = null; if (note) say(E.note, note.text); cls(E.note, 'on', !!note && !note.unseen); const busy = !!b || tale || !!s.talk || !!p.hold; where(s, dt, busy);
       // What somebody says to him. While he listens the card is away
       const talk = s.talk, more = !!talk && talk.i < talk.lines.length - 1; show(E.talk, !!talk); if (talk) { say(E.talkN, talk.name); say(E.talkL, talk.lines[talk.i]); if (diff(E.talkK, 'x', more + V.device)) line(E.talkK, more && !touch ? [{ key: told('on', 0) ? '' : K.use }, 'Go on'] : []); if (more && diff(E.talk, 'i', talk.id + ':' + talk.i) && talk.i) told('on', 1); }
       const word = lane ? s.lane.word : s.voice && s.voice.word; show(E.word, !!word); if (word) say(E.word, word.text); // the voice has no name
       // The card
       const c = talk || (word && !lane && !p.hold && !p.jaws && !['dodge', 'hunger', 'wood'].includes(teach.now)) ? null : fit(teach.card(s), s, dt); /* these three run out by themselves, and whoever he holds is soon gone */ cls(E.hint, 'on', !!c); if (c && diff(E.hint, 'x', c.id + V.device + c.good)) { cls(E.hint, 'good', c.good); line(E.hint, c.parts.map((v) => (v.do ? { key: K[v.do] } : v))); E.hint.append((E.meter = el('i'))); } if (c && E.meter) wide(E.meter, c.good ? 1 : c.k || 0);
       if (touch) { const tip = !talk && s.tip && s.tip.key === 'E' && (bare || s.tip.act === 'talk') ? s.tip : null, ask = more || !!tip; say(E.eat, more ? 'Go on' : tip ? verb(tip) : talk || (bare && p.form !== 'wolf') ? 'Talk' : 'Eat'); cls(E.eat, 'dim', !V.food && !p.drag && !p.hold && !ask && (lane || idle || p.eat || (WW.fight.food(s) || { stash: 1 }).stash)); cls(E.eat, 'call', V.food || ask && (more || !tale || teach.due(s))); say(E.drop, p.hold || p.state === 'climb' || p.state === 'hang' ? 'Let go' : p.wet && WW.dive && (p.sub || WW.dive.deep(p)) ? 'Dive' : 'Creep'); cls(E.dodge, 'call', V.threat); }
-      if (!look) return; const now = signs.step(s, dt, need, { K, thumb: touch, inset: V.insets(), bare, map: V.map ? () => V.town(s) : null, place: place.left > 0 && !b && !tale && !(touch && c) ? { name: nameOf(place.now), sub: '', a: min(1, (3.2 - place.left) / 0.5, place.left / 0.8) } : null }); this.foe = now.foe; this.prey = now.mark; cls(E.hud, 'over', !!now.end); look.still(now, dt); clear(now, touch);
+      if (!look) return; const now = signs.step(s, dt, need, { K, thumb: touch, inset: V.insets(), bare, map: V.map ? () => V.town(s) : null, place: place.left > 0 && !busy && !(touch && c) ? { name: nameOf(place.now), sub: '', a: min(1, (3.2 - place.left) / 0.5, place.left / 0.8) } : null }); this.foe = now.foe; this.prey = now.mark; cls(E.hud, 'over', !!now.end); look.still(now, dt); clear(now, touch);
     }
     /* The card keeps clear of the bars: it stands over the bar of a great one, and on a phone under whatever hangs down into the middle. */
     function clear(st, touch) {
@@ -236,7 +236,7 @@
     }
     /* Names a district once you are properly in it, and not again for a while. */
     function where(s, dt, busy) {
-      const o = place, p = s.player; o.t += dt; o.left -= dt; cls(E.place, 'on', o.left > 0 && !busy); if (o.t < 0.5) return; o.t = 0; const n = geo.placeName(p.x, p.y);
+      const o = place, p = s.player; o.t += dt; if (!busy) o.left -= dt; else if (o.left > 0) o.left = 3.2; /* it waits until they have finished talking, and then comes whole */ cls(E.place, 'on', o.left > 0 && !busy); if (o.t < 0.5) return; o.t = 0; const n = geo.placeName(p.x, p.y);
       if (n !== o.now && n === o.next && !p.hunted) { o.now = n; if (!(s.time - o.seen[n] < 45)) { o.seen[n] = s.time; o.left = 3.2; say(E.place, nameOf(n)); } } o.next = n;
     }
     return { hush, update, hear, reset, clock, tell, look, foe: 0, prey: 0, fit() { if (look) look.size(V.w, V.h, V.dpr); }, gift(o) { if (look) look.gift(o); } }; // gift: somebody gives him a thing that carries a scent (lead.js)
