@@ -61,10 +61,11 @@
   function spot(o, a, r, dark) {
     const geo = WW.geo && WW.geo.world ? WW.geo : null, x = o.px + (o.x - o.px) * a, y = o.py + (o.y - o.py) * a, z = o.pz === undefined ? o.z || 0 : o.pz + (o.z - o.pz) * a, g = geo ? geo.world.ground(x, y) : 0;
     const f = geo && z > g + 1 ? geo.floorAt(x, y, z) : g, k = 1 - Math.max(0, z - f) / LIFT; if (k <= 0) return; // most stand on the bare ground: only for the others it is worth asking what is below
-    const q = L.feet[spots] || (L.feet[spots] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); spots++; q.x = x; q.y = y; q.z = f; q.r = r * 2.1 + 3; q.k = dark * k;
+    const q = L.feet[spots] || (L.feet[spots] = { x: 0, y: 0, z: 0, r: 0, k: 0 }); spots++; q.x = x; q.y = y; q.z = f; q.r = r * 2.1 + 3; q.k = dark * k; q.lx = q.ly = 0;
+    if (f > g + 1 && geo.on && geo.on.roof && geo.on.roof !== 'flat') { const at = (dx, dy) => { const h = geo.floorAt(x + dx, y + dy, f + 14) - f; return Math.abs(h) < 13 ? h / 6 : null; }, two = (a, b) => (a === null ? (b === null ? 0 : -b) : b === null ? a : (a - b) / 2); q.lx = two(at(6, 0), at(-6, 0)); q.ly = two(at(0, 6), at(0, -6)); } // on a roof it lies along the roof
   }
   function feet(s, a) {
-    const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0; spots = 0; spot(p, a, C.man.r + (C.wolf.r - C.man.r) * w, 0.5);
+    const p = s.player, w = p.state === 'change' ? p.change : p.form === 'wolf' ? 1 : 0; spots = 0; if (!/^(climb|hang|pull)$/.test(p.state)) /* on a wall or an edge he stands on nothing */ spot(p, a, C.man.r + (C.wolf.r - C.man.r) * w, 0.5);
     for (const l of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (l) for (let i = 0; i < l.length; i++) {
       const o = l[i], d = Math.abs(o.x - p.x) + Math.abs(o.y - p.y); if (d > REACH || o.mode === 'gone' || o.mode === 'in' || o.sunk) continue;
       const flat = o.mode === 'dead' || o.mode === 'down'; spot(o, a, (o.r || 10) * (flat ? 1.24 : 1), (flat ? 0.36 : 0.46) * Math.min(1, (REACH - d) / 350));

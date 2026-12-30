@@ -12,7 +12,7 @@
     mid: { near: 1600, far: 1536, rn: 500, rf: 2500, taps: 4, lamps: 8, bump: 1, tex: 512, aniso: 2, thin: 3400, plain: 1850, view: 14000 },
     high: { near: 3072, far: 2048, rn: 620, rf: 2900, taps: 9, lamps: 8, bump: 1, tex: 512, aniso: 8, thin: 5200, plain: 2900, view: 14000 },
   };
-  const LAMPS = 8, DARK = [0, 0, 0], WARM = [1, 0.60, 0.27], CANDLE = [1, 0.70, 0.38];
+  const LAMPS = 8, NOBODY = [0, 0, 0, -99, 0, 0, 0], DARK = [0, 0, 0], WARM = [1, 0.60, 0.27], CANDLE = [1, 0.70, 0.38];
 
   // ---- 4x4 matrices, column-major ------------------------------------------
   const M = {
@@ -275,8 +275,16 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
   const FIG_OUT = 'out vec3 vP; out vec3 vN; flat out vec4 vC; flat out vec3 vM;', END = 'vP = p; vN = n; gl_Position = uVP * vec4(p, 1.); }';
   const V_CAP = `${CAP_IN} ${FIG_OUT} void main() { ${CAP_AT} vC = vec4(pow(iC.rgb, vec3(2.2)), iC.a); vM = iM.xyz; ${END}`;
   const V_BOX = `${BOX_IN} ${FIG_OUT} void main() { ${BOX_AT} vC = vec4(pow(vec3(iX.w, iY.w, iZ.w), vec3(2.2)), iA.w); vM = iM.xyz; ${END}`;
-  /* vM: surface, rim light, how far faded away */
+  /* vM: surface, rim light, how far faded away. Surface 21 is bark and 22 the bark of a birch, on the limbs of js/stir.js: these have no rim light, and vM.y says which way the limb goes. */
   const F_FIG = `in vec3 vP; in vec3 vN; flat in vec4 vC; flat in vec3 vM; out vec4 o;
+    float any1(float n) { return fract(sin(n * 12.9898 + vM.y * 3.7) * 4375.5453); }
+    vec3 rind(vec3 c, vec3 P, vec3 N, float d) {
+      vec2 D = vec2(cos(vM.y), sin(vM.y)); float t = dot(P.xz, D), w = atan(dot(N.xz, vec2(-D.y, D.x)), N.y), near = smoothstep(900., 250., d); c *= mix(.42, 1.08, smoothstep(-.85, .55, N.y)); // darker underneath, where no rain and no light comes
+      if (vM.x < 21.5) { float a = abs(sin(w * 4.5 + 1.5 * sin(t * .17 + w) + .7 * sin(t * .43))), b = sin(t * .9 + 2.2 * sin(w * 3.)) * sin(t * .23 + w * 2.); return c * mix(1., mix(.42, 1.42, a) * (.88 + .22 * b), near); }
+      c *= .90 + .10 * sin(t * .31 + w) * sin(t * .13 - w * 2.); float dark = 0.;
+      for (int i = 0; i < 2; i++) { float g = i == 0 ? 2.3 : 7.9, k = floor(t / g), h = any1(k + float(i) * 57.), h2 = any1(k * 1.7 + 11.), h3 = any1(k * 2.3 + 31.), f = fract(t / g) - .5 - .4 * (h2 - .5), across = abs(mod(w - h * 6.283 + 3.1416, 6.2832) - 3.1416), reach = (i == 0 ? .25 : .5) + (i == 0 ? .9 : 1.5) * h3 * h3, thick = .001 + (i == 0 ? .10 : .13) * (.5 + h2) * sqrt(max(0., 1. - across / reach)) * (1. + .5 * sin(w * 11. + h * 30.));
+        dark = max(dark, (1. - smoothstep(thick * .45, thick, abs(f))) * step(across, reach) * step(i == 0 ? .12 : .40, h)); }
+      return mix(c, vec3(.022, .018, .015), dark * .88 * near); }
     void main() {
       vec3 V = uEye.xyz - vP; float d = length(V); V /= d;
       #ifdef CUT
@@ -287,9 +295,10 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       #ifdef COUNTRY
         if (uNMirror.w < 1.) c = mix(mix(c, dot(c, vec3(.30, .55, .15)) * vec3(1.06, 1., .90), .34) * .80, c, uNMirror.w); // by day a coat of one clean colour shines like paint beside cloth and earth
       #endif
+      bool bark = vM.x > 20.5; if (bark) c = rind(c, vP, N, d); float edge = bark ? 0. : vM.y;
       findRoom(vP);
       if (gRoom > 0.) { float e = 1. - max(dot(N, V), 0.); o = show(mix(c, pale(c), .2) * (within(vP, N) * 1.15 + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, 0.)) + c * lamps(vP, N) + c * vC.a + uRim.rgb * vM.y * pow(e, 2.6) * .05); return; }
-      vec2 q = open(vP, vec2(0.)); vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-d / 420.)) + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, q.y); float e = 1. - max(dot(N, V), 0.); vec3 R = uRim.rgb * vM.y * pow(e, 2.6) * (.10 + .90 * max(N.y, 0.));
+      vec2 q = open(vP, vec2(0.)); vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-d / 420.)) + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, q.y); float e = 1. - max(dot(N, V), 0.); vec3 R = uRim.rgb * edge * pow(e, 2.6) * (.10 + .90 * max(N.y, 0.));
       float k = vM.x > 6.5 ? 0. : uWet.w * (1. - min(vM.y, 1.));
       if (k > .01) { // so that you see who is there, animals most of all: a dark coat gets darker than any ground, with a pale edge round it; a pale one gets paler, but only out of the moonlight, where the ground is as pale. Asked for a step outside the body, or it would stand in its own shadow
         float m = shade1(vP + uSun.xyz * 24., q.y) * smoothstep(.15, .45, uSunC.g), b = smoothstep(.05, .20, dot(c, vec3(.30, .55, .15))); L *= 1. - .72 * k * (1. - b); R += uRim.rgb * mix(vec3(1.), c / max(max(c.r, c.g), max(c.b, .01)) * vec3(1.9, 1.15, .75), .8 * b) * k * (mix(.14, .34, b) * e * e * e * (1. - .4 * m) + .13 * b * (1. - m)) * (.35 + .65 * max(N.y, 0.));
@@ -347,15 +356,21 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       float k = smoothstep(.47 - uFog.w * .10, .74, n + uFog.w * .32 * smoothstep(.93, .998, a)) * up; vec3 lit = uCloud * (.72 + .5 * n) + uDisc.rgb * (1.1 * pow(max(a, 0.), 70.) + .3 * pow(max(a, 0.), 9.)) * (.2 + 1.5 * n); c = mix(c + m * (1. - k), lit, k * .9);
       o = show(c);
     }`;
-  /* Sprites are mixed so that bright warm ones add their light and dull ones cover. kind 0 soft, 1 ring, 2 disc, 3 the halo of a window */
-  const V_SPR = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iC; layout(location=6) in vec4 iK; uniform vec3 uR, uU; out vec2 vQ; out vec4 vC; flat out vec4 vK;
+  /* Sprites are mixed so that bright warm ones add their light and dull ones cover. kind 0 soft, 1 ring, 2 disc, 3 the halo of a window, 0.3 a puff (G.puff).
+   * A soft one that lies flat may lie on a slope: width is then G.lean(east, south) */
+  const V_SPR = `layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iC; layout(location=6) in vec4 iK; uniform vec3 uR, uU; out vec2 vQ; out vec4 vC; out vec3 vAt; flat out vec4 vK;
     void main() { vQ = aP; vK = iK; vec3 c = iA.xyz, e = uEye.xyz - c; float d = length(e), q = d * uSky.w, a = iC.a * (iK.z > .5 ? 1. : exp(-q * sqrt(q))); if (iK.x > 2.5) { c += e / d * 13.; a *= uSunC.w * smoothstep(4200., 2400., d); }
       // a window's halo from the other side of a wall would poke through into the room with a hard edge
       if (iK.x > 2.5) for (int i = 0; i < int(uIn.x); i++) { vec4 A = uRoomA[i], B = uRoomB[i]; vec2 g = uEye.xz - A.xy, h = iA.xz - A.xy, me = abs(vec2(g.x * A.z + g.y * A.w, g.y * A.z - g.x * A.w)), it = abs(vec2(h.x * A.z + h.y * A.w, h.y * A.z - h.x * A.w)); if (all(lessThan(me, B.xy + 8.)) && uEye.y < B.z + 8. && all(lessThan(it, B.xy + 80.)) && !all(lessThan(it, B.xy))) a = 0.; }
-      if (a < .004) { gl_Position = vec4(2., 2., 2., 1.); return; } vec3 p = c + (iK.y < .5 ? uR * aP.x + uU * aP.y : vec3(aP.x, 0., aP.y)) * iA.w; vC = vec4(iC.rgb, a); gl_Position = uVP * vec4(p, 1.); if (iK.y > .5) gl_Position.z -= 28. / gl_Position.w; }`; // what lies on the ground wins over paving, which lies a little higher than the ground
+      if (a < .004) { gl_Position = vec4(2., 2., 2., 1.); return; } vec2 k = iK.x < .1 && iK.w > 1. ? vec2(floor(iK.w / 256.), mod(iK.w, 256.)) / 40. - 3.2 : vec2(0.); vec3 p = c + (iK.y < .5 ? uR * aP.x + uU * aP.y : vec3(aP.x, dot(aP, k), aP.y)) * iA.w; vAt = p; vC = vec4(iC.rgb, a); gl_Position = uVP * vec4(p, 1.); if (iK.y > .5) gl_Position.z -= 28. / gl_Position.w; }`; // what lies on the ground wins over paving, which lies a little higher than the ground
+  /* What is left of a puff at a place: it is torn, thins out toward the floor under it (vK.w), and gives way round the body between uBa and uBb (uBa.w: how thick), further below him than above, for his legs. So it never ends in a line and never lies on him like a disc. */
+  const PUFF = `in vec3 vAt; uniform vec4 uBa, uBb;
+    float puff(vec2 q, vec4 k) { if (k.x < .2 || k.x > .4) return 1.; float s = k.z * 60.; vec2 u = q * 2.6 + s; float t = sin(u.x + 1.7 * sin(u.y * .8 + s)) * sin(u.y * 1.3 + 1.4 * sin(u.x * .7)); vec3 w = uBb.xyz - uBa.xyz, d = vAt - uBa.xyz; d -= w * clamp(dot(d, w) / max(dot(w, w), 1.), 0., 1.); if (d.y < 0.) d.y *= .55;
+      return (.62 + .38 * t) * smoothstep(0., 9., vAt.y - k.w) * smoothstep(uBa.w, uBa.w + 18., length(d)); }
+    `;
   const F_SPR = `in vec2 vQ; in vec4 vC; flat in vec4 vK; out vec4 o;
     void main() { float r = length(vQ), a = 0.; if (vK.x < .5 || vK.x > 2.5) { a = max(0., 1. - r); a *= a; } else if (vK.x < 1.5) a = smoothstep(vK.w, 0., abs(r - (1. - vK.w))); else a = smoothstep(1., .82, r);
-      a *= vC.a; if (a < .003) discard; o = vec4(vC.rgb * a, vK.x < .5 && vC.r > .97 || vK.x > 2.5 ? a * .15 : a); }`;
+      a *= vC.a * puff(vQ, vK); if (a < .003) discard; o = vec4(vC.rgb * a, vK.x < .5 && vC.r > .97 || vK.x > 2.5 ? a * .15 : a); }`;
   const V_FAN = 'layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; out vec4 vC; void main() { vC = aC; gl_Position = uVP * vec4(aP, 1.); }';
   const F_FAN = 'in vec4 vC; out vec4 o; void main() { float a = abs(vC.a); o = vec4(vC.rgb * a, vC.a < 0. ? 0. : a); }';
   /* The small pictures on surfaces, painted once at the start. r: how light (.5 is as it is), gb: which way it leans, a: a second pattern. They repeat without a seam.
@@ -400,7 +415,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     if (!gl) return null; const look = WW.look ? WW.look.make({ gl, begin, finish, full: V_FULL, frame: () => ubo }) : null, OF = look ? WW.look.glsl : { LAMP, WETLAMPS: '', AIR, NIGHT: '', GROUND: '', GLOW: '', F_SPR, F_FAN }, LIT = look ? LIGHT.replace(OLDWET, OF.WETLAMPS) : LIGHT, land_ = WW.country, country = land_ ? land_.make(gl) : null; // js/street_look.js and js/country.js
     let P = {}, chunks = [], source = null, from = null, time = 0, q0 = 'mid', Z = QUALITY.mid, geo = null, dyn, turn = 0, near = null, far = null, tex = null, skyVao, ubo, halo = null, shone, shown = [], farAt = null, dim = null;
     // ---- Room for one frame. Kinds sit one after the other in `data` and are packed together before the one upload
-    const KIND = { full: [1600, 16], mid: [4200, 16], low: [3600, 16], away: [3200, 16], box: [1800, 20], spr: [1800, 12], thru: [500, 12], fan: [2400, 7] }, B = {}; let room = 0;
+    const KIND = { full: [1600, 16], mid: [4200, 16], low: [3600, 16], away: [3200, 16], box: [1800, 20], spr: [1800, 12], thru: [500, 12], fan: [5100, 7] }, B = {}; let room = 0;
     for (const k in KIND) { B[k] = { from: room, max: KIND[k][0], size: KIND[k][1], n: 0, at: 0, vao: null }; room += KIND[k][0] * KIND[k][1]; }
     const data = new Float32Array(room), LIST = Object.values(B), U = new Float32Array(440), stats = { calls: 0, tris: 0, shadow: 0 };
     const spot = Array.from({ length: LAMPS }, () => ({ x: 0, y: 0, z: 0, r: 0, d: 0 })), best = new Array(LAMPS + 1).fill(null), bestD = new Float64Array(LAMPS + 1), pick = new Int32Array(8), planes = new Float64Array(16), nm = new Float32Array(16), fm = new Float32Array(16), shift = [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1];
@@ -424,7 +439,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     /* slow: with a pause after each, and without waiting for one that the browser is still working on. */
     function* programs(slow) {
       const L = `#define TAPS ${Z.taps}\n#define BUMP ${Z.bump}\n`, lit = ROOMS + OF.LAMP + LIT + OF.AIR + DIM, C = land_ && land_.glsl, soil = C ? C.EARTH + C.WALLS : '', land = lit + OF.GROUND + soil, key = Z.taps + ',' + Z.bump, S = P[key] ? null : { ...(C && { leaf: begin(C.V_SEEN, lit + C.F_LEAF, L) }), mesh: begin(V_MESH, land + F_MESH, L), cut: begin(V_MESH, land + F_MESH, L + '#define CUT\n'), cap: begin(V_CAP, lit + F_FIG, L), capCut: begin(V_CAP, lit + F_FIG, L + '#define CUT\n'), box: begin(V_BOX, lit + F_FIG, L + '#define CUT\n') };
-      const A = (s) => s.replace('AIRHERE', OF.AIR), T = P.sky ? null : { ...(C && { sheet: begin(C.V_SHEET, C.F_SHEET), dLeaf: begin(C.V_CAST, C.F_CAST) }), plain: begin(V_MESH, 'uniform sampler2DShadow uShadowFar; uniform sampler2DArray uTex;' + OF.AIR + DIM + OF.GLOW + OF.NIGHT + soil + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, OF.F_SPR), fan: begin(V_FAN, OF.F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
+      const A = (s) => s.replace('AIRHERE', OF.AIR), T = P.sky ? null : { ...(C && { sheet: begin(C.V_SHEET, C.F_SHEET), dLeaf: begin(C.V_CAST, C.F_CAST) }), plain: begin(V_MESH, 'uniform sampler2DShadow uShadowFar; uniform sampler2DArray uTex;' + OF.AIR + DIM + OF.GLOW + OF.NIGHT + soil + F_MESH, L + '#define PLAIN\n'), away: begin(V_FAR, A(F_FAR)), dMesh: begin(V_DMESH, F_NONE), dCap: begin(V_DCAP, F_NONE), dBox: begin(V_DBOX, F_NONE), sky: begin(V_FULL, A(F_SKY)), spr: begin(V_SPR, PUFF + OF.F_SPR), fan: begin(V_FAN, OF.F_FAN), tex: begin(V_FULL, F_TEX), cells: begin(V_FULL, F_TEX, '#define CELLS\n'), lean: begin(V_FULL, F_LEAN), tops: begin(V_TOPS, F_TOPS), dim: begin(V_FULL, F_DIM), even: begin(V_FULL, F_EVEN) };
       if (slow) { yield 0; const own = look && look.early ? look.early() : []; yield 0; if (country) yield* country.ready(); yield* settle(); const e = gl.getExtension('KHR_parallel_shader_compile'), l = [...Object.values(T || {}), ...Object.values(S || {}), ...own]; for (let i = 0; e && i < l.length;) if (gl.isContextLost() || gl.getProgramParameter(l[i], e.COMPLETION_STATUS_KHR)) i++; else yield -1; }
       if (T) for (const k in T) { P[k] = finish(T[k]); if (slow) yield 0; } if (S) { for (const k in S) { S[k] = finish(S[k]); if (slow) yield 0; } S.later = { rain: begin(V_MESH, land + F_MESH, L + '#define WET\n'), rainCut: begin(V_MESH, land + F_MESH, L + '#define WET\n#define CUT\n') }; P[key] = S; } P.rain = P.rainCut = null; Object.assign(P, P[key]); if (U[184] + U[185] > 0) soaked(true);
     }
@@ -551,6 +566,9 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       sprite(x, y, z, size, c, a, kind, flat, through, width) {
         const b = through ? B.thru : B.spr; if (b.n >= b.max) return; const o = b.from + b.n++ * 12; data[o] = x; data[o + 1] = y; data[o + 2] = z; data[o + 3] = size; data[o + 4] = c[0]; data[o + 5] = c[1]; data[o + 6] = c[2]; data[o + 7] = a; data[o + 8] = kind || 0; data[o + 9] = flat ? 1 : 0; data[o + 10] = through ? 1 : 0; data[o + 11] = width || 0.12;
       },
+      /* Dust or mist over a floor at height `floor`. It keeps off the body in G.body: [x, h, y, how thick, x, h, y]. */
+      puff(x, h, y, size, c, a, floor, seed) { const b = B.spr; if (b.n >= b.max) return; const o = b.from + b.n * 12; G.sprite(x, h, y, size, c, a, 0.3, false, false, 1); data[o + 10] = (seed || 0) % 0.49; data[o + 11] = floor; },
+      lean(a, b) { const k = (v) => Math.round((Math.max(-3, Math.min(3, v)) + 3.2) * 40); return k(a) * 256 + k(b); },
       /* A see-through triangle: three corners and a colour with strength for each. A strength below 0 adds light. */
       tri(a, b, c, ca, cb, cc) { if (B.fan.n + 3 > B.fan.max) return; point(a, ca); point(b, cb); point(c, cc); },
       project(x, y, z) {
@@ -566,7 +584,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       draw(L, centre) {
         if (gl.isContextLost() || !P.sky) return; if (shone !== G.when) shine(); time = (performance.now() / 1000) % 2000; stats.calls = stats.tris = stats.shadow = 0; const W = canvas.width, H = canvas.height, sd = L.sun, E = G.eye;
         // In the shade too feet touch the ground: a soft dark spot under you and everybody near
-        rooms(L); lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true); } pack();
+        rooms(L); lights(L, centre); if (L.feet) for (const q of L.feet) { const x = q.x - E[0], z = q.y - E[2]; if (x * G.fwd[0] + z * G.fwd[2] > -40) G.sprite(q.x, q.z + 2, q.y, q.r, DARK, q.k, 0, true, false, q.lx || q.ly ? G.lean(q.lx, q.ly) : 0); } pack();
         // ---- Shadows. The fine map follows you a whole pixel at a time so that edges hold still; the wide one is kept until you have moved
         const v = M.look(sd, [0, 0, 0], Math.abs(sd[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0]), fl = Math.hypot(G.fwd[0], G.fwd[2]) || 1, ahead = Z.rn * 0.5; v[12] = v[13] = v[14] = 0;
         const place = (to, x, y, z, R, size) => { const t = (2 * R) / size, X = Math.round((v[0] * x + v[4] * y + v[8] * z) / t) * t, Y = Math.round((v[1] * x + v[5] * y + v[9] * z) / t) * t, D = v[2] * x + v[6] * y + v[10] * z; M.mul(M.ortho(X - R, X + R, Y - R, Y + R, -D - 3200, -D + 3200), v, to); return [X, Y, R]; };
@@ -584,7 +602,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         // sky
         sky(L, 1);
         // see-through things; colours are already multiplied by their strength
-        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); p = P.spr; gl.useProgram(p.p); gl.uniform3f(p.u.uR, G.right[0], G.right[1], G.right[2]); gl.uniform3f(p.u.uU, G.up[0], G.up[1], G.up[2]);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); p = P.spr; gl.useProgram(p.p); gl.uniform3f(p.u.uR, G.right[0], G.right[1], G.right[2]); gl.uniform3f(p.u.uU, G.up[0], G.up[1], G.up[2]); { const b = G.body || NOBODY; gl.uniform4f(p.u.uBa, b[0], b[1], b[2], b[3]); gl.uniform4f(p.u.uBb, b[4], b[5], b[6], 0); }
         if (halo && L.glow[0] > 0.08) { gl.bindVertexArray(halo.vao); gl.drawElementsInstanced(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0, halo.n); stats.calls++; } some(B.spr);
         if (B.fan.n) { gl.useProgram(P.fan.p); gl.bindVertexArray(B.fan.vao); gl.bindBuffer(gl.ARRAY_BUFFER, dyn[turn]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, B.fan.at * 4); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, B.fan.at * 4 + 12); gl.drawArrays(gl.TRIANGLES, 0, B.fan.n); stats.calls++; }
         if (B.thru.n) { gl.disable(gl.DEPTH_TEST); gl.useProgram(p.p); some(B.thru); gl.enable(gl.DEPTH_TEST); } gl.depthMask(true); if (look) look.end(G); gl.bindVertexArray(null);

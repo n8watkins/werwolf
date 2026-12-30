@@ -139,7 +139,7 @@
   /* Marks and glows were mixed for a picture that is already bright and dark as you see it. Here they lie over light: dull ones cover, warm ones add, and much less, since the haze round the lamps is real now. */
   const F_SPR = `in vec2 vQ; in vec4 vC; flat in vec4 vK; out vec4 o;
     void main() { float r = length(vQ), a = 0.; if (vK.x < .5 || vK.x > 2.5) { a = max(0., 1. - r); a *= a; } else if (vK.x < 1.5) a = smoothstep(vK.w, 0., abs(r - (1. - vK.w))); else a = smoothstep(1., .82, r);
-      a *= vC.a; if (a < .003) discard; vec3 c = pow(vC.rgb, vec3(2.2)); bool adds = vK.x < .5 && (vC.r > .97 || uNMirror.w > 0. && max(vC.r, vC.g) > .8) || vK.x > 2.5; if (adds) { a *= a * mix(1., vK.x > 2.5 ? .55 : .40, uNMirror.w); o = vec4(c * a, 0.); return; } a = 1. - pow(1. - min(a, 1.), 2.2); o = vec4(c * a, a); }`;
+      a *= vC.a * puff(vQ, vK); if (a < .003) discard; vec3 c = pow(vC.rgb, vec3(2.2)); bool adds = vK.x < .5 && (vC.r > .97 || uNMirror.w > 0. && max(vC.r, vC.g) > .8) || vK.x > 2.5; if (adds) { a *= a * mix(1., vK.x > 2.5 ? .55 : .40, uNMirror.w); o = vec4(c * a, 0.); return; } a = 1. - pow(1. - min(a, 1.), 2.2); o = vec4(c * a, a); }`;
   const F_FAN = 'in vec4 vC; out vec4 o; void main() { float a = abs(vC.a); vec3 c = pow(max(vC.rgb, 0.), vec3(2.2)); if (vC.a < 0.) { o = vec4(c * a * a * 1.2, 0.); return; } a = 1. - pow(1. - min(a, 1.), 2.2); o = vec4(c * a, a); }';
 
   // ---- The end of every picture ----------------------------------------------------------------

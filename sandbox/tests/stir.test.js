@@ -13,7 +13,7 @@ test('in a pull up every paw that is still lies on what he climbs, on a flat edg
 });
 
 /* Everything stir.js draws goes in here. */
-const seen = () => { const l = { box: 0, sprite: 0, cap: 0, high: 0 }, on = { eye: [0, 100, 0], fwd: [1, 0, 0], low: false, quality: 'high', box: () => { l.box++; }, sprite: () => { l.sprite++; }, cap: () => { l.cap++; } }; return [l, on]; }, LIGHT = { sky: [0.2, 0.2, 0.3], sunC: [0.4, 0.4, 0.5], lamps: [] };
+const seen = () => { const l = { box: 0, sprite: 0, cap: 0, high: 0 }, on = { eye: [0, 100, 0], fwd: [1, 0, 0], low: false, quality: 'high', box: () => { l.box++; }, sprite: () => { l.sprite++; }, puff: () => { l.sprite++; }, tri: () => {}, cap: () => { l.cap++; } }; return [l, on]; }, LIGHT = { sun: [0.4, 0.7, 0.6], sky: [0.2, 0.2, 0.3], sunC: [0.4, 0.4, 0.5], lamps: [] };
 function run(wet, inp, secs, kind) {
   const [l, on] = seen(), S = WW.makeStir(on), was = WW.groundOf; if (kind) WW.groundOf = () => kind; let most = 0, still = 0, slid = 0; try { play({ secs, inp }, (t, p, s) => { if (s.night) s.night.weather = Object.assign(s.night.weather || {}, { wet }); else s.night = { weather: { wet } }; for (const f of s.fx) S.hear(f); S.draw(s, { x: p.x, y: p.y, z: p.z }, 1 / 60, RIG, LIGHT); most = max(most, S.many); if (t < 0.3) still = S.many; if (p.brake > 0.5) slid = max(slid, S.many); }); } finally { WW.groundOf = was; } return { ...l, most, still, slid, left: S.many };
 }
