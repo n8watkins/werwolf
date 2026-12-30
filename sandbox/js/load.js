@@ -17,7 +17,7 @@
   }
   /* This much of a piece is there: 0 to 1. It never goes back. */
   function set(k, v) { if (!(k in PARTS) || v <= part(k)) return; at[k] = Math.min(1, v); if (v >= 1 && performance.mark) performance.mark('there: ' + k); /* for whoever measures */ show(); }
-  function fail(why) { if (bad) return; bad = why; const e = $('loadfail'); if (e) { e.hidden = false; $('loadwhy').textContent = why; $('title').classList.add('failed'); $('loadagain').focus({ preventScroll: true }); } show(); }
+  function fail(why) { if (bad) return; bad = why; const e = $('loadfail'); if (e) { e.hidden = false; $('loadwhy').textContent = why; $('pages').classList.add('failed'); $('loadagain').focus({ preventScroll: true }); } show(); }
 
   /* Every script says when it has come, and when it has not. The three bodies are asked for again by whoever needs them (hero.js, man.js, folk.js), so one of those that is lost is not the end. */
   const body = (src) => (/(wolf|man|folk)_mesh\.js/.exec(src || '') || [])[1];
@@ -33,7 +33,7 @@
     for (const [n, o] of l) { if (!o || o.ready) for (const k of ['got', 'data', 'ready']) set(n + ' ' + k, 1); else if (o.data) { set(n + ' got', 1); set(n + ' data', 1); } if (o && o.failed && n !== 'folk') fail('He did not come through.'); /* without the townspeople's bodies it can be played: they are drawn plainly then */ }
     if (l.every(([, o]) => !o || o.ready)) { over = true; clearInterval(timer); show(); }
   }
-  function speak() { const e = $('loadline'); if (!e || over && !document.querySelector('#title.loads')) return; told += 0.25; if (line >= 0 && told < CALM) return; told = 0; line = (line + 1) % LINES.length; e.classList.remove('on'); setTimeout(() => { e.textContent = LINES[line]; e.classList.add('on'); }, line ? 500 : 0); }
+  function speak() { const e = $('loadline'); if (!e || over && !document.querySelector('#pages.loads')) return; told += 0.25; if (line >= 0 && told < CALM) return; told = 0; line = (line + 1) % LINES.length; e.classList.remove('on'); setTimeout(() => { e.textContent = LINES[line]; e.classList.add('on'); }, line ? 500 : 0); }
 
   /* The slow steps: [name in PARTS, what to do, the names of those that must be done before]. A step is a function that gives a generator, or does all its work at once and gives something else; false ends everything. A generator stops at every `yield`, with how much of it is
    * done (0 to 1, where it knows) or with -1 when it can only wait for the browser. While one waits, another goes on that needs nothing unfinished. No stretch is longer than SLICE thousandths of a second, unless

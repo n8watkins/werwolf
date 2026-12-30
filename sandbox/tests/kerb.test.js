@@ -10,4 +10,12 @@ const plain = w.houses.filter((h) => !h.room && !h.upper && !h.village && h.fron
 test('between the wall of a house and the paving before it lie kerb stones, without a gap to either', () => {
   let n = 0, all = 0; for (const h of plain) { if (h.gap) continue; for (const t of [-0.4, 0.4]) { const r = paved(...foot(h, t * h.wide, 0)); if (r > 28) continue; all++; const l = [1, 4, max(5, min(r - 1, 27))]; if (l.every((o) => stone(...foot(h, t * h.wide, o)))) n++; } } console.log(`# ${n} of ${all} places at the foot of a front`); assert.ok(all > 1200 && n > all * 0.97);
 });
-test('no kerb runs across a way that leads through under a house', () => { let n = 0; for (const h of plain) { if (!h.gap) continue; n++; assert.ok(!stone(...foot(h, 0, 4)), 'house ' + w.houses.indexOf(h)); } assert.ok(n > 5); });
+/* Where along its front a house stands on the ground, as [from, to]; undefined: everywhere. What is left of the ground floor over an alley is in h.legs, in the frame of the house. */
+const legs = (h) => h.legs && h.legs.map(([x0, y0, x1, y1]) => (h.front === 2 ? [y0, y1, x1] : [-x1, -x0, y1])).filter((l) => l[2] > h.deep / 2 - h.lev[0].cut - 1);
+test('no kerb runs across a way that leads through under a house, and the piece beside it has its own', () => {
+  let n = 0, own = 0, all = 0; for (const h of plain) {
+    if (!h.gap) continue; const l = legs(h); n++; if (!l) { assert.ok(!stone(...foot(h, 0, 4)), 'house ' + w.houses.indexOf(h)); continue; }
+    for (let t = 6 - h.wide / 2; t < h.wide / 2 - 5; t += 8) if (l.every((q) => t < q[0] - 5 || t > q[1] + 5)) assert.ok(!stone(...foot(h, t, 4)), `house ${w.houses.indexOf(h)} at ${t}`);
+    for (const q of l) if (q[1] - q[0] > 30 && paved(...foot(h, (q[0] + q[1]) / 2, 0)) < 28) { all++; if (stone(...foot(h, (q[0] + q[1]) / 2, 4))) own++; }
+  } console.log(`# ${n} houses over a way, ${own} of ${all} pieces beside one with a kerb`); assert.ok(n > 100 && all > 60 && own > all * 0.95);
+});

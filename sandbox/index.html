@@ -137,18 +137,17 @@
   @media (max-width: 760px) and (max-height: 520px) { #pause .own { grid-template-columns: 1fr; } #pause > div { column-gap: 18px; } #pause .starts button { font-size: 15px; line-height: 1.1; padding: 4px 8px; } }
   @media (max-width: 519px) { #pause > div { grid-template-columns: minmax(0, 1fr); } #pause .own { grid-template-columns: 1fr; } #pause .do { grid-row: 2; } }
   @media (max-height: 520px) { .panel { font-size: 15px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } p { font-size: 16px; margin-bottom: 8px; } h2 { font-size: 27px; margin-bottom: 8px; } .starts { margin-top: 12px; gap: 8px; } .panel button { padding: 7px 13px; } .go { margin-top: 12px; font-size: 15px; } .set { gap: 6px; } .set button { padding: 2px 10px; } .keys { font-size: 14px; line-height: 1.3; } .keys div { padding: 1px 0; } }
-</style>
-<style>
+
   /* ---- The menu (menu.js) and the bar of what is there (load.js). Everything here is under .front, #front or a name of its own ---- */
   :root { --bone: #eee6d4; --dim: #c3bbab; --ember: #ffb08f; --text: "Grenze", Georgia, serif; --big: "Grenze Gotisch", "Grenze", Georgia, serif; --hair: linear-gradient(90deg, rgba(232, 214, 176, 0), rgba(232, 214, 176, .5) 6%, rgba(232, 214, 176, .5) 94%, rgba(232, 214, 176, 0)); }
   #front { position: fixed; inset: 0; background: #080a12; overflow: hidden; } #front img.gone { opacity: 0; } #front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 58%; }
   #front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 6, 12, 0) 38%, rgba(5, 6, 12, .74) 60%, rgba(5, 6, 12, .9)); transition: background-color .35s; } .deep #front::after, .picking #front::after { background-color: rgba(5, 6, 12, .74); } .still #front::after { transition: none; }
-  .panel.front { display: block; background: none; color: var(--bone); font: 400 17px/1.3 var(--text); cursor: default; padding: 0; } body:not(.inmenu) .panel.front { background: rgba(8, 9, 14, .93); }
-  .front > div { width: auto; } .front h1, .front h2, .front h3, .front p { margin: 0; } .front h3 { font: 500 19px/1.2 var(--text); opacity: 1; } .front p { font-size: 17px; line-height: 1.3; }
+  .front > .panel { display: block; background: none; color: var(--bone); font: 400 17px/1.3 var(--text); cursor: default; padding: 0; } body:not(.inmenu) .front > .panel { background: rgba(8, 9, 14, .93); }
+  .front > .panel > div { width: auto; } .front h1, .front h2, .front h3, .front :where(p) { margin: 0; } .front h3 { font: 500 19px/1.2 var(--text); opacity: 1; } .front :where(p) { font-size: 17px; line-height: 1.3; } /* weak, so that the note with the version, which is put in when the game goes up, keeps its own size */
   .front h2 { font: 500 40px/1 var(--big); letter-spacing: .01em; }
-  .panel.front button { font: 500 17px/1.2 var(--text); color: var(--bone); background: rgba(10, 11, 17, .5); border: 1px solid rgba(232, 214, 176, .26); border-radius: 4px; min-height: 44px; padding: 6px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .panel.front button:hover { border-color: rgba(232, 214, 176, .55); outline: 0; } .panel.front button:focus-visible { outline: 2px solid var(--bone); outline-offset: 1px; }
-  .panel.front button[aria-pressed=true] { background: rgba(232, 214, 176, .15); border-color: rgba(232, 214, 176, .62); }
+  .front > .panel button { font: 500 17px/1.2 var(--text); color: var(--bone); background: rgba(10, 11, 17, .5); border: 1px solid rgba(232, 214, 176, .26); border-radius: 4px; min-height: 44px; padding: 6px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .front > .panel button:hover { border-color: rgba(232, 214, 176, .55); outline: 0; } .front > .panel button:focus-visible { outline: 2px solid var(--bone); outline-offset: 1px; }
+  .front > .panel button[aria-pressed=true] { background: rgba(232, 214, 176, .15); border-color: rgba(232, 214, 176, .62); }
 
   /* The first page: one column on the right, over the dark side of the picture */
   #title > div { position: absolute; top: 0; bottom: 0; right: calc(clamp(20px, 5vw, 96px) + env(safe-area-inset-right, 0px)); width: clamp(268px, 38vw, 420px); min-height: 296px; display: flex; flex-direction: column; padding: calc(clamp(10px, 7vh, 72px) + env(safe-area-inset-top, 0px)) 0 calc(clamp(8px, 4vh, 40px) + env(safe-area-inset-bottom, 0px)); }
@@ -156,28 +155,28 @@
   .iron-rule { height: 14px; margin: clamp(2px, .8vh, 8px) 0 clamp(4px, 1.6vh, 16px); background: url(art/title/rule.webp) 100% 50% / 200% auto no-repeat; }
   #load { display: none; } .loads #load, .failed #load { display: block; } .front #loadline { font: italic 400 clamp(18px, 2.7vh, 22px)/1.35 var(--text); color: #e2d9c7; opacity: 0; transition: opacity .5s; max-width: 22em; } .front #loadline.on { opacity: 1; } .failed #loadline, .failed #menu, .failed #wait { display: none; } #loadwhy { color: var(--ember); margin: 0 0 12px !important; }
   #menu { display: flex; flex-direction: column; gap: clamp(0px, .7vh, 6px); margin: 0 0 8px -13px; } #menu .ask { padding: 4px 13px 6px; color: var(--ember); font-size: 19px; }
-  .panel.front .entry { display: block; width: 100%; text-align: left; background: none; border-color: transparent; padding: 4px 12px 5px; } .entry b { display: block; font: 600 clamp(19px, 3.1vh, 23px)/1.15 var(--text); } .entry i { display: block; font: 400 clamp(14.5px, 2.1vh, 16.5px)/1.22 var(--text); color: var(--dim); }
-  .panel.front .entry:hover { background: rgba(232, 214, 176, .07); } .panel.front .entry:focus { background: rgba(232, 214, 176, .14); border-color: rgba(232, 214, 176, .52); outline: 0; } .entry.first b { font-size: clamp(22px, 3.9vh, 29px); }
+  .front > .panel .entry { display: block; width: 100%; text-align: left; background: none; border-color: transparent; padding: 4px 12px 5px; } .entry b { display: block; font: 600 clamp(19px, 3.1vh, 23px)/1.15 var(--text); } .entry i { display: block; font: 400 clamp(14.5px, 2.1vh, 16.5px)/1.22 var(--text); color: var(--dim); }
+  .front > .panel .entry:hover { background: rgba(232, 214, 176, .07); } .front > .panel .entry:focus { background: rgba(232, 214, 176, .14); border-color: rgba(232, 214, 176, .52); outline: 0; } .entry.first b { font-size: clamp(22px, 3.9vh, 29px); }
   .touch #menu:not(:focus-within) .entry.first { background: rgba(232, 214, 176, .12); border-color: rgba(232, 214, 176, .42); } .two { display: grid; grid-template-columns: 1fr 1fr; }
   /* The bar: iron, with the claw at its end. The trough lies at these parts of the picture */
   #wait { margin-top: auto; transition: opacity .8s 1s; } .iron-bar { position: relative; aspect-ratio: 454 / 39; background: url(art/title/bar.webp) 0 0 / 100% 100%; margin: 0 -1.3%; } .iron-bar span { position: absolute; left: 2.5%; top: 39%; width: 90.2%; height: 22.5%; overflow: hidden; border-radius: 5px; }
   .iron-bar i { position: absolute; inset: 0; background: #cdbd99 url(art/title/fill.webp) 0 0 / 100% 100%; transform: translateX(calc(var(--k, 0) * 100% - 100%)); transition: transform .5s ease-out; box-shadow: 0 0 10px 1px rgba(255, 238, 200, .5); } .front #wait p { display: flex; justify-content: space-between; font-size: 15px; color: var(--dim); padding: 0 2px; font-variant-numeric: tabular-nums; }
-  #title:not(.loads) #wait.full { opacity: 0; } .front .go { margin: 4px 0 0; font-size: 14px; line-height: 1.25; opacity: .72; } .still .iron-bar i, .still #wait { transition: none; }
+  #pages:not(.loads) #wait.full { opacity: 0; } .front .go { margin: 4px 0 0; font-size: 14px; line-height: 1.25; opacity: .72; } .still .iron-bar i, .still #wait { transition: none; }
 
   /* The pages behind it: a head, what there is to choose, and a foot */
   .front .head { display: flex; align-items: center; gap: 18px; margin: 0; padding-bottom: 8px; background: var(--hair) 0 100% / 100% 1px no-repeat; } .front .head p { flex: 1; color: var(--dim); } .front .head .back { margin-left: auto; min-width: 84px; }
   #free > div { min-height: 100%; display: grid; grid-template: "head head" auto "wolf learnt" 1fr "foot foot" auto / minmax(262px, 34%) minmax(0, 1fr); gap: clamp(8px, 1.8vh, 18px) clamp(18px, 3.4vw, 52px); padding: calc(clamp(8px, 3vh, 34px) + env(safe-area-inset-top, 0px)) calc(clamp(16px, 4vw, 64px) + env(safe-area-inset-right, 0px)) calc(clamp(8px, 2.4vh, 26px) + env(safe-area-inset-bottom, 0px)) calc(clamp(16px, 4vw, 64px) + env(safe-area-inset-left, 0px)); }
   #free .head { grid-area: head; } #wolf { grid-area: wolf; } #learnt { grid-area: learnt; } #free .foot { grid-area: foot; }
-  #steps4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; } .panel.front .step { display: grid; justify-items: center; align-content: center; gap: 3px; padding: 6px 2px; color: var(--dim); } .step b { font: 500 15px/1.1 var(--text); } .panel.front .step:first-child, .panel.front .step:last-child, .panel.front .step[aria-pressed=true] { color: var(--bone); } .step:first-child b, .step:last-child b { font-weight: 600; }
+  #steps4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; } .front > .panel .step { display: grid; justify-items: center; align-content: center; gap: 3px; padding: 6px 2px; color: var(--dim); } .step b { font: 500 15px/1.1 var(--text); } .front > .panel .step:first-child, .front > .panel .step:last-child, .front > .panel .step[aria-pressed=true] { color: var(--bone); } .step:first-child b, .step:last-child b { font-weight: 600; }
   .fangs { display: flex; } .fangs i { width: 12px; height: 19px; background: url(art/title/fang0.webp) 0 0 / 100% 100%; } .fangs i.has { background-image: url(art/title/fang.webp); }
   .front #stepsays { font-size: 16px; color: var(--dim); min-height: 1.3em; } #bars5 { display: grid; gap: clamp(1px, .8vh, 8px); margin-top: clamp(4px, 1.4vh, 16px); } #bars5 > div { display: grid; grid-template-columns: 4.6em 1fr; align-items: center; gap: 10px; }
   .front img.gone { opacity: 0; } .trough { height: 7px; background: rgba(0, 0, 0, .66); border-radius: 4px; box-shadow: 0 0 0 1px rgba(232, 214, 176, .2); overflow: hidden; } .trough i { display: block; height: 100%; background: #cdbd99 url(art/title/fill.webp) 0 0 / 100% 100%; transform-origin: 0 0; transition: transform .3s ease-out; } .still .trough i { transition: none; }
   #learnt .line { display: flex; align-items: center; gap: 10px; } #learnt .line h3 { flex: 1; } #learnt .line button { min-width: 62px; }
   #perks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(8px, 1.4vw, 18px); margin-top: 4px; } #perks > div { display: grid; gap: clamp(4px, .9vh, 8px); align-content: start; } #perks h3 { font-size: 16px; color: var(--dim); }
-  .panel.front .perk { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0 8px 0 0; overflow: hidden; border-color: rgba(232, 214, 176, .12); } .perk img { width: 44px; height: 44px; align-self: stretch; object-fit: cover; filter: grayscale(1) brightness(.6); flex: none; } .perk b { font: 500 17px/1.1 var(--text); color: #a9a293; } .perk i { display: none; } .perk[aria-pressed=true] img { filter: none; } .perk[aria-pressed=true] b { color: var(--bone); }
+  .front > .panel .perk { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0 8px 0 0; overflow: hidden; border-color: rgba(232, 214, 176, .12); } .perk img { width: 44px; height: 44px; align-self: stretch; object-fit: cover; filter: grayscale(1) brightness(.6); flex: none; } .perk b { font: 500 17px/1.1 var(--text); color: #a9a293; } .perk i { display: none; } .perk[aria-pressed=true] img { filter: none; } .perk[aria-pressed=true] b { color: var(--bone); }
   .foot { display: flex; align-items: center; gap: 14px; padding-top: 8px; background: var(--hair) 0 0 / 100% 1px no-repeat; } #told { flex: 1; min-height: 2.5em; } #told b { display: block; font-weight: 600; } #told span { color: var(--dim); font-size: 16px; } .time { display: flex; } .time button:first-child { border-radius: 4px 0 0 4px; } .time button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
-  .panel.front .hunt { background: linear-gradient(#efe6d2, #c6b896); color: #1b130c; border-color: #efe6d2; font-size: 21px; font-weight: 600; min-width: 128px; } .panel.front .hunt:hover { background: #f6eedd; }
-  @media (min-width: 1100px) and (min-height: 640px) { .perk img { width: 72px; height: 72px; } .perk i { display: block; font: 400 15px/1.2 var(--text); color: var(--dim); } .perk span { padding: 6px 0; } .fangs i { width: 14px; height: 22px; } #wolf { align-self: end; padding-bottom: 6px; } #perks { margin-top: 10px; } .panel.front .perk { min-height: 90px; } .perk img { height: auto; }
+  .front > .panel .hunt { background: linear-gradient(#efe6d2, #c6b896); color: #1b130c; border-color: #efe6d2; font-size: 21px; font-weight: 600; min-width: 128px; } .front > .panel .hunt:hover { background: #f6eedd; }
+  @media (min-width: 1100px) and (min-height: 640px) { .perk img { width: 72px; height: 72px; } .perk i { display: block; font: 400 15px/1.2 var(--text); color: var(--dim); } .perk span { padding: 6px 0; } .fangs i { width: 14px; height: 22px; } #wolf { align-self: end; padding-bottom: 6px; } #perks { margin-top: 10px; } .front > .panel .perk { min-height: 90px; } .perk img { height: auto; }
     /* The wolf stands whole above his own bars and beside what he has learnt: the picture is smaller here, and fades out around him and the moon */ .picking #front img { transform-origin: 27.5% 56%; transform: translate(-7.5vw, -23vh) scale(.62); -webkit-mask: radial-gradient(ellipse 30% 56% at 27.5% 52%, #000 58%, transparent) no-repeat; mask: radial-gradient(ellipse 30% 56% at 27.5% 52%, #000 58%, transparent) no-repeat; } .picking #front::after { background: none; }
     .entry i { font-size: 17px !important; } .entry b { font-size: 24px !important; } .entry.first b { font-size: 30px !important; } .front #wait p { font-size: 16px; } .front .go { font-size: 15px; } .front .step { min-height: 62px !important; } }
 
@@ -200,16 +199,16 @@
   /* The settings: the block of the pause page, by itself */
   #prefs > div { box-sizing: border-box; min-height: 100%; display: grid; align-content: center; width: min(42rem, 100%); margin: 0 auto; padding: calc(clamp(8px, 3vh, 34px) + env(safe-area-inset-top, 0px)) calc(clamp(16px, 4vw, 64px) + env(safe-area-inset-right, 0px)) calc(clamp(8px, 2.4vh, 26px) + env(safe-area-inset-bottom, 0px)) calc(clamp(16px, 4vw, 64px) + env(safe-area-inset-left, 0px)); } #prefs .head { margin-bottom: 16px; } #prefs .set button { min-width: 84px; } #prefs .set { gap: 6px; } #prefs kbd { background: none; color: var(--dim); border: 1px solid rgba(232, 214, 176, .3); border-radius: 3px; font: 500 14px/1.3 var(--text); }
 
-  @media (max-width: 940px) and (orientation: landscape) { .step b { font-size: 13.5px; } .front #stepsays, #told span { font-size: 15px; } .perk b { font-size: 15.5px !important; } .panel.front .perk { gap: 8px; } #howto { gap: 12px; } #howto b { font-size: 17px; } #howto span { font-size: 14.5px; line-height: 1.22; display: block; } }
-  @media (max-height: 480px) and (orientation: landscape) { .front h2 { font-size: 30px; } .front .head { padding-bottom: 5px; } #bars5 { font-size: 15px; line-height: 1.2; } #told b { display: inline; margin-right: .5em; } .front #wait p { font-size: 13.5px; } .front .go { display: none; } .iron-rule { height: 10px; margin: 1px 0 3px; } #title > div { padding-top: calc(4.2vh + env(safe-area-inset-top, 0px)); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); } #title h1 { font-size: 12.4vh; } #menu { gap: 0; margin-bottom: 4px; } .panel.front .entry { padding: 2px 12px 3px; } .entry.first b { font-size: 21px; }
+  @media (max-width: 940px) and (orientation: landscape) { .step b { font-size: 13.5px; } .front #stepsays, #told span { font-size: 15px; } .perk b { font-size: 15.5px !important; } .front > .panel .perk { gap: 8px; } #howto { gap: 12px; } #howto b { font-size: 17px; } #howto span { font-size: 14.5px; line-height: 1.22; display: block; } }
+  @media (max-height: 480px) and (orientation: landscape) { .front h2 { font-size: 30px; } .front .head { padding-bottom: 5px; } #bars5 { font-size: 15px; line-height: 1.2; } #told b { display: inline; margin-right: .5em; } .front #wait p { font-size: 13.5px; } .front .go { display: none; } .iron-rule { height: 10px; margin: 1px 0 3px; } #title > div { padding-top: calc(4.2vh + env(safe-area-inset-top, 0px)); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); } #title h1 { font-size: 12.4vh; } #menu { gap: 0; margin-bottom: 4px; } .front > .panel .entry { padding: 2px 12px 3px; } .entry.first b { font-size: 21px; }
     /* no height to give away: All and None stand in the head, beside Back */ #free > div { position: relative; } #free .head p { display: none; } #learnt .line { position: absolute; top: calc(clamp(8px, 3vh, 34px) + env(safe-area-inset-top, 0px)); right: calc(clamp(16px, 4vw, 64px) + 96px + env(safe-area-inset-right, 0px)); min-height: 44px; } #perks { margin-top: 0; } #perks > div { gap: 5px; } #steps4 { margin: 5px 0; } .front #stepsays { min-height: 2.6em; } #free .foot { position: sticky; bottom: -1px; padding-bottom: 6px; background: var(--hair) 0 0 / 100% 1px no-repeat, #0a0c14; } }
-  @media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) { #title > div { width: 50vw; } .panel.front .perk { gap: 6px; padding-right: 4px; } .perk img { width: 32px; } .perk b { font-size: 14.5px !important; } }
+  @media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) { #title > div { width: 50vw; } .front > .panel .perk { gap: 6px; padding-right: 4px; } .perk img { width: 32px; } .perk b { font-size: 14.5px !important; } }
   @media (max-height: 350px) and (orientation: landscape) { .entry i { display: none; } #title > div { padding-top: calc(4px + env(safe-area-inset-top, 0px)); } #title h1 { font-size: 34px; } }
-  @media (max-width: 600px) and (orientation: landscape) { /* no room beside the name: the picture lies under it */ .panel.front .perk { position: relative; padding: 4px 8px; } .perk img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .4; } .perk span { position: relative; } }
+  @media (max-width: 600px) and (orientation: landscape) { /* no room beside the name: the picture lies under it */ .front > .panel .perk { position: relative; padding: 4px 8px; } .perk img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .4; } .perk span { position: relative; } }
   @media (orientation: portrait) and (max-width: 760px) {
     #front img { height: 54%; object-position: 27% 50%; } #front::after { background: linear-gradient(180deg, rgba(8, 10, 18, 0) 26%, #080a12 53%); }
     #title > div { left: calc(26px + env(safe-area-inset-left, 0px)); right: calc(26px + env(safe-area-inset-right, 0px)); width: auto; top: auto; padding-top: 0; bottom: 0; min-height: 60%; } /* more to choose: it grows upwards, and nothing goes over the lower edge */
-    #free > div { grid-template: "head" auto "wolf" auto "learnt" 1fr "foot" auto / minmax(0, 1fr); } #free .foot { position: sticky; bottom: -1px; background: var(--hair) 0 0 / 100% 1px no-repeat, #0a0c14; flex-wrap: wrap; padding-bottom: 10px; } #told { flex: 1 0 100%; } .time { flex: 1; } #free .head p { font-size: 15px; } #perks { gap: 0 6px; } .panel.front .perk { display: grid; justify-items: center; gap: 4px; padding: 0 2px 6px; text-align: center; } .perk img { width: 100%; height: 52px; } .perk b { font-size: 15px; } .step b { font-size: 14px; }
+    #free > div { grid-template: "head" auto "wolf" auto "learnt" 1fr "foot" auto / minmax(0, 1fr); } #free .foot { position: sticky; bottom: -1px; background: var(--hair) 0 0 / 100% 1px no-repeat, #0a0c14; flex-wrap: wrap; padding-bottom: 10px; } #told { flex: 1 0 100%; } .time { flex: 1; } #free .head p { font-size: 15px; } #perks { gap: 0 6px; } .front > .panel .perk { display: grid; justify-items: center; gap: 4px; padding: 0 2px 6px; text-align: center; } .perk img { width: 100%; height: 52px; } .perk b { font-size: 15px; } .step b { font-size: 14px; }
     #howto { grid-template-columns: 1fr; } #howto li { display: grid; grid-template-columns: 38% 1fr; gap: 14px; align-items: center; } #keys .keys { columns: 1; }
   }
   @media (orientation: portrait) and (max-width: 760px) and (max-height: 740px) { #front img { height: 43%; } #front::after { background: linear-gradient(180deg, rgba(8, 10, 18, 0) 20%, #080a12 42%); } #title h1 { font-size: 62px; } } /* with the bars of the browser over and under it */
@@ -245,19 +244,26 @@
 
 <!-- The menu (menu.js) and the bar that shows how much is there (load.js). The name, the line under it and the bar stay where they are from the first moment until a night begins -->
 <div id="front" aria-hidden="true"><img src="art/title/title.jpg" alt="" fetchpriority="high"></div>
-<section id="title" class="panel front loads"><div>
+<div id="pages" class="front loads">
+<section id="title" class="panel"><div>
   <h1>Werwolf</h1><div class="iron-rule"></div>
   <div id="load"><p id="loadline" aria-live="off"></p><div id="loadfail" role="alert" hidden><p id="loadwhy"></p><button id="loadagain" type="button">Load again</button></div></div>
   <nav id="menu" aria-label="Menu" hidden></nav>
   <div id="wait" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="iron-bar"><span><i></i></span></div><p><span id="waitsays">The game is on its way</span><span id="waitis"></span></p></div>
   <p class="go">He hunts and kills people in this, and there is a little blood.</p>
 </div></section>
-<section id="free" class="panel front" hidden><div>
+<section id="free" class="panel" hidden><div>
   <div class="head"><h2>Free hunt</h2><p>Nothing of it is kept.</p><button class="back" type="button" data-do="back">Back</button></div>
   <div id="wolf"><h3>The wolf</h3><div id="steps4" role="group" aria-label="How strong he is"></div><p id="stepsays" aria-live="polite"></p><div id="bars5"></div></div>
   <div id="learnt"><div class="line"><h3>What he has learnt</h3><button type="button" data-menu="all">All</button><button type="button" data-menu="none">None</button></div><div id="perks"></div></div>
   <div class="foot"><p id="told" aria-live="polite"></p><div class="time" role="group" aria-label="When"><button type="button" data-day="0">Night</button><button type="button" data-day="1">Day</button></div><button class="hunt" type="button" data-menu="hunt">Hunt</button></div>
 </div></section>
+<section id="prefs" class="panel" hidden><div><div class="head"><h2>Settings</h2><button class="back" data-do="back">Back</button></div></div></section>
+<section id="keys" class="panel" hidden><div>
+  <div class="head"><h2>How to play</h2><button class="back" data-do="back">Back</button></div><ol id="howto"></ol><h3 class="part">What to press</h3><div class="keys" id="keylist"></div>
+  <p class="marks">On the map: <b style="color:#c9a0ff">◆</b> something great to fight, <b style="color:#8fbf6a">▲</b> the wood, <b style="color:#ff5a3c">●</b> guards after you, <b style="color:#ffb43c">●</b> guards looking for you.</p>
+</div></section>
+</div>
 <section id="pause" class="panel" hidden><div>
   <header><h2>Paused</h2><p id="until"></p></header>
   <div class="what">
@@ -277,11 +283,6 @@
       <div><span>Climbing <kbd>K</kbd></span><button data-do="ledges"></button></div>
     </div>
   </div>
-</div></section>
-<section id="prefs" class="panel front" hidden><div><div class="head"><h2>Settings</h2><button class="back" data-do="back">Back</button></div></div></section>
-<section id="keys" class="panel front" hidden><div>
-  <div class="head"><h2>How to play</h2><button class="back" data-do="back">Back</button></div><ol id="howto"></ol><h3 class="part">What to press</h3><div class="keys" id="keylist"></div>
-  <p class="marks">On the map: <b style="color:#c9a0ff">◆</b> something great to fight, <b style="color:#8fbf6a">▲</b> the wood, <b style="color:#ff5a3c">●</b> guards after you, <b style="color:#ffb43c">●</b> guards looking for you.</p>
 </div></section>
 <section id="end" class="panel" tabindex="-1" hidden><div>
   <div><h2 id="endhead"></h2><p id="endhow"></p>

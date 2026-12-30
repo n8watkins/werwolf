@@ -47,7 +47,7 @@
   function use(w) {
     W = geo.world = WW.world = w; nx = ceil(w.W / CELL); ny = ceil(w.H / CELL); cells = Array.from({ length: nx * ny }, () => []);
     w.parts.forEach((p, i) => { p.id = i; p.q = 0; insert(p); });
-    geo.moving = []; for (const r of w.rooms || []) r.nav = null; nw = floor(w.W / N); nh = floor(w.H / N); due = squares(); asks = 0; geo.walks = walks; return w;
+    geo.moving = []; for (const r of w.rooms || []) r.nav = null; nw = floor(w.W / N); nh = floor(w.H / N); due = squares(); asks = 0; boards = w.parts.filter((p) => p.plain); geo.walks = walks; return w;
   }
   function insert(p) {
     const x0 = clamp(floor((p.x - p.r) / CELL), 0, nx - 1), x1 = clamp(floor((p.x + p.r) / CELL), 0, nx - 1), y0 = clamp(floor((p.y - p.r) / CELL), 0, ny - 1), y1 = clamp(floor((p.y + p.r) / CELL), 0, ny - 1);
@@ -137,6 +137,19 @@
     return best;
   }
   const sees = (x0, y0, z0, x1, y1, z1) => ray(x0, y0, z0, x1, y1, z1) === 1;
+  /* How hidden a place is, 0 to 1: 0 on a street, under a lamp or in plain sight of a street close by, 1 where no street and no lamp sees him and walls stand round him; above 0.6 one is out of sight there with somebody. z: his feet. Remembered for every square of 12, so it may be asked at every step. */
+  function dark(x, y, z) {
+    if (z === undefined) z = W.ground(x, y); const m = W.darks || (W.darks = new Map()), key = ((x / 12) | 0) * 4e6 + ((y / 12) | 0) * 4e2 + ((z / 40) | 0) + 50, was = m.get(key); if (was !== undefined) return was;
+    const kept = geo.moving; geo.moving = NONE; let v = 1; if (room(x, y, z)) v = 0.9; else {
+      for (const l of W.lamps) { const d = hypot(l.x - x, l.y - y); if (d < l.r && sees(l.x, l.y, l.z, x, y, z + 40)) v = min(v, d / l.r); }
+      const N = W.streets.nodes; for (const e of W.streets.edges) {
+        const a = N[e.a], b = N[e.b], L = hypot(b.x - a.x, b.y - a.y), c = (b.x - a.x) / L, s = (b.y - a.y) / L, t = clamp((x - a.x) * c + (y - a.y) * s, 0, L), d = hypot(x - a.x - c * t, y - a.y - s * t); if (d > 700 || !v) continue; if (d < e.w / 2) { v = 0; break; }
+        for (let k = -8; k <= 8; k++) { const q = t + k * 70, X = a.x + c * q, Y = a.y + s * q, far = hypot(X - x, Y - y); if (q < 0 || q > L || far > 700 || far / 700 >= v) continue; if (sees(X, Y, W.ground(X, Y) + 64, x, y, z + 40)) v = far / 700; }
+      }
+      let n = 0; for (let k = 0; k < 8 && v; k++) if (!sees(x, y, z + 45, x + cos((k * PI) / 4) * 130, y + sin((k * PI) / 4) * 130, z + 45)) n++; v *= 0.4 + 0.1 * min(6, n);
+    }
+    geo.moving = kept; m.set(key, v); return v;
+  }
   /* Is this point inside something? For the camera. Trees do not count: it looks through them. */
   function solid(x, y, z, pad) {
     if (z < W.ground(x, y) + pad) return true;
@@ -175,16 +188,23 @@
   /* Which squares can be walked on takes a while to find out, and a town is taken into use a dozen times while it is built. So use() only says that it is due, and it is done once: a row at a time where there is a picture to
    * keep moving (walks, load.js), and otherwise at once when somebody asks for a way. Whoever only asks about a place or two while it is due (one) gets those alone. Always as if it had been done in use(): the carts that
    * have come since do not count, and nobody else's list of near() is lost by it. */
-  const N = 40; let nav = null, slip = null, nw = 0, nh = 0, cost, came, mark, run = 0, due = null, asks = 0; const heap = [];
+  const N = 40; let nav = null, slip = null, nw = 0, nh = 0, cost, came, mark, run = 0, due = null, asks = 0, boards = []; const heap = [];
   const aside = (f) => { const m = geo.moving, l = found.slice(); geo.moving = NONE; try { return f(); } finally { geo.moving = m; found.length = 0; for (const p of l) found.push(p); } };
-  const row = () => aside(() => { if (due.next().done) due = null; }), ready = () => { while (due) row(); }, one = (i, j) => { if (++asks > 4000) { ready(); return nav[j * nw + i]; } return aside(() => (stands(i, j) && !(W.holes || []).some((q) => pit(q, i, j)) ? 1 : 0)); };
+  const barred = (i, j) => { const x = (i + 0.5) * N, y = (j + 0.5) * N; return boards.some((p) => { const R = max(p.hw, p.hd) + 3 * N; return abs(p.x - x) < R && abs(p.y - y) < R; }); }; // what stands there hangs on the squares around it: see bar
+  const row = () => aside(() => { if (due.next().done) due = null; }), ready = () => { while (due) row(); }, one = (i, j) => { if (++asks > 4000 || barred(i, j)) { ready(); return nav[j * nw + i]; } return aside(() => (stands(i, j) && !(W.holes || []).some((q) => pit(q, i, j)) ? 1 : 0)); };
   const stands = (i, j) => { const x = (i + 0.5) * N, y = (j + 0.5) * N, w = W.water(x, y); return (w === null || w === undefined || w < W.ground(x, y)) && !room(x, y, undefined, WALL) && clear(x, y, 13, W.ground(x, y), 60) && !flight(x, y); }, pit = (q, i, j) => abs((i + 0.5) * N - q.x) < q.hw + 9 && abs((j + 0.5) * N - q.y) < q.hd + 9;
   function* walks() { while (due) { row(); yield; } }
   function* squares() {
     nav = new Uint8Array(nw * nh); cost = new Float32Array(nw * nh); came = new Int32Array(nw * nh); mark = new Uint32Array(nw * nh); run = 0;
     for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { if (stands(i, j)) nav[j * nw + i] = 1; if (i === nw - 1) yield; }
     for (const q of W.holes || []) for (let j = max(0, floor((q.y - q.hd) / N) - 1); j <= min(nh - 1, floor((q.y + q.hd) / N) + 1); j++) for (let i = max(0, floor((q.x - q.hw) / N) - 1); i <= min(nw - 1, floor((q.x + q.hw) / N) + 1); i++) if (pit(q, i, j)) nav[j * nw + i] = 0; // nobody is led into a pit
+    for (const p of boards) bar(p); yield;
     slip = new Uint8Array(nw * nh); for (let j = 1; j < nh; j++) for (let i = 1; i < nw; i++) { const k = j * nw + i, a = nav[k - nw - 1], b = nav[k - nw], c = nav[k - 1], d = nav[k]; if (a && d && !b && !c) slip[k] = lane(i, j, 1); else if (b && c && !a && !d) slip[k] = lane(i, j, -1); if (i === nw - 1 && j % 8 === 0) yield; }
+  }
+  /* Boards and stacks of wood in an alley are thinner than a square, and two free squares may lie on either side of one: there the square nearer to it is shut, so that no straight way leads through. */
+  function bar(p) {
+    const R = max(p.hw, p.hd) + N, i0 = max(0, floor((p.x - R) / N)), i1 = min(nw - 2, floor((p.x + R) / N)), j0 = max(1, floor((p.y - R) / N)), j1 = min(nh - 2, floor((p.y + R) / N)), at = (i, j) => local(p, (i + 0.5) * N, (j + 0.5) * N), off = (q) => abs(q[1]) + max(0, abs(q[0]) - p.hw);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const k = j * nw + i, l = k + b * nw + a; if (!nav[k] || !nav[l]) continue; const A = at(i, j), B = at(i + a, j + b); if (A[1] * B[1] >= 0) continue; const t = A[1] / (A[1] - B[1]); if (abs(A[0] + (B[0] - A[0]) * t) < p.hw + 20) nav[off(A) < off(B) ? k : l] = 0; }
   }
   /* The ground right beside the lowest flight of an outdoor stair: whoever runs past there would climb it by mistake. */
   const flight = (x, y) => near(x, y, 14).some((p) => { if (p.kind !== 'ramp' || p.base >= W.ground(x, y)) return false; const [u, v] = local(p, x, y); return abs(u) < p.hw + 14 && abs(v) < p.hd + 14; });
@@ -271,5 +291,5 @@
 
   /* What the others ask as geo.free: may somebody be set down here, or stroll here? A room that is `apart` is no place for that. Who has business in there is sent by a route, and that leads in. */
   const byChance = (x, y, R) => { if (!R) for (const r of W.rooms || []) if (r.apart && over(r, x, y, WALL)) return false; return free(x, y, R); };
-  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, solid, free: byChance, route, walkable, indoors, level, room, door, placeName, ledges });
+  const geo = (WW.geo = { STEP, CELL, world: null, moving: NONE, on: null, met: null, part, turn, topAt, topOf, face, local, at: world, use, near, floorAt, push, clear, ray, sees, dark, solid, free: byChance, route, walkable, indoors, level, room, door, placeName, ledges });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -72,7 +72,7 @@
     if (name === 'free') { draw(); tell('', pick.has.length ? '' : 'Press what he shall have learnt.'); focus(one(`.step[data-step="${pick.step}"]`)); } else if (menu && name !== 'title') focus(one('[data-do=back]', $(name))); else if (name === 'title') { const b = was && one(`[data-id="${was}"]`, $('menu')); focus(b); } was = name === 'title' ? '' : was;
   }
   /* loads: nothing to choose yet, or a choice is made and waits for the bodies. Then only the bar and a line are there. */
-  function waiting() { const w = M.waits; $('title').classList.toggle('loads', w); $('menu').hidden = w; }
+  function waiting() { const w = M.waits; $('pages').classList.toggle('loads', w); $('menu').hidden = w; }
   const go = {
     ask: () => { asks = performance.now(); offer(); focus(one('.first', $('menu'))); }, no: () => { asks = 0; offer(); }, yes: () => { if (performance.now() - asks < CALM) return; asks = 0; M.begin('anew'); waiting(); }, free: () => { was = 'menu:free'; M.open('free'); }, set: () => { was = 'menu:set'; M.open('prefs'); }, hunt: () => { write(); M.begin('free'); waiting(); },
     all: () => { pick.has = I.LIST.map((o) => o.id); write(); draw(); }, none: () => { pick.has = []; write(); draw(); }, home: () => { M.home(); }, change: () => { M.home(); M.open('free'); },
