@@ -20,7 +20,7 @@
     up: 0.5,                         // the last of the time on the ground: he gets up
     stone: 470, shot: 680, low: 240, mid: 400, top: 560, // how far they throw and shoot; up to how high a stone is sure, where it mostly misses, and where they stop
     trouble: 60, alarm: 38, wave: 15, waves: 3, // when the bell is rung, for how long, and how often it calls three more
-    come: [2, 3], far: [900, 2600], stifled: [250, 0.5], walls: 220, same: 8, bell: 4000, // a scream: how many come, and from how far, the second number for a street that is warned already; stifled: a cry that carries no further than this, out of a mouth that is held shut, calls them from this share of it; walls: from how far when he is held in a room; how long one answer holds for a place (s); and from how far the bell calls
+    come: [2, 3], far: [900, 2600], stifled: [250, 0.5, 1], walls: 220, same: 8, bell: 4000, // a scream: how many come, and from how far, the second number for a street that is warned already; stifled: a cry that carries no further than this, out of a mouth that is held shut, calls them from this share of the first distance, and in a warned street from this; walls: from how far when he is held in a room; how long one answer holds for a place (s); and from how far the bell calls
     most: 4, quiet: 60, lull: 6, end: 8, own: 160, // so many are after him at once, the fallen counted in, in the first minute of fighting, and it is a new hunt once nobody has seen him for `lull` seconds; then as many more as he has killed, up to the last number. Whoever is one too many holds his place, unless the wolf comes this near
     near: 260, pairs: 3, hang: 170, glow: 320, first: 4, then: 3, // how far from a street something still belongs to it, how many of the warned streets are walked in pairs, how far apart lights are hung out there and how far they shine, and when the first of them burns and each one after it (s)
     calm: 1.6,                       // how fast the town forgets
@@ -173,7 +173,7 @@
   function screams(s, w) {
     for (const n of s.noises) {
       if (n.kind !== 'scream' || n.gen > 1 || n.told) continue; n.told = 1; const had = uneasy(s, w, n); warn(s, n.x, n.y); w.calls = w.calls.filter((c) => s.time - c[2] < N.same); if (w.calls.some((c) => hypot(c[0] - n.x, c[1] - n.y) < 600)) continue;
-      const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : N.far[had] * (n.r <= N.stifled[0] ? N.stifled[1] : 1) * (WW.wary ? WW.wary.hush(s, { x: n.x, y: n.y, z: geo.floorAt(n.x, n.y, 40) }) : 1) /* out of a hiding place or a dark alley less gets out */); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
+      const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : (n.r <= N.stifled[0] ? N.far[0] * N.stifled[1 + had] : N.far[had]) * (WW.wary ? WW.wary.hush(s, { x: n.x, y: n.y, z: geo.floorAt(n.x, n.y, 40) }) : 1) /* out of a hiding place or a dark alley less gets out */); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
     }
   }
   /* Two and two: the streets warned last each get two men, one of them with a lantern if one is free. When one of the two is gone, another takes his place. Not the streets of the village, whose two men go on with their rounds, nor those by the tavern. */

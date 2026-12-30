@@ -75,7 +75,10 @@ Press G and the wolf listens.
 The street goes dark, and you see hearts through walls, the scent somebody has left, and blood.
 
 - **Built:** All of this, and people who are only wounded, who bleed and can be followed.
-- **Being built:** The scent of the one person you follow.
+- **Built:** The scent of the one person you follow.
+  By day somebody has a thing of theirs and gives it to Tom: a glove, a strip of cloth, a rag.
+  At night that scent begins beside you and leads through the streets to them, and at three places on the way you learn something by smell alone.
+  Without the thing the night can still be done.
 
 ## Killing and eating are two acts
 
@@ -113,7 +116,8 @@ You see it in the street.
 - **Built:** Bodies are found, covered and carried off, and the missing are asked for by name.
 - **Built:** A street that has seen an attack has more light, fewer people and people in pairs until dawn.
 - **Built:** Whoever you have killed stays dead on the next day and the next night, and people speak of them.
-- **Being built:** A town that answers what you did to the one you followed.
+- **Built:** A town that answers what you did to the one you followed.
+  Whoever you spare comes home alive, and the next morning shows the price of it.
 
 ## The voice
 
@@ -123,6 +127,7 @@ He is never funny, and he never lies about what he hears or smells, only about w
 - **Built:** His words on the screen, in Perkin's lane and at night when you are the wolf.
   In the free night they go from "you" to "we" to "I" as Wat is lost.
 - **Not right yet:** Over Perkin's body he speaks several times within a few seconds, and he already says "we".
+- **Built:** You can speak as the wolf: you ask whom you hold, you send home whom you let go, and from the dark you can speak to somebody you do not hold.
 - **Being built:** His voice as sound.
   The owner has picked it.
 

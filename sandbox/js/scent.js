@@ -67,7 +67,7 @@
     init(s) { s.trail = null; },
     step(s) {
       let R = s.trail; if (R) R.age += DT; if (s.frame % T.look) return; const to = target(s); if (!to) { s.trail = null; return; }
-      if (R) R = follow(s, R, to); if (!R) R = lay(s, null, to) && Object.assign(lay(s, null, to), s.trail ? { went: s.trail.went, at: s.trail.at, n: s.trail.n + s.trail.l.length + 2 } : {}); else if (R.off > T.off && R.age > 1 || R.age > T.again) R = lay(s, R, to);
+      if (R) R = follow(s, R, to); if (!R) { const old = s.trail; R = lay(s, null, to); if (R && old) Object.assign(R, { went: old.went, at: old.at, n: old.n + old.l.length + 2 }); } else if (R.off > T.off && R.age > 1 || R.age > T.again) R = lay(s, R, to);
       s.trail = R; if (R && hunts(s)) speaks(s, R);
     },
   };

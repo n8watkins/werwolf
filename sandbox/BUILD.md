@@ -27,8 +27,9 @@ They meet by pull request at the end of a round.
 
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
-- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
+- `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows), `scent.js` (the trail that leads him to them), `aloud.js` (the wolf speaks). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead, scent, aloud; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
 - `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `script.js` has the words of the story (see "The words of the story"). It comes before `talks.js` and adds nothing to `WW.mod`.
 - `instincts.js` is what he can learn (see "The twelve instincts"). It comes after `marks.js` and before `story.js`, and adds nothing to `WW.mod`.
 - `load.js` is the first of all and says how much is there (see "Loading"). `menu.js` comes just before `main.js` (see "The menu and the free hunt"). The tests load neither, unless they ask for the menu.
 - `evening.js` is the first part of the story, after `story.js`. It adds nothing to `WW.mod`: `crowd.js` calls it.
@@ -447,6 +448,13 @@ The strengths of lamps, windows and haze are in `start()`, those of bloom, expos
 
 **The village's animals** (`animals.js`): `land` knows the country `village`; `WANT.village` says what lives there, `penned` puts one cow in each pen (`o.pen`, 1 or 2) and never a second one in the same night. Deer and boars keep out (`shy`).
 
+## The words of the story (`script.js`)
+`WW.script.LINES` holds every line of the voice in his head (`head-`), of the wolf aloud (`aloud-`), of the three he follows (`ingram-`, `wilkin-`, `alwin-`), and what frightened people pray and answer (`street-`).
+The names of the lines are the names of the script draft, so a recorded voice can be laid on each of them later.
+`b` and `c` at the end of a name are the later ages of the voice in his head, for "we" and "I".
+`line(id)` gives one line, `words(group)` all of a group, and `{son}` becomes the name in `names.js`.
+No rule and no test asks for the exact words.
+
 ## What people say (`talks.js`)
 `WW.talks.pick(tags, facts, used, told, luck)` gives `{id, lines}` or null. `TAGS` lists every word a talk may ask for (trade, place, hour, what he knows), `MARKS` every `{mark}` a line may have.
 What weighs most comes first: his own dead, last night, somebody hurt, the man who has paid, the boy in service, what he saw. Then the more exact a talk fits, the more often it comes.
@@ -486,6 +494,41 @@ He is somebody of `STORY` in `names.js` with `o.mark`, and `crowd.js` calls `WW.
 Whoever goes with him when he has been warned looks the other way while he stands.
 **The carter** has a carriage. `road` in a step of his `walk` says how far along its way he stops (0 to 1). `kit.road` in `crowd.js` finds the way over the lanes of the carts, from near his first place to near his last, and `kit.convoy` puts the carriage there with `led`, his number. As long as he leads it `WW.marks.pace` says how fast it goes, it is not put elsewhere, and `done` counts how far it has come. If the horse tears herself loose, or nothing goes on for 15 seconds, he goes on without it. Without him it stands, and after a while somebody of the town drives it.
 A new one needs an entry in `MARKS`, a name in `STORY`, and four or five places whose ways add up to about 6500 units, or he does not come to 150 to 220 seconds. The tests in `tests/marks.test.js` run for every entry.
+
+## The thing, the trail and the wolf aloud (`lead.js`, `scent.js`, `aloud.js`)
+**The thing.** Whoever names the person says in the last line who has something of theirs, and that is `s.lead.thing` 1.
+`MARKS[key].scent` says who that is, where, and what they say: Hawise by the river has the clerk's glove, a smith the strip of cloth from the carter's wheel, a salt seller the cloth of the man of the kitchen.
+`WW.lead.has(s, o)` is true for whoever has it, and the hint of E then also says "the smith" or "who sells salt".
+With the last line of that talk it is `thing` 2, and the event `gift {key, name, line}` shows it on a card.
+It is kept from night to night and goes when they are dead or have talked, and there is never more than one.
+Without it nothing changes against before: the place is known, and the night can be done.
+
+**The trail.** `s.trail` is there as long as `thing` is 2 and he is the wolf; the head of `scent.js` says what is in it.
+Nearer than `T.foot` it takes the way on foot (`geo.route`), further off the streets of the crowd, so it never goes through a wall.
+Before they set out it leads to the door they will come from, and then after them.
+`hunt_look.js` draws it first of all ways, at most 24 pieces, dark red, with a slow light that runs toward them, and leaves it out where the other scents show through walls.
+On it he is as fast as on any scent (`S.trail` in `hunt.js`).
+After 20, 45 and 70 hundredths of the way he smells what happened there: `s.lead.smelt`, the event `find`, and one line of the voice in his head.
+It throws no dice, and both modules together take 0.004 ms a step.
+
+**The wolf aloud.** What he says is an entry of `s.said` with the id `'wolf'`, and stands over his own head.
+Without the instinct "His own voice" he has a word or two, with it whole sentences.
+He asks whom he holds, tells them to be quiet, sends them home when he lets go, and warns a man who comes at him.
+**To somebody he does not hold** he speaks with E, and only when E can mean nothing else: he stands still on the ground in the dark, unseen and not hunted, nobody is nearer than 130, nobody of the watch nearer than 320, and nothing else has set `s.tip`.
+Two in five stand stiff, about a third say the one thing they know, and the rest run; it goes by a number out of the id.
+What they know is true: which way the followed person went, or whether the watch is near.
+The followed person asks who is there and is on their guard for 18 seconds.
+Each of them can be asked once a night.
+
+**What mercy costs.** `price` in `MARKS` is the line of the next morning, and `home-clerk`, `home-carter` and `home-cook` in `talks.js` is what people say of it.
+In the coming night the next person has company and the street a lantern; after the last of the three a man of the watch stands at that door as well.
+
+**Hard to see.** Low on the ground and away from the lamps the watch makes him out from half as far (`N.dusk`, `shade` in `guards.js`), and people see him less far the darker he stands (`W.dim`, `plain` in `wary.js`).
+Running, eating, carrying somebody or standing upright he has nothing of it.
+Somebody in the street who half sees him, away from the lamps and not running, stops and looks first: 1.8 seconds when he is low on the ground, 0.9 when he stands (`peer` in `crowd.js`), and if he is gone by then they go on.
+In the light of a lamp nobody hesitates.
+A cry out of a mouth he holds shut goes 240 far and calls the watch from 450, in a street that was warned before from 900; an open one calls it from 900 and 2600 (`T.warned` in `lead.js`, `N.stifled` in `guards.js`).
+What he has smelled on the way helps him too: for each of the three places they begin to talk 0.6 seconds sooner (`T.smelt` in `lead.js`).
 
 ## The crowd: what the next owner should know
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
@@ -674,16 +717,19 @@ The rule of it: a thing is on the screen while it matters and then goes again, a
 - **Whoever begins with a night** has heard of nobody. The morning page then says "You have heard of nobody yet. People talk by day.", every morning until he has heard of somebody, and the next day begins in the market instead of at home, beside somebody who tells of the clerk (`WW.lead.meet(s)`, which `main.js` calls after `sim.newGame` with `at: 'market'`). Going from night to day with N leaves him where he is, as ever.
 - **After the third person it ends quietly.** On the morning after him, and only then, stands "What Alwin said leads to your own village." (`carried` instead of `said` when he died without a word). The pause page keeps the same line. `s.lead` stays `over`, nobody by day tells of anybody new, nobody sets out by night, and days and nights are ordinary ones. It is whoever has `next: null` in `WW.MARKS`: the day somebody comes after him, the line goes by itself.
 - `WW.lead.goal(L)` is the house door where their way ends, with `x, y` before it in the street. The men, the lantern and the barred house all go by it, because the last place of a walk can be a yard.
-- **Twenty whole chains by script** (`tests/chain.bots.js`), from the first day to the end of the third person, at most 20 nights each. It is a scripted player and not a person: he reads no street and knows no trick, so the numbers are good for comparing and not for what a person will need. Played after somebody held had learnt to kick himself free and strangers to come with a staff.
-  | Player | Chains | Ended | Nights each | Nights lost for each one won |
-  |---|---|---|---|---|
-  | careful | 7 | 3 | 13, 15, 18, and four not within 20 | 8 |
-  | clumsy | 7 | 1 | 4, and six not within 20 | 9 |
-  | kills at once | 6 | 6 | 4, 4, 4, 5, 6, 11 | 0.9 |
-  - **By day** nobody was silent: on 32 of 32 days he heard of the next one, after 1 to 26 people and 2 to 175 seconds.
-  - **Where a chain gets stuck:** nowhere for good, every lost night leads to another one with the same person. But it stays there long, longest with the clerk, whose door is in the middle of the watch (four or five of them within 700 when he sets out). Of the 224 nights the careful and the clumsy one lost, he never came near the person in 65, was seen by them and lost them in 91, and had hold of them and was driven off in 68. He himself died in 46. In a quarter to a third of the time somebody of the watch is after him.
-  - Somebody warned is a little harder: 3 of 19 nights went well with somebody not warned, 5 of 40 with somebody warned once, 18 of 191 with somebody warned twice.
-  - **`T.heard` stays at 480**, because it does not decide this. The careful one with it turned down, the same 30 nights each time: 480 gave 2 good nights, 360 gave 2, 240 gave 4, 120 gave 3. What costs him the night comes before he has hold of anybody. Six to ten nights for the three would need a good night in every two or three.
+- **Whole chains by script** (`tests/chain.bots.js`), from the first day to the end of the third person, at most 20 nights each. It is a scripted player and not a person: he reads no street and knows no trick, so the numbers are good for comparing and not for what a person will need. Played with the thing and the trail.
+  | Player | Chains | Ended | Nights that went well |
+  |---|---|---|---|
+  | careful, with the thing and the trail | 12 | 8, after 8 to 20 nights | 31 of 212, 1 in 6.8 |
+  | careful, as he played before there was a thing | 5 | 2 | 10 of 80, 1 in 8 |
+  | clumsy | 4 | 1 | 5 of 78, 1 in 16 |
+  | kills at once (measured before there was a thing) | 6 | 6, after 4 to 11 nights | about every second one |
+  - **By day** he always heard of the next one, and got the thing on 15 of 15 days within 28 to 174 seconds, only by doing what people told him.
+  - **Where a chain gets stuck:** nowhere for good, every lost night leads to another one with the same person, and what somebody has said stays said. It stays longest with the carter: 11 of his 125 nights went well, 12 of 43 with the clerk, 8 of 44 with the kitchen man.
+  - **What costs a careful player the night:** in 89 of 212 nights the watch finds him first, in 34 the person sees him, in 58 he has hold of them and is driven off. Most of the first kind begin with a stranger who sees him walk through the light of a lamp a long way behind the one he follows: about three tenths of the streets are brightly lit, and no way round leaves that out, only the alleys do.
+  - Whether the person was warned hardly matters: 3 of 14 nights went well with somebody not warned, 5 of 50 with somebody warned once, 23 of 148 with somebody warned twice.
+  - `T.heard` stays at 480: turned down to 360, 240 and 120 the same 30 nights gave 2, 4 and 3 good ones instead of 2 (measured before there was a thing).
+  - Twelve chains are few: the same player on two lots of six got through in 4 and in 1. Compare nights and not chains.
 
 ## Perkin's lane: what drawing and sound read
 `js/lane.js` holds the rules of `LANE.md`, everything is plain data, and nothing in it draws or sounds.
