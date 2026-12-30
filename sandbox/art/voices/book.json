@@ -11,6 +11,14 @@
 "words": "Who sent you?",
 "voice": "tom-b"
 },
+"alwin-beg-1": {
+"words": "I sweep it out every night. It’s clean. It’s clean.",
+"voice": "kokoro-alwin"
+},
+"alwin-beg-2": {
+"words": "Let me sleep first. Only let me sleep.",
+"voice": "kokoro-alwin"
+},
 "alwin-day-1": {
 "words": "Alwin, from the back kitchen at the steward’s. He buys salt, and nothing to salt.",
 "voice": "kokoro-salt"
@@ -22,6 +30,38 @@
 "alwin-day-3": {
 "words": "He’s out every night after the bell. And he always goes back.",
 "voice": "kokoro-salt"
+},
+"alwin-go-1": {
+"words": "You’re sending me back there?",
+"voice": "kokoro-alwin"
+},
+"alwin-home-1.1.f": {
+"words": "There was smoke from the back kitchen this morning.",
+"voice": "kokoro-home.f"
+},
+"alwin-home-1.1.m": {
+"words": "There was smoke from the back kitchen this morning.",
+"voice": "kokoro-home.m"
+},
+"alwin-home-1.2.f": {
+"words": "I’ve never seen that.",
+"voice": "kokoro-home.f"
+},
+"alwin-home-1.2.m": {
+"words": "I’ve never seen that.",
+"voice": "kokoro-home.m"
+},
+"alwin-home-2.f": {
+"words": "They had it out by noon. Alwin stood in the yard and watched.",
+"voice": "kokoro-home.f"
+},
+"alwin-home-2.m": {
+"words": "They had it out by noon. Alwin stood in the yard and watched.",
+"voice": "kokoro-home.m"
+},
+"alwin-jaws-1": {
+"words": "Is it me, then? Is it my turn?",
+"voice": "kokoro-alwin"
 },
 "alwin-scent-1": {
 "words": "He wipes his hands on this before he pays me. Every time.",
@@ -35,8 +75,40 @@
 "words": "He forgot it yesterday. I don’t want it by the salt.",
 "voice": "kokoro-salt"
 },
+"alwin-seen-1": {
+"words": "It’s only salt. You can have the salt.",
+"voice": "kokoro-alwin"
+},
+"alwin-seen-2": {
+"words": "Oh.",
+"voice": "kokoro-alwin"
+},
 "alwin-talk-1": {
 "words": "I salt what I’m told to salt. I don’t ask.",
+"voice": "kokoro-alwin"
+},
+"alwin-talk-2": {
+"words": "They said, make a place ready. A small one.",
+"voice": "kokoro-alwin"
+},
+"alwin-talk-3": {
+"words": "The farmer’s boy never came down to me. Be glad.",
+"voice": "kokoro-alwin"
+},
+"alwin-talk-4": {
+"words": "It’s for the child next door to Agnes, in the village. Tomorrow, after the bell.",
+"voice": "kokoro-alwin"
+},
+"alwin-way-1": {
+"words": "Salt. Cloth. String.",
+"voice": "kokoro-alwin"
+},
+"alwin-way-1b": {
+"words": "It’s only work.",
+"voice": "kokoro-alwin"
+},
+"alwin-way-2": {
+"words": "Then I sweep, and then I sleep.",
 "voice": "kokoro-alwin"
 },
 "alwin-where-1": {
@@ -166,6 +238,42 @@
 "ingram-where-1": {
 "words": "Hawise washes for the guildhall, by the river. Ask her what he lost.",
 "voice": "kokoro-porter"
+},
+"street-prays-1.f": {
+"words": "Our Father. Our Father. I can’t remember it.",
+"voice": "kokoro-street.f"
+},
+"street-prays-1.m": {
+"words": "Our Father. Our Father. I can’t remember it.",
+"voice": "kokoro-street.m"
+},
+"street-prays-2.f": {
+"words": "Keep them asleep in there. Only keep them asleep.",
+"voice": "kokoro-street.f"
+},
+"street-prays-2.m": {
+"words": "Keep them asleep in there. Only keep them asleep.",
+"voice": "kokoro-street.m"
+},
+"street-prays-3.f": {
+"words": "I’ll pay it back. God, I’ll pay it all back.",
+"voice": "kokoro-street.f"
+},
+"street-prays-3.m": {
+"words": "I’ll pay it back. God, I’ll pay it all back.",
+"voice": "kokoro-street.m"
+},
+"street-prays-4.f": {
+"words": "Not in the dark. Let it get light first.",
+"voice": "kokoro-street.f"
+},
+"street-prays-4.m": {
+"words": "Not in the dark. Let it get light first.",
+"voice": "kokoro-street.m"
+},
+"street-prays-5.f": {
+"words": "I am not ready.",
+"voice": "kokoro-street.f"
 },
 "wilkin-beg-1": {
 "words": "I put straw in for them. I always put straw in.",
