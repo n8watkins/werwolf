@@ -73,6 +73,11 @@ test('the loader does what waits for nothing first, waits for what must be there
 test('the places are there, once each, where the note with the version is put in when the game goes up (scripts/deploy.mjs)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); for (const t of ['<section id="title" class="panel"><div>', '<section id="pause" class="panel" hidden><div>', '<section id="turn" class="panel" hidden><div>', '</style>']) assert.equal(html.split(t).length, 2, t);
 });
+/* Ad blockers go by names. EasyPrivacy holds back `workers.dev/js/script.js`, and with a file of that name the game did not open for whoever has one. These are names such lists look for. */
+test('no file of the page has a name that an ad blocker takes for a tracker', () => {
+  const page = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), names = [...page.matchAll(/<script src="js\/([^"]+)\.js"/g)].map((m) => m[1]); assert.ok(names.length > 40);
+  assert.deepEqual(names.filter((n) => /^(script|scripts|main\.min|app|index|t|p|a|s|js|api|pixel|beacon|collect|stats?|events?|log|logger|count(er)?|tag|tags|insights?|analytics|metrics?|telemetry|track(er|ing)?|visits?|hits?|plausible|umami|matomo|piwik|gtag|gtm|ga|ads?|adverts?|banner|sponsors?|promo|popup)$/i.test(n)), []);
+});
 test('the page names every script it waits for, and every picture the menu shows is there', () => {
   const dir = path.join(__dirname, '..'), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), l = [...html.matchAll(/<script [^>]*src="js\/([^"]+)"/g)].map((m) => m[1]).filter((n) => !/_mesh/.test(n)), n = +/data-files="(\d+)"/.exec(html)[1]; assert.ok(l.every((f) => fs.existsSync(path.join(dir, 'js', f)))); assert.equal(n, l.length - 1, 'data-files on load.js: all scripts but itself');
   for (const m of [...html.matchAll(/(?:src|href)="(art\/[^"]+)"|url\((art\/[^)]+)\)/g)].map((m) => m[1] || m[2]).concat(I.LIST.map((o) => `art/instincts/${o.id}-s.jpg`), ['lead', 'trail', 'prey', 'home'].map((f) => `art/title/${f}.jpg`))) assert.ok(fs.existsSync(path.join(dir, m)), m); assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(html), 'nothing from elsewhere');

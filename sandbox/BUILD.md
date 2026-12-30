@@ -29,7 +29,7 @@ They meet by pull request at the end of a round.
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows), `scent.js` (the trail that leads him to them), `aloud.js` (the wolf speaks). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead, scent, aloud; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
 - `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `country.js` trees, ground and walls outside the town (see "The country outside the walls"). `yards.js` what stands in the yards of the town (see "The yards of the town"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `voice.js` the script's lines spoken (see "The lines spoken"). `audio.js`. `main.js` input, clock, panels, touch.
-- `script.js` has the words of the story (see "The words of the story"). It comes before `talks.js` and adds nothing to `WW.mod`.
+- `words.js` has the words of the story (see "The words of the story"). It comes before `talks.js` and adds nothing to `WW.mod`.
 - `instincts.js` is what he can learn (see "The twelve instincts"). It comes after `marks.js` and before `story.js`, and adds nothing to `WW.mod`.
 - `load.js` is the first of all and says how much is there (see "Loading"). `menu.js` comes just before `main.js` (see "The menu and the free hunt"). The tests load neither, unless they ask for the menu.
 - `evening.js` is the first part of the story, after `story.js`. It adds nothing to `WW.mod`: `crowd.js` calls it.
@@ -556,7 +556,7 @@ Hay, stacks of wood, crates, pens, carts, sheds, gardens, greens and the bushes 
 
 **The village's animals** (`animals.js`): `land` knows the country `village`; `WANT.village` says what lives there, `penned` puts one cow in each pen (`o.pen`, 1 or 2) and never a second one in the same night. Deer and boars keep out (`shy`).
 
-## The words of the story (`script.js`)
+## The words of the story (`words.js`)
 `WW.script.LINES` holds every line of the voice in his head (`head-`), of the wolf aloud (`aloud-`), of the three he follows (`ingram-`, `wilkin-`, `alwin-`), and what frightened people pray and answer (`street-`).
 The names of the lines are the names of the script draft, so a recorded voice can be laid on each of them later.
 `b` and `c` at the end of a name are the later ages of the voice in his head, for "we" and "I".
@@ -568,7 +568,7 @@ Every line that somebody says is one file, `art/voices/<id>.mp3`: mono, 48 kbit/
 A line a woman or a man of the town may say (`street-`, `-home-`) has two, `<id>.f.mp3` and `<id>.m.mp3`.
 A long line that is shown in two cards has one for each, `<id>.1` and `<id>.2`.
 To record a line anew, put the new file under the same name.
-`art/voices/book.json` says which words each file was made from, and `tests/voices.test.js` fails when a line in `script.js` no longer has those words.
+`art/voices/book.json` says which words each file was made from, and `tests/voices.test.js` fails when a line in `words.js` no longer has those words.
 No rule asks for a voice: after each step `voice.js` looks at which words are shown (`s.voice.word`, `s.said`, `s.talk`) and says those the script has.
 It fetches a clip when its words are first shown, so nothing is loaded at the start, and a missing or late clip leaves the words alone.
 `audio.js` hands it the loudspeaker and calls it from `hear`, so a pause, the volume and "sound off" cover it.
@@ -672,7 +672,7 @@ What he has smelled on the way is meant to help him too: for each of the three p
    When he makes out the wolf from more than 260 he stops, calls and stands for 2.5 seconds before he goes for him, and does not do so again for 40 (`N.hail`, `hails`, `o.hail`, event `hail`, words in `W.hail`).
    That is the moment in which a player lets go and is gone, or hears one more sentence.
 
-On such a night the voice in his head also knows the watch by the smell of iron (`iron` in `tempt.js`, the lines `head-iron-` in `script.js`).
+On such a night the voice in his head also knows the watch by the smell of iron (`iron` in `tempt.js`, the lines `head-iron-` in `words.js`).
 When he is within 780 of the one he follows, and a man of the watch who is not after anybody is within 600 of either, it says so once.
 When he then keeps back (no grab, no blow, no running) and no man of the watch is within 720 any more, it says that the iron is gone.
 There are 40 seconds between two warnings, it speaks over no other line, and nothing new stands on the screen.
@@ -808,6 +808,8 @@ Nothing in it runs by the clock, and it never goes back.
   `G.settle()` sends a mark and waits for it in steps; ask nothing before it has come through.
   To send too much at once stops everything as well: the shapes go in lots of 4 MB, near and far counted, so that the three lots that may be on their way fit into the queue.
   To see such a stop, look at a new browser each time: one question about the card cost 0.9 s on a first visit and nothing on the second.
+- **The name of a script can keep it away.** Ad blockers go by names: EasyPrivacy holds back `/js/script.js` on workers.dev, and the game did not open because of it.
+  So nothing here is called what a tracker is called, and `tests/menu.test.js` looks at every name.
 - **A script that is lost is asked for again.** Over fifty files make one page, and one bad moment on the line loses one of them.
   The page then opens itself anew, twice at most (`TRIES`, counted for the tab), and says so meanwhile.
 - **When something does not come** even then, the page says so in one line, with the name of a missing script, and "Load again" loads it anew: a script that is missing or cut short, a town that could not be built, a body that did not come after several tries.

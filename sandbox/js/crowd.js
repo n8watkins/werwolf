@@ -3,7 +3,7 @@
  * (which way the head is turned from the body). Who he is comes from names.js: o.id, o.name, o.home (a door) and o.kin. s.talk is what somebody says to the player. Things let fall are in s.litter, stones in the air in s.stones, dogs and rats in s.strays,
  * and s.town keeps which streets are wary and which shutters are closed. */
 (function (root) {
-  const WW = root.WW; if (!WW.names && typeof require === 'function') { require('./names.js'); require('./script.js'); require('./talks.js'); }
+  const WW = root.WW; if (!WW.names && typeof require === 'function') { require('./names.js'); require('./words.js'); require('./talks.js'); }
   const C = WW.CONFIG, geo = WW.geo, { clamp, wrap, lerp } = WW.m, DT = WW.DT, { hypot, max, min, atan2, cos, sin, abs, sign, sqrt, floor, PI } = Math, K = C.people, { emit, noise, say, sight, pace } = WW.sim;
   const T = {
     ring: 2500, fresh: 900,                 // people live this near to the player, and appear no closer than this unless out of a door
