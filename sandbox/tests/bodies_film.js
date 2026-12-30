@@ -13,7 +13,7 @@ const glass = () => G.tris.filter((t) => t[4]).flatMap(([a, b, c, e]) => [0, 0.2
 /* A take is { secs, parts, opt, start(s), inp(t, s), after(p, t, s), rules }. after writes on the player when the rules are done; with rules: false it is all there is.
  * only: the one thing he does of his own accord when he has stood long enough. each(t, p, s) is called with the body drawn: once a step, or sub times a step with the place between two steps, as on a fast screen. */
 function play(o, each) {
-  const s = flat(o.parts, o.opt), n = o.sub || 1, was = [0, 0, 0]; if (o.start) o.start(s); F.reset(); RIG.only = o.only || null; RIG.acts = 0; RIG.last = null;
+  const s = flat(o.parts, o.opt), n = o.sub || 1, was = [0, 0, 0]; if (o.start) o.start(s); F.reset(); RIG.only = o.only || null; RIG.acts = 0; RIG.past = [];
   for (let i = 0; i <= o.secs * 60 + 0.5; i++) {
     const t = i / 60, p = s.player; was[0] = p.x; was[1] = p.y; was[2] = p.z; if (o.rules === false) { s.frame++; s.time += DT; s.fx.length = 0; p.t += DT; } else sim.step(s, o.inp ? o.inp(t, s) : {});
     if (o.after) o.after(p, t, s); for (let j = 1; j <= n; j++) { const q = j / n; G.clear(); F.player(s, { x: lerp(was[0], p.x, q), y: lerp(was[1], p.y, q), z: lerp(was[2], p.z, q) }, DT / n, 0); if (each) each(t + (q - 1) * DT, p, s, () => { for (const q of s.people) if (q.mode !== 'gone') F.person(s, q, { x: q.x, y: q.y, z: q.z }, DT, false, 0); for (const q of s.guards) F.guard(s, q, { x: q.x, y: q.y, z: q.z }, DT, false, 0, []); }); }
@@ -82,7 +82,7 @@ function drags(o) {
 }
 
 /* Left alone until he does something of his own accord. inp and more: whatever else the take needs, a key that breaks it off for one. */
-const REST = ['rear', 'nose', 'scratch', 'shiver', 'stretch', 'listen'], resting = (only, more) => ({ secs: 14.5, only, after: fours(), ...more });
+const REST = ['rear', 'nose', 'scratch', 'shiver', 'stretch', 'moon', 'lick', 'listen'], resting = (only, more) => ({ secs: 14.5, only, after: fours(), ...more });
 
 // ---- The real rules --------------------------------------------------------------
 const BLOCK = (top) => [{ x: 2300, y: 2000, hw: 120, hd: 300, top: top || 290, climb: true }], FENCE = [{ kind: 'fence', x: 2300, y: 2000, hw: 3, hd: 100, top: 44, low: true }], RUN = { x: 1, y: 0, run: true };

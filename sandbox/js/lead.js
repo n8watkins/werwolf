@@ -11,6 +11,7 @@
   const WW = root.WW, S = WW.sim, geo = WW.geo, DT = WW.DT, { hypot, max, min, atan2, cos, sin } = Math, { emit, say } = S, FIRST = 'clerk';
   /* out: between these seconds of the night they set out. hold: held for so long they begin to talk, and caught again after `again`. cry: the first cry for help after so long, and one more every `cries` as long as somebody of the watch is close enough to hear it: then they hope, and say nothing. on: how much of that counts while they are dragged along, hidden: and in a place where little of it is heard (WW.wary.hush). heard: how far a cry carries, in the open and through the walls of a room. near: so close, for `after` seconds, is following somebody. half: eaten so far counts as eaten. beside: so far from somebody he begins a day (meet). relief: at this second of the night whoever keeps watch at the door they set out from goes to another corner, and so long after they are gone he comes back. */
   const T = { out: [50, 90], hold: 3, again: 1, on: 0.5, hidden: 1.8, cry: 1, cries: 4, heard: [480, 220], near: 700, after: 8, half: 0.5, beside: 52, relief: [22, 75] };
+  const VOICE = WW.CONFIG.instincts.voice, cry = (s) => WW.knack(s, 'voice', VOICE.cry, T.cry); // with his own voice (instincts.js) they talk sooner and cry out later
   const of = (L) => WW.MARKS[L.mark];
   const night0 = { id: null, said: 0, told: 0, wait: 0, fear: 0, cries: 0, near: 0, set: 0, door: null }, fresh = (mark, warned, knows, last, answer) => ({ mark, state: 'known', t: 0, end: null, warned, knows, last: last || null, answer: answer || [] });
   /* How long a line stands: as long as it takes to read it. */
@@ -51,8 +52,8 @@
     const L = s.lead; say(s, o, CRY[(s.seed + (L.t | 0)) % CRY.length], long1); S.noise(s, o.x, o.y, r, 'scream', o.id); emit(s, 'scream', { x: o.x, y: o.y, z: (o.z || 0) + 60, id: o.id }); L.cries = L.t + T.cries; L.wait = max(L.wait, long1);
   }
   function talk(s, o) {
-    const L = s.lead, l = of(L).talks, quiet = geo.room(o.x, o.y, o.z || 0) ? 0 : WW.wary ? WW.wary.hush(s, o) : 1, far = quiet ? T.heard[0] * quiet : T.heard[1], hope = s.guards.some((g) => g.hp > 0 && g.mode !== 'gone' && !g.held && hypot(g.x - o.x, g.y - o.y) < far);
-    L.wait -= DT; if (along(s.player, o.id)) { if (!hope) L.fear += DT * T.on; return; } /* dragged along: he cries by himself (moves.js), and it wears him down */ if (L.said < l.length && L.t >= L.cries && (hope || L.cries === T.cry)) begs(s, o, far, quiet < 1 && !hope ? 0.9 : 1.8); if (hope) return; L.fear += DT * (quiet < 1 ? T.hidden : 1); if (L.cries === T.cry /* the first cry comes before the first word */ || L.fear < (L.said ? T.again : T.hold) || L.wait > 0 || L.said >= l.length) return;
+    const L = s.lead, l = of(L).talks, quiet = geo.room(o.x, o.y, o.z || 0) ? 0 : WW.wary ? WW.wary.hush(s, o) : 1, far = quiet ? T.heard[0] * quiet : T.heard[1], own = WW.knack(s, 'voice', 1, 0), hope = s.guards.some((g) => g.hp > 0 && g.mode !== 'gone' && !g.held && hypot(g.x - o.x, g.y - o.y) < far);
+    L.wait -= DT; if (along(s.player, o.id)) { if (!hope) L.fear += DT * T.on; return; } /* dragged along: he cries by himself (moves.js), and it wears him down */ if (L.said < l.length && L.t >= L.cries && (hope || L.cries === cry(s) && !(own && L.said))) begs(s, o, far, quiet < 1 && !hope ? 0.9 : 1.8); if (hope) return; L.fear += DT * (quiet < 1 ? T.hidden : 1); if (!own && L.cries === T.cry /* the first cry comes before the first word */ || L.fear < (L.said ? T.again : own ? VOICE.talk : T.hold) || L.wait > 0 || L.said >= l.length) return;
     const line = l[L.said++]; L.wait = long(line); say(s, o, line, L.wait); if (L.said === l.length) L.told = 1;
   }
   // ---- The town answers ----------------------------------------------------------
@@ -80,12 +81,12 @@
       s.lead = Object.assign({ answer: [] }, night0, L); if (s.mode !== 'day' && L.said === undefined && L.last && L.last.mark === L.mark && L.last.said) s.lead.said = L.last.said; // what he has said another night he has said: he only owes the rest
     },
     step(s) {
-      if (s.mode === 'day') { listen(s); return; } const L = s.lead, p = s.player; if (!L) return; L.t += DT; if (L.state === 'known' && !L.set) answers(s); relief(s, L); if (L.door !== null && p.form === 'wolf') barred(s);
+      if (s.mode === 'day') { if (WW.instincts) WW.instincts.hears(s); listen(s); return; } const L = s.lead, p = s.player; if (!L) return; L.t += DT; if (L.state === 'known' && !L.set) answers(s); relief(s, L); if (L.door !== null && p.form === 'wolf') barred(s);
       if (L.state === 'known') { if (s.night.t >= sets(s)) { L.id = WW.marks.put(s, L.mark, L.warned); turn(s, 'out'); } return; } if (L.id === null) return;
       const end = dead(s); if (end) { if (end !== L.end) { s.said = s.said.filter((q) => q.id !== L.id); turn(s, 'over', end); } return; } if (L.state === 'over') return;
       const o = WW.marks.where(s); if (!o || o.mode === 'in' || o.mode === 'gone') { turn(s, 'over', L.told ? 'talked' : 'away'); return; }
       if (p.form === 'wolf' && L.near < 99) { if ((o.mode === 'startle' || o.mode === 'flee') && !o.gen || o.held || o.mark && o.mark.saw) L.near = 99; else if (hypot(o.x - p.x, o.y - p.y) < T.near) L.near = min(98, L.near + DT); }
-      const has = holds(p, L.id); if (has !== (L.state === 'held')) { turn(s, has ? 'held' : 'out'); L.fear = 0; L.cries = T.cry; } if (has) talk(s, o);
+      const has = holds(p, L.id); if (has !== (L.state === 'held')) { turn(s, has ? 'held' : 'out'); L.fear = 0; L.cries = cry(s); } if (has) talk(s, o);
     },
   };
 
@@ -127,5 +128,5 @@
   const good = (L) => typeof L.mark === 'string' && (L.state === 'known' && L.end === null || L.state === 'over' && ENDS.includes(L.end)) && Number.isFinite(L.t) && whole(L.warned, 0, 2) && ['all', 'place'].includes(L.knows) && [L.answer || []].every((l) => Array.isArray(l) && l.length <= 2 && l.every((k) => ANSWER.includes(k)))
     && (L.last === null || !!L.last && typeof L.last.mark === 'string' && ENDS.includes(L.last.end) && whole(L.last.told, 0, 1) && typeof L.last.found === 'boolean' && whole(L.last.said || 0, 0, 9) && whole(L.last.night, 1, 1e6));
 
-  WW.lead = { TUNE: T, ANSWER, FIRST, goal, meet, morning, says, keep, good, long };
+  WW.lead = { TUNE: T, ANSWER, FIRST, knows, goal, meet, morning, says, keep, good, long };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

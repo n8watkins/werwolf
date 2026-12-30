@@ -1,6 +1,6 @@
 /* Whole chains by script, from the first day to the end of the third person: how many nights each needs, where one gets stuck, and how often nobody by day tells of the next one. Not a test: numbers to tune by.
  * node tests/chain.bots.js [careful|clumsy|killer|all] [chains] [first] [log]
- * careful: stays far behind and out of sight, takes the one he follows where nobody hears it, drags him to a dark narrow way or a hiding place if the watch is close enough to come, holds him until all is said, lets him go.
+ * careful: stays far behind and out of sight, takes the one he follows where nobody hears it, drags him to a dark alley or a hiding place if the watch is close enough to come, holds him until all is said, lets him go.
  * clumsy: trots along openly close behind, takes him wherever that is, and lets go too early every third time.
  * killer: runs at him and strikes, and every second time eats.
  * Odd chains begin with a day at home, even ones the way somebody does who has played a night first. By day he asks whoever is nearest, whether they look like it or not, for five minutes at most. Everything goes by the keys and by the real rules; only what comes after the end of the one he follows is not played: he is set down outside the town, and the night goes on without him until dawn. */

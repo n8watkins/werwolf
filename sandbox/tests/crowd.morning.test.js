@@ -1,7 +1,7 @@
 /* The morning after: what people say of the one he followed in the night (lead.js, marks.js), and of a horse that lies dead in a lane. */
 const { test, assert, WW, geo, sim, put, run, ask, F } = require('./crowd.sim.js');
 for (const f of ['marks', 'talks', 'tempt', 'story', 'lead']) require('../js/' + f + '.js');
-const { keep } = WW, KEYS = ['clerk', 'carter', 'kitchen'], MARK = WW.MARKS, need = (id) => WW.talks.TALKS.find((t) => t[0] === id)[1].split(/[ |]/);
+const { keep } = WW, KEYS = ['clerk', 'carter', 'kitchen'], MARK = WW.MARKS, need = (id) => (WW.talks.TALKS.find((t) => t[0] === id) || [id, ''] /* who tells of a mark, marks.js */)[1].split(/[ |]/);
 /* The night with the one of `key` in it, and what comes of it: end(s, o) does it. The day after, as the game makes it. */
 const after = (key, end) => {
   const q = Object.assign(keep.blank(), { n: 2, lead: { mark: key, state: 'known', t: 0, end: null, warned: 0, knows: 'all', last: null } }), s = sim.newGame(7, Object.assign({ mode: 'night', form: 'wolf' }, keep.opt(q))), calm = () => { s.guards = []; s.bosses = []; s.player.hp = WW.maxHp(s.player); s.player.hunger = 20; };
@@ -9,7 +9,7 @@ const after = (key, end) => {
 };
 const day = (q) => { const s = sim.newGame(7, Object.assign({ mode: 'day', form: 'man', at: 'market' }, keep.opt(q))); run(s, 1); s.guards = []; return s; };
 /* What the first few whom he asks begin with. Each time somebody else, and whoever is nearest. */
-const hear = (s, n = 5) => { const l = [], had = new Set(); for (let i = 0; i < 40 && l.length < n; i++) { const p = s.player, o = s.people.filter((v) => v.mode === 'walk' && !v.train && !v.tour && !v.his && !v.wash && !v.wild && !v.sets && v.name && !had.has(v.id) && F.at(v.id) && F.at(v.id).trade !== 'story').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!o) break; had.add(o.id); const r = ask(s, o); if (r.talk) l.push({ id: r.id, lines: r.talk }); run(s, 0.3); } return l; };
+const hear = (s, n = 5) => { const l = [], had = new Set(); for (let i = 0; i < 40 && l.length < n; i++) { const p = s.player, o = s.people.filter((v) => v.mode === 'walk' && !v.train && !v.tour && !v.his && !v.wash && !v.wild && !v.sets && v.name && !had.has(v.id) && F.at(v.id) && F.at(v.id).trade !== 'story').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!o) break; had.add(o.id); const r = ask(s, o); had.add(r.by); if (r.heard && !/^mark-/.test(r.which)) l.push({ id: r.which, lines: r.heard }); run(s, 0.3); } return l; };
 const kill = (found) => (s, o) => { put(s.player, o.x + 30, o.y); WW.hurt(s, o, 9999, { heavy: true }); run(s, 0.1); const d = s.dead.find((v) => v.id === o.id); d.found = found ? s.time : null; }, let1 = (told) => (s) => { Object.assign(s.lead, { told, near: 99 }); };
 
 test('dead and found, dead and not found, let go, or got away: of each of the three it is spoken by name', () => {

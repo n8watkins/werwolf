@@ -25,7 +25,7 @@
     o.aside = 1; o.kx = cos(to) * W.side; o.ky = sin(to) * W.side; o.path = null; emit(s, 'dodge', { x: o.x, y: o.y, z: (o.z || 0) + 30, id: o.id }); return true;
   }
   /* How hard somebody will pull when the jaws close on him; 0: not at all. */
-  const fights = (s, o) => (saw(s, o) ? W.grip[s.player.might] * (stout(o) ? W.stout : 1) : 0);
+  const fights = (s, o) => (saw(s, o) ? W.grip[s.player.might] * (stout(o) ? W.stout : 1) / WW.knack(s, 'jaws', C.instincts.jaws.held, 1) : 0);
   /* One step of that. a.grip is what is left of his hold, 1 to 0; every press bites down again. True: he is out. */
   function wrest(s, a, inp) {
     const p = s.player; a.grip -= a.fight * DT; if (inp.attack || inp.heavy) { a.grip = min(1, a.grip + W.bite * (p.stamina > W.breath ? 1 : W.spent)); WW.mod.body.spend(p, W.breath); } return a.grip <= 0;
@@ -58,22 +58,21 @@
     breath: [6, 2], yields: 0.45,                     // what it costs him a second, going and standing; and pressed to the ground this much of his hold comes back a second
     pace: [0.62, 0.16], pull: 0.3,                    // how fast he gets on with somebody who fights it, and how that goes up and down; so long after taking hold E still held means: come along
     shake: [2, 2.6], blow: [5, 4.5], least: 2,        // one shake and one blow: what it does to them, and for how long they hang still. Neither ever kills
-    cry: 460, inside: 240, hidden: 0.4, alley: 0.55, wall: 115, // how far somebody dragged is heard, within a room, and what is left of it in a hiding place or a dark narrow way, with a wall this near on both sides
+    cry: 460, inside: 240, hidden: 0.4, alley: 0.55, dark: 0.6, // how far somebody dragged is heard, within a room, and what is left of it in a hiding place or in an alley as dark as this (geo.dark)
   };
-  const odd = (o, n) => (o.id * 0.618034 + n * 0.37) % 1, sound = (o) => o.group === 'person' && o.hp > 0 && !o.maim && !o.cut && o.look !== 'child', AXES = [0, 1, 2, 3].map((k) => [cos((k * Math.PI) / 4), sin((k * Math.PI) / 4)]);
-  const lit = (x, y) => geo.world.lamps.some((l) => abs(l.x - x) < l.r && abs(l.y - y) < l.r && hypot(l.x - x, l.y - y) < l.r * 0.8);
-  /* How much of a cry gets out from here: 1 in the open street, less in the hay, in the reeds, or between two walls where no light is. Looked up twice a second for each. */
+  const odd = (o, n) => (o.id * 0.618034 + n * 0.37) % 1, sound = (o) => o.group === 'person' && o.hp > 0 && !o.maim && !o.cut && o.look !== 'child';
+  /* How much of a cry gets out from here: 1 in the open street, less in the hay, in the reeds, or in an alley where nobody sees him (geo.dark). Looked up twice a second for each. */
   function hush(s, o) {
-    if (o.hushed > s.time && o.hushed < s.time + 1) return o.hush; o.hushed = s.time + 0.5; const { x, y } = o, z = (o.z || 0) + 70, w = D.wall;
+    if (o.hushed > s.time && o.hushed < s.time + 1) return o.hush; o.hushed = s.time + 0.5; const { x, y } = o, z = o.z || 0;
     if (geo.world.hides.some((h) => !h.cart && h.kind !== 'crown' && abs(h.x - x) < h.r + 40 && abs(h.y - y) < h.r + 40 && hypot(h.x - x, h.y - y) < h.r + 40)) return (o.hush = D.hidden);
-    return (o.hush = !geo.room(x, y, o.z || 0) && (s.mode === 'day' || !lit(x, y)) && AXES.some(([c, n]) => !geo.sees(x, y, z, x + c * w, y + n * w, z) && !geo.sees(x, y, z, x - c * w, y - n * w, z)) ? D.alley : 1);
+    return (o.hush = !geo.room(x, y, z) && geo.dark(x, y, z) > D.dark ? D.alley : 1);
   }
   /* How far a cry goes that would go r in the open. */
   const carries = (s, o, r) => (geo.room(o.x, o.y, o.z || 0) ? min(r, D.inside) : r * hush(s, o));
   /* One step of pulling somebody along. d is p.drag, d.will what is left of his hold, 1 to 0. True: they are loose. */
   function pull(s, d, o) {
     const p = s.player; if (d.will === undefined) d.will = 1; d.calm = max(0, (d.calm || 0) - DT); WW.mod.body.spend(p, D.breath[p.speed > 20 ? 0 : 1] * DT);
-    if (sound(o) && !d.calm) d.will -= (DT / D.slip[p.might]) * (stout(o) ? W.stout : 1) * (p.stamina < 1 ? D.tired : 1) * (D.weak + (1 - D.weak) * min(1, o.hp / C.people.hp)); return d.will <= 0;
+    if (sound(o) && !d.calm) d.will -= (DT / D.slip[p.might] / WW.knack(s, 'jaws', C.instincts.jaws.held, 1)) * (stout(o) ? W.stout : 1) * (p.stamina < 1 ? D.tired : 1) * (D.weak + (1 - D.weak) * min(1, o.hp / C.people.hp)); return d.will <= 0;
   }
   /* He shakes them, or strikes: they hang still for a while, and it costs them. */
   function tame(s, d, o, hard) {

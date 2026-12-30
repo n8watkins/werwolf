@@ -16,7 +16,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 | PC, attacks | `js/moves.js`, `js/wary.js`, `tests/moves.test.js`, `tests/wary.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
 | Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js`, `js/figures.js`, their tests |
-| Cloud, screen and sound | `js/view.js`, `js/main.js`, `index.html`, `js/gfx.js`, `js/mood.js`, `js/audio.js` |
+| Cloud, screen and sound | `js/view.js`, `js/forge.js`, `js/hud.js`, `js/pause.js`, `js/main.js`, `index.html`, `js/gfx.js`, `js/mood.js`, `js/audio.js` |
 
 PC work lands in `claude/feel`, cloud work in `claude/third-person`.
 They meet by pull request at the end of a round.
@@ -28,6 +28,7 @@ They meet by pull request at the end of a round.
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
 - `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `instincts.js` is what he can learn (see "The twelve instincts"). It comes after `marks.js` and before `story.js`, and adds nothing to `WW.mod`.
 - `evening.js` is the first part of the story, after `story.js`. It adds nothing to `WW.mod`: `crowd.js` calls it.
 
 **Bodies with a skin.** The player is a sculpted net with hair and cloth, as the wolf and as Tom; everybody else is round-ended cones.
@@ -61,7 +62,7 @@ Whoever has no figure (children, the bosses) and everybody whose data is not the
 
 ## The world (`geo.world`, also `WW.world`)
 `parts[]` is everything solid: `{kind, x, y, hw, hd, a, base, top, roof: flat|gable|hip|lean, rise, peak, climb, low, soft, round, thin}`; (x, y) is the middle, hw/hd half sizes, a the heading of its length. Low parts (fences, stalls) do not block sight. Also `houses[] {x, y, a, hw, hd, floors, eave, rise, roof, jet, sty, door, out, seed}`, `trees[]`, `hides[] {x, y, r, kind}`, `lamps[]`, `stalls[]`, `streets {nodes, edges {a, b, w, name, village}}`, `spots {start, market, church, keep, pit, hall, gate, north, farm, clearing, home, village, tavern, steward, kitchen, perkin}`, `places[]`, `ground(x, y)`, `water(x, y)` (level or null). `WW.onMap(w)` (view.js) is the list of what stands on the round map: every house, however low, with the ways through under it open, and whatever else is tall.
-`geo`: `near(x,y,r)`, `floorAt(x,y,z)` (sets geo.on), `push(x,y,r,z,tall)` -> {x,y,nx,ny,hits} (same object every call), `clear`, `ray(...)` 0..1, `sees(x0,y0,z0,x1,y1,z1)`, `route(ax,ay,bx,by,limit)` -> [[x,y]...] or null, `walkable`, `free`, `face(p,x,y)`, `topOf(p,x,y)`, `placeName`, `moving` (carts, rebuilt by crowd.js).
+`geo`: `near(x,y,r)`, `floorAt(x,y,z)` (sets geo.on), `push(x,y,r,z,tall)` -> {x,y,nx,ny,hits} (same object every call), `clear`, `ray(...)` 0..1, `sees(x0,y0,z0,x1,y1,z1)`, `dark(x,y,z)` 0..1, `route(ax,ay,bx,by,limit)` -> [[x,y]...] or null, `walkable`, `free`, `face(p,x,y)`, `topOf(p,x,y)`, `placeName`, `moving` (carts, rebuilt by crowd.js).
 
 **How high the houses are.** `buildWorld` lays the town out with low storeys and chooses boards and washing lines by those heights and the dice; then `grow` gives every house its real height (`STOREY`, `ROOF`, `MOST` at the top of `city.js`).
 So the heights can be changed and no house, door, lamp or number of a house moves. The rooms, doors and everything one can stand in keep their size.
@@ -71,7 +72,13 @@ Holds follow the storeys: the first at most 132 up, then at most 118 from one to
 
 **What is there only by day or only by night.** After the bell the stalls of the market are empty, the wares are gone from the shops, and the houses are shut: closed leaves in the frame, and light through the crack between them where somebody is still up. `m.day` and `m.night` in `draw.js` are meshes beside `m` with the same frame (and `f.day` beside `f`): whoever draws a thing that is there only then draws it into those. They come out of `WW.buildMeshes` as squares of their own with `when: 'day'` in the list, and `when: 'night'` in `list.night`, which a picture that does not know of them leaves alone and shows the day. `shuts(w, h)` says who closes: seven of ten houses, by their number and always the same ones; never the inns, the smithies, Perkin's, the rooms and the houses with a room upstairs. In a house that is shut one lit window of five stays open all the same. So of the lit windows and shops in the fronts not quite half still throw light into the night. On the sides of a house only the lit windows get leaves, the dark ones just lose the shutter that stood open beside them: the budget had no room for more. By night both lists count, and the tests of the budget add them up.
 
-**Lamps.** Whatever stands in `w.lamps` gets its body from `lamp` in `draw.js`: a plate, four bars, a roof with a knob, and by day horn in its sides. The flame itself (7 wide, 9 high, at `l.z`) is drawn by `view.js`, and nothing stands in it. `hangs(w, l)` finds out what holds it: at the door of a house an arm from the wall, or from under the upper floor where that stands out, and without a wall behind it a post with a foot. So a new lamp needs nothing but its entry in `js/city.js`. An awning beside a lamp leaves room for it (`m.lamp(h)`). `WW.lantern(G, l)` is the same thing smaller, for what somebody hangs out for a while. `tests/lamps.test.js` looks at all of it.
+**Lamps.** Whatever stands in `w.lamps` gets its body from `lamp` in `draw.js`: a plate, four bars, a roof with a knob, and by day horn in its sides. The flame itself (7 wide, 9 high, at `l.z`) is drawn by `view.js`, and nothing stands in it. `hangs(w, l)` finds out what holds it: at the door of a house an arm from the wall, or from under the upper floor where that stands out, and without a wall behind it a post with a foot. So a new lamp needs nothing but its entry in `js/city.js`. An awning beside a lamp leaves room for it (`m.lamp(h)`). `WW.lantern(G, l)` is the same thing smaller, for what somebody hangs out for a while. `tests/lamps.test.js` looks at all of it. In `w.lamps` `fire: true` makes a fire basket of a lamp: three legs, a cage and wood in it, with flames by night only round the bright box of `view.js`, best at `z` 50. `on: [x, y]` hangs a lantern on whatever stands there, as on a post. Three such lights are meant for the market; the lines for `js/city.js` stand in `HANDIN.md`. `tests/market.test.js` puts them there itself until they are in.
+
+**Fronts.** `stands(h)` in `draw.js` says how a town house stands in the picture: `lev` as in `h.lev`, `set` (how far the ground floor is drawn further in, 2.6 to 3.8, for most houses that have no upper floor standing out by themselves), `lean` (what `js/city.js` leans leans as it did, all others by a hair, never more than 3 units at the eaves) and `crook(i)`, a number from -1 to 1 that is always the same for the same beam. It rolls no dice, so the lit windows are where they were. The drawing knows no place and no number of a house, only what stands in `h`, so it fits a house that is moved or made narrower (tried with every house down to 58 wide). Whatever is drawn on a front reads `stands(h)`, not `h.lev` and `h.lean`. The picture stays within 4 units of the solid wall, and every ledge is drawn exactly where the hold is. The timber of a front is built as such houses are: posts from floor to floor, hewn round on the lower two floors, set aside where a door is; under an upper floor a bracket at every post and the ends of the joists between them; and above one of five patterns by the seed of the house (long braces, spread feet, crosses under the windows, short studs, or none). Doors stand 5 back in the wall under a lintel, windows of the lower two floors have a sill and shutters that stand open, each by a different angle. What pays for it: the bar in front of the glass is gone, for the light of the new look draws lead of its own; away from the street the ledges have two faces instead of three, and backs and sides have fewer posts. `tests/fronts.test.js`.
+
+**Roofs.** A tiled roof ends in `m.eaves` (`mesh.js`): the lowest row of slates lies on the others and ends in a line that is not quite even, and under it hangs a wooden gutter, open above, no further out than `LIP`. The ridge is a row of tiles, each a little higher at one end. Thatch keeps its thick edge and has no gutter, as it was. Every chimney has moved a little, has a crown of one or two rows of flat stones with a corner gone, and a pot that stands askew, all of it by where it stands. The solid roof, its edge and the chimney one bumps into are where they were. `tests/roofs.test.js`.
+
+**Kerb.** Along the foot of every front lie flat stones, one step (about 3 units) above the ground, as far out as the paving begins, at most 30; `kerb(w, h)` in `draw.js` measures that. Nothing solid belongs to it, so it must stay that low, and it leaves the way under a house free. `tests/kerb.test.js`.
 
 **Rooms.** `geo.world.rooms[]` is `{id, kind, name, x, y, a, hw, hd, floor, ceil, doors, lamps, ways}`: the inside of a house one can walk into, `doors[]` `{x, y, a, w, open}` with `a` pointing out, `lamps[]` `{x, y, z, r}`, `ways[]` `{x, y, z, a, w, h, kind}` with every opening, windows too: `door` or `shutter`.
 `geo.room(x, y, z, wide)` gives the room a point is in, or null, `wide` counts that much of the walls in. `geo.door(x, y, r, z)` gives the nearest door within r.
@@ -91,6 +98,19 @@ The first leads past the watch and out at the gate. The second goes down the dit
 **The washing place** (seed 7), on the bank below the end of the west wall. `spots.wash` has the same places as `washPlace` in `crowd.js`: `x, y, a, edge, scrub, wring, hang, line, clothes, bush, wake, top`. Steps (`washstep`), two planks (`washplank`) and the willow are parts. The steps go on under water down to -90, or whoever comes out of the river stands before a wall. Between steps and planks the wolf fits through. The posts, the line and the bush are only drawn (`dress` of kind `line` and `bush`), just over what `linen` draws, because `washPlace` looks for bare ground there. Once `crowd.js` reads `spots.wash` and draws only the washing, they become parts too.
 **Trees to hide in** (seed 7, `CROWNS` in `city.js`). 141 trees have `boughs` (two or three of `{a, len, top}`, the first ones toward the nearest roofs) and a crown at least 104 wide: all 33 in the town and the churchyard, the others along the village street, the roads, the paths outside the wall and the river. The other trees are as they were.
 In `parts` a bough is of kind `bough`, and in `hides` each of these trees stands as `{x, y, r, z, h, kind: 'crown', tree}`, `tree` its number in `trees`: nobody sees him from below while he lies between `z` and `z + h`. A crown is no place for a body and none that a guard looks into from the ground.
+
+**Alleys and dark places.** `alleys[]` are the ways under houses and between them in the town of seed 7: `{kind, house, w, l, room}`.
+`kind` is `dead` (ends at a wall), `crooked` (leaves at the other back corner), `through` (straight into the yard), `open` (between two houses) or `pen` (three walls of boards on open ground, backs to the street).
+`l` is the way as points from the street inward, `w` how wide it is (never under 90), `room` the two points of its hidden corner, `[in front of it, in it]`; `open` ones have none.
+They are not thrown but written down in `WAYS` in city.js, found once by a search over the finished town, so whoever moves houses must run `tests/alleys.test.js`.
+A house with a way under it has `legs`, what stands on the ground in its own frame as `[x0, y0, x1, y1]`, the piece with the door first; the floors above it stay.
+A part with `plain: 1` (the wood and the boards in there) is drawn with few triangles, because nobody sees more of it in the dark.
+Where one of them stands between two free squares of the way-finding, the nearer square is shut (`bar` in geo.js), so nobody is led through it.
+In `hides` the corners stand as kinds `woodpile`, `passage` and `midden` with `two: 1`: room for him and somebody he holds.
+Guards search them like any other hiding place, and at every fourth corner of his beat a guard looks into an alley close by (`o.peek`, seconds he still stands there), so none of them is ever quite safe.
+**How hidden a place is.** `geo.dark(x, y, z)` says it from 0 to 1, `z` his feet: 0 in a street, under a lamp or in plain sight of a street close by, 1 where no street and no lamp sees him and walls stand round him.
+Above 0.6 one is out of sight there with somebody.
+It is remembered for every square of 12, so it may be asked at every step; carts, doors and people do not count.
 `WW.crowned` in `draw.js` draws them near by: a dark heart of material 8, which is drawn from outside only, and loose sprays of leaves round it. So the crown is closed from the street and has gaps from within. From far off they are drawn like all trees. `tests/crowns.test.js` measures both, climbs every tree and leaps from a roof into a crown and on to another roof: that works in 28 places on the first night.
 The boughs lie 8 above the top of the trunk. Any lower, and he knocks his head on one before his paws reach the edge.
 **The store and the stable** (seed 7, `TRADE` in `city.js`). `store` stands in the yard of the cold kitchen: its door looks toward the kitchen, at the back is a broad `hatch` for the sacks, 12 above the ground, and behind the cupboard the dark corner. `spots.store` is before its door.
@@ -156,10 +176,20 @@ Nobody in the street sees who lies on a roof.
 Nobody hides by standing on a hatch.
 A press claws at once; still holding when that claw ends starts the charge, so a tap is never late.
 
-**Hopping and circling.** `p.state` is `dodge` during a hop.
+**The dash and circling.** Q dashes the way he is pushed, or straight ahead without a direction. `p.state` is `dodge` meanwhile, and nothing hits him (`T.hop` in `config.js`).
+A dash may go straight at an enemy: he comes out behind him.
+With nobody to watch he turns into the dash; with a foe he keeps facing him.
 `p.hop` is `{side, ahead, n, z}`: side and ahead are -1..1 seen from the body, n counts hops in the chain, z is how high the hop is now (already part of `p.z`).
 `p.dodgeT` and `p.dodgeA` are a dodge pressed too early and its direction (`body.js`), `p.lungeT` the seconds left to lunge back in after a hop back.
 `p.foe` is the id of the enemy the wolf keeps facing, or 0; `p.strafe` is -1..1, sideways steps while circling.
+
+**Lock-on** (`body.js`, `LOCK`). `inp.lock` (middle mouse, right stick pressed, the Lock button) takes the enemy nearest to the middle of the view into `p.lock`, or lets go. `inp.swap` -1 or 1 (the wheel, right stick flicked) goes on to the next one to that side.
+`p.lock` stands above `p.foe`: he faces that enemy also at a walk backwards, and blows aim there but still have to reach.
+It ends when the enemy is out of sight for `LOCK.blind` seconds or too far off; when he dies the nearest hostile one takes his place. Events: `lock {id}` (0 is let go) and `nolock` (nobody there: the camera comes round behind him).
+`camera.js` looks past his shoulder at that enemy, and `cam.steer` counts from the enemy: ahead is toward him.
+
+**The howl** (`body.js`, `HOWL`; `crowd.js`, `PACK`). `p.howl` counts its seconds down. `s.pack` are the far dogs that answer (event `dogcall {far}`); dogs near by come, sit round him, follow for a while and never bark at him again (`o.kin`).
+`p.dogs` is how many dogs he has eaten, kept over the nights: from the first one on every dog runs from him (event `whimper`), and few answer.
 
 **Weight, and the slide.** Getting going, stopping and turning take time (`config.js`: `push, accel, burst, coast, brake, grip`).
 The faster he goes, the wider he turns: his paws hold `grip` sideways, `wet` on wet ground.
@@ -251,7 +281,7 @@ He stands still or lets go of E: they are in his paws again (`p.hold`), and then
 `p.drag` has besides `will`, 1..0, what is left of his hold; `calm`, seconds they hang still; and `jerk`, seconds of the shake.
 At `will` 0 they are loose (`loose`), sooner when he is out of breath or they are strong.
 A click shakes them and a right click strikes them (event `yank {id, hard}`): they hang still, it hurts, and it never kills.
-`hush(s, o)` says how much of a cry gets out: 0.4 in a hiding place, 0.55 in a dark narrow way, 1 anywhere else.
+`hush(s, o)` says how much of a cry gets out: 0.4 in a hiding place, 0.55 in an alley where `geo.dark` is above `D.dark` (0.6), 1 anywhere else.
 `carries(s, o, r)` is how far it goes then.
 The watch comes from that much less far as well (`screams` in `js/guards.js`).
 In those places somebody held also talks sooner (`T.on` and `T.hidden` in `js/lead.js`).
@@ -276,7 +306,7 @@ Events: `plea`, `sob`, `hammer`; the voices are `mouth` in `js/audio.js`, a woma
 **Events added to `s.fx`:** `stance hop catch kick over sprint bowl charge level howl rush combo shake chomp back slam`.
 `bowl {who, id}` is somebody run down in a sprint, `level {n}` a charge reaching its next step.
 
-**Keys.** Click claw, hold click charge, right click bite, Shift sprint, Space jump (hold: charged), Q and a direction hop, E use and carry, C stalk, X stand up or drop down, F howl, R blood rush, T change shape, N day or night.
+**Keys.** Click claw, hold click charge, right click bite, Shift sprint, Space jump (hold: charged), Q dash, middle click lock on (wheel: the next enemy), E use and carry, C stalk, X stand up or drop down, F howl, R blood rush, T change shape, N day or night.
 
 ## The world side: names the cloud builders share
 Player fields that belong to the world's files, so do not reuse them: `p.caught` ('net' or 'trap' while held fast; tear free with any key), `p.hold {id, t}` (somebody carried), `p.lit` 0.45..1, `p.starve`, `p.raw`, `p.heart` (see Hunger).
@@ -319,7 +349,7 @@ Read it through two numbers, both 0..1: `WW.hunger(p)` (1 is starving) and `WW.s
 **The hunt.** G, LB or the Hunt button switches it, for the wolf alone. The rules are in `js/hunt.js` and all numbers in `WW.hunt.N`, the picture is in `js/hunt_look.js`.
 - `s.sense {on, k, chase, red, near, beat, scent, blood, since, trail, lost}` is plain data. `k` 0..1 is how far it has come up, `since` when, and `chase` 0..1 how long he has been on a trail. `scent` and `blood` are lists of `[id, x, y, z, t, n]`, n counted for each person.
 - `trail` is the id of whoever he follows. Everybody leaves a scent for `N.scent` seconds. Who runs along one, within `N.follow` of it and the way it leads, is on it (event `trail {id, x, y, z}`), and gets faster the longer he stays on it, trotting and at a run. The one of the night (`s.lead.id`) comes before all others.
-- In the picture a trail is a band in the air: cold ones blue-green, the one he follows amber, the one of the night gold. Pressing G sends a wave of light out over the ground. How many there may be goes by the quality (`MOST` in `hunt_look.js`).
+- In the picture a trail is one thin red thread of smoke: dark when cold, a little brighter when he follows it or when it is the one of the night. Besides those two only the `FEW` nearest are drawn. Pressing G sends a wave of light out over the ground. How many there may be goes by the quality (`MOST` in `hunt_look.js`).
 - `WW.hunt.hearts(s)` lists the hearts he hears. A sleeper (`e.lies`) counts only within half his reach, at most eight of them, and dull. Whoever ran in from him and stands behind a door is as loud as in the street.
 - When a list is full, what is both far off and old goes first, so that near him the scent hangs there for its whole half minute. Somebody who fights on one spot leaves one drop there and not a hundred.
 - On a red trail he gets faster (`speed`) and the running costs him half the breath (`effort`).
@@ -369,7 +399,7 @@ A dark window is known only by the colour `PANE` of `js/draw.js`: change it ther
 3. Hold the five brightness numbers beside the target: 1, 10, 50, 90 and 99 of 100 dots are darker than about 3 to 6, 8 to 13, 28 to 40, 78 to 105 and 158 to 212.
 4. If it is too dark, it lacks lit windows or a lamp, so give it one in `js/city.js` or `js/draw.js`. Do not turn up the light of the whole town for one street.
 5. If it is too bright, it has pale walls close to a lamp: `night()` takes them down, by how pale they are, and where two lamps stand close together their light is held back before it is added up.
-6. Still plain in every street, and next to do with real shapes in `js/draw.js`: fronts that lean, uneven timber, slates with an edge, gutters, a kerb, and lamps with a frame and a roof instead of a bare glowing block.
+6. What the shapes of a street are made of is told under "Lamps", "Fronts", "Roofs" and "Kerb".
 
 **Where the numbers are.**
 `MOODS` and `RAIN` say what the sky gives, in the words of `js/mood.js`.
@@ -517,7 +547,7 @@ WW.story.part('evening', {
 
 ## One night follows from the last (`WW.keep` in `story.js`)
 `s.before[]` holds everybody he has killed in the nights before, as they stood in `s.dead`, each with the number of the `night`. The day after a night belongs to that night. `s.night.n` is the number of this night; in a day, of the night that comes.
-`WW.keep.after(s)` says what goes with him: `{v, n, day, before, lost, might, growth, hunger, voice, lead, story}`. `sim.newGame(seed, WW.keep.opt(that))` begins the next night with it. `WW.keep.read(text)` reads it back and gives `{run, bad}`; whatever is damaged or of another version is `bad`, and `run` is then a new beginning. Change the shape of it, and `VERSION` in `story.js` goes up by one. `lead` came later without that: where it is missing he has heard of nobody.
+`WW.keep.after(s)` says what goes with him: `{v, n, day, before, lost, might, growth, hunger, voice, lead, instincts, story}`. `sim.newGame(seed, WW.keep.opt(that))` begins the next night with it. `WW.keep.read(text)` reads it back and gives `{run, bad}`; whatever is damaged or of another version is `bad`, and `run` is then a new beginning. Change the shape of it, and `VERSION` in `story.js` goes up by one. `lead` came later without that: where it is missing he has heard of nobody.
 - A night counts however it ends, at dawn or with his death: whoever he killed stays dead. A night he leaves in the middle does not count, only what he has lost of his son is kept at once.
 - The dead of the town are missing by their number (`lostTo` in `crowd.js`), those in the wood by their face (`look`), the great ones by their name (`boss.js`). A man of the watch is replaced by another with another name, as long as there are names left.
 - He goes into a night no hungrier than 55, so that he has a minute.
@@ -525,6 +555,55 @@ WW.story.part('evening', {
 - The first part of the story lies before the first night: nothing of the nights goes into it or comes out of it. Every other part begins with all of it, and at its end it counts like a night or a day. If he dies in a part he goes back to the step, and only what he did in it is undone. Dawn in a part that needs the night counts like any other: `done` is asked once more, and if it is not done he stands at the same step in the next night. A part with neither `step` nor `done` is not kept.
 - In the middle of the story the first page and the end page offer only to go on there, or to begin again. Begin again asks once, and the answer counts only when no button was pressed for 0.7 s before it.
 - Perkin's lane takes nothing from it and adds nothing.
+
+## The twelve instincts (`instincts.js`)
+Beside the four steps of strength he learns instincts, one at a time, on the page of the morning after, and what is learnt stays.
+`s.instincts` is `{has, got, shut, more}`: the ids he has, what has earned him one, what is closed (`{id, night, who, had}`), and the lead he has heard one thing more about.
+It is `null` in a night that was begun without it, and it goes from night to night in `WW.keep`.
+- **Asking.** A rule asks `WW.knack(s, id, withIt, without)` (`sim.js`), in the line where the thing happens. Never look into `s.instincts` yourself. The numbers are together in `CONFIG.instincts`.
+- **The list** is `WW.instincts.LIST`: id, path, name and the line the page shows. The paths are `body`, `hunter` and `tom`.
+- **Earned.** `earned(run)` reads it off what is kept, so an old save gets what it has done: the strength of steps two, three and four that he sees the morning with, the three great ones, and each of the three marks who has talked and is not among the dead. The last three are only for Tom's path. So at most nine of the twelve.
+- **Closed.** `eaten(s, o)` is called in `fight.js` where eating costs him a piece of his son: people and the watch, at half of a body, never animals or the great ones. One of Tom's four goes, in the order of the list: first those he has not learnt, then those he has. `next(q)` says which one is next. What is closed is kept in that same step, and `join` keeps it closed when a second page is open. The pick for one that is lost does not come back.
+- **Picking.** `open(q)` gives `{any, tom}`, `can(q, id)` and `pick(q, id)` do the rest and change nothing they are given. `page(q, s)` is the whole page as plain data.
+- **The rules of more than one line** are in the second half of the file: `blow` (Thick hide), `calm` (Hold him back), `passes` (Quiet hands) and `hears` (Good listener).
+- **New without any instinct:** the first time in a night that he comes through a shutter or a hatch it creaks, and that is a noise of 300 (`s.ajar`). Quiet hands takes it away.
+- **What the Good listener hears** (`MORE`) has to be true of the walks in `marks.js`. A test compares them, so change both.
+- **The page.** `learn`, `choose` and `roam` in `main.js`. While a pick is open the end page is one column with the paths on top. Arrows and the D-pad go from button to button, Enter, E and A press one, a card asks once, and a click beside the cards does nothing. Going on without picking leaves it open.
+- **Pictures** are `art/instincts/<id>-s.jpg` for the cards and `body.jpg`, `hunter.jpg` and `tom.jpg` for the paths. One that is missing is left out.
+
+## The screen while he plays (`forge.js`, `hud.js`, `pause.js`)
+
+The rule of it: a thing is on the screen while it matters and then goes again, and no key stands there but where one key counts for a moment.
+
+- **`forge.js`** is the drawing kit and knows nothing of the game: iron, bone and hide forged from outlines, the small signs (`WW.forge.SIGNS`), worn lines, the two typefaces.
+  A page can use it without the HUD: `WW.forge.icon(sign, tone, r)` and `WW.forge.line(w, h, slash)` give pictures as data URLs, and the page has two lines ready as `--rule` and `--slash`.
+- **`WW.makeLook(g)`** in `hud.js` draws.
+  `ahead(what)` lists every piece a night can need and `warm()` makes one of them, so nothing is forged in the middle of a fight: all of them while a page is open, one in a picture while he plays.
+  A part of the screen (bars, moon, prey, great one, name of a place) is a picture of its own and is drawn again only when what it shows has changed.
+  `gift({name, line})` shows somebody giving him a scent. `hud.gift` hands it on and nothing calls it yet.
+- **`WW.makeSigns()`** reads the state and says what is worth showing.
+  It draws nothing, changes nothing and runs without a browser: `hear(f, s)` for every event, `step(s, dt, need, o)` once a picture.
+  Which bars matter comes from `WW.makeBars()` in `view.js`.
+- **When what is there.**
+  Health and breath: `makeBars`.
+  The moon: at the start, at every full minute, in a fight, while he hunts and from the warning on; while he hunts the map is in it.
+  The stomach: it speaks once each time hunger gets worse, is then a small picture for a moment, and stays while he starves.
+  An instinct: for a moment after it has worked.
+  The bar over a guard: only over the one he is locked on or has just struck.
+  The line over the choices: how long he can still be held, by the numbers of `moves.js`, `wary.js` and `fight.js`.
+- **Keys on the screen**: the choices with somebody in his jaws, dragging somebody down, the bell, and in a lesson.
+  A lesson goes when he has done it.
+  A line about what helps goes for good after six seconds in all (`teach.told(what, seconds, enough)`).
+- **For whoever has the page read out** the bars, the clock, the great one and the place stand in the page as words with the class `words`, which nobody sees.
+- **Become a man, make it day**: at the PC on the pause page (and T and N as ever), on a phone two small signs under Pause.
+- **`pause.js`**: `WW.pause.holds(s)` is the list of what holds him now, and says only what the rules know.
+  A new condition is one more line there, with a sign from the kit.
+  The pictures of the instincts are fetched when the page opens.
+  The settings are one element, `#settings`: `WW.pause.settings(box)` puts it into another page, and opening the pause page takes it back.
+- When he dies there are not quite three seconds before the page with the names, and after 1.2 of them any key goes on (`sunrise` and `skip` in `main.js`).
+- The old look (`?look=old`) has the same HUD.
+- The typefaces lie in `art/fonts`, and the game asks no other server for anything (`tests/hud.test.js` holds that).
+  Whatever puts the game online has to take `art/` along.
 
 ## The one he follows (`lead.js`)
 `s.lead` is what `ROUND.md` names, `{mark, state, t, end, warned}`, and the head of the file says what else is in it. Only `lead.js` writes it. The event `lead {mark, state, end}` comes at every change, and nothing on the screen or in the sound answers to it: nothing points the way.

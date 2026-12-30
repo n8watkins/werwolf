@@ -63,12 +63,12 @@
       const ready = guardHot(t) && t.mode !== 'attack' && !(t.open > 0) && !(t.stagger > 0.05) && B && !q.fall, off = abs(wrap(a + PI - t.heading));
       if (ready && (t.block > 0 ? !(t.set < N.raise) : off < N.front && B.block > 0 && WW.rnd(s) < B.block)) { // B.block: some may parry without raising a guard first. The watch never does
         if (off < N.front) {
-          if (!q.heavy) { t.block = max(t.block || 0, N.stay); t.parried = 1; t.wear = (t.wear || 0) + B.wear; t.kx = cos(a) * 90; t.ky = sin(a) * 90; if (t.wear < 100) { t.firm = 1.2; emit(s, 'clang', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); noise(s, t.x, t.y, 420, 'fight', 'player'); return; } n *= 0.5; }
+          if (!q.heavy) { t.block = max(t.block || 0, N.stay); t.parried = 1; t.wear = (t.wear || 0) + B.wear * (o && o.down ? WW.knack(s, 'shield', C.instincts.shield.wear, 1) : 1); t.kx = cos(a) * 90; t.ky = sin(a) * 90; if (t.wear < 100) { t.firm = 1.2; emit(s, 'clang', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); noise(s, t.x, t.y, 420, 'fight', 'player'); return; } n *= 0.5; }
           broke = true; t.wear = 0; t.block = 0; t.open = N.broken; if (!q.heavy) t.ripe = N.ripe; /* worn down by claws he is done for; one bite through his guard only leaves him open */ emit(s, 'broken', { x: t.x, y: t.y, z: t.z + 50, id: t.id });
         } else { reel = true; emit(s, 'flanked', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); } // round his guard: it is no use to him, and he stands open
       }
     }
-    if (t.group === 'boss' && t.block > 0 && !q.heavy && abs(wrap(a + PI - t.heading)) < 1.3) { t.block = 0.25; emit(s, 'clang', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); return; } // the knight's guard: go round him, or bite
+    if (t.group === 'boss' && t.block > 0 && !q.heavy && !(q.down && WW.knack(s, 'shield', 1, 0)) && abs(wrap(a + PI - t.heading)) < 1.3) { t.block = 0.25; emit(s, 'clang', { x: t.x, y: t.y, z: t.z + 50, id: t.id }); return; } // the knight's guard: go round him, or bite
     if (B && B.poise && !un && !q.down && !q.raw && !broke && !(t.open > 0) && t.mode !== 'down') { t.poise = (t.poise || 0) + raw; if (t.poise >= (B.poise[p.might] || B.poise)) reel = true; } // harm adds up until he stumbles
     if (k === 'claw' && !q.heavy && !q.down && !q.fall && !q.quiet && !q.raw && !s.lane && fleet(t, p.might)) { // torn, but he keeps his feet and runs on, and bleeds: crowd.js says how far he gets. The next claw fells him
       t.hp = N.left; t.cut = max(s.time, 0.01); t.hurt = 0.25; t.kx = cos(a) * 170; t.ky = sin(a) * 170; t.path = null; s.stains.push({ x: t.x, y: t.y, z: t.z || 0, r: 7, t: 60 });
@@ -92,7 +92,7 @@
   };
   /* o: { push, stun, light: a stone, which does not knock you off a wall } */
   WW.hurtPlayer = function (s, n, from, o) {
-    const p = s.player, q = o || {}; if (p.safe > 0 || s.over || p.state === 'change') { emit(s, 'miss', { x: p.x, y: p.y, z: p.z + 40 }); return false; } p.hp -= n; p.hurt = 0.4; p.safe = 0.25; if (!q.light) { if (p.attack && p.attack.k === 'claw' && !p.attack.hit) p.attack = null; p.eat = null; const h = q.small && (p.hold && !p.hold.bit ? p.hold : p.drag && p.drag.will !== undefined ? p.drag : null); if (h) { h.shook = (h.shook || 0) + q.small; if (h.arms) h.kicks = (h.kicks || 0) + h.arms * q.small; } if (!h || h.shook >= 1) WW.moves.release(s); } /* small: a stone or a staff only loosens his hold on somebody alive, by so much */ if (q.stun) { p.stun = q.stun; p.attack = null; }
+    const p = s.player, q = WW.instincts ? WW.instincts.blow(s, from, o || {}) : o || {}; if (p.safe > 0 || s.over || p.state === 'change') { emit(s, 'miss', { x: p.x, y: p.y, z: p.z + 40 }); return false; } p.hp -= n; p.hurt = 0.4; p.safe = 0.25; if (!q.light) { if (p.attack && p.attack.k === 'claw' && !p.attack.hit) p.attack = null; p.eat = null; const h = q.small && (p.hold && !p.hold.bit ? p.hold : p.drag && p.drag.will !== undefined ? p.drag : null); if (h) { h.shook = (h.shook || 0) + q.small; if (h.arms) h.kicks = (h.kicks || 0) + h.arms * q.small; } if (!h || h.shook >= 1) WW.moves.release(s); } /* small: a stone or a staff only loosens his hold on somebody alive, by so much */ if (q.stun) { p.stun = q.stun; p.attack = null; }
     if ((p.state === 'climb' || p.state === 'hang') && !q.light) { p.state = 'free'; p.climb = null; p.airFrom = p.z; } if (from && !q.light) { const a = atan2(p.y - from.y, p.x - from.x), k = q.push || 120; p.vx = cos(a) * k; p.vy = sin(a) * k; if (q.stun) p.speed = 0; }
     emit(s, 'hurt', { n, ax: from ? from.x : undefined, ay: from ? from.y : undefined, x: from ? from.x : p.x, y: from ? from.y : p.y, z: p.z + 40 }); if (p.hp <= 0) { p.hp = 0; WW.finish(s, 'dead'); s.over.by = from ? (from.group === 'guard' ? from.kind : from.name || from.kind) : ''; } return true;
   };
@@ -116,7 +116,7 @@
   function answer(s, o) { const B = (WW.GUARD && WW.GUARD[o.kind]) || {}, h = B.hard || [1.13, 1.13, 1.4, 1.85]; o.rest = max(o.rest || 0, 0.5); WW.hurtPlayer(s, (B.dmg || 16) * h[s.player.might] * N.back, o, { push: 220 }); }
   /* Held, but strong enough and with his eyes on you: he is out of your jaws before you can do much with him. Be quick, or do not let him see you come. */
   function wrench(s) {
-    const p = s.player, h = p.hold || p.drag; if (!h || p.attack && p.attack.k !== 'shake') return; h.free = (h.free || 0) + DT; if (h.t < N.wrench || h.free < N.grace) return; const o = byId(s, h.id); if (!o || o.group !== 'guard' || o.hp <= 0 || !o.held || o.un || edible(o)) return;
+    const p = s.player, h = p.hold || p.drag; if (!h || p.attack && p.attack.k !== 'shake') return; h.free = (h.free || 0) + DT; if (h.t < N.wrench * WW.knack(s, 'jaws', C.instincts.jaws.held, 1) || h.free < N.grace) return; const o = byId(s, h.id); if (!o || o.group !== 'guard' || o.hp <= 0 || !o.held || o.un || edible(o)) return;
     WW.moves.release(s); emit(s, 'torn', { x: o.x, y: o.y, z: (o.z || 0) + 40, id: o.id }); const f = geo.floorAt(o.x, o.y, (o.z || 0) + 4); if (o.z - f > 60) return; // over an edge, or high up in a leap: he falls
     o.air = null; o.stagger = 0; o.mode = 'chase'; o.t = 0; o.aware = 100; o.z = f; answer(s, o);
   }
@@ -143,7 +143,7 @@
   const given = (t) => floor(t / N.pull + 1 - N.gives + 1e-9);
   function tug(s, o, n) {
     const of = pulls(o) || 1, l = s.dead.find((q) => q.id === o.id), was = o.eaten || 0; if (n > of) return; o.eaten = n / of; o.done = n === of ? 1 : 0; o.tore = s.time; if (l) l.eaten = o.eaten; emit(s, 'tug', { x: o.x, y: o.y, z: o.z || 0, id: o.id, n: n - 1 });
-    if ((o.group === 'person' || o.group === 'guard') && was < 0.5 && o.eaten >= 0.5) emit(s, 'lost', { n: ++s.lost }); // half of somebody: that costs him a piece of what he knows of his son (night.js says which)
+    if ((o.group === 'person' || o.group === 'guard') && was < 0.5 && o.eaten >= 0.5) { if (WW.instincts) WW.instincts.eaten(s, o); emit(s, 'lost', { n: ++s.lost }); } // half of somebody: that costs him a piece of what he knows of his son (night.js says which)
     if (!pulls(o)) { o.mode = 'gone'; o.t = 0; } WW.feed(s, WW.worth(o), 1 / of, o);
   }
 

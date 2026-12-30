@@ -47,7 +47,7 @@
     }
     const h = p.hold ? p.hold.id : 0; if (V.held && !h && !p.drag) loose(s, V, V.held); V.held = h;
     // Refused: he had somebody, was hungry, and went away without eating him, with nobody after him who drove him off
-    const L = V.left, o = L && WW.fight.byId(s, L.id); if (L && (!o || p.hunted > 0 || (L.t += DT) > 40)) V.left = null; else if (L && !p.eat && !p.drag && !p.hold && hypot(o.x - p.x, o.y - p.y) > 260) { V.left = null; if (p.hunger >= HUNGRY) due(V, 'refused', 0.5); }
+    const L = V.left, o = L && WW.fight.byId(s, L.id); if (L && (!o || p.hunted > 0 || (L.t += DT) > 40)) V.left = null; else if (L && !p.eat && !p.drag && !p.hold && hypot(o.x - p.x, o.y - p.y) > 260) { V.left = null; if (p.hunger >= HUNGRY && WW.knack(s, 'back', 0, 1)) due(V, 'refused', 0.5); }
   }
   /* Is it still so when it comes to be said? */
   const holds = (k, p) => (k === 'starves' ? WW.starving(p) > 0 : k === 'sinks' ? p.starve > H.deep : k !== 'eaten' || p.hunger < FULL);

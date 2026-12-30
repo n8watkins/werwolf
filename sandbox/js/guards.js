@@ -115,7 +115,7 @@
   // ---- Seeing and hearing -------------------------------------------------------
   /* How well lit you are, 0.45 in the dark to 1. A lantern bearer who turns to you lights you up for everybody. */
   function light(s, p) {
-    if (s.mode === 'day') return 1; let l = N.dark; for (const q of geo.world.lamps) { const d = hypot(q.x - p.x, q.y - p.y); if (d < q.r) l = max(l, N.dark + 0.85 * (1 - d / q.r)); } WW.lanterns(s, (q, k) => { const d = hypot(q.x - p.x, q.y - p.y); if (d < q.r) l = max(l, N.dark + 0.85 * k * (1 - d / q.r)); });
+    if (s.mode === 'day') return 1; let l = N.dark; for (const q of geo.world.lamps) { const d = hypot(q.x - p.x, q.y - p.y); if (d < q.r && geo.sees(q.x, q.y, q.z, p.x, p.y, p.z + 40)) l = max(l, N.dark + 0.85 * (1 - d / q.r)); } WW.lanterns(s, (q, k) => { const d = hypot(q.x - p.x, q.y - p.y); if (d < q.r) l = max(l, N.dark + 0.85 * k * (1 - d / q.r)); });
     if (p.z < 160) for (const o of s.guards) if (o.kind === 'lantern' && o.hp > 0 && o.d < 520 && o.mode !== 'down' && abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < 0.8) return 1; return min(1, l);
   }
   /* How plainly he sees you now: 0 not at all, 1 right in front of him. */
@@ -124,7 +124,7 @@
     const range = (s.mode === 'day' ? K.day : K.night) * (h ? 1.25 : 1) * (o.kind === 'lantern' ? 1.15 : 1), dz = p.z - o.z; if (hypot(d, dz * 0.7) > range) return 0;
     if (p.form !== 'wolf' && crowd >= 4 && d > 150) return 0; // one man among many
     const off = abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)); if (d > 70 && off > (h || o.mode === 'search' ? 1.5 : K.half)) return 0; if (!h && off > 1.7 && p.crouch > 0.5) return 0; // crouched behind his back
-    if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low || p.crouch > 0.5 ? 28 : 58))) return 0; let v = clamp(1 - d / range, 0.07, 1) ** 1.2; if (off > 1.7 && !h && !WW.running(p)) v *= 0.25; else if (off > K.half * 0.6) v *= 0.6; // behind him he only senses you
+    if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low || p.crouch > 0.5 ? 28 : 58))) return 0; let v = clamp(1 - d / range, 0.07, 1) ** 1.2; if (off > 1.7 && !h && !WW.running(p)) v *= 0.25 * WW.knack(s, 'paws', C.instincts.paws.watch, 1); else if (off > K.half * 0.6) v *= 0.6; // behind him he only senses you
     if (dz > 80 && !h) v *= o.gaze || (o.last && o.last.z > 60 && o.mode === 'search') ? 0.9 : N.high; return v; // nobody looks up without a reason
   }
   function fill(s, o, p, v, dt) { const busy = p.eat || p.attack || p.hold; let k = N.fill * v * (p.lit || 1) * (o.d < 120 ? 2.5 : 1); k *= busy ? 1.4 : WW.running(p) ? N.run : p.speed < 20 ? N.still : 1; if (p.crouch > 0.5 || p.state === 'hang') k *= N.crouch; if (p.form !== 'wolf' && crowd >= 2) k *= N.crowd; if (s.watch.alarm > 0) k *= 1.25; o.aware = min(100, o.aware + k * dt); }
@@ -170,7 +170,7 @@
   function screams(s, w) {
     for (const n of s.noises) {
       if (n.kind !== 'scream' || n.gen > 1 || n.told) continue; n.told = 1; const had = uneasy(s, w, n); warn(s, n.x, n.y); w.calls = w.calls.filter((c) => s.time - c[2] < N.same); if (w.calls.some((c) => hypot(c[0] - n.x, c[1] - n.y) < 600)) continue;
-      const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : N.far[had] * (WW.wary ? WW.wary.hush(s, { x: n.x, y: n.y, z: geo.floorAt(n.x, n.y, 40) }) : 1) /* out of a hiding place or a dark narrow way less gets out */); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
+      const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : N.far[had] * (WW.wary ? WW.wary.hush(s, { x: n.x, y: n.y, z: geo.floorAt(n.x, n.y, 40) }) : 1) /* out of a hiding place or a dark alley less gets out */); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
     }
   }
   /* Two and two: the streets warned last each get two men, one of them with a lantern if one is free. When one of the two is gone, another takes his place. Not the streets of the village, whose two men go on with their rounds, nor those by the tavern. */
@@ -317,13 +317,15 @@
   }
   /* Shut in where no way leads out: he goes on from corner n, but only when you can see neither him nor it. */
   function astray(s, o, n) { const p = s.player; o.lost = 0; if ([o, n].every((q) => hypot(q.x - p.x, q.y - p.y) > 900 && !geo.sees(p.x, p.y, p.z + 60, q.x, q.y, 60))) { o.x = n.x; o.y = n.y; } else home(s, o); }
+  /* At every fourth corner he first looks into one of the alleys close by, if there is one: nobody is ever quite safe in there. No dice, so that it changes nothing else. */
+  function peep(s, o) { const n = o.id * 7 + o.to * 3 + (s.time | 0), l = o.ward || n % 4 || o.d > 2400 ? [] : (geo.world.alleys || []).filter((q) => q.room && hypot(q.l[0][0] - o.x, q.l[0][1] - o.y) < 420); if (!l.length) return; const a = l[(n >> 2) % l.length]; o.goal = [...a.l[1], o.to]; o.peek = 1.6; o.path = null; }
   /* From corner to corner, by a way that can be walked. When he gets nowhere he takes another street. */
   function patrol(s, o, dt) {
     if (o.with) { const m = s.guards.find((q) => q.id === o.with); if (!m || m.hp <= 0) o.with = 0; else if (!(m.beat >= 0) && m.mode === 'patrol') { o.to = m.to; beside(s, o, m, hypot(m.x - o.x, m.y - o.y), dt); return; } } // where the other goes he goes too, until he falls
-    const g = geo.world.streets, n = g.nodes[o.to % g.nodes.length]; if (!rounds(s, n)) { o.to = corner(s, o); o.goal = null; return; } const next = () => { const l = g.edges.filter((e) => (e.a === o.to || e.b === o.to) && rounds(s, g.nodes[e.a]) && rounds(s, g.nodes[e.b])), v = o.ward ? l.filter((e) => e.village) : l, other = (e) => (e.a === o.to ? e.b : e.a), two = o.ward && s.guards.find((q) => q.ward && q !== o && q.hp > 0 && q.mode === 'patrol'), old = (e) => (other(e) === o.from ? 2e6 : two && two.to === other(e) ? 1e6 : 0) + (o.went[other(e)] || 0); if (o.ward) o.went[o.to] = s.time; const e = o.ward && v.length ? v.reduce((a, b) => (old(b) < old(a) ? b : a)) : l[(WW.rnd(s) * l.length) | 0]; o.from = o.to; o.to = other(e); o.goal = null; }; // who has the village goes on to the end of it before he turns, at a fork to where he has not been for longest, and not after the other of the two
+    const g = geo.world.streets, n = g.nodes[o.to % g.nodes.length]; if (!rounds(s, n)) { o.to = corner(s, o); o.goal = null; return; } const next = () => { const l = g.edges.filter((e) => (e.a === o.to || e.b === o.to) && rounds(s, g.nodes[e.a]) && rounds(s, g.nodes[e.b])), v = o.ward ? l.filter((e) => e.village) : l, other = (e) => (e.a === o.to ? e.b : e.a), two = o.ward && s.guards.find((q) => q.ward && q !== o && q.hp > 0 && q.mode === 'patrol'), old = (e) => (other(e) === o.from ? 2e6 : two && two.to === other(e) ? 1e6 : 0) + (o.went[other(e)] || 0); if (o.ward) o.went[o.to] = s.time; const e = o.ward && v.length ? v.reduce((a, b) => (old(b) < old(a) ? b : a)) : l[(WW.rnd(s) * l.length) | 0]; o.from = o.to; o.to = other(e); o.goal = null; peep(s, o); }; // who has the village goes on to the end of it before he turns, at a fork to where he has not been for longest, and not after the other of the two
     if (!o.goal || o.goal[2] !== o.to) { let k = 40, x, y; for (; k >= 0; k -= 10) { x = n.x + cos(o.id) * k; y = n.y + sin(o.id) * k; if (geo.free(x, y) && geo.walkable(n.x, n.y, x, y)) break; } o.goal = [k < 0 ? n.x : x, k < 0 ? n.y : y, o.to]; o.path = null; }
-    if (o.d > 2400) { if (walk(s, o, o.goal[0], o.goal[1], K.walk, dt, 4) < 30) next(); return; }
-    const r = way(s, o, o.goal[0], o.goal[1], K.walk, dt, 30); if (r) next(); else if (r === null) { next(); o.lost = (o.lost || 0) + 1; if (o.lost > 3) astray(s, o, n); } else if (o.t > 9) { o.t = 0; o.lost = 0; }
+    if (o.peek && o.d > 2400) { o.peek = 0; o.goal = null; return; } if (o.d > 2400) { if (walk(s, o, o.goal[0], o.goal[1], K.walk, dt, 4) < 30) next(); return; }
+    const r = way(s, o, o.goal[0], o.goal[1], K.walk, dt, 30); if (r && o.peek > 0) { o.peek -= dt; o.speed = 0; o.heading = wrap(o.heading + sin(o.peek * 2.4) * 1.6 * dt); if (o.peek <= 0) { o.peek = 0; o.goal = null; o.path = null; } } else if (r) next(); else if (r === null) { o.peek = 0; next(); o.lost = (o.lost || 0) + 1; if (o.lost > 3) astray(s, o, n); } else if (o.t > 9) { o.t = 0; o.lost = 0; }
   }
   /* Hurt badly: he stumbles back, or lies there and gets up again in the last half second. */
   function reeling(s, o, dt, p) {

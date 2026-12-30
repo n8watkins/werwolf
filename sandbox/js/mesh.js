@@ -88,10 +88,16 @@ quad(p, q, r, t, col, mat, hint, em) { // flat ones share a normal; bent ones ge
       },
       /* The edge of a pitched roof, where paws take hold: a pale worn strip on top, a board in front and its underside. It ends `o` past the wall, no further,
        * because the hold is at the wall. thick: how deep the board hangs. hide: which of the four sides nobody sees, numbered like the walls of a pane. */
-      brim(hw, hd, eave, rise, o, thick, pale, front, mat, hide, straw) { // straw: the roof itself is seen from below as well, so the board needs no underside
+      brim(hw, hd, eave, rise, o, thick, pale, front, mat, hide, straw, top) { // straw: the roof itself is seen from below as well, so the board needs no underside. top: the surface of the strip, when it is not that of the board
         const sl = rise / hd, lo = eave - sl * o, U = hw + o, V = hd + o, r = eave + rise, dark = WW.dim(front, 0.6), up = 0.5, w = 4;
         for (const k of [0, 1]) { if (hide && hide[k]) continue; const s = k ? -1 : 1; m.quad([-U, lo + up, s * V], [U, lo + up, s * V], [U, eave + sl * w + up, s * (hd - w)], [-U, eave + sl * w + up, s * (hd - w)], pale, mat, [0, 1, s]); m.quad([-U, lo - thick, s * V], [U, lo - thick, s * V], [U, lo + up, s * V], [-U, lo + up, s * V], front, mat, [0, 0, s]); if (!straw) m.quad([-U, lo - thick, s * (hd - 0.5)], [U, lo - thick, s * (hd - 0.5)], [U, lo - thick, s * V], [-U, lo - thick, s * V], dark, mat, [0, -1, 0]); }
-        for (const k of [2, 3]) { if (hide && hide[k]) continue; const s = k === 3 ? -1 : 1; for (const q of [-1, 1]) { m.quad([s * U, lo + up, q * V], [s * U, r + up, 0], [s * (hw - w), r + up, 0], [s * (hw - w), lo + up, q * V], pale, mat, [0, 1, q]); m.quad([s * U, lo - thick, q * V], [s * U, lo + up, q * V], [s * U, r + up, 0], [s * U, r - thick - 1, 0], front, mat, [s, 0, 0]); } }
+        for (const k of [2, 3]) { if (hide && hide[k]) continue; const s = k === 3 ? -1 : 1; for (const q of [-1, 1]) { m.quad([s * U, lo + up, q * V], [s * U, r + up, 0], [s * (hw - w), r + up, 0], [s * (hw - w), lo + up, q * V], pale, top || mat, [0, 1, q]); m.quad([s * U, lo - thick, q * V], [s * U, lo + up, q * V], [s * U, r + up, 0], [s * U, r - thick - 1, 0], front, mat, [s, 0, 0]); } }
+      },
+      /* The two eaves of a tiled roof: the lowest row of slates lies on the others and ends in a line, each piece of it a little further out or in, and under it hangs a wooden gutter, open above, no further out than `o`. crook(i): a number from -1 to 1. */
+      eaves(hw, hd, eave, rise, o, col, wood, hide, crook) {
+        const sl = rise / hd, U = hw + o, rim = eave - sl * o + 0.5, at = (v) => eave + sl * (hd - v), n = Math.max(1, Math.round(hw / 45)), edge = WW.dim(col, 0.6), wet = WW.dim(wood, 0.45);
+        for (const k of [0, 1]) { if (hide && hide[k]) continue; const s = k ? -1 : 1, V = s * (hd + o); m.quad([-U, rim, V], [U, rim, V], [U, rim - 5.5, s * (hd + 0.6)], [-U, rim - 5.5, s * (hd + 0.6)], wood, 10, [0, -0.4, s]); m.quad([-U, rim, V], [U, rim, V], [U, rim - 3, s * (hd + 0.4)], [-U, rim - 3, s * (hd + 0.4)], wet, 10, [0, 1, -s]);
+          for (let i = 0; i < n; i++) { const a = -U + (2 * U * i) / n, b = -U + (2 * U * (i + 1)) / n, v = hd + 1.6 + crook(i + k * 9) * 0.9, h = at(v) + 2.2 + crook(i + k * 9 + 3) * 0.5, c = n > 1 ? WW.dim(col, 1 + crook(i + k * 5) * 0.12) : col; m.quad([a, h, s * v], [b, h, s * v], [b, at(hd - 9) + 0.7, s * (hd - 9)], [a, at(hd - 9) + 0.7, s * (hd - 9)], c, 4, [0, 1, s]); m.quad([a, h - 3, s * v], [b, h - 3, s * v], [b, h, s * v], [a, h, s * v], edge, 0, [0, 0, s]); } }
       },
       /* A roof falling to all four sides; with run === hd it comes to a point on a square. */
       hip(hw, hd, eave, rise, run, o, col, mat, low) {

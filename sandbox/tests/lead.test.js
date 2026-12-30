@@ -72,10 +72,10 @@ test('who cries for the watch is heard, and while they are close he hopes and sa
 test('his own two cries are one: somebody of the watch who is too far off for the first does not come for the second, but does in a street that was uneasy before', () => {
   for (const uneasy of [false, true]) { const [s, o, g] = watched([-1500, 0]); if (uneasy) { WW.warn(s, o.x, o.y); s.time += 20; } sim.noise(s, o.x, o.y, 240, 'scream', o.id); /* the one with which he is taken */ let answer = 0, cries = 0; run(s, 3, () => { for (const e of s.fx) { if (e.k === 'answer') answer++; if (e.k === 'scream' && e.id === o.id) cries++; } }); assert.equal(cries, 1); assert.equal(answer > 0, uneasy); assert.ok(dist(g, o) < 1700); }
 });
-test('in a dark narrow way the watch hears less of him, and he talks sooner', () => {
-  const S = WW.geo.world.streets, probe = night(known()), quiet = S.edges.map((e) => [(S.nodes[e.a].x + S.nodes[e.b].x) / 2, (S.nodes[e.a].y + S.nodes[e.b].y) / 2, 0]).filter(([x, y]) => WW.geo.floorAt(x, y, 20) < 4 && WW.geo.clear(x, y, 34, 0, 60) && !WW.geo.room(x, y, 0) && WW.wary.hush(probe, { x, y, z: 0 }) === WW.wary.D.alley); assert.ok(quiet.length > 0, 'there is such a place');
+test('in a dark alley the watch hears less of him, and he talks sooner', () => {
+  const probe = night(known()), quiet = WW.geo.world.alleys.flatMap((a) => [...a.l, ...(a.room || [])]).map(([x, y]) => [x, y, 0]).filter(([x, y]) => WW.geo.floorAt(x, y, 20) < 4 && WW.geo.clear(x, y, 34, 0, 60) && !WW.geo.room(x, y, 0) && WW.wary.hush(probe, { x, y, z: 0 }) === WW.wary.D.alley); assert.ok(quiet.length > 0, 'there is such a place');
   const first = {}; for (const [name, at] of [['street', null], ['alley', quiet[0]]]) { const [s, o] = watched([700, 0], at), w = s.guards[0]; let answer = 0; run(s, 2, () => { for (const e of s.fx) if (e.k === 'answer') answer++; }); assert.equal(Math.min(1, answer), at ? 0 : 1, name + ': who comes'); assert.ok(w); s.guards = []; let t = 2; run(s, 8, () => { s.guards = []; if (s.lead.said) return false; t += 1 / 60; }); first[name] = t; }
-  console.log('# he begins to talk after ' + first.street.toFixed(1) + ' s in the street, ' + first.alley.toFixed(1) + ' s in a dark narrow way'); assert.ok(first.alley < first.street - 0.5);
+  console.log('# he begins to talk after ' + first.street.toFixed(1) + ' s in the street, ' + first.alley.toFixed(1) + ' s in a dark alley'); assert.ok(first.alley < first.street - 0.5);
 });
 test('taken with E, heard out and let go: each of them crawls away backwards, runs, and is home within half a minute', () => {
   for (const key of Object.keys(WW.MARKS)) {
