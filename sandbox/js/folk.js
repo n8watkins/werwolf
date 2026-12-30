@@ -236,5 +236,5 @@
     }
     if (gl && typeof document !== 'undefined') load(); W.take = take; return W;
   };
-  WW.folk = { fit, unpack, pose, TRADE, CARRIES, RODS, STUFF };
+  WW.folk = { fit, unpack, pose, noise, TRADE, CARRIES, RODS, STUFF };
 })(typeof window !== 'undefined' ? window : globalThis);
