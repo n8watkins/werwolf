@@ -239,6 +239,62 @@
 "words": "Hawise washes for the guildhall, by the river. Ask her what he lost.",
 "voice": "kokoro-porter"
 },
+"street-answers-1.f": {
+"words": "I can’t move. I can’t move.",
+"voice": "kokoro-street.f"
+},
+"street-answers-1.m": {
+"words": "I can’t move. I can’t move.",
+"voice": "kokoro-street.m"
+},
+"street-answers-2.f": {
+"words": "Who’s... no. No, don’t come out.",
+"voice": "kokoro-street.f"
+},
+"street-answers-2.m": {
+"words": "Who’s... no. No, don’t come out.",
+"voice": "kokoro-street.m"
+},
+"street-answers-3.f": {
+"words": "He went that way. Please. That way.",
+"voice": "kokoro-street.f"
+},
+"street-answers-3.m": {
+"words": "He went that way. Please. That way.",
+"voice": "kokoro-street.m"
+},
+"street-answers-4.f": {
+"words": "One man, by himself. He never looked round.",
+"voice": "kokoro-street.f"
+},
+"street-answers-4.m": {
+"words": "One man, by himself. He never looked round.",
+"voice": "kokoro-street.m"
+},
+"street-answers-5.f": {
+"words": "Nobody came by. Nobody. I swear it.",
+"voice": "kokoro-street.f"
+},
+"street-answers-5.m": {
+"words": "Nobody came by. Nobody. I swear it.",
+"voice": "kokoro-street.m"
+},
+"street-answers-6.f": {
+"words": "That’s no man. That’s no man talking!",
+"voice": "kokoro-street.f"
+},
+"street-answers-6.m": {
+"words": "That’s no man. That’s no man talking!",
+"voice": "kokoro-street.m"
+},
+"street-answers-7.f": {
+"words": "There’s watch by the next lamp. Two of them. Let me go.",
+"voice": "kokoro-street.f"
+},
+"street-answers-7.m": {
+"words": "There’s watch by the next lamp. Two of them. Let me go.",
+"voice": "kokoro-street.m"
+},
 "street-prays-1.f": {
 "words": "Our Father. Our Father. I can’t remember it.",
 "voice": "kokoro-street.f"
@@ -274,6 +330,42 @@
 "street-prays-5.f": {
 "words": "I am not ready.",
 "voice": "kokoro-street.f"
+},
+"street-prays-5.m": {
+"words": "I am not ready.",
+"voice": "kokoro-street.m"
+},
+"street-prays-6.f": {
+"words": "Our Father, who art in heaven...",
+"voice": "kokoro-street.f"
+},
+"street-prays-6.m": {
+"words": "Our Father, who art in heaven...",
+"voice": "kokoro-street.m"
+},
+"street-prays-7.f": {
+"words": "Give us this day... give us this day...",
+"voice": "kokoro-street.f"
+},
+"street-prays-7.m": {
+"words": "Give us this day... give us this day...",
+"voice": "kokoro-street.m"
+},
+"street-prays-8.f": {
+"words": "Forgive us. Forgive us. Forgive us.",
+"voice": "kokoro-street.f"
+},
+"street-prays-8.m": {
+"words": "Forgive us. Forgive us. Forgive us.",
+"voice": "kokoro-street.m"
+},
+"street-prays-9.f": {
+"words": "Deliver us from evil. Deliver us. Please.",
+"voice": "kokoro-street.f"
+},
+"street-prays-9.m": {
+"words": "Deliver us from evil. Deliver us. Please.",
+"voice": "kokoro-street.m"
 },
 "wilkin-beg-1": {
 "words": "I put straw in for them. I always put straw in.",
