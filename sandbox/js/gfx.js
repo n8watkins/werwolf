@@ -176,7 +176,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       #endif
       vec3 F = normalize(vN), N = F, c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #if defined(PLAIN) && defined(COUNTRY)
-        bool told = em > .008 && em < .03; if (told && vM.y == 1) { c = earth(vC.rgb, vP, d); em = 0.; } else if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, told && vM.y == 8 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else c = weathered(c, vP, F, vM.y, d);
+        bool told = em > .008 && em < .03; if (vM.y == 4 || vM.y == 3) { vec4 x = vec4(.5); if (laid(x, vP, F, vC.rgb, vM.y, d)) c *= x.r * 2. * gHue; } if (told && vM.y == 1) { c = earth(vC.rgb, vP, d); em = 0.; } else if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, told && vM.y == 8 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else c = weathered(c, vP, F, vM.y, d);
       #endif
       #ifdef PLAIN
         c *= .96;
@@ -199,6 +199,9 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
           if ((vM.y == 1 || vM.y == 4) && F.y > .97 && vP.y > -.5 && vP.y < 3.) x = paved(x, vP);
         #endif
         findRoom(vP);
+        #ifdef COUNTRY
+          if (vM.y == 4 || vM.y == 3 || vM.y == 10 && vP.x < 6000.) { if (laid(x, vP, F, vC.rgb, vM.y, d)) N = F; c *= gHue; }
+        #endif
         #if BUMP
           float wide = textureLod(uTex, vec3(vP.xz * .0011 + vP.y * .0007, 11.), min(.5 + d * .0009, 4.)).g; // light and dark patches many metres wide; so wide that they never need the dear slanted look
         #else
@@ -225,7 +228,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         #if BUMP
           if (vM.y != 7 && vM.y != 5) { bool flatly = abs(F.y) > .985 || vM.y == 1; vec3 T = flatly ? vec3(1., 0., 0.) : normalize(vec3(-F.z, 0., F.x)), B = flatly ? vec3(0., 0., 1.) : cross(T, F); vec2 bm = x.gb - .5; N = normalize(F + (T * bm.x + B * bm.y) * 1.5); }
           #ifdef COUNTRY
-            if (soil) N = normalize(mix(N + vec3(gLean.x, 0., gLean.y) * 1.8, F, gWater));
+            if (soil) N = normalize(mix(N + vec3(gLean.x, 0., gLean.y) * 1.8, F, gWater)); if (soil) { float g = textureLod(uDim, vP.xz * uMap.xy, 0.).g; c *= 1. - .50 * smoothstep(.05, .30, g) - .22 * smoothstep(.20, .42, g) * (1. - uNMirror.w); } // where wall and ground meet the earth is dark and wet from the eaves
           #endif
         #endif
         if (vP.y < 46. && (vM.y == 2 || vM.y == 4)) c *= 1. - (F.y > .7 ? .22 : .38) * min(1., .92 - vP.y * .02); // dirt at the foot of walls
@@ -248,8 +251,9 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
           if (dry) l = pale(c) * L + c * lamps(vP, N);
           #ifdef COUNTRY
             if (gWater > 0.) { // the sky in the puddles of a path
-              vec3 M = normalize(vec3(gLean.x * .10, 1., gLean.y * .10)), R = reflect(-V, M); float fr = 1. - max(dot(M, V), 0.); fr *= fr; fr *= fr; l = mix(l, mix(uFog.rgb * .6, uSky.rgb * .9, clamp(R.y * 2.2, 0., 1.)) * q.x * (.45 + .55 * s), gWater * (.10 + .72 * fr));
+              vec3 M = normalize(vec3(gLean.x * .10, 1., gLean.y * .10)), R = reflect(-V, M); float fr = 1. - max(dot(M, V), 0.); fr *= fr; fr *= fr; l = mix(l, pooled(vP, R, mix(.45 + .55 * s, .92, 1. - uNMirror.w)), gWater * (.16 + .80 * fr));
             }
+            if (soil && gDamp > .02) { vec3 R = reflect(-V, N); float fr = 1. - max(dot(N, V), 0.); fr *= fr; l += mix(uFog.rgb, uSky.rgb * .5, clamp(R.y * 1.6, 0., 1.)) * gDamp * (1. - gWater) * q.x * (.02 + .20 * fr * fr) * (.3 + 1.4 * x.r); } // wet mud shines a little toward the sky
           #endif
           o = show(air(l + c * spill(vP, N) + uSunC.rgb * spec * .45 + shine, vP, -V, d)); return;
         #endif
@@ -273,11 +277,11 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       vec3 n = x * aU.x + d * aU.y + z * aU.z, p = mix(iA.xyz, iB.xyz, aU.w) + n * mix(iA.w, iB.w, aU.w);`;
   const BOX_IN = 'layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=4) in vec4 iA; layout(location=5) in vec4 iX; layout(location=6) in vec4 iY; layout(location=7) in vec4 iZ; layout(location=8) in vec4 iM;';
   const BOX_AT = 'vec3 p = iA.xyz + iX.xyz * aP.x + iY.xyz * aP.y + iZ.xyz * aP.z, n = normalize(iX.xyz * aN.x + iY.xyz * aN.y + iZ.xyz * aN.z);';
-  const FIG_OUT = 'out vec3 vP; out vec3 vN; flat out vec4 vC; flat out vec3 vM;', END = 'vP = p; vN = n; gl_Position = uVP * vec4(p, 1.); }';
-  const V_CAP = `${CAP_IN} ${FIG_OUT} void main() { ${CAP_AT} vC = vec4(pow(iC.rgb, vec3(2.2)), iC.a); vM = iM.xyz; ${END}`;
-  const V_BOX = `${BOX_IN} ${FIG_OUT} void main() { ${BOX_AT} vC = vec4(pow(vec3(iX.w, iY.w, iZ.w), vec3(2.2)), iA.w); vM = iM.xyz; ${END}`;
-  /* vM: surface, rim light, how far faded away; below 0: he stands before whoever you are, and that much of him is thinned out */
-  const F_FIG = `in vec3 vP; in vec3 vN; flat in vec4 vC; flat in vec3 vM; out vec4 o;
+  const FIG_OUT = 'out vec3 vP; out vec3 vN; out vec3 vU; flat out vec4 vC; flat out vec3 vM;', END = 'vP = p; vN = n; gl_Position = uVP * vec4(p, 1.); }';
+  const V_CAP = `${CAP_IN} ${FIG_OUT} void main() { ${CAP_AT} vU = vec3(aU.x * iA.w, aU.w * l + aU.y * iA.w, aU.z * iA.w) + iC.gbr * 40.; vC = vec4(pow(iC.rgb, vec3(2.2)), iC.a); vM = iM.xyz; ${END}`;
+  const V_BOX = `${BOX_IN} ${FIG_OUT} void main() { ${BOX_AT} vU = vec3(aP.x * length(iX.xyz), aP.y * length(iY.xyz), aP.z * length(iZ.xyz)) + iM.x * 7.; vC = vec4(pow(vec3(iX.w, iY.w, iZ.w), vec3(2.2)), iA.w); vM = iM.xyz; ${END}`;
+  /* vM: surface, rim light, how far faded away; below 0: he stands before whoever you are, and that much of him is thinned out. vU: where on the body itself, so that what is painted there goes along with it */
+  const F_FIG = `in vec3 vP; in vec3 vN; in vec3 vU; flat in vec4 vC; flat in vec3 vM; out vec4 o;
     void main() {
       vec3 V = uEye.xyz - vP; float d = length(V); V /= d;
       #ifdef CUT
@@ -287,7 +291,10 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       #endif
       vec3 N = normalize(vN), c = vC.rgb; float nl = dot(N, uSun.xyz);
       #ifdef COUNTRY
-        if (uNMirror.w < 1.) c = mix(mix(c, dot(c, vec3(.30, .55, .15)) * vec3(1.06, 1., .90), .34) * .80, c, uNMirror.w); // by day a coat of one clean colour shines like paint beside cloth and earth
+        if (uNMirror.w < 1.) { // by day a coat of one clean colour shines like paint beside cloth and earth: it gets patches, strands and dirt, and the body its rough edge
+          float z = max(log2(max(d, 60.) * .9) - 5., 0.), a = textureLod(uTex, vec3(vU.xz * .021 + vU.y * vec2(.013, .017), 11.), z).r, b = textureLod(uTex, vec3((vU.x + vU.z) * .16, vU.y * .030, 11.), z).g, e = textureLod(uTex, vec3(vU.yx * .090 + vU.z * .05, 11.), z).r;
+          vec3 k = mix(c, dot(c, vec3(.30, .55, .15)) * vec3(1.05, 1., .90), .46) * .80 * mix(.58, 1.34, a) * mix(.66, 1.32, b) * mix(.80, 1.20, e); N = normalize(N + (vec3(b, a, e) - .5) * .85); c = mix(k, c, uNMirror.w); nl = dot(N, uSun.xyz);
+        }
       #endif
       findRoom(vP);
       if (gRoom > 0.) { float e = 1. - max(dot(N, V), 0.); o = show(mix(c, pale(c), .2) * (within(vP, N) * 1.15 + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, 0.)) + c * lamps(vP, N) + c * vC.a + uRim.rgb * vM.y * pow(e, 2.6) * .05); return; }
@@ -346,7 +353,13 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       c += uDisc.rgb * (1.5 * pow(max(a, 0.), 220.) + .40 * pow(max(a, 0.), 20.));
       // clouds, and now and then one of them over the moon
       vec2 q = d.xz / (max(d.y, 0.) + .16); float far = clamp(2. - d.y * 9., 0., 2.), n = textureLod(uTex, vec3(q * .055 + uEye.w * vec2(.0011, .0004), 11.), far * .5).r * .68 + textureLod(uTex, vec3(q * .19 + uEye.w * vec2(.0019, .0011), 11.), far).g * .32;
-      float k = smoothstep(.47 - uFog.w * .10, .74, n + uFog.w * .32 * smoothstep(.93, .998, a)) * up; vec3 lit = uCloud * (.72 + .5 * n) + uDisc.rgb * (1.1 * pow(max(a, 0.), 70.) + .3 * pow(max(a, 0.), 9.)) * (.2 + 1.5 * n); c = mix(c + m * (1. - k), lit, k * .9);
+      float moonlid = min(uFog.w, 1.), k = smoothstep(.47 - moonlid * .10, .74, n + moonlid * .32 * smoothstep(.93, .998, a)) * up; vec3 lit = uCloud * (.72 + .5 * n) + uDisc.rgb * (1.1 * pow(max(a, 0.), 70.) + .3 * pow(max(a, 0.), 9.)) * (.2 + 1.5 * n); c = mix(c + m * (1. - k), lit, k * .9);
+      #ifdef LOOK
+        float lid = clamp(uFog.w - 1., 0., 1.); if (lid > 0.) { // by day the sky is closed: heavy bellies of cloud in rows that crowd toward the horizon, and one paler place where the sun stands behind them
+          vec2 b = d.xz / (max(d.y, 0.) + .20) + uEye.w * vec2(.0040, .0016); float n1 = textureLod(uTex, vec3(b * vec2(.041, .060), 11.), far * .5).r, n2 = textureLod(uTex, vec3(b.yx * vec2(.120, .092) + n1 * .10 + .3, 11.), far * .8).g, n3 = textureLod(uTex, vec3(b * .37 + n2 * .08, 11.), far * 1.6).r, w = n1 * .56 + n2 * .28 + n3 * .16, thin = smoothstep(.34, .66, w); a = max(a, 0.);
+          vec3 s = mix(uZen.rgb, uCloud, thin * .80 + .20 * smoothstep(.45, .75, n2)); s *= .92 + .16 * n3; s += uDisc.rgb * (1.5 * pow(a, 60.) + .55 * pow(a, 7.)) * (.25 + 1.1 * thin) + uBall * smoothstep(.9992, .9999, a) * thin * .35; c = mix(c, mix(s, uFog.rgb + uDisc.rgb * a * a * a * a, exp(-max(d.y, 0.) * 7.) * .88), lid);
+        }
+      #endif
       o = show(c);
     }`;
   /* Sprites are mixed so that bright warm ones add their light and dull ones cover. kind 0 soft, 1 ring, 2 disc, 3 the halo of a window */
@@ -628,7 +641,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     /* The eight that matter most light things for real. One about to drop out of the eight has already faded to nothing, so none of them pops.
      * A street lamp that is not among them still has a pool painted on the ground. */
     function lights(L, c) {
-      const N = Z.lamps, on = L.glow[0] > 0.12 ? L.glow[0] : 0, S = on && WW.world && WW.world.lamps ? WW.world.lamps : [], list = L.lamps || [], X = c[0] + G.fwd[0] * 230, Y = c[2] + G.fwd[2] * 230; for (let i = 0; i <= N; i++) { best[i] = null; bestD[i] = 1e9; }
+      const N = Z.lamps, on = L.glow[0] > 0.12 ? L.glow[0] * (look ? WW.look.burns(L.glow[0]) : 1) : 0, S = on && WW.world && WW.world.lamps ? WW.world.lamps : [], list = L.lamps || [], X = c[0] + G.fwd[0] * 230, Y = c[2] + G.fwd[2] * 230; for (let i = 0; i <= N; i++) { best[i] = null; bestD[i] = 1e9; }
       const offer = (o, d) => { if (d >= bestD[N]) return; let i = N; while (i > 0 && bestD[i - 1] > d) { best[i] = best[i - 1]; bestD[i] = bestD[i - 1]; i--; } best[i] = o; bestD[i] = d; };
       for (const q of S) { const d = Math.hypot(q.x - X, q.y - Y); if (d < 2600) offer(q, d); } for (const q of list) if (q.cos > -0.99 || !S.length) offer(q, Math.hypot(q.x - X, q.z - Y) * 0.8);
       const edge = Math.min(bestD[N], 2300); lampN = 0;
