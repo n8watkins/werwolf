@@ -531,18 +531,19 @@
     const k = o.r + p.r + 1; if (d < k && d > 0.1 && abs(p.z - o.z) < 40 && !o.seat && !(o.past > s.time)) { if (p.form !== 'man') { const m = min(3.2, k - d), q = geo.push(o.x + ((o.x - p.x) / d) * m, o.y + ((o.y - p.y) / d) * m, o.r, o.z, o.tall); o.x = q.x; o.y = q.y; } /* the man: meets() */ if (p.speed > 60 && !(o.sore > s.time)) { o.sore = s.time + 4; if (luck(s) < 0.6) tell(s, o, fresh(s, SHOVED)); if (p.speed > 190 && rnd(s) < 0.5) { spill(s, o); emit(s, 'bump', { x: o.x, y: o.y, z: 40 }); } } }
   }
   /* As a man he stands in nobody. Whoever he walks into gives way as fast as he comes. Where a wall, a table or a bench leaves them no room he is held instead, as by a post, and when he goes on pressing they step aside. Done when everybody has had his step, whatever they are at.
-   * o.press: for how long he has pressed; o.room [x, y, until]: where they step to, and stay a moment. The wolf goes through a crowd as he likes: glance(), yields(), rammed(). */
-  function meets(s) {
+   * o.leans: for how long he has pressed; o.room [x, y, until]: where they step to, and stay a moment. The wolf goes through a crowd as he likes: glance(), yields(), rammed().
+   * l and modes: whom he meets, and in which modes. The watch by day comes from guards.js: whoever is at his post stands like one who sits, but steps aside when pressed, and guards.js sends him back. */
+  function meets(s, l = s.people, modes = ['walk', 'startle', 'flee']) {
     const p = s.player, N = T.meet, c = s.talk; if (p.form !== 'man' || !p.ground || p.hp <= 0) return;
-    for (const o of s.people) {
-      if ((c && (c.id === o.id || c.with === o.id)) /* they talk, and stand still for it */ ||abs(o.x - p.x) > 90 || abs(o.y - p.y) > 90 || abs(o.z - p.z) >= 40 || o.hp <= 0 || !['walk', 'startle', 'flee'].includes(o.mode) || o.held || o.air || o.dragged || o.maim > 0) continue;
-      if (o.room) { if (o.room[2] < s.time || o.mode !== 'walk' || o.seat) o.room = null; else { o.x = o.px; o.y = o.py; const there = slip(o, o.room[0], o.room[1], N.pace, DT), q = geo.push(o.x, o.y, o.r, o.z, o.tall); o.x = q.x; o.y = q.y; o.act = there ? 'wait' : 'walk'; if (there) { o.speed = 0; face(o, atan2(p.y - o.y, p.x - o.x), DT, 6); } } }
-      const k = o.r + p.r + 1, d = hypot(o.x - p.x, o.y - p.y); if (d >= k || o.past > s.time) { if (d > k + 4) o.press = 0; continue; }
+    for (const o of l) {
+      if ((c && (c.id === o.id || c.with === o.id)) /* they talk, and stand still for it */ || abs(o.x - p.x) > 90 || abs(o.y - p.y) > 90 || abs(o.z - p.z) >= 40 || o.hp <= 0 || !modes.includes(o.mode) || o.held || o.air || o.dragged || o.maim > 0) continue;
+      if (o.room) { if (o.room[2] < s.time || o.mode === 'startle' || o.mode === 'flee' || o.seat) o.room = null; else { o.x = o.px; o.y = o.py; const there = slip(o, o.room[0], o.room[1], N.pace, DT), q = geo.push(o.x, o.y, o.r, o.z, o.tall); o.x = q.x; o.y = q.y; o.act = there ? 'wait' : 'walk'; if (there) { o.speed = 0; face(o, atan2(p.y - o.y, p.x - o.x), DT, 6); } } }
+      const k = o.r + p.r + 1, d = hypot(o.x - p.x, o.y - p.y); if (d >= k || o.past > s.time) { if (d > k + 4) o.leans = 0; continue; }
       let ux = (o.x - p.x) / d, uy = (o.y - p.y) / d, gave = 0; if (d < 0.1) [ux, uy] = freeSide(o, p, k); // one in the other: to a side that is free
-      if (!o.seat) { const m = min(max(3.2, p.speed * DT + 0.4), k - d), x = o.x, y = o.y, q = geo.push(x + ux * m, y + uy * m, o.r, o.z, o.tall); if (geo.floorAt(q.x, q.y, o.z) > o.z - geo.STEP) { o.x = q.x; o.y = q.y; } /* nobody is pushed off a stair */ else q.x = x, q.y = y; gave = ((q.x - x) * ux + (q.y - y) * uy) / m; }
-      const e = k - hypot(o.x - p.x, o.y - p.y), into = p.vx * ux + p.vy * uy; if (e < 0.1) { o.press = 0; continue; }
+      if (!o.seat && (o.mode !== 'post' || d < k - 6)) { const m = min(max(3.2, p.speed * DT + 0.4), k - d), x = o.x, y = o.y, q = geo.push(x + ux * m, y + uy * m, o.r, o.z, o.tall); if (geo.floorAt(q.x, q.y, o.z) > o.z - geo.STEP) { o.x = q.x; o.y = q.y; } /* nobody is pushed off a stair */ else q.x = x, q.y = y; gave = ((q.x - x) * ux + (q.y - y) * uy) / m; }
+      const e = k - hypot(o.x - p.x, o.y - p.y), into = p.vx * ux + p.vy * uy; if (e < 0.1) { o.leans = 0; continue; }
       const b = min(into > 2 ? 4.5 : N.ease, e), q = geo.push(p.x - ux * b, p.y - uy * b, p.r, p.z, C.man.tall); if (geo.floorAt(q.x, q.y, p.z) > p.z - geo.STEP) { p.x = q.x; p.y = q.y; } if (into <= 2) continue; // he only stands there: he is moved no faster than one makes room
-      const v = p.speed; p.vx -= ux * into; p.vy -= uy * into; p.speed = min(v, max(60, hypot(p.vx, p.vy))); o.press = gave > 0.6 ? 0 : (o.press || 0) + DT; if (o.press > N.press) { o.press = 0; if (!o.seat) o.room = letBy(s, o, p, ux, uy); if (!o.room && caught(p, o, k)) o.past = s.time + 1; }
+      const v = p.speed; p.vx -= ux * into; p.vy -= uy * into; p.speed = min(v, max(60, hypot(p.vx, p.vy))); o.leans = gave > 0.6 ? 0 : (o.leans || 0) + DT; if (o.leans > N.press) { o.leans = 0; if (!o.seat) o.room = letBy(s, o, p, ux, uy); if (!o.room && caught(p, o, k)) o.past = s.time + 1; }
     }
   }
   /* Two in one spot: the first way in which there is room for the one, or for the other on the far side. */
@@ -1388,6 +1389,6 @@
   /* Whoever makes him a wolf, from wherever: in that same moment the two are not there any more. */
   const become0 = WW.become; WW.become = (s, form) => { become0(s, form); if (form === 'wolf' && s.town && s.people.some((o) => o.his)) away(s); };
   /* What evening.js and marks.js move their people with. */
-  const kit = { K, T, go, slip, face, set, figure, wear, jam, yields, tell, luck, faces, mind, lostTo, within, toll1, move, human, rammed, aside, cry, clean, inside, unseen, road, roadAt, convoy, nags: toll2, stray };
+  const kit = { K, T, go, slip, face, set, figure, wear, jam, yields, tell, luck, faces, mind, lostTo, within, toll1, move, human, rammed, aside, cry, clean, inside, unseen, road, roadAt, convoy, nags: toll2, stray, meets };
   WW.mod.crowd = { init, step, parts, show, plan, touches, fright, kit, TUNE: T, WORDS: { FEAR, SEEN, HEARD, BODY, PLEAD, VICTIM, CHANGED, KNOWN, STONES, WHOA, WATCH_SEES, DRUNK_SEES, FETCH, TOLD, STARE, SHOVED, MOURN, LINES, WARES, SCRAPS, NEWS, NAG, TALKS, HAGGLE, WINDOW, SILL, ASK, NOT_NOW, NOD, TORN, SHEET, BIER, OWN, STROKE, SKY, HURT, HIS, SUMS, NUMBER } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
