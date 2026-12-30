@@ -450,13 +450,13 @@
     // ---- The watch ------------------------------------------------------------------
     const REEL = [14, 7, -4, 14, 3, -5, -0.42, 0.22, 0.2, 0, -0.45, 0.7, 1.5, null], FLINCH = [5, -10, 3, 5, -7, 6, -0.24, 0.2, 0.3, 0, 0.15, 0.8, 0.7, null];
     const WAYS = { // each blow: drawn back, then through. Drawn back is the warning, so it is the bigger one
-      stab: [[4, 13, -9, 0, 4, 14, -0.24, 0.34, 0.85, -0.6, 0.05, -0.16, 0, 25], [0, -8, 21, -4, -10, 8, 0.52, 0.55, -0.5, 0.35, 0, -0.05, 0.02, -12]], // held high beside the head, point at you; then a long low lunge
+      stab: [[9, 20, -5, 0, 4, 14, -0.28, 0.42, 0.85, -0.7, 0.05, -0.32, -0.8, 25], [0, -8, 21, -4, -10, 8, 0.52, 0.55, -0.5, 0.35, 0, -0.05, 0.02, -12]], // over his head and slanting down across him, so that its length is seen from where you stand; then a long low lunge
       cut: [[9, 18, -8, 3, -3, 17, -0.2, 0.12, 0.7, -0.5, 0, 1.95, 0.5, null], [-11, -13, 14, 11, -11, 2, 0.42, 0.42, -0.75, 0.5, 0.1, -0.28, -1.1, null]], // sword high behind him, shield out; then across and down
-      point: [[12, 5, -11, 13, -6, 12, 0, 0.4, 0.95, -0.7, 0, 0.04, 0.05, null], [-1, -2, 23, 10, -10, -3, 0.48, 0.5, -0.7, 0.45, 0, -0.02, 0, null]],
+      point: [[15, 13, -4, 12, -11, 11, -0.12, 0.42, 0.8, -0.65, 0, 0.02, -1, null], [-1, -2, 23, 10, -10, -3, 0.48, 0.5, -0.7, 0.45, 0, -0.02, 0, null]], // the blade level over the edge of the shield, all its length to be seen; then straight
       swing: [[1, 19, -4, 0, 0, 0, -0.32, 0.05, 0.25, -0.15, -0.25, 2.25, 0, -14], [-1, -10, 18, 0, 0, 0, 0.55, 0.5, -0.2, 0.1, 0.1, 0.12, 0, -14]], // the whole lantern goes up over his head
       shot: [[-5, 2, 6, 0, 0, 0, 0.02, 0.32, 0.45, -0.35, 0.12, 0.04, 0, 15], [-4, 6, 1, 0, 0, 0, -0.18, 0.2, 0.55, -0.4, -0.1, 0.5, 0, 14]], // to the cheek; then it kicks
       butt: [[8, 12, -9, 0, 0, 0, -0.28, 0.2, 0.9, -0.6, 0, 1.75, -0.4, -9], [-3, -1, 21, 0, 0, 0, 0.45, 0.42, -0.5, 0.35, 0, 2.7, 0, 7]], // the crossbow by the wrong end
-      stone: [[12, 13, -13, 4, -7, 15, -0.34, 0.2, 1.0, -0.75, -0.12, 1.35, -0.2, null], [-6, -5, 21, 9, -14, -2, 0.5, 0.3, -0.7, 0.45, 0.1, 1.2, -0.5, null]], // arm far back; then over the top
+      stone: [[19, 17, -6, 13, -6, 11, -0.38, 0.2, 0.45, -0.4, -0.15, 1.2, -0.7, null], [-6, -5, 21, 9, -14, -2, 0.5, 0.3, -0.7, 0.45, 0.1, 1.2, -0.5, null]], // his arm flung up and out, his weapon in the other hand; then over the top
     };
     const STANDS = { // at ease; after you; a blow caught; eyes on the roofs; his turn; waiting for it; against a charge; over somebody who is down; sending the others
       bill: { ease: [4, -13, 8, 4, -13, 13, 0.03, 0, 0, 0, 0, 1.5, 0, null], after: [0, -17, -1, 0, 0, 0, 0.15, 0.08, 0, 0, 0, 0.17, -0.05, 18], block: [9, 5, 13, 0, 0, 0, -0.1, 0.38, 0, 0, 0.05, 0.12, -1.5, 32], roofs: [6, -11, 7, -6, 13, 8, -0.12, 0, 0, 0, -0.6, 1.45, 0.1, null],
@@ -522,7 +522,7 @@
     // ---- The three that can kill you ----------------------------------------------------
     /* The hunter's blows, drawn back and through, and how he stands between them. The knight has poses of his own further down. */
     const HUNTERS = {
-      thrust: [[4, -15, 1, 0, 0, 0, 0.3, 0.6, 0.35, -0.3, 0, 0.55, 0.1, 25], [6, 8, -14, 0, 2, 15, -0.18, 0.42, 1.0, -0.75, 0, -0.1, 0, 25], [-2, -3, 22, 0, 0, 0, 0.52, 0.55, -0.7, 0.5, 0, -0.04, 0, -14]], // down behind the spear, then up with it beside his ear, then the length of it
+      thrust: [[10, 24, -3, 0, 0, 0, -0.32, 0.5, 0.9, -0.75, 0, -0.45, -0.9, 26], [11, 23, -7, 0, 0, 0, -0.38, 0.72, 1.1, -0.92, 0, -0.4, -0.72, 26], [-2, -3, 22, 0, 0, 0, 0.52, 0.55, -0.7, 0.5, 0, -0.04, 0, -14]], // at once back on his hind foot and side on, his hands over his head and the shaft slanting down across him, so that its whole length is seen from where you stand; there he holds it; then the length of it
       net: [[6, -14, 1, -3, -19, 9, 0.5, 0.5, -0.45, 0.3, 0.1, 0.9, 0.5, null], [6, -16, -3, 4, 17, 3, -0.18, 0.05, -0.35, 0.2, -0.1, 0.9, 0.7, null], [7, -14, -7, -3, 3, 22, 0.42, 0.35, 0.6, -0.4, 0, 0.8, 0.9, null]], // gathers it from the ground, round and round over his head, then lets go
       shoot: [[-3, 13, -9, 9, -9, 14, -0.1, 0.05, 0.5, -0.5, 0, 1.5, 0, null], [3, 3, -3, 5, 1, 23, -0.04, 0.12, 1.15, -1.05, 0, 1.5, 0, null], [9, 5, -11, 5, 0, 23, -0.12, 0.12, 1.2, -1.05, 0, 1.5, 0, null]], // a hand over his shoulder for the arrow, then side on, the string at his cheek
       whistle: [[6, -13, 4, 4, -12, 10, 0.3, 0.25, 0.1, 0, 0.25, 1.5, 0, null], [6, -13, 4, -8, 6, 9, -0.26, -0.05, 0, 0, -0.38, 1.5, 0, null], [6, -13, 4, -2, 3, 23, 0.2, 0.12, 0.35, -0.3, 0, 1.5, 0, null]], // a deep breath, fingers in his mouth, head back; then he points at you
@@ -600,7 +600,7 @@
       const B = {};
       { // out goes his arm, then side on, the sword far out and low behind him; one step across, and a wide flat cut that takes him half round with it
         const back = P([15, -10, 5], [13, -10, -4], [0.12, 0.5, 0.5, 0.16], [1, 0], [-0.34, 0.42, null], [0.72, -6, 0, 0], [8, -15, 1.5], [-5, 11, 0.2], [-1.15, 0.05]), past = P([-12, 2, 8], [13, -9, -6], [0.26, 0.5, -0.8, -0.12], [0.8, 0], [0.8, -0.95, null], [-0.9, 3, 0, 0], ON, [-9, -10, -0.9]); /* the steel goes round him no further back than it hits: after that it runs up over his shoulder */
-        B.sweep = { cut: 0.06, go: 0.28, wind: [[0.17, P([21, 3, 1], [3, -14, 11], [-0.08, 0.08, 0.45, 0.12], [1, 0], [0.5, 1.45, null], [0.3, -3, 0, 0.2], [8, -12, 1.2], [-6, 8, 0], [-0.35, 0.05])], [0.55, back]], land: P([4, -9, 10], [12, -9, 0], [0.24, 0.45, -0.1, 0], [1, 0], [-0.1, 0.2, null], [-0.1, 0, 0, 0], [8, 17, 0], ON),
+        B.sweep = { cut: 0.06, go: 0.28, wind: [[0.17, P([21, 4, 1], [18, -6, 2], [-0.12, 0.06, 0.4, 0.12], [1, 0], [0.5, 1.45, null], [0.3, -3, 0, 0.3], [8, -12, 1.2], [-6, 8, 0], [-1.15, 0.05])] /* he opens like a gate: tall, the sword out on one side, the shield flung out edge on to the other, and his chest bare between them */, [0.55, back]], land: P([4, -9, 10], [12, -9, 0], [0.24, 0.45, -0.1, 0], [1, 0], [-0.1, 0.2, null], [-0.1, 0, 0, 0], [8, 17, 0], ON),
           on: [[0.05, P([-9, -8, 11], [13, -8, -5], [0.24, 0.45, -0.6, -0.08], [0.9, 0], [0.04, -0.75, null], [-0.65, 2, 0, 0], ON, ON)], [0.14, past]], back: [[0.6, past], [1, P([-10, -8, 13], [4, -9, 8], [0.24, 0.45, -0.4, 0], [1, 0], [0, -1.6, null], [-0.45, 3, 0, 0], ON, [-9, -8, -0.4])]] };
       }
       { // shut behind the shield, tall on his back foot, the sword over the shield shoulder; a rising backhand that throws his chest open
@@ -614,8 +614,8 @@
           on: [[0.07, sunk]], back: [[0.42, sunk], [0.56, P([-9, -5, 17], [-9, -8, 16], [0.5, 1.05, 0.12, 0], [0.8, 0.05], [-0.5, 0, -8, 0, 1], [0, -4, 0, 0], ON, ON)], [0.64, P([-9, -7, 19], [-9, -10, 18], [0.7, 1.05, 0.05, 0], [0.8, 0.2], [-0.45, 0, -8, 0, 1], [0, 3, 0, 0], ON, ON)], [0.8, P([-8, -1, 15], [-9, -4, 14], [0.05, 0.6, 0.15, 0], [1, 0], [0.45, 0.1, -8], [0, -9, 0, 0], [8, -9, 0.5], [-7, 8, -0.1])], [1, P([-3, -8, 13], [-6, -9, 14], [0.2, 0.5, 0.15, 0], [1, 0], [0.4, -0.3, null], [0.15, -2, 0, 0], ON, ON)]] };
       }
       { // small behind the shield, two short stamps, and up through it
-        const small = P([10, -13, -13], [-8, -1, 14], [0.66, 1.32, 0.15, 0], [1, 0.1], [-0.02, 2.5, null], [0.45, -7, 0, 0], [9, -10, 0.9], [-7, 7, 0], [-0.55, 0.02]);
-        B.shove = { cut: 0.05, go: 0.12, wind: [[0.17, P([10, -13, -10], [-8, -1, 15], [0.42, 1.0, 0.1, 0], [1, 0.05], [-0.05, 2.1, null], [0.3, -4, 0, 0], [9, -12, 0.9], [-7, 3, 0], [-0.4, 0.05])], [0.42, P([10, -13, -12], [-8, -2, 14], [0.62, 1.4, 0.15, 0], [1, 0.1], [-0.05, 2.4, null], [0.45, -8, 0, 0], [10, -9, 0.9], [-7, 3, 0], [-0.5, 0.02])], [0.68, small]], land: P([11, -11, -12], [5, 0, 20], [0.4, 0.35, 0.3, 0], [1, 0], [0.05, 2.4, null], [0.6, 14, 0, 0.2], ON, [-5, 32, 0]),
+        const small = P([7, -14, -11], [2, 1, 15], [0.66, 1.4, 0.25, 0], [1, 0.1], [-0.5, 2.75, null], [0.62, -7, 0, 0], [9, -10, 0.9], [-7, 7, 0], [-0.62, 0.02]);
+        B.shove = { cut: 0.05, go: 0.12, wind: [[0.15, P([7, -14, -9], [0, 1, 16], [0.5, 1.15, 0.2, 0], [1, 0.05], [-0.5, 2.6, null], [0.5, -4, 0, 0], [9, -12, 0.9], [-7, 3, 0], [-0.5, 0.05])], [0.42, P([7, -14, -10], [2, 0, 15], [0.62, 1.5, 0.25, 0], [1, 0.1], [-0.5, 2.7, null], [0.62, -8, 0, 0], [10, -9, 0.9], [-7, 3, 0], [-0.62, 0.02])], [0.68, small]] /* the sword is out of the way behind him, and nothing is left of him but the shield */, land: P([11, -11, -12], [5, 0, 20], [0.4, 0.35, 0.3, 0], [1, 0], [0.05, 2.4, null], [0.6, 14, 0, 0.2], ON, [-5, 32, 0]),
           on: [[0.08, P([12, -9, -12], [5, 7, 20], [0.12, 0.08, 0.35, 0], [1, -0.1], [0.15, 2.3, null], [0.6, 16, 0, 0.7], [7, 4, 0.8, 0.8], ON)]], back: [[0.6, P([11, -9, -8], [-4, -2, 19], [0.2, 0.3, 0.25, 0], [1, 0], [0.1, 2.0, null], [0.5, 16, 0, 0], ON, ON)], [1, P([6, -6, 2], [-6, -8, 16], [0.2, 0.55, 0.15, 0], [1, 0], [0.1, 0.6, null], [0.3, 4, 0, 0], ON, [-9, 12, -0.1])]] };
       }
       { // coiled low with his back almost to you, the sword dragged along the ground; then once round on his heel
