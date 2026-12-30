@@ -521,7 +521,7 @@ WW.story.part('evening', {
 - Perkin's lane takes nothing from it and adds nothing.
 
 ## The menu and the free hunt (`menu.js`)
-`#title`, `#free`, `#keys` and the settings are the pages of the menu, over one picture (`#front`), and they are there until a game begins.
+`#title`, `#free`, `#keys` and `#prefs` (the settings, the block of the pause page) are the pages of the menu, over one picture (`#front`), and they are there until a game begins.
 `main.js` starts and stops the games and `menu.js` writes the pages: `WW.menu.join(M)` gives it what it may ask and do, and `entries()` is the list on the first page, with the one first where Enter goes.
 On a first visit that is the story, later it is "Go on".
 - **The free hunt** is one of the four steps of strength with any of the twelve instincts, by night or by day.
@@ -535,7 +535,7 @@ On a first visit that is the story, later it is "Go on".
   A finger gets no mark before it has touched something.
   The first tap on an instinct chooses it and shows its line.
 - **Lettering** is Grenze and Grenze Gotisch from `art/fonts`, as `--text` and `--big`; the last page of a night (`#end`) has the same.
-- Look at it with `SOFT=1 node tests/menu.real.js sizes|hands|fail <folder>`, and with `play` on the graphics card.
+- Look at it with `SOFT=1 node tests/menu.real.js sizes|hands|fail <folder>`, and with `play` and `pages` (the pause page and the last pages) on the graphics card.
 
 ## Loading (`load.js`)
 The first script on the page counts what has arrived, and the bar shows only that: `PARTS` are the pieces, each with its share of the wait.
@@ -551,9 +551,11 @@ Nothing in it runs by the clock, and it never goes back.
 - **When something does not come** the page says so in one line, and "Load again" loads it anew: a script that is missing or cut short, a town that could not be built, a body that did not come after several tries.
   A missing picture leaves its place empty, and the townspeople without their data are drawn plainly.
   A new script goes into `index.html`, and `data-files` on the tag of `load.js` is the number of all the others (a test counts them).
-- **Measured** on a busy PC, before and after, the same minute each: the menu answers after 1.6 s instead of 13.9 s, and the longest pause is 1.2 s instead of 8.1 s.
-  As a slow phone (12 Mbit/s, the processor four times slower): 3.4 s instead of 53 s, and 1.0 s instead of 26 s.
-  Until everything is there it takes as long as before.
+- **Measured** on a busy PC, one after the other: the menu answers after 0.7 s instead of 9.7 s, and the longest pause is 2 s instead of 5.3 s.
+  As a slow phone (12 Mbit/s, the processor four times slower): 4.2 s instead of 27 s, and 4.7 s instead of 13 s.
+  Everything is there after 39 s on that phone instead of 57 s; on the PC it takes a little longer than before.
+- **The town is still one piece.** `WW.buildWorld` in `city.js` is the longest pause that is left.
+  `main.js` takes `WW.buildWorld.steps` if there is one, and the longest pause is then 0.5 s here and 0.6 s on the phone.
 
 ## The twelve instincts (`instincts.js`)
 Beside the four steps of strength he learns instincts, one at a time, on the page of the morning after, and what is learnt stays.
