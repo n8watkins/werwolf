@@ -176,7 +176,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       #endif
       vec3 F = normalize(vN), N = F, c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #if defined(PLAIN) && defined(COUNTRY)
-        bool told = em > .008 && em < .03; if (vM.y == 4 || vM.y == 3) { vec4 x = vec4(.5); if (laid(x, vP, F, vC.rgb, vM.y, d)) c *= x.r * 2. * gHue; } if (told && vM.y == 1) { c = earth(vC.rgb, vP, d); em = 0.; } else if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, told && vM.y == 8 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else c = weathered(c, vP, F, vM.y, d);
+        bool told = em > .008 && em < .03; if (vM.y == 4 || vM.y == 3) { vec4 x = vec4(.5); if (laid(x, vP, F, vC.rgb, vM.y, d)) c *= x.r * 2. * gHue; } if (told && vM.y == 1) { c = earth(vC.rgb, vP, d); em = 0.; } else if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, told && vM.y == 8 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else if (vM.y == 8) c = trunk(c, vP, F, d); else c = weathered(c, vP, F, vM.y, d);
       #endif
       #ifdef PLAIN
         c *= .96;
@@ -222,7 +222,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         #endif
         bool soil = false;
         #ifdef COUNTRY
-          soil = vM.y == 1 && em > .008 && em < .03; if (soil) { em = 0.; if (gRoom <= 0.) c = mix(c, earth(vC.rgb, vP, d) * mix(.80, 1.20, x.r), smoothstep(6290., 6215., vP.x)); } else if (gRoom <= 0.) { if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, vM.y == 8 && em > .008 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else c = weathered(c, vP, F, vM.y, d); }
+          soil = vM.y == 1 && em > .008 && em < .03; if (soil) { em = 0.; if (gRoom <= 0.) c = mix(c, earth(vC.rgb, vP, d) * mix(.80, 1.20, x.r), smoothstep(6290., 6215., vP.x)); } else if (gRoom <= 0.) { if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, vM.y == 8 && em > .008 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else if (vM.y == 8) c = trunk(c, vP, F, d); else c = weathered(c, vP, F, vM.y, d); }
           if (gRoom > 0. && vP.x < uLand.x + 800.) c = smoked(c, vP, F, vM.y, d);
         #endif
         #if BUMP
