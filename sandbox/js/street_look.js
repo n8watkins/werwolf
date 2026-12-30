@@ -65,6 +65,17 @@
       float l = dot(c, vec3(.30, .55, .15)), k = smoothstep(.07, .45, l), top = max(c.r, max(c.g, c.b)), hue = (top - min(c.r, min(c.g, c.b))) / max(top, .001); vec3 n = mix(c, l * vec3(1.06, .97, .84), .30 + .45 * hue) * mix(.85, m == 2 ? .40 : .56, k);
       if (m == 3) n = mix(n, l * vec3(.80, .92, 1.10), .80) * .75; // slates
       return mix(c, n * (.80 + .40 * wide), uNMirror.w);
+    }
+    /* The same walls by day: paint made of earth, bleached and washed off, runs of rain below every ledge, plaster that comes away and shows the daub, mud at the foot. When it is wholly night nothing of this runs. */
+    vec3 weathered(vec3 c, vec3 P, vec3 F, int m, float d) {
+      if (uNMirror.w >= 1. || m == 5 || m == 7 || m == 8 || m == 9) return c;
+      if (F.y > .97 && P.y < 60.) { float w = max(log2(max(d, 60.) * .9) - 6., 0.), a = textureLod(uTex, vec3(P.xz * .0041, 11.), w).r * .6 + textureLod(uTex, vec3(P.zx * .017 + .4, 11.), w + 1.5).r * .4; return mix(c * vec3(.80, .74, .65) * mix(.46, 1.20, smoothstep(.34, .66, a)), c, uNMirror.w); } // carts and boots have brought in mud
+      float l = dot(c, vec3(.30, .55, .15)), top = max(c.r, max(c.g, c.b)), hue = (top - min(c.r, min(c.g, c.b))) / max(top, .001), lod = max(log2(max(d, 60.) * .9) - 6., 0.), t = dot(P.xz, normalize(vec2(-F.z, F.x) + 1e-5)), a = textureLod(uTex, vec3(vec2(t, P.y) * .0052 + F.zx * .21, 11.), lod).r;
+      vec3 n = mix(c, l * vec3(1.16, .99, .76), .16 + .42 * smoothstep(.2, .8, hue)) * mix(1., .80, smoothstep(.25, .60, l));
+      if (abs(F.y) > .3) return mix(n * mix(.62, 1.30, a), c, uNMirror.w);
+      float run = textureLod(uTex, vec3(t * .0145 + F.x * .3, P.y * .0016, 11.), lod).r, b = textureLod(uTex, vec3(vec2(t, P.y) * .019 + F.xz * .4, 11.), lod + 1.5).r;
+      n *= mix(.70, 1.22, a) * mix(.84, 1.14, b) * (1. - .42 * smoothstep(.50, .72, run)); if (m == 2) n = mix(n, vec3(.150, .112, .076) * mix(.7, 1.3, b), smoothstep(.60, .66, a * .62 + b * .38) * .75);
+      n = mix(n, vec3(.060, .050, .040) * mix(.7, 1.4, b), .70 * smoothstep(34. + 40. * (b - .3), 0., P.y)); return mix(n, c, uNMirror.w);
     }\n`;
   /* For F_MESH in js/gfx.js. */
   const GROUND = `${NIGHT}uniform sampler2D uReflect, uStone;

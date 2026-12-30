@@ -160,7 +160,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
   const F_MESH = `in vec3 vP; in vec3 vN; in vec4 vC; in vec2 vT; flat in ivec2 vM; out vec4 o;
     /* The light of the sky. Under trees it comes through leaves by day. */
     #ifdef COUNTRY
-      const vec3 UNDER = vec3(1.05, 1.07, .90); // late autumn: hardly any green comes down through the leaves
+      const vec3 UNDER = vec3(1.36, 1.38, 1.20); // late autumn: hardly any green comes down through the leaves, and half of them are off
     #else
       const vec3 UNDER = vec3(1.06, 1.34, .76);
     #endif
@@ -175,7 +175,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
       #endif
       vec3 F = normalize(vN), N = F, c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #if defined(PLAIN) && defined(COUNTRY)
-        if (vM.y == 1 && em > .008 && em < .03) { c = earth(vC.rgb, vP, d); em = 0.; } else if (vP.x < uLand.x + 800.) c = aged(c, vP, F, vM.y, d);
+        bool told = em > .008 && em < .03; if (told && vM.y == 1) { c = earth(vC.rgb, vP, d); em = 0.; } else if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, told && vM.y == 8 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else c = weathered(c, vP, F, vM.y, d);
       #endif
       #ifdef PLAIN
         c *= .96;
@@ -218,7 +218,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         #endif
         bool soil = false;
         #ifdef COUNTRY
-          soil = vM.y == 1 && em > .008 && em < .03; if (soil) { em = 0.; if (gRoom <= 0.) c = mix(c, earth(vC.rgb, vP, d) * mix(.80, 1.20, x.r), smoothstep(6290., 6215., vP.x)); } else if (gRoom <= 0. && vP.x < uLand.x + 800.) c = aged(c, vP, F, vM.y, d);
+          soil = vM.y == 1 && em > .008 && em < .03; if (soil) { em = 0.; if (gRoom <= 0.) c = mix(c, earth(vC.rgb, vP, d) * mix(.80, 1.20, x.r), smoothstep(6290., 6215., vP.x)); } else if (gRoom <= 0.) { if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, vM.y == 8 && em > .008 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else c = weathered(c, vP, F, vM.y, d); }
         #endif
         #if BUMP
           if (vM.y != 7 && vM.y != 5) { bool flatly = abs(F.y) > .985 || vM.y == 1; vec3 T = flatly ? vec3(1., 0., 0.) : normalize(vec3(-F.z, 0., F.x)), B = flatly ? vec3(0., 0., 1.) : cross(T, F); vec2 bm = x.gb - .5; N = normalize(F + (T * bm.x + B * bm.y) * 1.5); }
