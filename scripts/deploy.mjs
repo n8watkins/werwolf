@@ -105,7 +105,7 @@ put('404.html', `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Werwolf - not found</title>
+<title>Werwulf - not found</title>
 <link rel="icon" href="data:,">
 <style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; padding: 24px; background: #0d1118; color: #ece3cd; font: 18px/1.5 Georgia, serif; } a { color: #ffb070; }</style>
 <div><p>There is nothing here.</p><p><a href="/">The game</a> · <a href="/art/">The art test</a></p></div>
