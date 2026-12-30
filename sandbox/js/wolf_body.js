@@ -28,8 +28,8 @@
       // the back of the hand: the side to which the wrist stands off the fingers; where hand and fingers are one line, outward
       const out = across(add(ax(C, e, 0.2, 0), mul(ahead, 0.4)), fd), back = norm(add(mix(add(mul(across(sub(rw, palm), fd), 0.16), mul(out, 0.22)), [0, 3, 0], hold), [0, 0, 0])), knuckle = add(palm, mul(back, PALM)), slope = FLAT * 0.85 + (o.curl[i] || 0); fd = above(sub(mul(fd, cos(slope)), mul(back, sin(slope))), (max(R.feet[i + 2].gr, o.low) + 0.4 - knuckle[1]) / B('finger' + s).long);
       const wrist = sub(knuckle, mul(hd, hand.long)); let sh = K.carry('chest', J['shoulder' + s]); const rel = sub(rs, [C[0], C[1], C[2]]); // the blade goes with the rig's: along the ribs after the hand, and in under him on all fours
-      sh = add(sh, add(mul(cf, clamp(dot(rel, cf) - 15, -3, 3)), ax(C, e * (clamp(abs(dot(rel, ax(C, 1, 0, 0))), 8.5, 9.6) - 9.6), 0, 0)));
-      const L = up.long + fore.long - 0.05, way = sub(wrist, sh), far = len(way); if (far > L * MOST) sh = add(sh, mul(way, min(far - L * MOST, 4) / far)); { const c = sub(sh, chestAt), l = len(c), k = B('clav' + s).long; sh = add(chestAt, mul(c, clamp(l, k * 0.92, k * MOST) / l)); } // it slides round the ribs, it is no longer or shorter for that
+      sh = add(sh, add(mul(cf, clamp(dot(rel, cf) - 15, -3, 3)), ax(C, e * (clamp(abs(dot(rel, ax(C, 1, 0, 0))), 8.5, 9.6) - 9.6 + (K.wide || 0)), 0, 0)));
+      const L = up.long + fore.long - 0.05, way = sub(wrist, sh), far = len(way); if (far > L * MOST) sh = add(sh, mul(way, min(far - L * MOST, 4) / far)); { const c = sub(sh, chestAt), l = len(c), k = B('clav' + s).long; sh = add(chestAt, mul(c, clamp(l, k * 0.92 + (K.wide || 0), k * MOST + (K.wide || 0)) / l)); } // it slides round the ribs, it is no longer or shorter for that
       const g = clamp(len(sub(wrist, sh)) / L, 1, MOST), pole = add(across(sub(re, rs), norm(sub(rw, rs))), mul(ahead, -1.2)), el = joint(sh, wrist, up.long * g, fore.long * g, pole), blade = sub(sh, chestAt);
       // an arm swung up takes its blade with it a third of the way, and only half of its own turn is in the shoulder: or the skin of his side stands out like a sail
       const upper = K.set('upper' + s, sh, sub(el, sh), K.lean('chest', 'upper' + s, sub(el, sh), pole, 0.5), g), lie = B('clav' + s).ref; K.set('clav' + s, chestAt, blade, mix(qrot(B('chest').skin, lie), qrot(upper, lie), 0.35), len(blade) / B('clav' + s).long); K.set('fore' + s, el, sub(wrist, el), pole, g); K.set('hand' + s, wrist, hd, mix(back, mul(ahead, -1), hold)); K.set('finger' + s, knuckle, fd, back);
@@ -307,20 +307,20 @@
   const HIDES = (head) => ({
     vertex: `${REST} uniform float uInflate; layout(location=6) in vec2 aUV; out vec3 vRest, vLie, vNb, vRx, vRy; out vec4 vM; out vec2 vUV;
       void more(inout vec3 p, vec3 n) { p += n * (aCoat.x * 2.56 * uInflate); vRest = aPos; vLie = aFlow.xyz; vM = vec4(aBone.w, aWt.w, aCoat.x * .064, aCoat.y); vNb = aNor; vRx = turn(vec3(1., 0., 0.)); vRy = turn(vec3(0., 1., 0.)); vUV = aUV; }`,
-    matter: `${FUR} uniform sampler2D uNormalMap, uDetailMap, uColourMap; uniform float uMapped; in vec3 vRest, vLie, vNb, vRx, vRy; in vec4 vM; in vec2 vUV;
+    matter: `${FUR} uniform sampler2D uNormalMap, uDetailMap, uColourMap; uniform float uMapped; uniform vec4 uPelt; in vec3 vRest, vLie, vNb, vRx, vRy; in vec4 vM; in vec2 vUV;
       void made(inout vec3 N, vec3 V, inout Matter s, inout vec3 glow, inout float a) {
         vec3 f = normalize(vLie), d = vec3(1., 0., .5);
         if (uMapped > .5) { vec3 nb = normalize(normalize(vNb) + (texture(uNormalMap, vUV).xyz * 2. - 1.) * 1.15), x = normalize(vRx), y = normalize(vRy - x * dot(vRy, x)); N = normalize(x * nb.x + y * nb.y + cross(x, y) * nb.z); d = texture(uDetailMap, vUV).xyz; } // the baked directions are those of the sculpted body
         ${head ? `
         float wet = uMapped > .5 ? d.y : 0., fur = 1. - wet; s.ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .92 + .08);
-        s.c = texture(uColourMap, vUV).rgb; s.c = uMapped > .5 ? s.c * s.c * .2 * (.7 + .6 * d.z) * (1. + .5 * fur) : vec3(.02); s.rough = mix(.62, .30, wet); s.f0 = mix(.018, .045, wet); s.gloss = mix(.12, .9, wet * wet);` : `
+        s.c = texture(uColourMap, vUV).rgb; s.c = uMapped > .5 ? s.c * s.c * .2 * (.7 + .6 * d.z) * (1. + .5 * fur) : vec3(.02); s.c *= mix(vec3(1.), uPelt.yzw, fur * .85); s.rough = mix(.62, .30, wet); s.f0 = mix(.018, .045, wet); s.gloss = mix(.12, .9, wet * wet);` : `
         int m = int(vM.x + .5); s.ao = (vM.y * vM.y * .6 + .4) * (d.x * d.x * .85 + .15);
         s.ao *= 1. - .75 * smoothstep(.25, .75, normalize(vNb).y) * smoothstep(-.03, -.11, vRest.z) * smoothstep(1.25, 1.33, vRest.y); // the edge of his breast lies in the shade of head and mane
         // hairs drawn out along each axis and mixed by the lie: drawing out along the lie itself swirls where it turns
         vec3 w = f * f * f * f, q = vRest * 190.; w /= w.x + w.y + w.z; float hairs = dot(w, vec3(vnoise(q * vec3(.10, 1., 1.)), vnoise(q * vec3(1., .10, 1.)), vnoise(q * vec3(1., 1., .10))));
         // under the coat the hide is as dark as the roots of the hair; the coat thins out in streaks, not at an edge
         float fur = smoothstep(.25, .75, max(smoothstep(.0015, .0115, vM.z), smoothstep(.15, .55, vM.w)) + (hairs - .5) * .9);
-        s.c = mix(mix(vec3(.0098, .0078, .0076), vec3(.056, .0445, .0405), smoothstep(.15, .95, d.z)) * (.92 + .16 * vnoise(vRest * 38.)), hair(.22 + .55 * hairs * hairs, .6), fur);
+        s.c = mix(mix(vec3(.0098, .0078, .0076), vec3(.056, .0445, .0405), smoothstep(.15, .95, d.z)) * (.92 + .16 * vnoise(vRest * 38.)), hair(.22 + .55 * hairs * hairs, .6), fur) * mix(vec3(1.), uPelt.yzw, .5 + .5 * fur);
         s.rough = mix(.44 + .18 * smoothstep(.3, .75, vnoise(vRest * 140.)), .60, fur); s.f0 = mix(.036, .020, fur); s.gloss = 1. - .85 * fur;
         if (m == 2) { s.c = vec3(.008, .006, .006); s.rough = .17; s.f0 = .05; s.gloss = 2.; } else if (m == 3) { s.c = vec3(.070, .014, .013); s.rough = .2; s.f0 = .03; s.ao *= .5; }`}
       }`,
@@ -366,6 +366,37 @@
   /* His limbs and body as rods, for the shade they throw on each other. */
   const RODS = [['upperL', 'shoulderL', 'elbowL'], ['upperR', 'shoulderR', 'elbowR'], ['foreL', 'elbowL', 'wristL'], ['foreR', 'elbowR', 'wristR'], ['thighL', 'hipL', 'kneeL'], ['thighR', 'hipR', 'kneeR'], ['shinL', 'kneeL', 'hockL'], ['shinR', 'kneeR', 'hockR'], ['pelvis', 'pelvis', 'waist'], ['spine', 'waist', 'chest'], ['chest', 'chest', 'neck'], ['neck', 'neck', 'head'], ['head', 'head', 'headTip']];
 
+  // ---- What his talents make of him --------------------------------------------------------------------------
+  /* The same bones and the same height for every wolf: only how much there is round them, and his coat. made: [the body, the hunter, Tom, the monster], each 0 to 1 (WW.wolfMade says it).
+   * A row for each: how much thicker (or thinner) he is round each bone, how much longer his mane is, and how light his coat is in red, green and blue. The body wins: a strong wolf is not made slight by speed. */
+  const MADE = [
+    [{ chest: 0.24, clav: 0.30, upper: 0.52, fore: 0.36, neck: 0.36, spine: 0.20, pelvis: 0.05, thigh: 0.27, shin: 0.12 }, 0.60, [0.92, 0.95, 1.04]],
+    [{ chest: -0.10, clav: -0.10, upper: -0.20, fore: -0.15, neck: -0.18, spine: -0.30, pelvis: -0.10, thigh: -0.05, shin: -0.10 }, -0.62, [2.7, 2.15, 1.62]],
+    [{ chest: -0.08, clav: -0.05, upper: -0.12, fore: -0.05, neck: -0.08, spine: -0.14, pelvis: -0.05, thigh: -0.09, shin: -0.03 }, -0.12, [0.16, 0.17, 0.21]],
+    [{ chest: 0.12, clav: 0.14, upper: 0.18, fore: 0.24, neck: 0.16, spine: 0.04, thigh: 0.10, shin: 0.08 }, 0.55, [0.75, 0.42, 0.40]],
+  ];
+  function build(K, made) {
+    const [b, h, t, m] = made, share = [b, h * (1 - 0.62 * b), t * (1 - 0.62 * b), m], girth = new Float32Array(K.bones.length).fill(1), pelt = new Float32Array([1, 1, 1, 1]);
+    MADE.forEach(([round, mane, coat], i) => { const k = share[i]; K.bones.forEach((q, j) => { girth[j] += k * (round[q.name.replace(/[LR]$/, '')] || 0); }); pelt[0] += k * mane; for (let c = 0; c < 3; c++) pelt[c + 1] *= Math.pow(coat[c], i === 2 ? t * (1 - 0.35 * b) : k); });
+    return { girth, pelt, wide: 1.9 * b + 0.9 * m - 0.6 * share[1] }; // wide: how much further out each shoulder sits, units
+  }
+  /* A point of the sculpted body, moved out from the lines of the bones that carry it. Written to `to` at o. */
+  function out(K, girth, x, y, z, bone, wt, i, unit, to, o) {
+    let X = x, Y = y, Z = z;
+    for (let k = 0; k < 3; k++) { const g = (girth[bone[i + k]] - 1) * wt[i + k] * unit; if (!g) continue; const q = K.bones[bone[i + k]], h = q.head, w = q.way, a = x - h[0], b = y - h[1], c = z - h[2], d = a * w[0] + b * w[1] + c * w[2]; X += (a - w[0] * d) * g; Y += (b - w[1] * d) * g; Z += (c - w[2] * d) * g; }
+    to[o] = X; to[o + 1] = Y; to[o + 2] = Z;
+  }
+  /* Everything that lies on him goes along: hide, coats, cloth, the body the strips lie on, and the shade his limbs throw. What it was before is kept the first time, so he can become anything again. */
+  function reshape(d, girth) {
+    const K = d.K, nets = [d.near, d.head, d.coarse, d.far, d.worn, d.wornFar, ...Object.values(d.coats)], C = d.cloth;
+    if (!d.first) d.first = { pos: nets.map((m) => m.pos.slice()), rods: d.rods.slice(), hold: C.strips.map((s) => s.hold.map((q) => q.p.slice())), hulls: C.hulls.map((u) => [u.rest.slice(), u.most]) };
+    const F = d.first; nets.forEach((m, j) => { const p = F.pos[j]; for (let i = 0; i < m.n; i++) out(K, girth, p[i * 3], p[i * 3 + 1], p[i * 3 + 2], m.bone, m.wt, i * 4, 1 / 255, m.pos, i * 3); });
+    /* The cloth hangs on other bones than the hide under it, so where he is thicker it is let out a little more. */
+    const more = 0.022 * max(0, girth[K.bone('thighL').i] - 1); if (more) for (const m of [d.worn, d.wornFar]) for (let i = 0; i < m.pos.length; i++) m.pos[i] += m.nor[i] * more;
+    RODS.forEach(([name], i) => { d.rods[i] = F.rods[i] * girth[K.bone(name).i]; }); C.strips.forEach((s, i) => s.hold.forEach((q, e) => { const p = F.hold[i][e]; out(K, girth, p[0], p[1], p[2], q.bone, q.wt, 0, 1, q.p, 0); }));
+    C.hulls.forEach((u, i) => { const g = girth[u.b.i], [rest, most] = F.hulls[i]; for (let c = 0; c < rest.length; c++) u.R[c] = u.rest[c] = rest[c] * g; u.most = most * g; });
+  }
+
   // ---- All of him --------------------------------------------------------------------------------------------
   /* What his face does: lips, nose, brow and lids, and what his ears do by themselves. d: { jaw: how far the rig has it open, ear, angry: 0 to 1, fast }. */
   class Face {
@@ -388,7 +419,7 @@
   /* G: the renderer; without a card (tests) he has bones but is not drawn. */
   WW.makeWolfBody = function (G) {
     const gl = G.gl, E = gl ? WW.makeBodies(G) : null, W = { ready: false, data: null, failed: null, face: new Face(), show, reset() { fresh = true; }, get K() { return W.data && W.data.K; } }; let card = null, trail = null, progs = null, fresh = true, tries = 0, came = 0; // came: when he was ready to be drawn; from there he comes into the picture softly
-    const look = { K: null, rods: new Float32Array(RODS.length * 8), lag: null, breath: 0, rim: 0, fade: 0, hurt: [0, 0, 0, 0], glow: 0 }, now = { angry: 0, red: 0, shine: 0, claw: 0 }, box = { cx: 0, cy: 0, cz: 0, hx: 45, hy: 45, hz: 45 }, low = () => G.quality === 'low';
+    const look = { K: null, pelt: null, rods: new Float32Array(RODS.length * 8), lag: null, breath: 0, rim: 0, fade: 0, hurt: [0, 0, 0, 0], glow: 0 }, now = { angry: 0, red: 0, shine: 0, claw: 0 }, box = { cx: 0, cy: 0, cz: 0, hx: 45, hy: 45, hz: 45 }, low = () => G.quality === 'low';
     /* His data comes when the page already stands, and is unpacked piece by piece behind the title. */
     function load() { const go = () => work(unpack(WW.wolfMesh, low() ? 0.3 : 1), (d) => take(d), (e) => { W.failed = e; console.error(e); }); if (WW.wolfMesh) return go(); const s = document.createElement('script'); s.src = 'js/wolf_mesh.js'; s.onload = go; s.onerror = () => { s.remove(); if (++tries < 6) setTimeout(load, 500 * tries); else { W.failed = new Error('js/wolf_mesh.js is missing'); console.error(W.failed); } }; document.body.append(s); }
     function take(d) { W.data = d; look.K = d.K; trail = new Trail(d.K); look.lag = trail.data; fresh = true; if (E) { progs = E.programs(KINDS); wait(); } }
@@ -400,9 +431,16 @@
       E.pictures(want, less ? 512 : 0, () => gl.isContextLost() || mine.made !== G.made).then((on) => { if (on) mine.maps = on; }).catch((e) => { console.error(e); mine.maps = []; });
     }
 
-    /* Once a picture, after R.solve(). o: { a, fast: 0 to 1, floor: height of the ground under him, angry, red: 0 to 1, rim, fade, hurt: [r, g, b, how much], shine: how strongly his eyes do of themselves, over what the night gives }. */
+    /* Another body from here on (see MADE). Said with every picture, and done only when it is another one: a few thousandths of a second, when a night begins or he has grown. */
+    let is = '0,0,0,0';
+    function become(made) {
+      const k = made.join(), d = W.data; if (k === is) return; is = k; const B = build(d.K, made); look.pelt = B.pelt; d.K.wide = B.wide; reshape(d, B.girth); fresh = d.cloth.fresh = true; if (card && card.made === G.made) dress();
+    }
+    function dress() { const d = W.data; for (const k of ['near', 'head', 'coarse', 'far', 'worn', 'wornFar']) card[k].update(0, d[k].pos); for (const k in d.coats) card.coats[k].update(1, d.coats[k].pos); }
+
+    /* Once a picture, after R.solve(). o: { made: what his talents make of him, a, fast: 0 to 1, floor: height of the ground under him, angry, red: 0 to 1, rim, fade, hurt: [r, g, b, how much], shine: how strongly his eyes do of themselves, over what the night gives }. */
     function show(R, dt, o) {
-      if (!W.data) return; const d = W.data, K = d.K, F = W.face, still = fresh; F.step(still ? 1 : dt, { jaw: R.jaw * 0.95, ear: clamp(R.ear, 0, 1), angry: o.angry, fast: o.fast }); const curl = [2, 3].map((i, k) => (R.feet[i].free ? (R.tab && R.tab.hands ? 0.26 : 0.62) : 0)); const grip = [2, 3].map((i) => (R.feet[i].grab || (R.wasG && R.feet[i].on && !R.feet[i].free) ? 1 : 0)), late = (was, to, k) => (was && !still ? was.map((v, i) => v + (to[i] - v) * (1 - exp(-k * dt))) : to); now.curl = late(now.curl, curl, 10); now.grip = late(now.grip, grip, 18);
+      if (!W.data) return; if (o.made) become(o.made); const d = W.data, K = d.K, F = W.face, still = fresh; F.step(still ? 1 : dt, { jaw: R.jaw * 0.95, ear: clamp(R.ear, 0, 1), angry: o.angry, fast: o.fast }); const curl = [2, 3].map((i, k) => (R.feet[i].free ? (R.tab && R.tab.hands ? 0.26 : 0.62) : 0)); const grip = [2, 3].map((i) => (R.feet[i].grab || (R.wasG && R.feet[i].on && !R.feet[i].free) ? 1 : 0)), late = (was, to, k) => (was && !still ? was.map((v, i) => v + (to[i] - v) * (1 - exp(-k * dt))) : to); now.curl = late(now.curl, curl, 10); now.grip = late(now.grip, grip, 18);
       pose(K, R, { a: o.a, open: F.open, ears: F.ears, turned: F.turned, curl: now.curl, grip: now.grip, low: o.dead ? o.floor : -1e9 }); placeRods(K, RODS, d.rods, look.rods); trail.step(dt, still); d.cloth.fresh = d.cloth.fresh || still; d.cloth.step(dt, (o.floor - K.from[1]) / UNITS, o.swim, o.a); fresh = false;
       look.breath = F.breath; look.rim = o.rim; look.fade = E ? max(o.fade, 1 - (performance.now() - came) / 400) : o.fade; for (let i = 0; i < 4; i++) look.hurt[i] = o.hurt[i]; now.red += ((o.red ? 1 : 0) - now.red) * (still ? 1 : 1 - exp(-12 * dt)); now.shine = o.shine; now.claw += ((R.low > 0.5 && !R.tab ? 0 : 0.3 * (R.tab ? 0 : 1)) - now.claw) * (still ? 1 : 1 - exp(-14 * dt));
       box.cx = K.from[0]; box.cy = K.from[1]; box.cz = K.from[2]; if (E) G.bodies.push(W);
@@ -428,5 +466,7 @@
     };
     if (gl && typeof document !== 'undefined') load(); W.take = take; return W;
   };
-  WW.wolfBody = { pose, unpack, Cloth, Face, RODS, HEAD, BITE: [0, -0.0675, -0.185] }; // BITE: the point between his fangs, seen from the joint of the head as sculpted, metres
+  /* What the wolf of a night looks like. A free hunt: his talents (p.build). In the story: his step of strength, which makes him broader and shaggier, never taller. */
+  const MADES = new Map(); WW.wolfMade = (p) => { const b = p.build, k = b ? b.join() + (p.monster ? 'm' : '') : 's' + (p.might | 0); let m = MADES.get(k); if (!m) MADES.set(k, (m = b ? [b[0] / 4, b[1] / 4, b[2] / 4, p.monster ? 1 : 0] : [0.26 * min(3, p.might | 0), 0, 0, 0])); return m; };
+  WW.wolfBody = { pose, unpack, build, reshape, Cloth, Face, RODS, HEAD, BITE: [0, -0.0675, -0.185] }; // BITE: the point between his fangs, seen from the joint of the head as sculpted, metres
 })(typeof window !== 'undefined' ? window : globalThis);
