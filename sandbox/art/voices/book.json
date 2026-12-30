@@ -203,6 +203,22 @@
 "words": "I hear a heart behind that door. I can wait.",
 "voice": "tom-a-i"
 },
+"head-hold-1": {
+"words": "Feel how fast it goes. You did that.",
+"voice": "tom-a-you"
+},
+"head-hold-2": {
+"words": "Ask, then. They will say anything now.",
+"voice": "tom-a-you"
+},
+"head-hold-3": {
+"words": "Please, it says. Nobody ever said please to us.",
+"voice": "tom-a-we"
+},
+"head-hold-4": {
+"words": "Let it talk. I am not listening.",
+"voice": "tom-a-i"
+},
 "head-hungry-1": {
 "words": "You gave the boy your bread. Who feeds you?",
 "voice": "tom-a-you"
@@ -218,6 +234,82 @@
 "head-hungry-4": {
 "words": "I am hungry. You may look away.",
 "voice": "tom-a-i"
+},
+"head-hurt-1": {
+"words": "Somebody near is bleeding. You smell it too.",
+"voice": "tom-a-you"
+},
+"head-hurt-1b": {
+"words": "Blood, close by. It will not get far.",
+"voice": "tom-a-you"
+},
+"head-hurt-2": {
+"words": "Somebody is bleeding. We could end it for them.",
+"voice": "tom-a-we"
+},
+"head-hurt-2b": {
+"words": "We smell blood. We know what it is for.",
+"voice": "tom-a-we"
+},
+"head-hurt-3": {
+"words": "I smell blood. I am already on my way.",
+"voice": "tom-a-i"
+},
+"head-hurt-3b": {
+"words": "Blood. I did not have to look for it.",
+"voice": "tom-a-i"
+},
+"head-kill-1": {
+"words": "Dead either way. Now only you go hungry.",
+"voice": "tom-a-you"
+},
+"head-kill-2": {
+"words": "We killed that one for nothing, then.",
+"voice": "tom-a-we"
+},
+"head-kill-3": {
+"words": "You leave them for the crows. I would not.",
+"voice": "tom-a-i"
+},
+"head-kill-4": {
+"words": "You are hungry and you walk away. For whom?",
+"voice": "tom-a-you"
+},
+"head-kill-4b": {
+"words": "You had it. You will want it back.",
+"voice": "tom-a-you"
+},
+"head-kill-4c": {
+"words": "We are still hungry. That is your doing.",
+"voice": "tom-a-we"
+},
+"head-kill-4d": {
+"words": "We had it. You let it go.",
+"voice": "tom-a-we"
+},
+"head-kill-4e": {
+"words": "I will remember where that one lives.",
+"voice": "tom-a-i"
+},
+"head-kill-4f": {
+"words": "I can wait. You cannot.",
+"voice": "tom-a-i"
+},
+"head-meal-1": {
+"words": "You feel better. You may say so.",
+"voice": "tom-a-you"
+},
+"head-meal-1b": {
+"words": "There. You are warm again.",
+"voice": "tom-a-you"
+},
+"head-meal-2": {
+"words": "You are full. When were you last full?",
+"voice": "tom-a-you"
+},
+"head-meal-3": {
+"words": "We are full. Somebody else paid, for once.",
+"voice": "tom-a-we"
 },
 "head-scent-1": {
 "words": "You held this smell in your hand today. Follow it.",
@@ -274,6 +366,22 @@
 "head-starving-5b": {
 "words": "We are feeding on ourselves. One heart ends that.",
 "voice": "tom-a-we"
+},
+"head-starving-6": {
+"words": "Whoever is nearest. I do not need a name.",
+"voice": "tom-a-i"
+},
+"head-starving-6b": {
+"words": "I am starving. I hear them all.",
+"voice": "tom-a-i"
+},
+"head-starving-7": {
+"words": "I gnaw on you until you bring me something.",
+"voice": "tom-a-i"
+},
+"head-starving-7b": {
+"words": "I do not pity them. I do not pity you.",
+"voice": "tom-a-i"
 },
 "ingram-beg-1": {
 "words": "I can write you out of it. Nobody would look.",
