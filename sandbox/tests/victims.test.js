@@ -61,6 +61,10 @@ test('whoever stays in the street for fear does not bring the watch twice: no se
   assert.ok(first > 20, 'they do scream: ' + first); assert.equal(again, 0); assert.ok(doors > 5, 'and after a minute they may again: ' + doors);
   const q = meet({ gap: 200 }); q.s.noises = []; Object.assign(q.v, { mode: 'flee', fear: 'hammer', act: 'hammers', t: 0, beat: 0, lasts: 2, did: 63, slab: [q.v.x, q.v.y + 40] }); go(q, 1.5, {}); assert.ok(has(q, 'hammer').length > 2, 'one hears it'); assert.ok(!q.s.noises.some((n) => n.by === 900), 'the watch is not called by it');
 });
+test('whoever only heard of it, or found a body with no wolf about, does not go on to weep for himself: only who has seen the wolf', () => {
+  const wept = (more) => { let n = 0; for (let id = 900; id < 930; id++) { const q = meet({ gap: 200 }); q.p.form = 'man'; Object.assign(q.v, { id, mode: 'flee', fear: 'cower', act: 'cower', t: 2.9, did: 0, lasts: 0, from: [X, Y] }, more); let w = 0; go(q, 2, {}, () => { if (q.v.fear === 'sob') w = 1; }); n += w; } return n; };
+  assert.ok(wept({ gen: 0, corpse: false }) > 8, 'who has seen it'); assert.equal(wept({ gen: 1, corpse: false }), 0, 'who has only heard'); assert.equal(wept({ gen: 0, corpse: true }), 0, 'who has found a body');
+});
 test('nobody drags a child, and none of this happens to one', () => {
   const q = go(meet({ more: { look: 'child', gen: 0 } }), 3, (i) => ({ use: true, x: i > 25 ? 1 : 0, y: 0 })); assert.ok(!(q.p.drag && q.p.drag.id === q.v.id) || !WW.wary.sound(q.v)); assert.equal(q.v.hp, HP); assert.equal(WW.wary.feel(q.s, q.v, 1 / 60, 50, true, {}), false);
 });
