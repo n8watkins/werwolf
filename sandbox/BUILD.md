@@ -16,7 +16,7 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 | PC, attacks | `js/moves.js`, `js/wary.js`, `tests/moves.test.js`, `tests/wary.test.js` |
 | Cloud, enemies | `js/guards.js`, `js/boss.js`, `js/fight.js`, `js/night.js`, `js/sim.js`, their tests, `tests/play.test.js` |
 | Cloud, world | `js/city.js`, `js/geo.js`, `js/mesh.js`, `js/draw.js`, `js/crowd.js`, `js/animals.js`, `js/wood.js`, `js/draw_wood.js`, `js/figures.js`, their tests |
-| Cloud, screen and sound | `js/view.js`, `js/main.js`, `index.html`, `js/gfx.js`, `js/mood.js`, `js/audio.js` |
+| Cloud, screen and sound | `js/view.js`, `js/forge.js`, `js/hud.js`, `js/pause.js`, `js/main.js`, `index.html`, `js/gfx.js`, `js/mood.js`, `js/audio.js` |
 
 PC work lands in `claude/feel`, cloud work in `claude/third-person`.
 They meet by pull request at the end of a round.
@@ -569,6 +569,40 @@ It is `null` in a night that was begun without it, and it goes from night to nig
 - **What the Good listener hears** (`MORE`) has to be true of the walks in `marks.js`. A test compares them, so change both.
 - **The page.** `learn`, `choose` and `roam` in `main.js`. While a pick is open the end page is one column with the paths on top. Arrows and the D-pad go from button to button, Enter, E and A press one, a card asks once, and a click beside the cards does nothing. Going on without picking leaves it open.
 - **Pictures** are `art/instincts/<id>-s.jpg` for the cards and `body.jpg`, `hunter.jpg` and `tom.jpg` for the paths. One that is missing is left out.
+
+## The screen while he plays (`forge.js`, `hud.js`, `pause.js`)
+
+The rule of it: a thing is on the screen while it matters and then goes again, and no key stands there but where one key counts for a moment.
+
+- **`forge.js`** is the drawing kit and knows nothing of the game: iron, bone and hide forged from outlines, the small signs (`WW.forge.SIGNS`), worn lines, the two typefaces.
+  A page can use it without the HUD: `WW.forge.icon(sign, tone, r)` and `WW.forge.line(w, h, slash)` give pictures as data URLs, and the page has two lines ready as `--rule` and `--slash`.
+- **`WW.makeLook(g)`** in `hud.js` draws.
+  `ahead(what)` lists every piece a night can need and `warm()` makes one of them, so nothing is forged in the middle of a fight: all of them while a page is open, one in a picture while he plays.
+  A part of the screen (bars, moon, prey, great one, name of a place) is a picture of its own and is drawn again only when what it shows has changed.
+  `gift({name, line})` shows somebody giving him a scent. `hud.gift` hands it on and nothing calls it yet.
+- **`WW.makeSigns()`** reads the state and says what is worth showing.
+  It draws nothing, changes nothing and runs without a browser: `hear(f, s)` for every event, `step(s, dt, need, o)` once a picture.
+  Which bars matter comes from `WW.makeBars()` in `view.js`.
+- **When what is there.**
+  Health and breath: `makeBars`.
+  The moon: at the start, at every full minute, in a fight, while he hunts and from the warning on; while he hunts the map is in it.
+  The stomach: it speaks once each time hunger gets worse, is then a small picture for a moment, and stays while he starves.
+  An instinct: for a moment after it has worked.
+  The bar over a guard: only over the one he is locked on or has just struck.
+  The line over the choices: how long he can still be held, by the numbers of `moves.js`, `wary.js` and `fight.js`.
+- **Keys on the screen**: the choices with somebody in his jaws, dragging somebody down, the bell, and in a lesson.
+  A lesson goes when he has done it.
+  A line about what helps goes for good after six seconds in all (`teach.told(what, seconds, enough)`).
+- **For whoever has the page read out** the bars, the clock, the great one and the place stand in the page as words with the class `words`, which nobody sees.
+- **Become a man, make it day**: at the PC on the pause page (and T and N as ever), on a phone two small signs under Pause.
+- **`pause.js`**: `WW.pause.holds(s)` is the list of what holds him now, and says only what the rules know.
+  A new condition is one more line there, with a sign from the kit.
+  The pictures of the instincts are fetched when the page opens.
+  The settings are one element, `#settings`: `WW.pause.settings(box)` puts it into another page, and opening the pause page takes it back.
+- When he dies there are not quite three seconds before the page with the names, and after 1.2 of them any key goes on (`sunrise` and `skip` in `main.js`).
+- The old look (`?look=old`) has the same HUD.
+- The typefaces lie in `art/fonts`, and the game asks no other server for anything (`tests/hud.test.js` holds that).
+  Whatever puts the game online has to take `art/` along.
 
 ## The one he follows (`lead.js`)
 `s.lead` is what `ROUND.md` names, `{mark, state, t, end, warned}`, and the head of the file says what else is in it. Only `lead.js` writes it. The event `lead {mark, state, end}` comes at every change, and nothing on the screen or in the sound answers to it: nothing points the way.

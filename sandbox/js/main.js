@@ -27,13 +27,14 @@
   const playing = () => !ended(), panelOpen = () => !started || paused || !playing() || !!sub || !!WW.story.shows, locked = () => document.pointerLockElement === canvas, device = (d) => { if (view.device !== d) { view.device = d; document.body.dataset.with = d; } };
 
   // ---- Settings ------------------------------------------------------------------
-  function apply(quiet) { C.camera.fov = set.fov; C.climb.ledges = set.ledges ? 1 : 0; document.querySelector('#pause [data-do=ledges]').textContent = set.ledges ? 'Ledges' : 'Old way'; view.map = set.map; WW.still = still(); document.body.classList.toggle('still', WW.still); $('speed').value = set.speed; $('fov').value = set.fov; $('speedis').textContent = (+set.speed).toFixed(1); $('fovis').textContent = set.fov + '°'; for (const [k, v] of [['invert', set.invert], ['map', set.map], ['sound', !audio.isMuted()], ['still', still()]]) document.querySelector(`#pause [data-do=${k}]`).textContent = v ? 'On' : 'Off'; $('mute').hidden = !audio.isMuted(); if (!quiet) store.set('werwolf-set', set); }
+  function apply(quiet) { C.camera.fov = set.fov; C.climb.ledges = set.ledges ? 1 : 0; document.querySelector('#settings [data-do=ledges]').textContent = set.ledges ? 'Ledges' : 'Old way'; view.map = set.map; WW.still = still(); document.body.classList.toggle('still', WW.still); $('speed').value = set.speed; $('fov').value = set.fov; $('speedis').textContent = (+set.speed).toFixed(1); $('fovis').textContent = set.fov + '°'; for (const [k, v] of [['invert', set.invert], ['map', set.map], ['sound', !audio.isMuted()], ['still', still()]]) document.querySelector(`#settings [data-do=${k}]`).textContent = v ? 'On' : 'Off'; $('mute').hidden = !audio.isMuted(); if (!quiet) store.set('werwolf-set', set); }
   const near = (v, a, b, n) => +Math.max(a, Math.min(b, v)).toFixed(n), change = { speed: (n) => { set.speed = near(+set.speed + n * 0.1, 0.3, 3, 1); }, fov: (n) => { set.fov = near(+set.fov + n, 50, 80, 0); } };
   for (const id of ['speed', 'fov']) $(id).addEventListener('input', (e) => { set[id] = +e.target.value; apply(); });
   let sure = false, asked = -9999; // Begin again asks once. An answer comes at least CALM ms after the last press: whoever is still hammering a button from the fight has not read the question
   const CALM = 700;
   const DO = {
     again: () => { if (WW.menu && shown === 'title') { WW.menu.ask(); return; } const now = performance.now(), calm = now - asked > CALM; asked = now; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* or Enter, which goes on, would press this button */ if (sure && calm) { advance('anew'); return; } sure = true; offer(); },
+    change: () => after(() => { taps.change = true; }), swap: () => after(swap), // Become a man, make it day: at the PC they are pressed or stand here, and nothing on the screen speaks of them
     leave: () => { WW.story.shows = null; begin('night'); resume(); }, go: () => advance(), keys: () => openKeys(), back: () => closeKeys(), teach: () => { view.teach.again(); advance(); }, invert: () => { set.invert = !set.invert; apply(); }, map: () => { set.map = !set.map; apply(); }, sound: () => { audio.toggle(); apply(); }, still: () => { set.still = !still(); apply(); }, ledges: () => { set.ledges = !set.ledges; apply(); }, nights: () => copyNights(), upright: () => { upright = true; }, reload: () => location.reload(),
   };
   apply(true);
@@ -60,14 +61,14 @@
   canvas.addEventListener('mousedown', (e) => { if (touchOn || panelOpen()) return; device('key'); if (e.button === 0) taps.attack = hold.claw = true; else if (e.button === 2) taps.heavy = hold.bite = true; else if (e.button === 1) { e.preventDefault(); /* no scrolling sign under the pointer */ taps.lock = true; } });
   addEventListener('mouseup', (e) => { if (e.button === 0) hold.claw = false; else if (e.button === 2) hold.bite = false; });
   addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('click', () => { audio.start(); if (shown === 'film') { advance(); return; } /* the mouse stays caught under the dark picture */ if (sunrise()) lit = true; if (!panelOpen()) capture(); });
+  canvas.addEventListener('click', () => { audio.start(); if (shown === 'film') { advance(); return; } /* the mouse stays caught under the dark picture */ skip(); if (!panelOpen()) capture(); });
 
   // ---- Keys -------------------------------------------------------------------
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || broken) return; const open = panelOpen(), k = e.code, b = e.target && e.target.tagName; down.add(k);
     if (!open && (k in MOVE || k in LOOK || GO.includes(k) || k === 'Tab')) e.preventDefault();
     if (open && k in LOOK && picking() && !sub) { e.preventDefault(); device('key'); roam(LOOK[k]); return; }
-    if (e.repeat && !(open && shown === 'pause')) return;
+    const sets = open && (shown === 'pause' || shown === 'prefs'); if (e.repeat && !sets) return;
     audio.start(); if (!touchOn) device('key');
     if (k === 'F9' && e.shiftKey) { debug = !debug; return; }
     if (k === 'KeyM') { DO.sound(); return; } if (k === 'KeyV' && started) { DO.map(); return; }
@@ -76,7 +77,7 @@
     if (k === 'KeyH' || (k === 'Tab' && !open)) { openKeys(); return; }
     if (k === 'Escape') { if (started && performance.now() - lostLockAt > 300) { if (paused) advance(); else setPaused(true); } return; }
     if (open) {
-      if (shown === 'pause') { if (k === 'BracketLeft') change.speed(-1); if (k === 'BracketRight') change.speed(1); if (k === 'Minus') change.fov(-1); if (k === 'Equal') change.fov(1); if (k === 'KeyI') { DO.invert(); return; } if (k === 'KeyL') { DO.teach(); return; } if (k === 'KeyO') { DO.still(); return; } if (k === 'KeyK') { DO.ledges(); return; } apply(); }
+      if (sets) { if (k === 'BracketLeft') change.speed(-1); if (k === 'BracketRight') change.speed(1); if (k === 'Minus') change.fov(-1); if (k === 'Equal') change.fov(1); if (k === 'KeyI') { DO.invert(); return; } if (k === 'KeyL' && started) { DO.teach(); return; } if (k === 'KeyO') { DO.still(); return; } if (k === 'KeyK') { DO.ledges(); return; } apply(); }
       if (k === 'KeyN' && canDay()) { advance('day'); return; } if (k === 'KeyB' && canAnew()) { DO.again(); return; }
       if (k === 'KeyE' && b === 'BUTTON' && e.target.dataset.learn) { choose(e.target); return; }
       if (GO.includes(k)) { if (b === 'BUTTON' && k !== 'KeyE') return; e.preventDefault(); advance(); } return;
@@ -90,8 +91,9 @@
   /* A panel comes up: nothing stays pressed but the run button on touch, which stays on until it is tapped. When the panel is gone, goOn() takes up the ways still held, so nobody has to press them anew. */
   const goOn = () => { for (const k of down) if (k in MOVE || k in LOOK || k === 'ShiftLeft' || k === 'ShiftRight') held.add(k); };
   function letGo() { held.clear(); for (const k in taps) taps[k] = false; for (const k in hold) if (k !== 'run') hold[k] = false; for (const b of document.querySelectorAll('#touch button')) b.classList.remove('on'); stick.id = looker.id = null; stick.dx = stick.dy = 0; }
-  function setPaused(v) { if (!playing()) return; paused = v; wanted = ''; letGo(); if (v) release(); }
-  const resume = () => { if (there()) { paused = false; acc = 0; capture(); } else wanted = 'back'; };
+  function setPaused(v) { if (!playing()) return; paused = v; wanted = ''; then = null; letGo(); if (v) release(); }
+  let then = null; const after = (f) => { then = f; advance(); }; // what a button of the pause page does as soon as the game goes on
+  const resume = () => { if (there()) { paused = false; acc = 0; capture(); if (then) { const f = then; then = null; panels(); f(); } } else wanted = 'back'; };
 
   // ---- Gamepad: looked at once a picture, and only once there is one ------------
   addEventListener('gamepadconnected', () => { pad.on = true; });
@@ -114,7 +116,7 @@
   function useTouch() { if (touchOn) return; touchOn = true; device('touch'); view.touch = true; view.stick = stick; $('touch').hidden = panelOpen(); document.body.classList.add('touch'); $('top').append($('hint')); view.inset = null; }
   function thumb(t) { if (t.clientX < innerWidth * 0.42 && stick.id === null) Object.assign(stick, { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0 }); else if (looker.id === null) Object.assign(looker, { id: t.identifier, x: t.clientX, y: t.clientY }); }
   canvas.addEventListener('touchstart', (e) => {
-    e.preventDefault(); useTouch(); audio.start(); if (sunrise()) lit = true; if (panelOpen()) return;
+    e.preventDefault(); useTouch(); audio.start(); skip(); if (panelOpen()) return;
     for (const t of e.changedTouches) thumb(t);
   }, { passive: false });
   canvas.addEventListener('touchmove', (e) => {
@@ -155,7 +157,7 @@
    * attack at the moment of death from skipping the panel. */
   function advance(where) {
     if (broken) return; if (sub && !started) { closeKeys(); return; }
-    if (started && !paused && !sub && sunrise()) { lit = true; return; } if (performance.now() - panelAt < (started && !paused ? 700 : 120)) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (started && !paused && !sub && sunrise()) { skip(); return; } if (performance.now() - panelAt < (started && !paused ? 700 : 120)) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (WW.story.shows && started && !paused && !sub) { WW.story.shows = null; capture(); return; } const to = where || next(); if (started && paused) return resume(); if (!started && !there()) { wanted = to; WW.hurry = true; /* nothing else matters now: see work() in js/hero.js */ if (!WW.menu) document.querySelector('#title .go').textContent = 'One moment.'; } else if (!started) { started = true; begin(to); } else if (ended()) begin(to);
     acc = 0; capture();
   }
@@ -186,7 +188,7 @@
     ['To move'], ['Walk', 'W A S D', 'Left stick', 'Left thumb'], ['Look round', 'Mouse or arrows', 'Right stick', 'Right thumb'], ['Sprint', 'Hold Shift', 'Hold RT', 'Run: stays on'], ['Short hop', 'Tap Space', 'Tap A', 'Tap Jump'], ['High leap', 'Hold Space', 'Hold A', 'Hold Jump'], ['Leap at small prey', 'Space, on gold', 'A, on gold', 'Jump, on gold'], ['Climb', 'Run at a wall', 'Run at a wall', 'Run at a wall'], ['Hanging: on up, or down', 'Space, or S', 'A, or stick back', 'Jump, or pull back'], ['Creep, let go of a wall', 'C', 'LT', 'Creep'], ['Stand up or drop down', 'X', 'Press the left stick', '', 'stance'],
     ['To fight'], ['Claw, three in a row', 'Click', 'X', 'Claw'], ['Charge: lunge, spin or slam', 'Hold click', 'Hold X', 'Hold Claw'], ['Bite and hold', 'Right click', 'Y', 'Bite'], ['Shake who you hold', 'Click', 'X', 'Claw'], ['Throw who you hold', 'Move and click', 'Move and X', 'Move and Claw'], ['Dash, nothing hits you', 'Q', 'B', 'Dash'], ['Lock on, let go', 'Middle mouse', 'Press the right stick', 'Lock'], ['The next enemy', 'Mouse wheel', 'Flick the right stick', ''],
     ['To hunt'], ['Hunt, on and off', 'G', 'LB', 'Hunt'], ['Howl', 'F', 'D-pad right', 'Howl', 'howl'], ['Eat what is down', 'E', 'RB', 'Eat'], ['Drag him by the leg', 'Hold E', 'Hold RB', 'Hold Eat'], ['Grab somebody', 'E', 'RB', 'Eat'], ['Shake who is in your jaws', 'Hold right click', 'Hold Y', 'Hold Bite'], ['Blood rush', 'R', '', '', 'rush'],
-    ['As Tom'], ['Talk, and listen', 'E', 'RB', 'Talk'], ['Change shape', 'T', 'D-pad up', 'Top right'], ['Day or night', 'N', 'D-pad down', 'Top right'],
+    ['As Tom'], ['Talk, and listen', 'E', 'RB', 'Talk'], ['Change shape', 'T', 'D-pad up', 'Under Pause'], ['Day or night', 'N', 'D-pad down', 'Under Pause'],
     ['Always'], ['Map', 'V', 'D-pad left', 'Under Pause'], ['Sound', 'M', '', 'Under Pause'], ['Pause', 'Esc', 'Start', 'Pause'], ['These keys', 'H or Tab', 'Back', 'Under Pause'],
   ];
   const node = (n, t, c) => Object.assign(document.createElement(n), { textContent: t, className: c || '' });
@@ -243,11 +245,12 @@
     }
   }
   /* You lived: five seconds of morning before the page with the names. Any key or click goes on. */
-  let lit = false; const sunrise = () => !!s.over && s.over.why === 'dawn' && s.over.t < 5 && !lit;
+  let lit = false; const sunrise = () => !!s.over && !lit && (s.over.why === 'dawn' ? s.over.t < 5 : s.over.why === 'dead' && !s.lane && s.over.t < 2.8); // the sun comes up, or he falls, before there is anything to read
+  const skip = () => { if (sunrise() && (s.over.why === 'dawn' || s.over.t > 1.2)) lit = true; }; // whoever still strikes as he falls does not press it away
   function panels() {
     if (broken) return; const tall = touchOn && !upright && (started || !WW.menu) && innerHeight > innerWidth * 1.15 && Math.min(innerWidth, screen.width) < 700, want = view.lost ? 'lost' : tall ? 'turn' : sub ? sub : !started ? 'title' : paused ? 'pause' : WW.story.shows ? 'film' : ended() && !sunrise() ? 'end' : ''; if (!s.over) lit = false;
     if ((tall || view.lost) && started && !paused && playing()) setPaused(true); else if (!tall && shown === 'turn' && paused && s.time < 1 && WW.menu) resume(); // turned before the night had begun: it begins
-    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause') { apply(true); const l = (WW.lead ? WW.lead.says(s) : []).concat(I ? I.heard(s) : []), has = I ? I.mine(s) : []; $('own').hidden = !has.length; $('own').replaceChildren(...has.map((o) => { const n = node('li', ''); n.append(node('b', o.name + '. '), o.line); return n; })); $('known').hidden = !l.length; $('known').replaceChildren(...l.map((t) => node('p', t))); } if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (WW.menu) WW.menu.shows(want); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
+    if (want !== shown) { if (want === 'keys') listKeys(); if (want === 'pause' || want === 'prefs') apply(true); if (want === 'pause') { WW.pause.show(s, { node, picture }); const p = s.player, wolf = (p.state === 'change' ? p.to : p.form) === 'wolf'; for (const [k, text, on] of [['change', wolf ? 'Become a man' : 'Become the wolf', !s.lane && (!s.story || !!WW.story.parts[s.story.part].wolf)], ['swap', s.mode === 'night' ? 'Make it day' : 'Make it night', !s.lane && !s.story]]) { const e = $('do' + k); e.hidden = !on; e.firstChild ? (e.firstChild.nodeValue = text) : (e.textContent = text); } } if (want) for (const e of document.querySelectorAll('.nights')) e.remove(); for (const e of document.querySelectorAll('[data-do=nights]')) e.hidden = !nights.length && (want !== 'end' || !!s.lane); sure = false; offer(); if (want === 'end') { first('end'); results(); } for (const el of panelsAll) el.hidden = el.id !== want; $('tools').hidden = want !== 'title' && want !== 'pause'; if (want && want !== 'film') release(); else if (!want) goOn(); shown = want; if (want === 'end') $('end').focus({ preventScroll: true }); panelAt = performance.now(); if (WW.menu) WW.menu.shows(want); if (touchOn) $('touch').hidden = !!want; canvas.style.cursor = ''; }
   }
 
   let chew = 0; // seconds since the meal began. A direction still held then counts for nothing for the first MEAL of them, so that running up to a body does not end the meal; after that it ends it, like one pressed anew

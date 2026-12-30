@@ -61,21 +61,20 @@
   function join(m) {
     document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('gone'); }, true); for (const e of all('#front img')) if (e.complete && !e.naturalWidth) e.classList.add('gone'); // a picture that did not come leaves its place empty
     M = m; read(); build(); draw(); teach();
-    const h = node('div', '', 'head'); h.id = 'sethead'; h.append(node('h2', 'Settings'), button({ do: 'back' }, 'back', 'Back')); one('#pause > div').prepend(h);
     for (const [id, to] of [['pause', '.starts'], ['end', '.starts']]) if (!one(`#${id} [data-menu=home]`)) one(`#${id} ${to}`).append(button({ menu: 'home' }, '', 'Menu'));
     one('#end .starts').after(Object.assign(node('div', '', 'starts'), { id: 'endfree', hidden: true })); $('endfree').append(button({ start: 'free' }, 'first', 'Hunt again'), button({ menu: 'change' }, '', 'Change the wolf'), button({ menu: 'home' }, '', 'Menu'));
     $('free').addEventListener('focusin', (e) => { const o = e.target.dataset && I.LIST.find((k) => k.id === e.target.dataset.perk); if (o) tell(o.name, o.line); });
   }
   /* A panel is up, or none ('') . The picture behind the menu is there until a game begins. */
   function shows(name) {
-    const menu = !!name && !M.started && name !== 'lost' && name !== 'nogl'; $('front').hidden = !menu; document.body.classList.toggle('inmenu', menu); document.body.classList.toggle('deep', menu && name !== 'title' && name !== 'free'); document.body.classList.toggle('picking', menu && name === 'free'); $('pause').classList.toggle('sets', menu && name === 'pause'); $('keys').classList.toggle('plain', !menu);
-    if (name !== 'title') asks = 0; $('endfree').hidden = !M.free; one('#end .starts').hidden = M.free; if (name === 'title') { waiting(); offer(); }
+    const menu = !!name && !M.started && name !== 'lost' && name !== 'nogl'; $('front').hidden = !menu; document.body.classList.toggle('inmenu', menu); document.body.classList.toggle('deep', menu && name !== 'title' && name !== 'free'); document.body.classList.toggle('picking', menu && name === 'free'); $('keys').classList.toggle('plain', !menu);
+    if (name === 'prefs') WW.pause.settings(one('#prefs > div')); /* the one block of the pause page, which takes it back when it is shown */ if (name !== 'title') asks = 0; $('endfree').hidden = !M.free; one('#end .starts').hidden = M.free; if (name === 'title') { waiting(); offer(); }
     if (name === 'free') { draw(); tell('', pick.has.length ? '' : 'Press what he shall have learnt.'); focus(one(`.step[data-step="${pick.step}"]`)); } else if (menu && name !== 'title') focus(one('[data-do=back]', $(name))); else if (name === 'title') { const b = was && one(`[data-id="${was}"]`, $('menu')); focus(b); } was = name === 'title' ? '' : was;
   }
   /* loads: nothing to choose yet, or a choice is made and waits for the bodies. Then only the bar and a line are there. */
   function waiting() { const w = M.waits; $('title').classList.toggle('loads', w); $('menu').hidden = w; }
   const go = {
-    ask: () => { asks = performance.now(); offer(); focus(one('.first', $('menu'))); }, no: () => { asks = 0; offer(); }, yes: () => { if (performance.now() - asks < CALM) return; asks = 0; M.begin('anew'); waiting(); }, free: () => { was = 'menu:free'; M.open('free'); }, set: () => { was = 'menu:set'; M.open('pause'); }, hunt: () => { write(); M.begin('free'); waiting(); },
+    ask: () => { asks = performance.now(); offer(); focus(one('.first', $('menu'))); }, no: () => { asks = 0; offer(); }, yes: () => { if (performance.now() - asks < CALM) return; asks = 0; M.begin('anew'); waiting(); }, free: () => { was = 'menu:free'; M.open('free'); }, set: () => { was = 'menu:set'; M.open('prefs'); }, hunt: () => { write(); M.begin('free'); waiting(); },
     all: () => { pick.has = I.LIST.map((o) => o.id); write(); draw(); }, none: () => { pick.has = []; write(); draw(); }, home: () => { M.home(); }, change: () => { M.home(); M.open('free'); },
   };
   function click(b, el) {
@@ -91,7 +90,7 @@
     for (const b of l) { if (b === a) continue; const [mx, my, r] = mid(b), ahead = x ? (mx - cx) * x : (my - cy) * y, over = x ? Math.max(0, r.top - R.bottom, R.top - r.bottom) : Math.max(0, r.left - R.right, R.left - r.right), side = Math.abs(x ? my - cy : mx - cx); if (ahead < 6 || x && Math.min(r.bottom, R.bottom) - Math.max(r.top, R.top) < 10 /* not in the same row */) continue; const d = ahead + over * 3 + side * 0.25; if (d < best) { best = d; to = b; } }
     if (to) { to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'nearest' }); }
   }
-  const mine = () => !!M && !M.started && ['title', 'free', 'keys', 'pause'].includes(M.shown), back = () => { if (asks) go.no(); else if (M.shown !== 'title') M.close(); };
+  const mine = () => !!M && !M.started && ['title', 'free', 'keys', 'prefs'].includes(M.shown), back = () => { if (asks) go.no(); else if (M.shown !== 'title') M.close(); };
   const WAY = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   function key(e) {
     if (!mine()) return false; const k = e.code, a = document.activeElement, on = a && a.tagName === 'BUTTON' && panel().contains(a);
