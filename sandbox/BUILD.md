@@ -786,6 +786,22 @@ For now that is always the free hunt, and the story stands under it.
 - **Lettering** is Grenze and Grenze Gotisch from `art/fonts`, as `--text` and `--big`; the last page of a night (`#end`) has the same.
 - Look at it with `SOFT=1 node tests/menu.real.js sizes|hands|fail <folder>`, and with `play` and `pages` (the pause page and the last pages) on the graphics card.
 
+## The title (`title.js`)
+
+Behind the menu and the loading bar runs a film of 24 s, `art/title/title.mp4`, over the still picture it begins with, `title.jpg`.
+It is the game's own wolf and town, filmed in the game itself; only the size of the moon, the light, the thinner and faster clouds and the mist before him are set for it.
+It is a film because the machine is busy building the town at that time, and a scene drawn behind the menu would stumble.
+
+- The howl, the wolves far off and the wind are in the film, so that they stay with his jaws.
+- Before the first press it is silent, because browsers want it so. At the first press it goes to the howl, once.
+- The sound follows key M, is quieter on the pages behind the first, and dies away when a night begins. Then the film stands still.
+- With "Less motion", or when the film does not come, the still picture stays.
+- The film is asked for with low priority and fetched whole, so the scripts of the game come first and it goes round without a gap.
+- To film it anew: `node tools/title/film.js <folder>/frames take title 0 8.5`, then 8.5 to 17 and 17 to 25.5 (`sheet title 1,7,20` gives single pictures).
+  Put the recording named in `art/title/CREDITS.md` there as `wolves519592.mp3`, then `sh tools/title/join.sh <folder>`.
+- What he does when stands in `tools/title/scene.js`. The last 1.5 s are faded into the first ones, so nothing may move there. HOWL and NEAR in `title.js` have to fit.
+- `tests/title.real.js` tries all of it in a real browser.
+
 ## Loading (`load.js`)
 The first script on the page counts what has arrived, and the bar shows only that: `PARTS` are the pieces, each with its share of the wait.
 Nothing in it runs by the clock, and it never goes back.
