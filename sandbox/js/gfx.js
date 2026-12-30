@@ -219,6 +219,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         bool soil = false;
         #ifdef COUNTRY
           soil = vM.y == 1 && em > .008 && em < .03; if (soil) { em = 0.; if (gRoom <= 0.) c = mix(c, earth(vC.rgb, vP, d) * mix(.80, 1.20, x.r), smoothstep(6290., 6215., vP.x)); } else if (gRoom <= 0.) { if (vP.x < uLand.x + 800.) { c = aged(c, vP, F, vM.y == 8 && em > .008 ? 18 : vM.y, d); if (vM.y == 8) em = 0.; } else c = weathered(c, vP, F, vM.y, d); }
+          if (gRoom > 0. && vP.x < uLand.x + 800.) c = smoked(c, vP, F, vM.y, d);
         #endif
         #if BUMP
           if (vM.y != 7 && vM.y != 5) { bool flatly = abs(F.y) > .985 || vM.y == 1; vec3 T = flatly ? vec3(1., 0., 0.) : normalize(vec3(-F.z, 0., F.x)), B = flatly ? vec3(0., 0., 1.) : cross(T, F); vec2 bm = x.gb - .5; N = normalize(F + (T * bm.x + B * bm.y) * 1.5); }
@@ -283,6 +284,9 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         if (vM.x > 6.5 && vM.x < 8.5) { vec3 a = uCut.xyz - uEye.xyz; float D = length(a), t = dot(-V * d, a / D), r = length(-V * d - a / D * t) / max(t, 1.); if (t < D - 20. && max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) * 1.01 > ign(gl_FragCoord.xy)) discard; }
       #endif
       vec3 N = normalize(vN), c = vC.rgb; float nl = dot(N, uSun.xyz);
+      #ifdef COUNTRY
+        if (uNMirror.w < 1.) c = mix(mix(c, dot(c, vec3(.30, .55, .15)) * vec3(1.06, 1., .90), .34) * .80, c, uNMirror.w); // by day a coat of one clean colour shines like paint beside cloth and earth
+      #endif
       findRoom(vP);
       if (gRoom > 0.) { float e = 1. - max(dot(N, V), 0.); o = show(mix(c, pale(c), .2) * (within(vP, N) * 1.15 + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, 0.)) + c * lamps(vP, N) + c * vC.a + uRim.rgb * vM.y * pow(e, 2.6) * .05); return; }
       vec2 q = open(vP, vec2(0.)); vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * q.x * (1.05 + uLand.w * exp(-d / 420.)) + uSunC.rgb * max(nl, 0.) * shade(vP, N, nl, q.y); float e = 1. - max(dot(N, V), 0.); vec3 R = uRim.rgb * vM.y * pow(e, 2.6) * (.10 + .90 * max(N.y, 0.));

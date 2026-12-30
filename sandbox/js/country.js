@@ -168,7 +168,19 @@
       return mix(c, e2, here);
     }\n`;
   /* What the weather has done to walls and thatch. Mud splashed up the foot, long runs below the eaves, new daub on old, moss on straw. */
-  const WALLS = `vec3 aged(vec3 c, vec3 P, vec3 F, int m, float d) {
+  const WALLS = `/* The same inside a house without a chimney worth the name: smoke has browned everything from the lid down, clay has cracked and been mended by hand, the floor is trodden earth with ash and damp in it. */
+    vec3 smoked(vec3 c, vec3 P, vec3 F, int m, float d) {
+      if (m == 5 || m == 7 || m == 3 || m == 9) return c; float l = max(log2(max(d, 60.) * .9) - 6., 0.), y = dot(c, vec3(.3, .55, .15));
+      if (F.y > .7 && P.y < 8. && m == 1) { float a = nz(P.xz, .012, l), b = nz(P.zx + 40., .047, l), k = nz(P.xz + 90., .15, l); vec3 g = y * vec3(1.02, .84, .62) * mix(.50, 1.30, a) * mix(.72, 1.24, b) * mix(.86, 1.12, k); g = mix(g, y * vec3(.40, .33, .27), smoothstep(.56, .66, a * .5 + b * .5) * .7); return mix(g, y * vec3(1.02, .98, .94), smoothstep(.60, .70, nz(P.zx + 7., .021, l) * .7 + k * .3) * .45); }
+      if (abs(F.y) > .5) return mix(c, y * vec3(.95, .80, .62), .5) * (m == 10 && P.y > 40. ? .55 : .9);
+      float t = dot(P.xz, normalize(vec2(-F.z, F.x) + 1e-5)); vec2 q = vec2(t, P.y) + F.zx * 57.; float a = nz(q, .011, l), b = nz(q + 31., .043, l), k = nz(q * vec2(1., .35), .10, l), high = smoothstep(46., 104., P.y + (a - .5) * 60.);
+      if (m == 2) { // handfuls of clay, thin cracks, and here and there it has come off and the straw in it shows
+        float s = 1. - smoothstep(.0, .022, abs(nz(q + 11., .026, l) - .5)); c = mix(c, y * vec3(1.10, .90, .64), .45) * mix(.84, 1.62, a) * mix(.80, 1.24, b); c *= 1. - .42 * s * smoothstep(.42, .6, b) * smoothstep(500., 150., d); c = mix(c, y * vec3(.56, .43, .28) * mix(.5, 1.5, nz(q * vec2(.3, 1.), .22, l)), smoothstep(.61, .65, a * .55 + b * .45) * .8); }
+      else if (m == 4) c = mix(c, y * vec3(1.02, .92, .80), .6) * mix(.48, 1.22, a * .5 + b * .5) * mix(.8, 1.15, k);
+      else if (m == 10) c = mix(c, y * vec3(1.06, .86, .64), .62) * mix(.55, 1.30, k) * mix(.8, 1.15, b);
+      c *= mix(vec3(1.), vec3(.40, .35, .31), high * (m == 4 ? .9 : .8)); return c * (1. - .45 * smoothstep(20., 0., P.y + (b - .5) * 24.));
+    }
+    vec3 aged(vec3 c, vec3 P, vec3 F, int m, float d) {
       float l = log2(max(d, 60.) * .9), t = abs(F.y) > .97 ? P.x : dot(P.xz, normalize(vec2(-F.z, F.x) + 1e-5)); vec2 u = vec2(t, P.y) + F.zx * 40.; float far = smoothstep(2600., 1400., d);
       if (m == 3) { if (c.r > c.g * 1.9 || c.b > c.r) return c; float a = nz(P.xz + P.y, .0052, l), s = nz(vec2(t, P.y * .10), .115, l), b = nz(vec2(t, P.y * .22), .041, l), k = nz(P.zx + P.y, .017, l), y = dot(c, vec3(.3, .55, .15)); c = mix(c, y * vec3(1.12, .98, .74), .55) * mix(.50, 1.42, s) * mix(.72, 1.25, b) * mix(.66, 1.26, a); return mix(c, y * vec3(.60, .66, .38), smoothstep(.50, .68, a * .55 + k * .45) * .65); }
       if (m == 1) { float a = nz(P.xz + P.y, .011, l), e = nz(P.zx * .8 + vec2(P.y, t) * .6, .055, l), g = nz(P.xz - P.y, .16, l), y = dot(c, vec3(.3, .55, .15)); c = mix(c, y * vec3(1.12, .98, .72), .6); c = mix(c, y * vec3(.82, .92, .40), smoothstep(.46, .60, a) * max(F.y, 0.) * .7); return c * mix(.55, 1.2, a) * mix(.5, 1.35, e) * mix(.75, 1.25, g) * .85; } // stone, moss and slopes
@@ -216,7 +228,7 @@
       vec3 V = uEye.xyz - vP; float d = length(V); V /= d; if (vL == 7 && smoothstep(300., 380., distance(uEye.xz, vP.xz)) <= ign(gl_FragCoord.xy)) discard; // the picture of a whole fir is for a distance, near by there are boughs
       if (uCut.w > 0. && vL < 13) { vec3 q = uCut.xyz - uEye.xyz; float D = length(q), t = dot(-V * d, q / D), r = length(-V * d - q / D * t) / max(t, 1.); if (t < D - 20. && max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) * 1.01 > ign(gl_FragCoord.xy)) discard; }
       vec3 N = normalize(vN), S = uSun.xyz, c = mix(vC, vec3(.075, .056, .040), x.g) * x.r * x.r * 3.6; findRoom(vP);
-      if (gRoom > 0.) { o = vec4(show(mix(c, pale(c), .25) * within(vP, N) + (uLamps > 0 ? c * lamps(vP, N) : vec3(0.))).rgb, a); return; }
+      if (gRoom > 0.) { c = mix(c, dot(c, vec3(.3, .55, .15)) * vec3(1.06, .92, .66), .6) * .62; /* old rushes, walked on since Michaelmas */ o = vec4(show(mix(c, pale(c), .25) * within(vP, N) + (uLamps > 0 ? c * lamps(vP, N) : vec3(0.))).rgb, a); return; }
       if (vL < 8 || vL == 15) { float h = textureLod(uTex, vec3((vP.xz + vP.y * vec2(.71, -.62)) * .0105, 11.), max(log2(max(d, 60.) * .9) - 6.6, 0.)).r - .5; c *= clamp(1. + 2.6 * h, .45, 1.6); N = normalize(N + vec3(h, h * .6, -h) * 1.6); } // light and dark through the crown, or from afar each card is one flat patch
       vec2 q = open(vP, vec2(0.)); float nl = dot(N, S), s = shade1(vP + S * 5., q.y), by = max(0., 1. - d / 1200.), thru = max(dot(-V, S), 0.); thru *= thru; thru *= thru; if (vL > 12) c *= 1. - .5 * uWet.x;
       vec3 L = mix(uGnd.rgb, uSky.rgb, N.y * .5 + .5) * (q.x + q.x * uLand.w * by * by) + uSunC.rgb * s * (max((nl + .35) / 1.35, 0.) * .9 + thru * .8 * vec3(1.05, .95, .45));
