@@ -31,17 +31,125 @@
 "words": "I know this one already. This way.",
 "voice": "tom-a-i"
 },
+"ingram-beg-1": {
+"words": "I can write you out of it. Nobody would look.",
+"voice": "kokoro-ingram"
+},
+"ingram-beg-2": {
+"words": "I only write things down!",
+"voice": "kokoro-ingram"
+},
+"ingram-day-1": {
+"words": "Ingram, the clerk. He wrote it down, at the tanners’ yards.",
+"voice": "kokoro-porter"
+},
+"ingram-day-2": {
+"words": "I carried them out. There were three. He wrote five.",
+"voice": "kokoro-porter"
+},
+"ingram-day-3": {
+"words": "After dark he takes the book to somebody. From the guildhall, every night.",
+"voice": "kokoro-porter"
+},
+"ingram-day-4": {
+"words": "He asked my name three times. He never once looked up.",
+"voice": "kokoro-woman"
+},
+"ingram-go-1": {
+"words": "Three. I’ll write three. I’ll write it tonight.",
+"voice": "kokoro-ingram"
+},
+"ingram-home-1.f": {
+"words": "Ingram came home last night. He won’t say what he saw.",
+"voice": "kokoro-home.f"
+},
+"ingram-home-1.m": {
+"words": "Ingram came home last night. He won’t say what he saw.",
+"voice": "kokoro-home.m"
+},
+"ingram-home-2.f": {
+"words": "He’s scratched out the five. It says three now.",
+"voice": "kokoro-home.f"
+},
+"ingram-home-2.m": {
+"words": "He’s scratched out the five. It says three now.",
+"voice": "kokoro-home.m"
+},
+"ingram-home-3.f": {
+"words": "Two men stand behind his stool today. They read along.",
+"voice": "kokoro-home.f"
+},
+"ingram-home-3.m": {
+"words": "Two men stand behind his stool today. They read along.",
+"voice": "kokoro-home.m"
+},
+"ingram-jaws-1": {
+"words": "Not the hand. Please. I write with that hand.",
+"voice": "kokoro-ingram"
+},
 "ingram-scent-1": {
 "words": "A glove came down with the washing from the guildhall. Only the one.",
+"voice": "kokoro-hawise"
+},
+"ingram-scent-2": {
+"words": "It’s only ink. He’d scrubbed at it until the seam went.",
+"voice": "kokoro-hawise"
+},
+"ingram-scent-3": {
+"words": "Keep it dry. It’ll still smell of him tonight.",
 "voice": "kokoro-hawise"
 },
 "ingram-seen-1": {
 "words": "If it’s about the book, come in the morning.",
 "voice": "kokoro-ingram"
 },
+"ingram-seen-2": {
+"words": "Stay in the light. Stay in the light.",
+"voice": "kokoro-ingram"
+},
 "ingram-talk-1": {
 "words": "Three. There were three of them, and I wrote five.",
 "voice": "kokoro-ingram"
+},
+"ingram-talk-2": {
+"words": "The letter had plain wax on it. I did what it said.",
+"voice": "kokoro-ingram"
+},
+"ingram-talk-3": {
+"words": "I don’t get names. I get how many.",
+"voice": "kokoro-ingram"
+},
+"ingram-talk-4": {
+"words": "Wilkin brings them. The carter. At the west gate, an hour after the bell.",
+"voice": "kokoro-ingram"
+},
+"ingram-way-1": {
+"words": "Three. And two.",
+"voice": "kokoro-ingram"
+},
+"ingram-way-1b": {
+"words": "It’s only a number.",
+"voice": "kokoro-ingram"
+},
+"ingram-way-2": {
+"words": "Nobody asked me. Nobody will ask.",
+"voice": "kokoro-ingram"
+},
+"ingram-where-1": {
+"words": "Hawise washes for the guildhall, by the river. Ask her what he lost.",
+"voice": "kokoro-porter"
+},
+"wilkin-day-1": {
+"words": "Wilkin. He drives the closed carriage. He ties cloth round the wheels.",
+"voice": "kokoro-smith"
+},
+"wilkin-day-2": {
+"words": "He asks if the horse is well. He never says where she’s been.",
+"voice": "kokoro-smith"
+},
+"wilkin-day-3": {
+"words": "After the bell he’s at the west gate. Then he takes a way no honest cart takes.",
+"voice": "kokoro-smith"
 },
 "wilkin-talk-2": {
 "words": "I’m never late. They’d take the horse from me.",
