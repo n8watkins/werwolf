@@ -100,6 +100,7 @@
   /* From the art test (js/street_people.js there): 0 skin of the head, 1 to 5 wool and linen, 6 leather, 7 hair, 8 wood, 9 withies and straw, 10 iron, 11 sacking, 12 what glows, 13 fur, 14 what is eaten, 15 cord, 16 water, 17 the eyes, 18 bare hands and shins, 19 a lock of hair, 20 nails.
    * Cloth has 32 added round a limb and 64 where it hangs free. */
   const TILE = 16, STUFF = {
+    held: [3, 4, 5, 6], // both arms, see bonesOf()
     vertex: `layout(location=6) in vec2 aUV; uniform vec3 uDye[17]; uniform vec4 uHead[3]; out vec3 vR, vH, vC, vT; out vec2 vUV; out float vAo; flat out int vMat;
       vec3 rest() { return aPos; }
       void more(inout vec3 p, vec3 n) {

@@ -92,6 +92,12 @@ Without signs the body has to say it all, so for every blow, his and that of the
   `reach`, `half`, `wide` and `ahead` in `boss.js` and the poses in `KNIGHT_POSES` belong together: change one and `tests/knight.test.js` says by how much they are apart.
   His blow from above is therefore the line in which the sword lies on the stone, without a wave round it.
 A broken guard is told by the body as well: he staggers, and the shield hangs from his arm.
+
+**Somebody large before the camera.** A boss or one of the watch who stands between the camera and the player and covers him thins out in 0.2 s to at most 68 in 100, with the dither that melts trees and leaves (`between()` in `gfx.js`, the one place for all of them).
+`WW.covers` in `camera.js` says who covers, `cam.thin` how far he has gone, `view.js` hands that to `F.before(k)`, and `figures.js` draws the next figure with it as a fade below 0 (a fade above 0 is the camera coming too near).
+His outline stays (`thinned()`), and so do his forearms, his hands and what they hold, because the body is the only warning; a sculpted body names the bones that stay in `held`.
+Shadows come from other programs and know nothing of it, and with nobody in the way the fade is 0 and no other program is used.
+With the lock on the camera stands so that the knight and the wolf are both in the picture from 50 to 300 units, in an upright phone too; `tests/lock.test.js` holds it to that.
 `knight_mesh.js` (0.4 MB) is written by `node look/tools/knight_bake.js game <file>` on the branch `claude/knight-look` and never edited by hand; `node look/tools/knight_poses.js <sandbox> <picture> slam,dead:0.5,dead` paints him in clay on the game's own poses, without a graphics card.
 
 ## The world (`geo.world`, also `WW.world`)
