@@ -30,6 +30,18 @@ test('leaves lie over the heart of every crown he can hide in, and its boughs ru
       const far = Math.max(...at.map((q) => q[0])), end = at.filter((q) => q[0] > far - 1); assert.ok(far > o.len + 20, 'the bough stops where he stops'); for (const e of end) assert.ok(Math.abs(e[1] - end[0][1]) < 0.5 && Math.abs(e[2] - end[0][2]) < 0.5, 'the bough at ' + (t.x | 0) + ',' + (t.y | 0) + ' ends in a stump'); } }
   console.log('# ' + n + ' crowns, at least ' + low + ' sprays over each heart'); assert.ok(n > 80);
 });
+/* Fallen leaves lie where wind and feet bring them: against walls, beside the ruts, under trees. Where people walk hardly one is left. */
+test('the trodden way is nearly free of fallen leaves, and they lie in drifts against the walls', () => {
+  const w = WW.geo.world, map = WW.country.wear(w), on = [0, 0], wall = [0, 0], open = [0, 0], /* the foot of a wall belongs to the wall, also where the way goes right up to it */ which = (x, y) => (near(x, y) ? wall : map.at(x, y) > 0.47 ? on : open), houses = w.houses.filter((h) => h.x < WW.country.EAST), near = (x, y) => houses.some((h) => { const c = Math.cos(h.a), s = Math.sin(h.a), u = Math.abs((x - h.x) * c + (y - h.y) * s) - h.hw, v = Math.abs((y - h.y) * c - (x - h.x) * s) - h.hd, d = Math.max(u, v); return d > 0 && d < 30; }), inside = (x, y) => x > 5150 && x < 5900 && y > 7300 && y < 9000;
+  for (const q of all) if (q.cards) { const f = new DataView(q.cards.buffer, q.cards.byteOffset, q.cards.byteLength); for (let i = 0; i < q.cards.byteLength; i += 24) if (f.getUint8(i + 15) === WW.country.TILE.litter) { const x = f.getFloat32(i, true), y = f.getFloat32(i + 8, true); if (!inside(x, y)) continue; which(x, y)[0]++; } }
+  for (let y = 7302; y < 9000; y += 8) for (let x = 5152; x < 5900; x += 8) which(x, y)[1]++;
+  const [a, b, c] = [on, wall, open].map((q) => (q[0] / q[1]) * 1000); console.log('# fallen leaves to the same ground: ' + a.toFixed(1) + ' on the way, ' + b.toFixed(1) + ' against walls, ' + c.toFixed(1) + ' elsewhere'); assert.ok(on[1] > 500 && wall[1] > 500, 'there is a way and there are walls'); assert.ok(a < b * 0.03, 'the way is swept by feet'); assert.ok(b > c * 3, 'they gather at the walls');
+});
+/* What carries him in a crown is a plain block in the world. Drawn as well, it lay on the bough as a pale plank, in the village and in the town. */
+test('no tree shows the block he stands on', () => {
+  let n = 0; for (const t of WW.geo.world.trees) for (const o of t.boughs || []) { n++; const c = Math.cos(o.a), s = Math.sin(o.a); for (const q of all) { if (Math.hypot(q.x - t.x, q.z - t.y) > 1500) continue; const f = new Float32Array(q.data), b = new Uint32Array(q.data); for (let i = 0; i < q.n; i++) { const x = f[i * 6] - t.x, y = f[i * 6 + 2] - t.y, m = b[i * 6 + 3] >>> 24; if (m !== 7 && m !== 8 && Math.abs(f[i * 6 + 1] - o.top) < 0.2 && Math.abs(y * c - x * s) < 12 && x * c + y * s > 0 && x * c + y * s < o.len + 12) assert.fail('a block lies in the tree at ' + (t.x | 0) + ',' + (t.y | 0)); } } }
+  console.log('# ' + n + ' boughs without a block'); assert.ok(n > 300);
+});
 test('no square of leaves is left out because it has nothing solid in it', () => { for (const c of all) if (c.cards && c.cards.length) assert.ok(c.n > 0, 'js/gfx.js leaves out a square without a triangle'); });
 test('the leaves end at the town, so its streets keep the look that was approved', () => {
   let most = 0; for (const q of both) if (q.cards) { const f = new DataView(q.cards.buffer, q.cards.byteOffset, q.cards.byteLength); for (let i = 0; i < q.cards.byteLength; i += 24) if (f.getFloat32(i + 8, true) < 10800) most = Math.max(most, f.getFloat32(i, true)); } /* south of 10860 is the far bank of the river */

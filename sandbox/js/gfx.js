@@ -199,7 +199,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         #endif
         findRoom(vP);
         #ifdef COUNTRY
-          if (vM.y == 4 || vM.y == 3) { if (laid(x, vP, F, vC.rgb, vM.y, d)) N = F; c *= gHue; }
+          if (vM.y == 4 || vM.y == 3 || vM.y == 10 && vP.x < 6000.) { if (laid(x, vP, F, vC.rgb, vM.y, d)) N = F; c *= gHue; }
         #endif
         #if BUMP
           float wide = textureLod(uTex, vec3(vP.xz * .0011 + vP.y * .0007, 11.), min(.5 + d * .0009, 4.)).g; // light and dark patches many metres wide; so wide that they never need the dear slanted look
