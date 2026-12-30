@@ -9,8 +9,8 @@ Every file has one owner, and nobody edits a file they do not own: write down wh
 
 | Owner | Files |
 |---|---|
-| PC, movement | `js/body.js`, `js/dive.js`, `tests/dive.test.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/edges.js` |
-| PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/hero.test.js`, `tests/hide.test.js`, `tests/hero.look.js`, `tests/bodies_film.js`, `tests/air.test.js`, `tests/air.look.js` |
+| PC, movement | `js/body.js`, `js/dive.js`, `tests/dive.test.js`, `js/camera.js`, `js/config.js`, `js/aim.js`, `tests/body.test.js`, `tests/limbs.test.js`, `tests/edges.js` |
+| PC, skeleton | `js/beast.js`, `js/wolf.js`, `js/hero.js`, `js/stir.js`, `js/wolf_body.js`, `js/wolf_mesh.js`, `tests/wolf.test.js`, `tests/stir.test.js`, `tests/hero.test.js`, `tests/hide.test.js`, `tests/hero.look.js`, `tests/bodies_film.js`, `tests/air.test.js`, `tests/air.look.js` |
 | PC, Tom | `js/man.js`, `js/man_mesh.js`, the man in `js/wolf.js`, `tests/man.test.js`, `tests/man.look.js`, `tests/pack_man.js`, `tests/bodies_card.js` |
 | PC, townspeople | `js/folk.js`, `js/folk_mesh.js`, `tests/folk.test.js`, `tests/pack_folk.js` |
 | PC, the Black Knight's body | `js/knight.js`, `js/knight_mesh.js`, `tests/knight.test.js`, `tests/knight_film.js`; on the branch `claude/knight-look`: `look/tools/knight_sculpt.js`, `knight_bake.js`, `knight_poses.js` |
@@ -115,6 +115,12 @@ The first leads past the watch and out at the gate. The second goes down the dit
 **Trees to hide in** (seed 7, `CROWNS` in `city.js`). 141 trees have `boughs` (two or three of `{a, len, top}`, the first ones toward the nearest roofs) and a crown at least 104 wide: all 33 in the town and the churchyard, the others along the village street, the roads, the paths outside the wall and the river. The other trees are as they were.
 In `parts` a bough is of kind `bough`, and in `hides` each of these trees stands as `{x, y, r, z, h, kind: 'crown', tree}`, `tree` its number in `trees`: nobody sees him from below while he lies between `z` and `z + h`. A crown is no place for a body and none that a guard looks into from the ground.
 
+**Limbs in the wood** (seed 7, `LIMBS` in `city.js`). About a thousand other trees have `limbs`, two or three of `{a, len, top}` like the boughs, the first ones toward the next trees, and `stand`, the height where the trunk ends for him.
+They are parts of kind `bough` with `live: 1`, and `leaf` is 0 in a tree that `country.js` draws bare: it hides nobody.
+`js/stir.js` draws them near him only, because they move, so they are not in the mesh of the country and cost no memory there.
+`p.perch` is the number of the limb or the trunk he stands on plus one, 0 elsewhere.
+Left alone he lies down along the limb, walking he keeps to its middle, and who lets go of the stick stops at once (`settle` in `body.js`).
+
 **Alleys and dark places.** `alleys[]` are the ways under houses and between them in the town of seed 7: `{kind, house, w, l, room}`.
 `kind` is `dead` (ends at a wall), `crooked` (leaves at the other back corner), `through` (straight into the yard), `open` (between two houses) or `pen` (three walls of boards on open ground, backs to the street).
 `l` is the way as points from the street inward, `w` how wide it is (never under 90), `room` the two points of its hidden corner, `[in front of it, in it]`; `open` ones have none.
@@ -217,6 +223,17 @@ The paws leave scratches where they slide (`wolf.js`, `scratch`).
 Events: `skid` has `v` (0..1, how hard) and `wet` (0..1), in a slide also `slip`; `grip` says that the paws hold again, with the same `v` and `wet`. Dust, spray, the scrape and his claws on the stone go by those two numbers (`view.js`, `audio.js`).
 An event keeps its name in `k`, so nothing else may be called `k` in it.
 
+**Down a roof.** Where the wolf comes down on something slanted, `p.slide` is `{x, y, k, id, t}` until his claws hold: how fast he slides which way, how steep it is, and the part he is on.
+`CONFIG.slide` has the numbers. Part of his fall carries him down the slope and part of his way carries him along, further in the rain and on straw.
+Slow at the eaves he stops, fast he goes over them and hangs from the edge.
+The stick held on the way he flew runs on and only slips, held against it brakes.
+`skid` has `roof: 1` and the way he slides, `dx` and `dy`, in it, and `grab` has `slid: 1` when he caught himself like that.
+
+**What flies up.** `js/stir.js` hears `skid`, `land`, `grab` and his steps and throws up what lies there, from the paws that touch and the way they slide.
+`WW.groundOf(x, y, z)` says what lies there: `stone`, `dirt`, `grass`, `leaves`, `water`, `wood`, `thatch` or `slate`; how wet the night is turns dust into spray and earth into mud.
+There are never more than 460 pieces, 120 on a phone. Nothing in the rules reads any of it.
+The marks he leaves (`scratch` in `wolf.js`) stay 8 seconds: a furrow in earth, claws on stone and wood, a streak where it is wet.
+
 **Climbing.** `CONFIG.climb.ledges` says how: 1 from hold to hold (the page starts with this, and the pause menu has a switch), 0 the old way, with claws in any wall.
 From hold to hold: claws only take trees and masts (`CLAWED` in body.js).
 On a house he springs to a ledge (`part.ledges`), hangs from it, and springs on to the next; `p.climb.led` is the number of the ledge plus one, 0 for the edge of a roof.
@@ -242,6 +259,8 @@ In `tests/body.test.js`, `both(...)` runs a test for the wolf of the first night
 (x, y, z) is the point on the real edge between the two paws; n points out of the wall; `low` marks a short wall.
 Hanging still is `p.state` `hang`, with the same `grab` point.
 A leap that will reach an edge sets `p.reach` `{x, y, z, t}`, so the arms go out before the paws arrive.
+Every paw looks for its own height on what is really there (`lies` in `beast.js`), and leans with it: `f.lx` and `f.ly` say how steep it is under a paw to the east and to the south.
+`tests/stir.test.js` measures it: on a flat edge, a slope, a ridge, a step and a limb a paw that is still lies within 2 cm of it.
 
 **Charged jump.** `p.charge` 0..1 as before. `p.arc` is null or `{pts: [[x, y, z]...], end, from, kind, n, edge, v, a, vx, vy, vz, launch}` from the first step of the press: the way of the leap, where it ends, where it ended a step ago, what he comes to (`floor`, `edge` or `wall`), which way that faces, how fast over the ground and which way it goes. Letting go makes this very leap. In the air `p.leap` is null or `{z, a, off, end, kind, n, pts}`. `p.gather` is how he aims and `p.jumpT` a remembered jump press; a key still held stays remembered until the leap. Both belong to `body.js`. `aim.js` draws the mark: `WW.aim.draw(G, s, me, dt, alpha)`. Event `spent {x, y, z}`: a dodge he had no stamina for.
 

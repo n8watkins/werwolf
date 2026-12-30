@@ -222,7 +222,7 @@
   /* What is under your paws? */
   function under(p) {
     const w = WW.geo && WW.geo.world; if (!w) return 'stone'; if (p.wet) return 'water'; WW.geo.floorAt(p.x, p.y, p.z + 2); const o = WW.geo.on, r = WW.geo.room(p.x, p.y, p.z); if (r && r.floor > 30 && p.z < r.floor + 8) return 'wood'; // boards upstairs
-    if (o && o.kind) { if (o.soft || o.kind === 'hay' || o.kind === 'roomroof') return 'thatch'; if (o.kind === 'house') { const h = w.houses && w.houses[o.h]; return o.roof === 'flat' ? 'stone' : h && h.tile ? 'stone' : 'thatch'; } if (/barn|shed|awning/.test(o.kind)) return o.roof ? 'thatch' : 'wood'; if (/cart|crate|jetty|ship|castle|mast|nest|stall|bench|fence|plank|scaffold|ladder|tree|log|board|beam|table|deck|pitwall|balcony|barrel|landing|steps|counter|chest/.test(o.kind)) return 'wood'; return 'stone'; }
+    if (o && o.kind) { if (o.soft || o.kind === 'hay' || o.kind === 'roomroof') return 'thatch'; if (o.kind === 'house') { const h = w.houses && w.houses[o.h]; return o.roof === 'flat' ? 'stone' : h && h.tile ? 'stone' : 'thatch'; } if (/barn|shed|awning/.test(o.kind)) return o.roof ? 'thatch' : 'wood'; if (/cart|crate|jetty|ship|castle|mast|nest|stall|bench|fence|plank|scaffold|ladder|tree|bough|limb|log|board|beam|table|deck|pitwall|balcony|barrel|landing|steps|counter|chest/.test(o.kind)) return 'wood'; return 'stone'; }
     return soil(p.x, p.y, p.z);
   }
   /* The ground itself: stone in the town, grass outside, and trodden earth in the village, on the roads out there and on the floor of every room at street level. */

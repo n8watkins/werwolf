@@ -27,7 +27,7 @@
   WW.giveOf = function (h, x, y) { const q = h && live.get(h.id); if (!q) return 0; const u = clamp((geo.local(h, x, y)[0] + h.hw) / (2 * h.hw), 0, 1); return q.d * u * u; };
 
   WW.makeStir = function (G) {
-    const H = (l) => l.map(hex), INK = { stone: H(['#7d7a74', '#69665f', '#8d897f']), slate: H(['#3a4048', '#4a5058', '#5c4a40']), moss: H(['#4d5a2c', '#3f4c28']), dirt: H(['#40301f', '#4d3a27', '#33261a']), blade: H(['#5b6a30', '#6d7437', '#7c7440']), leaves: H(['#6b4a22', '#7d5526', '#5a3d20', '#83692e']), thatch: H(['#a88a50', '#8d7442', '#c0a266', '#6f5b38']), wood: H(['#4a3b2c', '#5d4a36', '#382c20']), drop: hex('#8d9aa8'), mud: hex('#4a3a2a') };
+    const H = (l) => l.map(hex), INK = { stone: H(['#7d7a74', '#69665f', '#8d897f']), slate: H(['#3a4048', '#4a5058', '#5c4a40']), moss: H(['#4d5a2c', '#3f4c28']), dirt: H(['#40301f', '#4d3a27', '#33261a']), blade: H(['#5b6a30', '#6d7437', '#7c7440']), leaves: H(['#86602a', '#a06f2c', '#6b4a22', '#a8873a']), thatch: H(['#a88a50', '#8d7442', '#c0a266', '#6f5b38']), wood: H(['#4a3b2c', '#5d4a36', '#382c20']), drop: hex('#8d9aa8'), mud: hex('#4a3a2a') };
     const l = [], paw = [0, 1, 2, 3].map(() => ({ up: true, x: 0, y: 0, h: 0, owed: 0 })), dust = [0.5, 0.5, 0.5], mist = [0.5, 0.5, 0.5], X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0]; let jobs = [], turn = 0, wet = 0;
     const R = (a, b) => a + (b - a) * random(), pick = (a) => a[(random() * a.length) | 0], much = () => (G.low ? 0.4 : G.quality === 'mid' ? 0.7 : 1), MOST = () => (G.low ? 120 : 460);
     /* One piece. k: chip (flat and hard), clod, leaf, straw, drop, dust, mist. */
@@ -36,12 +36,12 @@
     function throwUp(kind, x, h, y, dx, dy, v, n, wide, lift, clean) {
       n *= much(); let N = floor(n) + (random() < n % 1 ? 1 : 0); const one = (k, c, size, fast, high) => { if (clean && (k === 'dust' || k === 'mist')) return; /* a paw that only takes hold raises no dust */ const a = atan2(dy, dx) + (random() + random() - 1) * wide, q = v * fast * R(0.35, 1.05); return piece(k, x + R(-3, 3), h + R(0.6, 2), y + R(-3, 3), cos(a) * q, lift * v * high * R(0.35, 1.1) + R(15, 45), sin(a) * q, c, size); };
       while (N-- > 0) {
-        const r = random(), few = random() ** 3; /* most pieces are small, a few are big */ if (kind === 'water') { splash(one, INK.drop, 0.6); if (r < 0.5) one('mist', null, R(5, 9), 0.5, 0.6); continue; }
-        if (kind === 'stone' || kind === 'slate' || kind === 'wood') { if (wet > 0.25 && r < 0.85) { splash(one, INK.drop, 0.45); if (r < 0.45) one('mist', null, R(4, 8), 0.6, 0.3); } else if (kind === 'stone' ? r < 0.4 : true) one('chip', kind === 'slate' && random() < 0.45 ? pick(INK.moss) : pick(INK[kind]), kind === 'stone' ? 0.6 + 1.2 * few : 1 + 2.4 * few, 0.9, 0.7); if (wet < 0.4) for (let i = 0; i < 2; i++) one('dust', null, R(3, 7), 0.5, 0.16); continue; }
-        if (kind === 'thatch') { one('straw', pick(INK.thatch), R(4, 10), 0.8, 0.9); if (wet < 0.4) one('dust', null, R(3, 6), 0.35, 0.25); continue; }
-        if (kind === 'leaves') { if (r < 0.8) for (let i = 0; i < 2; i++) one('leaf', pick(INK.leaves), R(1.7, 3), 1.3, 1.3); else one('clod', pick(INK.dirt), 1 + 3 * few, 0.9, 0.8); continue; }
-        if (kind === 'grass') { if (r < 0.4) one('straw', pick(INK.blade), R(2.5, 5.5), 0.85, 1); else one('clod', pick(INK.dirt), 1 + 4 * few, 1, 0.85); if (wet > 0.3 && random() < 0.6) splash(one, INK.drop, 0.4); continue; }
-        if (wet > 0.3) { one('clod', pick(INK.dirt), 0.9 + 3.4 * few, 1, 0.9); splash(one, INK.mud, 0.6); } else { if (r < 0.6) one('clod', pick(INK.dirt), 0.8 + 2.6 * few, 0.9, 0.7); for (let i = 0; i < 2; i++) one('dust', null, R(3, 8), 0.5, 0.22); }
+        const r = random(), few = random() ** 2.4; /* most pieces are small, a few are big */ if (kind === 'water') { splash(one, INK.drop, 0.6); if (r < 0.5) one('mist', null, R(5, 9), 0.5, 0.6); continue; }
+        if (kind === 'stone' || kind === 'slate' || kind === 'wood') { if (wet > 0.25 && r < 0.85) { splash(one, INK.drop, 0.45); if (r < 0.45) one('mist', null, R(4, 8), 0.6, 0.3); } else if (kind === 'stone' ? r < 0.4 : true) one('chip', kind === 'slate' && random() < 0.45 ? pick(INK.moss) : pick(INK[kind]), kind === 'stone' ? 0.6 + 1.2 * few : 1 + 2.4 * few, 0.9, 0.7); if (wet < 0.4) for (let i = kind === 'stone' ? 0 : 1; i < 2; i++) one('dust', null, R(2, 7), 0.8, 0.16); continue; }
+        if (kind === 'thatch') { one('straw', pick(INK.thatch), R(4, 10), 0.8, 0.9); if (wet < 0.4 && r < 0.5) one('dust', null, R(2, 6), 0.7, 0.2); continue; }
+        if (kind === 'leaves') { if (r < 0.8) for (let i = 0; i < 3; i++) one('leaf', pick(INK.leaves), R(1.8, 3.4), 1.4, 1.5); else one('clod', pick(INK.dirt), 1.1 + 2.8 * few, 0.9, 0.9); continue; }
+        if (kind === 'grass') { if (r < 0.35) one('straw', pick(INK.blade), R(3, 6.5), 0.85, 1); else one('clod', pick(INK.dirt), 1.3 + 3.2 * few, 1, 1); if (wet > 0.3 && random() < 0.6) splash(one, INK.drop, 0.4); continue; }
+        if (wet > 0.3) { one('clod', pick(INK.dirt), 1.1 + 2.9 * few, 1, 1); splash(one, INK.mud, 0.6); } else { if (r < 0.6) one('clod', pick(INK.dirt), 1 + 2.6 * few, 0.9, 0.8); for (let i = 0; i < 2; i++) one('dust', null, R(2, 8), 0.7, 0.22); }
       }
     }
     /* Water never comes as a single drop. */
@@ -67,7 +67,7 @@
       const p = s.player, V = hypot(p.vx, p.vy), sl = p.slide, sx = sl ? sl.x : p.vx, sy = sl ? sl.y : p.vy, v = sl ? hypot(sl.x, sl.y) : V, slides = p.ground && p.state === 'free' && v > 45 && (sl || p.brake > 0.35 || p.glide > 0), run = clamp((V - 190) / 330, 0, 1);
       for (let i = 0; i < 4; i++) {
         const J = rig.J[i], q = paw[i], x = J[9], h = J[10], y = J[11], f = p.ground ? geo.floorAt(x, y, h + 10) - WW.giveOf(geo.on, x, y) : -1e9, on = h - f < 3.2; if (hypot(x - q.x, y - q.y) > 120) q.up = false;
-        if (on && slides) { q.owed += dt * (10 + 46 * clamp(v / 400, 0, 1)); if (q.owed >= 1) { const n = floor(q.owed); q.owed -= n; const c = 1 / (v || 1); throwUp(WW.groundOf(x, y, h), x + sx * c * 3, f, y + sy * c * 3, sx * c, sy * c, 50 + v * 0.7, n, 0.8, 0.6); } }
+        if (on && slides) { q.owed += dt * (14 + 64 * clamp(v / 400, 0, 1)); if (q.owed >= 1) { const n = floor(q.owed); q.owed -= n; const c = 1 / (v || 1); throwUp(WW.groundOf(x, y, h), x + sx * c * 3, f, y + sy * c * 3, sx * c, sy * c, 50 + v * 0.7, n, 0.8, 0.6); } }
         else if (on && q.up && run > 0.02 && V > 0) throwUp(WW.groundOf(x, y, h), x, f, y, -p.vx / V, -p.vy / V, 50 + 150 * run, (i < 2 ? 5 : 2.6) * run, 0.8, 0.75);
         if (on && q.up && p.perch && V > 60) shake(x, y, f, 1.2); if (on) q.up = false; else if (h - f > 4.5) q.up = true; q.x = x; q.y = y;
       }
@@ -81,13 +81,13 @@
     function box(o, long, high, broad, k) { const ca = cos(o.a), sa = sin(o.a), cb = cos(o.b), sb = sin(o.b); X[0] = ca * cb * long * k; X[1] = sb * long * k; X[2] = sa * cb * long * k; Y[0] = -ca * sb * high * k; Y[1] = cb * high * k; Y[2] = -sa * sb * high * k; Z[0] = -sa * broad * k; Z[1] = 0; Z[2] = ca * broad * k; G.box(o.x, o.h, o.y, X, Y, Z, o.c, 0, 0, 0, 0); }
     function draw(s, me, dt, rig, L) {
       wet = (s.night && s.night.weather && s.night.weather.wet) || 0; const p = s.player; turn++;
-      let lamp = 0; for (const q of L.lamps || []) { const d = hypot(q.x - me.x, q.y - me.z, q.z - me.y); if (d < q.r) lamp += (1 - d / q.r) ** 2; } lamp = min(1, lamp); for (let i = 0; i < 3; i++) { const b = sqrt(L.sky[i] + L.sunC[i] * 0.4); dust[i] = min(0.9, b * [0.6, 0.55, 0.48][i] + lamp * [0.2, 0.16, 0.11][i]); mist[i] = min(0.9, b * [0.72, 0.76, 0.8][i] + lamp * [0.4, 0.32, 0.22][i]); }
+      let lamp = 0; for (const q of L.lamps || []) { const d = hypot(q.x - me.x, q.y - me.z, q.z - me.y); if (d < q.r) lamp += (1 - d / q.r) ** 2; } lamp = min(1, lamp); for (let i = 0; i < 3; i++) { const b = sqrt(L.sky[i] + L.sunC[i] * 0.4); dust[i] = min(0.9, b * [0.6, 0.55, 0.48][i] + lamp * [0.2, 0.16, 0.11][i]); mist[i] = min(0.9, b * [0.72, 0.76, 0.8][i] + lamp * [0.4, 0.32, 0.22][i]); } const grey = (dust[0] + dust[1] + dust[2]) / 3; for (let i = 0; i < 3; i++) dust[i] += (grey - dust[i]) * 0.55; /* the sun is warm, dust is not a flame */
       for (let i = 0; i < jobs.length; i++) { const q = jobs[i]; if (q === 'push') { const v = hypot(p.vx, p.vy) || 1, k = jobs[++i], x = me.x, y = me.y, h = geo.floorAt(x, y, me.z); throwUp(WW.groundOf(x, y, h), x - cos(p.heading) * 14, h, y - sin(p.heading) * 14, -p.vx / v, -p.vy / v, 70 + 130 * k, 5 + 13 * k, 0.9, 0.6); if (WOOD.test((geo.on || {}).kind)) shake(x, y, h, 14 * k); } else throwUp(...q); } jobs = [];
       if (dt > 0 && p.form === 'wolf' && rig && rig.J && !p.sub && p.hp > 0) paws(s, dt, rig);
       for (let i = l.length - 1; i >= 0; i--) { const o = l[i]; if (dt > 0) step(o, dt); if (o.t >= o.life) { l.splice(i, 1); continue; } const u = o.t / o.life, k = min(1, (o.life - o.t) * 2.5);
-        if (o.k === 'dust') G.sprite(o.x, o.h, o.y, o.size + 15 * sqrt(u), dust, 0.16 * (1 - u) * min(1, u * 9), 0); else if (o.k === 'mist') G.sprite(o.x, o.h, o.y, o.size + 10 * u, mist, 0.3 * (1 - u), 0);
+        if (o.k === 'dust') G.sprite(o.x, o.h, o.y, o.size + 15 * sqrt(u), dust, 0.12 * (1 - u) * min(1, u * 9), 0); else if (o.k === 'mist') G.sprite(o.x, o.h, o.y, o.size + 14 * sqrt(u), mist, 0.18 * (1 - u) * min(1, u * 9), 0);
         else if (o.k === 'drop') { const c = 0.009; G.cap(o.x, o.h, o.y, o.x - o.vx * c, o.h - o.vh * c, o.y - o.vy * c, o.size * 0.5, o.size * 0.25, o.c, 0.04, 0, 0.3, 0); }
-        else if (o.k === 'clod') box(o, o.size, o.size * 0.7, o.size * 0.85, k); else if (o.k === 'chip') box(o, o.size * 1.3, o.size * 0.25, o.size * 0.7, k); else if (o.k === 'leaf') box(o, o.size * 1.5, 0.12, o.size, k); else box(o, o.size, 0.22, 0.28, k); }
+        else if (o.k === 'clod') { if (o.size < 2) box(o, o.size, o.size * 0.7, o.size * 0.85, k); else { const w = o.size * 0.55 * k, c = cos(o.b) * w * 1.3; /* a big one is a lump, thick at one end */ G.cap(o.x, o.h, o.y, o.x + cos(o.a) * c, o.h + sin(o.b) * w, o.y + sin(o.a) * c, w * 0.9, w * 0.45, o.c, 0, 0, 0, 0); } } else if (o.k === 'chip') box(o, o.size * 1.3, o.size * 0.25, o.size * 0.7, k); else if (o.k === 'leaf') box(o, o.size * 1.5, 0.12, o.size, k); else box(o, o.size, 0.22, 0.28, k); }
       limbs(me);
     }
 
