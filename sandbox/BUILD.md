@@ -562,6 +562,15 @@ There is one voice at a time, and the words stay up as long as they are being sa
 The voice in his head is acted for the age each line is said at: nearly Tom while it says 'you', lower and rougher at 'we', least human at 'I' (`book.json` names which, and the tests hold it to the rules in `tempt.js`).
 The voices are stand-ins made on this computer: see `art/voices/CREDITS.md`.
 
+## The cries (`audio.js`, `art/cries/`)
+Screams, begging, sobbing, quiet crying, pain and gasps are recordings: `art/cries/<kind>-<number>.mp3`, mono, trimmed to where the sound begins.
+`REAL` in `audio.js` says how many there are of each kind, and a test compares it with the folder: a new file needs its number raised.
+`EVEN` brings each kind to the loudness of the made sound it takes the place of.
+They are fetched after the first click, three at a time, one of each kind first.
+Until a file is there, and on a page opened from the disk, the cries made in code are heard instead.
+One man recorded them all, so `pitch` plays them faster and higher for a woman and lower for every other man; one person always keeps the same voice.
+Somebody who is still sobbing is not made to begin anew, and nobody begs or sobs while a line of the script is being said by them.
+
 ## What people say (`talks.js`)
 `WW.talks.pick(tags, facts, used, told, luck)` gives `{id, lines}` or null. `TAGS` lists every word a talk may ask for (trade, place, hour, what he knows), `MARKS` every `{mark}` a line may have.
 What weighs most comes first: his own dead, last night, somebody hurt, the man who has paid, the boy in service, what he saw. Then the more exact a talk fits, the more often it comes.

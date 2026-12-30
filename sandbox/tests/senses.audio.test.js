@@ -76,6 +76,14 @@ test('people in fear have voices: hers and his, one to a mouth, and teeth end it
   e = listen(); e.step(bare([at('scream', men[0]), at('plea', women[1])])); const [a, b] = voice(e); e.step(bare(), 0, 0.1); assert.ok(a.off > e.c.currentTime + 0.3 && b.off > e.c.currentTime + 0.2, 'two people are two voices'); e.step(bare([at('sob', men[0])])); assert.ok(a.off < e.c.currentTime + 0.2 && b.off > e.c.currentTime + 0.2, 'what he says next ends what he said before');
   const loud = (d) => { const q = listen(); q.step(bare([at('plea', women[0], { x: start.x + d })])); const l = q.l.filter((v) => v.name === 'pleaF'); return l.length ? l[0].v : 0; }; assert.ok(loud(60) > 1.6 * loud(420) && loud(420) > loud(1500), 'quieter with distance: ' + [60, 420, 1500].map(loud));
 });
+test('the recorded cries: every file is there and no other, and they take the place of the made ones', () => {
+  const files = fs.readdirSync(path.join(DIR, '../art/cries')).filter((f) => f.endsWith('.mp3')).sort(), want = Object.keys(A.REAL).flatMap((k) => Array.from({ length: A.REAL[k] }, (_, i) => `${k}-${i + 1}.mp3`)).sort(); assert.deepEqual(files, want);
+  const F = WW.mod.crowd.plan().folk, id = [...Array(9000).keys()].map((i) => 1e5 + i).find((i) => { const q = F.at(i); return q && q.sex === 'f' && q.age > 16 && q.age < 50; }), at = (k) => ({ k, x: start.x + 60, y: start.y, z: 30, id }), clip = (d) => ({ duration: d }), C = A.cries;
+  try {
+    Object.assign(C, { scream: [clip(2)], sob: [clip(3)], weep: [clip(3)] }); const own = () => made.filter((q) => q.buffer && Object.values(C).flat().includes(q.buffer)), rate = []; for (let i = 0; i < 6; i++) { const e = listen(); e.step(bare([at('scream')])); assert.equal(own().length, 1, 'the recording, not the made one'); rate.push(own()[0].playbackRate.value); }
+    assert.ok(min(...rate) > 1.05 && max(...rate) / min(...rate) < 1.06, 'her own voice every time, and higher than his: ' + rate); const e = listen(); e.step(bare([at('sob')])); e.step(bare(), 0, 1); e.step(bare([at('sob')])); assert.equal(own().length, 1, 'she is still crying: not begun anew'); e.step(bare([at('scream')])); assert.equal(own().length, 2); assert.ok(own()[0].off < e.c.currentTime + 0.2, 'but a scream breaks it off');
+  } finally { for (const k in C) delete C[k]; }
+});
 test('each of those voices is clean, and none is like another', () => {
   for (const [n, c] of A.names().filter(([k]) => /^(scream|cut|plea|sob)[FM]$|^pound$/.test(k))) {
     assert.ok(c >= 3, n); const all = []; for (let i = 0; i < c; i++) {
