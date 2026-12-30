@@ -61,7 +61,7 @@ test('with somebody in his jaws a starving beginner is told how to eat him, what
   const grab = ({ p, still }, f) => { P.press('KeyE'); P.frames(2, () => still(true)); P.release('KeyE'); P.frames(20, () => { still(true); if (f) f(); }); assert.ok(p.hold, 'he has him'); };
   for (const kind of ['smith', 'bill']) for (const far of [180, 340, 500]) { grab(scene(kind, far)); assert.match(card(), /E to eat/, kind + ', a hunter ' + far + ' away'); }
   let q = scene('smith', 100); grab(q, () => Object.assign(q.g, { mode: 'attack', wind: 0.5 })); assert.match(card(), /draws back.* dodge/, 'but first the blow');
-  q = scene('bow', 340); Object.assign(q.o, { mode: 'chase', aware: 100 }); WW.game.bot = () => ({ heavy: true, aim: 0 }); P.frames(1); WW.game.bot = null; P.frames(70, () => q.still(true)); assert.ok(q.p.hold && q.p.hold.bit && WW.fight.edible(q.o), 'bitten, and nearly dead'); assert.match(card(), /^use eat him/);
+  q = scene('bow', 340); Object.assign(q.o, { mode: 'chase', aware: 100 }); WW.game.bot = () => ({ heavy: true, aim: 0 }); P.frames(1); WW.game.bot = null; P.frames(70, () => q.still(true)); assert.ok(q.p.hold && q.p.hold.bit && WW.fight.edible(q.o), 'bitten, and nearly dead'); assert.match(card(), /^use eat them/);
   scene('smith', 200); assert.equal(P.view.teach.now, 'dodge', 'a hunter close by is what matters'); scene('smith', 340); assert.notEqual(P.view.teach.now, 'dodge', 'one far off is not'); scene('smith', 200, 200); assert.notEqual(P.view.teach.now, 'dodge', 'nor one who is down in the street');
 });
 test('the first lesson sends him to somebody and then has him creep, and nothing is taught while one of the great is at him', () => {

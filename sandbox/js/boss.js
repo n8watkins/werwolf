@@ -247,7 +247,7 @@
     const key = (inp.x || inp.y ? 1 + ((atan2(inp.y, inp.x) * 2) | 0) : 0) + (inp.jump ? 20 : 0) + (inp.attack || inp.dodge || inp.heavy ? 40 + (s.frame % 2) : 0); if (key && key !== p.caughtKey) { p.stun -= 0.14; emit(s, 'tear', { x: p.x, y: p.y, z: p.z }); } p.caughtKey = key; s.tip = { key: 'any', text: 'tear free' };
   }
   /* One line of advice: what each of them cannot help, until you have made it happen twice, and the moment when it does. */
-  const HELP = { knight: ['After three blows he is out of breath', 'He is out of breath. Now'], bear: ['Step aside and let it run into the wall', 'It is dazed. Now'], hunter: ['Get close while he takes aim', 'He has dropped it. Now'] };
+  const HELP = { knight: ['After three blows he is spent', 'He is spent. Now'], bear: ['Step aside and let it run into the wall', 'It is dazed. Now'], hunter: ['Get close while he takes aim', 'He has dropped it. Now'] };
   function coach(s, p) {
     if (p.caught || s.over || p.form !== 'wolf') return; const o = s.bosses.find((b) => b.hp > 0 && (b.mode === 'fight' || b.mode === 'strike') && abs(b.x - p.x) + abs(b.y - p.y) < 900); if (!o) return;
     const T = o.tell; if (T && T.key !== 'dodge' && o.fought < 40 && within(T, p.x, p.y, T.key === 'jump' ? 130 : 0) && !(o.wave && o.wave.hit)) { s.tip = T.key === 'jump' ? { key: 'Space', text: 'Jump over it', act: 'wave' } : { key: 'Shift', text: 'Get out of the ring', act: 'ring' }; return; }
