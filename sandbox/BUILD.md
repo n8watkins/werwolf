@@ -28,7 +28,7 @@ They meet by pull request at the end of a round.
 ## Files, in load order
 - `config.js` every shared number. `geo.js` solid parts, floors, sight, routes. `mesh.js` builds packed triangles. `city.js` lays out the whole region from a seed.
 - `sim.js` state, step order, helpers for everyone who is not the player. Then one rules file each: `night.js` (clock, hunger, the morning), `body.js` (the player's movement), `fight.js` (harm, falling, eating), `wary.js` (how strangers who have seen him save themselves; no step of its own), `moves.js` (what the player does to others), `crowd.js` (people, carts), `guards.js`, `boss.js`, `animals.js`, `tempt.js` (what the wolf says to him), `story.js` (which part of the story is played), `lead.js` (the one he follows). Each adds `{ init(s), step(s, inp) }` to `WW.mod`. Order: night, body, fight, moves, crowd, guards, boss, animals, tempt, lead; in a part of the story, story, body, fight, moves, crowd, animals and what the part needs.
-- `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
+- `street_look.js` the look of the night, and `?look=old` in the address takes it away (see "The new look: how a street gets it"). `country.js` trees, ground and walls outside the town (see "The country outside the walls"). `gfx.js` WebGL. `mood.js` light. `draw.js` the fixed world. `beast.js` wolf skeleton. `hero.js` draws bodies with a skin, hair and cloth. `wolf_body.js` the player's wolf as such a body. `figures.js` people, guards, bosses, animals and carts. `man.js` people as such a body, so far only Tom. `wolf.js` the player and the change between his two bodies. `camera.js`. `aim.js` the mark where a leap comes down. `view.js` screen. `audio.js`. `main.js` input, clock, panels, touch.
 - `instincts.js` is what he can learn (see "The twelve instincts"). It comes after `marks.js` and before `story.js`, and adds nothing to `WW.mod`.
 - `load.js` is the first of all and says how much is there (see "Loading"). `menu.js` comes just before `main.js` (see "The menu and the free hunt"). The tests load neither, unless they ask for the menu.
 - `evening.js` is the first part of the story, after `story.js`. It adds nothing to `WW.mod`: `crowd.js` calls it.
@@ -436,6 +436,20 @@ The strengths of lamps, windows and haze are in `start()`, those of bloom, expos
 - `js/hunt_look.js` was made for brighter nights: `hunt` in `start()` gives the light back that it takes, so look at the hunt as well when you change the light.
 - `tests/street_look.test.js` holds the switch, the lost picture and the card that cannot draw bright targets.
 
+## The country outside the walls (`country.js`)
+Everything west of `EAST` is drawn in the new look by `js/country.js`: the trees, the grass, the ground, the walls and the rooms of the village.
+With `?look=old` there is no `WW.country`, so in the building files keep every new shape behind `here(x)` or `LAND`, and in the drawing programs behind `#ifdef COUNTRY`.
+It is drawing only: `geo` knows nothing of it.
+
+- **Leaves, needles, grass, straw and fallen leaves** are cards (`card` in `mesh.js`) with a picture from one sheet that is drawn once out of triangles (`TILE`). `OAK`, `BIRCH` and `FIR` are whole trees for far away.
+- **The ground** reads a map painted from the ways, trails and yards of the world (`wear`): inside a path, across it, tilled, and mire. What is ground says so with the glow `SOIL`, and `EARTH` gives it its colour and its puddles.
+- **Walls** go through `aged()` outside and `smoked()` in a room. Bark is surface 8 and runs upward; a trunk that lies says so with the same glow `SOIL`, and then it runs along it.
+- **The town by day** goes through `weathered()` in `js/street_look.js`. It ends at once when it is wholly night, so the night street does not change.
+- **Slots for pictures on the card:** 0 to 10 belong to `gfx.js`, the bodies and the street, 11 to the noise in the cloth of people, 12 to the sheet and 13 to the map of the ground. Two in one slot is not an error the card tells you: the ground then shows cloth as soon as somebody walks into the picture.
+- **Memory:** town and wood together may take 50 MB on the card and take about 49.6. A new shape needs another to go. Colour and wear cost nothing there.
+- Two cards that lie flat on one spot must not have the same depth, or they flicker when the camera turns: `V_SEEN` gives each a little of its own.
+- `tests/country.test.js` holds the memory, the slots and where the leaves end.
+
 ## Who lives here (`names.js`)
 `WW.names.make(seed, {homes: [{door, village}], stalls})` gives the whole town, always the same for the same seed. It is never saved.
 `folk[]` is `{id, name, first, sex, age, kind, look, home, kin, as, house, trade, village}`: `id` from 100000 up, `home` the number of a door or null, `kin` the ids of his people, `as` what each of them is to him.
@@ -600,6 +614,8 @@ Nothing in it runs by the clock, and it never goes back.
   Whoever adds something long there puts a `yield` into its loop, never a second version beside it.
 - **Asking the card stops everything.** Whoever asks it something waits until all that was sent before is done, which was seconds.
   `G.settle()` sends a mark and waits for it in steps; ask nothing before it has come through.
+  To send too much at once stops everything as well: the shapes go in lots of 4 MB, near and far counted, so that the three lots that may be on their way fit into the queue.
+  To see such a stop, look at a new browser each time: one question about the card cost 0.9 s on a first visit and nothing on the second.
 - **When something does not come** the page says so in one line, and "Load again" loads it anew: a script that is missing or cut short, a town that could not be built, a body that did not come after several tries.
   A missing picture leaves its place empty, and the townspeople without their data are drawn plainly.
   A new script goes into `index.html`, and `data-files` on the tag of `load.js` is the number of all the others (a test counts them).
