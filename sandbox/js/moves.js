@@ -51,7 +51,7 @@
     hungry: 0.6,                       // from this hunger on he is told that the man in his jaws can be eaten, before how to shake him
   };
   const FINISH = { shred: 0, reap: 1, uproot: 2 }; // how strong he must be for each
-  const harder = (p) => (p.attack && p.attack.faint ? N.faint : 1) * (1 + p.might * 0.3) * (WW.starving(p) ? C.hunger.harder : 1); // a starving wolf strikes harder (night.js)
+  const harder = (p) => (p.attack && p.attack.faint ? N.faint : 1) * (1 + p.might * 0.3) * (p.monster ? C.monster.hits : 1) * (WW.starving(p) ? C.hunger.harder : 1); // a starving wolf strikes harder (night.js)
   const has = (p, k) => p.known.includes(k) && p.fury >= MOVES[k].cost;
 
   /* Who you mean: near, in front of where you push or look, and rather a guard than a bystander. */
