@@ -583,11 +583,26 @@ In the coming night the next person has company and the street a lantern; after 
 **Hard to see.** Low on the ground and away from the lamps the watch makes him out from half as far (`N.dusk`, `shade` in `guards.js`), and people see him less far the darker he stands (`W.dim`, `plain` in `wary.js`).
 Running, eating, carrying somebody or standing upright he has nothing of it.
 Somebody in the street who half sees him, away from the lamps and not running, stops and looks first: 1.8 seconds when he is low on the ground, 0.9 when he stands (`peer` in `crowd.js`), and if he is gone by then they go on.
-In the light of a lamp nobody hesitates.
+In the light of a lamp nobody hesitates, unless he follows somebody (below).
 A cry out of a mouth he holds shut goes 240 far and calls the watch from 450, in a street that was warned before from 900; an open one calls it from 900 and 2600 (`T.warned` in `lead.js`, `N.stifled` in `guards.js`).
 What he has smelled on the way is meant to help him too: for each of the three places they begin to talk 0.6 seconds sooner (`T.smelt` in `lead.js`).
 
+**Fair while he follows somebody.** `WW.wary.stalks(s)` is true at night with a lead, and never in the free hunt, the story or a lane: only then do these three rules hold.
+1. A stranger is not sure of him at once in the light either, nor when he runs (`T.peer`: `lit`, `fast`).
+   Whoever has seen him from no nearer than `sure` (170) and for no longer than `most` (5 seconds) stops, stares, says a word and hurries home (`shies` in `crowd.js`, event `shy`, `o.shied`).
+   He screams only when the wolf comes nearer than `sure` after that, or when there is blood.
+2. For a scream one man of the watch comes instead of two, and two instead of three in a warned street (`N.one` in `guards.js`).
+   Whoever has run to fetch the watch sends one man to where he saw the wolf (`o.spied`, `WW.goSee`), not to where the wolf is now.
+3. A man sent by a cry comes at a hurry and not at a run (`N.nears`).
+   When he makes out the wolf from more than 260 he stops, calls and stands for 2.5 seconds before he goes for him, and does not do so again for 40 (`N.hail`, `hails`, `o.hail`, event `hail`, words in `W.hail`).
+   That is the moment in which a player lets go and is gone, or hears one more sentence.
+
 ## The crowd: what the next owner should know
+**He stands in nobody.** As a man he pushes whoever he walks into as fast as he comes, when everybody has had his step (`meets` in `crowd.js`).
+Where a wall, a table or a bench leaves them no room he is held as by a post, and after 0.35 seconds of pressing they step aside and stay there for a moment (`T.meet`, `o.press`, `o.room`).
+Two in the very same spot part to a side that is free, and whoever sits is not moved.
+If somebody cannot step aside and he has no other way out, they let him through for a second (`o.past`).
+Only people are meant: men of the watch are not in it, and the wolf goes through a crowd as before.
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
 Whoever leaves a table has `o.sated` and takes no seat for 150 s.
 The tavern and the village have people only while the player is near them, so the town keeps all of its own.
@@ -792,6 +807,22 @@ The rule of it: a thing is on the screen while it matters and then goes again, a
   | careful, as he played before there was a thing | 5 | 2 | 10 of 80, 1 in 8 |
   | clumsy | 4 | 1 | 5 of 78, 1 in 16 |
   | kills at once (measured before there was a thing) | 6 | 6, after 4 to 11 nights | about every second one |
+  - **With the three rules of "Fair while he follows somebody"**, the same players and the same seeds, the thing and the hunt by the trail:
+
+    | Player and rules | Chains | Ended | Nights that went well |
+    |---|---|---|---|
+    | careful, none of the rules | 12 | 5 | 25 of 212, 12 in 100 |
+    | careful, rule 1 | 12 | 9 | 31 of 165, 19 in 100 |
+    | careful, rules 1 and 2 | 12 | 8 | 29 of 192, 15 in 100 |
+    | careful, all three | 12 | 12, after 5 to 20 nights, half of them within 12 | 36 of 146, 25 in 100 |
+    | clumsy, none of the rules | 4 | 1 | 5 of 78, 6 in 100 |
+    | clumsy, all three | 4 | 3 | 11 of 55, 20 in 100 |
+
+    The aim was 40 in 100 and it is not reached.
+    What is left of the careful player's lost nights: in 71 of 146 the watch is after him before he has them, in 39 he is driven off while he holds them.
+    How near the nearest man of the watch is when he takes hold decides it: nearer than 600 none of 18 holds went well, further off 36 of 57.
+    The scripted player never looks for that before he takes hold.
+    The points below were measured before these rules.
   - **By day** he always heard of the next one, and got the thing on 15 of 15 days within 28 to 174 seconds, only by doing what people told him.
   - **Where a chain gets stuck:** nowhere for good, every lost night leads to another one with the same person, and what somebody has said stays said. It stays longest with the carter: 11 of his 125 nights went well, 12 of 43 with the clerk, 8 of 44 with the kitchen man.
   - **What costs a careful player the night:** in 89 of 212 nights the watch finds him first, in 34 the person sees him, in 58 he has hold of them and is driven off. Most of the first kind begin with a stranger who sees him walk through the light of a lamp a long way behind the one he follows: about three tenths of the streets are brightly lit, and no way round leaves that out, only the alleys do.

@@ -20,6 +20,8 @@
     up: 0.5,                         // the last of the time on the ground: he gets up
     stone: 470, shot: 680, low: 240, mid: 400, top: 560, // how far they throw and shoot; up to how high a stone is sure, where it mostly misses, and where they stop
     trouble: 60, alarm: 38, wave: 15, waves: 3, // when the bell is rung, for how long, and how often it calls three more
+    one: [1, 2],                     // while he follows somebody: how many come for a scream, the second number for a street that is warned already
+    nears: 0.62, hail: [260, 2.5, 40], // and the pace at which they come. Whoever then makes out the wolf from no nearer than the first stops, holds his light up and calls out for the second (s) before he goes at him, and not again for the third
     come: [2, 3], far: [900, 2600], stifled: [250, 0.5, 1], walls: 220, same: 8, bell: 4000, // a scream: how many come, and from how far, the second number for a street that is warned already; stifled: a cry that carries no further than this, out of a mouth that is held shut, calls them from this share of the first distance, and in a warned street from this; walls: from how far when he is held in a room; how long one answer holds for a place (s); and from how far the bell calls
     most: 4, quiet: 60, lull: 6, end: 8, own: 160, // so many are after him at once, the fallen counted in, in the first minute of fighting, and it is a new hunt once nobody has seen him for `lull` seconds; then as many more as he has killed, up to the last number. Whoever is one too many holds his place, unless the wolf comes this near
     near: 260, pairs: 3, hang: 170, glow: 320, first: 4, then: 3, // how far from a street something still belongs to it, how many of the warned streets are walked in pairs, how far apart lights are hung out there and how far they shine, and when the first of them burns and each one after it (s)
@@ -47,7 +49,7 @@
     hay: ['Check in there.', 'It could be in there.', 'Stick your bill in there.'], stall: ['Look behind the stall.', 'Anything behind there?'], alley: ['Nothing down here.', 'Not this way.', 'Empty.'], roof: ['Watch the roofs.', 'Can you see anything up there?'], room: ['Is it in here?', 'It could be in the corner.', 'Anything in here?'],
     found: ['Here! It’s in here!', 'Got you!'], body: ['There’s somebody dead here!', 'Oh no. Come and look at this!', 'It’s killed again!', 'Over here! Quick! They’re dead!'],
     stair: ['The stairs! Up to the wall!', 'Take the stairs!'], alarm: ['Ring the bell!', 'Somebody ring that bell!', 'Get the bell going!'], cut: ['It’s in the water!', 'It can’t stay in there!', 'Throw something at it!', 'I’m not going in after it!'],
-    scream: ['Who’s that screaming?', 'That’s somebody screaming. Come on!', 'Over there! Quick!'], alone: ['Where are the others?', 'Nobody’s coming.', 'Is there nobody left?'],
+    scream: ['Who’s that screaming?', 'That’s somebody screaming. Come on!', 'Over there! Quick!'], hail: ['Who’s there? Stand where you are!', 'You there! Come into the light!', 'What have you got there? Answer me!', 'Speak, or I’ll come over there!'], alone: ['Where are the others?', 'Nobody’s coming.', 'Is there nobody left?'],
     fetch: ['I’ll get a crossbow!', 'Keep it there! I’m getting a crossbow!'], bow: ['Out of the way! Crossbow!', 'Here! I’ve got one!'], cover: ['Get up! Come on, get up!', 'Leave him alone!', 'I’ve got you. Get up!'],
   });
   /* Where the watch goes: the town down to the quay, the west road and the village. Not into the wood. */
@@ -163,8 +165,11 @@
   /* The n nearest of them within far are sent to a place, on foot, from wherever they are. They do not lose heart on the way. */
   function send(s, x, y, z, n, far) {
     const l = s.guards.filter((o) => idle(o) && !(o.called > s.time)).map((o) => [hypot(o.x - x, o.y - y), o]).filter((q) => q[0] < far).sort((a, b) => a[0] - b[0]).slice(0, max(0, min(n, places(s))));
-    for (const [d, o] of l) { mark(o, x, y, z, 0, 0, s.time); o.aware = max(o.aware, 88); o.called = s.time + 4 + d / 150; begin(s, o, 1); } return l.map((q) => q[1]);
+    for (const [d, o] of l) goes(s, o, x, y, z, d); return l.map((q) => q[1]);
   }
+  const goes = (s, o, x, y, z, d) => { mark(o, x, y, z, 0, 0, s.time); o.aware = max(o.aware, 88); o.called = s.time + 4 + d / 150; begin(s, o, 1); };
+  /* Somebody has run to this man and told him where he saw the wolf: he goes there and looks (crowd.js). */
+  WW.goSee = (s, o, x, y) => { if (idle(o) && places(s) > 0) goes(s, o, x, y, 0, hypot(o.x - x, o.y - y)); };
   /* Whoever is held in a room is not heard far down the street. */
   const taken = (s, n) => s.people.find((q) => q.id === n.by && q.held), muffled = (s, n) => { const o = taken(s, n); return !!o && !!geo.room(o.x, o.y, o.z || 0); };
   /* Was the street warned already? Somebody who is held and cries twice has not warned it against himself: that is one and the same scream. */
@@ -173,7 +178,7 @@
   function screams(s, w) {
     for (const n of s.noises) {
       if (n.kind !== 'scream' || n.gen > 1 || n.told) continue; n.told = 1; const had = uneasy(s, w, n); warn(s, n.x, n.y); w.calls = w.calls.filter((c) => s.time - c[2] < N.same); if (w.calls.some((c) => hypot(c[0] - n.x, c[1] - n.y) < 600)) continue;
-      const l = send(s, n.x, n.y, cry(s, n), N.come[had], muffled(s, n) ? N.walls : (n.r <= N.stifled[0] ? N.far[0] * N.stifled[1 + had] : N.far[had]) * (WW.wary ? WW.wary.hush(s, { x: n.x, y: n.y, z: geo.floorAt(n.x, n.y, 40) }) : 1) /* out of a hiding place or a dark alley less gets out */); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
+      const l = send(s, n.x, n.y, cry(s, n), (WW.wary && WW.wary.stalks(s) ? N.one : N.come)[had], muffled(s, n) ? N.walls : (n.r <= N.stifled[0] ? N.far[0] * N.stifled[1 + had] : N.far[had]) * (WW.wary ? WW.wary.hush(s, { x: n.x, y: n.y, z: geo.floorAt(n.x, n.y, 40) }) : 1) /* out of a hiding place or a dark alley less gets out */); if (!l.length) continue; w.calls.push([n.x, n.y, s.time]); talk(s, l[0], W.scream); emit(s, 'answer', { x: l[0].x, y: l[0].y, z: (l[0].z || 0) + 60, id: l[0].id, n: l.length });
     }
   }
   /* Two and two: the streets warned last each get two men, one of them with a lantern if one is free. When one of the two is gone, another takes his place. Not the streets of the village, whose two men go on with their rounds, nor those by the tavern. */
@@ -304,6 +309,7 @@
     if (!v && p.form === 'man' && s.mode === 'night' && o.mode !== 'search' && !hot(o) && o.d < 330 && (p.speed > 160 || roof(p)) && !(o.knows > s.time) && abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) < K.half && geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + 50)) { if (o.aware < 31 && o.aware + 60 * dt >= 31) talk(s, o, W.man); o.aware = min(42, o.aware + 60 * dt); mark(o, p.x, p.y, p.z, 0, 0, s.time); }
     if ((s.frame + i * 7) % 42 < dt * 60 - 0.5 ) bodies(s, o);
     if (o.aware >= 100 && v && !hot(o) && o.mode !== 'search' && o.d > N.own && places(s) <= 0) { o.aware = 99; if (o.mode !== 'wary') wary(s, o); o.act = 'ready'; }
+    if (v && o.mode === 'search' && (o.aware >= 100 || o.hail > s.time) && hails(s, o, p)) { o.aware = 99; o.speed = 0; o.act = 'order'; face(o, atan2(p.y - o.y, p.x - o.x), 5 * dt); return; }
     if (o.aware >= 100 && v && !hot(o)) { if (o.mode !== 'search') s.watch.at++; o.mode = 'chase'; o.t = 0; o.lostT = 0; o.path = o.spot = null; o.gaze = 0; o.pause = 0; o.rest = max(o.rest, 0.3); emit(s, 'spotted', { x: o.x, y: o.y, z: 70, id: o.id }); warn(s, p.x, p.y); WW.trouble(s, 8); shout(s, o, p); }
     if (o.parried) { o.parried = 0; if (hot(o) && o.kind === 'captain' && s.watch.blows < most(s)) { if (!(o.press > 0)) o.press = 1; start(s, o, 'cut', N.quick); } else { hand(s, o); o.back = 0.3; } } // a parry ends his turn, but a captain cuts back at once
     if (o.point > 0) { o.point -= dt; if (o.mode === 'chase') { o.act = 'order'; strafe(s, o, p.x, p.y, o.d > 170 && !s.watch.cut ? K.walk : 0, dt, p); return; } }
@@ -335,6 +341,11 @@
     const lies = o.mode === 'down', was = o.stagger; o.stagger -= dt; o.speed = 0; o.aware = 100; hand(s, o); if (lies) { o.reel = 0; o.block = 0; o.rise = o.stagger < N.up ? clamp(1 - o.stagger / N.up, 0, 1) : 0; if (o.stagger <= 0) { o.ripe = 0; o.shy = 0.5; } return; }
     if (was > (o.reel || 0) + dt * 2 + 1e-6) o.reelOf = was; o.reel = o.reelOf > 0.4 ? max(0, o.stagger) : 0; if (o.stagger <= 0) { o.ripe = 0; o.shy = 0.5; o.reelOf = 0; return; }
     if (o.reel > o.reelOf * 0.5 && !(o.kx || o.ky) && o.d < 200) { const x0 = o.x, y0 = o.y, a = atan2(o.y - p.y, o.x - p.x); o.x += cos(a) * 60 * dt; o.y += sin(a) * 60 * dt; o.speed = 60; apart(s, o, x0, y0, o.z); }
+  }
+  /* On a night when he follows somebody: a man who has come to look, alone and in the dark, does not run at the first thing he makes out. He stands, calls, and only then goes. o.hail: until when he stands there. */
+  function hails(s, o, p) {
+    if (!WW.wary || !WW.wary.stalks(s) || p.form !== 'wolf' || o.d < N.hail[0] || o.up || o.hurt > 0) return false; if (o.hail > s.time) return true; if (s.time - (o.hail || -1e3) < N.hail[2]) return false;
+    o.hail = s.time + N.hail[1]; talk(s, o, W.hail, 1); emit(s, 'hail', { x: o.x, y: o.y, z: 70, id: o.id }); return true;
   }
   const wary = (s, o) => { o.mode = 'wary'; o.t = 0; o.path = null; o.speed = 0; };
   function shout(s, o, p) { talk(s, o, s.watch.cut ? W.cut : p.z > 60 && !loft ? (watch(s).on === 'wall' ? W.wall : W.up) : W.got, 1); noise(s, o.x, o.y, 620, 'shout', o.id); }
@@ -369,7 +380,7 @@
       if (g.k === 'hay' || g.k === 'last') for (const h of geo.world.hides) if (h.kind !== 'crown' && hypot(h.x - g.x, h.y - g.y) < 90) { emit(s, 'poke', { x: h.x, y: h.y, z: 30, id: o.id }); for (const l of [s.people, s.guards]) for (const q of l) if (q.stash && !q.found && q.mode === 'dead' && hypot(q.x - h.x, q.y - h.y) < h.r + 20) { q.found = 1; WW.foundDead(s, q, o); report(s, o, q); q.stash = q.sunk = 0; return; } if (p.hidden && hypot(p.x - h.x, p.y - h.y) < h.r + 20) { o.found = s.time + 4; o.aware = 100; mark(o, p.x, p.y, p.z, 0, 0, s.time); talk(s, o, W.found, 1); return; } }
       o.been.push([g.x, g.y]); if (o.been.length > 6) o.been.shift(); o.spot = null; o.gaze = 0; return;
     }
-    const r = way(s, o, g.x, g.y, o.hurry ? K.run * 0.92 : o.aware > 40 ? K.run * N.hurry : K.walk * 1.5, dt, g.k === 'hay' ? 78 : g.k === 'room' ? 16 : 34, g.z > 30 ? g.z : undefined); if (r === false) return; if (r === null && g.k !== 'last') { o.been.push([g.x, g.y]); o.spot = null; return; }
+    const r = way(s, o, g.x, g.y, o.hurry ? K.run * (WW.wary && WW.wary.stalks(s) ? N.nears : 0.92) : o.aware > 40 ? K.run * N.hurry : K.walk * 1.5, dt, g.k === 'hay' ? 78 : g.k === 'room' ? 16 : 34, g.z > 30 ? g.z : undefined); if (r === false) return; if (r === null && g.k !== 'last') { o.been.push([g.x, g.y]); o.spot = null; return; }
     o.hurry = 0; o.pause = (g.k === 'hay' ? 1.3 : g.k === 'room' ? 1.8 : 1.0) + WW.rnd(s) * 0.9; o.gaze = g.k === 'roof' || (g.k === 'last' && roof(o.last)) ? 1 : 0; if (o.gaze) { if (g.k === 'last') g.a = atan2(o.last.y - o.y, o.last.x - o.x); emit(s, 'lookup', { x: o.x, y: o.y, z: 80, id: o.id }); }
     if (o.d < 1000) talk(s, o, g.k === 'last' ? (roof(o.last) ? W.lostUp : W.lost) : W[g.k]);
   }
