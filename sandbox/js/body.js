@@ -94,7 +94,7 @@
     const hard = clamp((abs(off) - 0.5) / 1.4, 0, 1), most = Q.slip * clamp((2 - p.glide) * 2, 0.1, 1), aim = clamp(off, -most, most), slip = near(was, aim, (abs(was) > Q.slip ? 14 : keen ? Q.swing : 4) * DT), drag = keen ? Q.brake * hard : Q.brake, hold = F * (1 + 2 * max(0, p.glide - 1)), G = off * was < 0 ? 0 : sqrt(max(hold * hold * 0.25, hold * hold - drag * drag)) * min(1, abs(slip) / 0.4), t = min(Q.turn, G / v) * DT, on = way + clamp(off, -t, t), turn = clamp(wrap(on + slip - p.heading), -Q.turn * DT, Q.turn * DT);
     p.speed = hard > 0 || !keen ? max(min(v, 60), v - drag * DT) : near(v, top, Q.accel * 0.6 * DT); p.vx = cos(on) * p.speed; p.vy = sin(on) * p.speed; p.heading = wrap(p.heading + turn); p.slip = wrap(p.heading - on); p.brake = near(p.brake, 0, DT * 6);
     const say = { x: p.x, y: p.y, z: p.z, v: min(1, (v / Q.run) * (0.3 + abs(slip) / Q.slip)), wet: wets(s) }; if (!p.glide || s.frame % 4 === 0) emit(s, 'skid', { ...say, slip }); if (s.frame % 20 === 0) noise(s, p.x, p.y, 320, 'step', 'player'); p.glide += DT;
-    if (p.glide > 0.1 && abs(p.slip) < 0.08 && (abs(off) < 0.15 || v < 120 || p.glide > 1.5)) { p.glide = p.slip = 0; emit(s, 'grip', say); }
+    if (p.glide > 0.1 && (v < 40 /* stopped by a wall */ || (abs(p.slip) < 0.08 && (abs(off) < 0.15 || v < 120 || p.glide > 1.5)))) { p.glide = p.slip = 0; emit(s, 'grip', say); }
   }
 
   /* A leap at nobody, or at somebody who is dead by now, is still a leap: the paws take an edge on the way, and that ends the blow. */
