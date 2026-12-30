@@ -127,7 +127,7 @@ What follows from it:
 |---|---|---|
 | talked | everything: who is next, where and when | the witness lives and tells it. The next one is warned and does not walk alone. |
 | killed | only what the dead one carried: a place, but not when | he is found and missed. More men at that place. If the body is hidden well, nobody is warned. |
-| eaten | the same as killed | the same, and it feeds and heals him and takes a piece of Wat |
+| eaten | the same as killed | the same, and it feeds and heals him and takes a piece of Kester |
 | away | nothing | the person reached the door. Tomorrow the same way, with company. |
 
 ### The three people of the first chain
@@ -197,7 +197,7 @@ Owner of the files in the table above, and of the new `js/marks.js` with `tests/
    Their words are short and true. The clerk is ashamed, the carter is afraid of the wrong thing, the man from the kitchen has stopped thinking about it. Nobody says what the lords are.
    With a test that lets each of them walk his way to the end in ten nights, and shows that nobody gets stuck.
 3. **Horses are food, but the street hears it.** A cart horse that is struck screams, rears and pulls, and is heard for 45 m. The driver jumps down and runs or shouts. If she falls, she lies in the shafts, the cart stands there, and people have to go round it.
-   She is a body like a cow: `eaten`, eight pulls. She feeds him well and costs him nothing of Wat. A loose horse in a stable is the same without a cart, but the other horses are heard as well.
+   She is a body like a cow: `eaten`, eight pulls. She feeds him well and costs him nothing of Kester. A loose horse in a stable is the same without a cart, but the other horses are heard as well.
    The rest of the street is not afraid of horses, only for them: somebody weeps over her in the morning, because without her there is no bread.
 4. **One home, not two.** Thread b has built the pen, the neighbour's fence, the nail with the two old sticks, three seats and the way of the carriage (`spots.home`). Take your own out of `evening.js` and use those.
    The third seat is a stool that stands under the table, because Agnes counts at that end: she pulls it out when she sits down.
@@ -214,11 +214,11 @@ The ink film and its storyboard are on `claude/film` since 28 December. Go on wi
 1. **`docs/FILM.md`**: "The look", "Making it" and "First step" describe the rejected try. Write them anew for the two ways, from what you learnt with "The shadow". Short.
 2. **The whole film as an ink storyboard**: one drawing for each of the 14 shots, 1280x720, in the way of `film/ink/`, and all of them on one sheet, `film/out/board.png` (under 4 MB). Then the same drawings as a film of 90 seconds with the right lengths, the sounds that exist and the words as subtitles, `film/out/board.mp4` (under 6 MB).
    This is what the owner looks at first, so show it in the chat as soon as it is there, and go on with 3 without waiting.
-3. **The shots in ink, moving**, each pushed by itself and shown: first shot 1 (the lantern, the hands, the stick that is cut and split), because hands and wood show whether the pen can do more than a wall. Then 4, 5 and 6, the riders, Tom on his knees, Wat who walks to the carriage. Then 9, which is "The shadow" and is there already, longer. Then the rest.
+3. **The shots in ink, moving**, each pushed by itself and shown: first shot 1 (the lantern, the hands, the stick that is cut and split), because hands and wood show whether the pen can do more than a wall. Then 4, 5 and 6, the riders, Tom on his knees, Kester who walks to the carriage. Then 9, which is "The shadow" and is there already, longer. Then the rest.
    People are the hard part. They must have weight, real proportions and faces one believes, mostly in the dark, never cute and never a caricature. If a face does not hold, show the hands, the back or the edge of light instead, and say so.
 4. **After the ink film is complete**: the same shots realistic, in the same order. Not before.
 The care rules of `docs/WORLD.md` hold for every outline: no long noses, no purses, no pointed hats, no sign of any faith. The lords are read by a hawk on a fist, spurs, fur edges and a dragon on the carriage door.
-No child is ever shown hurt. Wat is calm, and that is the terrible thing.
+No child is ever shown hurt. Kester is calm, and that is the terrible thing.
 
 ## PC
 1. Join, test on the card, update the pages. The hunger and the hunt are joined; the first night follows.

@@ -168,7 +168,7 @@
   .front .head { display: flex; align-items: center; gap: 18px; margin: 0; padding-bottom: 8px; background: var(--hair) 0 100% / 100% 1px no-repeat; } .front .head p { flex: 1; color: var(--dim); } .front .head .back { margin-left: auto; min-width: 84px; }
   #free > div { min-height: 100%; display: grid; grid-template: "head head" auto "wolf learnt" 1fr "foot foot" auto / minmax(262px, 34%) minmax(0, 1fr); gap: clamp(8px, 1.8vh, 18px) clamp(18px, 3.4vw, 52px); padding: calc(clamp(8px, 3vh, 34px) + env(safe-area-inset-top, 0px)) calc(clamp(16px, 4vw, 64px) + env(safe-area-inset-right, 0px)) calc(clamp(8px, 2.4vh, 26px) + env(safe-area-inset-bottom, 0px)) calc(clamp(16px, 4vw, 64px) + env(safe-area-inset-left, 0px)); }
   #free .head { grid-area: head; } #wolf { grid-area: wolf; } #learnt { grid-area: learnt; } #free .foot { grid-area: foot; }
-  #styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; } #bars5.beyond .trough i { background: linear-gradient(#ff9a72, #d8361c 45%, #8e160b); } .front > .panel .style { padding: 0 4px 5px; overflow: hidden; color: var(--dim); } .style img { display: block; width: calc(100% + 8px); height: 46px; margin: 0 -4px 5px; object-fit: cover; object-position: 50% 28%; filter: grayscale(.8) brightness(.62); } .style b { font: 500 16px/1.1 var(--text); } .front > .panel .style[aria-pressed=true] { color: var(--bone); background: rgba(232, 214, 176, .2); border-color: #e8d6b0; } .style[aria-pressed=true] img { filter: none; }
+  #styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; } #bars5.beyond .trough i { background: linear-gradient(#ff9a72, #d8361c 45%, #8e160b); } .front > .panel .style { padding: 0 4px 5px; overflow: hidden; color: var(--dim); } .style img { display: block; width: calc(100% + 8px); height: 64px; margin: 0 -4px 5px; object-fit: cover; object-position: 50% 22%; filter: grayscale(.25) brightness(.8); } .style b { font: 500 16px/1.1 var(--text); } .front > .panel .style[aria-pressed=true] { color: var(--bone); background: rgba(232, 214, 176, .2); border-color: #e8d6b0; } .style[aria-pressed=true] img { filter: none; }
   .fangs { display: inline-flex; margin-left: 8px; vertical-align: -2px; } .fangs i { width: 9px; height: 15px; background: url(art/title/fang0.webp) 0 0 / 100% 100%; } .fangs i.has { background-image: url(art/title/fang.webp); }
   .front .gives { font-size: 14.5px; line-height: 1.15; color: var(--dim); margin-top: -4px; } .front #stylesays { font-size: 16px; color: var(--dim); min-height: 1.3em; } #bars5 { display: grid; gap: clamp(1px, .8vh, 8px); margin-top: clamp(4px, 1.4vh, 16px); } #bars5 > div { display: grid; grid-template-columns: 4.6em 1fr; align-items: center; gap: 10px; }
   .front img.gone { opacity: 0; } .trough { height: 7px; background: rgba(0, 0, 0, .66); border-radius: 4px; box-shadow: 0 0 0 1px rgba(232, 214, 176, .2); overflow: hidden; } .trough i { display: block; height: 100%; background: #cdbd99 url(art/title/fill.webp) 0 0 / 100% 100%; transform-origin: 0 0; transition: transform .3s ease-out; } .still .trough i { transition: none; }
@@ -311,7 +311,7 @@
 <div id="tools"><claude-share></claude-share></div>
 <pre id="debug" hidden></pre>
 
-<script src="js/load.js" data-files="50"></script>
+<script src="js/load.js" data-files="53"></script>
 <script src="js/config.js"></script>
 <script src="js/geo.js"></script>
 <script src="js/mesh.js"></script>
@@ -325,6 +325,7 @@
 <script src="js/wary.js"></script>
 <script src="js/moves.js"></script>
 <script src="js/names.js"></script>
+<script src="js/script.js"></script>
 <script src="js/talks.js"></script>
 <script src="js/crowd.js"></script>
 <script src="js/marks.js"></script>
@@ -336,6 +337,8 @@
 <script src="js/story.js"></script>
 <script src="js/evening.js"></script>
 <script src="js/lead.js"></script>
+<script src="js/scent.js"></script>
+<script src="js/aloud.js"></script>
 <script src="js/wood.js"></script>
 <script src="js/lane.js"></script>
 <script src="js/street_look.js"></script>

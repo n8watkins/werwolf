@@ -8,7 +8,7 @@ const run = (s, secs, inp, f) => { const l = []; for (let i = 0; i < secs * 60 &
 
 test('some thirty lines, ten words at most, plain, without a name or a number, and you becomes we and then I', () => {
   assert.equal(all.length, 36); assert.equal(new Set(all).size, 36); assert.deepEqual(Object.keys(LINES).sort(), ['blood', 'eaten', 'heart', 'refused', 'sinks', 'starves']);
-  for (const t of all) { const n = t.split(/\s+/).length; assert.ok(n <= 10, n + ' words: ' + t); assert.match(t, /^[A-Z][^!0-9]*[.?]$/, t); assert.ok(!/Tom|Agnes|Wat\b|Perkin|wolf|beast/i.test(t), t); }
+  for (const t of all) { const n = t.split(/\s+/).length; assert.ok(n <= 10, n + ' words: ' + t); assert.match(t, /^[A-Z][^!0-9]*[.?]$/, t); assert.ok(!/Tom|Agnes|Kester\b|Perkin|wolf|beast/i.test(t), t); }
   for (const l of Object.values(LINES)) { assert.equal(l.length, 3); for (const t of l[0]) assert.ok(!/\b(I|me|my|we|us|our)\b/i.test(t), t); for (const t of l[1]) assert.ok(!/\b(I|me|my)\b/i.test(t), t); assert.ok(l[1].some((t) => /\b(we|our)\b/i.test(t))); for (const t of l[2]) assert.ok(!/\b(we|us|our)\b/i.test(t), t); assert.ok(l[2].some((t) => /\bI\b/.test(t))); }
 });
 test('at most once in five minutes, and what was silent stays silent into the next night', () => quiet((s, p) => {

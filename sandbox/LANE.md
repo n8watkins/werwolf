@@ -11,7 +11,7 @@ Perkin sits on his step and mends a lantern. He knocks twice on the stones, and 
 Three short talks, each after walking off and coming back:
 1. "You've not eaten." / "Here. It's yesterday's." / "Perkin. Sit a while." / "No, keep it. You can owe me."
 2. "Hear that?" / "That's my Joan. She knocks back." / "She'll not sleep till she's heard me." / "Have you one?"
-3. "You look in every doorway. Who is it?" / "My boy. Wat." / "Wat. I'll listen for it." / "I've the watch tonight. The steward takes a notch off my stick for it. They say a beast takes children. Stay in after the bell."
+3. "You look in every doorway. Who is it?" / "My boy. Kester." / "Kester. I'll listen for it." / "I've the watch tonight. The steward takes a notch off my stick for it. They say a beast takes children. Stay in after the bell."
 
 **Night.** Tom is the wolf, and hungry. Perkin walks up and down with a lantern on a pole. At each end he knocks twice and waits for the answer.
 Behind him stands a closed carriage. Two voices in it, and not one heart.
@@ -24,7 +24,7 @@ The player holds away from the body, and the wolf goes back one heavy step at a 
 Hunger makes it longer, knowing the name makes it shorter.
 Halfway two small knocks come through the shutter. She is waiting for the answer.
 If the player wins, he walks back by choice and closes the man's eyes.
-If he loses, the wolf eats: three pulls that nobody can stop. He is healed and full, and a piece of Wat is gone.
+If he loses, the wolf eats: three pulls that nobody can stop. He is healed and full, and a piece of Kester is gone.
 
 **The carriage.** Whoever gets there hears it. A tired woman's voice and a man's: "Lantern Alley. One girl." / "And the farmer's boy?" / "He is kept." Then it drives off. After 150 seconds it leaves anyway.
 

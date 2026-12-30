@@ -70,7 +70,7 @@ Each of them is a person with a name, and never a child or one of the lords.
 | Killing and eating | meals in pulls, bodies stay, what eating a person costs | the fight with himself to be seen on the screen | the fight over every body, eating a vampire |
 | Hunger and the hunt | hunger, starving, hearts and scent and blood by a key | the scent of the one he follows | seeing and hearing things |
 | The dead and the missing | yes, from night to night | | |
-| People and talks | names, homes, kin, 264 talks, Agnes, Wat, Osbert, Hawise | the clerk | the crier |
+| People and talks | names, homes, kin, 264 talks, Agnes, Kester, Osbert, Hawise | the clerk | the crier |
 | The lords | the Black Knight as an opponent, lines in talks, signs of the spell | | the end that shows what they are, the letter, and after the demo the Quarter Table in person |
 | Perkin's lane | rules, words, sound | the movements of Perkin and of the wolf held back, to be seen on the screen | |
 | The story from start to end | part 1 of the demo, the last quiet evening, as a scene | | parts 2 to 5 as scenes |
@@ -86,11 +86,11 @@ The first of the five parts can be played as a scene, and the other four cannot 
 
 | Part | Already there | Being built | Still missing |
 |---|---|---|---|
-| 1. The last quiet evening | the evening as a scene, his home and the village, Agnes and Wat, the steward's round | its light and its fire, the film (paused) | |
+| 1. The last quiet evening | the evening as a scene, his home and the village, Agnes and Kester, the steward's round | its light and its fire, the film (paused) | |
 | 2. What you did | his home, the tanners' yards as a place | | waking there, the watch and the clerk, the walk home, the death of Agnes |
 | 3. Rage, and a trail | the change of shape, by a key | | the change out of rage, the burial, the notches under the table |
 | 4. Among them | market, tavern, talks, the steward's room, the cold kitchen, Osbert, Hawise, signs of the spell, the Huntsman as an opponent | | the Huntsman as a person, the scenes |
-| 5. In front of the door | the Black Knight as an opponent, the neighbour's door as a place | | the neighbour's child, the sight of what the Black Knight is, the letter, one glimpse of Wat, the end of the demo |
+| 5. In front of the door | the Black Knight as an opponent, the neighbour's door as a place | | the neighbour's child, the sight of what the Black Knight is, the letter, one glimpse of Kester, the end of the demo |
 
 Perkin's lane is a piece of its own: one man, one night, one morning.
 It is the first scene that has to hurt, and it can be started from the first page of the game.
@@ -141,12 +141,12 @@ There is no cure.
 
 Killing and eating are two acts.
 After a kill the wolf's head goes down by itself, and Tom can hold him back.
-Eating a person fills and heals him for a night, and takes a piece of Wat, his son, out of his memory.
+Eating a person fills and heals him for a night, and takes a piece of Kester, his son, out of his memory.
 It gives no lasting strength.
 
 - **Built:** Eating a person fills and heals him for that night and gives no lasting strength.
   Animals and the great opponents still make him stronger.
-- **Built:** Whoever he has eaten half of or more takes a piece of Wat, once for each body, and it stays with him from night to night.
+- **Built:** Whoever he has eaten half of or more takes a piece of Kester, once for each body, and it stays with him from night to night.
   The morning page says in one plain line what he no longer knows of the boy: the tune, the colour of his eyes, his laugh, how old he is, and last his name.
 - **Built:** A meal goes in pulls, and the player can stop after any of them.
   Only in Perkin's lane, when he has lost the fight over the body, he cannot stop the first three.
@@ -195,7 +195,7 @@ He never lies about what he hears or smells, only about what it means.
 
 - **Built:** His words as text on the screen, in Perkin's lane and in the free night, by what is happening.
   Outside the lane he speaks only at night and as the wolf, at most once in five minutes unless he starves, and not near Agnes or a child.
-- **Built:** In the free night, the way from "you" to "we" and in the end to "I", by how much of Wat is gone.
+- **Built:** In the free night, the way from "you" to "we" and in the end to "I", by how much of Kester is gone.
 - **Not right yet:** In the fight over Perkin's body he speaks several times within a few seconds, and he already says "we".
   Fewer words there are on the list of work.
 - **Being built:** The sound of the voice.
@@ -210,7 +210,7 @@ Whoever he kills stays dead, lies where he fell, is found, and is missed.
 - **Built:** Somebody finds a body, people gather, a sheet is laid over it, and two men carry it off.
 - **Built:** Whoever was hidden well is missing and not murdered, and his people ask for him by name.
 - **Built:** A street that has seen an attack stays warned until dawn, with more light, fewer people and people in pairs.
-- **Built:** The morning page names who was found dead, who is only missing, and who saw him and lives, and what he no longer knows of Wat.
+- **Built:** The morning page names who was found dead, who is only missing, and who saw him and lives, and what he no longer knows of Kester.
 - **Built:** A next day and a next night that follow from the last one.
   Whoever he has killed stays dead, and people speak of them the day after and later.
 - **Being built:** The answer of the town to what became of the one he followed: company for the next one, a man at a door, a lantern, a barred shutter.
@@ -225,7 +225,7 @@ People speak plainly and briefly, and nobody is funny.
   There are 264 short talks, chosen by trade, place, hour and what has happened.
 - **Built:** Whoever is afraid does not want to talk.
 - **Built:** No man of the watch carries a name of the story.
-- **Built:** Agnes and Wat, by day, in his home and before its door, with 48 talks.
+- **Built:** Agnes and Kester, by day, in his home and before its door, with 48 talks.
   She is half deaf and counts, and he carries water, sits with his horse and whistles.
 - **Built:** Osbert on his round through the village by day, with the man who carries the sticks, last of all to Tom's door.
 - **Built:** Hawise washing by the river, by day.
@@ -271,7 +271,7 @@ Debt is cut into a stick that is split in two, and the steward cuts one notch mo
 No child is ever shown hurt or dead.
 No child is in the street at night, and no child can be hit, seized, dragged or frightened by the wolf.
 
-- **Built:** Wat is the one child to be seen, by day, with a child's body of real proportions.
+- **Built:** Kester is the one child to be seen, by day, with a child's body of real proportions.
   Perkin's girl is only heard, knocking from indoors.
 - **Built:** A test tries everything that must not happen.
 - **Built, in the talks:** People speak of small shoes, of small beds and of height marks that stop.
@@ -367,7 +367,7 @@ The story of the film and its shots are in `docs/FILM.md`.
 - **Built:** There is a plain message when WebGL 2 is missing, and the picture is built again when the browser loses it.
 - **Built:** The fixed world stays under 555,000 triangles and takes less than 40 MB of graphics memory.
 - **Built:** A saved game, kept in the browser by itself: at the end of every night, when he goes from night to day and back, and at every step of the story.
-  It keeps the dead, his strength, his hunger, what he has forgotten of Wat and where he is in the story.
+  It keeps the dead, his strength, his hunger, what he has forgotten of Kester and where he is in the story.
 
 **Targets from version 0.3 that still stand:** 60 pictures a second on a laptop with integrated graphics, and 30 on a midrange phone.
 95 of 100 pictures should take less than 20 ms on the laptop and less than 40 ms on the phone, also after 15 minutes of play.
@@ -444,7 +444,7 @@ The two Google Docs that this page and the outline were copied from are no longe
 | Version 0.3 | Now |
 |---|---|
 | A farmer who has hidden his condition from his family for years | Tom is made a wolf on the last quiet evening, and his son is taken |
-| Feeding makes the wolf bigger | One size, and eating a person costs him a piece of Wat |
+| Feeding makes the wolf bigger | One size, and eating a person costs him a piece of Kester |
 | A change at dusk that takes 12 seconds, can be steered, and can be held back for up to 8 more | A change in about a second, at the press of a key, and still open for the story |
 | A finger in the vomit after a human meal | Dropped, because the eating itself is never shown in detail |
 | Clothes within reach as a running joke | Hawise leaves clothes out for him, and it is no joke |

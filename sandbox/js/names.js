@@ -6,7 +6,7 @@
  * `paid` the husband of whom his wife was told that he has paid. */
 (function (root) {
   const WW = (root.WW = root.WW || {}), FIRST_ID = 100000; // far above the numbers a game counts up itself
-  /* As they were called in the 1200s, English and Norman. The names of the story (docs/WORLD.md) are nobody else's: no Tom, Agnes, Wat, Osbert, Gervase, Warin, Hawise, Perkin or Joan, and no Ingram, Edric or Colman. */
+  /* As they were called in the 1200s, English and Norman. The names of the story (docs/WORLD.md) are nobody else's: no Tom, Agnes, Kester, Osbert, Gervase, Warin, Hawise, Perkin or Joan, and no Ingram, Edric or Colman. */
   const MEN = ('Adam Alan Aldred Alured Ansel Aubrey Baldwin Bartholomew Benedict Bernard Brice Clement Daniel Drew Edmund Edwin Elias Everard Fulk Gamel Geoffrey Gilbert Giles Godfrey Godwin Gregory Guy Hamo Harvey Henry Herbert Hob Hubert Hugh Ivo James Jordan Laurence Lambert Luke Martin Matthew Miles Nicholas Nigel Odo Oliver Orm Payn Peter Philip Piers Ralph Randal Reynold Richard Robert Robin Roger Roland Sampson Serlo Silvester Simon Stephen Theobald Thurstan Turold Vincent William Wulfric Wymund').split(' ');
   const WOMEN = ('Ada Adela Albreda Alditha Alice Amabel Amice Annora Aveline Avice Basilia Beatrice Cecily Christian Clarice Constance Denise Edith Ela Eleanor Ellen Emma Estrild Eva Felice Goda Gunnora Helewise Ida Idonea Isabel Isolda Juliana Katherine Lecia Lettice Lora Mabel Margaret Margery Matilda Maud Mary Muriel Nicola Osanna Parnell Philippa Richenda Rose Sabina Sarra Sibyl Swetyve Thea Wymark Ysolt').split(' ');
   /* By trade, by place, by what one looks like. None of the watch is called like this (guards.js has a list of its own), so no name is there twice. */
@@ -18,7 +18,7 @@
   /* The people of the story. They have fixed names and numbers, and stand in none of the lists above or below: whoever makes a town does not get them a second time. */
   const STORY = {
     agnes: { id: FIRST_ID - 10, name: 'Agnes', first: 'Agnes', sex: 'f', age: 30, kind: 'wife', look: 520, kin: [FIRST_ID - 9], as: ['son'] },
-    wat: { id: FIRST_ID - 9, name: 'Wat', first: 'Wat', sex: 'm', age: 7, kind: 'child', look: 'child', kin: [FIRST_ID - 10], as: ['mother'] },
+    wat: { id: FIRST_ID - 9, name: 'Kester', first: 'Kester', sex: 'm', age: 7, kind: 'child', look: 'child', kin: [FIRST_ID - 10], as: ['mother'] },
     osbert: { id: FIRST_ID - 8, name: 'Osbert', first: 'Osbert', sex: 'm', age: 38, kind: 'steward', look: 722, kin: [], as: [] },
     hawise: { id: FIRST_ID - 6, name: 'Hawise', first: 'Hawise', sex: 'f', age: 46, kind: 'wife', look: 1287, kin: [], as: [] },
     sticks: { id: FIRST_ID - 7, name: 'Diggory', first: 'Diggory', sex: 'm', age: 33, kind: 'carter', look: 337, kin: [], as: [] },

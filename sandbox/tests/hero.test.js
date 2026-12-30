@@ -9,7 +9,7 @@ function worst(take) {
   play(take, (t, p) => {
     if (p.form !== 'wolf' || p.state === 'change') return; assert.equal(G.list.length, 0, 'nothing of the wolf is drawn from round pieces any more');
     for (const a of [K.data, K.more, BODY.data.cloth.pos, BODY.data.cloth.nor]) for (const v of a) if (!Number.isFinite(v)) assert.fail(`not a number at ${t.toFixed(2)}`);
-    for (const b of K.bones) { most('longer', b.grow, t, b.name); most('shorter', 1 / b.grow, t, b.name); assert.ok(abs(hypot(...b.skin) - 1) < 1e-6, 'a turn does not stretch: ' + b.name); }
+    for (const b of K.bones) { /* a build that is broad in the shoulders has longer collarbones of his own */ const own = /^clav/.test(b.name) ? 1 + (K.wide || 0) / b.long : 1; most('longer', b.grow / own, t, b.name); most('shorter', own / b.grow, t, b.name); assert.ok(abs(hypot(...b.skin) - 1) < 1e-6, 'a turn does not stretch: ' + b.name); }
     for (const [a, b] of CHAIN) most('apart', gap(K.end(a), K.bone(b).at), t, a); most('jaws', gap(K.carry('head', BITE), RIG.mouth), t);
     ['L', 'R'].forEach((s, i) => {
       const f = RIG.feet[i], v = gap(K.carry('toe' + s, SOLE[i]), J3(RIG.J[i], 9)), wall = p.state === 'climb' || p.state === 'hang' || p.state === 'pull' || !p.ground; if (f.on && !f.free && wall) { holds++; if (v > 2) late++; }

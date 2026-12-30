@@ -26,7 +26,7 @@ For both, the cure is a name said by somebody who knew you before.
 |---|---|
 | Tom Attwood | A poor farmer from the village on the west road. He owes on his stick. He cannot read. |
 | Agnes | His wife. Half deaf, so the bell and the spell do not hold her. She counts. |
-| Wat | Their son, seven. He whistles a tune and never finishes it. He carved a small wooden horse. |
+| Kester | Their son, seven. He whistles a tune and never finishes it. He carved a small wooden horse. |
 | Osbert | The steward. Born in the village. No spell is on him, he just does it. |
 | Sir Gervase | A young, bored vampire. He made Tom a wolf to impress his friends. |
 | Lord Warin | The oldest of them. His hall in London has a fire in every room, and he cannot feel it. |
@@ -45,7 +45,7 @@ It steals the children of the poor and eats them.
 - **How they steer.** A letter with plain wax and no name. A jury of neighbours who all say the same words over a body. The mill that shuts. The crier who names somebody to be afraid of. They bought the men in charge of London, they do not rule it by name.
 - **What a seat costs.** Each gave up their own child for it and was promised it would be kept safe. Nobody dares to ask.
 - **Their rules.** No wolf without leave. No death that nobody can explain. Never speak of it where a servant can hear. Whoever breaks a rule is shut in a room without blood until he grows old.
-- **Why Wat is alive.** Tom is Gervase's mistake and must be cleared away. The boy is the bait. In their roll "paid" stands behind every name, and only behind his stands "keep".
+- **Why Kester is alive.** Tom is Gervase's mistake and must be cleared away. The boy is the bait. In their roll "paid" stands behind every name, and only behind his stands "keep".
 
 ### What they can and cannot do
 - They hypnotise people: one look, one sentence, face to face, standing still. Afterwards they are slow and thirsty.
@@ -95,7 +95,7 @@ Ours are vampires and nothing else, and the game says so without any doubt.
 
 ## Killing, eating, hunger
 - Killing and eating are two acts. After a kill the wolf's head goes down by itself, and Tom can hold him back.
-- Eating a person fills and heals him for a night and takes a piece of Wat. It gives no lasting strength.
+- Eating a person fills and heals him for a night and takes a piece of Kester. It gives no lasting strength.
 - The madness is both: he forgets his son, and now and then he sees or hears something that is not there.
 - Hunger never takes the reins from him. Whether he eats, and whom, is his own doing every time, and so is whoever dies of it.
 - Starving, his wounds stay open, his breath is short and he wastes away to a third, but hunger alone does not kill him. He also strikes harder and smells furthest.
@@ -112,11 +112,11 @@ Ours are vampires and nothing else, and the game says so without any doubt.
 - After the curfew bell nobody may be out, except a man of good name with a light.
 
 ## The story
-1. **The last quiet evening.** The goat, the wooden horse, the sum that is wrong. The riders and the closed carriage. Wat is taken for the debt and climbs in by himself, much too calm. Gervase presses his cut palm on Tom's wound. Full moon. Tom goes outside and tells Agnes to bar the door.
+1. **The last quiet evening.** The goat, the wooden horse, the sum that is wrong. The riders and the closed carriage. Kester is taken for the debt and climbs in by himself, much too calm. Gervase presses his cut palm on Tom's wound. Full moon. Tom goes outside and tells Agnes to bar the door.
 2. **What you did.** He wakes behind the rubbish at the tanners' yards. The watch, the clerk, three dead and two added. The walk home. Agnes is alive on the floor. "You monster. You monster." If he keeps still: "Count them." She dies. This is played, not a film.
 3. **Rage, and a trail.** He changes in daylight, out of rage. Later he takes the table apart to bury her and finds the notches.
 4. **Among them.** The steward's house by night, the market and the tavern by day, Hawise, the Huntsman.
-5. **In front of the door.** The Black Knight comes for a neighbour's child and Tom stands in between. One glimpse of Wat alive. The demo ends.
+5. **In front of the door.** The Black Knight comes for a neighbour's child and Tom stands in between. One glimpse of Kester alive. The demo ends.
 6. **The name.** Later: the bell, Gervase, the children's house, Lord Warin and the chair he offers.
 
 ## Places

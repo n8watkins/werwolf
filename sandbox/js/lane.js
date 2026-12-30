@@ -20,7 +20,7 @@
     talks: [
       ["You've not eaten.", "Here. It's yesterday's.", 'Perkin. Sit a while.', 'No, keep it. You can owe me.'],
       ['Hear that?', "That's my Joan. She knocks back.", "She'll not sleep till she's heard me.", 'Have you one?'],
-      ['You look in every doorway. Who is it?', 'My boy. Wat.', "Wat. I'll listen for it.", "I've the watch tonight. The steward takes a notch off my stick for it. They say a beast takes children. Stay in after the bell."],
+      ['You look in every doorway. Who is it?', 'My boy. Kester.', "Kester. I'll listen for it.", "I've the watch tonight. The steward takes a notch off my stick for it. They say a beast takes children. Stay in after the bell."],
     ],
     tom: [2, 1], named: 2, // the line that is Tom's (talk, line), and the line of the first talk in which he gives his name
     shout: "Get back. There's a child here.", voices: ['Lantern Alley. One girl.', "And the farmer's boy?", 'He is kept.'],
