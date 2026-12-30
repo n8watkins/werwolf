@@ -94,6 +94,10 @@
   /* Light, shadow and air, shared by everything solid. Needs LAMP. */
   const LIGHT = `uniform sampler2DShadow uShadow, uShadowFar; uniform sampler2DArray uTex;
     float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+    /* How much of a dot melts away because it lies between you and whoever you are: 1 round the line from the eye to him and close to the eye. V: from the dot to the eye, d: how far. For trees, leaves, bushes, and whoever stands there (WW.covers in camera.js is the same for a whole figure). */
+    float between(vec3 V, float d) { vec3 a = uCut.xyz - uEye.xyz; float D = length(a), t = dot(-V * d, a / D), r = length(-V * d - a / D * t) / max(t, 1.); return uCut.w > 0. && t < D - 20. ? max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) : 0.; }
+    /* The same for a body that is k thinned out: its outline stays, e wide, or nobody could read from it what it is about to do. */
+    float thinned(vec3 N, vec3 V, float d, float k, float e) { return k * between(V, d) * smoothstep(e * .25, e, abs(dot(N, V))); }
     float soft(sampler2DShadow m, vec3 c, float n) { // n: how many pixels wide the map is
       #if TAPS == 1
         return texture(m, c);
@@ -168,10 +172,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     void main() {
       vec3 V = uEye.xyz - vP; float d = length(V); V /= d;
       #ifdef CUT
-        if (vM.y == 7 || vM.y == 8) { // a tree between you and whoever you are melts away
-          vec3 a = uCut.xyz - uEye.xyz; float D = length(a), t = dot(-V * d, a / D), r = length(-V * d - a / D * t) / max(t, 1.);
-          if (t < D - 20. && max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) * 1.01 > ign(gl_FragCoord.xy)) discard;
-        }
+        if ((vM.y == 7 || vM.y == 8) && between(V, d) * 1.01 > ign(gl_FragCoord.xy)) discard; // a tree between you and whoever you are melts away
       #endif
       vec3 F = normalize(vN), N = F, c = vC.rgb, S = uSun.xyz; float em = vC.a;
       #if defined(PLAIN) && defined(COUNTRY)
@@ -275,13 +276,14 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
   const FIG_OUT = 'out vec3 vP; out vec3 vN; flat out vec4 vC; flat out vec3 vM;', END = 'vP = p; vN = n; gl_Position = uVP * vec4(p, 1.); }';
   const V_CAP = `${CAP_IN} ${FIG_OUT} void main() { ${CAP_AT} vC = vec4(pow(iC.rgb, vec3(2.2)), iC.a); vM = iM.xyz; ${END}`;
   const V_BOX = `${BOX_IN} ${FIG_OUT} void main() { ${BOX_AT} vC = vec4(pow(vec3(iX.w, iY.w, iZ.w), vec3(2.2)), iA.w); vM = iM.xyz; ${END}`;
-  /* vM: surface, rim light, how far faded away */
+  /* vM: surface, rim light, how far faded away; below 0: he stands before whoever you are, and that much of him is thinned out */
   const F_FIG = `in vec3 vP; in vec3 vN; flat in vec4 vC; flat in vec3 vM; out vec4 o;
     void main() {
       vec3 V = uEye.xyz - vP; float d = length(V); V /= d;
       #ifdef CUT
         if (vM.z > 0. && vM.z > ign(gl_FragCoord.xy)) discard;
-        if (vM.x > 6.5 && vM.x < 8.5) { vec3 a = uCut.xyz - uEye.xyz; float D = length(a), t = dot(-V * d, a / D), r = length(-V * d - a / D * t) / max(t, 1.); if (t < D - 20. && max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) * 1.01 > ign(gl_FragCoord.xy)) discard; }
+        if (vM.z < 0. && thinned(normalize(vN), V, d, -vM.z, .26 /* narrow: many parts lie inside one another */) > ign(gl_FragCoord.xy)) discard;
+        if (vM.x > 6.5 && vM.x < 8.5 && between(V, d) * 1.01 > ign(gl_FragCoord.xy)) discard;
       #endif
       vec3 N = normalize(vN), c = vC.rgb; float nl = dot(N, uSun.xyz);
       #ifdef COUNTRY
@@ -540,7 +542,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
         const e = G.eye, dx = ax - e[0], dy = ay - e[1], dz = az - e[2], d2 = dx * dx + dy * dy + dz * dz, r = ra > rb ? ra : rb, k = (r * r * G.h * G.h) / (d2 * G.tan * G.tan * 4 + 1); // radius on screen, squared
         const b = d2 > 2560000 ? B.away : G.low || k < 9 ? B.low : k > 420 && B.full.n < B.full.max ? B.full : B.mid; if (b.n >= b.max) return; const o = b.from + b.n++ * 16;
         data[o] = ax; data[o + 1] = ay; data[o + 2] = az; data[o + 3] = ra; data[o + 4] = bx; data[o + 5] = by; data[o + 6] = bz; data[o + 7] = rb;
-        data[o + 8] = c[0]; data[o + 9] = c[1]; data[o + 10] = c[2]; data[o + 11] = em || 0; data[o + 12] = mat || 0; data[o + 13] = rim || 0; data[o + 14] = fade || 0; if (fade > 0 || mat === 7 || mat === 8) fading = true;
+        data[o + 8] = c[0]; data[o + 9] = c[1]; data[o + 10] = c[2]; data[o + 11] = em || 0; data[o + 12] = mat || 0; data[o + 13] = rim || 0; data[o + 14] = fade || 0; if (fade || mat === 7 || mat === 8) fading = true;
       },
       /* A box: centre, three full-length axes. */
       box(cx, cy, cz, X, Y, Zz, c, em, mat, rim, fade) {

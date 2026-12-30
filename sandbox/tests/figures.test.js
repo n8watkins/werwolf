@@ -10,6 +10,11 @@ function stage(group, q) {
 }
 const NAMES = WW.parts.NAMES, drawn = NAMES.filter((n) => !/^(tail|c[123])/.test(n)), at = (n) => drawn.indexOf(n), RIBS = at('ribs'), NECK = at('neck'), SKULL = at('skull'), PELV = at('pelvis'), HAND = [at('handL'), at('handR')], META = [at('metaL'), at('metaR')];
 
+test('who is thinned out keeps his forearms, his hands and his weapon whole, and nobody is when nobody stands in the way', () => {
+  const cap = G.cap, box = G.box, l = []; G.cap = (...q) => { l.push(q[12] || 0); cap.apply(G, q); }; G.box = (...q) => { l.push(q[10] || 0); box.apply(G, q); };
+  try { for (const [group, kind] of [['guard', 'bill'], ['guard', 'captain'], ['boss', 'bear'], ['boss', 'hunter'], ['boss', 'knight']]) { const W = stage(group, { kind, r: 20, move: null, act: '', wind: 0 }); W.run(0.3); l.length = 0; W.step(); assert.ok(l.length > 20 && l.every((v) => v === 0), kind + ' as he is'); W.F.before(0.6); l.length = 0; W.step(); const gone = l.filter((v) => v === -0.6).length, whole = l.filter((v) => v === 0).length; assert.equal(gone + whole, l.length); assert.ok(gone > l.length * 0.4 && whole >= 5, `${kind}: ${gone} thinned, ${whole} whole`); W.F.before(0); l.length = 0; W.step(); assert.ok(l.every((v) => v === 0), kind + ' and back'); } }
+  finally { G.cap = cap; G.box = box; }
+});
 test('whoever drives, a closed carriage too, is a plain carter: no tall hat and no beard', () => { // docs/WORLD.md, Care
   const F = WW.makeFigures(G); for (let look = 0; look < 3000; look++) { const L = F.outfit({ look, kind: 'carter' }); assert.ok(!L.tallhat && !L.beard && L.brim, 'look ' + look); }
 });

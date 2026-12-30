@@ -226,7 +226,7 @@
         if (a < .12) discard;
       #endif
       vec3 V = uEye.xyz - vP; float d = length(V); V /= d; if (vL == 7 && smoothstep(300., 380., distance(uEye.xz, vP.xz)) <= ign(gl_FragCoord.xy)) discard; // the picture of a whole fir is for a distance, near by there are boughs
-      if (uCut.w > 0. && vL < 13) { vec3 q = uCut.xyz - uEye.xyz; float D = length(q), t = dot(-V * d, q / D), r = length(-V * d - q / D * t) / max(t, 1.); if (t < D - 20. && max(1. - smoothstep(.16, .30, r), 1. - smoothstep(50., 110., d)) * 1.01 > ign(gl_FragCoord.xy)) discard; }
+      if (vL < 13 && between(V, d) * 1.01 > ign(gl_FragCoord.xy)) discard;
       vec3 N = normalize(vN), S = uSun.xyz, c = mix(vC, vec3(.075, .056, .040), x.g) * x.r * x.r * 3.6; findRoom(vP);
       if (gRoom > 0.) { c = mix(c, dot(c, vec3(.3, .55, .15)) * vec3(1.06, .92, .66), .6) * .62; /* old rushes, walked on since Michaelmas */ o = vec4(show(mix(c, pale(c), .25) * within(vP, N) + (uLamps > 0 ? c * lamps(vP, N) : vec3(0.))).rgb, a); return; }
       if (vL < 8 || vL == 15) { float h = textureLod(uTex, vec3((vP.xz + vP.y * vec2(.71, -.62)) * .0105, 11.), max(log2(max(d, 60.) * .9) - 6.6, 0.)).r - .5; c *= clamp(1. + 2.6 * h, .45, 1.6); N = normalize(N + vec3(h, h * .6, -h) * 1.6); } // light and dark through the crown, or from afar each card is one flat patch

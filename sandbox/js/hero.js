@@ -150,7 +150,7 @@
     float melt(vec3 P) { if (uMelt.y == 0.) return 1.; vec3 q = P - uSeam; float f = min(length(q) / uMelt.w, 1.) * .82 + .18 * (vnoise(q * .17 + 40.) * .72 + vnoise(q * .55 + 90.) * .28); /* more noise than that and pieces of the greater of the two hang free in the air */ return uMelt.y > 0. ? uMelt.x * 1.04 - f : f + .10 - uMelt.x * 1.14; }
     float dim(float edge) { return uMelt.y == 0. ? 1. : (1. - uMelt.z) * smoothstep(0., .13, edge); }\n`;
   /* The light of the game (F_FIG in js/gfx.js) on something that may be wet: the same sky, sun or moon, lamps, rooms, mist and tone, and in addition what each of them mirrors in it.
-   * uLook: how strong the rim of light is that whoever moves gets, how far he has faded away because the camera is too near, how far the net lies inside the body that throws the shadow, how strongly he glows. uHurt: the red of a wound and how much of it.
+   * uLook: how strong the rim of light is that whoever moves gets, how far he has faded away because the camera is too near (below 0: how far he is thinned out because he stands before whoever you are; `held` in what a body is made of names the bones that never are, his arms and what is in his hands), how far the net lies inside the body that throws the shadow, how strongly he glows. uHurt: the red of a wound and how much of it.
    * Skin takes light in and gives it back a little further on: gSoak says how far each colour comes round the edge, gBroad which way the form under the pores faces, gVeil how much of the sun his own nose and brow let through. made() sets them; what is not skin leaves them alone. */
   const LIGHT = `
     uniform vec4 uLook, uHurt; uniform vec3 uFrom; vec3 gSoak = vec3(0.), gBroad = vec3(0.); float gVeil = 1.;
@@ -181,8 +181,8 @@
       uniform mat4 uTo;
       #define uVP uTo
     #endif
-    out vec3 vP, vN;
-    void main() { bones(); vec3 n = turn(aNor), p = place(rest()); more(p, n); vP = uFrom + p; vN = n; gl_Position = uVP * vec4(vP, 1.); }`;
+    out vec3 vP, vN;${k.held ? ` out float vHeld; float held(float b) { int i = int(b + .5); return ${k.held.map((i) => 'i == ' + i).join(' || ')} ? 1. : 0.; }` : ''}
+    void main() { bones(); vec3 n = turn(aNor), p = place(rest()); more(p, n);${k.held ? ' vHeld = dot(aWt.xyz, vec3(held(aBone.x), held(aBone.y), held(aBone.z)));' : ''} vP = uFrom + p; vN = n; gl_Position = uVP * vec4(vP, 1.); }`;
   /* What was moved on the processor: cloth. Places in metres from the body's middle. */
   const V_LOOSE = (k) => `uniform vec3 uFrom; layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aU; ${k.vertex || ''}
     #ifdef DEPTH
@@ -195,10 +195,10 @@
     #ifdef DEPTH
       ${NOISE} ${MELT} in vec3 vP; ${k.cut || 'void cut() {}'} void main() { if (melt(vP) < 0.) discard; cut(); }
     #else
-      ${RODS} ${LIGHT} ${NOISE} ${MELT} uniform float uSoft; in vec3 vP, vN; out vec4 o; ${k.matter}
+      ${RODS} ${LIGHT} ${NOISE} ${MELT} uniform float uSoft; in vec3 vP, vN;${k.held ? ' in float vHeld;' : ''} out vec4 o; ${k.matter}
       void main() {
         float edge = melt(vP); if (edge < 0. || uLook.y > 0. && uLook.y > ign(gl_FragCoord.xy)) discard;
-        vec3 V = uEye.xyz - vP, N = normalize(vN), glow = vec3(0.); float d = length(V), a = 1.; V /= d; Matter m = Matter(vec3(.1), .6, .03, 1., 1.);
+        vec3 V = uEye.xyz - vP, N = normalize(vN), glow = vec3(0.); float d = length(V), a = 1.; V /= d;${k.held ? ' if (uLook.y < 0. && thinned(N, V, d, -uLook.y, .48) * (1. - vHeld) > ign(gl_FragCoord.xy)) discard;' : ''} Matter m = Matter(vec3(.1), .6, .03, 1., 1.);
         made(N, V, m, glow, a); edge = dim(edge); m.c *= edge; m.gloss *= edge; o = seen(vP, N, V, d, m, glow * edge); o.a = a;
       }
     #endif`;
