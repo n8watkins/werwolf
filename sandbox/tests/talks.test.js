@@ -1,6 +1,6 @@
 /* What people say: short, plain, never twice in a night, and nothing that docs/WORLD.md forbids. */
 const test = require('node:test'), assert = require('node:assert/strict'); require('../js/talks.js');
-const { TALKS, TAGS, MARKS, PARTS, ROUND, SIGNS, HAWISE, pick } = globalThis.WW.talks, bare = (l) => l.replace(/^(Agnes|Wat|Tom|Osbert|Diggory): /, ''), dice = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+const { TALKS, TAGS, MARKS, PARTS, ROUND, SIGNS, HAWISE, pick } = globalThis.WW.talks, bare = (l) => l.replace(/^(Agnes|Kester|Tom|Osbert|Diggory): /, ''), dice = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
 const FACTS = { lost: 'Adam', lostfull: 'Adam Tanner', lostas: 'brother', lostsex: 'm', place: 'in Cat Alley', past: 'Ida', pastfull: 'Ida Fox', pastas: 'sister', pastsex: 'f', long: 'Avice', longfull: 'Avice Webb', longas: 'daughter', longsex: 'f', gone: 'Walter', gonefull: 'Walter Reed', goneas: 'husband', gonesex: 'm', deadfull: 'Hugh Pye', deadsex: 'm', deadat: 'by the well', hurt: 'Emma', hurtas: 'wife', hurtsex: 'f', wolfat: 'on Cheap Street', boy: 'Luke', man: 'Theobald', kin: 'Ela', kinas: 'mother', kinsex: 'f', led: 'Ingram', nagat: 'in Cat Alley', nagman: 'Hugh', owed: 'five', cut: 'six', one: 'Odo', two: 'Ela', things: 'the rent' };
 const KINDS = { porter: 'man', carter: 'man', smith: 'man', monk: 'man', beggar: 'man', drunk: 'man', baker: 'man', fishwife: 'woman', merchant: 'man', wife: 'woman' };
 /* Everything one kind of person can say here, one after the other. */

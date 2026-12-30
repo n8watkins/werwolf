@@ -9,7 +9,7 @@ const street = (mode, places, wait) => { const sum = { hit: { n: 0, two: 0, one:
 test('by day a street that saw the wolf has fewer people until the end, they go in twos and look round', () => street('day', [[10800, 6200, 5], [8600, 6000, 6], [9400, 6000, 8], [10800, 6200, 9]], 60));
 test('by night a street that saw the wolf has fewer people until dawn, they go in twos and look round', () => street('night', [[9400, 6000, 5], [10800, 6200, 7], [9400, 6000, 2], [10800, 6200, 3], [9400, 6000, 8], [10800, 6200, 9], [8600, 6000, 4], [8600, 6000, 6], [9400, 6000, 10], [10800, 6200, 11]], 75)); // more places than by day: hardly anybody is out
 
-// ---- His own people: Agnes and Wat -----------------------------------------------------------------
+// ---- His own people: Agnes and Kester -----------------------------------------------------------------
 test('a barrow goes round somebody who stands still in its way, and does not push him along the street', () => {
   let n = 0; for (const seed of [1, 2, 3, 4, 9, 11]) { const s = sim.newGame(seed, { mode: 'day', form: 'man' }), p = s.player; put(p, 9400 + (seed % 4) * 400, 6000); run(s, 5, () => { s.guards = []; });
     const b = s.people.filter((o) => o.carry === 'barrow' && o.mode === 'walk' && o.speed > 25 && o.plan === 'street' && !geo.room(o.x, o.y)).sort((a, c) => hypot(a.x - p.x, a.y - p.y) - hypot(c.x - p.x, c.y - p.y))[0]; if (!b) continue; const x = b.x + Math.cos(b.heading) * 130, y = b.y + Math.sin(b.heading) * 130; if (!geo.free(x, y)) continue; put(p, x, y); n++;
