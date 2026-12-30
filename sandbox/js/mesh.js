@@ -30,6 +30,7 @@
   WW.mesh = function (room) {
     const dim = WW.dim;
     let cap = room || 3072, n = 0, buf = new ArrayBuffer(cap * 24), f = new Float32Array(buf), b = new Uint32Array(buf), X = 0, Y = 0, Z = 0, c = 1, s = 0, lu = 0, lv = 0, nor = 0, ink = 0;
+    let cards = 0, leaf = new Uint8Array(0), place = null, turned = null; // the cards of leaves, in a list of their own
     const grow = () => { cap *= 2; const old = b; buf = new ArrayBuffer(cap * 24); f = new Float32Array(buf); b = new Uint32Array(buf); b.set(old); };
     /* What the next corners have in common, packed: the way they face with their surface, and their colour with its glow. */
     const face = (nx, nh, ny, mat) => { nor = ((nx * 127) & 255) | (((nh * 127) & 255) << 8) | (((ny * 127) & 255) << 16) | (mat << 24); }, paint = (col, em) => { ink = (col[0] * 255) | ((col[1] * 255) << 8) | ((col[2] * 255) << 16) | ((em > 3.98 ? 255 : em * 64) << 24); };
@@ -124,9 +125,18 @@ quad(p, q, r, t, col, mat, hint, em) { // flat ones share a normal; bent ones ge
         const dx = q[0] - p[0], dh = q[1] - p[1], dy = q[2] - p[2], l = sqrt(dx * dx + dh * dh + dy * dy) || 1, up = Math.abs(dh / l) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let ax = up[1] * dy - up[2] * dh, ah = up[2] * dx - up[0] * dy, ay = up[0] * dh - up[1] * dx; const g = sqrt(ax * ax + ah * ah + ay * ay) || 1; ax /= g; ah /= g; ay /= g; const bx = (dh * ay - dy * ah) / l, bh = (dy * ax - dx * ay) / l, by = (dx * ah - dh * ax) / l, k = sides || 4;
         for (let i = 0; i < k; i++) { const a = ((i + 0.5) / k) * 2 * PI, d = ((i + 1.5) / k) * 2 * PI, w = (o, r, t) => [o[0] + (ax * cos(t) + bx * sin(t)) * r, o[1] + (ah * cos(t) + bh * sin(t)) * r, o[2] + (ay * cos(t) + by * sin(t)) * r], e = (a + d) / 2, n = [ax * cos(e) + bx * sin(e), ah * cos(e) + bh * sin(e), ay * cos(e) + by * sin(e)]; if (r1) m.quad(w(p, r0, a), w(p, r0, d), w(q, r1, d), w(q, r1, a), col, mat, n); else m.tri(w(p, r0, a), w(p, r0, d), q, col, mat, n); }
       },
-      done() { return { data: buf.slice(0, n * 24), n }; },
+      /* One card with a picture of leaves on it (js/country.js, TILE), `size` wide and high round its middle; grass and herbs stand on it. face: which way it looks, along: where the right side of the picture points, level when left out. light: which way it counts as facing for the light, up to `face`. */
+      card(u, h, v, size, tile, face, along, light, col) {
+        if (cards === leaf.length / 24) { const old = leaf; leaf = new Uint8Array(old.length * 2 || 6144); leaf.set(old); place = new Float32Array(leaf.buffer); turned = new Int8Array(leaf.buffer); }
+        let [a0, a1, a2] = face, [x0, x1, x2] = along || [a2, 0, -a0]; if (hypot(x0, x1, x2) < 1e-3) x0 = 1; let y0 = a1 * x2 - a2 * x1, y1 = a2 * x0 - a0 * x2, y2 = a0 * x1 - a1 * x0; let l = hypot(y0, y1, y2); if (l < 1e-3) { y0 = 0; y1 = 1; y2 = 0; l = 1; } y0 /= l; y1 /= l; y2 /= l; l = hypot(a0, a1, a2) || 1; a0 /= l; a1 /= l; a2 /= l; x0 = y1 * a2 - y2 * a1; x1 = y2 * a0 - y0 * a2; x2 = y0 * a1 - y1 * a0;
+        [x0, x2, y0, y2, a0, a2] = [x0 * c - x2 * s, x0 * s + x2 * c, y0 * c - y2 * s, y0 * s + y2 * c, a0 * c - a2 * s, a0 * s + a2 * c]; const t = x0 + y1 + a2; let q; // three axes to one quaternion
+        if (t > 0) { const k = sqrt(t + 1) * 2; q = [(y2 - a1) / k, (a0 - x2) / k, (x1 - y0) / k, k / 4]; } else if (x0 > y1 && x0 > a2) { const k = sqrt(1 + x0 - y1 - a2) * 2; q = [k / 4, (y0 + x1) / k, (a0 + x2) / k, (y2 - a1) / k]; } else if (y1 > a2) { const k = sqrt(1 + y1 - x0 - a2) * 2; q = [(y0 + x1) / k, k / 4, (a1 + y2) / k, (a0 - x2) / k]; } else { const k = sqrt(1 + a2 - x0 - y1) * 2; q = [(a0 + x2) / k, (a1 + y2) / k, k / 4, (x1 - y0) / k]; }
+        const o = cards++ * 24, g = light || face; place[o / 4] = X + u * c - v * s; place[o / 4 + 1] = Z + h; place[o / 4 + 2] = Y + u * s + v * c; turned[o + 12] = (g[0] * c - g[2] * s) * 127; turned[o + 13] = g[1] * 127; turned[o + 14] = (g[0] * s + g[2] * c) * 127; turned[o + 15] = tile; for (let i = 0; i < 3; i++) leaf[o + 16 + i] = Math.min(255, col[i] * 255); leaf[o + 19] = Math.max(1, Math.min(255, Math.round(size / 4))); for (let i = 0; i < 4; i++) turned[o + 20 + i] = q[i] * 127;
+      },
+      get cards() { return cards; },
+      done() { const r = { data: buf.slice(0, n * 24), n }; if (cards) r.cards = leaf.slice(0, cards * 24); return r; },
       /* Start again in the same room. */
-      clear() { n = 0; return m; },
+      clear() { n = cards = 0; return m; },
     };
     return m;
   };
