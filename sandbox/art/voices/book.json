@@ -167,9 +167,57 @@
 "words": "He was at the salt seller’s yesterday, in the market. He left his cloth there.",
 "voice": "kokoro-salt"
 },
+"head-alone-1": {
+"words": "One heart, and no other in the whole street.",
+"voice": "tom-a-you"
+},
+"head-alone-2": {
+"words": "Nobody walks with this one. Nobody would know.",
+"voice": "tom-a-we"
+},
+"head-alone-3": {
+"words": "That one looked back. I like it when they look.",
+"voice": "tom-a-i"
+},
 "head-door-1": {
 "words": "There is a heart behind that door. Listen.",
 "voice": "tom-a-you"
+},
+"head-door-1b": {
+"words": "Somebody breathes behind that door. The wood is thin.",
+"voice": "tom-a-you"
+},
+"head-door-1c": {
+"words": "We hear a heart in there. Doors open.",
+"voice": "tom-a-we"
+},
+"head-door-1d": {
+"words": "A heart behind the door. We need not knock.",
+"voice": "tom-a-we"
+},
+"head-door-2": {
+"words": "I hear you in there. That is only wood.",
+"voice": "tom-a-i"
+},
+"head-door-2b": {
+"words": "I hear a heart behind that door. I can wait.",
+"voice": "tom-a-i"
+},
+"head-hungry-1": {
+"words": "You gave the boy your bread. Who feeds you?",
+"voice": "tom-a-you"
+},
+"head-hungry-2": {
+"words": "You have been hungry all your life. Not tonight.",
+"voice": "tom-a-you"
+},
+"head-hungry-3": {
+"words": "They ate while we counted. Now we eat.",
+"voice": "tom-a-we"
+},
+"head-hungry-4": {
+"words": "I am hungry. You may look away.",
+"voice": "tom-a-i"
 },
 "head-scent-1": {
 "words": "You held this smell in your hand today. Follow it.",
@@ -182,6 +230,50 @@
 "head-scent-1c": {
 "words": "I know this one already. This way.",
 "voice": "tom-a-i"
+},
+"head-scent-2": {
+"words": "Ink, and cold sweat. He is afraid already.",
+"voice": "tom-a-you"
+},
+"head-scent-3": {
+"words": "Horse, and wet cloth. Somebody gentle. That will help you.",
+"voice": "tom-a-you"
+},
+"head-scent-4": {
+"words": "Salt. And under the salt, something you know.",
+"voice": "tom-a-you"
+},
+"head-starving-1": {
+"words": "You are starving. Every heart out here is food.",
+"voice": "tom-a-you"
+},
+"head-starving-2": {
+"words": "Eat. You have nobody left to be good for.",
+"voice": "tom-a-you"
+},
+"head-starving-3": {
+"words": "You are wasting away for strangers. Eat.",
+"voice": "tom-a-you"
+},
+"head-starving-3b": {
+"words": "That is your own flesh you are burning.",
+"voice": "tom-a-you"
+},
+"head-starving-4": {
+"words": "We cannot carry him home if we cannot stand.",
+"voice": "tom-a-we"
+},
+"head-starving-4b": {
+"words": "We are starving. The next one, whoever it is.",
+"voice": "tom-a-we"
+},
+"head-starving-5": {
+"words": "We grow weak, and they sleep soundly.",
+"voice": "tom-a-we"
+},
+"head-starving-5b": {
+"words": "We are feeding on ourselves. One heart ends that.",
+"voice": "tom-a-we"
 },
 "ingram-beg-1": {
 "words": "I can write you out of it. Nobody would look.",
