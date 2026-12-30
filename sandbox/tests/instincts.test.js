@@ -179,6 +179,6 @@ test('the page: what he eats closes one at once, before the night is over, and t
   assert.deepEqual(has(P).shut, [{ id: 'listener', night: n, who: 'Ann Potter', had: 0 }]); P.dawn(); assert.equal(P.all.endshut.textContent, 'You ate Ann Potter. Good listener is closed to Tom for good.'); assert.equal(P.all.endshut.hidden, false); const c = P.card('listener'); assert.equal(c.tagName, 'DIV'); assert.equal(P.word(c), 'Good listener. Closed for good: you ate Ann Potter.');
 });
 test('the page: the pause page lists what he has, and Begin again gives everything back', () => {
-  const P = page(got({ has: ['wind', 'hands'], got: ['step2', 'clerk'], shut: [{ id: 'voice', night: 1, who: 'Ann', had: 0 }] })); P.tap('Escape'); P.frames(3); assert.equal(P.all.own.hidden, false); assert.deepEqual(P.own.map((e) => e.l[0].textContent), ['Second wind. ', 'Quiet hands. ']); P.frames(30); P.tap('Enter'); P.frames(5); P.dawn();
+  const P = page(got({ has: ['wind', 'hands'], got: ['step2', 'clerk'], shut: [{ id: 'voice', night: 1, who: 'Ann', had: 0 }] })); P.tap('Escape'); P.frames(3); assert.equal(P.all.own.hidden, false); assert.deepEqual(P.own.map((e) => e.l[0].textContent), ['Second wind', 'Quiet hands']); P.frames(30); P.tap('Enter'); P.frames(5); P.dawn();
   P.tap('KeyB'); P.frames(60); P.tap('KeyB'); P.frames(5); assert.deepEqual(has(P), I.blank()); assert.deepEqual(P.s.instincts, I.blank());
 });
