@@ -145,7 +145,7 @@ Guards search them like any other hiding place, and at every fourth corner of hi
 **How hidden a place is.** `geo.dark(x, y, z)` says it from 0 to 1, `z` his feet: 0 in a street, under a lamp or in plain sight of a street close by, 1 where no street and no lamp sees him and walls stand round him.
 Above 0.6 one is out of sight there with somebody.
 It is remembered for every square of 12, so it may be asked at every step; carts, doors and people do not count.
-`WW.crowned` in `draw.js` draws them near by: a dark heart of material 8, which is drawn from outside only, and loose sprays of leaves round it. So the crown is closed from the street and has gaps from within. From far off they are drawn like all trees. `tests/crowns.test.js` measures both, climbs every tree and leaps from a roof into a crown and on to another roof: that works in 28 places on the first night.
+`WW.crowned` in `draw.js` draws those of the town near by (outside the walls `lair()` in `country.js` does): a dark heart of material 8, which is drawn from outside only, and loose sprays of leaves round it. So the crown is closed from the street and has gaps from within. From far off they are drawn like all trees. `tests/crowns.test.js` measures both, climbs every tree and leaps from a roof into a crown and on to another roof: that works in 28 places on the first night.
 The boughs lie 8 above the top of the trunk. Any lower, and he knocks his head on one before his paws reach the edge.
 **The store and the stable** (seed 7, `TRADE` in `city.js`). `store` stands in the yard of the cold kitchen: its door looks toward the kitchen, at the back is a broad `hatch` for the sacks, 12 above the ground, and behind the cupboard the dark corner. `spots.store` is before its door.
 `stable` is the big barn of the farm outside the west gate, as big and as high as before, with a door 120 wide and 118 high in the east end. Under its loft the ceiling is 112, elsewhere it is open to the roof. One opening is no door: a `hatch` in the west gable, 134 above the ground. The wolf jumps in there from outside, the man gets up to the loft by two treads. `spots.stable` is `{x, y, a, bay, stalls: [2], loft}`: before the door, where the closed carriage stands (its front to the door), the horses' places, the middle of the loft. No horse and no carriage stands there yet, and nobody works there.
@@ -461,12 +461,31 @@ It is drawing only: `geo` knows nothing of it.
 
 - **Leaves, needles, grass, straw and fallen leaves** are cards (`card` in `mesh.js`) with a picture from one sheet that is drawn once out of triangles (`TILE`). `OAK`, `BIRCH` and `FIR` are whole trees for far away.
 - **The ground** reads a map painted from the ways, trails and yards of the world (`wear`): inside a path, across it, tilled, and mire. What is ground says so with the glow `SOIL`, and `EARTH` gives it its colour and its puddles.
+- **The light of the last day** is a table over the evening, `EVE` in `js/mood.js`: at 0 a thin, pale, low sun behind haze, from 0.16 on an overcast sky.
+  By day the only warm light comes from fire and windows, so nothing there may be golden: straw is grey, earth is wet and brown, the sky a cold grey.
+- **Stone** (`stones()`) lies in rough courses that sag, large stones low down, flat, with thin pale joints that rain has washed out in places. Its fine grain fades in when the camera is close.
+  The seam of the round mill is behind its door (`along()`).
+- **Thatch** (`straw()`) is short bundles that overlap in courses, with ragged ends that throw a shadow. It is laid along the axes of the world, so a bent roof shows no seams.
+- **Nothing is knife straight:** `shaggy()` in `js/draw.js` bends eaves, slopes and ridge, `corners()` wears the corners of the walls, and only inward.
+  What stops him and carries him stays straight, so the drawing may stand at most 4 above it, and 7 at the ridge.
+- **Iron** outside the walls is brown with rust (`iron(x)` in `js/draw.js`), not blue.
+- **People by day** (`js/folk.js`): blood in cheeks, nose and knuckles, dyed cloth faded (`cloth()`), hems dirty, hair duller (`greasy()`). At night none of it applies.
+- **What touches the ground is dark there.** By day `feet()` in `js/mood.js` lays a small deep spot under each foot beside the wide soft one, and `standing()` one under posts, tubs and benches. The earth at the foot of a wall is darker in `js/gfx.js`.
+- **The crowns he hides in** (`lair()`) are seen from above and from the next tree too.
+  The dark heart is small and low and deep leaves lie over it on every side, and each bough runs on past the place where he can stand and ends in twigs.
+  The walkable part of a bough is not drawn, here or in the town (`bough` in `SHAPE` in `js/draw.js`): it lay on the bough as a pale plank.
+  The heart stays below the boughs. Where he stands the picture is cut open round him, and a heart at that height was left as a dark bar across his legs.
+- **A spray seen from its edge** fades out (`flat_` in `F_LEAF`), or it stands there as a straight blade.
+- **Fallen leaves** (`fallen()` on the sheet, `drift` in `carpet()`) have lobes, curls and torn sides, are wet and dark, and lie against walls, beside the ruts, at roots and under trees. Where people walk hardly one is left.
+- **Rain on daub** (`aged()`): short soft runs below the eaves that end before the middle of the wall, and few cracks. Long lines on a wall look painted.
+- **The two belts of the mill** (`belt()`, `boards()`) are boards of different length and tone, only in colour: the ledges he climbs are the same.
+- **Lamps by day:** `WW.look.burns` says how much of a lamp's light reaches walls and air: nothing by day, all of it once it is dark. The lit horn itself is always seen.
 - **Walls** go through `aged()` outside and `smoked()` in a room. Bark is surface 8 and runs upward; a trunk that lies says so with the same glow `SOIL`, and then it runs along it.
 - **The town by day** goes through `weathered()` in `js/street_look.js`. It ends at once when it is wholly night, so the night street does not change.
 - **Slots for pictures on the card:** 0 to 10 belong to `gfx.js`, the bodies and the street, 11 to the noise in the cloth of people, 12 to the sheet and 13 to the map of the ground. Two in one slot is not an error the card tells you: the ground then shows cloth as soon as somebody walks into the picture.
-- **Memory:** town and wood together may take 50 MB on the card and take about 49.6. A new shape needs another to go. Colour and wear cost nothing there.
+- **Memory:** town and wood together may take 50 MB on the card and take about 49.65. A new shape needs another to go: the last ones were paid for with fewer, larger fallen leaves, two sprays in the crown of an oak and a wider step of the grass outside the village. Colour and wear cost nothing there.
 - Two cards that lie flat on one spot must not have the same depth, or they flicker when the camera turns: `V_SEEN` gives each a little of its own.
-- `tests/country.test.js` holds the memory, the slots and where the leaves end.
+- `tests/country.test.js` holds the memory, the slots, where the leaves end, how far a crooked roof may stand from the smooth one, the leaves and the ends of the boughs of every crown he can hide in, where the fallen leaves lie, and that no block shows in a tree. `tests/street_look.test.js` holds the spots under the feet, by day and by night, and that lamps light nothing by day.
 
 ## Who lives here (`names.js`)
 `WW.names.make(seed, {homes: [{door, village}], stalls})` gives the whole town, always the same for the same seed. It is never saved.

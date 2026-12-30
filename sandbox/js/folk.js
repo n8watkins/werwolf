@@ -124,6 +124,9 @@
         s.rough = mix(.42, .56, pore.b); s.rough = mix(s.rough, .36, max(lip * .8, smoothstep(.50, .66, k.r) * .45) * (1. - stub)); s.f0 = .028; s.gloss = .7; s.open = k.g; s.soak = vec3(.28, .20, .165);
         if (uEyes.w > .5) { float few = left(vH + vec3(0., 0., (hairs - .5) * .014 - .008)) * smoothstep(-.012, .010, vH.y) * smoothstep(.054, .064, abs(vH.x) + max(0., vH.y - .04)) * (1. - smoothstep(.006, .032, vH.z + (n.r - .5) * .016)); s.c = mix(s.c, s.c * .22 + uHair * .55, clamp(few * 1.7 * (.35 + 1.3 * hairs) - .10, 0., .90)); } // the last short hairs before the bald skin
         s.N = normalize(s.N + (pore.rgb - .5) * .10);
+        #ifdef LOOK
+          float day = 1. - uNMirror.w; if (day > 0.) { vec4 g = texture(uNoise, vH.xy * 11. + vH.z * 7. + uFace.w * 3.); float y = dot(s.c, vec3(.30, .55, .15)), blood = clamp((k.r - .30 + (g.b - .5) * .16) * 1.5, 0., 1.); vec3 w = mix(s.c, y * vec3(1.40, .93, .70), .30) * vec3(1.14, 1.02, .92) * mix(.90, 1.05, smoothstep(.30, .62, g.r * .6 + n.b * .4)) * mix(.84, 1., smoothstep(-.05, .03, vH.y + (g.g - .5) * .03)); s.c = mix(s.c, w * mix(vec3(1.), vec3(1.20, .82, .75), blood * .72), day); } // out in the wind all year: red in cheeks and nose, brown on the brow, soot in the lines
+        #endif
       }
       /* The ball between the lids, seen from its middle: the pupil, a ring round the iris, shade under the upper lid. Sometimes the lid comes down. */
       void eye(inout Stuff s) {
@@ -142,7 +145,22 @@
         vec3 soil = texture(uNoise, flat_ * vec2(1., .8) * 3.1 + uFace.w * 1.7).rgb, nap = texture(uNoise, flat_ * 9.3 + .21).rgb - .5; float stain = smoothstep(.50, .74, soil.r + nap.g * .30) * .30, worn = smoothstep(.54, .78, soil.g + nap.r * .35);
         s.c *= 1. + (weft + warp) * mix(.05, .30, smoothstep(.0125, .0045, wide)) + knot * .16 + (big.r - .5) * .16 + nap.b * .20; s.c *= mix(vec3(1.), vec3(.66, .57, .47), stain) * (1. + .10 * worn); s.c *= mix(1.03, .93, smoothstep(.02, .70, steep));
         s.N = normalize(s.Ns + (T * (warp * .80 + a.x * fine * .16 + nap.r * .34) + B * (weft * .80 + a.y * fine * .16 + nap.g * .34)) * (fur ? 1.6 : .36)); if (fur) { float tuft = texture(uNoise, flat_ * vec2(11., 5.)).g; s.c *= .45 + 1.25 * tuft; }
-        float hem = smoothstep(.50, .02, vR.y - .16 * (big.b - .3)), wet = clamp(hem * mix(.5, 1., rain) + rain * smoothstep(.45, .95, s.Ns.y) * .75, 0., 1.); s.c *= mix(1., .50, wet) * mix(vec3(1.), vec3(.86, .78, .68), hem * .7); s.rough = clamp(mix(.86, .66, wet) + nap.r * .30 - stain * .20, .52, .95); s.f0 = mix(.012, .022, wet); s.gloss = .10 + .35 * wet; s.open = s.ao * (1. - .22 * steep); s.ao *= 1. - .18 * smoothstep(.05, .6, steep);
+        float hem = smoothstep(.50, .02, vR.y - .16 * (big.b - .3)), wet = clamp(hem * mix(.5, 1., rain) + rain * smoothstep(.45, .95, s.Ns.y) * .75, 0., 1.); s.c *= mix(1., .50, wet) * mix(vec3(1.), vec3(.86, .78, .68), hem * .7); 
+        #ifdef LOOK
+          float day = 1. - uNMirror.w; if (day > 0.) { // undyed wool or a dye that has gone in ten winters, dirt where one kneels, wipes one's hands and drags a hem through the lane; the threads show in the grey light
+            float y = dot(s.c, vec3(.30, .55, .15)), gay = (max(s.c.r, max(s.c.g, s.c.b)) - min(s.c.r, min(s.c.g, s.c.b))) / max(max(s.c.r, max(s.c.g, s.c.b)), .01), mud = smoothstep(.92, .10, vR.y + (big.g - .5) * .85 + nap.r * .26), hand = smoothstep(.50, .70, soil.b * .65 + big.r * .35) * smoothstep(.3, .8, vR.y) * smoothstep(1.35, 1.0, vR.y);
+            vec3 k = mix(s.c, y * vec3(1.10, 1.00, .84), min(.44 + .72 * gay, .80)) * (1. + .10 * gay) * (1. + (weft + warp) * .22 * smoothstep(.0125, .0045, wide)) * mix(1.14, .64, smoothstep(.02, .50, steep)) * mix(.78, 1.18, soil.g) * (1. + nap.r * .20); k = mix(k, k * vec3(.50, .45, .40), hand * .6); s.c = mix(s.c, mix(k, vec3(.050, .041, .032) * (.7 + .6 * soil.r), mud * .80), day);
+          }
+        #endif
+        s.rough = clamp(mix(.86, .66, wet) + nap.r * .30 - stain * .20, .52, .95); s.f0 = mix(.012, .022, wet); s.gloss = .10 + .35 * wet; s.open = s.ao * (1. - .22 * steep); s.ao *= 1. - .18 * smoothstep(.05, .6, steep);
+      }
+      /* By day no head of hair burns: it is dull with smoke and grease. */
+      vec3 greasy(vec3 c) {
+        #ifdef LOOK
+          return mix(c, mix(c, dot(c, vec3(.30, .55, .15)) * vec3(1.26, .94, .66), .52) * .86, 1. - uNMirror.w);
+        #else
+          return c;
+        #endif
       }
       Stuff stuff(vec3 N, float rain) {
         Stuff s; s.ao = vAo; s.own = vec3(0.); s.a = 1.; if (!gl_FrontFacing) { N = -N; s.ao *= .42; } // the inner side of cloth lies in its own shade
@@ -153,15 +171,19 @@
         vec2 uv = vec2(vR.x + vR.z * .8, vR.y); vec3 big = texture(uNoise, uv * 1.7 + uFace.w).rgb - .5, weave = texture(uNoise, uv * vec2(11., 7.)).rgb - .5;
         if (mat == 20) { s.c *= vec3(.98, .92, .90); s.rough = .34; s.f0 = .035; s.gloss = .8; s.soak = vec3(.25, .20, .16); return s; }
         if (mat == 18) { // hands that work in the cold, and bare shins
-          vec3 fine = texture(uNoise, uv * 30.).rgb - .5; s.c *= vec3(1.) + (weave.g * .9 + .14) * vec3(.12, -.34, -.42) + fine.r * .22; s.c *= mix(vec3(.70, .50, .44), vec3(1.), smoothstep(.10, .85, vAo)); s.ao = s.open = mix(.5, 1., vAo); s.N = normalize(N + fine * .16); s.rough = .50; s.f0 = .028; s.gloss = .6; s.soak = vec3(.28, .20, .165); return s;
+          vec3 fine = texture(uNoise, uv * 30.).rgb - .5; s.c *= vec3(1.) + (weave.g * .9 + .14) * vec3(.12, -.34, -.42) + fine.r * .22; s.c *= mix(vec3(.70, .50, .44), vec3(1.), smoothstep(.10, .85, vAo)); s.ao = s.open = mix(.5, 1., vAo); s.N = normalize(N + fine * .16);
+          #ifdef LOOK
+            { float y = dot(s.c, vec3(.30, .55, .15)); s.c = mix(s.c, mix(s.c, y * vec3(1.40, .93, .70), .30) * vec3(1.12, 1.01, .92) * mix(.72, 1.02, smoothstep(-.18, .20, weave.r + big.g * .6)) * mix(vec3(1.), vec3(1.24, .76, .68), smoothstep(.02, .30, weave.g + big.r * .5) * smoothstep(.5, 1., vAo)), 1. - uNMirror.w); } // earth in the skin, and blood in what sticks out
+          #endif
+          s.rough = .50; s.f0 = .028; s.gloss = .6; s.soak = vec3(.28, .20, .165); return s;
         }
         if (mat == ${LOCK}) { // a lock: a strip with hairs drawn on it, fewer toward its end
           float id = floor(vUV.x * 64.), side = fract(vUV.x * 64.), along = vUV.y, hair = texture(uNoise, vec2(side * .42 + id * .137, along * .07 + id * .371)).r; s.a = smoothstep(-.04, .07, hair - mix(.34, .60, along * along)) * smoothstep(.0, .10, side) * smoothstep(1., .90, side) * smoothstep(.45, .80, left(vH));
-          vec3 S = unit(vT, vec3(0., -1., 0.)); s.c *= (.35 + 1.45 * hair) * mix(.70, 1.08, along) * (.86 + .28 * fract(id * .618)); s.N = normalize(N + cross(S, N) * (side - .5) * 1.1 + cross(S, N) * (hair - .5) * 1.2); s.ao *= mix(.55, 1., along); s.rough = .5; s.f0 = .035; s.gloss = .5; return s;
+          vec3 S = unit(vT, vec3(0., -1., 0.)); s.c *= (.35 + 1.45 * hair) * mix(.70, 1.08, along) * (.86 + .28 * fract(id * .618)); s.c = greasy(s.c); s.N = normalize(N + cross(S, N) * (side - .5) * 1.1 + cross(S, N) * (hair - .5) * 1.2); s.ao *= mix(.55, 1., along); s.rough = .5; s.f0 = .035; s.gloss = .5; return s;
         }
         if (mat == 7) { // hair: strands that fall from the parting, darker where it parts and between the locks
           float top = smoothstep(.02, .09, vH.y), across = mix(atan(vH.x, vH.z + .012) * .085, vH.z, top * .85), lock = texture(uNoise, vec2(across * 9., vH.y * .8 + vH.x * .5)).r - .5, hair = texture(uNoise, vec2(across * 62., vH.y * 1.6 + abs(vH.x) * 1.5)).g + texture(uNoise, vec2(across * 23., vH.y * 1.1 + abs(vH.x))).b - 1., part = exp(-vH.x * vH.x / .000010) * smoothstep(.06, .09, vH.y) * (1. - uFace.x);
-          s.c *= (1. + lock * 1.5 + hair * 1.7) * (1. - .55 * part); s.N = normalize(N + vec3(hair * .7 + lock * .7, 0., hair * .8 + lock * .6)); if (uEyes.w > .5) s.a = smoothstep(.30, .62, left(vH) + hair * .55 + lock * .35); s.open *= .75 + .8 * lock; s.rough = .50; s.f0 = .035; s.gloss = .5; return s;
+          s.c *= (1. + lock * 1.5 + hair * 1.7) * (1. - .55 * part); s.c = greasy(s.c); s.N = normalize(N + vec3(hair * .7 + lock * .7, 0., hair * .8 + lock * .6)); if (uEyes.w > .5) s.a = smoothstep(.30, .62, left(vH) + hair * .55 + lock * .35); s.open *= .75 + .8 * lock; s.rough = .50; s.f0 = .035; s.gloss = .5; return s;
         }
         if (mat == 6) { s.c *= 1. + big.r * .8 + weave.r * .4; s.N = normalize(N + (big - N * dot(big, N)) * .22 + (weave - N * dot(weave, N)) * .16); s.rough = .40 + big.g * .2; s.f0 = .040; s.gloss = .7; return s; }
         if (mat == 9) { float a = sin(vR.y * 330.), b = sin((vR.x - vR.z) * 210.), k = a * b; s.c *= .72 + .38 * k + big.r * .7; s.N = normalize(N + (vec3(b, a, -b) * k) * .16); s.rough = .6; return s; } // withies and straw
