@@ -29,7 +29,7 @@ test('every file in the folder is a line, was made from the words that line has 
 test('the voice in his head was acted for the age each of its lines is said at', () => {
   const T = WW.tempt, age = {}; for (const k in T.LINES) T.LINES[k].forEach((pair, at) => pair.forEach((words) => { for (const id in W.LINES) if (W.line(id) === words) age[id] = at; }));
   for (const k in T.TALES) T.TALES[k].forEach((l, at) => l.split(' ').forEach((id) => (age['head-' + id] = at))); ['meal-2', 'meal-3', 'son-6'].forEach((id, at) => (age['head-' + id] = at));
-  for (const id in W.LINES) if (/^head-(scent|find)-/.test(id)) age[id] = /c$/.test(id) ? 2 : /b$/.test(id) ? 1 : 0; for (let n = 1; n <= 7; n++) age['head-son-' + n] = n >= 5 ? 2 : n >= 2 ? 1 : 0;
+  for (const id in W.LINES) if (/^head-(scent|find|iron)-/.test(id)) age[id] = /c$/.test(id) ? 2 : /b$/.test(id) ? 1 : 0; for (let n = 1; n <= 7; n++) age['head-son-' + n] = n >= 5 ? 2 : n >= 2 ? 1 : 0;
   const B = book(); for (const id in W.LINES) if (/^head-/.test(id) && !V.SILENT.test(id)) { assert.ok(age[id] !== undefined, 'no age: ' + id); if (B[id]) assert.equal(B[id].voice, 'tom-a-' + ['you', 'we', 'i'][age[id]], id); }
 });
 test('every line has its clip', (t) => {

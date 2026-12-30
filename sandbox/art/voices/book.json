@@ -215,6 +215,42 @@
 "words": "I hear a heart behind that door. I can wait.",
 "voice": "tom-a-i"
 },
+"head-find-alwin-1": {
+"words": "He put his sack down here. He washed his hands in the trough.",
+"voice": "tom-a-you"
+},
+"head-find-alwin-1b": {
+"words": "He washed his hands here. We smell salt, and why he washed.",
+"voice": "tom-a-we"
+},
+"head-find-alwin-1c": {
+"words": "He washed here. It did not help.",
+"voice": "tom-a-i"
+},
+"head-find-alwin-2": {
+"words": "Somebody took a sack from him here. Lye, and cold stone.",
+"voice": "tom-a-you"
+},
+"head-find-alwin-2b": {
+"words": "Somebody met him here. We smell lye, and cold stone.",
+"voice": "tom-a-we"
+},
+"head-find-alwin-2c": {
+"words": "One waited here for his sack. Cold hands.",
+"voice": "tom-a-i"
+},
+"head-find-alwin-3": {
+"words": "Wood shavings. You know that knife. He carried them out with the ash.",
+"voice": "tom-a-you"
+},
+"head-find-alwin-3b": {
+"words": "Wood shavings. We knew somebody who cut wood.",
+"voice": "tom-a-we"
+},
+"head-find-alwin-3c": {
+"words": "Wood shavings. It means nothing.",
+"voice": "tom-a-i"
+},
 "head-find-ingram-1": {
 "words": "He stood here. Ink on the wall, where he held on.",
 "voice": "tom-a-you"
@@ -230,6 +266,62 @@
 "head-find-ingram-2": {
 "words": "Somebody waited here with him. Candle wax, and clean gloves.",
 "voice": "tom-a-you"
+},
+"head-find-ingram-2b": {
+"words": "There were two of them here. We smell wax, and clean gloves.",
+"voice": "tom-a-we"
+},
+"head-find-ingram-2c": {
+"words": "Two stood here. One of them has no smell of his own.",
+"voice": "tom-a-i"
+},
+"head-find-ingram-3": {
+"words": "Small feet stood here in a line. He counted them.",
+"voice": "tom-a-you"
+},
+"head-find-ingram-3b": {
+"words": "Small feet, in a line. We know what he counted.",
+"voice": "tom-a-we"
+},
+"head-find-ingram-3c": {
+"words": "Small ones stood here. I do not count them.",
+"voice": "tom-a-i"
+},
+"head-find-wilkin-1": {
+"words": "She stood here a long time. He gave her his own bread.",
+"voice": "tom-a-you"
+},
+"head-find-wilkin-1b": {
+"words": "The horse stood here. He fed her out of his hand. We never had so much.",
+"voice": "tom-a-we"
+},
+"head-find-wilkin-1c": {
+"words": "Horse, and bread. He is good to the horse.",
+"voice": "tom-a-i"
+},
+"head-find-wilkin-2": {
+"words": "Somebody got up beside him here. Boots with nails in them.",
+"voice": "tom-a-you"
+},
+"head-find-wilkin-2b": {
+"words": "A second one got up here. Boots, and iron. We go softly.",
+"voice": "tom-a-we"
+},
+"head-find-wilkin-2c": {
+"words": "Another one got up here. Iron, and beer.",
+"voice": "tom-a-i"
+},
+"head-find-wilkin-3": {
+"words": "Straw, and milk. Somebody small was sick here.",
+"voice": "tom-a-you"
+},
+"head-find-wilkin-3b": {
+"words": "Straw, and milk. Somebody small. We go on.",
+"voice": "tom-a-we"
+},
+"head-find-wilkin-3c": {
+"words": "Straw. Something small lay in it. It is old.",
+"voice": "tom-a-i"
 },
 "head-hold-1": {
 "words": "Feel how fast it goes. You did that.",
