@@ -77,7 +77,27 @@ He is black and still has to be told from a dark wall: `q.rim` in `knight()` giv
 Make him lighter there and not in his colours.
 He has no breath in the cold: `WW.bossArt` lets cold sink off his shoulders to the ground instead, and the thicker it is the fewer blows he has left in him.
 The ember in the slit is `m.eye`: dull, stronger while he winds up a blow, out when he is dead.
-`uKnight` carries it to the shader together with the light that runs along the blade and the rim of the shield before a blow lands.
+`uKnight` carries it to the shader together with the light that runs along the blade and the rim of the shield before a blow lands, which is only there with signs in a fight.
+He stands 2.6 m tall: `size` in `WW.BOSS.knight` scales the cones, and the body follows them.
+The cold line on the edges of the blade is the moon and the lamps on wet steel (material 6 in `made()`): it is brightest where the blade lies across the light, and it says nothing about a blow.
+
+**Signs in a fight.** `WW.signs` is off until the player turns it on in the settings (key J, kept in `werwolf-set`).
+It switches everything that announces a blow: the closing ring, marked ground, glowing weapons and eyes, the light along the blade, the gold line under a bar that says how a guard stands, slow motion and every word about dashing.
+No rule reads it, so a fight is the same with it and without it.
+The dust ring of the bear is no sign but the thing that hits, and is always drawn.
+Without signs the body has to say it all, so for every blow, his and that of the watch, two things hold.
+- The first pose of the wind-up is there within a third of the time and has an outline of its own from the front, where the player stands.
+  A weapon that points at the player is a dot, so whoever will thrust holds it across himself first, over his head or over the edge of the shield, and brings it straight only at the end.
+- The steel tells the truth: what the blade of the Black Knight is seen to go through is hit, and nothing else is.
+  `reach`, `half`, `wide` and `ahead` in `boss.js` and the poses in `KNIGHT_POSES` belong together: change one and `tests/knight.test.js` says by how much they are apart.
+  His blow from above is therefore the line in which the sword lies on the stone, without a wave round it.
+A broken guard is told by the body as well: he staggers, and the shield hangs from his arm.
+
+**Somebody large before the camera.** A boss or one of the watch who stands between the camera and the player and covers him thins out in 0.2 s to at most 68 in 100, with the dither that melts trees and leaves (`between()` in `gfx.js`, the one place for all of them).
+`WW.covers` in `camera.js` says who covers, `cam.thin` how far he has gone, `view.js` hands that to `F.before(k)`, and `figures.js` draws the next figure with it as a fade below 0 (a fade above 0 is the camera coming too near).
+His outline stays (`thinned()`), and so do his forearms, his hands and what they hold, because the body is the only warning; a sculpted body names the bones that stay in `held`.
+Shadows come from other programs and know nothing of it, and with nobody in the way the fade is 0 and no other program is used.
+With the lock on the camera stands so that the knight and the wolf are both in the picture from 50 to 300 units, in an upright phone too; `tests/lock.test.js` holds it to that.
 `knight_mesh.js` (0.4 MB) is written by `node look/tools/knight_bake.js game <file>` on the branch `claude/knight-look` and never edited by hand; `node look/tools/knight_poses.js <sandbox> <picture> slam,dead:0.5,dead` paints him in clay on the game's own poses, without a graphics card.
 
 ## The world (`geo.world`, also `WW.world`)
@@ -140,7 +160,7 @@ Guards search them like any other hiding place, and at every fourth corner of hi
 **How hidden a place is.** `geo.dark(x, y, z)` says it from 0 to 1, `z` his feet: 0 in a street, under a lamp or in plain sight of a street close by, 1 where no street and no lamp sees him and walls stand round him.
 Above 0.6 one is out of sight there with somebody.
 It is remembered for every square of 12, so it may be asked at every step; carts, doors and people do not count.
-`WW.crowned` in `draw.js` draws them near by: a dark heart of material 8, which is drawn from outside only, and loose sprays of leaves round it. So the crown is closed from the street and has gaps from within. From far off they are drawn like all trees. `tests/crowns.test.js` measures both, climbs every tree and leaps from a roof into a crown and on to another roof: that works in 28 places on the first night.
+`WW.crowned` in `draw.js` draws those of the town near by (outside the walls `lair()` in `country.js` does): a dark heart of material 8, which is drawn from outside only, and loose sprays of leaves round it. So the crown is closed from the street and has gaps from within. From far off they are drawn like all trees. `tests/crowns.test.js` measures both, climbs every tree and leaps from a roof into a crown and on to another roof: that works in 28 places on the first night.
 The boughs lie 8 above the top of the trunk. Any lower, and he knocks his head on one before his paws reach the edge.
 **The store and the stable** (seed 7, `TRADE` in `city.js`). `store` stands in the yard of the cold kitchen: its door looks toward the kitchen, at the back is a broad `hatch` for the sacks, 12 above the ground, and behind the cupboard the dark corner. `spots.store` is before its door.
 `stable` is the big barn of the farm outside the west gate, as big and as high as before, with a door 120 wide and 118 high in the east end. Under its loft the ceiling is 112, elsewhere it is open to the roof. One opening is no door: a `hatch` in the west gable, 134 above the ground. The wolf jumps in there from outside, the man gets up to the loft by two treads. `spots.stable` is `{x, y, a, bay, stalls: [2], loft}`: before the door, where the closed carriage stands (its front to the door), the horses' places, the middle of the loft. No horse and no carriage stands there yet, and nobody works there.
@@ -372,7 +392,7 @@ Player fields that belong to the world's files, so do not reuse them: `p.caught`
 **No watch at the tavern.** By night nobody on his rounds comes nearer to a door of the tavern than `EARSHOT` (480, twelve metres): `rounds(s, n)` says which corners are open to him, and whoever stands closer goes away from it. So by night only the two of the village are out there; the others would have to pass the tavern. By day everybody may pass. A man who is called, who hunts or who searches goes by it at any hour.
 **A search** goes to `spot {k, x, y, a}`: `last`, `hay`, `stall`, `roof`, `alley` or `room`. `room` is a pace inside the door of a room, on the ground or upstairs; from there he looks round. Last seen on the roof, they look up first. **Upstairs in a room** you are within reach as in the street: they come up the stair and fight you there, and when you are gone they go down again. `upstairs(q)` in `guards.js` says so for anything with x, y and z. On a roof you are out of reach, also on the one above that room.
 **What a street has seen.** `s.watch.warned` is `{number of the street in geo.world.streets.edges: since when}`, by night only and until dawn. A scream, somebody killed in the open, a body found and the sight of the wolf put a street into it (`WW.warn(s, x, y)`, event `warned {n}`). There people hang out lights at their doors (`WW.lanterns(s, f)` calls f(light, how bright) for each that burns; the guards see the wolf better in them and view.js paints them), three men instead of two answer a scream, from further off, and the three streets warned last are walked by two men side by side (`o.beat`, `o.mate`), from `o.ends[0]` to `o.ends[1]`. Not the streets of the village nor those by the tavern: there the two who have the village go on with their rounds.
-**Bosses.** knight, bear, hunter. `act` and `k` (0..1 through a blow), `open, poise, phase`, `block`; `s.nets[]`, `s.traps[]`. The huntsman's hounds stand in `s.animals` with `own` (boss.js moves them). `o.soon` is how many seconds until harm reaches you. Every blow has an `act` of its own (knight: sweep back slam shove spin lunge hurl, then tired, reel; the bear also stun, choke, pant; the huntsman fumble). `o.tell {shape: arc|disc|line|ring, x, y, a, r, half, w, k, key}` is the ground a blow will hit, and it is what is drawn; `WW.within(tell, x, y, more)` says whether a place is in it. `o.reel` of `o.reelOf` seconds of staggering, `o.big` 0..3 the strength of the wolf he has measured himself against, `WW.BOSS[kind].match` how much harder he is then. None of them is made easy for a weak wolf: on the first night a middling player loses about two duels in three. `WW.mod.boss.begin(s, o, 'slam')` starts a blow, for tests and pictures. `node tests/knight_film.js holds out.png` draws the knight in every blow.
+**Bosses.** knight, bear, hunter. `act` and `k` (0..1 through a blow), `open, poise, phase`, `block`; `s.nets[]`, `s.traps[]`. The huntsman's hounds stand in `s.animals` with `own` (boss.js moves them). `o.soon` is how many seconds until harm reaches you. Every blow has an `act` of its own (knight: sweep back slam shove spin lunge hurl, then tired, reel; the bear also stun, choke, pant; the huntsman fumble). `o.tell {shape: arc|disc|line|ring, x, y, a, r, half, w, k, key}` is the ground a blow will hit, and what is drawn with signs in a fight; `WW.within(tell, x, y, more)` says whether a place is in it. `o.reel` of `o.reelOf` seconds of staggering, `o.big` 0..3 the strength of the wolf he has measured himself against, `WW.BOSS[kind].match` how much harder he is then. None of them is made easy for a weak wolf: on the first night a middling player loses about two duels in three. `WW.mod.boss.begin(s, o, 'slam')` starts a blow, for tests and pictures. `node tests/knight_film.js holds out.png` draws the knight in every blow.
 **People.** `job`, `act`, `carry`, `talk`, `gaze`, `fear`, `knows` (saw you change). `wild` marks the wood's own people: `wood.js` moves them, `crowd.js` leaves them alone. `s.town, s.litter[], s.stones[], s.strays[]` (dogs and rats). Carts: kind cart or carriage, `hx, hy, ha` the horse, `loose`; `C.carts` says how many are about by day and by night.
 **Night.** Nobody counts points. Health, breath and hunger are on the screen only while they matter: `WW.makeBars()` in view.js says which. `s.dead[]` is `{id, name, what, who, x, y, z, how, eaten, t, found, by}`: one line for everybody who died tonight, for good. `who` is person, guard or boss, `what` says it in words, `how` is claw, bite, fall, throw or trap; `found` is null or the time and `by` the name of the finder. `fight.js` writes the line; whoever comes upon a body calls `WW.foundDead(s, body, finder)`. `s.saw[]` is `{id, name, what, t, face}`: who has seen the wolf, `face` 1 if they saw him change. `s.over {how}` says how the night ended and `WW.morning(s)` gives the page after it: `{head, how, sum, missed, boy, found[], missing[], saw[]}`, each line `{name, text}`. Only the dead of this night are counted and named; `missed` says of those in `s.before` in one line that they are still missed, or is ''. `boy` says what he no longer knows of his son, or is ''. It goes by `s.lost`, how many people he has eaten from in all his nights: once for each body, at half of `o.eaten`. `sim.newGame(seed, {lost})` takes it over from the night before; main.js keeps it with the rest of what goes on (`werwolf-kept`). Perkin's lane counts for itself and keeps nothing. Every man of the watch has a `name` (`WW.christen(s, id)` gives one that nobody has tonight). `s.hunt {n, best}` counts small prey. Weather is in `s.night.weather {kind, k, wet, peak, from, to, rain, sky, flash}`: `kind` is `rain`, `storm` or `fog`, `k` 0..1 how strong (plain rain stays near a half, a storm goes to 1), `wet` 0..1 how wet the ground is. Seven nights in ten it rains from the first minute to the last but one, with an hour of storm as its peak; the others have an hour of fog. `sky` is what comes down now, or ''.
 
@@ -476,12 +496,31 @@ It is drawing only: `geo` knows nothing of it.
 
 - **Leaves, needles, grass, straw and fallen leaves** are cards (`card` in `mesh.js`) with a picture from one sheet that is drawn once out of triangles (`TILE`). `OAK`, `BIRCH` and `FIR` are whole trees for far away.
 - **The ground** reads a map painted from the ways, trails and yards of the world (`wear`): inside a path, across it, tilled, and mire. What is ground says so with the glow `SOIL`, and `EARTH` gives it its colour and its puddles.
+- **The light of the last day** is a table over the evening, `EVE` in `js/mood.js`: at 0 a thin, pale, low sun behind haze, from 0.16 on an overcast sky.
+  By day the only warm light comes from fire and windows, so nothing there may be golden: straw is grey, earth is wet and brown, the sky a cold grey.
+- **Stone** (`stones()`) lies in rough courses that sag, large stones low down, flat, with thin pale joints that rain has washed out in places. Its fine grain fades in when the camera is close.
+  The seam of the round mill is behind its door (`along()`).
+- **Thatch** (`straw()`) is short bundles that overlap in courses, with ragged ends that throw a shadow. It is laid along the axes of the world, so a bent roof shows no seams.
+- **Nothing is knife straight:** `shaggy()` in `js/draw.js` bends eaves, slopes and ridge, `corners()` wears the corners of the walls, and only inward.
+  What stops him and carries him stays straight, so the drawing may stand at most 4 above it, and 7 at the ridge.
+- **Iron** outside the walls is brown with rust (`iron(x)` in `js/draw.js`), not blue.
+- **People by day** (`js/folk.js`): blood in cheeks, nose and knuckles, dyed cloth faded (`cloth()`), hems dirty, hair duller (`greasy()`). At night none of it applies.
+- **What touches the ground is dark there.** By day `feet()` in `js/mood.js` lays a small deep spot under each foot beside the wide soft one, and `standing()` one under posts, tubs and benches. The earth at the foot of a wall is darker in `js/gfx.js`.
+- **The crowns he hides in** (`lair()`) are seen from above and from the next tree too.
+  The dark heart is small and low and deep leaves lie over it on every side, and each bough runs on past the place where he can stand and ends in twigs.
+  The walkable part of a bough is not drawn, here or in the town (`bough` in `SHAPE` in `js/draw.js`): it lay on the bough as a pale plank.
+  The heart stays below the boughs. Where he stands the picture is cut open round him, and a heart at that height was left as a dark bar across his legs.
+- **A spray seen from its edge** fades out (`flat_` in `F_LEAF`), or it stands there as a straight blade.
+- **Fallen leaves** (`fallen()` on the sheet, `drift` in `carpet()`) have lobes, curls and torn sides, are wet and dark, and lie against walls, beside the ruts, at roots and under trees. Where people walk hardly one is left.
+- **Rain on daub** (`aged()`): short soft runs below the eaves that end before the middle of the wall, and few cracks. Long lines on a wall look painted.
+- **The two belts of the mill** (`belt()`, `boards()`) are boards of different length and tone, only in colour: the ledges he climbs are the same.
+- **Lamps by day:** `WW.look.burns` says how much of a lamp's light reaches walls and air: nothing by day, all of it once it is dark. The lit horn itself is always seen.
 - **Walls** go through `aged()` outside and `smoked()` in a room. Bark is surface 8 and runs upward; a trunk that lies says so with the same glow `SOIL`, and then it runs along it.
 - **The town by day** goes through `weathered()` in `js/street_look.js`. It ends at once when it is wholly night, so the night street does not change.
 - **Slots for pictures on the card:** 0 to 10 belong to `gfx.js`, the bodies and the street, 11 to the noise in the cloth of people, 12 to the sheet and 13 to the map of the ground. Two in one slot is not an error the card tells you: the ground then shows cloth as soon as somebody walks into the picture.
-- **Memory:** town and wood together may take 50 MB on the card and take about 49.6. A new shape needs another to go. Colour and wear cost nothing there.
+- **Memory:** town and wood together may take 50 MB on the card and take about 49.65. A new shape needs another to go: the last ones were paid for with fewer, larger fallen leaves, two sprays in the crown of an oak and a wider step of the grass outside the village. Colour and wear cost nothing there.
 - Two cards that lie flat on one spot must not have the same depth, or they flicker when the camera turns: `V_SEEN` gives each a little of its own.
-- `tests/country.test.js` holds the memory, the slots and where the leaves end.
+- `tests/country.test.js` holds the memory, the slots, where the leaves end, how far a crooked roof may stand from the smooth one, the leaves and the ends of the boughs of every crown he can hide in, where the fallen leaves lie, and that no block shows in a tree. `tests/street_look.test.js` holds the spots under the feet, by day and by night, and that lamps light nothing by day.
 
 ## Who lives here (`names.js`)
 `WW.names.make(seed, {homes: [{door, village}], stalls})` gives the whole town, always the same for the same seed. It is never saved.
@@ -573,11 +612,26 @@ In the coming night the next person has company and the street a lantern; after 
 **Hard to see.** Low on the ground and away from the lamps the watch makes him out from half as far (`N.dusk`, `shade` in `guards.js`), and people see him less far the darker he stands (`W.dim`, `plain` in `wary.js`).
 Running, eating, carrying somebody or standing upright he has nothing of it.
 Somebody in the street who half sees him, away from the lamps and not running, stops and looks first: 1.8 seconds when he is low on the ground, 0.9 when he stands (`peer` in `crowd.js`), and if he is gone by then they go on.
-In the light of a lamp nobody hesitates.
+In the light of a lamp nobody hesitates, unless he follows somebody (below).
 A cry out of a mouth he holds shut goes 240 far and calls the watch from 450, in a street that was warned before from 900; an open one calls it from 900 and 2600 (`T.warned` in `lead.js`, `N.stifled` in `guards.js`).
 What he has smelled on the way is meant to help him too: for each of the three places they begin to talk 0.6 seconds sooner (`T.smelt` in `lead.js`).
 
+**Fair while he follows somebody.** `WW.wary.stalks(s)` is true at night with a lead, and never in the free hunt, the story or a lane: only then do these three rules hold.
+1. A stranger is not sure of him at once in the light either, nor when he runs (`T.peer`: `lit`, `fast`).
+   Whoever has seen him from no nearer than `sure` (170) and for no longer than `most` (5 seconds) stops, stares, says a word and hurries home (`shies` in `crowd.js`, event `shy`, `o.shied`).
+   He screams only when the wolf comes nearer than `sure` after that, or when there is blood.
+2. For a scream one man of the watch comes instead of two, and two instead of three in a warned street (`N.one` in `guards.js`).
+   Whoever has run to fetch the watch sends one man to where he saw the wolf (`o.spied`, `WW.goSee`), not to where the wolf is now.
+3. A man sent by a cry comes at a hurry and not at a run (`N.nears`).
+   When he makes out the wolf from more than 260 he stops, calls and stands for 2.5 seconds before he goes for him, and does not do so again for 40 (`N.hail`, `hails`, `o.hail`, event `hail`, words in `W.hail`).
+   That is the moment in which a player lets go and is gone, or hears one more sentence.
+
 ## The crowd: what the next owner should know
+**He stands in nobody.** As a man he pushes whoever he walks into as fast as he comes, when everybody has had his step (`meets` in `crowd.js`).
+Where a wall, a table or a bench leaves them no room he is held as by a post, and after 0.35 seconds of pressing they step aside and stay there for a moment (`T.meet`, `o.press`, `o.room`).
+Two in the very same spot part to a side that is free, and whoever sits is not moved.
+If somebody cannot step aside and he has no other way out, they let him through for a second (`o.past`).
+Only people are meant: men of the watch are not in it, and the wolf goes through a crowd as before.
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
 Whoever leaves a table has `o.sated` and takes no seat for 150 s.
 The tavern and the village have people only while the player is near them, so the town keeps all of its own.
@@ -782,6 +836,22 @@ The rule of it: a thing is on the screen while it matters and then goes again, a
   | careful, as he played before there was a thing | 5 | 2 | 10 of 80, 1 in 8 |
   | clumsy | 4 | 1 | 5 of 78, 1 in 16 |
   | kills at once (measured before there was a thing) | 6 | 6, after 4 to 11 nights | about every second one |
+  - **With the three rules of "Fair while he follows somebody"**, the same players and the same seeds, the thing and the hunt by the trail:
+
+    | Player and rules | Chains | Ended | Nights that went well |
+    |---|---|---|---|
+    | careful, none of the rules | 12 | 5 | 25 of 212, 12 in 100 |
+    | careful, rule 1 | 12 | 9 | 31 of 165, 19 in 100 |
+    | careful, rules 1 and 2 | 12 | 8 | 29 of 192, 15 in 100 |
+    | careful, all three | 12 | 12, after 5 to 20 nights, half of them within 12 | 36 of 146, 25 in 100 |
+    | clumsy, none of the rules | 4 | 1 | 5 of 78, 6 in 100 |
+    | clumsy, all three | 4 | 3 | 11 of 55, 20 in 100 |
+
+    The aim was 40 in 100 and it is not reached.
+    What is left of the careful player's lost nights: in 71 of 146 the watch is after him before he has them, in 39 he is driven off while he holds them.
+    How near the nearest man of the watch is when he takes hold decides it: nearer than 600 none of 18 holds went well, further off 36 of 57.
+    The scripted player never looks for that before he takes hold.
+    The points below were measured before these rules.
   - **By day** he always heard of the next one, and got the thing on 15 of 15 days within 28 to 174 seconds, only by doing what people told him.
   - **Where a chain gets stuck:** nowhere for good, every lost night leads to another one with the same person, and what somebody has said stays said. It stays longest with the carter: 11 of his 125 nights went well, 12 of 43 with the clerk, 8 of 44 with the kitchen man.
   - **What costs a careful player the night:** in 89 of 212 nights the watch finds him first, in 34 the person sees him, in 58 he has hold of them and is driven off. Most of the first kind begin with a stranger who sees him walk through the light of a lamp a long way behind the one he follows: about three tenths of the streets are brightly lit, and no way round leaves that out, only the alleys do.
