@@ -1,4 +1,4 @@
-# Werwolf
+# Werwulf
 
 A dark, grounded third-person game in 13th-century London, in the browser.
 A poor man is made into a wolf by lords who drink blood, and goes into the town to find his stolen son before he forgets the boy's name.
