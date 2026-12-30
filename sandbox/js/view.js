@@ -108,7 +108,7 @@
 
     /* What somebody says whom he has hold of: he is right before the eye, often under it or against a wall, so it stands low in the middle, in one line or two, where it can always be read. */
     function caption(q, W, H, u) {
-      const X = hud.look.X, px = X.px(23), h = px * 1.25, o = { px, w: 500, f: SERIF, al: 'c', c: INK }, l = hud.look.lines(q.text, min(W * (X.thumb ? 0.4 : 0.42), 560 * u), o), w = max(...l.map((t) => X.wide(t, o))) + 20, x = W * 0.5, y = H - 96 * u - l.length * h; taken.push([x - w / 2, y - h * 0.7, x + w / 2, y + l.length * h]);
+      const X = hud.look.X, px = X.px(23), h = px * 1.25, o = { px, w: 500, f: SERIF, al: 'c', c: INK }, l = hud.look.lines(q.text, min(W * (X.thumb ? 0.4 : 0.42), 560 * u), o), w = max(...l.map((t) => X.wide(t, o))) + 20, y = H - 96 * u - l.length * h, box = X.log.find((q) => q.s === 'choice'), gap = w / 2 + 6 * u; let x = W * 0.5; if (box && box.y < y + l.length * h && box.y + box.h > y - h) x = box.x + box.w / 2 > W / 2 ? max(gap, min(x, box.x - gap)) : min(W - gap, max(x, box.x + box.w + gap)); /* beside what he can do with them, never under it */ taken.push([x - w / 2, y - h * 0.7, x + w / 2, y + l.length * h]);
       X.fade(min(1, q.t * 3), () => { X.shade(x, y + (l.length - 1) * h * 0.5, w * 0.7, h * (l.length + 0.6)); l.forEach((t, i) => X.text(t, x, y + i * h, o)); });
     }
 

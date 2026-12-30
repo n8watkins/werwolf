@@ -507,6 +507,7 @@ Without it nothing changes against before: the place is known, and the night can
 Nearer than `T.foot` it takes the way on foot (`geo.route`), further off the streets of the crowd, so it never goes through a wall.
 Before they set out it leads to the door they will come from, and then after them.
 `hunt_look.js` draws it first of all ways, at most 24 pieces, dark red, with a slow light that runs toward them, and leaves it out where the other scents show through walls.
+It drifts up to a metre and a half to either side (`drift`), only as far as there is room, because straight ahead of him his own back hides it; that is only drawn, and the rules know the middle of it.
 On it he is as fast as on any scent (`S.trail` in `hunt.js`).
 After 20, 45 and 70 hundredths of the way he smells what happened there: `s.lead.smelt`, the event `find`, and one line of the voice in his head.
 It throws no dice, and both modules together take 0.004 ms a step.
@@ -528,7 +529,7 @@ Running, eating, carrying somebody or standing upright he has nothing of it.
 Somebody in the street who half sees him, away from the lamps and not running, stops and looks first: 1.8 seconds when he is low on the ground, 0.9 when he stands (`peer` in `crowd.js`), and if he is gone by then they go on.
 In the light of a lamp nobody hesitates.
 A cry out of a mouth he holds shut goes 240 far and calls the watch from 450, in a street that was warned before from 900; an open one calls it from 900 and 2600 (`T.warned` in `lead.js`, `N.stifled` in `guards.js`).
-What he has smelled on the way helps him too: for each of the three places they begin to talk 0.6 seconds sooner (`T.smelt` in `lead.js`).
+What he has smelled on the way is meant to help him too: for each of the three places they begin to talk 0.6 seconds sooner (`T.smelt` in `lead.js`).
 
 ## The crowd: what the next owner should know
 **Seats.** A post with `room` stands in a room. One with `via` is a seat behind furniture: `via` is the free end of the bench. Whoever sits there has `o.seat = via`, and slides from there to the bench and back without being pushed by furniture. `rise` gets him up, `leave` takes him out by the door the wolf is not at, `pry` frees somebody caught among tables.
@@ -720,7 +721,8 @@ The rule of it: a thing is on the screen while it matters and then goes again, a
 - **Whole chains by script** (`tests/chain.bots.js`), from the first day to the end of the third person, at most 20 nights each. It is a scripted player and not a person: he reads no street and knows no trick, so the numbers are good for comparing and not for what a person will need. Played with the thing and the trail.
   | Player | Chains | Ended | Nights that went well |
   |---|---|---|---|
-  | careful, with the thing and the trail | 12 | 8, after 8 to 20 nights | 31 of 212, 1 in 6.8 |
+  | careful, with the thing, and he hunts by the trail | 12 | 5, after 12 to 18 nights | 25 of 212, 1 in 8.5 |
+  | careful, with the thing, and he goes by the trail without hunting | 12 | 8, after 8 to 20 nights | 31 of 212, 1 in 6.8 |
   | careful, as he played before there was a thing | 5 | 2 | 10 of 80, 1 in 8 |
   | clumsy | 4 | 1 | 5 of 78, 1 in 16 |
   | kills at once (measured before there was a thing) | 6 | 6, after 4 to 11 nights | about every second one |
@@ -729,6 +731,9 @@ The rule of it: a thing is on the screen while it matters and then goes again, a
   - **What costs a careful player the night:** in 89 of 212 nights the watch finds him first, in 34 the person sees him, in 58 he has hold of them and is driven off. Most of the first kind begin with a stranger who sees him walk through the light of a lamp a long way behind the one he follows: about three tenths of the streets are brightly lit, and no way round leaves that out, only the alleys do.
   - Whether the person was warned hardly matters: 3 of 14 nights went well with somebody not warned, 5 of 50 with somebody warned once, 23 of 148 with somebody warned twice.
   - `T.heard` stays at 480: turned down to 360, 240 and 120 the same 30 nights gave 2, 4 and 3 good ones instead of 2 (measured before there was a thing).
+  - The last three points are measured with the player who does not hunt.
+  - Hunting has not helped the scripted player: the two lots of nights lie too close together to say that it harms him, and nothing in them says that it helps.
+  - **The aim was four of five chains, and it is not reached.** Of all 24 chains with the thing 13 came to an end.
   - Twelve chains are few: the same player on two lots of six got through in 4 and in 1. Compare nights and not chains.
 
 ## Perkin's lane: what drawing and sound read

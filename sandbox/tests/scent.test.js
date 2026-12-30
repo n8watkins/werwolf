@@ -13,9 +13,11 @@ function giver(s) {
   const M = WW.MARKS[s.lead.mark], at = geo.world.spots; if (M.scent.who === 'hawise') { const w = [5880, 10800]; put(s.player, ...(geo.free(...w) ? w : geo.push(w[0], w[1], 17, 0, 60) && [geo.push(w[0], w[1], 17, 0, 60).x, geo.push(w[0], w[1], 17, 0, 60).y])); run(s, 3); } else run(s, 1);
   return s.people.filter((o) => lead.has(s, o)).sort((a, b) => dist(a, at.market) - dist(b, at.market))[0];
 }
+/* G is a switch: he presses it once, and again only when it has gone off by itself. */
+const G = (s) => !(s.sense && s.sense.on);
 /* He goes where the scent goes, at a run, until they are close or he is told to stop. */
 function trail(s, stop, secs, seen) {
-  const p = s.player; return run(s, secs || 200, () => { calm(s); s.people = s.people.filter((o) => o.mark); p.stamina = 100; const R = s.trail; if (seen) seen(R); if (stop()) return false; if (!R || s.lead.id && mark(s) && dist(mark(s), p) < 480) return { hunt: true }; /* not too close */ const q = R.l[min(R.l.length - 1, R.k + (R.off > 60 ? 0 : 1))]; return toward(p, q[0], q[1], { hunt: true, run: dist(p, { x: q[0], y: q[1] }) > 50 }); });
+  const p = s.player; return run(s, secs || 200, () => { calm(s); s.people = s.people.filter((o) => o.mark); p.stamina = 100; const R = s.trail; if (seen) seen(R); if (stop()) return false; if (!R || s.lead.id && mark(s) && dist(mark(s), p) < 480) return { hunt: G(s) }; /* not too close */ const q = R.l[min(R.l.length - 1, R.k + (R.off > 60 ? 0 : 1))]; return toward(p, q[0], q[1], { hunt: G(s), run: dist(p, { x: q[0], y: q[1] }) > 50 }); });
 }
 
 test('by day somebody else has a thing of theirs, says so in a few lines, and from then on he has it', () => {
@@ -59,7 +61,7 @@ for (const [k, key] of KEYS.entries()) test('from the thing in his hand to the m
 });
 const i0 = (s) => s.frame;
 test('he smells the way they went and runs faster on it', () => { const s = night(known({}), 5); put(s.player, 8601, 6005); s.night.t = 45; let on = 0, best = 0; trail(s, () => { if (WW.scent.on(s)) on++; best = max(best, (s.sense && s.sense.chase) || 0); return on > 200; }, 30); assert.ok(on > 200); assert.ok(best > 0.5, 'chase ' + best); });
-test('copied as JSON in the middle of it, the game goes on exactly the same', () => { const s = night(known({}), 5); put(s.player, 8601, 6005); s.night.t = 80; const go = (g, secs) => run(g, secs, (i) => { const R = g.trail; if (!R) return { hunt: true }; const q = R.l[min(R.l.length - 1, R.k + 1)]; return toward(g.player, q[0], q[1], { hunt: true, run: i % 200 < 150, use: i % 97 === 0 }); }); go(s, 12); const b = copy(s); go(s, 25); go(b, 25); assert.deepEqual(copy(b), copy(s)); });
+test('copied as JSON in the middle of it, the game goes on exactly the same', () => { const s = night(known({}), 5); put(s.player, 8601, 6005); s.night.t = 80; const go = (g, secs) => run(g, secs, (i) => { const R = g.trail; if (!R) return { hunt: G(g) }; const q = R.l[min(R.l.length - 1, R.k + 1)]; return toward(g.player, q[0], q[1], { hunt: G(g), run: i % 200 < 150, use: i % 97 === 0 }); }); go(s, 12); const b = copy(s); go(s, 25); go(b, 25); assert.deepEqual(copy(b), copy(s)); });
 test('kept games from before there was a thing are still good, and a damaged one is not', () => {
   const old = known({}); delete old.lead.thing; assert.equal(keep.read(JSON.stringify(old)).bad, false); const s = night(old); run(s, 1); assert.equal(s.trail, null); assert.equal(s.lead.state, 'known'); for (const o of [{ thing: 3 }, { thing: -1 }, { thing: 'glove' }, { smelt: 4 }, { smelt: 1.5 }]) assert.equal(keep.read(JSON.stringify(known(o))).bad, true, JSON.stringify(o));
 });
@@ -72,7 +74,7 @@ function dark(d, o1) {
 }
 const step1 = (g, inp) => { calm(g.s); const { o, p, u, v } = g; if (o.mode === 'walk' && !(g.s.aloud.heed && g.s.aloud.heed.id === o.id)) { put(o, p.x + u * g.d, p.y + v * g.d); o.heading = atan2(v, u); } sim.step(g.s, inp || {}); };
 test('from the dark he can speak to somebody he does not hold, and each answers in his own way', () => {
-  const how = {}; for (let id = 5001; id < 5030; id++) { const g = Object.assign(dark(240), { d: 240 }); g.o.id = id; for (let i = 0; i < 20; i++) step1(g); assert.ok(g.s.tip && g.s.tip.act === 'talk' && g.s.tip.key === 'E', 'it is offered, lit ' + g.p.lit + ' tip ' + JSON.stringify(g.s.tip)); step1(g, { use: true }); assert.ok(g.s.said.some((v) => v.id === 'wolf'), 'he speaks'); assert.equal(g.p.hold, null); const H = g.s.aloud.heed; assert.ok(H); let ans = ''; for (let i = 0; i < 60 * 9; i++) { step1(g); const q = g.s.said.find((v) => v.id === id); if (q && !ans) ans = q.text; } assert.ok(ans, H.how); (how[H.how] = how[H.how] || new Set()).add(ans); if (H.how === 'runs') assert.notEqual(g.o.mode, 'walk'); else assert.ok(!g.s.aloud.heed); assert.ok(g.s.aloud.heard.includes(id)); assert.equal(g.s.tip && g.s.tip.act, null, 'only once a night'); }
+  const how = {}; for (let id = 5001; id < 5030; id++) { const g = Object.assign(dark(240), { d: 240 }); g.o.id = id; for (let i = 0; i < 20; i++) step1(g); assert.ok(g.s.tip && g.s.tip.act === 'talk' && g.s.tip.key === 'E', 'it is offered, lit ' + g.p.lit + ' tip ' + JSON.stringify(g.s.tip)); step1(g, { use: true }); assert.ok(g.s.said.some((v) => v.id === 'wolf'), 'he speaks'); assert.equal(g.p.hold, null); const H = g.s.aloud.heed; assert.ok(H); let ans = ''; for (let i = 0; i < 60 * 9; i++) { step1(g); const q = g.s.said.find((v) => v.id === id); if (q && !ans) ans = q.text; } assert.ok(ans, H.how); assert.ok(Array.from({ length: 7 }, (_, i) => WW.script.line('street-answers-' + (i + 1))).includes(ans), 'an answer, and no word of his own about something else: ' + ans); (how[H.how] = how[H.how] || new Set()).add(ans); if (H.how === 'runs') assert.notEqual(g.o.mode, 'walk'); else assert.ok(!g.s.aloud.heed); assert.ok(g.s.aloud.heard.includes(id)); assert.equal(g.s.tip && g.s.tip.act, null, 'only once a night'); }
   assert.deepEqual(Object.keys(how).sort(), ['knows', 'runs', 'stiff']);
 });
 test('it is not offered to somebody close enough to grab, in a fight, in the light, or when he moves', () => {

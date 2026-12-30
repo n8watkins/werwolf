@@ -139,22 +139,21 @@
     function rag(x, y, h, kind) {
       const k = h / 134, P = 10, w = h * 0.98, pts = (q, l) => { q.beginPath(); l.forEach(([a, b], i) => q[i ? 'lineTo' : 'moveTo'](P + a * k, P + b * k)); }, area = (l) => (q) => { pts(q, l); q.closePath(); q.fill(); }, bow = (q, f, lw) => { q.lineWidth = lw * k; q.lineCap = 'round'; q.beginPath(); q.moveTo(P + f[0] * k, P + f[1] * k); q.quadraticCurveTo(P + f[2] * k, P + f[3] * k, P + f[4] * k, P + f[5] * k); q.stroke(); }, bows = (l, lw) => (q) => l.forEach((f) => bow(q, f, lw)), blots = (l) => (q) => { for (const [a, b, u, v, t] of l) { q.beginPath(); q.ellipse(P + a * k, P + b * k, u * k, v * k, t, 0, 7); q.fill(); } };
       const strip = [
-        { draw: (q) => { bow(q, [22, 26, 60, 4, 92, 30], 25); bow(q, [92, 30, 122, 58, 70, 74], 25); }, mat: 'hide', rise: 4 * k, bevel: 7 * k },
-        { draw: (q) => { bow(q, [70, 74, 8, 88, 34, 112], 25); bow(q, [34, 112, 58, 128, 104, 118], 25); for (const [a, b, c, d] of [[12, 20, 2, 14], [11, 27, -2, 27], [13, 34, 3, 39], [112, 110, 123, 105], [115, 118, 127, 118], [112, 126, 122, 132]]) bow(q, [a, b, (a + c) / 2, (b + d) / 2, c, d], 2.4); }, mat: 'hide', rise: 6 * k, bevel: 7 * k },
+        { draw: (q) => { q.lineWidth = 24 * k; q.lineCap = 'butt'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(P + 20 * k, P + 27 * k); for (const [a, b, c, d] of [[60, 4, 92, 30], [122, 58, 70, 74], [8, 90, 34, 112], [58, 130, 106, 118]]) q.quadraticCurveTo(P + a * k, P + b * k, P + c * k, P + d * k); q.stroke(); for (const [a, b, c, d] of [[18, 18, 6, 12], [17, 23, 3, 22], [17, 29, 1, 30], [19, 36, 6, 41], [106, 108, 118, 102], [108, 114, 123, 111], [108, 120, 125, 121], [106, 128, 119, 133]]) bow(q, [a + (a < 60 ? 8 : -8), b, (a + c) / 2, (b + d) / 2 + 1, c, d], 2.2); }, mat: 'linen', rise: 5 * k, bevel: 7 * k },
         { draw: bows([[30, 20, 60, 6, 86, 24], [98, 36, 114, 56, 74, 68], [62, 72, 16, 88, 32, 106], [44, 114, 66, 124, 98, 114]], 6), mat: 'ink', rise: 0.15, bevel: 5 * k },
         { draw: bows([[30, 28, 60, 14, 84, 32], [92, 42, 108, 56, 72, 78], [62, 82, 24, 92, 40, 108], [46, 120, 70, 130, 100, 122], [98, 26, 104, 34, 106, 44], [22, 96, 26, 104, 32, 108]], 1.5), mat: 'pit', rise: 1.2 * k, bevel: 0.8, sink: 1 },
       ], square = [
-        { draw: area([[14, 30], [40, 22], [78, 26], [116, 18], [122, 60], [116, 104], [120, 120], [70, 116], [30, 124], [12, 116], [18, 74]]), mat: 'hide', rise: 3 * k, bevel: 6 * k },
-        { draw: area([[14, 30], [40, 22], [78, 26], [116, 18], [98, 50], [70, 74], [44, 58]]), mat: 'hide', rise: 5 * k, bevel: 6 * k },
-        { draw: blots([[38, 98, 9, 6, 0.4], [54, 92, 4, 8, 0.2], [64, 96, 3.4, 8, 0.1], [74, 99, 3.2, 7, -0.1], [92, 84, 11, 8, -0.4], [60, 40, 8, 5, 0.2], [98, 108, 5, 3.4, 0]]), mat: 'ink', rise: 0.15, bevel: 5 * k },
-        { draw: bows([[24, 70, 44, 80, 40, 112], [104, 58, 94, 80, 104, 110], [70, 80, 74, 96, 68, 112], [26, 36, 52, 48, 70, 68], [108, 28, 90, 44, 74, 66]], 1.5), mat: 'pit', rise: 1.2 * k, bevel: 0.8, sink: 1 },
+        { draw: area([[14, 30], [40, 22], [78, 26], [116, 18], [122, 60], [116, 104], [120, 120], [70, 116], [30, 124], [12, 116], [18, 74]]), mat: 'linen', rise: 3 * k, bevel: 6 * k },
+        { draw: area([[58, 24], [84, 25], [116, 18], [119, 46], [121, 76], [104, 62], [90, 60], [76, 42]]), mat: 'linen', rise: 5 * k, bevel: 6 * k },
+        { draw: blots([[38, 98, 9, 6, 0.4], [54, 92, 4, 8, 0.2], [64, 96, 3.4, 8, 0.1], [74, 99, 3.2, 7, -0.1], [92, 84, 11, 8, -0.4], [34, 48, 8, 5, 0.5], [98, 108, 5, 3.4, 0]]), mat: 'ink', rise: 0.15, bevel: 5 * k },
+        { draw: bows([[24, 70, 44, 80, 40, 112], [104, 58, 94, 80, 104, 110], [70, 80, 74, 96, 68, 112], [22, 42, 40, 52, 58, 44], [60, 28, 82, 56, 118, 74]], 1.5), mat: 'pit', rise: 1.2 * k, bevel: 0.8, sink: 1 },
         { draw: (q) => { for (let i = 0; i < 24; i++) { const a = 17 + i * 4.2, b = 118 - Math.abs(i - 12) * 0.2; bow(q, [a, b, a + 1, b, a + 2, b - 0.4], 1.1); } }, mat: 'pit', rise: 1 * k, bevel: 0.6, sink: 1 },
       ];
       X.put(X.piece('rag' + kind, w + P * 2, h * 1.05 + P * 2, () => (kind === 'kitchen' ? square : strip), { seed: 17, shadow: 5, dark: 0.9 }), x - w / 2 - P, y - h * 0.52 - P);
     }
     /* The thing comes up, then the name and the line under it, and all of it goes again. */
     function gift(dt) {
-      const f = given; f.t += dt; const a = min(1, f.t / 0.8, (f.last - f.t) / 0.8); if (a <= 0) { given = null; return; } const h = min(X.H * 0.4, X.n(230, 104)), px = X.px(33), s = X.px(19), w = max(X.wide(f.name, { f: T, px, w: 600 }), X.wide(f.line, { f: T, px: s })), x = min(X.W * 0.78, X.x1 - max(w, h) / 2), y = X.H * 0.36, ty = y + h * 0.56 + px * 0.75;
+      const f = given; f.t += dt; const a = min(1, f.t / 0.8, (f.last - f.t) / 0.8); if (a <= 0) { given = null; return; } const h = min(X.H * 0.4, X.n(230, 104)), px = X.px(33), s = X.px(19), w = max(X.wide(f.name, { f: T, px, w: 600 }), X.wide(f.line, { f: T, px: s })), x = min(X.W * (X.thumb ? 0.68 : 0.78), X.x1 - max(w, h) / 2), y = X.H * (X.thumb ? 0.25 : 0.36), /* on a phone above the round buttons */ ty = y + h * 0.56 + px * 0.75;
       X.fade(a, () => { X.shade(x, y + h * 0.28, max(w * 0.86, h), h * 1.12, 0.78); X.glow(x, y, h * 0.8, '255,110,70', 0.25); (f.kind === 'carter' || f.kind === 'kitchen' ? rag : glove)(x, y + (X.still ? 0 : sin(now * 1.5) * 2.5), h, f.kind); X.fade(min(1, max(0, f.t - 1) / 0.8), () => { X.text(f.name, x, ty, { f: T, px, w: 600, al: 'c', c: PALE }); X.text(f.line, x, ty + px * 0.55 + s * 0.7, { f: T, px: s, w: 400, al: 'c', c: '#d8cfbd' }); }); });
     }
 

@@ -37,7 +37,7 @@
     return s.guards.filter((g) => g.hp > 0 && g.mode !== 'gone' && hypot(g.x - o.x, g.y - o.y) < 900).length > 1 ? { line: 7 } : { line: 5 };
   }
   function call(s, o) {
-    const A = s.aloud, p = s.player, n = small(o.id * 3 + 1), how = o.mark ? 'mark' : n < 0.4 ? 'stiff' : n < 0.75 ? 'knows' : 'runs'; A.heard.push(o.id); A.heed = { id: o.id, how, t: -speak(s, 'dark') * 0.7, i: 0 }; o.from = [p.x, p.y]; p.ask = 0; if (s.tip && s.tip.act === 'talk') s.tip = null;
+    const A = s.aloud, p = s.player, n = small(o.id * 3 + 1), how = o.mark ? 'mark' : n < 0.4 ? 'stiff' : n < 0.75 ? 'knows' : 'runs'; A.heard.push(o.id); A.heed = { id: o.id, how, t: -speak(s, 'dark') * 0.7, i: 0 }; o.from = [p.x, p.y]; o.spoke = s.time; /* and no word of his own about his cat */ p.ask = 0; if (s.tip && s.tip.act === 'talk') s.tip = null;
   }
   /* crowd.js and marks.js ask: does this one stand and listen now? Then he does nothing else in this step. */
   function heeds(s, o, dt) {

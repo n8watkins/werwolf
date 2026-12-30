@@ -61,7 +61,7 @@
   /* Is he running along it, the right way? */
   function on(s) { const R = s.trail, p = s.player; if (!R || p.speed < 120 || R.off > T.near) return false; const q = R.l[min(R.l.length - 1, R.k + 2)]; return hypot(q[0] - p.x, q[1] - p.y) > 20 && cos(wrap(atan2(q[1] - p.y, q[0] - p.x) - p.heading)) > 0.4; }
   /* How strong it hangs in the air: more, the nearer they are. */
-  const strength = (R) => 0.5 + 0.6 * (1 - min(1, R.left / 5200));
+  const strength = (R) => 0.72 + 0.4 * (1 - min(1, R.left / 5200));
 
   WW.mod.scent = {
     init(s) { s.trail = null; },

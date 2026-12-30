@@ -104,7 +104,7 @@
       { float c = .30 * sin(n * .61 - uTime * .22) + (fine - .5) * .7, w = mix(.13, .17, heat); a = exp(-(v - c) * (v - c) / (w * w)) * (.35 + .65 * smoothstep(.25, .7, smoke)); }
       float body = exp(-v * v * 3.4) * smoothstep(.30, .72, smoke), edge = smoothstep(1., .55, abs(v));
       vec3 cold = vec3(.50, .036, .026), warm = vec3(.60, .040, .026), mark = vec3(.62, .044, .028), c = mix(mix(cold, mark, vM), warm, heat);
-      float s = (body * (.62 + .10 * heat) + a * (.52 + .12 * heat)) * edge * vK * mix(1., .16 + .22 * max(heat, vM), uWall); s *= 1. + vG * (.9 * pow(.5 + .5 * sin(n * .42 - uTime * 1.9), 6.) - .12); if (s < .003) discard; o = vec4(c * s, s * .55);
+      float s = (body * (.62 + .10 * heat) + a * (.52 + .12 * heat)) * edge * vK * mix(1., .16 + .22 * max(heat, vM), uWall); s *= 1. + vG * (.10 + .55 * pow(.5 + .5 * sin(n * .42 - uTime * 1.9), 3.)); if (s < .003) discard; o = vec4(c * s, s * .55);
     }`;
   const V_ALL = 'out vec2 vQ; void main() { vQ = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(vQ, 0., 1.); }', F_ALL = 'in vec2 vQ; uniform vec2 uK; out vec4 o; void main() { float e = length(vQ * vec2(.86, 1.)); o = vec4(mix(vec3(1.), vec3(.44, .58, .72) * (1. - (.66 + .20 * uK.y) * smoothstep(.45 - .16 * uK.y, 1.45 - .22 * uK.y, e)), uK.x), 1.); }';
 
@@ -118,6 +118,7 @@
   // ---- Around the view ---------------------------------------------------------------
   const MOST = { low: [130, 60], mid: [300, 140], high: [520, 220] }; // so many pieces of scent and stains of blood are drawn, the nearest to him first
   const FEW = 5; // so many ways hang in the air besides the one he follows and the one of the night: more than that is a tangle nobody can read
+  const SWAY = 46; // so far the way a thing leads him drifts to either side
   const AHEAD = 24; // so many pieces, 80 units each, are drawn of the way a thing leads him (scent.js)
   const WAVE = 1150, RING = 28; // when he begins, what there is comes up from him outwards, this fast, with a ring of light running before it
   WW.huntLook = function (V) {
@@ -154,12 +155,17 @@
       for (const [id, q] of left) { if (now.has(id)) continue; q.t += dt; if (q.o.hp > 0 || q.t > 2.2) { left.delete(id); continue; } put(drawn.get(id) || q.c, q.e, 0, q.v * k * (1 - ease(q.t / 2.2)), q.o.group === 'animal'); }
       return n;
     }
+    /* The way a thing leads him drifts from side to side, as a smell does: straight ahead of him his own back would hide it. Only where there is room, and each point stays where it is once it has been seen. Drawn so, never a rule. */
+    const sway = new Map(); let laid = null; function drift(T, i) {
+      if (laid !== T.since) { laid = T.since; sway.clear(); } const m = T.n + i, old = sway.get(m), q = T.l[i]; if (old && old[2] === q[0] && old[3] === q[1]) return old; if (sway.size > 400) sway.clear();
+      const a = T.l[max(0, i - 1)], b = T.l[min(T.l.length - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], d = hypot(x, y) || 1, v = SWAY * (sin(m * 0.75) + 0.35 * sin(m * 1.9 + 1)); let r = [q[0], q[1], q[0], q[1]]; for (const k of [1, 0.5]) { const u = q[0] - (y / d) * v * k, w = q[1] + (x / d) * v * k; if (WW.geo.clear(u, w, 12, 0, 60)) { r = [u, w, q[0], q[1]]; break; } } sway.set(m, r); return r;
+    }
     /* The ways: every two things somebody left one after the other are joined, and the last of them to where that somebody is now. Returns how many pieces. */
     function scents(s, k, alpha, dt) {
       const S = s.sense, p = s.player, r = WW.hunt.nose(s, WW.hunt.reach(p)), N = WW.hunt.N, old = WW.hunt.life(s), most = (MOST[G.quality] || MOST.mid)[0], E = G.eye, by = new Map(), age = s.time - (S.since || 0), front = age * WAVE, mark = s.lead && s.lead.id, l = []; let n = 0; const T = s.trail, on = T && S.trail === (s.lead.id || -7) && WW.scent.on(s); lead = (lead || 0) + ((on ? 0.35 + 0.65 * S.chase : 0) - (lead || 0)) * (1 - exp(-4 * dt));
       if (T && T.l.length > 1) { // it comes first in the list, so that it can be left out of what is seen through walls
-        const a = max(0, T.k - 2), e = min(T.l.length - 1, a + AHEAD), v = WW.scent.strength(T) * clamp((s.time - T.since) / 0.8, 0, 1) * k, w = (i) => { const d = hypot(T.l[i][0] - p.x, T.l[i][1] - p.y); return v * min(1, (i - a) / 2 + 0.25) * (e < T.l.length - 1 ? min(1, (e - i) / 6) : 1) * clamp((front - d) / 160, 0, 1); }, at = (o, i, w) => { const q = T.l[clamp(i, 0, T.l.length - 1)], z = WW.geo.world.ground ? WW.geo.world.ground(q[0], q[1]) : 0; ways[o] = q[0]; ways[o + 1] = z + 30; ways[o + 2] = q[1]; ways[o + 3] = w; };
-        for (let i = a; i < e; i++) { const o = n++ * 16; at(o, i - 1, 4 + min(lead, 0.98)); at(o + 4, i, w(i)); at(o + 8, i + 1, w(i + 1)); at(o + 12, i + 2, T.n + i); }
+        const a = max(0, T.k - 2), e = min(T.l.length - 1, a + AHEAD), v = WW.scent.strength(T) * clamp((s.time - T.since) / 0.8, 0, 1) * k, w = (i) => { const d = hypot(T.l[i][0] - p.x, T.l[i][1] - p.y); return v * min(1, (i - a) / 2 + 0.25) * (e < T.l.length - 1 ? min(1, (e - i) / 6) : 1) * clamp((front - d) / 160, 0, 1); }, at = (o, i, w) => { const q = drift(T, clamp(i, 0, T.l.length - 1)), z = WW.geo.world.ground ? WW.geo.world.ground(q[0], q[1]) : 0; ways[o] = q[0]; ways[o + 1] = z + 22; ways[o + 2] = q[1]; ways[o + 3] = w; };
+        for (let i = a; i < e; i++) { const o = n++ * 16; at(o, i - 1, 4 + clamp(lead, 0.6, 0.98)); at(o + 4, i, w(i)); at(o + 8, i + 1, w(i + 1)); at(o + 12, i + 2, T.n + i); }
       } led = n;
       for (const q of S.scent) { let a = by.get(q[0]); if (!a) by.set(q[0], (a = [])); a.push(q); }
       for (const g of [s.people, s.guards, s.bosses, s.animals, s.strays]) if (g) for (const o of g) { const a = by.get(o.id); if (!a || o.hp <= 0 || o.held || o.mode === 'in' || o.mode === 'gone') continue; const q = a[a.length - 1], x = lerp(o.px === undefined ? o.x : o.px, o.x, alpha), y = lerp(o.py === undefined ? o.y : o.py, o.y, alpha), d = hypot(x - q[1], y - q[2]); a.beast = o.group === 'animal'; if (d > 8 && d < 200) a.push([o.id, x, y, o.z || 0, s.time, q[5] + min(1, d / N.step)]); }
