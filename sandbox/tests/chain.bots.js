@@ -1,6 +1,6 @@
 /* Whole chains by script, from the first day to the end of the third person: how many nights each needs, where one gets stuck, and how often nobody by day tells of the next one. Not a test: numbers to tune by.
  * node tests/chain.bots.js [careful|clumsy|killer|all] [chains] [first] [log]
- * careful: stays far behind and out of sight, takes the one he follows where nobody hears it, holds him until all is said, lets him go.
+ * careful: stays far behind and out of sight, takes the one he follows where nobody hears it, drags him to a dark alley or a hiding place if the watch is close enough to come, holds him until all is said, lets him go.
  * clumsy: trots along openly close behind, takes him wherever that is, and lets go too early every third time.
  * killer: runs at him and strikes, and every second time eats.
  * Odd chains begin with a day at home, even ones the way somebody does who has played a night first. By day he asks whoever is nearest, whether they look like it or not, for five minutes at most. Everything goes by the keys and by the real rules; only what comes after the end of the one he follows is not played: he is set down outside the town, and the night goes on without him until dawn. */
@@ -66,13 +66,21 @@ function shun(s, B, g) {
   const p = s.player; if (!(B.dark > s.time)) { B.dark = s.time + 1.5; B.off = null; for (const r of [80, 150, 230]) for (let i = 0; i < 12 && !B.off; i++) { const x = p.x + cos(i / 6 * PI) * r, y = p.y + sin(i / 6 * PI) * r; if (geo.free(x, y) && geo.walkable(p.x, p.y, x, y) && !geo.sees(g.x, g.y, 62, x, y, 40)) B.off = [x, y]; } }
   B.l = null; return B.off && hypot(B.off[0] - p.x, B.off[1] - p.y) > 14 ? to(p, B.off[0], B.off[1]) : { drop: true };
 }
+/* He has the one he follows, and keeps E held: where somebody of the watch could hear them he drags them to the nearest place out of which little is heard, and there he stands still over them until all is said. */
+function haul(s, B) {
+  const p = s.player, D = p.drag, H = WW.wary, from = (x, y) => Math.min(1e9, ...s.guards.filter((g) => g.hp > 0 && g.mode !== 'gone').map((g) => hypot(g.x - x, g.y - y))), heard = (x, y) => 620 * H.hush(s, { x, y, z: p.z }); // nearer than that they are here before all is said
+  if (!(B.look2 > s.time)) { B.look2 = s.time + 1.2; B.den = null; if (from(p.x, p.y) < heard(p.x, p.y)) { let bv = 1e9; for (let r = 60; r <= 420; r += 60) for (let i = 0; i < 12; i++) { const x = p.x + cos(i / 6 * PI) * r, y = p.y + sin(i / 6 * PI) * r, v = r + Math.max(0, heard(x, y) - from(x, y)) * 3; if (v < bv && geo.free(x, y) && geo.clear(x, y, 20, p.z, 60) && geo.walkable(p.x, p.y, x, y)) { bv = v; B.den = [x, y]; } } } }
+  const shake = !!D && (D.will === undefined ? 1 : D.will) < 0.35 && !(D.calm > 0) && s.frame % 30 === 0; return B.den && hypot(B.den[0] - p.x, B.den[1] - p.y) > 24 ? to(p, B.den[0], B.den[1], { use: true, attack: shake }) : { use: true };
+}
 /* One night with the one he follows, until his end or his own. */
 function night(s, how, k) {
   const p = s.player, B = {}, W = WW.MARKS[s.lead.mark].walk, wait = corner(s, place(W[0].at)), trail = [], r = { mark: s.lead.mark, warned: s.lead.warned, knows: s.lead.knows, held: 0, let: 0, cries: 0, chased: 0, saw: 0, said: 0, secs: 0, at: 0 }; let flee = 0, let1 = 0, back = 0, still = 0; runner.m = {};
   for (let t = 0; t < 60 * 430 && !s.over; t++) {
     const L = s.lead, o = L.id ? WW.marks.where(s) : null; let inp = {}; if (L.state === 'over' && !(L.end === 'killed' && how === 'killer' && k % 2 && !flee)) break; if (o && !r.at) r.at = s.night.t; const foes = hunters(s, 700); if (foes.length) { r.chased += 1 / 60; if (how !== 'killer' || foes.length > 1 || p.hp < WW.maxHp(p) * 0.7) flee = s.time + 4; }
     if (o && (!trail.length || hypot(o.x - trail[trail.length - 1][0], o.y - trail[trail.length - 1][1]) > 30)) trail.push([o.x, o.y]); if (o && o.mark) r.saw = o.mark.saw || r.saw;
-    if (p.hold) {
+    if (how === 'careful' && (p.hold || p.drag) && (p.hold || p.drag).id === L.id && !L.told && !(foes.some((g) => dist(g, p) < 200) && (B.hard = (B.hard || 0) + 1 / 60) > 3)) { stop(B); inp = haul(s, B); }
+    else if (p.drag) { inp = {}; }
+    else if (p.hold) {
       stop(B); const mine = p.hold.id === L.id, near = foes.some((g) => dist(g, p) < 200); if (!mine || L.told || near && (how !== 'careful' || p.hp < WW.maxHp(p) * 0.6 || (B.hard = (B.hard || 0) + 1 / 60) > 3) || how === 'clumsy' && k % 3 === 0 && L.said > 0 && !let1) { inp = { drop: true }; B.hard = 0; let1 = how === 'clumsy' || L.told ? 1 : 0; back = s.time + 2; r.let++; }
       else if (how === 'careful') { const g = s.guards.filter((q) => q.hp > 0 && dist(q, p) < 560).sort((a, b) => dist(a, p) - dist(b, p))[0]; if (g && p.hold.t < 0.9) { const a = atan2(p.y - g.y, p.x - g.x), l = [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8].find((d) => geo.clear(p.x + cos(a + d) * 60, p.y + sin(a + d) * 60, 20, p.z, 60)); if (l !== undefined) inp = { x: cos(a + l), y: sin(a + l) }; } } // a little away from whoever could hear them, and then still, or they kick themselves free
     } else if (p.eat) { inp = {}; }
