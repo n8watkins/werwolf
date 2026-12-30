@@ -179,6 +179,18 @@
 "words": "That one looked back. I like it when they look.",
 "voice": "tom-a-i"
 },
+"head-dawn-1": {
+"words": "Soon you have hands again. Wash them.",
+"voice": "tom-a-you"
+},
+"head-dawn-2": {
+"words": "The night is nearly gone. What did we bring home?",
+"voice": "tom-a-we"
+},
+"head-dawn-3": {
+"words": "Go and be Tom, then. I will be here.",
+"voice": "tom-a-i"
+},
 "head-door-1": {
 "words": "There is a heart behind that door. Listen.",
 "voice": "tom-a-you"
@@ -203,6 +215,22 @@
 "words": "I hear a heart behind that door. I can wait.",
 "voice": "tom-a-i"
 },
+"head-find-ingram-1": {
+"words": "He stood here. Ink on the wall, where he held on.",
+"voice": "tom-a-you"
+},
+"head-find-ingram-1b": {
+"words": "He stood here, and held on to the wall. We smell the ink.",
+"voice": "tom-a-we"
+},
+"head-find-ingram-1c": {
+"words": "Ink on the wall. This one could hardly stand.",
+"voice": "tom-a-i"
+},
+"head-find-ingram-2": {
+"words": "Somebody waited here with him. Candle wax, and clean gloves.",
+"voice": "tom-a-you"
+},
 "head-hold-1": {
 "words": "Feel how fast it goes. You did that.",
 "voice": "tom-a-you"
@@ -217,6 +245,18 @@
 },
 "head-hold-4": {
 "words": "Let it talk. I am not listening.",
+"voice": "tom-a-i"
+},
+"head-home-1": {
+"words": "You told her to bar the door. Against whom?",
+"voice": "tom-a-you"
+},
+"head-home-2": {
+"words": "We do not go in there. Not hungry.",
+"voice": "tom-a-we"
+},
+"head-home-3": {
+"words": "That house. Somebody used to count in it.",
 "voice": "tom-a-i"
 },
 "head-hungry-1": {
@@ -311,6 +351,34 @@
 "words": "We are full. Somebody else paid, for once.",
 "voice": "tom-a-we"
 },
+"head-meal-4": {
+"words": "We are strong enough to find him now.",
+"voice": "tom-a-we"
+},
+"head-meal-4b": {
+"words": "That was one of them. We owe them nothing.",
+"voice": "tom-a-we"
+},
+"head-meal-5": {
+"words": "That was nobody. I would have known.",
+"voice": "tom-a-i"
+},
+"head-mercy-1": {
+"words": "Kind. Will they be kind, when they have torches?",
+"voice": "tom-a-you"
+},
+"head-mercy-2": {
+"words": "You let that one go. Who let Kester go?",
+"voice": "tom-a-you"
+},
+"head-mercy-3": {
+"words": "We let that one go. The others will come.",
+"voice": "tom-a-we"
+},
+"head-mercy-4": {
+"words": "Let that one run. I know the smell now.",
+"voice": "tom-a-i"
+},
 "head-scent-1": {
 "words": "You held this smell in your hand today. Follow it.",
 "voice": "tom-a-you"
@@ -334,6 +402,34 @@
 "head-scent-4": {
 "words": "Salt. And under the salt, something you know.",
 "voice": "tom-a-you"
+},
+"head-son-1": {
+"words": "He whistled something. You will not need it.",
+"voice": "tom-a-you"
+},
+"head-son-2": {
+"words": "Brown eyes, or grey. We should have looked longer.",
+"voice": "tom-a-we"
+},
+"head-son-3": {
+"words": "Somebody laughed at our table once. We forget who.",
+"voice": "tom-a-we"
+},
+"head-son-4": {
+"words": "How old was he? Small. He was small.",
+"voice": "tom-a-we"
+},
+"head-son-5": {
+"words": "There was a name. I ate it.",
+"voice": "tom-a-i"
+},
+"head-son-6": {
+"words": "I am full. What was the boy called?",
+"voice": "tom-a-i"
+},
+"head-son-7": {
+"words": "I came here for somebody. It does not matter.",
+"voice": "tom-a-i"
 },
 "head-starving-1": {
 "words": "You are starving. Every heart out here is food.",
@@ -381,6 +477,18 @@
 },
 "head-starving-7b": {
 "words": "I do not pity them. I do not pity you.",
+"voice": "tom-a-i"
+},
+"head-village-1": {
+"words": "They saw the carriage go. They shut their doors.",
+"voice": "tom-a-you"
+},
+"head-village-2": {
+"words": "Osbert sleeps in there. And one for the counting.",
+"voice": "tom-a-we"
+},
+"head-village-3": {
+"words": "I smell bread here. I used to like it.",
 "voice": "tom-a-i"
 },
 "ingram-beg-1": {
