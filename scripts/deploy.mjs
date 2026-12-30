@@ -74,6 +74,27 @@ function game(page, made) {
   return page;
 }
 
+/* The page asks for its scripts in PARTS pieces, not one by one: n8builds.dev holds a visitor back for 10 s after 100 requests in 10 s,
+ * so with a file for every script the second visit in a row found the door shut. js/load.js stays alone: it is the first, and counts the others.
+ * Every script is a function of its own that is called at once, so they may stand one behind the other. The big bodies are asked for later, by the game. */
+const PARTS = 6;
+function joined(page, commit, dir) {
+  const tags = [...page.matchAll(/<script src="(js\/[\w-]+\.js)"[^>]*><\/script>\n/g)];
+  if (tags[0]?.[1] !== 'js/load.js' || !tags[0][0].includes(`data-files="${tags.length - 1}"`)) throw new Error('js/load.js is not the first script, or counts wrong');
+  const rest = tags.slice(1).map(([tag, src]) => ({ tag, src, text: git('show', `${commit}:${dir}/${src}`) }));
+  const size = rest.reduce((n, r) => n + r.text.length, 0) / PARTS;
+  const parts = Array.from({ length: PARTS }, () => []);
+  let before = 0;
+  for (const r of rest) {
+    parts[Math.min(PARTS - 1, Math.floor(before / size))].push(r);
+    before += r.text.length;
+  }
+  const full = parts.filter((p) => p.length);
+  full.forEach((p, i) => put(`js/part${i + 1}.js`, p.map((r) => `/* ${r.src} */\n${r.text}\n;\n`).join('')));
+  page = swap(page, rest.map((r) => r.tag).join(''), full.map((_, i) => `<script src="js/part${i + 1}.js"></script>\n`).join(''));
+  return swap(page, `data-files="${rest.length}"`, `data-files="${full.length}"`);
+}
+
 function art(page, made) {
   // The concept picture is not in the repository and does not go up: without a source the page asks for nothing,
   // and its Compare button stays away.
@@ -92,7 +113,7 @@ const commit = (ref) => git('rev-parse', '--verify', '--end-of-options', `${ref}
 const from = { game: commit(opt.game), art: commit(opt.art) };
 
 rmSync(out, { recursive: true, force: true });
-copy(from.game, 'sandbox', '', game);
+copy(from.game, 'sandbox', '', (page, made) => joined(game(page, made), from.game, 'sandbox'));
 copy(from.art, 'look', 'art/', art);
 const pictures = media(from.game, 'sandbox');
 put('_headers', `/*
