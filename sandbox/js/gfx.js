@@ -639,7 +639,7 @@ ${OLDWET}    /* Where drops fall: small rings that widen and are gone. Each squa
     /* The eight that matter most light things for real. One about to drop out of the eight has already faded to nothing, so none of them pops.
      * A street lamp that is not among them still has a pool painted on the ground. */
     function lights(L, c) {
-      const N = Z.lamps, on = L.glow[0] > 0.12 ? L.glow[0] : 0, S = on && WW.world && WW.world.lamps ? WW.world.lamps : [], list = L.lamps || [], X = c[0] + G.fwd[0] * 230, Y = c[2] + G.fwd[2] * 230; for (let i = 0; i <= N; i++) { best[i] = null; bestD[i] = 1e9; }
+      const N = Z.lamps, on = L.glow[0] > 0.12 ? L.glow[0] * (look ? WW.look.burns(L.glow[0]) : 1) : 0, S = on && WW.world && WW.world.lamps ? WW.world.lamps : [], list = L.lamps || [], X = c[0] + G.fwd[0] * 230, Y = c[2] + G.fwd[2] * 230; for (let i = 0; i <= N; i++) { best[i] = null; bestD[i] = 1e9; }
       const offer = (o, d) => { if (d >= bestD[N]) return; let i = N; while (i > 0 && bestD[i - 1] > d) { best[i] = best[i - 1]; bestD[i] = bestD[i - 1]; i--; } best[i] = o; bestD[i] = d; };
       for (const q of S) { const d = Math.hypot(q.x - X, q.y - Y); if (d < 2600) offer(q, d); } for (const q of list) if (q.cos > -0.99 || !S.length) offer(q, Math.hypot(q.x - X, q.z - Y) * 0.8);
       const edge = Math.min(bestD[N], 2300); lampN = 0;

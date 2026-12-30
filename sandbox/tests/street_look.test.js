@@ -27,6 +27,9 @@ test('by day the dark is deepest right under a foot, by night and in the old loo
   const night = look.first.L.feet, day = look.day.L.feet; assert.equal(night.length, 1); assert.equal(old.first.L.feet.length, 1); assert.equal(old.day.L.feet.length, 1); assert.deepEqual(night[0], old.first.L.feet[0]);
   assert.equal(day.length, 2); assert.ok(day[1].r < day[0].r * 0.6 && day[1].k > 0.3, 'a small dark one inside the wide one'); assert.equal(day[1].x, day[0].x);
 });
+test('a lamp lights walls and air at night as always, and nothing by day', () => {
+  require('../js/config.js'); require('../js/geo.js'); require('../js/street_look.js'); const { burns } = globalThis.WW.look; for (const night of [0.7, 1]) assert.equal(burns(night), 1, 'the approved night'); for (const day of [0, 0.14, 0.16, 0.4]) assert.equal(burns(day), 0); assert.ok(burns(0.55) > 0.3 && burns(0.55) < 0.7, 'it comes with the dusk');
+});
 test('switched off there is nothing of it: no program, no target, no other light, and the browser smooths the edges as before', () => {
   assert.equal(old.look, false); assert.equal(old.options.antialias, true); assert.equal(old.memory.targets, undefined); assert.ok(!old.asked.includes('EXT_color_buffer_float'), 'it asks for nothing new');
   for (const [v, f] of old.made) assert.ok(!/#define LOOK|uniform Night/.test(v + f), 'a program of the new look'); assert.equal(old.first.L.look, undefined);

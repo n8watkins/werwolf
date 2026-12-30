@@ -248,7 +248,7 @@
       },
       /* Before anything of a picture is drawn. L from js/mood.js. Says whether the mirror is wanted. js/hunt_look.js takes the colour out of a picture and darkens it, made for brighter nights: `hunt`, known by the lost colour, gives that light back in end(), so that he sees no worse for hunting. */
       start(G, L, W, H, time) {
-        fit(W, H, G.quality); night = L.look || 0; eve = (L.eve || 0) * (1 - night); const mill = millOf(); hunt = Math.min(1, Math.max(0, (L.dull[0] - 0.6) / 0.35)); const glow = L.glow[0], sky = Math.min(1, (L.sky[0] + L.sky[2]) * 5), wet = L.wet || 0, on = !!(S.glass && night > 0.02 && wet > 0.02 && G.eye[0] > 5200 && G.eye[1] < 2600);
+        fit(W, H, G.quality); night = L.look || 0; eve = (L.eve || 0) * (1 - night); const mill = millOf(); hunt = Math.min(1, Math.max(0, (L.dull[0] - 0.6) / 0.35)); const glow = L.glow[0] * burns(L.glow[0]), sky = Math.min(1, (L.sky[0] + L.sky[2]) * 5), wet = L.wet || 0, on = !!(S.glass && night > 0.02 && wet > 0.02 && G.eye[0] > 5200 && G.eye[1] < 2600);
         U.set([HIGH, 0, on ? 1 : 0, night, 1 / W, 1 / H, (2 * G.tan) / H, time, 0.0105 + 0.0055 * (L.rain || 0), 0.62, 5.2, 1.35 * glow, 0.052 * sky, 0.038 * sky, 0.036 * sky, eve, G.right[0], G.right[2], G.fwd[0], G.fwd[2], ...mill]); own.tell();
         // the lamps with haze round them: the nearest that can be seen
         const E = G.eye, l = [], add = (x, y, z, R, c, k) => { const dx = x - E[0], dz = z - E[2], d = Math.hypot(dx, dz); if (d < 4200 && dx * G.fwd[0] + dz * G.fwd[2] > -260) l.push([d, x, y, z, R, c, k * Math.min(1, (4200 - d) / 900)]); }; if (night + eve > 0.02 && glow > 0.05) for (const q of (WW.world && WW.world.lamps) || []) add(q.x, q.z, q.y, 9, [1, 0.485, 0.195], 4.6 * glow); for (const q of L.lamps || []) if (q.cos > -0.9) add(q.x, q.y, q.z, 5, [1, 0.52, 0.22], 1.5);
@@ -282,5 +282,7 @@
     return own;
   }
 
-  WW.look = { on: true, make, BARE, QUALITY, moods: MOODS, rain: RAIN, damp: DAMP, lamp: [1, 0.485, 0.195], units: { uReflect: 8, uGlowMap: 9, uStone: 10 }, glsl: { BLOCK, GLOW, LAMP, WETLAMPS, AIR, NIGHT, GROUND, F_SPR, F_FAN } };
+  /* By day one sees the flame of a lamp, but it lights no wall and no air. From the glow of dusk on it does what it always did. */
+  const burns = (glow) => { const t = Math.min(1, Math.max(0, (glow - 0.42) / 0.26)); return t * t * (3 - 2 * t); };
+  WW.look = { on: true, make, burns, BARE, QUALITY, moods: MOODS, rain: RAIN, damp: DAMP, lamp: [1, 0.485, 0.195], units: { uReflect: 8, uGlowMap: 9, uStone: 10 }, glsl: { BLOCK, GLOW, LAMP, WETLAMPS, AIR, NIGHT, GROUND, F_SPR, F_FAN } };
 })(typeof window === 'undefined' ? globalThis : window);
