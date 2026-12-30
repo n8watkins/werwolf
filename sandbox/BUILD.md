@@ -265,6 +265,8 @@ Everybody has one way of being afraid, by his id and without dice (`trait`): `ru
 `o.fear` knows besides the old ones `back` (away from him on hands and heels), `plead`, `sob`, `hammer` (at a barred door) and `towed` (`o.tow` pulls him along and has `o.pulls`).
 One leads to the next, and `o.did` keeps what he has been through on this flight.
 Let go of by the wolf's own will (`o.freed`), he crawls away first and then runs.
+Whoever stays in the street longer for fear must not make the night harder: beating on a door calls nobody of the watch, and nobody screams twice at the sight of him within `A.once` seconds.
+E takes the one he follows before anybody nearer and before a body, and whoever kneels or crawls there last (`prey` in `js/moves.js`).
 Events: `plea`, `sob`, `hammer`; the voices are `mouth` in `js/audio.js`, a woman's or a man's by the names of the town, and a kill cuts them off (`shut`).
 
 **Claw combos.** `p.fury` 0..100 is the meter, `p.combo` the presses so far, `p.next` null or `{key, text}` for the button to show next, `p.known` the finishers learned.

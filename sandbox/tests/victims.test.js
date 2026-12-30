@@ -50,6 +50,17 @@ test('a stone or a staff only loosens his hold on somebody alive, held or dragge
     const w = drag ? taken() : go(meet(), 0.9, { use: true }); blow(w, 16); assert.ok(!w.p.hold && !w.p.drag, 'a blow of the watch');
   }
 });
+test('E takes the one he follows before anybody nearer and before a body, and whoever kneels or crawls there last', () => {
+  const second = (q, more) => { const w = Object.assign(JSON.parse(JSON.stringify(q.v)), { id: 901 }, more); put(w, q.p.x + 22, q.p.y + 14); put(q.v, q.p.x + 38, q.p.y - 6); q.s.people.push(w); return w; }, E = (q) => go(q, 0.2, (i) => ({ use: i < 3 })).p, id = (p) => (p.hold || p.drag || p.eat || {}).id;
+  assert.equal(id(E((() => { const q = meet({ gap: 44 }); second(q); return q; })())), 901, 'the nearer one, as ever'); assert.equal(id(E((() => { const q = meet({ gap: 44 }); second(q, { mode: 'flee', fear: 'plead', act: 'pleads', lasts: 9, did: 63 }); return q; })())), 900, 'not the one on his knees');
+  const lead = (q) => { q.s.lead = { id: 900, mark: 'clerk', state: 'over', end: null, t: 0, answer: [], door: null }; return q; }; assert.equal(id(E((() => { const q = lead(meet({ gap: 44 })); second(q); return q; })())), 900, 'the one he follows');
+  const body = (q) => { const w = second(q); WW.hurt(q.s, w, 999, { from: q.p }); return q; }; assert.equal(id(E(body(meet({ gap: 44 })))), 901, 'a body goes before the living'); assert.equal(id(E(lead(body(meet({ gap: 44 }))))), 900, 'but not before the one he follows');
+});
+test('whoever stays in the street for fear does not bring the watch twice: no second scream at the sight of him within the minute, and none for beating on a door', () => {
+  let first = 0, again = 0, doors = 0; for (let seed = 1; seed <= 60; seed++) { const q = meet({ seed, gap: 200 }), at = () => has(q, 'scream').length, see = () => { Object.assign(q.v, { mode: 'startle', act: 'gasp', gen: 0, t: 0, stay: 0.1, shock: false }); go(q, 0.3, {}); }; see(); const n = at(); if (!n) continue; first++; see(); if (at() > n) again++; q.s.time += A.once; see(); if (at() > n) doors++; }
+  assert.ok(first > 20, 'they do scream: ' + first); assert.equal(again, 0); assert.ok(doors > 5, 'and after a minute they may again: ' + doors);
+  const q = meet({ gap: 200 }); q.s.noises = []; Object.assign(q.v, { mode: 'flee', fear: 'hammer', act: 'hammers', t: 0, beat: 0, lasts: 2, did: 63, slab: [q.v.x, q.v.y + 40] }); go(q, 1.5, {}); assert.ok(has(q, 'hammer').length > 2, 'one hears it'); assert.ok(!q.s.noises.some((n) => n.by === 900), 'the watch is not called by it');
+});
 test('nobody drags a child, and none of this happens to one', () => {
   const q = go(meet({ more: { look: 'child', gen: 0 } }), 3, (i) => ({ use: true, x: i > 25 ? 1 : 0, y: 0 })); assert.ok(!(q.p.drag && q.p.drag.id === q.v.id) || !WW.wary.sound(q.v)); assert.equal(q.v.hp, HP); assert.equal(WW.wary.feel(q.s, q.v, 1 / 60, 50, true, {}), false);
 });

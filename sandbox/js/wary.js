@@ -95,7 +95,8 @@
     near: 430, trip: [0.7, 1.5], back: [1.8, 2.2], creep: 34, safe: 340, // so near he falls over his own feet, after so long; how long he crawls backwards, how fast, and further off than this he gets up and runs
     beg: 135, kneel: [2.6, 3], stays: 9, gone: 260,   // so near he goes down on his knees, for how long, at most, and how far off the wolf has to be before he dares get up
     sob: [2.5, 3.5], after: 420,                      // when it is over he weeps, for so long, once the wolf is this far away
-    hammer: [1.4, 1.8], every: 0.34, heard: 300, bars: 0.35, // at a barred door: how long, how often, how far that is heard, and how many doors stay shut
+    hammer: [1.4, 1.8], every: 0.34, bars: 0.35, // at a barred door: how long, how often, and how many doors stay shut. It calls nobody of the watch: his scream has done that already
+    once: 60,                                         // whoever has screamed at the sight of him does not scream at it again for so long
     tow: 170, behind: 27, slower: 0.82, look: 2.3, round: 0.75, // so near somebody who cannot move is pulled along, how far behind, how much slower the two are; and every so often he looks over his shoulder, for so long
     freed: 2.4,                                       // let go, so long he crawls away before he gets up
   };
@@ -136,7 +137,7 @@
   function barred(s, o, q, scary, shut) { if (o.did & 16 || o.gen || o.cut || o.pulls || !scary || !(trait(o) === 'hammers' || shut && odd(o, 7) < 0.12)) return false; o.did |= 16; into(o, 'hammer', 'hammers', A.hammer[0] + odd(o, 6) * A.hammer[1]); o.beat = 0; o.slab = [q.dx, q.dy]; return true; }
   function beats(s, o, dt, d, scary, X, line) {
     o.speed = 0; o.act = 'hammers'; o.gaze = 0; X.face(o, atan2(o.slab[1] - o.y, o.slab[0] - o.x), dt, 9); if (scary && d < 85) { o.door = null; if (odd(o, 8) < 0.6) { o.did |= 2; into(o, 'plead', 'pleads', A.kneel[0]); line(list('beg'), 1); return true; } off(o); return false; }
-    if (o.t > o.beat) { if (!o.beat) line(list('hammer'), 1); o.beat = o.t + A.every * (0.85 + 0.3 * odd(o, (o.t * 9) | 0)); emit(s, 'hammer', { x: o.slab[0], y: o.slab[1], z: 50, id: o.id }); if (((o.t / A.every) | 0) % 3 === 0) noise(s, o.x, o.y, A.heard, 'crash', o.id); }
+    if (o.t > o.beat) { if (!o.beat) line(list('hammer'), 1); o.beat = o.t + A.every * (0.85 + 0.3 * odd(o, (o.t * 9) | 0)); emit(s, 'hammer', { x: o.slab[0], y: o.slab[1], z: 50, id: o.id }); }
     if (o.t < o.lasts) return true; if (odd(o, 9) < A.bars) { line(list('locked'), 1); off(o); o.seek = 4; return false; } o.fear = 'run'; X.goIn(s, o); return true;
   }
   WW.wary = { W, D, A, TRAITS, saw, stout, duck, fights, wrest, loose, busy, comes, stand, sound, hush, carries, pull, tame, begs, trait, still, creep, feel, barred };

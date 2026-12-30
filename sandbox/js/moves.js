@@ -65,7 +65,9 @@
     return best;
   }
   /* Somebody to take hold of: a bystander, a guard who has not seen you, or one who is reeling. */
-  function prey(s) { const p = s.player; let b = null, bd = N.grab; for (const l of [s.guards, s.people]) for (const o of l) { if (!up(o) || o.air || o.held || o.look === 'child' || abs(o.x - p.x) > 90 || abs(o.y - p.y) > 90 || abs((o.z || 0) - p.z) > 40) continue; if (o.group === 'guard' && !blind(o) && !(o.open > 0) && !helpless(o)) continue; const d = hypot(o.x - p.x, o.y - p.y) - o.r, a = abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)); if (d < bd && a < N.before) { bd = d; b = o; } } return b; }
+  /* Whom E takes: the nearest before him. The one he follows goes before all others, and whoever lies or kneels there already comes last. */
+  const wanted = (s, o) => !!s.lead && o.id === s.lead.id, LOW = ['backs', 'pleads', 'sobs', 'cower'];
+  function prey(s) { const p = s.player; let b = null, bd = 1e9; for (const l of [s.guards, s.people]) for (const o of l) { if (!up(o) || o.air || o.held || o.look === 'child' || abs(o.x - p.x) > 90 || abs(o.y - p.y) > 90 || abs((o.z || 0) - p.z) > 40) continue; if (o.group === 'guard' && !blind(o) && !(o.open > 0) && !helpless(o)) continue; const d = hypot(o.x - p.x, o.y - p.y) - o.r, a = abs(wrap(atan2(o.y - p.y, o.x - p.x) - p.heading)), v = d - (wanted(s, o) ? 100 : 0) + (LOW.includes(o.act) ? 50 : 0); if (d < N.grab && v < bd && a < N.before) { bd = v; b = o; } } return b; }
   /* Can a blow get from the wolf to him? Never through a wall. */
   const clear = (p, o) => geo.sees(p.x, p.y, p.z + 40, o.x, o.y, (o.z || 0) + 36);
   /* Everybody a blow reaches from here, the one meant first. */
@@ -95,7 +97,7 @@
     if (p.attack) { attacking(s, inp); if (p.attack || !(p.buffer > 0) || p.jumpT > 0) return; } // a press during a blow becomes the next one the moment it ends
     if (p.brew > 0) brewing(p, inp);
     if (p.form !== 'wolf' || p.stun > 0) { p.buffer = 0; return; }
-    if (p.ask > 0 && p.ground && p.state === 'free') { const f = lying(s), o = f && !f.done ? null : prey(s); if (f && !o) { if (inp.use && p.ask <= N.ask - N.tap && !apart(f)) seize(s, f); else stoop(s, f); return; } /* one eaten empty does not take E from somebody he could hold */ if (o) { p.ask = 0; take(s, o); return; } }
+    if (p.ask > 0 && p.ground && p.state === 'free') { const f = lying(s), c = prey(s), o = f && !f.done && !(c && wanted(s, c)) ? null : c; if (f && !o) { if (inp.use && p.ask <= N.ask - N.tap && !apart(f)) seize(s, f); else stoop(s, f); return; } /* one eaten empty does not take E from somebody he could hold */ if (o) { p.ask = 0; take(s, o); return; } }
     if (p.jumped > 0 && p.combo >= 2 && p.ground && has(p, 'uproot') && finisher(s, 'uproot')) return;
     if (p.buffer > 0 && (p.state === 'free' || p.state === 'dodge' && p.t >= N.hopped)) swing(s, inp);
   }
