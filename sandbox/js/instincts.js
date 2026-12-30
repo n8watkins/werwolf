@@ -61,6 +61,9 @@
   const good = (q) => !!q && [q.has, q.got, q.shut].every(Array.isArray) && typeof q.more === 'string' && q.has.every(of) && new Set(q.has).size === q.has.length && q.got.every((k) => WHY[k]) && new Set(q.got).size === q.got.length
     && q.shut.every((o) => o && TOM.includes(o.id) && !q.has.includes(o.id) && Number.isInteger(o.night) && typeof o.who === 'string' && (o.had === 0 || o.had === 1)) && new Set(q.shut.map((o) => o.id)).size === q.shut.length;
 
+  /* What he has, counted by path: the body, the hunter, Tom. In a free hunt his body follows from it (p.build, sim.js), and so does his strength against the watch (p.might). */
+  const build = (l) => PATHS.map((P) => LIST.filter((o) => o.path === P.id && l.includes(o.id)).length), might = (b) => Math.round(b[0] * 0.75);
+
   // ---- In words ----------------------------------------------------------------------
   const why = (o) => (o.had ? 'Lost for good' : 'Closed for good') + ': you ate ' + o.who + '.';
   /* The page of the morning after, as plain data. q: what is kept now. s: the night it comes out of. news: what was closed in it. how: what has earned him one since the last page. next: what the next meal closes. */
@@ -102,5 +105,5 @@
   /* The same for the pause page, as long as it is of use. */
   const heard = (s) => { const L = s.lead; return L && has(s, 'listener') && s.instincts.more === L.mark && L.state !== 'over' && !L.told && !s.story && !s.lane ? ['“' + MORE[L.mark] + '”'] : []; };
 
-  WW.instincts = { PATHS, LIST, MORE, blank, has, earned, after, open, can, pick, next, eaten, join, good, page, mine, blow, calm, passes, hears, heard };
+  WW.instincts = { build, might, PATHS, LIST, MORE, blank, has, earned, after, open, can, pick, next, eaten, join, good, page, mine, blow, calm, passes, hears, heard };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

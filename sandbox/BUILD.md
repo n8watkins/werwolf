@@ -633,14 +633,22 @@ WW.story.part('evening', {
 ## The menu and the free hunt (`menu.js`)
 `#title`, `#free`, `#keys` and `#prefs` (the settings, the block of the pause page) are the pages of the menu, over one picture (`#front`), and they are there until a game begins.
 `main.js` starts and stops the games and `menu.js` writes the pages: `WW.menu.join(M)` gives it what it may ask and do, and `entries()` is the list on the first page, with the one first where Enter goes.
-On a first visit that is the story, later it is "Go on".
-- **The free hunt** is one of the four steps of strength with any of the twelve instincts, by night or by day.
-  The steps come out of `CONFIG.wolf.grow` and `CONFIG.steps`, the instincts out of `WW.instincts.LIST`, so a new instinct appears there by itself.
+For now that is always the free hunt, and the story stands under it.
+- **The free hunt** is a wolf made of any of the twelve talents (the instincts of `WW.instincts.LIST`), by night or by day.
+  His body follows from them: `p.build` is how many of the four of each path he has, `[body, hunter, tom]`.
+  The body gives health (`WW.maxHp`) and the weight of his blows (`p.might`, which the watch answers as well), the hunter gives every number of `CONFIG.steps` (`WW.strength`), and Tom makes him harder to see and his steps harder to hear (`WW.shade`, `CONFIG.build`).
+  With none he is the wolf of the first night, with all twelve the wolf of the fourth step.
+  What he eats there does not make him stronger.
+- **The styles** (`STYLES` in `menu.js`) are only sets of talents to begin with: First night, Runner, Brute, Shadow, Fully grown.
+  Whatever is changed afterwards makes a wolf of his own.
+  The monster is the one that is more than his talents (`p.monster`, `CONFIG.monster`).
+- In the story there is no `p.build`: there he grows in steps, and `p.might` alone says how strong he is.
+- **The rules of a free hunt.**
   It is an ordinary night with `s.free = 1`: the great ones and the watch are there, nobody has been named to him, and he learns nothing.
   `s.free` is all the rules know of it (`eaten` in `instincts.js`, `says` and `morning` in `lead.js`).
 - **Nothing of it is kept.** `keep` in `main.js` does nothing while `free` is true, and `tests/menu.test.js` compares what the browser holds before and after, through every way out.
-  Only the choice itself is kept, as `werwolf-free`: `{step, has, day}`.
-- **No numbers.** The five bars show the step beside a wolf fully grown, and a screen reader gets the same as a part of a hundred.
+  Only the choice itself is kept, as `werwolf-free`: `{has, day, monster}`.
+- **No numbers.** The five bars show him between the first night and a wolf fully grown, and a screen reader gets the same as a part of a hundred.
 - **Pressing.** Arrows and the D-pad go to the nearest button that way (`roam`), Enter, E and A press it, Escape and B go back to where he was.
   A finger gets no mark before it has touched something.
   The first tap on an instinct chooses it and shows its line.

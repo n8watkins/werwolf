@@ -35,7 +35,7 @@
   WW.feed = function (s, what, part = 1, o) {
     const p = s.player, n = (C.eat[what] || 10) * part; if (s.tally && (!o || o.eaten <= part)) s.tally.meals[what] = (s.tally.meals[what] || 0) + 1; p.hunger = max(0, p.hunger - n); p.starve = p.heart = 0; p.hungry = level(p); p.hp = min(WW.maxHp(p), p.hp + n * H.heal * (what === 'boss' ? 9 : WW.maxHp(p) / 100));
     if (what === 'dog' || what === 'hound') p.dogs = (p.dogs || 0) + part; // dogs know who has eaten of them (crowd.js)
-    if (what === 'boss') p.growth += C.wolf.great * part;
+    if (p.build) return; /* in a free hunt he is what he has picked */ if (what === 'boss') p.growth += C.wolf.great * part;
     else if (what !== 'person' && what !== 'guard') p.growth += n >= 40 * part ? 2 * part : n >= 14 * part ? part : part / 2;
     const k = WW.mightOf(p.growth); if (k <= p.might) return;
     p.might = k; p.hp = WW.maxHp(p); p.stamina = 100; emit(s, 'grow', { might: k, text: GROWN[k], x: p.x, y: p.y, z: p.z + 60 }); deed(s);

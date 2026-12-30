@@ -18,6 +18,8 @@
     },
     /* The monster: only in a free hunt (menu.js), and only by his choice (p.monster). He has all of the last step, and these numbers in place of its own. hits: how much harder he strikes, takes: the share of a blow that reaches him, toil: the share of breath that anything takes */
     monster: { hits: 4, takes: 0.12, toil: 0.12, run: 540, tired: 440, accel: 520, burst: 760, slide: 390, back: 70, high: 850, far: 380, up: 200, claw: 0.24, heave: 0.75, rest: 0.03 },
+    /* A free hunt has no steps: there his talents make him (p.build, how many of the four of each path he has, instincts.js). The body gives health and the weight of his blows, the hunter everything of `steps`, and Tom makes him harder to see and to hear: with all four of his, at this share of the way. */
+    build: { shade: 0.5 },
     /* What each of the four steps of strength is worth: the first night, and what he can earn. WW.strength(p) gives the numbers of `wolf` together with those of his step, and everybody asks there. */
     steps: {
       run: [320, 360, 400, 440], tired: [245, 265, 285, 300], // flat out with Shift (a guard runs 262, a man 215), and what is left of that when he is out of breath

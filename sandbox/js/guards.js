@@ -124,7 +124,7 @@
   /* How plainly he sees you now: 0 not at all, 1 right in front of him. */
   function notice(s, o, p) {
     const d = o.d, h = hot(o), known = o.knows > s.time; if (p.form !== 'wolf' && p.state !== 'change' && !known) return 0; if (s.time - s.watch.hid < N.burst && !(o.found > s.time) && !(h && d < 60)) return 0;
-    const range = (s.mode === 'day' ? K.day : K.night) * (h ? 1.25 : 1) * (o.kind === 'lantern' ? 1.15 : 1) * (h ? 1 : shade(s, p)), dz = p.z - o.z; if (hypot(d, dz * 0.7) > range) return 0;
+    const range = (s.mode === 'day' ? K.day : K.night) * (h ? 1.25 : 1) * (o.kind === 'lantern' ? 1.15 : 1) * (h ? 1 : shade(s, p)) * WW.shade(p), dz = p.z - o.z; if (hypot(d, dz * 0.7) > range) return 0;
     if (p.form !== 'wolf' && crowd >= 4 && d > 150) return 0; // one man among many
     const off = abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)); if (d > 70 && off > (h || o.mode === 'search' ? 1.5 : K.half)) return 0; if (!h && off > 1.7 && p.crouch > 0.5) return 0; // crouched behind his back
     if (!geo.sees(o.x, o.y, o.z + 62, p.x, p.y, p.z + (p.low || p.crouch > 0.5 ? 28 : 58))) return 0; let v = clamp(1 - d / range, 0.07, 1) ** 1.2; if (off > 1.7 && !h && !WW.running(p)) v *= 0.25 * WW.knack(s, 'paws', C.instincts.paws.watch, 1); else if (off > K.half * 0.6) v *= 0.6; // behind him he only senses you

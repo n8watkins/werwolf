@@ -11,7 +11,7 @@
     const o = opt || {}, W = geo.world, S = W.spots[o.at] || W.spots.start, s = {
       v: VERSION, seed, rng: (seed * 2654435761) >>> 0 || 1, time: 0, frame: 0, next: 1, mode: o.mode || 'night', night: { t: 0, length: C.night.length, n: o.night || 1 }, over: null, fx: [], noises: [], routes: 0, story: null, /* which part of the story is played, story.js */
       dead: [], saw: [], /* who died tonight, and who has seen the wolf */ before: o.before || [], /* the dead of the nights before, each with its night, story.js */ lost: o.lost || 0, /* how many people he has eaten from, in all his nights: each takes a piece of what he knows of his son */ had: o.growth || 0, /* the strength he had won when this night began (growth points): a night he does not live through gives him no more than that */ voice: o.voice || null, /* what the wolf says to him, tempt.js */ lead: o.lead || null, /* the one he follows, lead.js */ instincts: o.instincts || null, /* what he has learnt and what is closed, instincts.js */ nags: o.nags || [], /* horses that died last night, with their carts, crowd.js */ people: [], guards: [], bosses: [], carts: [], animals: [], said: [], stains: [], prev: {},
-      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: o.hunger === undefined ? C.hunger.start : o.hunger, starve: 0, raw: 0, heart: 0, growth: o.growth || 0, might: o.might === undefined ? WW.mightOf(o.growth || 0) : o.might, monster: o.monster ? 1 : 0, hidden: false, dogs: o.dogs > 0 ? +o.dogs : 0, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
+      player: { x: S.x, y: S.y, z: 0, px: S.x, py: S.y, pz: 0, vx: 0, vy: 0, vz: 0, heading: S.a || 0, form: o.form || 'man', change: 0, r: C.man.r, tall: C.man.tall, low: 0, speed: 0, turn: 0, brake: 0, ground: true, on: 0, state: 'free', t: 0, climb: null, stamina: 100, wait: 0, tired: false, charge: 0, hp: C.man.hp, hurt: 0, stun: 0, safe: 0, attack: null, combo: 0, comboT: 0, buffer: 0, eat: null, hunger: o.hunger === undefined ? C.hunger.start : o.hunger, starve: 0, raw: 0, heart: 0, growth: o.growth || 0, might: o.might === undefined ? WW.mightOf(o.growth || 0) : o.might, monster: o.monster ? 1 : 0, build: o.build || null, /* only in a free hunt: how many talents of each path he has */ hidden: false, dogs: o.dogs > 0 ? +o.dogs : 0, seen: 0, wet: false, airFrom: 0, coyote: 0, crouch: 0 },
     };
     if (s.player.form === 'wolf') WW.become(s, 'wolf');
     for (const k of ORDER) if (WW.mod[k] && WW.mod[k].init) WW.mod[k].init(s); if (WW.village) WW.village(s); s.people = s.people.filter((o) => !o.wild || !s.before.some((q) => q.look === o.look)); /* those out in the wood have no names: one knows them by their faces */ return s;
@@ -21,8 +21,11 @@
   /* Which of the four steps so many growth points are. */
   WW.mightOf = (growth) => { let k = 0; C.wolf.grow.forEach((at, i) => { if (growth > at - 1e-6) k = i; }); return k; };
   /* How strong he is now: every number of C.wolf, and those of his step (C.steps). How fast, how high, how far and how long he can is asked here and nowhere else. */
-  const STEPS = [0, 1, 2, 3].map((i) => { const o = Object.assign({}, C.wolf); for (const k in C.steps) o[k] = C.steps[k][i]; return o; }), MONSTER = Object.assign({}, STEPS[3], C.monster); WW.strength = (p) => (p.monster ? MONSTER : STEPS[p.might]);
-  WW.maxHp = (p) => (p.form === 'wolf' ? C.wolf.hp[p.might] : C.man.hp);
+  const STEPS = [0, 1, 2, 3].map((i) => { const o = Object.assign({}, C.wolf); for (const k in C.steps) o[k] = C.steps[k][i]; return o; }), MONSTER = Object.assign({}, STEPS[3], C.monster); /* and in a free hunt, by how many of the hunter's four he has */ HUNTER = [0, 1, 2, 3, 4].map((n) => { const o = Object.assign({}, C.wolf), at = (n / 4) * 3, i = min(2, Math.floor(at)); for (const k in C.steps) o[k] = C.steps[k][i] + (C.steps[k][i + 1] - C.steps[k][i]) * (at - i); return o; });
+  WW.strength = (p) => (p.monster ? MONSTER : p.build ? HUNTER[p.build[1]] : STEPS[p.might]);
+  /* From how far off he is seen and heard, as a share of the usual. */
+  WW.shade = (p) => (p.build && p.form === 'wolf' ? 1 - (1 - C.build.shade) * p.build[2] / 4 : 1);
+  WW.maxHp = (p) => (p.form !== 'wolf' ? C.man.hp : p.build ? C.wolf.hp[0] + (C.wolf.hp[3] - C.wolf.hp[0]) * p.build[0] / 4 : C.wolf.hp[p.might]);
 
   /* inp: x, y (where to go, world axes, length 0 to 1), run, jump, drop, use (held), attack, heavy, dodge, change (just pressed), aim (heading of the camera). */
   function step(s, inp) {
@@ -36,7 +39,7 @@
     if (s.lane) s.tip = null; const last = WW.mod[s.lane ? 'lane' : s.story ? 'story' : 'night']; if (last && last.late) last.late(s, i); if (s.lane && s.over && WW.sum) WW.sum(s); /* in the lane only lane.js says what to press */ const k = inp || i; s.prev = { jump: !!k.jump, use: !!k.use, any: !!(k.x || k.y || k.run || k.jump || k.use || k.drop || k.attack || k.heavy || k.dodge || k.change || k.stance || k.howl || k.rush || k.claw) }; // what your fingers hold, not what the rules made of it
   }
   /* A sound others may hear. Kinds: step, land, crash, scream, howl, fight, shout. */
-  const noise = (s, x, y, r, kind, by) => { s.noises.push({ x, y, r, kind, by, t: 0.1 }); };
+  const noise = (s, x, y, r, kind, by) => { if (by === 'player' && (kind === 'step' || kind === 'land')) r *= WW.shade(s.player); s.noises.push({ x, y, r, kind, by, t: 0.1 }); };
   /* Somebody says something over their head. */
   const say = (s, who, text, t) => { s.said = s.said.filter((q) => q.id !== who.id); s.said.push({ id: who.id, text, t: t || 2.2 }); };
   /* Who that is, for the morning: his name if he has one, and what he is. */

@@ -94,7 +94,7 @@
   // ---- What it makes of you -------------------------------------------------------------
   /* Seeing needs a clear line and depends on how you move; a noise goes round corners. */
   function wary(s, o, K, dt, d) {
-    const p = s.player, wolf = p.form === 'wolf', v = p.speed, range = K.see * (o.guard ? 1.35 : 1) * (s.mode === 'night' ? 0.92 : 1) * (p.hidden ? 0.15 : p.ground ? (WW.running(p) ? 1.5 : v < 15 ? 0.32 : p.crouch > 0.5 ? 0.42 : 0.8 * WW.knack(s, 'paws', C.instincts.paws.beast, 1)) : 1.25) * (wolf ? 1 : 0.6); let up = 0;
+    const p = s.player, wolf = p.form === 'wolf', v = p.speed, range = K.see * (o.guard ? 1.35 : 1) * (s.mode === 'night' ? 0.92 : 1) * (p.hidden ? 0.15 : p.ground ? (WW.running(p) ? 1.5 : v < 15 ? 0.32 : p.crouch > 0.5 ? 0.42 : 0.8 * WW.knack(s, 'paws', C.instincts.paws.beast, 1)) : 1.25) * (wolf ? WW.shade(p) : 0.6); let up = 0;
     if (d < range) { if ((s.frame + o.id) % 8 === 0 || !o.los) o.los = geo.sees(o.x, o.y, o.z + o.tall * 0.8, p.x, p.y, p.z + (p.low > 0.5 ? 34 : 56)) ? 2 : 1; const behind = abs(wrap(atan2(p.y - o.y, p.x - o.x) - o.heading)) > 2.2 && !FLYER[o.kind] ? 0.45 : 1; if (o.los === 2) up = 3.2 * (1 - d / range) * behind + 0.25; } else o.los = 0;
     for (const n of s.noises) { const q = hypot(n.x - o.x, n.y - o.y), r = n.kind === 'step' ? n.r * 1.1 : n.r * 0.8; if (q < r) up += 7 * (1 - q / r); }
     if (d < 34 + o.r && p.speed > 60) up += 5; o.alert = up > 0 ? min(1.2, o.alert + (up / o.nerve) * dt) : max(0, o.alert - 0.4 * dt); return o.alert >= 1;
