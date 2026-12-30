@@ -187,7 +187,7 @@
     const ghost = { hp: 1, st: 1, boss: 1 }, fade = (k, v, dt) => (ghost[k] = v >= ghost[k] ? v : max(v, ghost[k] - dt * 0.55));
     let note = null, place = { now: '', next: '', t: 0, seen: {}, left: 0 }, rim = 0, empty = 0, bars = WW.makeBars();
     const NOTE = { gotaway: 'You lost them.', alarm: 'The alarm bell. More of them are coming.', quiet: 'The town is quiet again.', found: 'They found a body. The whole watch is looking.', perfect: 'Now! He is wide open.', broken: 'You broke his block.', dropkill: 'From above.', trap: 'A trap. Press anything, quickly.', net: 'A net. Press anything, quickly.' };
-    function hear(f, s) { if (signs) signs.hear(f, s); if (f.k === 'spent') empty = 0.35; if (f.text) note = { text: f.text, t: 4, unseen: !!look && f.k === 'hungry' /* the stomach says that itself */ }; else if (NOTE[f.k] && !(f.k === 'gotaway' && s.over) && (WW.signs || f.k !== 'perfect')) note = { text: NOTE[f.k], t: 3 }; }
+    function hear(f, s) { if (signs) signs.hear(f, s); if (f.k === 'spent') empty = 0.35; if (f.text) note = { text: f.text, t: 4, unseen: !!look && f.k === 'hungry' /* the stomach says that itself */ }; else if (NOTE[f.k] && !(f.k === 'gotaway' && s.over) && (WW.signs || (f.k !== 'perfect' && f.k !== 'broken'))) note = { text: NOTE[f.k], t: 3 }; }
     const tell = (t, secs) => { note = { text: t, t: secs || 3 }; };
     const hush = () => { note = null; };
     function reset() { note = null; place = { now: '', next: '', t: 0, seen: {}, left: 0 }; rim = 0; ghost.hp = ghost.st = ghost.boss = 1; bars = WW.makeBars(); if (signs) signs.reset(); teach.reset(); }
