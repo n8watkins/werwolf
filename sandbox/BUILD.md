@@ -70,6 +70,7 @@ His death is written in `knight.js` and not in `KNIGHT_POSES`: `KNEES` and `PRON
 If the wolf takes the body in his teeth, the falling doll takes over (`o.loose`), and the way back is eased.
 He is black and still has to be told from a dark wall: `q.rim` in `knight()` gives him his edge, and the last lines of `made()` in `knight.js` put the sky and the moon, broad and dull, on whatever is wet on him.
 Make him lighter there and not in his colours.
+He has no breath in the cold: `WW.bossArt` lets cold sink off his shoulders to the ground instead, and the thicker it is the fewer blows he has left in him.
 The ember in the slit is `m.eye`: dull, stronger while he winds up a blow, out when he is dead.
 `uKnight` carries it to the shader together with the light that runs along the blade and the rim of the shield before a blow lands.
 `knight_mesh.js` (0.4 MB) is written by `node look/tools/knight_bake.js game <file>` on the branch `claude/knight-look` and never edited by hand; `node look/tools/knight_poses.js <sandbox> <picture> slam,dead:0.5,dead` paints him in clay on the game's own poses, without a graphics card.
