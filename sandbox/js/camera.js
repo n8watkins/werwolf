@@ -33,6 +33,9 @@
     return best;
   }
 
+  /* Is he in one of the places where two can hide? */
+  const corner = (me) => (geo.world.hides || []).some((h) => h.two && Math.hypot(h.x - me.x, h.y - me.y) < 70 && Math.abs(me.z - geo.world.ground(h.x, h.y)) < 40);
+
   WW.makeCamera = function () {
     const K = C.camera, c = { yaw: 0, foe: null, over1: 1, pitch: K.pitch, dist: K.man, room: K.man, h: K.manHeight, fov: K.fov, x: 0, y: 0, z: 0, quiet: 9, over: 0, rise: 0, back: 0, lift: 0, shake: 0, eye: [0, 0, 0], at: [0, 0, 0], ready: false, near: 0, inn: 0, door: 0, side: 0, swing: 0, aim: 0, held: null, under: 0, nook: 0, to: null };
     /* Mouse, finger or arrow keys, in radians. */
@@ -72,7 +75,7 @@
       let px = c.x - cos(c.yaw) * c.back, py = c.y - sin(c.yaw) * c.back; const pz = c.z + c.h + c.rise, tip = Math.min(c.pitch, lerp(c.pitch, 0.08, c.door));
       // Looking up it sinks no lower than just over the ground he stands on. From there it slides in close behind him and only the point it looks at goes on rising
       // With his back to a wall indoors it goes round him, the least turn that gives room; so it does in the street in the middle of a fight, when a wall or a carriage stands right behind him. Away from doors it looks past one shoulder
-      const fight = !!p.foe && w > 0.5 && !wall, nook = !fight && !wall && c.inn <= 0.5 && geo.dark(me.x, me.y, me.z) > 0.5; /* a corner of an alley is as tight as a room, and he hides there with somebody: he has to be seen */ let turn = 0; if (c.inn > 0.5 || fight || nook) { const need = Math.min(c.dist, c.inn > 0.5 ? 100 : 150), clear = (o) => { const q = c.yaw + o, x = -cos(q) * cos(tip), y = -sin(q) * cos(tip), z = sin(tip); let d = 6; while (d <= need && !solid(px + x * d, py + y * d, pz + z * d, 7)) d += 6; d = Math.min(d - 6, need); return nook && geo.ray(px + x * d, py + y * d, pz + z * d, me.x, me.y, me.z + 30) < 1 ? d - 90 /* the palings he hides behind: rather from his own side of them */ : d; }; let best = -1e9; for (const o of c.inn > 0.5 ? TURNS : nook && speed < 30 ? ABOUT /* all the way only while he keeps still there */ : ROUND) { const q = clear(o) - Math.abs(o) * 22 + (Math.abs(o - c.aim) < 0.01 ? 8 : 0); if (q > best) { best = q; turn = o; } } }
+      const fight = !!p.foe && w > 0.5 && !wall, nook = !fight && !wall && c.inn <= 0.5 && corner(me); /* a corner of an alley is as tight as a room, and he hides there with somebody: he has to be seen */ let turn = 0; if (c.inn > 0.5 || fight || nook) { const need = Math.min(c.dist, c.inn > 0.5 ? 100 : 150), clear = (o) => { const q = c.yaw + o, x = -cos(q) * cos(tip), y = -sin(q) * cos(tip), z = sin(tip); let d = 6; while (d <= need && !solid(px + x * d, py + y * d, pz + z * d, 7)) d += 6; d = Math.min(d - 6, need); return nook && geo.ray(px + x * d, py + y * d, pz + z * d, me.x, me.y, me.z + 30) < 1 ? d - 90 /* the palings he hides behind: rather from his own side of them */ : d; }; let best = -1e9; for (const o of c.inn > 0.5 ? TURNS : nook && speed < 30 ? ABOUT /* all the way only while he keeps still there */ : ROUND) { const q = clear(o) - Math.abs(o) * 22 + (Math.abs(o - c.aim) < 0.01 ? 8 : 0); if (q > best) { best = q; turn = o; } } }
       c.aim = turn; c.swing += clamp((turn - c.swing) * e(6), -3 * dt, 3 * dt); const yaw = c.yaw + c.swing;
       let lean = 24 * c.inn * (1 - c.door); for (const k of [1, 0.6, 0.3, 0]) if (k === 0 || !solid(px - sin(yaw) * lean * k, py + cos(yaw) * lean * k, pz, 9)) { lean *= k; break; }
       c.side += (lean - c.side) * e(lean < c.side ? 14 : 4); px -= sin(yaw) * c.side; py += cos(yaw) * c.side;
