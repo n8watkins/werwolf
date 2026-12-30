@@ -76,7 +76,7 @@
         const J = rig.J[i], q = paw[i], x = J[9], h = J[10], y = J[11], f = p.ground ? geo.floorAt(x, y, h + 10) - WW.giveOf(geo.on, x, y) : -1e9, on = h - f < 3.2; if (hypot(x - q.x, y - q.y) > 120) q.up = false;
         if (on && slides) {
           const c = 1 / (v || 1), dx = sx * c, dy = sy * c, kind = WW.groundOf(x, y, h), hard = kind === 'stone' || kind === 'slate' || kind === 'wood', turns = p.glide > 0 && abs(p.slip) > 0.05 ? -Math.sign(p.slip) : 0 /* the side he is carried out to */, outer = turns ? ((i & 1 ? 1 : -1) === turns ? 1.9 : 0.35) : 1;
-          q.owed += dt * (10 + 85 * clamp(v / 400, 0, 1) ** 1.4) * outer; if (hard && wet > 0.25 && i > 1) lips.push([J[12] - dx * 2, f, J[14] - dy * 2, dx, dy, v, clamp((v - 60) / 160, 0, 1) * min(1, wet * 1.4), i * 3]);
+          q.owed += dt * (10 + 85 * clamp(v / 400, 0, 1) ** 1.4) * outer; if (kind === 'stone' && wet > 0.25 && i > 1) /* on a roof no water stands */ lips.push([J[12] - dx * 2, f, J[14] - dy * 2, dx, dy, v, clamp((v - 60) / 160, 0, 1) * min(1, wet * 1.4), i * 3]);
           if (q.owed >= 1) { const n = floor(q.owed), o = turns * (hard ? 0.5 : 1.1), ax = dx * (turns ? 0.7 : 1) - dy * o, ay = dy * (turns ? 0.7 : 1) + dx * o, al = hypot(ax, ay) || 1; q.owed -= n; if (kind === 'leaves') wave(x, f, y, ax / al, ay / al, v, n * (turns ? 4 : 3)); throwUp(kind, x + ax / al * 3, f, y + ay / al * 3, ax / al, ay / al, 50 + v * 0.7, kind === 'leaves' ? n * 0.5 : n, hard && wet > 0.25 ? 0.45 : 0.7, hard ? 0.4 : 0.6); }
         }
         else if (on && q.up && run > 0.02 && V > 0) throwUp(WW.groundOf(x, y, h), x, f, y, -p.vx / V, -p.vy / V, 50 + 150 * run, (i < 2 ? 5 : 2.6) * run, 0.8, 0.75);
@@ -91,7 +91,7 @@
     const P = [0, 1, 2, 3].map(() => [0, 0, 0]), tone = [0, 0, 0, 1];
     /* A leaf: pointed at both ends, bent along its middle. Its own light is worked out here: little from the sky, more from sun or moon, and that only on the side it turns to them, so it flickers as it rolls and never glows. */
     function leaf(o, k, L, lamp) {
-      const ca = cos(o.a), sa = sin(o.a), cb = cos(o.b), sb = sin(o.b), l = o.size * 1.05 * k, w = o.size * 0.5 * k, up = abs(cb), sun = abs(-ca * sb * L.sun[0] + cb * L.sun[1] - sa * sb * L.sun[2]) ** 1.5; for (let i = 0; i < 3; i++) tone[i] = o.c[i] * min(1, L.sky[i] * (0.35 + 0.4 * up) + L.sunC[i] * 0.42 * sun + lamp * 0.25 * up) ** 0.4545;
+      const ca = cos(o.a), sa = sin(o.a), cb = cos(o.b), sb = sin(o.b), l = o.size * 1.05 * k, w = o.size * 0.5 * k, up = abs(cb), sun = abs(-ca * sb * L.sun[0] + cb * L.sun[1] - sa * sb * L.sun[2]) ** 1.5; for (let i = 0; i < 3; i++) tone[i] = o.c[i] * min(1, L.sky[i] * (0.5 + 0.6 * up) + L.sunC[i] * 0.95 * sun + lamp * 0.25 * up) ** 0.4545;
       const put = (q, u, v, h) => { q[0] = o.x + ca * cb * u - sa * v - ca * sb * h; q[1] = o.h + sb * u + cb * h + 0.15; q[2] = o.y + sa * cb * u + ca * v - sa * sb * h; }; put(P[0], l, 0, 0); put(P[1], -0.1 * l, w, 0.3 * w); put(P[2], -0.1 * l, -w, 0.3 * w); put(P[3], -l, 0, 0); G.tri(P[0], P[1], P[2], tone, tone, tone); G.tri(P[1], P[3], P[2], tone, tone, tone);
     }
     /* A little box that has turned by a round the upright and by b over. */

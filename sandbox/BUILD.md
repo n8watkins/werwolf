@@ -242,6 +242,8 @@ There are never more than 460 pieces, 120 on a phone. Nothing in the rules reads
 The marks he leaves (`scratch` in `wolf.js`) stay 8 seconds: a furrow in earth, claws on stone and wood where they grip hard, a dark broken streak where it is wet.
 Dust is `G.puff(x, h, y, size, c, a, floor, seed)`: ragged, and thinner toward the floor and round his body (`G.body`, set once a picture), so it never cuts him off along a line.
 Leaves and the lip of water before his paws are plain triangles (`G.tri`), whose light `stir.js` works out itself.
+That lip is only there on level stone, because no water stands on a roof.
+The dark spot that shows where a leap comes down (`view.js`) and the one under his feet (`mood.js`) are left out while he climbs, hangs or pulls himself up, or they lie through his body as a disc.
 
 **Stopping and drifting.** `beast.js` mixes two rows by how fast he still is: `brace` while he is fast (weight back, front legs out ahead, hind end low, head down) and `sit` as he comes to rest.
 In a drift he is turned round his shoulders, not his middle, so the hind end swings out, and he leans into the corner.
