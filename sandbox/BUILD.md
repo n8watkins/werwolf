@@ -815,9 +815,15 @@ Nothing in it runs by the clock, and it never goes back.
   `G.settle()` sends a mark and waits for it in steps; ask nothing before it has come through.
   To send too much at once stops everything as well: the shapes go in lots of 4 MB, near and far counted, so that the three lots that may be on their way fit into the queue.
   To see such a stop, look at a new browser each time: one question about the card cost 0.9 s on a first visit and nothing on the second.
-- **Online the scripts come in six pieces**, `js/part1.js` to `js/part6.js`: `scripts/deploy.mjs` (branch `claude/cloudflare`) joins them in the order of the page and sets `data-files`.
+- **Online the scripts come in six parts**, `js/v/<hash>/part1.js` to `part6.js`: `scripts/deploy.mjs` (branch `claude/cloudflare`) joins them in the order of the page.
   n8builds.dev holds a visitor back for 10 s after 100 requests in 10 s, and with a file for every script two quick visits were too many.
   So every script stays a function of its own, called at once, and nothing in it may ask for the name of its file.
+  The browser keeps the parts for good, as a new release has a new hash, and `load.js` stands in the page itself.
+- **One lost file must not stop the game.**
+  A part only lays itself down in `WWparts` when it arrives, and `load.js` begins the parts in their order.
+  One that is lost, or comes in half, is asked for again after 0.4, 1, 2, 4 and 8 s, and the page stays; only then is the page opened anew, twice at most, and only after that does it say what is missing.
+  The bodies ask again seven times.
+  `scripts/lost.real.mjs` (same branch) tries it on a line that loses things: run it on `dist/` before a release that touches the loading.
 - **The name of a script can keep it away.** Ad blockers go by names: EasyPrivacy holds back `/js/script.js` on workers.dev, and the game did not open because of it.
   So nothing here is called what a tracker is called, and `tests/menu.test.js` looks at every name.
 - **A script that is lost is asked for again.** Over fifty files make one page, and one bad moment on the line loses one of them.

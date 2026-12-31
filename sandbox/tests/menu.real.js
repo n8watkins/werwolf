@@ -60,7 +60,7 @@ const up = (p) => p.evaluate(() => ([...document.querySelectorAll('.panel')].fin
     await p.tap('[data-menu=free]'); await p.tap('[data-menu=hunt]'); const there = await p.waitForFunction(() => WW.game && WW.game.started && WW.game.view.F.body.ready, null, { timeout: 30000, polling: 60 }).then(() => true, () => false); await p.waitForTimeout(500); ok('the card is lost and comes back ' + n + ': he hunts all the same', there, [await up(p), errs]); await p.shot('lost-' + n.split(' ')[2]); await p.context().close();
   }
   if (mode === 'lost' && (!only.length || only.includes('knight'))) {
-    const p = await open(844, 390, { raw: 1, first: (q) => q.route('**/js/knight_mesh.js', (r) => r.abort()) }); await p.waitForFunction(() => document.querySelector('#menu [data-menu=free]').getClientRects().length > 0, null, { timeout: 20000, polling: 60 }); await p.tap('[data-menu=free]'); await p.tap('[data-menu=hunt]');
+    const p = await open(844, 390, { raw: 1, first: (q) => q.route('**/js/knight_mesh.js*', (r) => r.abort()) }); await p.waitForFunction(() => document.querySelector('#menu [data-menu=free]').getClientRects().length > 0, null, { timeout: 20000, polling: 60 }); await p.tap('[data-menu=free]'); await p.tap('[data-menu=hunt]');
     const there = await p.waitForFunction(() => WW.game && WW.game.started, null, { timeout: 30000, polling: 60 }).then(() => true, () => false); await p.waitForTimeout(2500); ok('the net of the Black Knight does not come: he hunts all the same', there && (await up(p)) === '' && (await p.evaluate(() => document.getElementById('loadfail').hidden)), await up(p)); errs.length = 0; await p.context().close();
   }
   if (mode === 'pages') {
