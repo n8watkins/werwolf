@@ -1,4 +1,4 @@
-# Werwolf sandbox: how it is built and who works on what
+# Werwulf sandbox: how it is built and who works on what
 
 Third-person browser game. You are a werewolf in a walled quarter of London in 1247. Plain JavaScript, raw WebGL 2, no libraries, no build step, no downloaded files. Open `index.html` to play. `node --test tests/*.test.js` runs the rules without a browser.
 
@@ -795,6 +795,22 @@ For now that is always the free hunt, and the story stands under it.
 - **Lettering** is Grenze and Grenze Gotisch from `art/fonts`, as `--text` and `--big`; the last page of a night (`#end`) has the same.
 - Look at it with `SOFT=1 node tests/menu.real.js sizes|hands|fail <folder>`, and with `play` and `pages` (the pause page and the last pages) on the graphics card.
 
+## The title (`title.js`)
+
+Behind the menu and the loading bar runs a film of 24 s, `art/title/title.mp4`, over the still picture it begins with, `title.jpg`.
+It is the game's own wolf and town, filmed in the game itself; only the size of the moon, the light, the thinner and faster clouds and the mist before him are set for it.
+It is a film because the machine is busy building the town at that time, and a scene drawn behind the menu would stumble.
+
+- The howl, the wolves far off and the wind are in the film, so that they stay with his jaws.
+- Before the first press it is silent, because browsers want it so. At the first press it goes to the howl, once.
+- The sound follows key M, is quieter on the pages behind the first, and dies away when a night begins. Then the film stands still.
+- With "Less motion", or when the film does not come, the still picture stays.
+- The film is asked for with low priority and fetched whole, so the scripts of the game come first and it goes round without a gap.
+- To film it anew: `node tools/title/film.js <folder>/frames take title 0 8.5`, then 8.5 to 17 and 17 to 25.5 (`sheet title 1,7,20` gives single pictures).
+  Put the recording named in `art/title/CREDITS.md` there as `wolves519592.mp3`, then `sh tools/title/join.sh <folder>`.
+- What he does when stands in `tools/title/scene.js`. The last 1.5 s are faded into the first ones, so nothing may move there. HOWL and NEAR in `title.js` have to fit.
+- `tests/title.real.js` tries all of it in a real browser.
+
 ## Loading (`load.js`)
 The first script on the page counts what has arrived, and the bar shows only that: `PARTS` are the pieces, each with its share of the wait.
 Nothing in it runs by the clock, and it never goes back.
@@ -808,6 +824,15 @@ Nothing in it runs by the clock, and it never goes back.
   `G.settle()` sends a mark and waits for it in steps; ask nothing before it has come through.
   To send too much at once stops everything as well: the shapes go in lots of 4 MB, near and far counted, so that the three lots that may be on their way fit into the queue.
   To see such a stop, look at a new browser each time: one question about the card cost 0.9 s on a first visit and nothing on the second.
+- **Online the scripts come in six parts**, `js/v/<hash>/part1.js` to `part6.js`: `scripts/deploy.mjs` (branch `claude/cloudflare`) joins them in the order of the page.
+  n8builds.dev holds a visitor back for 10 s after 100 requests in 10 s, and with a file for every script two quick visits were too many.
+  So every script stays a function of its own, called at once, and nothing in it may ask for the name of its file.
+  The browser keeps the parts for good, as a new release has a new hash, and `load.js` stands in the page itself.
+- **One lost file must not stop the game.**
+  A part only lays itself down in `WWparts` when it arrives, and `load.js` begins the parts in their order.
+  One that is lost, or comes in half, is asked for again after 0.4, 1, 2, 4 and 8 s, and the page stays; only then is the page opened anew, twice at most, and only after that does it say what is missing.
+  The bodies ask again seven times.
+  `scripts/lost.real.mjs` (same branch) tries it on a line that loses things: run it on `dist/` before a release that touches the loading.
 - **The name of a script can keep it away.** Ad blockers go by names: EasyPrivacy holds back `/js/script.js` on workers.dev, and the game did not open because of it.
   So nothing here is called what a tracker is called, and `tests/menu.test.js` looks at every name.
 - **A script that is lost is asked for again.** Over fifty files make one page, and one bad moment on the line loses one of them.

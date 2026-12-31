@@ -164,7 +164,7 @@
   /* The same as text a person can read, newest night first. */
   WW.nightText = function (l) {
     const at = (t) => (t === null || t === undefined ? 'never' : ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0')), list = (o, f) => Object.keys(o || {}).map(f).join(', ') || 'nothing';
-    return ['Werwolf, ' + l.length + (l.length === 1 ? ' night' : ' nights')].concat(l.slice().reverse().map((n) => [
+    return ['Werwulf, ' + l.length + (l.length === 1 ? ' night' : ' nights')].concat(l.slice().reverse().map((n) => [
       (n.when || '') + '  ' + (n.end === 'dawn' ? 'Lasted until dawn' : n.end === 'killed' ? 'Killed by ' + (n.by || 'something') + ' after ' + at(n.secs) : 'Left after ' + at(n.secs)) + '. Strength ' + (n.might || n.size /* so it was called in older nights */ || 1) + ' of 4.' + (n.with ? ' Played with ' + n.with + '.' : ''),
       ...(n.dead === undefined ? [] : ['  Dead: ' + n.dead + ', found: ' + n.found + '. Seen by ' + n.saw + ' who live.']), // older nights did not write it down
       '  Ate: ' + list(n.meals, (k) => n.meals[k] + ' ' + k) + '. First kill: ' + at(n.kill) + '.' + (n.starved === undefined ? '' /* nor this */ : ' Starving for ' + at(n.starved) + '.'),

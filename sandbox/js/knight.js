@@ -108,7 +108,7 @@
   WW.makeKnight = function (G, src, folk) {
     const gl = G.gl, E = gl ? WW.makeBodies(G) : null, W = { there: false, failed: null, make, take }; let F = null, progs = null, card = null, spare = null, first = false, tries = 0;
     const fail = (e) => { W.failed = e; console.error(e); }, later = () => { if (folk && !folk.ready) return setTimeout(later, 300); load(); };
-    function load() { const go = () => work(unpack(WW.knightMesh), take, fail); if (WW.knightMesh) return go(); const s = document.createElement('script'); s.src = src; s.onload = go; s.onerror = () => { s.remove(); if (++tries < 6) setTimeout(load, 500 * tries); else fail(new Error(src + ' is missing')); }; document.body.append(s); }
+    function load() { const go = () => work(unpack(WW.knightMesh), take, fail); if (WW.knightMesh) return go(); const s = document.createElement('script'); s.src = src + (tries ? '?again=' + tries : ''); s.onload = go; s.onerror = () => { s.remove(); if (++tries < 8) setTimeout(load, 500 * tries); else fail(new Error(src + ' is missing')); }; document.body.append(s); }
     /* Without a card (the tests) he is there as soon as his net is, and only his bones are asked for. */
     function take(d) { F = d; if (!E) { W.there = true; return; } progs = E.programs({ knight: STUFF }); work(WW.folk.noise(256), (px) => { spare = px; wait(); }, fail); }
     function wait() { if (gl.isContextLost()) return setTimeout(wait, 200); if (!card || card.made !== G.made) upload(); if (progs.ready()) first = true; else setTimeout(wait, 16); }

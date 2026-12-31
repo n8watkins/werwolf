@@ -1,0 +1,16 @@
+# join.sh <folder> : makes title.mp4 and title.png in it, from its frames/ (film.js take) and wolves519592.mp3 (art/title/CREDITS.md). Needs ffmpeg with rubberband
+set -e
+cd "$1"
+# the sound of the loop, 24 s: wind all through it, his howl from 6.35 s (the lone wolf at the end of the recording, lower and heavier), the others far off after it
+ffmpeg -hide_banner -loglevel error -y -ss 28.5 -t 4.95 -i wolves519592.mp3 -filter_complex "aformat=channel_layouts=mono,aresample=48000,highpass=f=300,bandreject=f=625:width_type=h:w=170,bandreject=f=1250:width_type=h:w=200,afftdn=nr=14,asplit=2[a][b];[a]rubberband=pitch=0.74:formant=preserved,volume=1[x];[b]rubberband=pitch=0.37,lowpass=f=700,volume=0.42[y];[x][y]amix=2:normalize=0,afade=t=in:d=0.28,afade=t=out:st=4.1:d=0.85,apad=pad_dur=3,asplit=2[d][w];[w]aecho=0.8:0.75:90|170|290|430|640|910|1300:0.5|0.42|0.36|0.3|0.24|0.18|0.12,lowpass=f=1800,volume=0.55[r];[d][r]amix=2:normalize=0[o]" -map "[o]" howl.wav
+ffmpeg -hide_banner -loglevel error -y -ss 13.4 -t 9.8 -i wolves519592.mp3 -filter_complex "aformat=channel_layouts=mono,aresample=48000,highpass=f=280,afftdn=nr=16,rubberband=pitch=0.9,lowpass=f=1100,aecho=0.6:0.8:210|390|700|1150:0.5|0.4|0.3|0.2,afade=t=in:d=1.2,afade=t=out:st=7.6:d=3" -t 10.6 far.wav
+# wind: two bands of soft noise that rise and fall; made 1.5 s longer, its end faded into its beginning, so that it goes round without a seam
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i "anoisesrc=c=brown:r=48000:a=0.9:d=25.5:s=11" -af "highpass=f=90,lowpass=f=420,volume='0.55+0.25*sin(2*PI*t/12)+0.12*sin(2*PI*t/5+1)':eval=frame" w1.wav
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i "anoisesrc=c=pink:r=48000:a=0.5:d=25.5:s=12" -af "bandpass=f=620:width_type=h:w=260,volume='0.16+0.13*sin(2*PI*t/8+2)+0.05*sin(2*PI*t/3)':eval=frame" w2.wav
+ffmpeg -hide_banner -loglevel error -y -i w1.wav -i w2.wav -filter_complex "amix=2:normalize=0" w.wav
+ffmpeg -hide_banner -loglevel error -y -i w.wav -ss 24 -i w.wav -filter_complex "[0]atrim=0:24,afade=t=in:d=1.5:curve=qsin[a];[1]afade=t=out:d=1.5:curve=qsin[b];[a][b]amix=2:normalize=0:duration=longest" -t 24 wind.wav
+# the loop: 24 s, its first 1.5 s fades out of what comes after its end. Then the same grade as the old picture had, about
+ffmpeg -hide_banner -loglevel error -y -framerate 30 -i frames/%05d.jpg -filter_complex "[0]split=3[a][b][c];[a]trim=start_frame=720:end_frame=765,setpts=PTS-STARTPTS[t];[b]trim=start_frame=0:end_frame=45,setpts=PTS-STARTPTS[h];[c]trim=start_frame=45:end_frame=720,setpts=PTS-STARTPTS[m];[t][h]blend=all_expr='A*(1-(N+0.5)/45)+B*((N+0.5)/45)'[x];[x][m]concat=n=2:v=1,fps=30,eq=saturation=0.86,curves=all='0/0 0.1/0.085 0.5/0.52 1/1',vignette=angle=0.35,format=yuv420p[o]" -map "[o]" -c:v ffv1 loop.mkv
+ffmpeg -hide_banner -loglevel error -y -i wind.wav -i howl.wav -i far.wav -filter_complex "[0]volume=0.5[w];[1]volume=0.8,adelay=6350[h];[2]volume=0.3,adelay=12300[f];[w][h][f]amix=3:normalize=0:duration=first,alimiter=limit=0.85[o]" -map "[o]" -t 24 mix.wav
+ffmpeg -hide_banner -loglevel error -y -i loop.mkv -i mix.wav -map 0:v -map 1:a -vf scale=1280:-2:flags=lanczos -c:v libx264 -preset slow -crf 26.5 -aq-mode 3 -g 240 -pix_fmt yuv420p -c:a aac -b:a 96k -ac 1 -movflags +faststart title.mp4
+ffmpeg -hide_banner -loglevel error -y -i loop.mkv -frames:v 1 -vf scale=1600:-2 title.png

@@ -216,7 +216,7 @@
   WW.makeFolk = function (G, src) {
     const gl = G.gl, E = gl ? WW.makeBodies(G) : null, W = { there: false, failed: null, data: null, grey: 0, fit, show, make, get ready() { return W.there || !!W.failed || !gl; } }; let progs = null, card = null, tries = 0, first = [], spare = null; const low = () => G.quality === 'low';
     /* Their data comes when the page already stands, after Tom's, and is unpacked piece by piece behind the title. */
-    function load() { const fail = (e) => { W.failed = e; console.error(e); }, go = () => work(unpack(WW.folkMesh), take, fail); if (WW.folkMesh) return go(); const s = document.createElement('script'); s.src = src; s.onload = go; s.onerror = () => { s.remove(); if (++tries < 6) setTimeout(load, 500 * tries); else fail(new Error(src + ' is missing')); }; document.body.append(s); }
+    function load() { const fail = (e) => { W.failed = e; console.error(e); }, go = () => work(unpack(WW.folkMesh), take, fail); if (WW.folkMesh) return go(); const s = document.createElement('script'); s.src = src + (tries ? '?again=' + tries : ''); s.onload = go; s.onerror = () => { s.remove(); if (++tries < 8) setTimeout(load, 500 * tries); else fail(new Error(src + ' is missing')); }; document.body.append(s); }
     function take(d) { W.data = d; if (!E) { W.there = true; return; } progs = E.programs({ folk: STUFF }); work(noise(256), (px) => { spare = px; wait(); }); }
     function wait() { if (gl.isContextLost()) return setTimeout(wait, 200); if (!card || card.made !== G.made) upload(); if (progs.ready() && card.done && card.maps) { progs.set; first = Object.keys(W.data); } else setTimeout(wait, 16); }
     function upload() {
