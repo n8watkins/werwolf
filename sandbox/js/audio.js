@@ -178,7 +178,8 @@
   const REAL = { scream: 7, cut: 5, plea: 9, sob: 7, weep: 7, hurt: 10, gasp: 8 }, EVEN = { scream: 1.16, cut: 1.14, plea: 1.22, sob: 1.05, weep: 1.3, hurt: 0.85, gasp: 1.26 }, cries = {}; let asked = false;
   function recorded() {
     if (asked || free || !root.fetch || !root.location || root.location.protocol === 'file:') return; asked = true; const list = []; for (let i = 1; i <= 10; i++) for (const k in REAL) if (i <= REAL[k]) list.push(k + '-' + i); // one of each kind first
-    const next = () => { const k = list.shift(); if (!k || !ac) return; root.fetch('art/cries/' + k + '.mp3').then((q) => { if (!q.ok) throw new Error(k); return q.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((b) => { const n = k.split('-')[0]; (cries[n] || (cries[n] = [])).push(b); }).catch(() => {}).then(next); }; next(); next(); next();
+    const kinds = Object.keys(REAL).length, CALM = 1200; let come = 0; // the rest without hurry: n8builds.dev shuts out whoever asks for 100 things in 10 s, and the page has just asked for forty
+    const next = () => { const k = list.shift(); if (!k || !ac) return; root.fetch('art/cries/' + k + '.mp3').then((q) => { if (!q.ok) throw new Error(k); return q.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((b) => { const n = k.split('-')[0]; (cries[n] || (cries[n] = [])).push(b); }).catch(() => {}).then(() => (++come <= kinds ? next() : setTimeout(next, CALM))); }; next(); next(); next();
   }
   const first = (name) => { const k = wanting.findIndex((q) => q[0] === name); if (k > 0) wanting.unshift(wanting.splice(k, 1)[0]); };
   const turn = {}, last = {}, ready = (name, i, n) => { if (!free) for (let k = 0, l = made[name] || []; k < n; k++) if (l[(i + k) % n]) return (i + k) % n; return i; }; // in the first seconds: rather one that is made already

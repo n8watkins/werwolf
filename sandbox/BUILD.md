@@ -581,7 +581,7 @@ The voices are stand-ins made on this computer: see `art/voices/CREDITS.md`.
 Screams, begging, sobbing, quiet crying, pain and gasps are recordings: `art/cries/<kind>-<number>.mp3`, mono, trimmed to where the sound begins.
 `REAL` in `audio.js` says how many there are of each kind, and a test compares it with the folder: a new file needs its number raised.
 `EVEN` brings each kind to the loudness of the made sound it takes the place of.
-They are fetched after the first click, three at a time, one of each kind first.
+They are fetched after the first click: one of each kind at once, the rest over about twenty seconds, because n8builds.dev shuts out a visitor who asks for 100 files in 10 s.
 Until a file is there, and on a page opened from the disk, the cries made in code are heard instead.
 One man recorded them all, so `pitch` plays them faster and higher for a woman and lower for every other man; one person always keeps the same voice.
 Somebody who is still sobbing is not made to begin anew, and nobody begs or sobs while a line of the script is being said by them.
