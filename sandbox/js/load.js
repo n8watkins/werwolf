@@ -8,12 +8,12 @@
   const SAYS = [['files', 'The game is on its way'], ['town', 'The town is being built'], ['ways', 'The town is being built'], ['shapes', 'The town is being built'], ['card', 'The lamps are being lit'], ['lamps', 'The lamps are being lit'], ['streets', 'The lamps are being lit'], ['wolf ready', 'The wolf is waking'], ['man ready', 'Tom is getting dressed'], ['folk ready', 'The people are coming out']];
   /* One line at a time while he waits, a new one every CALM seconds: something true about the night, or something that helps in it. */
   const CALM = 7, LINES = ['London, 1247. The gates are shut from dusk until dawn.', 'By day Tom listens. By night the wolf knows whom to follow.', 'A scent is red in the air. The brighter it is, the fresher.', 'A deer in the wood stills his hunger too.', 'Everybody he eats costs Tom a piece of his son.', 'Whoever sees the wolf and lives will talk about it in the morning.', 'At dawn he is a man again, wherever he is.'];
-  const at = {}, files = +(me && me.dataset.files) || 1; let got = 0, bad = '', line = -1, over = false, begun = false, timer = 0, told = 0;
+  const at = {}, files = +(me && me.dataset.files) || 1; let got = 0, bad = '', line = -1, over = false, begun = false, poor = false, timer = 0, told = 0;
 
   const part = (k) => at[k] || 0, whole = () => Object.keys(PARTS).reduce((a, k) => a + PARTS[k] * part(k), 0) / ALL;
   function show() {
     const k = whole(), n = Math.floor(k * 100 + 1e-6), bar = $('wait'); if (!bar) return; bar.style.setProperty('--k', k.toFixed(4)); bar.setAttribute('aria-valuenow', n); bar.classList.toggle('full', k > 0.9999);
-    const s = SAYS.find(([p]) => part(p) < 1); $('waitsays').textContent = bad ? '' : s ? s[1] : ''; $('waitis').textContent = n + '%';
+    const s = SAYS.find(([p]) => part(p) < 1); $('waitsays').textContent = bad ? '' : poor && part('files') < 1 ? 'The line is poor, a part of the game is asked for again' : s ? s[1] : ''; $('waitis').textContent = n + '%';
   }
   /* This much of a piece is there: 0 to 1. It never goes back. */
   function set(k, v) { if (!(k in PARTS) || v <= part(k)) return; at[k] = Math.min(1, v); if (v >= 1 && performance.mark) performance.mark('there: ' + k); /* for whoever measures */ show(); }
@@ -27,13 +27,25 @@
     const b = $('loadagain'); if (b) b.hidden = more; if (more) setTimeout(() => location.reload(), SOON * (n + 1));
   }
 
+  /* Online the scripts come in a few parts (scripts/deploy.mjs). A part does nothing when it arrives but lay itself down in WWparts, and is begun when those before it have run. So one that is lost, or came only in half, is asked for again by itself, under another name so that nothing kept is in the way,
+   * and the page and all that has come stay. The waits together are longer than the 10 s for which n8builds.dev shuts out a visitor who asked for too much. Only when all of that did not help is the page opened anew. */
+  const PART = /\/part(\d+)\.js/, WAITS = [0.4, 1, 2, 4, 8]; let turn = 1; const asked = {}, laid = () => window.WWparts || {};
+  function begin() {
+    while (laid()[turn]) { const f = laid()[turn++]; set('files', ++got / files); try { f(); } catch (e) { console.error(e); fail('The game could not start.'); return; } }
+    if (turn > files && !begun) fail('The game could not start.');
+  }
+  function anew(src) {
+    const n = +PART.exec(src)[1], k = asked[n] || 0; if (laid()[n]) return; if (k >= WAITS.length) return lost(src); asked[n] = k + 1; console.warn('part ' + n + ' did not arrive, try ' + (k + 1)); if (k > 1) { poor = true; show(); }
+    setTimeout(() => { const s = document.createElement('script'); s.src = src.split('?')[0] + '?again=' + (k + 1); document.body.append(s); }, WAITS[k] * 1000);
+  }
+
   /* Every script says when it has come, and when it has not. The three bodies are asked for again by whoever needs them (hero.js, man.js, folk.js), so one of those that is lost is not the end. The Black Knight's comes last of all (js/knight.js), nobody waits for it, and it is not in the bar. */
   const body = (src) => (/(wolf|man|folk|knight)_mesh\.js/.exec(src || '') || [])[1];
-  document.addEventListener('load', (e) => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || !t.src) return; const b = body(t.src); if (b) set(b + ' got', 1); else set('files', ++got / files); }, true);
-  document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT' && t.src && !body(t.src)) lost(t.src); }, true);
+  document.addEventListener('load', (e) => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || !t.src) return; const b = body(t.src); if (PART.test(t.src)) { if (laid()[+PART.exec(t.src)[1]]) begin(); else anew(t.src); } else if (b) set(b + ' got', 1); else set('files', ++got / files); }, true);
+  document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT' && t.src && !body(t.src)) (PART.test(t.src) ? anew : lost)(t.src); }, true);
 
   /* A script that came only in part, or stumbled at once: then main.js never gets as far as run(). */
-  document.addEventListener('DOMContentLoaded', () => { if (!begun) fail('The game could not start.'); });
+  document.addEventListener('DOMContentLoaded', () => { if (!begun && !document.querySelector('script[src*="/part1.js"]')) fail('The game could not start.'); }); // parts see to that themselves
 
   /* The bodies: looked at a few times a second, until all three are there. */
   function watch() {
