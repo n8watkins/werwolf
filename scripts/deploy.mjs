@@ -62,7 +62,21 @@ function swap(page, find, put_) {
   return page.replace(find, () => put_);
 }
 
+/* The one address search engines may show. The old one on workers.dev and the art test stay out of them (_headers). */
+const HOME = 'https://werwulf.n8builds.dev/';
+const ABOUT = 'You are a werewolf in 13th-century London. Follow a scent, climb the roofs and choose who you hunt. A free game in the browser. Dark, and there is blood.';
+
 function game(page, made) {
+  page = swap(page, '<title>Werwulf</title>', `<title>Werwulf - a werewolf game in medieval London</title>
+<meta name="description" content="${ABOUT}">
+<link rel="canonical" href="${HOME}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Werwulf">
+<meta property="og:title" content="Werwulf">
+<meta property="og:description" content="${ABOUT}">
+<meta property="og:url" content="${HOME}">
+<meta property="og:image" content="${HOME}art/title/title.jpg">
+<meta name="twitter:card" content="summary_large_image">`);
   page = swap(page, '</style>', `  .made { position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); margin: 0; font-size: 12px; line-height: 1.2; opacity: .7; white-space: nowrap; }
   /* On a low screen the pause page has its clock in that corner: there the note stands in the middle of the top edge. */
   @media (max-height: 520px) { #pause .made { right: auto; left: 50%; transform: translateX(-50%); } }
@@ -124,19 +138,25 @@ copy(from.game, 'sandbox', '', (page, made) => joined(game(page, made), from.gam
 copy(from.art, 'look', 'art/', art);
 const pictures = media(from.game, 'sandbox');
 put('_headers', `/*
-  X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
   Cache-Control: no-cache
+
+/art/
+  X-Robots-Tag: noindex
+
+https://werwolf.n8builds.workers.dev/*
+  X-Robots-Tag: noindex
 
 /js/v/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 `);
-put('robots.txt', 'User-agent: *\nDisallow: /\n');
+put('robots.txt', 'User-agent: *\nAllow: /\n');
 put('404.html', `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Werwulf - not found</title>
 <link rel="icon" href="data:,">
 <style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; padding: 24px; background: #0d1118; color: #ece3cd; font: 18px/1.5 Georgia, serif; } a { color: #ffb070; }</style>
