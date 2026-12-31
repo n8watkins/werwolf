@@ -34,3 +34,6 @@ These are old and kept only as a record: [Greybox](docs/GREYBOX.md), [Image prom
 ## Working on it
 New work is joined and tested on `claude/feel` and comes to `main` through a pull request.
 Tests: `node --test tests/*.test.js` in the folder `sandbox/`.
+
+## License
+[MIT](LICENSE).
