@@ -1,5 +1,6 @@
 // Builds dist/ from committed files and puts it on Cloudflare. See DEPLOY.md.
 //   node scripts/deploy.mjs [--game <ref>] [--art <ref>] [--build-only]
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -75,7 +76,9 @@ function game(page, made) {
 }
 
 /* The page asks for its scripts in PARTS pieces, not one by one: n8builds.dev holds a visitor back for 10 s after 100 requests in 10 s,
- * so with a file for every script the second visit in a row found the door shut. js/load.js stays alone: it is the first, and counts the others.
+ * so with a file for every script the second visit in a row found the door shut. js/load.js goes into the page itself, so it cannot be lost alone. It counts the parts,
+ * begins them in their order and asks again for one that was lost: a part only lays itself down in WWparts when it arrives.
+ * They lie in js/v/<hash of all of them>/, which the browser keeps for good (_headers): the next visit asks for none of them, and parts of two releases never meet.
  * Every script is a function of its own that is called at once, so they may stand one behind the other. The big bodies are asked for later, by the game. */
 const PARTS = 6;
 function joined(page, commit, dir) {
@@ -90,9 +93,13 @@ function joined(page, commit, dir) {
     before += r.text.length;
   }
   const full = parts.filter((p) => p.length);
-  full.forEach((p, i) => put(`js/part${i + 1}.js`, p.map((r) => `/* ${r.src} */\n${r.text}\n;\n`).join('')));
-  page = swap(page, rest.map((r) => r.tag).join(''), full.map((_, i) => `<script src="js/part${i + 1}.js"></script>\n`).join(''));
-  return swap(page, `data-files="${rest.length}"`, `data-files="${full.length}"`);
+  const texts = full.map((p, i) => `(window.WWparts = window.WWparts || {})[${i + 1}] = function () {\n${p.map((r) => `/* ${r.src} */\n${r.text}\n;\n`).join('')}};\n`);
+  const at = `js/v/${createHash('sha256').update(texts.join('')).digest('hex').slice(0, 12)}`;
+  texts.forEach((t, i) => put(`${at}/part${i + 1}.js`, t));
+  page = swap(page, rest.map((r) => r.tag).join(''), full.map((_, i) => `<script src="${at}/part${i + 1}.js"></script>\n`).join(''));
+  const first = git('show', `${commit}:${dir}/js/load.js`);
+  if (/<\/script|<!--/i.test(first)) throw new Error('js/load.js cannot stand in the page');
+  return swap(page, tags[0][0], `<script data-files="${full.length}">\n${first}</script>\n`);
 }
 
 function art(page, made) {
@@ -120,6 +127,10 @@ put('_headers', `/*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
   Cache-Control: no-cache
+
+/js/v/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 `);
 put('robots.txt', 'User-agent: *\nDisallow: /\n');
 put('404.html', `<!doctype html>
