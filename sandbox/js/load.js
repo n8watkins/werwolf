@@ -40,9 +40,11 @@
   }
 
   /* Every script says when it has come, and when it has not. The three bodies are asked for again by whoever needs them (hero.js, man.js, folk.js), so one of those that is lost is not the end. The Black Knight's comes last of all (js/knight.js), nobody waits for it, and it is not in the bar. */
+  /* Only the game's own scripts count. n8builds.dev puts a counter of visitors into every page, ad blockers hold it back, and the game took it for a lost part of its own and began anew. */
+  const ours = (src) => !!src && src.startsWith(new URL('js/', document.baseURI).href);
   const body = (src) => (/(wolf|man|folk|knight)_mesh\.js/.exec(src || '') || [])[1];
-  document.addEventListener('load', (e) => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || !t.src) return; const b = body(t.src); if (PART.test(t.src)) { if (laid()[+PART.exec(t.src)[1]]) begin(); else anew(t.src); } else if (b) set(b + ' got', 1); else set('files', ++got / files); }, true);
-  document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT' && t.src && !body(t.src)) (PART.test(t.src) ? anew : lost)(t.src); }, true);
+  document.addEventListener('load', (e) => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || !ours(t.src)) return; const b = body(t.src); if (PART.test(t.src)) { if (laid()[+PART.exec(t.src)[1]]) begin(); else anew(t.src); } else if (b) set(b + ' got', 1); else set('files', ++got / files); }, true);
+  document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT' && ours(t.src) && !body(t.src)) (PART.test(t.src) ? anew : lost)(t.src); }, true);
 
   /* A script that came only in part, or stumbled at once: then main.js never gets as far as run(). */
   document.addEventListener('DOMContentLoaded', () => { if (!begun && !document.querySelector('script[src*="/part1.js"]')) fail('The game could not start.'); }); // parts see to that themselves
