@@ -27,7 +27,7 @@
     const b = $('loadagain'); if (b) b.hidden = more; if (more) setTimeout(() => location.reload(), SOON * (n + 1));
   }
 
-  /* Online the scripts come in a few parts (scripts/deploy.mjs). A part does nothing when it arrives but lay itself down in WWparts, and is begun when those before it have run. So one that is lost, or came only in half, is asked for again by itself, under another name so that nothing kept is in the way,
+  /* Online the scripts come in a few parts (scripts/deploy.mjs). A part does nothing when it arrives but lay itself down in WWparts, and is begun when those before it have run. So one that is lost, or came only in half, is asked for again by itself, under a name never used before (just after a release a part may be "not found" for some seconds, and the browser keeps that answer as long as the part),
    * and the page and all that has come stay. The waits together are longer than the 10 s for which n8builds.dev shuts out a visitor who asked for too much. Only when all of that did not help is the page opened anew. */
   const PART = /\/part(\d+)\.js/, WAITS = [0.4, 1, 2, 4, 8]; let turn = 1; const asked = {}, laid = () => window.WWparts || {};
   function begin() {
@@ -36,7 +36,7 @@
   }
   function anew(src) {
     const n = +PART.exec(src)[1], k = asked[n] || 0; if (laid()[n]) return; if (k >= WAITS.length) return lost(src); asked[n] = k + 1; console.warn('part ' + n + ' did not arrive, try ' + (k + 1)); if (k > 1) { poor = true; show(); }
-    setTimeout(() => { const s = document.createElement('script'); s.src = src.split('?')[0] + '?again=' + (k + 1); document.body.append(s); }, WAITS[k] * 1000);
+    setTimeout(() => { const s = document.createElement('script'); s.src = src.split('?')[0] + '?again=' + Date.now(); document.body.append(s); }, WAITS[k] * 1000);
   }
 
   /* Every script says when it has come, and when it has not. The three bodies are asked for again by whoever needs them (hero.js, man.js, folk.js), so one of those that is lost is not the end. The Black Knight's comes last of all (js/knight.js), nobody waits for it, and it is not in the bar. */
